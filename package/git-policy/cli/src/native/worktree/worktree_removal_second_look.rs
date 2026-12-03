@@ -35,8 +35,8 @@ use crate::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::transaction_git::GitContext;
 use crate::worktree_landed_ignored_files::ignored_entries_alone_here;
 use crate::worktree_landed_registrations::{
-    Registration,
-    registrations_of,
+    RegisteredWorktree,
+    registered_worktrees,
 };
 use crate::worktree_process_inside::process_working_inside;
 use crate::worktree_removal_rescue::snapshot_one;
@@ -128,7 +128,9 @@ pub(crate) fn why_the_worktree_stays(
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
     // list any earlier reading answered with proves nothing about it: a removal of the outer one takes the nested
     // worktree's changed files and its own record with it (a cross-vendor review of the landed sweep, round 208).
-    let registered: Vec<Registration> = match registrations_of(look.common_dir) {
+    // Every registration, whether or not its `HEAD` names a branch: a worktree a command added here with `--detach` holds
+    // files that exist nowhere else, and a reading that kept only branch-bearing registrations could not see it.
+    let registered: Vec<RegisteredWorktree> = match registered_worktrees(look.common_dir) {
         Ok(found) => found,
         Err(reason) => {
             return Some(format!(
@@ -136,7 +138,7 @@ pub(crate) fn why_the_worktree_stays(
             ));
         }
     };
-    let inside: Vec<&Registration> = worktrees_inside(worktree, registered.as_slice());
+    let inside: Vec<&RegisteredWorktree> = worktrees_inside(worktree, registered.as_slice());
     if !inside.is_empty() {
         return Some(nested_worktree_reason(inside.as_slice()));
     }
@@ -223,9 +225,9 @@ pub(crate) fn why_the_worktree_stays(
 /// ```
 pub(crate) fn worktrees_inside<'a>(
     worktree: &Path,
-    registered: &'a [Registration],
-) -> Vec<&'a Registration> {
-    let mut inside: Vec<&Registration> = Vec::new();
+    registered: &'a [RegisteredWorktree],
+) -> Vec<&'a RegisteredWorktree> {
+    let mut inside: Vec<&RegisteredWorktree> = Vec::new();
     for other in registered {
         if other.worktree != worktree && other.worktree.starts_with(worktree) {
             inside.push(other);
@@ -247,7 +249,7 @@ pub(crate) fn worktrees_inside<'a>(
 /// ```ts
 /// namesOf(inside) // '`a` and 2 more'
 /// ```
-fn names_of(inside: &[&Registration]) -> String {
+fn names_of(inside: &[&RegisteredWorktree]) -> String {
     const SHOWN: usize = 2;
     let mut parts: Vec<String> = Vec::new();
     for other in inside.iter().take(SHOWN) {
@@ -273,7 +275,7 @@ fn names_of(inside: &[&Registration]) -> String {
 /// ```ts
 /// nestedWorktreeReason(inside) // the sentence a kept parent prints
 /// ```
-pub(crate) fn nested_worktree_reason(inside: &[&Registration]) -> String {
+pub(crate) fn nested_worktree_reason(inside: &[&RegisteredWorktree]) -> String {
     return format!(
         "another worktree this repository registers is inside it ({}), and a removal of this one would take that worktree's files and its own record with it",
         names_of(inside)

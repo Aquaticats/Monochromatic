@@ -35,19 +35,6 @@ use std::path::{
 };
 
 /// One registration of the repository,
-/// as the sweep needs it.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Registration {
-    /// The administrative directory.
-    pub(crate) admin: PathBuf,
-    /// The worktree root the registration names.
-    pub(crate) worktree: PathBuf,
-    /// The branch its `HEAD` names,
-    /// as a full ref name.
-    pub(crate) branch: String,
-}
-
-/// One registration of the repository,
 /// with the branch its `HEAD` names when it names one.
 /// Why:
 ///   A registration is the only list entry a repository owns,
@@ -73,50 +60,25 @@ pub(crate) struct RegisteredWorktree {
 }
 
 /// What:
-///  Every linked worktree the repository registers,
-///  with the branch each one has checked out.
-/// Why:
-///   The registrations are the only list of worktrees this repository owns,
-///  and each one's `HEAD` names its branch without a Git start:
-///  a file read decides which candidates exist,
-///  and Git runs only for a branch that landed.
-///  A worktree on a detached `HEAD` names no branch,
-///  so it is no candidate:
-///  nothing can land on a branch it does not have.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const registered = registrationsOf(commonDir); // throws the reason
-/// ```
-pub(crate) fn registrations_of(common_dir: &Path) -> Result<Vec<Registration>, String> {
-    let mut found: Vec<Registration> = Vec::new();
-    for one in registered_worktrees(common_dir)? {
-        let Some(branch) = one.branch else { continue };
-        found.push(Registration {
-            admin: one.admin,
-            worktree: one.worktree,
-            branch,
-        });
-    }
-    return Ok(found);
-}
-
-/// What:
 ///  Every registration of the repository,
 ///  in one listing of its `worktrees` folder,
 ///  with the branch each one's `HEAD` names when it names one.
 /// Why:
-///   The sweep and the report ask the same files the same question,
-/// and only what they keep differs:
-/// one
-///  needs a branch,
-/// the other needs the registration.
+///   Every question the sweep asks is asked of this one reading,
+///  and only what a caller keeps differs:
+///  a candidate needs a branch,
+///  because nothing can land on a branch a worktree does not have,
+///  and the question whether a worktree stands inside another needs the registration itself,
+///  whose `HEAD` may name no branch at all.
+///  A reader that kept only branch-bearing registrations made a worktree on a detached `HEAD`
+///  invisible, and a removal of the worktree around it took that worktree's edit and its own
+///  record with it (issue 6428's finding 3).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const registered = registeredWorktrees(commonDir); // throws the reason
 /// ```
-fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWorktree>, String> {
+pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWorktree>, String> {
     let folder: PathBuf = common_dir.join("worktrees");
     let listing = match std::fs::read_dir(folder.as_path()) {
         Ok(listing) => listing,
@@ -215,9 +177,9 @@ impl RegisteredBefore {
     /// ```
     pub(crate) fn holds(
         &self,
-        one: &Registration,
+        admin: &Path,
     ) -> bool {
-        return self.admins.contains(&one.admin);
+        return self.admins.contains(admin);
     }
 }
 
