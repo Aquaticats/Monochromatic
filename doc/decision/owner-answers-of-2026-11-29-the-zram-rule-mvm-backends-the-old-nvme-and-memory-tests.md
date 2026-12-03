@@ -7262,3 +7262,60 @@ and the launcher refuses an unfinished `current` with words.
 Its fourth decision,
 `install`'s own removals,
 owes a measurement split by step and no decision.
+
+### Two answers of 2026-12-02 on the guardrail's block of polls, recorded at 2026-12-02T22:22:42-05:00
+
+One dialog of two questions,
+put through the question tool by the coordinating session after 2026-12-02T22:16:44-05:00;
+the answer's own time is not on record.
+The owner had said to the session,
+after the host's memory filled that evening
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`):
+"Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+Neither question was read by a second reader before it was asked.
+Only what an option's text stated is decided.
+
+#### The block covers every tool
+
+The question:
+which tool calls the block covers,
+given that one session had polled through the Bash tool and another with the Read tool,
+by the account of the session that measured the incident.
+The owner chose "Every tool (Recommended)":
+
+ + wrap(O1) + 
+
+The other option was "Bash only".
+
+#### Any entry at all between the two calls lets the second one through
+
+The question:
+what counts as an event between two identical tool calls.
+The session had ranked "Calls,
+messages,
+notices" first and this option last.
+The owner chose "Any entry at all":
+
+ + wrap(O2) + 
+
+The third option was "Only your message or a notice".
+
+The sentence under "Gives up" in that option was the session's own,
+and a count made after the answer shows it to be wrong.
+In the five transcripts of this project changed since 12:00 that day,
+6,209 pairs of identical consecutive tool calls had nothing between them but the first call's own result,
+none had only the assistant's own text or thinking between them,
+and 386 had another entry between them:
+a user-side entry that is no tool result,
+or entries the harness writes by itself.
+So the owner's choice denies the polls that were measured,
+and the session withdraws its ranking of it.
+The count read entry kinds only,
+and its script and output are in the session's scratch,
+which expires.
+
+What the answer leaves to be said,
+and the session says it with the owner's veto open:
+the first call's own result stands between the two calls every time,
+so it is no event;
+without that nothing would be denied.
