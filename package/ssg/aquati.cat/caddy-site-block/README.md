@@ -33,7 +33,18 @@ a missing page and a missing fingerprinted asset.
 It gives the file a wrapper Caddyfile
 (no admin endpoint,
 a local certificate authority,
-local ports) and imports this one unchanged.
+local ports) and imports this one unchanged,
+editing nothing in it.
+
+Two values in the adapted JSON are redirected to the run:
+the document root this file names,
+because a runner cannot write under `/srv`,
+and,
+only for a Caddyfile that names a port of its own,
+that port,
+because whoever wrote it may share the machine with a server already holding it.
+Both redirects are counted and required,
+so the served configuration is this block's own adaptation plus those values.
 
 An argument names another Caddyfile for the same assertions;
 that is how this file was shown failing where the dev `Caddyfile` of the day
