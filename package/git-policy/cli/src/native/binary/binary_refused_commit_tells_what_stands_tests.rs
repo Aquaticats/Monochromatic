@@ -371,8 +371,11 @@ fn a_commit_git_builds_that_the_service_refuses_says_what_stands_of_it() {
     // What: The two commands the refusal names are the wrapper's own, and both answer.
     // Why:  A remedy a person cannot run through the `git` they type is no remedy,
     //       and the branch the second command writes is the one the object is then named by.
+    // What: the read the refusal names ends its options before the name, as every printed command of this crate does.
+    // Why:  the source guard holds every printed command to that, and the name a commit id may not begin with a dash is
+    //       the same command either way (issue 6289; `source_guard/every_printed_command_ends_its_options_first_tests.rs`).
     assert!(
-        refusal.contains(&format!("git show {name}")),
+        refusal.contains(&format!("git show -- {name}")),
         "the refusal names the read of the commit: {refusal}"
     );
     assert!(

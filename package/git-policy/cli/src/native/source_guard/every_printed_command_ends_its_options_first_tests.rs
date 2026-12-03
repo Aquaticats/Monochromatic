@@ -294,8 +294,15 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "reference-or-commit-id",
     ),
     ("landing/service_messages.rs", 1, "an-option-or-its-value"),
-    ("landing/service_messages.rs", 1, "reference-or-commit-id"),
     ("landing/service_messages.rs", 2, "the-words-of-a-command"),
+    // The clause that says what stands of a commit Git built, and the two commands that keep it, moved to this file
+    // while its `{name}` was counted in `service_messages.rs`: the entry moved with the place, and the two files add
+    // up to what they added up to before (issue 6289).
+    (
+        "landing/service_messages_what_a_failure_gives_a_person.rs",
+        1,
+        "reference-or-commit-id",
+    ),
     ("landing/service_replay.rs", 1, "an-option-or-its-value"),
     ("landing/service_replay.rs", 1, "reference-or-commit-id"),
     (
