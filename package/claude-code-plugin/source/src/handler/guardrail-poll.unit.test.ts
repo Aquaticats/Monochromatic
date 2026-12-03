@@ -308,6 +308,33 @@ async function secondCallAfter(
    Thread both calls belong to.
    */
   const thread = await freshThread();
+  return await secondCallAfterOn(thread, between, tool, input,);
+}
+
+/**
+ Runs two identical calls on a thread the caller already holds.
+
+ @param thread - thread both calls belong to
+
+ @param between - rows the harness writes between the two calls besides the first call's own rows
+
+ @param tool - tool of both calls
+
+ @param input - input of both calls
+
+ @returns what the handler answered to the second call
+
+ @example
+ ```ts
+ await secondCallAfterOn(thread, [{ type: 'data-flow-records' }]);
+ ```
+ */
+async function secondCallAfterOn(
+  thread: Thread,
+  between: readonly object[],
+  tool = 'Bash',
+  input: Record<string, unknown> = { command: 'cat done.txt', },
+): Promise<GuardrailOutput> {
   await hook({ thread, tool, input, id: 'first', },);
   await appendRows(thread, [
     ...ownRowsOf('first', tool, input,),
@@ -341,9 +368,14 @@ async function rowKindsOf(thread: Thread,): Promise<string[]> {
      The row the line holds.
      */
     const row = JSON.parse(line,) as Record<string, unknown>;
-    if (row['type'] === 'attachment')
-      return `attachment ${String((row['attachment'] as Record<string, unknown>)['type'],)}`;
-    return String(row['type'],);
+    if (row.type === 'attachment') {
+      /**
+       The attachment that row carries.
+       */
+      const attachment = row.attachment as Record<string, unknown>;
+      return `attachment ${String(attachment.type,)}`;
+    }
+    return String(row.type,);
   },);
 }
 
@@ -398,27 +430,41 @@ function liveSessionRowsOf({
 }
 
 /**
- Entry kinds the harness writes by itself between two tool calls,
+ Rows that carry something of the conversation, and are entries between two calls,
  each one found in this machine's transcripts on 2026-12-02 by a survey that printed kinds and counts and no text.
  */
-const HARNESS_ROWS: Readonly<Record<string, object>> = {
+const ENTRY_ROWS: Readonly<Record<string, object>> = {
   'api-request-blob carrying the assistant text': { type: 'api-request-blob', message: { role: 'assistant', content: [{ type: 'text', text: 'waiting', },], }, },
   'api-request-blob carrying the assistant thinking': { type: 'api-request-blob', message: { role: 'assistant', content: [{ type: 'thinking', thinking: 'hmm', signature: 'x', },], }, },
+  'a queued command row': { type: 'queue-operation', operation: 'enqueue', content: 'go on', },
+  'a compact boundary': { type: 'system', subtype: 'compact_boundary', },
+  'a local command': { type: 'system', subtype: 'local_command', },
+  'a scheduled task firing': { type: 'system', subtype: 'scheduled_task_fire', },
+};
+
+/**
+ Rows the harness writes about its own bookkeeping, which hold no message and are no entry between two calls,
+ each one found in this machine's transcripts on 2026-12-03 by a survey that printed kinds and counts and no text.
+ */
+const BOOKKEEPING_ROWS: Readonly<Record<string, object>> = {
   'ai-title': { type: 'ai-title', },
   'atis-latch': { type: 'atis-latch', },
   'cost-state': { type: 'cost-state', },
   'data-flow-records': { type: 'data-flow-records', },
+  'data-flow-incomplete': { type: 'data-flow-incomplete', },
   'deferred tools record': { type: 'attachment', attachment: { type: 'deferred_tools_record', }, },
+  'derived-from': { type: 'derived-from', },
   'edited text file': { type: 'attachment', attachment: { type: 'edited_text_file', }, },
   'file-history-delta': { type: 'file-history-delta', },
+  'file-history-snapshot': { type: 'file-history-snapshot', },
   'last-prompt': { type: 'last-prompt', },
   'mode': { type: 'mode', },
   'permission-mode': { type: 'permission-mode', },
   'poll events': { type: 'attachment', attachment: { type: 'poll_events', envelopes: [], }, },
-  'queued command': { type: 'queue-operation', operation: 'enqueue', },
   'repl-mode': { type: 'repl-mode', },
   'session-owner': { type: 'session-owner', },
   'task reminder': { type: 'attachment', attachment: { type: 'task_reminder', }, },
+  'tools-used': { type: 'tools-used', },
   'turn duration': { type: 'system', subtype: 'turn_duration', },
 };
 
@@ -432,18 +478,51 @@ const OTHER_CALL_ROWS: Readonly<Record<string, object>> = {
   'the Stop hook summary naming this call': { type: 'system', subtype: 'stop_hook_summary', toolUseID: 'first', },
 };
 
-//region Capturing standard error
+//region Capturing a stream
 
 /**
- Standard error lines written while one capture stood.
+ Lines written to one stream while one capture stood.
  */
-type StderrCapture = {
+type StreamCapture = {
   readonly lines: string[];
   [Symbol.dispose]: () => void;
 };
 
 /**
- Replaces standard error for the life of one `using` binding and records what is written to it.
+ Replaces one of the process's output streams for the life of one `using` binding and records what is written to it.
+
+ @param stream - the stream this capture replaces
+
+ @returns the recorded lines and the disposal that puts the original writer back
+
+ @example
+ ```ts
+ using capture = streamCapture(process.stderr);
+ ```
+ */
+function streamCapture(stream: NodeJS.WriteStream,): StreamCapture {
+  /**
+   Lines written to the stream while this capture stood.
+   */
+  const lines: string[] = [];
+  /**
+   The writer this capture replaces.
+   */
+  const original = stream.write.bind(stream,);
+  stream.write = function capture(chunk: string | Uint8Array,): boolean {
+    lines.push(String(chunk,),);
+    return true;
+  } as typeof stream.write;
+  return {
+    lines,
+    [Symbol.dispose]() {
+      stream.write = original;
+    },
+  };
+}
+
+/**
+ Records what is written to standard error while one `using` binding stands.
 
  @returns the recorded lines and the disposal that puts the original writer back
 
@@ -452,31 +531,31 @@ type StderrCapture = {
  using capture = stderrCapture();
  ```
  */
-function stderrCapture(): StderrCapture {
-  /**
-   Lines written to standard error while this capture stood.
-   */
-  const lines: string[] = [];
-  /**
-   The writer this capture replaces.
-   */
-  const original = process.stderr.write.bind(process.stderr,);
-  process.stderr.write = function capture(chunk: string | Uint8Array,): boolean {
-    lines.push(String(chunk,),);
-    return true;
-  } as typeof process.stderr.write;
-  return {
-    lines,
-    [Symbol.dispose]() {
-      process.stderr.write = original;
-    },
-  };
+function stderrCapture(): StreamCapture {
+  return streamCapture(process.stderr,);
 }
 
-//endregion Capturing standard error
+/**
+ Records what is written to standard output while one `using` binding stands.
+
+ @returns the recorded lines and the disposal that puts the original writer back
+
+ @example
+ ```ts
+ using capture = stdoutCapture();
+ ```
+ */
+function stdoutCapture(): StreamCapture {
+  return streamCapture(process.stdout,);
+}
+
+//endregion Capturing a stream
 
 await describe({
   name: 'guardrail poll check',
+  // One test at a time, because four of these capture a stream of the process while they run,
+  // and a capture that another test replaces sees nothing of its own.
+  concurrency: 1,
   children: [
     //region Denied as a poll
 
@@ -543,6 +622,62 @@ await describe({
               'assistant',
             ],);
             expect(deniedAsPoll(output,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call after a row kind this check has never seen, which is no entry, with one line naming it on standard error',
+          fn: async () => {
+            /**
+             Thread the two calls belong to.
+             */
+            const thread = await freshThread();
+            using onStandardError = stderrCapture();
+            using onStandardOutput = stdoutCapture();
+            /**
+             What the handler answered to the second call, after a row kind nothing has classified.
+             */
+            const output = await secondCallAfterOn(thread, [{ type: 'a-kind-the-harness-added-later', },],);
+            expect(deniedAsPoll(output,),).toBe(true,);
+            // One line names the kind, and it is on standard error.
+            expect(onStandardError.lines.filter(function namesTheKind(line: string,): boolean {
+              return line.includes('a-kind-the-harness-added-later',);
+            },),).toHaveLength(1,);
+            // Standard output carries the hook's answer and nothing else, so no warning can reach it.
+            expect(onStandardOutput.lines.filter(function namesTheKind(line: string,): boolean {
+              return line.includes('a-kind-the-harness-added-later',);
+            },),).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'the same unseen row kind is warned about once in a record`s life, and still no entry the second time',
+          fn: async () => {
+            /**
+             Thread making three identical calls, each with one row of the same unseen kind before it.
+             */
+            const thread = await freshThread();
+            /**
+             Input all three calls carry.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            using onStandardError = stderrCapture();
+            await appendRows(thread, [
+              ...ownRowsOf('first', 'Bash', input,),
+              { type: 'a-kind-the-harness-added-later', },
+            ],);
+            expect(
+              deniedAsPoll(await hook({ thread, tool: 'Bash', input, id: 'second', },),),
+            ).toBe(true,);
+            await appendRows(thread, [
+              ...ownRowsOf('second', 'Bash', input,),
+              { type: 'a-kind-the-harness-added-later', },
+            ],);
+            expect(
+              deniedAsPoll(await hook({ thread, tool: 'Bash', input, id: 'third', },),),
+            ).toBe(true,);
+            expect(onStandardError.lines.filter(function namesTheKind(line: string,): boolean {
+              return line.includes('a-kind-the-harness-added-later',);
+            },),).toHaveLength(1,);
           },
         },),
         it({
@@ -770,12 +905,23 @@ await describe({
         },),
         describe({
           name: 'an identical call after an entry the harness writes by itself',
-          children: Object.entries(HARNESS_ROWS,).map(([kind, row,],) => it({
+          children: Object.entries(ENTRY_ROWS,).map(([kind, row,],) => it({
             name: kind,
             fn: async () => {
               expect(
                 isDenied(await secondCallAfter([row,],),),
               ).toBe(false,);
+            },
+          },),),
+        },),
+        describe({
+          name: 'an identical call after a row holding only the harness`s own bookkeeping, which is no entry',
+          children: Object.entries(BOOKKEEPING_ROWS,).map(([kind, row,],) => it({
+            name: kind,
+            fn: async () => {
+              expect(
+                deniedAsPoll(await secondCallAfter([row,],),),
+              ).toBe(true,);
             },
           },),),
         },),
