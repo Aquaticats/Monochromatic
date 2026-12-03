@@ -1,0 +1,294 @@
+/**
+ The desktop capture's own run: the libraries it opens, the paths it writes, the sessions it runs and the PNGs it
+ promises.
+
+ @example
+ ```ts
+ import { captureDesktopGallery, } from './capture.ts';
+
+ const pngs = await captureDesktopGallery({ appDir: '../desktop-app', outRoot: 'target/gallery', only: '', },);
+ ```
+
+ @packageDocumentation
+ */
+
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
+import {
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
+
+import { installedCompositorPath, } from '@monochromatic-dev/music-player-desktop-e2e/ts/compositor-path.ts';
+import {
+  loadRunConfig,
+  type RunConfig,
+} from '@monochromatic-dev/music-player-desktop-e2e/ts/config.ts';
+import {
+  CheckFailureError,
+  expect,
+} from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
+import {
+  ensureDirectory,
+  pathExists,
+} from '@monochromatic-dev/music-player-desktop-e2e/ts/files.ts';
+import { resolveDisplay, } from '@monochromatic-dev/music-player-desktop-e2e/ts/gpu-choice.ts';
+import { createNullSink, } from '@monochromatic-dev/music-player-desktop-e2e/ts/pipewire.ts';
+import type { DisplayMode, } from '@monochromatic-dev/music-player-desktop-e2e/ts/session-launch.ts';
+
+import {
+  type CapturedPng,
+  type CaptureRequest,
+  EMPTY_LIBRARY_DIRECTORY,
+  LIBRARY_DIRECTORY,
+  LOOSE_LIBRARY_DIRECTORY,
+  PNG_DIRECTORY,
+  RAW_SHOTS_DIRECTORY,
+  SESSION_DIRECTORY,
+  SHARED_DATA_DIRECTORY,
+} from './capture-run.ts';
+import { runOneSession, } from './capture-session.ts';
+import {
+  type CaptureSession,
+  SESSIONS,
+} from './capture-sessions.ts';
+import {
+  galleryEntries,
+  looseOnlyEntries,
+} from './library.ts';
+/**
+ Runs the desktop capture and returns the PNGs it wrote, in the order the table shot them.
+
+ @param request - where the app is, where the files go, and which session to run alone
+
+ @returns one entry per shot, with the file it was written to
+
+ @throws CheckFailureError when the app is not built, the library is not written, a session cannot start, a wait times
+ out, or a PNG is not the size or shape the table promises
+
+ @example
+ ```ts
+ const pngs = await captureDesktopGallery({ appDir: '../desktop-app', outRoot: 'target/gallery', only: '', },);
+ ```
+ */
+export async function captureDesktopGallery(request: CaptureRequest,): Promise<readonly CapturedPng[]> {
+  /**
+   Tagged logger naming the capture.
+   */
+  const rl = tagged({
+    tag: captureDesktopGallery.name,
+    l: logger,
+  },);
+
+  /**
+   Where the raw screenshots, the stripped PNGs and the sessions' own files go.
+   */
+  const rawShots = join(
+    request.outRoot,
+    RAW_SHOTS_DIRECTORY,
+  );
+  /**
+   Where the stripped PNGs go.
+   */
+  const pngDirectory = join(
+    request.outRoot,
+    PNG_DIRECTORY,
+  );
+  /**
+   Where the sessions' own logs, sockets and scratch homes go.
+   */
+  const sessions = join(
+    request.outRoot,
+    SESSION_DIRECTORY,
+  );
+  /**
+   The app data home every session shares, which holds its peak cache.
+   */
+  const sharedData = join(
+    request.outRoot,
+    SHARED_DATA_DIRECTORY,
+  );
+  /**
+   The three libraries, each made when missing; the two built ones are checked for their first file.
+   */
+  const libraries = {
+    gallery: join(
+      request.outRoot,
+      LIBRARY_DIRECTORY,
+    ),
+    loose: join(
+      request.outRoot,
+      LOOSE_LIBRARY_DIRECTORY,
+    ),
+    empty: join(
+      request.outRoot,
+      EMPTY_LIBRARY_DIRECTORY,
+    ),
+  };
+  await Promise.all([
+    ensureDirectory(rawShots,),
+    ensureDirectory(pngDirectory,),
+    ensureDirectory(sessions,),
+    ensureDirectory(sharedData,),
+    ensureDirectory(libraries.gallery,),
+    ensureDirectory(libraries.loose,),
+    ensureDirectory(libraries.empty,),
+  ],);
+  await requireFirstFile({
+    directory: libraries.gallery,
+    file: galleryEntries()[0]
+      ?.relativePath
+      ?? '',
+  },);
+  await requireFirstFile({
+    directory: libraries.loose,
+    file: looseOnlyEntries()[0]
+      ?.relativePath
+      ?? '',
+  },);
+
+  /**
+   The compositor the toolchain installed, which hosts every session.
+   */
+  const compositorPath = await installedCompositorPath({ searchPath: process.env
+    .PATH
+    ?? '', },);
+  /**
+   The paths of the run, built the way the end-to-end runner builds them, so the session launch is the runner's own.
+   */
+  const config = loadRunConfig({
+    appDir: request.appDir,
+    home: homedir(),
+    defaultCompositorPath: compositorPath,
+    overrides: {
+      outputRoot: rawShots,
+      scratchRoot: sessions,
+    },
+  },);
+  expect({
+    condition: await pathExists(config.releaseBinary,),
+    message: `the release binary ${config.releaseBinary} does not exist; build it with `
+      + '"mise run //package/music-player/desktop-app:build" before capturing',
+  },);
+
+  /**
+   Where every session's compositor draws: headless on a render node, so no window appears on the desktop.
+   */
+  const display = await resolveDisplay({
+    compositorPath,
+    gpu: config.gpu,
+    visible: false,
+  },);
+
+  /**
+   The private null sink every session plays into; leaving the function unloads it.
+   */
+  await using sink = await createNullSink({ name: `music_player_gallery_${String(process.pid,)}`, },);
+
+  /**
+   Every PNG the capture wrote, in order.
+   */
+  const captured: CapturedPng[] = [];
+  /**
+   Whether the routing proof has run, which the first session does once its track plays.
+   */
+  const routing = { proved: false, };
+  for (const sessionEntry of sessionsToRun({
+    only: request.only,
+    sessions: SESSIONS,
+  },)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one compositor at a time, so a capture holds one capped job
+    captured.push(...await runOneSession({
+      base: sessions,
+      config,
+      display,
+      libraries,
+      pngDirectory,
+      routing,
+      sessionEntry,
+      sharedData,
+      sink,
+    },),);
+  }
+  rl.info(`captured ${String(captured.length,)} views`,);
+  return captured;
+}
+
+/**
+ Makes sure a library the `library` task writes holds the file it starts with.
+
+ @param directory - the library directory
+
+ @param file - path of its first file, below the directory
+
+ @throws CheckFailureError when the file is not there
+
+ @example
+ ```ts
+ await requireFirstFile({ directory: '/work/library', file: 'Amber Hour.flac', },);
+ ```
+ */
+async function requireFirstFile(
+  {
+    directory,
+    file,
+  }: {
+    readonly directory: string;
+    readonly file: string;
+  },
+): Promise<void> {
+  expect({
+    condition: await pathExists(join(
+      directory,
+      file,
+    ),),
+    message: `the library ${directory} holds no ${file}; write it with `
+      + '"mise run //package/music-player/readme-gallery:library" before capturing',
+  },);
+}
+
+/**
+ The sessions a run captures, filtered to one label when the caller named one.
+
+ @param only - the label to run alone, or the empty string
+
+ @param sessions - every session of the table
+
+ @returns the sessions to run
+
+ @throws CheckFailureError when the label names no session
+
+ @example
+ ```ts
+ sessionsToRun({ only: 'two-pane-light', sessions: SESSIONS, },).length; // 1
+ ```
+ */
+export function sessionsToRun(
+  {
+    only,
+    sessions,
+  }: {
+    readonly only: string;
+    readonly sessions: readonly CaptureSession[];
+  },
+): readonly CaptureSession[] {
+  if (only === '')
+    return sessions;
+  /**
+   The sessions whose label the caller named.
+   */
+  const named = sessions.filter(function matchesLabel(sessionEntry,): boolean {
+    return sessionEntry.label === only;
+  },);
+  if (named.length === 0)
+    throw new CheckFailureError(
+      `no session is named ${only}; the labels are ${
+        sessions.map(function labelOf(sessionEntry,) {
+          return sessionEntry.label;
+        },)
+          .join(', ',)
+      }`,
+    );
+  return named;
+}

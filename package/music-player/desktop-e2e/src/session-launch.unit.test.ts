@@ -201,6 +201,31 @@ await describe({
       },
     },),
     it({
+      name: 'passes the output scale the caller asks for, and none when it asks for none',
+      fn: async ({ expect, }) => {
+        /**
+         The compositor arguments of a session at the given scale.
+         */
+        const compositorArguments = (scale?: number,) => {
+          const args = systemdRunArguments({
+            display: VISIBLE,
+            unit: 'u',
+            logPath: '/l',
+            environment: {},
+            compositorPath: '/compositor',
+            socket: '/s',
+            options: { ...OPTIONS, ...scale === undefined ? {} : { scale, }, },
+            releaseBinary: '/app',
+            limits: DEFAULT_UNIT_LIMITS,
+          },);
+          return args.slice(args.indexOf('/compositor',),);
+        };
+        expect(compositorArguments(3,),).toContain('--scale',);
+        expect(compositorArguments(3,).at(compositorArguments(3,).indexOf('--scale',) + 1,),).toBe('3',);
+        expect(compositorArguments(),).not.toContain('--scale',);
+      },
+    },),
+    it({
       name: 'sets memory, CPU, task and disk-weight limits on the unit, one of each',
       fn: async ({ expect, }) => {
         const args = systemdRunArguments({
@@ -312,7 +337,9 @@ await describe({
         expect(args,).toContain('--expand-environment=no',);
         expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('/bin/compositor',),);
         expect(args,).toContain(`/scratch/${forms[0]}.sock`,);
-        expect(args.slice(args.indexOf('/app/music-player',),),).toEqual(['/app/music-player', ...forms,],);
+        expect(
+          args.slice(args.indexOf('/app/music-player',),),
+        ).toEqual(['/app/music-player', ...forms,],);
       },
     },),
   ],

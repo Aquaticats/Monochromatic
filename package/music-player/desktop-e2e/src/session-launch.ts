@@ -146,6 +146,12 @@ export type SessionOptions = {
   readonly label: string;
   readonly library: string;
   readonly scheme: 'dark' | 'light';
+  /**
+   Output scale the compositor renders at, which multiplies the pixel size of every screenshot (`--scale`). A capture
+   that has to hold a fixed number of pixels per displayed pixel passes it; a check that does not, leaves it out and
+   gets the compositor's own default of 1.
+   */
+  readonly scale?: number;
   readonly width: number;
 };
 
@@ -387,6 +393,10 @@ export function systemdRunArguments(
     socket,
     '--size',
     `${options.width}x${options.height}`,
+    ...options.scale === undefined ? [] : [
+      '--scale',
+      String(options.scale,),
+    ],
     '--color-scheme',
     options.scheme,
     '--accent-color',

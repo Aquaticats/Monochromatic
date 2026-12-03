@@ -489,6 +489,17 @@
         "slint-viewer"
       ]
     },
+    // Scores one AVIF candidate against its PNG capture for the music player's README gallery
+    // (package/music-player/readme-gallery): the owner keeps the settings of the smallest file scoring at least 90 in
+    // SSIMULACRA 2. rust-av's binary is the reference implementation of that metric; no crates.io archive ships a
+    // prebuilt one, so the route compiles it, as the other `cargo:` rows without an archive do.
+    "cargo:ssimulacra2_rs": {
+      "request": "cargo:ssimulacra2_rs@latest",
+      "route": "cargo-binstall",
+      "bins": [
+        "ssimulacra2_rs"
+      ]
+    },
     // conda-forge artifact fetched directly: no MPM conda restore here, because
     // the per-tool OS filter is unexpressible and conda itself is not provisioned.
     "conda:bubblewrap": {

@@ -1,0 +1,47 @@
+[tasks.lint]
+extends = "lint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."format:dprint"]
+description = "Format this package's JSON, TOML, YAML, stylesheet and HTML files with dprint (no plugin claims its TypeScript; format:oxlint fixes those)"
+# `src` holds only `.ts` files, which no enabled plugin claims: the TypeScript plugin is disabled in
+# `package/config/dprint/index.json` ("Disabled: to be replaced by our oxlint-stylistic"), so `dprint fmt src` ends with
+# `No files found to format with the specified plugins` and exit 14, as it did in `package/music-player/desktop-e2e`
+# (issue 6417). `.` reaches this package's own `mise.toml`, `package.json` and `tsconfig.json`, which the TOML and JSON
+# plugins do claim.
+run = "dprint fmt ."
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks.library]
+description = "Write the invented gallery library (FLAC tones, invented names) into target/gallery/library"
+run = "node src/cli.ts library"
+
+[tasks."capture:desktop"]
+description = "Capture every desktop gallery view from the release build in the nested compositor into target/gallery/png (headless render, private accent portal, private PipeWire null sink)"
+# The release binary is the app itself, so the task refuses to run without one and names the build task instead of
+# capturing a stale or missing binary. This is the desktop half of the owner's answer ("a committed task for each
+# platform builds the invented library, drives the app, captures, crops, strips metadata and writes the PNGs"); the
+# Android half is a later round and gets its own task beside this one.
+run = "node src/cli.ts capture"
+
+[tasks.avif]
+description = "Search avifenc settings per captured PNG and write the smallest AVIF scoring at least 90 in SSIMULACRA 2 into ../asset/readme"
+run = "node src/cli.ts avif"
+
+[tasks.gallery]
+description = "Build the invented library, capture the desktop gallery, and write its AVIFs into ../asset/readme"
+run = [
+  "library",
+  "capture:desktop",
+  "avif",
+]

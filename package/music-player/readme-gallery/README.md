@@ -1,0 +1,86 @@
+# readme-gallery
+
+Builds the invented library the music player's README gallery shows,
+drives the release build in the nested Wayland compositor to capture it,
+and picks the AVIF settings of every capture.
+
+Unapproved and non-final:
+this document was written by an agent,
+the owner has not read it,
+and what it describes is open until the round's report says what was checked.
+
+## What it does
+
+Three commands,
+run as the package's tasks:
+
+- `library` writes the invented music library the README shows:
+  generated FLAC tones with invented names,
+  artists across the alphabet,
+  Japanese,
+  Chinese and Korean folders and titles,
+  a one-character folder and track,
+  an extremely long folder and title,
+  nested albums,
+  varied lengths and true peaks,
+  and loose tracks at the root.
+  It writes a second,
+  loose-only library as well,
+  for the Settings state where the example track sits in no folder.
+- `capture:desktop` starts one session per window shape and colour scheme in the nested compositor,
+  drives the app with real keys and clicks,
+  waits on the app's own state lines rather than on fixed sleeps,
+  and writes one stripped PNG per view.
+- `avif` searches the encoder settings of every PNG and writes the AVIF the README links to.
+
+```sh
+# the release build the capture drives
+mise run //package/music-player/desktop-app:build
+
+# library, captures and AVIFs
+mise run //package/music-player/readme-gallery:gallery
+```
+
+The AVIF files land in `package/music-player/asset/readme/`,
+the PNG captures and the records of what was measured in this package's `target/gallery/`,
+and the list of every capture in `package/music-player/readme-gallery/doc/captures.md`.
+
+## How wide each image is
+
+The owner's rule of 2026-12-02T20:37:56-05:00 is that every image holds at least three of its own pixels for each CSS
+pixel the README shows.
+GitHub's README column is at most 1012 CSS px wide,
+so a window that may fill the column is captured at the smallest compositor scale that reaches 3036 pixels across,
+and a window narrower than that is shown at a third of its pixel width,
+which the capture list states for each of its images.
+
+## The AVIF settings
+
+The owner's rule of 2026-12-02T20:48:41-05:00 keeps,
+for each image,
+the settings of the smallest file that scores at least 90 in SSIMULACRA 2 against the PNG capture.
+`avif-settings.ts` holds the axes and the choice,
+`avif-measure.ts` measures one candidate,
+and `avif-search.ts` walks the search.
+The measurement the search is designed around,
+and the settings it lands on for crisp text,
+are recorded in `doc/captures.md`.
+
+## Why two data files carry magic numbers
+
+`library-spec.data.ts` and the quality ladder in `avif-settings.ts` hold rows such as a track's length in seconds,
+its true peak in dBTP and its frequency in hertz.
+Those numbers are content,
+not settings:
+a name for each would read `FORTY = 40` and hide the shape of the table.
+The rule `eslint/no-magic-numbers` is therefore turned off around exactly those tables,
+with the reason on the disable line,
+and nowhere else in the package:
+an `rg 'no-magic-numbers'` over this package finds those two blocks and no other suppression.
+
+## What is not here yet
+
+The Android half of the gallery is a later round and gets its own `capture:android` task beside `capture:desktop`.
+The capture table already holds the seam:
+`capture-sessions.ts` describes shapes and views,
+and nothing in it assumes a compositor.

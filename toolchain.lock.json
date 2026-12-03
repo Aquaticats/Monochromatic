@@ -1002,6 +1002,17 @@
       "options": {},
       "artifacts": {}
     },
+    "cargo:ssimulacra2_rs": {
+      "request": "cargo:ssimulacra2_rs@latest",
+      "version": "0.5.2",
+      "route": "cargo-binstall",
+      "bins": [
+        "ssimulacra2_rs"
+      ],
+      "env": {},
+      "options": {},
+      "artifacts": {}
+    },
     "conda:bubblewrap": {
       "request": "conda:bubblewrap@latest",
       "version": "0.13.1",
@@ -1682,5 +1693,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:b07cb37154a67067d2f31a04611e564508d098d1853bd2e4997fee9eed772a84"
+  "digest": "sha256:32b0b2bc37e6ab0208e560030455815a20f30f03bfebc76601cc8ff907765473"
 }
