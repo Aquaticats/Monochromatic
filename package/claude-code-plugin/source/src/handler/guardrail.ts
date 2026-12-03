@@ -24,7 +24,10 @@ import {
   type FileChangeRequest,
 } from './guardrail-file-change.ts';
 
-import { pollReasonOf, } from './guardrail-poll-verdict.ts';
+import {
+  isPollOfItsThread,
+  POLL_BLOCKED_REASON,
+} from './guardrail-poll-verdict.ts';
 
 import {
   makeHookInputParser,
@@ -62,6 +65,17 @@ const PROCESS_NAME_WAIT_DENY_OUTPUT: GuardrailOutput = {
     hookEventName: 'PreToolUse',
     permissionDecision: 'deny',
     permissionDecisionReason: PROCESS_NAME_WAIT_BAN_REASON,
+  },
+};
+
+/**
+ Deny response for a tool call that repeats its thread's previous call with nothing between.
+ */
+const POLL_DENY_OUTPUT: GuardrailOutput = {
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'deny',
+    permissionDecisionReason: POLL_BLOCKED_REASON,
   },
 };
 
@@ -188,18 +202,8 @@ function agentResumeDenyOutput(resume: string,): GuardrailOutput {
 async function guardrailHandler(
   event: ReadonlyDeep<PreToolUseInput>,
 ): Promise<GuardrailOutput> {
-  /**
-   Reason this call is a poll of its thread's previous call, when it is one.
-   */
-  const pollReason = await pollReasonOf(event,);
-  if (pollReason !== undefined)
-    return {
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason: pollReason,
-      },
-    };
+  if (await isPollOfItsThread(event,))
+    return POLL_DENY_OUTPUT;
 
   if (event.tool_name === 'Bash') {
     /**

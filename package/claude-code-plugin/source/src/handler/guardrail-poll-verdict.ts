@@ -1,6 +1,13 @@
 /**
  The guardrail's poll check:
- a tool call identical to its thread's previous tool call, with nothing written to the transcript between them, is a poll.
+ a tool call identical to its thread's previous tool call,
+ with no entry written to the transcript between them,
+ is a poll and is denied.
+
+ The transcript's end alone cannot answer the question.
+ Between two calls nested in one Code Mode script the transcript does not grow at all,
+ so the check keeps one small record per thread
+ and reads only the bytes the transcript gained since the previous call.
 
  @module
  */
@@ -8,17 +15,26 @@
 import type { PreToolUseInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { stat, } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import type { ReadonlyDeep, } from 'type-fest';
 
 import { callKeyOf, } from './guardrail-poll-call-key.ts';
-import { DELTA_MAX_BYTES, onlyOwnRowsAdded, } from './guardrail-poll-transcript-delta.ts';
 import {
+  NO_RECORD,
   readPreviousCall,
   recordFileName,
   recordFolder,
   writePreviousCall,
 } from './guardrail-poll-record.ts';
+import {
+  DELTA_MAX_BYTES,
+  onlyOwnRowsAdded,
+} from './guardrail-poll-transcript-delta.ts';
+
+//region Constants
 
 /**
  Module logger, so a transcript the check cannot read leaves one line on standard error.
@@ -26,92 +42,179 @@ import {
 const loggerForPoll = tagged({ tag: 'guardrail-poll', },);
 
 /**
- Characters an id may hold before it is joined into a path.
+ Characters a session or subagent id may hold before it is joined into a path.
  */
-const SAFE_ID = /^[A-Za-z0-9_\-]+$/v;
+const SAFE_ID_CHARACTERS: ReadonlySet<string> = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-',);
 
 /**
- Reason a poll is denied.
+ Folder name Claude Code gives a session's subagent transcripts, inside the session's folder.
  */
-const POLL_BLOCKED_REASON = [
-  'poll blocked: this is the same tool with the same input as your previous tool call,',
-  'and nothing was written to the transcript between the two (no message, no notification, no text of yours),',
-  'so asking again cannot show anything new.',
-  'To wait for something, run one command that ends when it has happened',
-  '(for example `until test -e <file>; do sleep 5; done`, or `timeout 600 tail --pid=<pid> --follow /dev/null`)',
-  'and let its end tell you; a loop in a script that repeats this call every few seconds is the same poll.',
-  'If you did not mean to repeat it, change the call or do other work first.',
-]
-  .join(' ',);
+const SUBAGENT_FOLDER_NAME = 'subagents';
+
+/**
+ What the denial says.
+ It begins with `poll blocked`, the words the owner asked for,
+ and every remedy in it holds in any kind of session:
+ a plain one, a Code Mode one, and a subagent.
+ */
+const POLL_BLOCKED_REASON: string = [
+  'poll blocked: this call names the same tool with the same whole input as the previous tool call of this thread,',
+  'and the transcript holds no entry between the two, so asking again cannot show anything new.',
+  'What to do instead depends on what you are waiting for.',
+  'A command that outlives the call: start it and end your turn, and act on the notification the harness sends when it ends; that notification starts the next turn.',
+  'In a Code Mode session every command moves to the background after a second, so nothing inside your script can wait for it: end the script too, and the same notification carries its result.',
+  'A file or a state an outside process writes: run one command that ends when it has happened, such as `until test -e <path>; do sleep 5; done`, and let that command\'s end tell you.',
+  'If something did happen between the two calls, the harness had not written it to the transcript yet: change the input (another `description`, for example) and the call goes through.',
+].join(' ',);
+
+//endregion Constants
+
+//region Threads
+
+/**
+ Reports whether one id may be joined into a path as a single segment.
+
+ @param id - session or subagent id taken from the hook input
+
+ @returns whether every character of the id is one an id may hold
+
+ @example
+ ```ts
+ isPathSegmentId('agent-a4157e30aa11a8487'); // true
+ ```
+ */
+function isPathSegmentId(id: string,): boolean {
+  if (id.length === 0)
+    return false;
+  for (const character of id) {
+    if (!SAFE_ID_CHARACTERS.has(character,))
+      return false;
+  }
+  return true;
+}
 
 /**
  Finds the transcript that grows between a thread's calls:
  the session's own file for the main thread,
- the subagent's own file for a subagent (its hook input names the parent's file).
+ the subagent's own file for a subagent,
+ whose hook input names the parent session's file instead.
 
- @param event - hook input of the call
+ @param agentId - `agent_id` of the hook input, absent on the main thread
 
- @returns transcript path, or `undefined` when the ids cannot name one safely
+ @param sessionId - `session_id` of the hook input
+
+ @param transcriptPath - `transcript_path` of the hook input
+
+ @returns path of the file this thread writes its rows to
+
+ @throws when a subagent's ids cannot name a path safely
 
  @example
  ```ts
- transcriptOfThread(event);
+ transcriptOfThread({ sessionId: 's', transcriptPath: '/p/s.jsonl' });
  ```
  */
-function transcriptOfThread(event: ReadonlyDeep<PreToolUseInput>,): string | undefined {
-  if (event.agent_id === undefined)
-    return event.transcript_path;
-  if (!SAFE_ID.test(event.agent_id,) || !SAFE_ID.test(event.session_id,))
-    return undefined;
-  return join(dirname(event.transcript_path,), event.session_id, 'subagents', `agent-${event.agent_id}.jsonl`,);
+function transcriptOfThread({
+  agentId,
+  sessionId,
+  transcriptPath,
+}: {
+  readonly agentId: string | typeof NO_RECORD;
+  readonly sessionId: string;
+  readonly transcriptPath: string;
+},): string {
+  if (agentId === NO_RECORD)
+    return transcriptPath;
+  if ((!isPathSegmentId(agentId,)) || (!isPathSegmentId(sessionId,)))
+    throw new Error('a subagent id cannot name a transcript path',);
+  return join(
+    dirname(transcriptPath,),
+    sessionId,
+    SUBAGENT_FOLDER_NAME,
+    `agent-${agentId}.jsonl`,
+  );
 }
 
+//endregion Threads
+
+//region Verdict
+
 /**
- Judges one tool call and keeps it as its thread's previous call.
+ Judges one tool call, and keeps it as its thread's previous call.
 
  @param event - hook input of the call
 
- @returns the denial reason when the call is a poll, otherwise `undefined`
+ @returns whether the call is a poll of its thread's previous call
 
  @example
  ```ts
- await pollReasonOf(event);
+ await isPollOfItsThread(event);
  ```
  */
-async function pollReasonOf(event: ReadonlyDeep<PreToolUseInput>,): Promise<string | undefined> {
-  const transcript = transcriptOfThread(event,);
+async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise<boolean> {
   try {
-    if (transcript === undefined)
-      throw new Error('no transcript path can be built from the session and agent ids',);
+    /**
+     Transcript this thread writes its rows to.
+     */
+    const transcript = transcriptOfThread({
+      agentId: event.agent_id ?? NO_RECORD,
+      sessionId: event.session_id,
+      transcriptPath: event.transcript_path,
+    },);
+    /**
+     Transcript size when this call's hook runs, before its own row is written.
+     */
     const { size, } = await stat(transcript,);
-    const path = join(recordFolder(), recordFileName({ sessionId: event.session_id, agentId: event.agent_id, },),);
+    /**
+     Record file of this thread.
+     */
+    const path = join(
+      recordFolder(),
+      recordFileName({
+        sessionId: event.session_id,
+        agentId: event.agent_id ?? NO_RECORD,
+      },),
+    );
+    /**
+     The thread's previous call, which this call replaces.
+     */
     const previous = await readPreviousCall(path,);
-    const callKey = callKeyOf({ toolName: event.tool_name, toolInput: event.tool_input, },);
+    /**
+     Digest naming this call by its tool and its whole input.
+     */
+    const callKey = callKeyOf({
+      toolName: event.tool_name,
+      toolInput: event.tool_input,
+    },);
     await writePreviousCall({
       path,
-      isNewThread: previous === undefined,
-      call: { callKey, toolUseId: event.tool_use_id, transcriptBytes: size, },
+      isNewThread: previous === NO_RECORD,
+      call: {
+        callKey,
+        toolUseId: event.tool_use_id,
+        transcriptBytes: size,
+      },
     },);
-    if (previous?.callKey !== callKey)
-      return undefined;
+    if ((previous === NO_RECORD) || (previous.callKey !== callKey))
+      return false;
     // A transcript that shrank was rewritten, and one that grew past the cap holds more than the call's own rows.
-    if (size < previous.transcriptBytes || size - previous.transcriptBytes > DELTA_MAX_BYTES)
-      return undefined;
-    return (await onlyOwnRowsAdded({
+    if ((size < previous.transcriptBytes) || ((size - previous.transcriptBytes) > DELTA_MAX_BYTES))
+      return false;
+    return await onlyOwnRowsAdded({
       transcript,
       fromByte: previous.transcriptBytes,
       toByte: size,
       toolUseId: previous.toolUseId,
-    },))
-      ? POLL_BLOCKED_REASON
-      : undefined;
+    },);
   } catch (error) {
-    loggerForPoll.warn(`poll check skipped, the call goes through: ${String(error,)}`,);
-    return undefined;
+    loggerForPoll.warn(`poll check skipped, this call goes through: ${String(error,)}`,);
+    return false;
   }
 }
 
+//endregion Verdict
+
 export {
+  isPollOfItsThread,
   POLL_BLOCKED_REASON,
-  pollReasonOf,
 };

@@ -1,13 +1,15 @@
 /**
  The guardrail's small record of each session thread's previous tool call.
 
- One file per main thread or subagent, a few hundred bytes, replaced whole by an atomic rename.
- Files untouched for {@link RECORD_MAX_AGE_MS} are removed when a thread's first record is made,
- so the folder never grows past the threads of one day.
+ One file per main thread or subagent, about 140 bytes, replaced whole by an atomic rename.
+ A record is read only to judge the call that follows it,
+ so one untouched for {@link RECORD_MAX_AGE_MS} is ignored and removed when a thread's first record is made;
+ the folder never grows past the threads of one day.
 
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { createHash, } from 'node:crypto';
 import {
   mkdir,
@@ -18,14 +20,45 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import { isReadonlyRecord, } from './guardrail-file-change.ts';
+
+//region Constants
+
 /**
- Module logger for records the pruning cannot read.
+ Module logger, so a record that cannot be pruned leaves one line on standard error.
  */
 const loggerForRecords = tagged({ tag: 'guardrail-poll-record', },);
+
+/**
+ Age after which a record is neither read nor kept.
+
+ Set by what the folder costs at that age,
+ measured on this machine at 2026-12-02T23:28:19-05:00:
+ 50 threads (main-thread and subagent transcripts together) were written to in the day before,
+ and a record is about 140 bytes,
+ so a day of them is about 7 KB.
+ A longer retention would hold files nothing reads:
+ a record this old is treated as absent,
+ because a thread that made no call for a day is not judged on a call it made a day ago.
+ */
+const RECORD_MAX_AGE_MS = 86_400_000;
+
+/**
+ Sentinel returned when a thread holds no record this check may use.
+ */
+const NO_RECORD: unique symbol = Symbol('guardrail poll record absent or too old to use',);
+
+/**
+ Suffix of a record file, which also marks a finished write.
+ */
+const RECORD_SUFFIX = '.json';
+
+//endregion Constants
+
+//region Types
 
 /**
  What the hook remembers of a thread's previous tool call.
@@ -47,15 +80,12 @@ type PreviousCall = {
   readonly transcriptBytes: number;
 };
 
-/**
- Age after which a record is stale:
- a poll loop touches its record every few seconds at most,
- so a record untouched for a day belongs to a thread that is over (owner's rule `RPQ` bounds loops to five seconds).
- */
-const RECORD_MAX_AGE_MS = 86_400_000;
+//endregion Types
+
+//region Paths
 
 /**
- Folder that holds the records, under the home folder's state area beside the other hooks' state.
+ Folder that holds the records, in the home folder's state area beside the other hooks' state.
 
  @returns absolute folder path
 
@@ -65,16 +95,22 @@ const RECORD_MAX_AGE_MS = 86_400_000;
  ```
  */
 function recordFolder(): string {
-  return join(homedir(), '.local', 'state', 'monochromatic', 'guardrail-poll',);
+  return join(
+    homedir(),
+    '.local',
+    'state',
+    'monochromatic',
+    'guardrail-poll',
+  );
 }
 
 /**
  Names a thread's record file from its session and subagent ids,
  hashed so that no id can carry a path.
 
- @param thread - session and subagent ids of the call
- @param thread.sessionId - `session_id` of the hook input
- @param thread.agentId - `agent_id` of the hook input, absent on the main thread
+ @param sessionId - `session_id` of the hook input
+
+ @param agentId - `agent_id` of the hook input, absent on the main thread
 
  @returns file name inside {@link recordFolder}
 
@@ -83,10 +119,62 @@ function recordFolder(): string {
  recordFileName({ sessionId: 's', agentId: undefined });
  ```
  */
-function recordFileName(
-  { sessionId, agentId, }: { readonly sessionId: string; readonly agentId: string | undefined; },
-): string {
-  return `${createHash('sha256',).update(`${sessionId}\n${agentId ?? ''}`,).digest('hex',)}.json`;
+function recordFileName({
+  sessionId,
+  agentId,
+}: {
+  readonly sessionId: string;
+  readonly agentId: string | typeof NO_RECORD;
+},): string {
+  /**
+   Text naming the thread, with an empty agent part for the main thread.
+   */
+  const threadKey = `${sessionId}\n${(agentId === NO_RECORD) ? '' : agentId}`;
+  return `${createHash('sha256',)
+    .update(threadKey,)
+    .digest('hex',)}${RECORD_SUFFIX}`;
+}
+
+//endregion Paths
+
+//region Reading
+
+/**
+ Reads one record's fields from parsed JSON.
+
+ @param value - parsed record file content
+
+ @returns the previous call, or {@link NO_RECORD} when the value is not one
+
+ @example
+ ```ts
+ previousCallOf({ callKey: 'a', toolUseId: 'toolu_1', transcriptBytes: 12 });
+ ```
+ */
+function previousCallOf(value: unknown,): PreviousCall | typeof NO_RECORD {
+  if (!isReadonlyRecord(value,))
+    return NO_RECORD;
+  /**
+   Digest of the previous call.
+   */
+  const {callKey} = value;
+  /**
+   `tool_use_id` of the previous call.
+   */
+  const {toolUseId} = value;
+  /**
+   Transcript size at the previous call's hook run.
+   */
+  const {transcriptBytes} = value;
+  if (((typeof callKey) !== 'string') || ((typeof toolUseId) !== 'string'))
+    return NO_RECORD;
+  if (((typeof transcriptBytes) !== 'number') || (!Number.isSafeInteger(transcriptBytes,)))
+    return NO_RECORD;
+  return {
+    callKey,
+    toolUseId,
+    transcriptBytes,
+  };
 }
 
 /**
@@ -94,25 +182,83 @@ function recordFileName(
 
  @param path - record file path
 
- @returns the previous call, or `undefined` when no usable record exists
+ @returns the previous call, or {@link NO_RECORD} when there is none this check may use
 
  @example
  ```ts
- await readPreviousCall('/state/record.json');
+ await readPreviousCall('/state/guardrail-poll/record.json');
  ```
  */
-async function readPreviousCall(path: string,): Promise<PreviousCall | undefined> {
+async function readPreviousCall(path: string,): Promise<PreviousCall | typeof NO_RECORD> {
   try {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- file written by this module's own writer
-    return JSON.parse(await readFile(path, 'utf8',),) as PreviousCall;
-  } catch {
-    // A missing or half-written record is the thread's first call as far as this check can tell.
-    return undefined;
+    /**
+     Record file's own metadata, whose write time tells whether it is still current.
+     */
+    const info = await stat(path,);
+    if ((Date.now() - info.mtimeMs) > RECORD_MAX_AGE_MS)
+      return NO_RECORD;
+    return previousCallOf(
+      JSON.parse(await readFile(
+        path,
+        'utf8',
+      ),),
+    );
+  } catch (error) {
+    // A missing, stale or half-written record is the thread's first call as far as this check can tell.
+    loggerForRecords.debug(`no record read from ${path}: ${String(error,)}`,);
+    return NO_RECORD;
+  }
+}
+
+//endregion Reading
+
+//region Writing
+
+/**
+ Removes one record when it is older than {@link RECORD_MAX_AGE_MS}.
+
+ @param folder - folder holding the record
+
+ @param name - file name inside that folder
+
+ @example
+ ```ts
+ await removeStaleRecord({ folder: '/state/guardrail-poll', name: 'a.json' });
+ ```
+ */
+async function removeStaleRecord({
+  folder,
+  name,
+}: {
+  readonly folder: string;
+  readonly name: string;
+},): Promise<void> {
+  /**
+   The record's own path.
+   */
+  const path = join(
+    folder,
+    name,
+  );
+  try {
+    /**
+     Record file's own metadata, whose write time tells whether it is stale.
+     */
+    const { mtimeMs, } = await stat(path,);
+    if ((Date.now() - mtimeMs) <= RECORD_MAX_AGE_MS)
+      return;
+    await rm(
+      path,
+      { force: true, },
+    );
+  } catch (error) {
+    // Another hook replaced, removed or renamed the file between the listing and this read: nothing to prune.
+    loggerForRecords.debug(`record skipped while pruning: ${String(error,)}`,);
   }
 }
 
 /**
- Removes records untouched for {@link RECORD_MAX_AGE_MS}.
+ Removes every record older than {@link RECORD_MAX_AGE_MS}.
 
  @param folder - record folder
 
@@ -122,56 +268,81 @@ async function readPreviousCall(path: string,): Promise<PreviousCall | undefined
  ```
  */
 async function pruneStaleRecords(folder: string,): Promise<void> {
-  for (const name of await readdir(folder,)) {
+  /**
+   Names listed in the record folder.
+   */
+  const names = await readdir(folder,);
+  /**
+   Record files among them, one work item per file.
+   */
+  const removals: Promise<void>[] = [];
+  for (const name of names) {
     // A temporary file belongs to a writer that is renaming it right now.
-    if (!name.endsWith('.json',))
-      continue;
-    const path = join(folder, name,);
-    try {
-      // eslint-disable-next-line no-await-in-loop -- one small folder, once per new thread
-      const { mtimeMs, } = await stat(path,);
-      if (Date.now() - mtimeMs > RECORD_MAX_AGE_MS)
-        // eslint-disable-next-line no-await-in-loop -- same
-        await rm(path, { force: true, },);
-    } catch (error) {
-      // Another hook replaced or removed the file between the listing and the read: nothing to prune.
-      loggerForRecords.debug(`record skipped while pruning: ${String(error,)}`,);
-    }
+    if (name.endsWith(RECORD_SUFFIX,))
+      removals.push(removeStaleRecord({
+        folder,
+        name,
+      },),);
   }
+  await Promise.all(removals,);
 }
 
 /**
  Replaces a thread's record with its newest call.
 
- @param write - record file path, whether the thread is new, and the call to keep
- @param write.path - record file path
- @param write.isNewThread - true when no record existed, which also prunes stale ones
- @param write.call - the call to keep
+ @param path - record file path
+
+ @param isNewThread - whether no record existed, which also prunes stale ones
+
+ @param call - the call to keep
 
  @example
  ```ts
  await writePreviousCall({ path: '/state/guardrail-poll/x.json', isNewThread: true, call });
  ```
  */
-async function writePreviousCall(
-  { path, isNewThread, call, }: {
-    readonly path: string;
-    readonly isNewThread: boolean;
-    readonly call: PreviousCall;
-  },
-): Promise<void> {
-  const folder = join(path, '..',);
-  await mkdir(folder, { recursive: true, },);
+async function writePreviousCall({
+  path,
+  isNewThread,
+  call,
+}: {
+  readonly path: string;
+  readonly isNewThread: boolean;
+  readonly call: PreviousCall;
+},): Promise<void> {
+  /**
+   Folder the record lives in.
+   */
+  const folder = join(
+    path,
+    '..',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
   if (isNewThread)
     await pruneStaleRecords(folder,);
+  /**
+   Temporary file this writer fills before the rename that publishes it.
+   */
   const temporary = `${path}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify(call,),);
-  await rename(temporary, path,);
+  await writeFile(
+    temporary,
+    JSON.stringify(call,),
+  );
+  await rename(
+    temporary,
+    path,
+  );
 }
+
+//endregion Writing
 
 export type { PreviousCall, };
 
 export {
+  NO_RECORD,
   readPreviousCall,
   recordFileName,
   recordFolder,
