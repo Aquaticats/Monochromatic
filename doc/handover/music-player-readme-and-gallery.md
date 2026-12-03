@@ -496,6 +496,21 @@ Given through the question tool in the session that recorded the note under "Sta
     a scratch path that expires;
     the suite then falls back to its built-in library.
 
+- Coverage (2026-12-02T21:13:15-05:00):
+  every user-visible state once on its main device (desktop standard or narrow window;
+  Android cover or inner display),
+  plus the player and Search on each other window shape and Android setup;
+  about 45 images per colour scheme.
+- Review route (same time):
+  Pi on DeepSeek only re-reviews the design before the owner confirms it;
+  no Sonnet gate read.
+- Adoptions kept (same time):
+  the Android stack bump to newest stable,
+  `avifenc` from the system package,
+  the caption tone and the window sizes.
+  `targetSdk`:
+  the owner answered "My Pixel 6 is connected, check if targetSdk can be bumped."
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
