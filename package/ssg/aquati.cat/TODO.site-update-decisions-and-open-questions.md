@@ -254,6 +254,14 @@ and anything on AWS, Fastly or the server.
   "You're supposed to givbe me a dedicated runbook."
   A runbook is being written as `package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`.
 
+- 2026-12-03T07:40:08-05:00, the owner answered the proposed rule for owed runbooks:
+  "Improve the description of the runbook skill instead."
+  The skill's description now says it fires whenever the owner must act by hand and that the steps go over as a dedicated runbook
+  (`.agents/skills/runbook/SKILL.md`, mirrored by `file-enforcer`).
+- 2026-12-03T07:41-05:00: merging the Fastly app added `tar@7.5.24` to the lock through `@bytecodealliance/weval@0.5.1`
+  (from `@fastly/js-compute` 4.4.2), and Dependabot opened alerts 87 to 105 on it at 12:26Z (18 high, 1 medium; patched in 8.0.0 and 8.0.2).
+  A fix round is clearing them; no alert is dismissed.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
