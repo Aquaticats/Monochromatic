@@ -26,6 +26,9 @@
 //! sweepDrawn(commonDir, now);                       // what nobody renewed
 //! ```
 
+/// The reading of the clocks a renewal of a tree a command holds is judged by,
+/// which cannot be stepped by a time sync.
+use crate::claim_time::ClaimTime;
 /// Private directory creation and tree removal.
 use crate::private_storage::{
     create_private_directory_all,
@@ -34,7 +37,7 @@ use crate::private_storage::{
 /// Random names for the trees.
 use crate::random_id::random_uuid;
 /// The call that sets an entry's modification time to now,
-/// which is the whole of what tells the sweep that a tree is somebody's.
+/// which every release before this reading reads.
 use crate::scratch_location::renew;
 /// The renewal that keeps a tree a command holds from aging out,
 /// and the age it is written against.
@@ -42,6 +45,19 @@ use crate::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
 use crate::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
 use crate::shadow_create_template::ShadowTemplate;
+/// The reading a renewal writes beside a tree,
+/// and the rule that judges a tree by it.
+use crate::shadow_drawn_renewal_reading::{
+    DRAWN_RENEWED_SUFFIX,
+    mark_a_held_tree,
+    nothing_holds_after,
+    nothing_holds_the_reading,
+    remove_a_renewal_reading,
+    renewal_readings,
+    renewed_at,
+    renewed_record_of,
+    the_tree_a_reading_names,
+};
 /// The entries a shadow of a worktree shares,
 /// and whether the worktree keeps its own `info`.
 use crate::shadow_links::keeps_its_own_info;
@@ -145,7 +161,8 @@ pub fn drawn_members(root: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = Vec::new();
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(DRAWN_PREFIX) {
+        // A reading stands beside its tree under a name of its own, and the reading is no tree.
+        if name.starts_with(DRAWN_PREFIX) && !name.ends_with(DRAWN_RENEWED_SUFFIX) {
             found.push(entry.path());
         }
     }
@@ -310,6 +327,14 @@ fn note_refusal(
 ///  whose first renewal is at once and never a whole `SCRATCH_REFRESH_EVERY` later),
 ///  so a tree that is somebody's is at most one renewal span old whatever age it arrived with,
 ///  and a tree that stopped being anybody's goes a bound after its last mark.
+///  The mark a tree a command holds is judged by is a reading of the clocks that a time sync cannot step
+///  (`nothing_holds`,
+///  `claim_time.rs`),
+///  so a wall clock that jumps forward as a machine resumes,
+///  cannot make a live tree read as an abandoned one;
+///  a tree that no renewal has written a reading for,
+///  is judged by its own modification time,
+///  as every drawn tree was before this reading existed.
 ///  Nothing else reaches a drawn tree:
 ///  no sweep of the repository scratch directory,
 ///  and no pool removal.
@@ -378,6 +403,8 @@ fn sweep_drawn_folder(
         }
         match remove_tree(drawn.as_path()) {
             Ok(()) => {
+                // The reading goes with the tree it names, so no record of a tree that is gone is left standing.
+                remove_a_renewal_reading(renewed_record_of(drawn.as_path()).as_path());
                 crate::diagnostic_log::debug(
                     "shadowDrawn",
                     format!(
@@ -400,6 +427,14 @@ fn sweep_drawn_folder(
             }
         }
     }
+    // A reading whose tree has gone is the wrapper's own and goes with it,
+    // however the tree went: by the service after a landing, or by the command that held it.
+    for record in renewal_readings(folder) {
+        if std::fs::symlink_metadata(the_tree_a_reading_names(record.as_path()).as_path()).is_err()
+        {
+            remove_a_renewal_reading(record.as_path());
+        }
+    }
     return removed;
 }
 
@@ -411,7 +446,14 @@ fn sweep_drawn_folder(
 ///  a command renews what it holds,
 ///  and a command that stopped renews nothing,
 ///  so the answer needs no lock,
-///  no process and no record.
+///  no process and no record of one.
+///  A tree a renewal named is judged by that reading (`nothing_holds_the_reading`),
+///  never by the wall clock,
+///  because a wall clock that steps forward as a machine resumes
+///  makes a tree a live command holds read as abandoned (`claim_time.rs`).
+///  A tree no renewal named is judged by its own modification time as before,
+///  which is the tree the service drew and no command took yet,
+///  and the tree a release before this reading drew.
 ///  A tree whose age cannot be told,
 ///  or one dated in the future,
 ///  is never old enough:
@@ -419,12 +461,16 @@ fn sweep_drawn_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nothingHolds = (tree, now) => age(tree, now) > TWO_HOURS;
+/// const nothingHolds = (tree, now) => { const renewed = renewedAt(tree); return renewed ? nothingHoldsTheReading(renewed, ClaimTime.read()) : age(tree, now) > TWO_HOURS; };
 /// ```
 fn nothing_holds(
     drawn: &Path,
     now: SystemTime,
 ) -> bool {
+    // The reading the renewal wrote is the clock this tree is judged by, whatever the wall clock says.
+    if let Some(renewed) = renewed_at(drawn) {
+        return nothing_holds_the_reading(&renewed, &ClaimTime::read());
+    }
     let Ok(metadata) = std::fs::symlink_metadata(drawn) else {
         return false;
     };
@@ -435,20 +481,6 @@ fn nothing_holds(
         return false;
     };
     return age > nothing_holds_after();
-}
-
-/// What:
-///  How long a drawn tree may stand un renewed.
-/// Why:
-///  It is the scratch tree's own age,
-///  named once so the sweep and its controls read the same rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nothingHoldsAfter = () => SCRATCH_TREE_ABANDONED_AFTER;
-/// ```
-fn nothing_holds_after() -> Duration {
-    return SCRATCH_TREE_ABANDONED_AFTER;
 }
 
 /// What:
@@ -520,7 +552,9 @@ impl HandedShadow {
         path: PathBuf,
         every: Duration,
     ) -> Self {
-        let renewal: ScratchRenewal = ScratchRenewal::start(path.as_path(), every);
+        // Every renewal writes the reading the sweep judges this tree by, which a wall clock cannot step past.
+        let renewal: ScratchRenewal =
+            ScratchRenewal::start_marking(path.as_path(), every, mark_a_held_tree);
         return Self {
             path,
             _renewal: renewal,
