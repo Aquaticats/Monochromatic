@@ -92,9 +92,13 @@ pub(super) fn service_with_arguments(
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
+        .env(
+            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            super::support::journal_nobody_listens_at(),
+        )
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit())
+        .stderr(super::support::the_stream_a_fixture_service_writes_to())
         .spawn()
         .expect("the service starts");
     let began: Instant = Instant::now();

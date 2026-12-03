@@ -23,9 +23,16 @@
 //!  foreign answer.
 //!  A path is escaped the way the kernel's own mount table escapes it
 //!  (`\040` for a space and so on),
-//!  and every control byte is escaped too,
-//!  so a mount point an account names cannot carry a terminal escape sequence
-//!  or a line break into the text a later step prints.
+//!  and a control character is escaped too,
+//!  and so is a character that moves or splits a line,
+//!  and every other character,
+//!  a letter outside ASCII among them,
+//!  is written as itself.
+//!  That is how the line about a program that is not this install writes a path as well
+//!  (issue 6807),
+//!  so the two files spell one path alike,
+//!  and a mount point an account names carries no terminal escape sequence or line break,
+//!  into the text a later step prints.
 //!  A failure's sentence is written with every byte outside printable ASCII
 //!  escaped,
 //!  so one reason is one line.
@@ -214,20 +221,27 @@ pub const MAXIMUM_RESULT_BYTES: usize = header_bytes()
     + 2 * own_mount_line_bytes();
 
 /// What:
-///  One path as a field with no spaces or control bytes in it,
+///  One path as a field with no spaces or control characters in it,
 ///  escaped the way the kernel's own mount table escapes one.
+///  Every other character,
+///  a letter outside ASCII among them,
+///  is written as itself.
 /// Why:
 ///   One mount point is one field,
 ///  so a line's fields can be split on a space,
 ///  and a reader that wants the path back decodes it exactly as it decodes
 ///  `mountinfo`'s.
-///  A control byte is escaped too,
+///  A control character is escaped too,
+///  and a character that moves or splits the line,
 ///  because an account names its own mount points and a terminal reads what is
 ///  printed at it:
 ///  an escape sequence on the mode's output is the account's,
 ///  not the
 ///  handler's,
 ///  and never reaches the writer.
+///  Every other character outside ASCII is written as itself,
+///  which is how the line about a program that is not this install writes it
+///  (issue 6807).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,23 +278,119 @@ pub fn unescape_text(text: &str) -> String {
     .into_owned();
 }
 
-/// One byte string with every byte a line cannot carry escaped:
-/// a space as `\040`,
-/// a backslash as `\134`,
-/// and every control byte,
-/// the terminal's escape among them,
-/// as its three-digit octal escape.
+/// What:
+///  Whether one character moves or splits the line,
+///  while showing nothing of its own:
+///  a direction override,
+///  one of the marks and isolates that go with it,
+///  and a Unicode line or paragraph separator.
+/// Why:
+///  A field is a name the account chose,
+///  and this text is one a person reads on a terminal.
+///  Such a character would reverse the order of the rest of the line,
+///  or start a line inside it.
+///  Every other character outside ASCII is an ordinary one and is written as itself,
+///  so the escape refuses only what would rewrite the line.
+///  It stands in this file,
+///  beside the field it escapes,
+///  and not in the service's line,
+///  which keeps the same list.
+///  This file is the spelling's home,
+///  which `SPEC.md` names where the scan's result and its reader are described.
+///  The two files are that one spelling's two writers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actsOnALine = (c: string): boolean => /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\u2028\u2029]/.test(c);
+/// ```
+fn acts_on_the_line(character: char) -> bool {
+    return matches!(
+        character,
+        // A line or a paragraph separator: it starts a line this route did not write.
+        '\u{2028}' | '\u{2029}'
+            // An embedding, an override or an isolate, and the mark that ends one:
+            // it reverses the order the text after it is shown in.
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            // The marks that write a direction and show no character of their own.
+            | '\u{061c}' | '\u{200e}' | '\u{200f}'
+    );
+}
+
+/// What:
+///  One byte string as one field a line can carry:
+///  a space as `\040`,
+///  a backslash as `\134`,
+///  a control character and a character that moves or splits the line as the
+///  three octal digits of each byte it is written with,
+///  and every other character as itself,
+///  a letter outside ASCII among them.
+/// Why:
+///  A field is one name in one line,
+///  so a reader splits a line on a space and decodes each field as `mountinfo`'s,
+///  and a name may not end its field or its line.
+///  A name that is not UTF-8 is carried lossily,
+///  with each byte that forms no character replaced,
+///  because a line holds characters and this route writes one field per name
+///  (issue 6901,
+///  and the same rule as the service's line,
+///  issue 6807).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const field = (bytes: Uint8Array) => [...new TextDecoder().decode(bytes)].map((c) => c === ' ' ? '\\040' : c === '\\' ? '\\134' : isControl(c) || actsOnALine(c) ? [...Buffer.from(c, 'utf8')].map((b) => '\\' + b.toString(8).padStart(3, '0')).join('') : c).join('');
+/// ```
 fn escape_field(bytes: &[u8]) -> String {
+    // What: the field's bytes as text, with the bytes that are not UTF-8 replaced rather than refused.
+    // Why:  a line holds characters, and a name this route cannot read as text is still a name a person may
+    //       recognize by its readable part,
+    //       and the module doc states that loss as this spelling's limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = new TextDecoder().decode(bytes); // invalid sequences become U+FFFD
+    // ```
     let text: String = String::from_utf8_lossy(bytes).into_owned();
+    // What: the field being built, with room for the text as it stands.
+    // Why:  every character a line cannot carry is replaced here, so a caller can put the field on one line,
+    //       and every other character travels whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let escaped = '';
+    // ```
     let mut escaped: String = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        match byte {
-            b' ' => escaped.push_str("\\040"),
-            b'\\' => escaped.push_str("\\134"),
-            control if control < 0x20 || control == 0x7f => {
-                escaped.push_str(format!("\\{control:03o}").as_str())
+    // What: one character of the field.
+    // Why:  each is judged alone, because one space or one escape character anywhere in the name is the hazard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const character of text) { /* judge it below */ }
+    // ```
+    for character in text.chars() {
+        match character {
+            // A space ends the field a reader splits on, so it is written as its octal escape.
+            ' ' => escaped.push_str("\\040"),
+            // A backslash would read as the start of an escape, so it is written as one too.
+            '\\' => escaped.push_str("\\134"),
+            // What: every control character, the terminal's escape among them, and every character that moves
+            //       or splits the line, as the three octal digits of each byte it is written with.
+            // Why:  such a character would end the line, drive the terminal that shows it, or put the rest of the
+            //       text in a place this route did not write it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // isControl(c) || actsOnALine(c) ? bytesOf(c).map((b) => '\\' + b.toString(8).padStart(3, '0')).join('') : c
+            // ```
+            control if control.is_control() || acts_on_the_line(control) => {
+                for byte in control.to_string().as_bytes() {
+                    escaped.push_str(format!("\\{byte:03o}").as_str());
+                }
             }
-            other => escaped.push(char::from(other)),
+            // What: a character of the name itself, a letter outside ASCII among them, as that character.
+            // Why:  written as its bytes read as characters it would name another path,
+            //       and a person copying or recognizing the name needs the character the folder is named with.
+            other => escaped.push(other),
         }
     }
     return escaped;

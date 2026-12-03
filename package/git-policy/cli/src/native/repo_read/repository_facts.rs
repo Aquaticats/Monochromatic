@@ -235,6 +235,26 @@ impl RepositoryFacts for GitFacts {
         );
     }
 
+    fn untracked_files_the_tree_writes(
+        &mut self,
+        revision: Option<&OsStr>,
+    ) -> Result<Vec<String>, String> {
+        // The query and its reading live beside this provider, as the ignored files' do.
+        return crate::repository_facts_entries_in_the_way::untracked_files_the_tree_writes(
+            self, revision,
+        );
+    }
+
+    fn entries_those_forms_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<Vec<String>, String> {
+        return crate::repository_facts_entries_in_the_way::entries_those_forms_write_over(
+            self, command, region,
+        );
+    }
+
     fn sequencer_state(&mut self) -> Result<SequencerState, String> {
         if let Some(state) = self.layout().and_then(sequencer_of) {
             return Ok(state);

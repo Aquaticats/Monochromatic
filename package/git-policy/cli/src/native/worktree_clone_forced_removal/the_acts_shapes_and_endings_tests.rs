@@ -1048,7 +1048,7 @@ fn the_refusal_of_a_half_no_count_ends_says_the_reason_then_the_state() {
     for part in [
         "Nothing was destroyed",
         "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
-        "cancel-worktree-removal 'fix-flaky-test'",
+        "cancel-worktree-removal -- fix-flaky-test",
     ] {
         assert!(
             refused.said.contains(part),

@@ -13,6 +13,34 @@ This record keeps the names of its time.
 
 ## Status
 
+Note 2026-12-02T20:23:26-05:00:
+the gallery is no longer current.
+After the 2026-10-14 retakes,
+desktop titles went from 22 px to 20 px and folder names and track titles from 16 px to 14 px
+(`574de143f6`,
+`1b078497b9`,
+`9783adb90d`,
+2026-10-22),
+which every desktop image shows;
+Settings gained the Licenses row on both apps (`3d28f6d4e2`,
+`3523a92d1b`,
+2026-10-18)
+and the Text size group on desktop (`ac4285511f`,
+2026-10-22);
+Auto-play on select is on by default (D133,
+`ad48e433e7`),
+while the four Settings images and their alt text show it off;
+the phone deck gained a side gutter and a gap above the mode control (`c1353556da`).
+The desktop Settings images show both loose tracks at -26.0 dBTP,
+not the -1.0 and -7.0 dBTP this record gives for them.
+The README names version `0.1.0`,
+while the newest release tag is `music-player-v0.1.13` (2026-10-23),
+and its Install link names `Aquaticat/Monochromatic`,
+which GitHub redirects to `Aquaticats/Monochromatic`.
+On 2026-12-02 the owner asked to update the screenshots and present the app better;
+the retake method and the README presentation are being settled with the owner,
+and nothing about them is decided until this record says so.
+
 The desktop gallery in `package/music-player/asset/readme/` is current.
 It was retaken on 2026-10-13 from a release binary built at the repository head,
 hosted in the nested Wayland compositor through the session helpers of the `desktop-e2e` package.

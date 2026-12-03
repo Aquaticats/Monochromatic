@@ -9790,6 +9790,189 @@ and a copy that ended always leaves its record.
       because the round stands on the first owner's held list.
       Its merged tree holds both High mends and round C5,
       so its logs are asked for as the first build on both.
+    - The docs round on the routing tables' stated sentences merged as `f3a66c20ad` at 19:12:55,
+      and the session closed its twelve issues by hand at 19:15,
+      each with a comment that names where its sentence stands
+      (written at 2026-12-02T19:15:34-05:00):
+      2052,
+      630,
+      6364,
+      6389,
+      6427,
+      6429,
+      6678,
+      6723,
+      6745,
+      6788,
+      6791 and 6808.
+      That round left one thing for the owner,
+      which the questions round at order 152 carries
+      (the session first wrote here that the round at order 137 carried it,
+      without having read that round's prompt for it):
+      two lines of the wrapper's SPEC that still say a process whose working folder cannot be read keeps its worktree,
+      against the age rule.
+    - The round on issue 6373 was held by the second merge owner:
+      Git merges it with no conflict,
+      but the merged tree does not type-check,
+      because the round on issue 6355 changed a parameter of a function the branch calls once more.
+      The owner found it by reading the merged file,
+      not by a build.
+      It is returned with a note and resumed as its second run at order 146.
+      Rounds that ended at midday rest on a `main` many merges old,
+      so each is read against the merged tree before it merges,
+      and the resumed runs of round E1 and of this round are the first builds on a tree that holds both High mends.
+    - Round C9 of the unmount build plan,
+      the measurement of what the read costs,
+      is queued at order 145.
+    - The gate read of three drafted questions ended
+      (written at 2026-12-02T19:18:43-05:00;
+      its file is `~/temp/agent/gate-read-of-three-drafted-owner-questions-issues-6286-574-492-2026-12-02/keep/review.md`,
+      scratch).
+      To ask,
+      with its corrections:
+      how the proof `test:service-manager` gets its harm (issue 6286);
+      where the name check of issue 574 runs;
+      and with which severity that check ships.
+      Not to ask:
+      the second question of issue 6286,
+      where the cheapest safe change is taken
+      (the fixture writes a recorded earlier unit text);
+      which names count as understood for issue 574,
+      which is not ready until a word list is named and the repository's own names are counted against it;
+      and the three parts of issue 492 as drafted.
+      The session asks one question on issue 492 all the same,
+      because the issue carries the label `ready-for-human` and an answer of the owner of 2026-09-06 tracks it:
+      close it as a stated limit,
+      keep it open,
+      or build the stage.
+      The read also found that issue 492's design rests on plugin policies the wrapper retired on 2026-10-13.
+      The round on issue 6385 merged as `f9b2614c77` at 19:16:35;
+      that issue stays open,
+      and its list of branches is the session's to correct.
+    - Both merge owners of the wrapper's area handed over at their context bound and both have successors
+      (written at 2026-12-02T19:22:47-05:00).
+      The first lane's owner merged five rounds between 19:06:02 and 19:18:52,
+      the last of them the round on issue 6665 as `3b8d80e0e7`,
+      which closed its issue on push;
+      its successor is agent `ab5c51d2efb287191`.
+      The second lane's owner merged round C5 and the round on issue 6383 (`66d4fb8765` at 19:18:03;
+      the issue stays open,
+      three of its states built and five not),
+      and held round E1 and the round on issue 6373;
+      its successor is agent `a47a28a5cf5f2eca6`,
+      whose list is the two rounds on the Low findings,
+      the landing's stat-data round,
+      and the two resumed runs when they end.
+      A successor's start prompt is written by
+      `~/temp/agent/merge-owner-digest-2026-11-29/write-the-start-prompt-for-a-lanes-successor-2026-12-02.py`.
+    - The merge of the round on issue 6665 named a control that is red on `main` itself since 2026-11-28:
+      it asserts words a refusal no longer prints.
+      Issue 6904 is filed and a round is queued at order 147 (prefix `zg`).
+    - The round on issue 6383 left one more place where an answer and the code disagree:
+      the owner answered on 2026-11-15 that a forced clean deletes a nested repository and logs it,
+      and `main` sets a saved copy aside,
+      a move the clone route's preflight also uses.
+      Nothing is changed;
+      whether the saved copy stays is to be drafted as a question,
+      with the date the saved copy was built.
+    - The owner answered five questions in a dialog,
+      read at 2026-12-02T19:26:09-05:00,
+      each with the first option
+      (written at 2026-12-02T19:29:22-05:00;
+      the decision record's section "Five answers of 2026-12-02 in the evening" holds each option's whole text).
+      The dialog was put only after both merge lanes had fresh owners and the shadow tools had one.
+      What follows from each:
+      issue 6286,
+      a wrapper round at order 149 (prefix `zi`) that makes the proof plant one reload on one machine,
+      with the fixture writing a recorded earlier unit text;
+      issue 574,
+      a read-only round at order 150 that counts candidate word lists against this repository's own names,
+      since the policy cannot be built before a word list is picked;
+      issue 6425,
+      a driver round at order 148 for the bound of 24 hours;
+      issue 492,
+      closed by the session with its stated limit.
+      The round on issue 6901 merged as `34fef09111` at 19:24:39 and closed its issue;
+      the round on issue 6358 merged as `7cf834f9a5` at 19:27:18,
+      and that issue stays open for the measurement it asks for.
+    - After a review of the session's own setup
+      (written at 2026-12-02T19:35:47-05:00):
+      a round at order 151 (prefix `zj`) checks `main` once on a rented machine,
+      because about fifteen merges of the day reached it with no merged tree built;
+      a read-only round at order 152 drafts questions for three more places where a recorded answer and the code disagree
+      (issue 6440's folder-level answers against the unit-age removal,
+      the saved copy of a nested repository against "Delete and log",
+      and two SPEC lines against the age rule);
+      the session waits by itself on the resumed runs of round E1 and of the round on issue 6373,
+      and the second merge owner ends instead of waiting for them;
+      both merge owners now hand over at 200,000 tokens and name at once any round that had to mend a failure coming from `main`;
+      and the unit `keep-the-merge-toolkits-and-kept-evidence-from-the-day-old-cleaner-2026-12-02` touches the merge toolkits,
+      the kept survey tables and the gate review every six hours,
+      never a reference-time file.
+      The two reference-time files carry the time 11:47 of 2026-12-02 and are deleted by the sweep of 2026-12-04:
+      before then each is set by hand to a time after the newest round its owner has read.
+      The round on issue 6885 merged as `d799eb3fd4` at 19:29:54 with the first check and clippy on a tree that holds both High mends
+      (both exit 0;
+      its tests were one filter of fourteen),
+      so issues 6899 and 6900 stay open for a run of the forced-removal and lock modules on such a tree,
+      which the round at order 151 and the resumed run of round E1 both give.
+      The two rounds on the Low findings merged as `bc757c7c5c` at 19:29:33 and `fc9621ef6a` at 19:33:47.
+    - The second merge lane has no owner
+      (written at 2026-12-02T19:37:09-05:00).
+      Its second owner merged the two rounds on the Low findings and held the landing's stat-data round:
+      one conflict in the SPEC,
+      made by the lane's own merge a few minutes before,
+      and one sentence of the report that says the landing-level arms exceeded their spread where its own numbers do not.
+      The session accepts the two directly timed components as the basis for that round's gate,
+      and returned it with a note as its second run at order 153.
+      The lane's three rounds are all resumed runs still going
+      (round E1,
+      the round on issue 6373,
+      and this one);
+      the session's waits on them start a successor when one ends.
+      The first lane's owner has read every ended round and waits for the next.
+      The search of issue 6377 has no probe:
+      the decision record now says so,
+      and a probe written in Rust is owed before any reading.
+    - The round on issues 6406 and 6403 merged as `531cdf880e` at 20:16:18,
+      and the session closed both issues at 20:17 with what was shown and what was not
+      (written at 2026-12-02T20:17:42-05:00):
+      the record of a push that finds no `git-lfs` now says the push goes by itself at a later try;
+      the service's own retry after a pause was not run end to end.
+      The second run of the round on issue 6373 was ended by a model's server error after 27 turns,
+      and the resume loop restarted it at 19:59:59 as its third run.
+    - The owner asked "Can we parallelize better?"
+      (written at 2026-12-02T20:24:19-05:00).
+      Measured then:
+      23 rounds ran against the owner's bound of 64,
+      the queue was empty,
+      and the runs that ended since 18:00 had met 2 rate-limit refusals in all,
+      against 110 in the 10:00 hour,
+      so the limit was neither the machine nor the writer pool but that the session writes every brief itself.
+      The change:
+      read-only Pi rounds write briefs in a fixed shape into `keep/briefs.json`,
+      the session reads each brief,
+      and `queue-the-briefs-a-brief-writing-round-wrote.py` in the session's script folder adds the frame and queues it.
+      Three such rounds are queued at orders 154 to 156:
+      the states the round on issue 6383 left unbuilt with the window issue 6380's merge left,
+      the two decided driver mechanisms of issue 6425,
+      and the splits of the wrapper's files over the line limit.
+      A merge lane is added whenever more than about four rounds wait unread,
+      and `main` is checked by a small round after each batch of merges.
+      The first lane's owner changed again at 20:20:
+      agent `a26d4a2cb97d1e7bb`,
+      whose start prompt holds the hand-over mark of 200,000 tokens,
+      because its predecessor,
+      told the new mark by message while past it,
+      ran on to 258,000.
+    - Three more brief-writing rounds are queued at orders 157 to 159
+      (written at 2026-12-02T20:25:28-05:00):
+      the routing of the morning left 31 issues with the verdict `ROUND` and 29 with `PART`
+      (`doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/issues-left-open-after-routing-with-their-verdicts.tsv.txt`),
+      and each round takes twenty of them:
+      it reads what merged or was briefed since,
+      and writes a brief only for what is still owed.
+      Each file of briefs is read by the session before its briefs are queued.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9838,7 +10021,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 145;
+    The next free order is 160;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02

@@ -180,6 +180,22 @@ impl ProgramSearch {
 }
 
 /// What:
+///  The words of the refusal that say the program was not found,
+///  which the service's failure record reads,
+///  so a program that was found and would not start is not read as a missing one.
+/// Why:
+///   The record a retried push leaves adds its own promise to a refusal it knows,
+///  and a promise about a missing program must not be printed over a program that is there.
+/// The message below writes these words,
+/// so the reading and the refusal cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LFS_PROGRAM_NOT_FOUND = 'was not found in the folders this push searches';
+/// ```
+pub(crate) const LFS_PROGRAM_NOT_FOUND: &str = "was not found in the folders this push searches";
+
+/// What:
 ///  The refusal printed when `git-lfs` is not in the folders the push searches.
 /// Why:
 ///   Without the program the objects cannot be uploaded,
@@ -199,8 +215,8 @@ pub fn missing_program_message(search: &ProgramSearch) -> String {
     return format!(
         "monochromatic-git-policy-cli: this push was stopped before it sent anything. The Git configuration of this repository has Git LFS \
          keys (`filter.lfs.*` or `lfs.*`), so the wrapper runs `{LFS_PROGRAM} push` to upload the large \
-         files the pushed commits point to before it publishes the pointer files, but `{LFS_PROGRAM}` was not found in \
-         the folders this push searches: {folders}. {origin}. Pushing without that upload would publish pointers whose content the LFS server does \
+         files the pushed commits point to before it publishes the pointer files, but `{LFS_PROGRAM}` {LFS_PROGRAM_NOT_FOUND}: \
+         {folders}. {origin}. Pushing without that upload would publish pointers whose content the LFS server does \
          not have. Ways forward: put the folder that holds `{LFS_PROGRAM}` {remedy}; or install Git LFS so that a folder the list \
          names holds it; or, if this \
          repository does not use Git LFS, remove its configuration (`git lfs uninstall`, or delete the `filter.lfs.*` \

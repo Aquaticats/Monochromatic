@@ -28,6 +28,7 @@ use crate::support_fixture_service_readiness::{
 };
 use crate::support_fixture_service_start::{
     SERVICE_PROGRAM,
+    journal_nobody_listens_at,
     spawn_for_the_process_lifetime,
 };
 use crate::support_resource_limits::{
@@ -163,6 +164,12 @@ impl FixtureService {
             .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
             .env("GIT_COMMITTER_NAME", "Fixture")
             .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+            // The road of the service's own entries to the journal's native socket, which is this machine's path and
+            //  not the fixture's: an address nothing listens at is where they go instead (issue 6385).
+            .env(
+                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                journal_nobody_listens_at(),
+            )
             .stdin(Stdio::null())
             .stdout(Stdio::null());
         for (name, value) in fixture

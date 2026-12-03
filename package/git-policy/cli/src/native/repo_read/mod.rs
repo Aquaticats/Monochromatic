@@ -212,6 +212,9 @@
 //! - `repository_facts_untracked_files.rs`:
 //!   the worktree's untracked files whose paths a revision's tree tracks,
 //!   read beside the provider so its interface file stays within its line bound.
+//! - `repository_facts_entries_in_the_way.rs`:
+//!   the entries a forced form would write over and no repository holds,
+//!   read beside the provider so its interface file stays within its line bound.
 //! - `repo_read_adapter.rs`:
 //!   in-process repository reads:
 //!   the layout turned into the shapes the wrapper's existing queries answer with.
@@ -271,6 +274,10 @@ pub mod repository_facts_ignored_files;
 /// The worktree's untracked files whose paths a revision's tree tracks,
 ///  read beside the provider so its interface file stays within its line bound.
 pub mod repository_facts_untracked_files;
+
+/// The entries a forced form would write over and no repository holds,
+///  read beside the provider so its interface file stays within its line bound.
+pub mod repository_facts_entries_in_the_way;
 
 /// The listed paths whose staged content an abort would discard,
 ///  read beside the provider so its interface file stays within its line bound.

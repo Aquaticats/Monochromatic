@@ -1237,9 +1237,15 @@ fn start_per_user_service(
             .env("HOME", fixture.root.join("home"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            // The road of the service's own entries to the journal's native socket, which this environment clears
+            //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
+            .env(
+                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                super::support::journal_nobody_listens_at(),
+            )
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::inherit()),
+            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the per-user service starts");
     let began: Instant = Instant::now();
