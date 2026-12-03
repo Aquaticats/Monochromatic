@@ -1,38 +1,26 @@
 #!/usr/bin/env node
 
 /**
- Claude Code Stop hook that shadow-records size dismissals found in the
- session's thinking blocks. Scanning is local and the record carries hashes
- and indexes only, so no reasoning text leaves the machine. The hook never
- blocks a stop.
- 
- Thin shim; handler logic, parser, and writer live in
- `@monochromatic-dev/claude-code-plugin-source/handler/cost-dismissal`.
- This file exists so the standard tsdown build produces an installable plugin
- entry at `bundle/node/index.mjs` for Claude Code's marketplace install.
- 
- @example
- ```jsonc
- // In .claude/settings.json hooks config:
- "Stop": [
-   {
-     "hooks": [{ "type": "command", "command": "cccd" }]
-   }
- ]
- ```
- 
+ Entry of the cost-dismissal plugin, turned off on 2026-12-02.
+
+ The hook is off by the owner's word of that day: "For now turn off cost-dismissal entirely.
+ In the long term we'll fix it." Each run read its whole shadow log, which had grown to 318 MB,
+ and held about 850 MiB while it did. Claude Code neither waits for nor ends a hook that runs
+ with `async: true`, so the runs of four sessions filled the host's memory
+ (`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+
+ While it is off the manifest registers no hook event. This file still builds to
+ `bundle/node/index.mjs`, because a session that loaded the plugin before the change keeps
+ starting that path at every event until it loads its plugins again: such a run now ends
+ here, reading nothing and writing nothing.
+
+ The handler, its parser and its writer stay untouched in
+ `@monochromatic-dev/claude-code-plugin-source/handler/cost-dismissal`, for the fix. To turn
+ the hook on again, restore this file and the manifest's `hooks` from the commit before the
+ one that turned it off.
+
  @module
  */
 
-import {
-  costDismissalHandler,
-  costDismissalParser,
-  costDismissalWriter,
-} from '@monochromatic-dev/claude-code-plugin-source/handler/cost-dismissal';
-import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
-
-await runHookPlugin({
-  parser: costDismissalParser,
-  handler: costDismissalHandler,
-  writer: costDismissalWriter,
-},);
+// Nothing runs: the module holds no import, so starting it loads no handler and opens no file.
+export {};

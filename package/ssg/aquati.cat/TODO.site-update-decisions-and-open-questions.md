@@ -107,6 +107,70 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   "I'm working on it and I'll give you as soon as I have it."
   The publish at the end waits for it.
 
+## Decisions of the fifth round
+
+Answered by the owner through the question tool at 2026-12-02T22:29:51-05:00,
+on the research proposal `package/ssg/aquati.cat/PROPOSAL.deploy-to-the-origin-and-both-mirrors.md`
+(commit `e7ba82900d` on branch `docs/ssg-aquati.cat-deploy-and-mirror-own-copies-research-2026-12-02`, unapproved).
+
+- The origin gets each build as a GitHub release asset that a timer on the Hetzner server pulls.
+  The session had recommended pulling from the mirror bucket,
+  because this repository already publishes crate and npm releases
+  and nobody has measured whether the server's outbound firewall reaches the host that serves release assets.
+  So the site's releases carry a tag prefix of their own that the timer selects,
+  never "the latest release",
+  and the firewall reach is measured before the timer is relied on.
+- `fastly.aquati.cat` moves to a Fastly Compute service running Fastly's static publisher over a KV Store.
+  Whether the existing certificate carries over is to be checked during the move.
+- The publish runs as a GitHub Actions workflow started by hand,
+  with AWS access through GitHub OIDC and a Fastly token in the repository's secrets.
+- On the server's Caddy configuration, the owner answered:
+  "Some parts of the caddyfile should not be exposed. I don't see a good way to do this."
+  The server's Caddyfile holds private global options and other hosts' blocks,
+  so the repository must not hold the whole file.
+  The site block the server runs today is `root * /srv/ssg-test`,
+  `try_files {path} {path}.html {path}/index.html` and `file_server` with `precompressed`,
+  inside `aquati.cat { log; import tls13; ... }`;
+  it sets no cache headers and no not-found page.
+  How the site's own part reaches the server is asked in the sixth round.
+
+## Adopted without a question
+
+The owner chose in the second round that every issue whose effect a visitor can see gets fixed,
+and in the first round that visible defects get fixed.
+The survey of a build of main (2026-12-02, report kept at
+`~/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/report.md` until it expires)
+found these, so they are fixed unless the owner says otherwise:
+
+- The search box at 320px wide covers the header and runs 84px off the right edge.
+- Pages for a post with no translation (17 Chinese, one Catalan) read "的语言选择 about":
+  a sentence with no subject ending in the raw file name, linking to a root page whose heading is the file name.
+  They get a whole sentence in their language and links, by title, to the languages the post exists in.
+- Quiz answers show right and wrong by red or green label colour alone,
+  red failing contrast in the light scheme (3.76:1) and green in the dark (4.02:1)
+  (issues 1540, 2586 and 2588).
+- Stray spaces after a full stop from line breaks inside source sentences,
+  new on main: "MagicBread. ca", "aquati. cat", `share. "`;
+  and 17 words broken as "in- dependent" on the MagicBread page, also live.
+  The tool that wrapped the source lines is fixed too, so it cannot happen again.
+- Sideways overflow at 320px on the MagicBread pages (a long Figma link) and on `/ca/web-resources`.
+- Post card dates at 3.34:1 contrast in the light scheme.
+- Search:
+  the input uses Arial instead of Inter,
+  a query with no match shows nothing,
+  result links end in `.html`,
+  and a failed index load gives no feedback (issue 3483).
+- The web manifest holds only icons (issue 3494),
+  and post cards read their title twice to screen readers (issue 2592).
+- Removed and missing pages answer the site's own not-found page,
+  which the build gains,
+  on the origin and both mirrors.
+- The origin sends the cache headers `package/ssg/aquati.cat/README.md` promises
+  (immutable for fingerprinted files, `no-cache` for HTML).
+
+Issue 2582 (Firefox console errors from the subset fonts) shows only in a browser's developer console,
+so it is not counted as visible to a visitor.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -153,11 +217,9 @@ Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
 - The path of the new resume PDF, once the owner has it.
-- The deploy and mirror design:
-  waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
-- Which visible defects to fix:
-  waits on a survey run of a local build of main
-  (`pi-ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02`).
+- How the site's own part of the Caddy configuration reaches the server.
+- Whether the theme toggle should remember its setting across pages.
+- Whether the footer ticker and tag names stay English on Catalan and Chinese pages.
 
 ## Stated without a question
 
