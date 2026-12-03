@@ -407,7 +407,8 @@ import androidx.compose.runtime.snapshotFlow
 // ```
 import androidx.compose.runtime.SideEffect
 
-// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its inputs change.
+// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its
+//           inputs change.
 // Why:      A scroll changes the list's layout on every frame, and only a changed hinge strip may recompose it (E3).
 //
 // In TS you'd write (pseudocode):
@@ -1567,7 +1568,8 @@ private fun searchInnerStatus(line: SearchStatusLine, startInset: Dp, endInset: 
 }
 
 // What:     `@Composable private fun searchResultList(...)` draws the lazy list of result rows.
-// Why:      A lazy list keeps up to the result limit of rows cheap to draw, and it returns to the top on a new query, and
+// Why:      A lazy list keeps up to the result limit of rows cheap to draw, and it returns to the top on a new
+//           query, and
 //           it keeps every result's text off the hinge band of tabletop posture (E3).
 //
 // In TS you'd write (pseudocode):
@@ -1742,7 +1744,8 @@ private fun searchResultRow(
         Column(
             modifier = Modifier.weight(1f)
                 // What:     The column of this row's two lines reports the row's own text (E3).
-                // Why:      The band may not cut a glyph, and the title is centred in a row taller than its text, so the
+                // Why:      The band may not cut a glyph, and the title is centred in a row taller than its text,
+                //           so the
                 //           measured text edges are what the strip is answered from.
                 //
                 // In TS you'd write (pseudocode):

@@ -104,7 +104,8 @@ import androidx.compose.runtime.LaunchedEffect
 // ```
 import androidx.compose.runtime.SideEffect
 
-// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its inputs change.
+// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its
+//           inputs change.
 // Why:      A scroll changes the form's layout on every frame, and only a changed hinge strip may recompose it (E3).
 //
 // In TS you'd write (pseudocode):
@@ -512,7 +513,8 @@ private fun settingsListPane(
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
             // What:     The scrolling form keeps every row's text off the hinge band of tabletop posture (E3).
-            // Why:      Its headings and its rows are the children the strip moves, and each row reports the text of its
+            // Why:      Its headings and its rows are the children the strip moves, and each row reports the text
+            //           of its
             //           own title and supporting line, so the band is measured against glyphs and not against a box.
             //
             // In TS you'd write (pseudocode):
@@ -529,7 +531,8 @@ private fun settingsListPane(
                 derivedStateOf { textHop.hop(band = tabletopBand) }
             }
             // What:     The children are numbered across the whole form, headings and rows alike (E3).
-            // Why:      The strip goes before one child and every child after it follows, so one number space covers the
+            // Why:      The strip goes before one child and every child after it follows, so one number space
+            //           covers the
             //           three groups rather than restarting in each of them.
             //
             // In TS you'd write (pseudocode):
@@ -685,7 +688,8 @@ private fun settingsListPane(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function LinkRow(props: { icon; title; supportingText; radii; textEndExtra; textBounds; onClick(): void }): UIElement;
+// function LinkRow(props: {
+//   icon; title; supportingText; radii; textEndExtra; textBounds; onClick(): void }): UIElement;
 // ```
 /**
  * Draws one row: a 40 dp icon circle, the title and the supporting line; activating it calls [onClick].

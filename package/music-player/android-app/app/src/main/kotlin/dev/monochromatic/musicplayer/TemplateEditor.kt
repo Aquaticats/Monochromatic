@@ -94,7 +94,8 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.runtime.SideEffect
 
-// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its inputs change.
+// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its
+//           inputs change.
 // Why:      A typed template changes the editor's layout, and only a changed hinge strip may recompose it (E3).
 //
 // In TS you'd write (pseudocode):

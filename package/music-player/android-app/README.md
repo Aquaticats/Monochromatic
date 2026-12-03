@@ -432,6 +432,56 @@ The band reaches every surface through the `LocalTabletopBand` composition local
 which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
 widens to the floor and provides.
 
+Every other surface that draws text in the tabletop window moves its text out of the same band,
+and `TabletopTextCoverageWiringTest` pins one case per surface:
+the Search result list
+([`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt),
+whose rows report their own text,
+because a title is centred in a row taller than its glyphs),
+the Search status block on the cover and in the inner pane
+(the empty query,
+the unavailable source,
+the empty library and the no-match pane),
+the Settings form on the single page and in the wide form's list pane
+([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
+whose three headings and four rows are numbered as one run of children),
+the template editor on its page and in the wide form's right pane
+([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
+whose headings,
+preview rows,
+notes,
+field,
+field rows and reset button are numbered the same way),
+the Licenses list
+([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
+the first-run pane
+([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)),
+the feedback overlay
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
+and the track menu
+([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)).
+The menu draws in a popup window of its own,
+so the band is first said in that window's pixels
+(`tabletopBandInPopup`),
+or its rows would be placed against another window's zero.
+A surface that draws one block and has no rows to move one by one
+(the search status block,
+the feedback overlay's message,
+the Licenses page's failure notice)
+takes `tabletopHoppedBlock`,
+which moves the block whole.
+A container whose children change forgets the ones it no longer draws
+(`TabletopChildHop.retain`),
+because a lazy list recycles an index for another item.
+Chrome pinned to the window's top edge moves nothing:
+the band is the fold, across the middle of the window,
+and the player's top bar and the pages' headers sit above it.
+The frames that measured that,
+and the per-frame count of glyph pixels inside the band,
+are in
+[`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
+(the round that took them is unapproved and non-final).
+
 ## Keyboard and focus
 
 An attached keyboard gets the D106 map.

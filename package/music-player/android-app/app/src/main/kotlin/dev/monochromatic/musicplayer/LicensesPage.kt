@@ -452,7 +452,8 @@ private fun licensesList(blocks: List<LicenseBlock>) {
         derivedStateOf { textHop.hop(band = tabletopBand) }
     }
     // What:     `val laidOut` names the blocks this pass has on screen, which are the strip's only children (E3).
-    // Why:      A lazy list recycles an index for another block, so a block it no longer draws must not answer the strip.
+    // Why:      A lazy list recycles an index for another block, so a block it no longer draws must not
+    //           answer the strip.
     //
     // In TS you'd write (pseudocode):
     // ```ts

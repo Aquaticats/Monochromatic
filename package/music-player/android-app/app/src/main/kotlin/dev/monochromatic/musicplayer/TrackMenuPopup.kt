@@ -377,11 +377,18 @@ fun trackMenuPopup(
     // ```
     /** Where the popup window sits in the host window's pixels, or null before its first placement. */
     var popupOrigin: IntOffset? by remember { mutableStateOf<IntOffset?>(null) }
-    /** Position provider that places the menu at its row and records where it placed it, rebuilt when the row changes. */
+    /**
+     * Position provider that places the menu at its row and records where it placed it, rebuilt when the row
+     * changes.
+     */
     val positionProvider: PopupPositionProvider = remember(anchor, startInsetPx) {
         /** The placement rule of D114, which answers where the menu goes. */
         val placed: PopupPositionProvider = trackMenuPositionProvider(anchor = anchor, startInsetPx = startInsetPx)
         object : PopupPositionProvider {
+            /**
+             * Window offset this menu is placed at, recorded so the hinge band can be said in the popup's own
+             * pixels (E3).
+             */
             override fun calculatePosition(
                 anchorBounds: IntRect,
                 windowSize: IntSize,

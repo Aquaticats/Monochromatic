@@ -113,8 +113,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.tabletopDodgeBand
 import dev.monochromatic.musicplayer.core.TrackActionFailure
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.core.TrackMenuAction
@@ -1802,6 +1804,18 @@ fun playerHost(
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
+            // What:     Every destination of the window reads the hinge band of tabletop posture from here (E3).
+            // Why:      The band used to reach only the player screen, which provides its own copy, so the Search
+            //           page, Settings, the template editor, the Licenses page and the first-run pane read none and
+            //           kept their text on the fold; it is widened once here to the least band text keeps out of.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <Locals.Provider band={band && dodged(band, CREASE_FLOOR_PX)}>...</Locals.Provider>
+            // ```
+            LocalTabletopBand provides tabletopBand?.let { band ->
+                tabletopDodgeBand(band = band, floorPx = CREASE_FLOOR_WIDTH_PX)
+            },
             HostKeyLocalSearchFocus provides searchFocusPort,
             HostKeyLocalReveal provides revealToken,
             HostKeyLocalRevealFolder provides folderRevealToken,

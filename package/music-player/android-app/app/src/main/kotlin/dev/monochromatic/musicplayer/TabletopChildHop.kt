@@ -86,7 +86,8 @@ internal class TabletopChildHop {
     }
 
     // What:     `fun retain(children)` drops the bounds of children a container no longer draws.
-    // Why:      A list whose items are recycled, or a column whose sections change with the state, reports a new child at
+    // Why:      A list whose items are recycled, or a column whose sections change with the state, reports a new
+    //           child at
     //           an index an old child held; keeping the old bounds would open a strip for a text that is not there.
     //
     // In TS you'd write (pseudocode):
