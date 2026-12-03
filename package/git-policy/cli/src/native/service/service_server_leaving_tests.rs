@@ -37,7 +37,6 @@ use crate::test_support::{
     fixture,
     git_context,
     remove,
-    repository,
     wait_until,
 };
 use std::io::{
@@ -58,14 +57,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// The most this control waits for something it expects within a moment:
-/// the greeting of the service,
-/// the batch that reaches the held point.
-/// Far beyond any of them,
-/// so only a hang reaches it,
-/// and never a measurement.
-const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The longest a socket's path may be on this kernel:
 /// one byte under the 108 bytes a `sockaddr_un` holds for `sun_path`.
@@ -244,7 +235,6 @@ fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting(
         "a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting",
         || {
             let root: PathBuf = fixture("service-leaves-with-a-waiting-sync");
-            let repo: PathBuf = repository(root.as_path(), "repo");
             let journal: PathBuf = root.join("journal");
             std::fs::create_dir_all(journal.as_path()).expect("journal");
             // The batch needs one file to flush;
