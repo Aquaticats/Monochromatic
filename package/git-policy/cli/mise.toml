@@ -167,8 +167,13 @@ description = "Run native unit tests matching `-- <filter>...` on the host while
 run = "cargo nextest run --locked --offline --lib --features test-only-switches"
 
 [tasks."native:test:archive"]
-description = "Archive the native unit tests for a guest that has cargo-nextest but not this toolchain, so the btrfs controls run where a btrfs fixture root exists; the archive carries the controls' test-only switches, as the gate's build does"
-run = "cargo nextest archive --locked --offline --lib --features test-only-switches --archive-file target/verification/native-tests.tar.zst"
+description = "Archive the native tests for a guest that has cargo-nextest but not this toolchain, so the btrfs controls run where a btrfs fixture root exists; the archive carries every target `native:test:host:btrfs` runs, the executable's own controls included, and the controls' test-only switches, as the gate's build does"
+# Every target, because the btrfs host task runs `--all-targets` and a guest must run the same population: with `--lib`
+# alone the archive carried no executable and no binary test target, so the executable's own btrfs controls ran on a host
+# and in no guest, which is the gap the page `doc/btrfs-controls-in-a-guest-2026-11-30.md` recorded in "What was not
+# verified". `bin/native-rented-machine-command.unit.test.ts` holds this task's target selection to that task's, so a
+# guest archive cannot narrow again without a red control.
+run = "cargo nextest archive --locked --offline --all-targets --features test-only-switches --archive-file target/verification/native-tests.tar.zst"
 
 [tasks."native:test:binary:host"]
 description = "Run the native binary-level tests matching `-- <filter>...` on the host against the host's Git; the gate's Git stays the authority; both the executable and the controls carry the test-only switches every one of them arms"
