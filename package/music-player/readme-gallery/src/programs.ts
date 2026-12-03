@@ -47,6 +47,14 @@ export const PROGRAMS = {
    Strips metadata from the captured PNG and reports the file's size and chunks.
    */
   magick: 'magick',
+  /**
+   Sends every Android capture command to the emulator the run started.
+   */
+  adb: 'adb',
+  /**
+   Boots the emulator the Android capture drives.
+   */
+  emulator: 'emulator',
 } as const;
 
 /**

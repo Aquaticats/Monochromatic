@@ -1,0 +1,336 @@
+/**
+ Tests for the Android session table: which setups it captures, the views each setup shows, the width the README must
+ give each image, and the tabletop views that wait for another round's change to the app.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import { displayWidthCss, SCHEMES, } from '../capture-plan.ts';
+import {
+  ANDROID_SESSIONS,
+  androidImageName,
+  expectedAndroidImages,
+  MAIN_DEVICE_SETUP,
+  sessionsOfDevice,
+} from './sessions.ts';
+import {
+  ANDROID_SETUPS,
+  deviceOf,
+  SETUPS,
+  SETUPS_WAITING_FOR_ANOTHER_ROUND,
+  usesCoverLayout,
+} from './setups.ts';
+import {
+  emptySteps,
+  mainDeviceSteps,
+  playerAndSearchSteps,
+} from './steps-views.ts';
+import { ANDROID_VIEWS, } from './steps.ts';
+
+/**
+ The setups the table shoots, with the one that waits for another round left out.
+ */
+const CAPTURED_SETUPS = ANDROID_SETUPS.filter(function isShot(setup,): boolean {
+  return !SETUPS_WAITING_FOR_ANOTHER_ROUND.includes(setup,);
+},);
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'ANDROID_SESSIONS',
+      children: [
+        it({
+          name: 'names every session once',
+          fn: async () => {
+            /**
+             Every session's label.
+             */
+            const labels = ANDROID_SESSIONS.map(function labelOf(entry,) {
+              return entry.label;
+            },);
+            expect(new Set(labels,).size,).toBe(labels.length,);
+          },
+        },),
+        it({
+          name: 'captures the main device first, in both colour schemes',
+          fn: async () => {
+            expect(ANDROID_SESSIONS.slice(0, 2,)
+              .map(function setupOf(entry,) {
+                return `${entry.setup}-${entry.scheme}`;
+              },),).toEqual([
+              `${MAIN_DEVICE_SETUP}-light`,
+              `${MAIN_DEVICE_SETUP}-dark`,
+            ],);
+          },
+        },),
+        it({
+          name: 'runs every setup in both colour schemes',
+          fn: async () => {
+            for (const setup of ANDROID_SETUPS) {
+              /**
+               The sessions of this setup.
+               */
+              const ofSetup = ANDROID_SESSIONS.filter(function isSetup(entry,): boolean {
+                return entry.setup === setup;
+              },);
+              expect(ofSetup.length,).toBeGreaterThan(1,);
+              expect(
+                [...new Set(ofSetup.map(function schemeOf(entry,) {
+                  return entry.scheme;
+                },),),].toSorted(),
+              ).toEqual([...SCHEMES,].toSorted(),);
+            }
+          },
+        },),
+        it({
+          name: 'shows the player and Search on every setup other than the main device',
+          fn: async () => {
+            for (const setup of CAPTURED_SETUPS.filter(function isOther(candidate,): boolean {
+              return candidate !== MAIN_DEVICE_SETUP;
+            },)) {
+              /**
+               The views this setup's images show.
+               */
+              const views = expectedAndroidImages()
+                .filter(function isSetup(image,): boolean {
+                  return image.setup === setup;
+                },)
+                .map(function viewOf(image,) {
+                  return image.view;
+                },);
+              expect(views,).toContain('player',);
+              expect(views,).toContain('search',);
+            }
+          },
+        },),
+        it({
+          name: 'shows every view of the app once on the main device, in both schemes',
+          fn: async () => {
+            /**
+             The views the main device shows, each once per scheme.
+             */
+            const views = expectedAndroidImages()
+              .filter(function isMain(image,): boolean {
+                return image.setup === MAIN_DEVICE_SETUP;
+              },)
+              .map(function viewOf(image,) {
+                return image.view;
+              },);
+            for (const view of ANDROID_VIEWS) {
+              if (view === 'player')
+                continue;
+              expect(
+                views.filter(function isView(candidate,): boolean {
+                  return candidate === view;
+                },).length,
+              ).toBe(SCHEMES.length,);
+            }
+          },
+        },),
+        it({
+          name: 'opens the gallery library for every view but the two library states',
+          fn: async () => {
+            /**
+             The sessions that do not open the pushed gallery library.
+             */
+            const others = ANDROID_SESSIONS.filter(function isNotGallery(entry,): boolean {
+              return entry.library !== 'gallery';
+            },);
+            expect(others.length,).toBe(SCHEMES.length * 2,);
+            for (const entry of others)
+              expect(['loose', 'none',],).toContain(entry.library,);
+          },
+        },),
+        it({
+          name: 'keeps the sessions that swap the library in one block per device, so the guest is pushed to once',
+          fn: async () => {
+            for (const device of ['fold', 'phone',] as const) {
+              /**
+               This device's sessions, in the order it runs them.
+               */
+              const ofDevice = sessionsOfDevice(device,);
+              /**
+               Whether each session opens the pushed gallery library, in order.
+               */
+              const gallery = ofDevice.map(function isGallery(entry,): boolean {
+                return entry.library === 'gallery';
+              },);
+              /**
+               How many times the guest's library changes, counted as the runs of equal flags.
+               */
+              const runs = gallery.filter(function startsRun(flag, index,): boolean {
+                return (index === 0) || (flag !== gallery[index - 1]);
+              },);
+              expect(runs.length,).toBeLessThanOrEqual(3,);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: expectedAndroidImages.name,
+      children: [
+        it({
+          name: 'gives every shot of the table one image, named once',
+          fn: async () => {
+            /**
+             Every promised image.
+             */
+            const images = expectedAndroidImages();
+            expect(images.length,).toBeGreaterThan(0,);
+            /**
+             Their names.
+             */
+            const names = images.map(function nameOf(image,) {
+              return image.name;
+            },);
+            expect(new Set(names,).size,).toBe(names.length,);
+          },
+        },),
+        it({
+          name: 'gives each image the width the README must show it at, from its own pixels',
+          fn: async () => {
+            for (const image of expectedAndroidImages()) {
+              expect(displayWidthCss({ pixels: image.displayWidthPx, },),)
+                .toBe(Math.floor(image.displayWidthPx / 3,),);
+              expect(image.displayWidthPx,).toBeLessThan(3_036,);
+            }
+          },
+        },),
+        it({
+          name: 'names every image after its platform, view, setup and colour scheme',
+          fn: async () => {
+            for (const image of expectedAndroidImages()) {
+              expect(image.name,).toBe(androidImageName({
+                view: image.view,
+                setup: image.setup,
+                scheme: image.scheme,
+              },),);
+              expect(image.name.startsWith('android-',),).toBe(true,);
+            }
+          },
+        },),
+        it({
+          name: 'gives each setup the display size the setup table reports',
+          fn: async () => {
+            for (const image of expectedAndroidImages()) {
+              expect(image.displayWidthPx,).toBe(SETUPS[image.setup].widthPx,);
+              expect(image.displayHeightPx,).toBe(SETUPS[image.setup].heightPx,);
+              expect(image.device,).toBe(deviceOf(image.setup,),);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: sessionsOfDevice.name,
+      children: [
+        it({
+          name: 'gives each device its own sessions, and the two devices together the whole table',
+          fn: async () => {
+            /**
+             Every device's sessions, in the table's order.
+             */
+            const ofFold = sessionsOfDevice('fold',);
+            /**
+             The phone's sessions.
+             */
+            const ofPhone = sessionsOfDevice('phone',);
+            expect(ofFold.length + ofPhone.length,).toBe(ANDROID_SESSIONS.length,);
+            for (const entry of ofPhone)
+              expect(['phone-360', 'phone-landscape',],).toContain(entry.setup,);
+            for (const entry of ofFold)
+              expect(['fold-cover', 'fold-inner', 'fold-tabletop',],).toContain(entry.setup,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: usesCoverLayout.name,
+      children: [
+        it({
+          name: 'draws the cover layout on the cover display and on the phone upright',
+          fn: async () => {
+            expect(usesCoverLayout('fold-cover',),).toBe(true,);
+            expect(usesCoverLayout('phone-360',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'draws the two-pane layout on the inner display and on the phone in landscape',
+          fn: async () => {
+            expect(usesCoverLayout('fold-inner',),).toBe(false,);
+            expect(usesCoverLayout('phone-landscape',),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the steps each setup runs',
+      children: [
+        it({
+          name: 'opens the folder picker where the layout keeps the folders behind it',
+          fn: async () => {
+            /**
+             The cover layout's steps, which need the picker.
+             */
+            const cover = mainDeviceSteps('fold-cover',);
+            expect(cover.some(function isPicker(step,): boolean {
+              return (step.does === 'tap')
+                && (step.label.kind === 'description')
+                && step.label.value.startsWith('Folder: ',);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'taps no folder button where the two panes already show the folders',
+          fn: async () => {
+            /**
+             The two-pane layout's steps.
+             */
+            const inner = playerAndSearchSteps('fold-inner',);
+            expect(inner.some(function isPicker(step,): boolean {
+              return (step.does === 'tap') && step.label.value.startsWith('Folder: ',);
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'waits for the first-run action of a device whose music permission is refused',
+          fn: async () => {
+            expect(emptySteps().some(function isAllow(step,): boolean {
+              return (step.does === 'waitFor') && (step.label.value === 'Allow access');
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'shoots the views it waits for, in the order the README shows them',
+          fn: async () => {
+            /**
+             The main device's shots, in order.
+             */
+            const shots = mainDeviceSteps('fold-cover',)
+              .filter(function isShot(step,): boolean {
+                return step.does === 'shot';
+              },)
+              .map(function viewOf(step,) {
+                return step.does === 'shot' ? step.view : '';
+              },);
+            expect(shots,).toEqual([
+              'library',
+              'folders',
+              'menu',
+              'search',
+              'settings',
+            ],);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

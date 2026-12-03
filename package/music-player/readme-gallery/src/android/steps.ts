@@ -1,0 +1,405 @@
+/**
+ The steps one Android capture session runs: the taps, keys and waits that reach each view, expressed as the app's own
+ accessibility labels rather than as screen coordinates.
+
+ A coordinate found on the Fold's cover display means nothing on a 360 dp phone, so every tap names the control it
+ presses: the dump of the running app's accessibility tree gives the node's bounds, and the tap lands in the middle of
+ them. The same labels wait for a view: a session is at its Search page when the page's own "Clear search" control is
+ in the tree, not when a fixed sleep has passed.
+
+ The label strings here are the app's own, copied from `uiautomator dump` of the running app on 2026-12-03, and each
+ one is named where it is defined.
+
+ @example
+ ```ts
+ import { coverSteps, } from './steps.ts';
+
+ coverSteps().length;
+ ```
+
+ @packageDocumentation
+ */
+
+
+/**
+ The views the Android gallery shows, in the order the list introduces them.
+
+ The Android app draws the deck on every page, so it has no separate player page: the `player` view is the playing
+ library on a setup other than the main device, and the `library` view is the same screen on the main device.
+ */
+export const ANDROID_VIEWS = [
+  'library',
+  'folders',
+  'menu',
+  'search',
+  'settings',
+  'template-none',
+  'empty',
+  'player',
+] as const;
+
+/**
+ One view the Android gallery shows.
+ */
+export type AndroidViewName = typeof ANDROID_VIEWS[number];
+
+/**
+ Which part of the accessibility tree a step names.
+ */
+export type LabelKind = 'description' | 'text';
+
+/**
+ How a label is compared with the node's own string.
+ */
+export type LabelMatchKind = 'contains' | 'exact' | 'prefix';
+
+/**
+ One named control of the app, as the accessibility tree spells it.
+ */
+export type LabelMatch = {
+  readonly kind: LabelKind;
+  readonly match: LabelMatchKind;
+  readonly value: string;
+};
+
+/**
+ Names a node by its visible text, exactly.
+
+ @param value - the text the node shows
+
+ @returns the match
+
+ @example
+ ```ts
+ text('Aster Vale',);
+ ```
+ */
+export function text(value: string,): LabelMatch {
+  return {
+    kind: 'text',
+    match: 'exact',
+    value,
+  };
+}
+
+/**
+ Names a node whose visible text holds a string, which is how a duration or a peak is waited for without knowing it.
+
+ @param value - text the node must hold
+
+ @returns the match
+
+ @example
+ ```ts
+ textContaining('dBTP',);
+ ```
+ */
+export function textContaining(value: string,): LabelMatch {
+  return {
+    kind: 'text',
+    match: 'contains',
+    value,
+  };
+}
+
+/**
+ Names a node by its accessibility description, exactly.
+
+ @param value - the description the node carries
+
+ @returns the match
+
+ @example
+ ```ts
+ description('Settings',);
+ ```
+ */
+export function description(value: string,): LabelMatch {
+  return {
+    kind: 'description',
+    match: 'exact',
+    value,
+  };
+}
+
+/**
+ Names a node whose accessibility description starts with a string, which is how the folder button is found whatever
+ folder it currently names.
+
+ @param value - the beginning of the description
+
+ @returns the match
+
+ @example
+ ```ts
+ descriptionPrefix('Folder: ',);
+ ```
+ */
+export function descriptionPrefix(value: string,): LabelMatch {
+  return {
+    kind: 'description',
+    match: 'prefix',
+    value,
+  };
+}
+
+/**
+ One step of an Android session: a wait, an action on the app, or a shot.
+ */
+export type AndroidStep =
+  | {
+    readonly does: 'wait';
+    /**
+     Milliseconds to wait, for a state the app does not report in its accessibility tree.
+     */
+    readonly ms: number;
+  }
+    | {
+      readonly does: 'key';
+    /**
+     Key name, as Android's `input keyevent` spells it.
+     */
+      readonly key: string;
+    }
+    | {
+      readonly does: 'chord';
+      readonly key: string;
+      readonly mods: readonly string[];
+    }
+    | {
+      readonly does: 'text';
+      readonly text: string;
+    }
+    | {
+      readonly does: 'tap';
+      readonly label: LabelMatch;
+    }
+    | {
+      readonly does: 'tapFraction';
+      readonly label: LabelMatch;
+    /**
+     Where along the control the tap lands, as a fraction of its width from the left edge.
+     */
+      readonly fraction: number;
+    }
+    | {
+      readonly does: 'waitFor';
+      readonly label: LabelMatch;
+      readonly timeoutMs: number;
+    }
+    | {
+      readonly does: 'shot';
+      readonly view: AndroidViewName;
+    };
+
+/**
+ Milliseconds a wait on one accessibility label is given. The app's own sweep over the pushed library is the longest
+ thing a session waits for, and it runs on the service's own thread.
+ */
+export const LABEL_WAIT_MS = 180_000;
+
+/**
+ Time playback is left running before the seek tap, so the deck's clock is not `0:00`.
+ */
+export const PLAY_SETTLE_MS = 4_000;
+
+/**
+ Time after a seek tap before the frame is shot, so the deck shows the new position.
+ */
+export const SEEK_SETTLE_MS = 800;
+
+/**
+ Time after typing a query before the frame is shot. The app's accessibility tree does follow typing, but the search
+ runs on its own thread, so the results are waited for and this only settles the highlight.
+ */
+export const TYPE_SETTLE_MS = 2_500;
+
+/**
+ Time after a panel opens or closes before the next step, so the frame behind it has been redrawn.
+ */
+export const PANEL_SETTLE_MS = 800;
+
+/**
+ Where along the seek bar the player views tap, so the deck's position is not the beginning of the track. A fifth of
+ the bar is about a minute into the invented tracks, as the desktop gallery's own click is.
+ */
+export const SEEK_FRACTION = 0.19;
+
+/**
+ The folder whose tracks the gallery plays, chosen because it holds nine tracks across two albums and its third track
+ is the one the desktop gallery plays.
+ */
+export const PLAY_FOLDER = 'Aster Vale';
+
+/**
+ The track every playing view plays: the third of `Aster Vale/Salt Garden`, whose row carries a length and a true
+ peak, as the desktop gallery's playing track does.
+ */
+export const PLAY_TRACK = '03 Paper Lanterns';
+
+/**
+ The Search query of every Search view: three letters several invented titles and folders hold, so the results list
+ shows more than one row. It is the desktop gallery's own query.
+ */
+export const SEARCH_QUERY = 'lan';
+
+/**
+ A folder the track list of the playing folder cannot show, which the folder picker does show. A session waits on it
+ to know the picker is open, not on a sleep.
+ */
+export const PICKER_ONLY_FOLDER = 'Brindle Moss';
+
+/**
+ The key that selects the track list (D106), reached on Android through a hardware keyboard.
+ */
+export const TRACK_LIST_CHORD = {
+  key: 'KEYCODE_2',
+  mods: ['KEYCODE_ALT_LEFT',],
+} as const;
+
+/**
+ The steps that open the folder picker where the layout has one, choose the playing folder, and play its third track.
+
+ A layout with two panes shows the folder list beside the track list, so there the folder row is tapped directly; the
+ cover layout keeps the list behind the header's folder button, which the picker opens.
+
+ @param picker - whether the layout keeps the folder list behind a picker
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ playSteps({ picker: true, },);
+ ```
+ */
+export function playSteps({ picker, }: { readonly picker: boolean },): readonly AndroidStep[] {
+  /**
+   What the session does before it can tap the playing folder: open the picker and wait for a folder only the picker
+   lists, or wait for the folder row a two-pane layout already shows.
+   */
+  const open: readonly AndroidStep[] = picker
+    ? [
+      {
+        does: 'tap',
+        label: descriptionPrefix('Folder: ',),
+      },
+      {
+        does: 'waitFor',
+        label: text(PICKER_ONLY_FOLDER,),
+        timeoutMs: LABEL_WAIT_MS,
+      },
+    ]
+    : [{
+      does: 'waitFor',
+      label: text(PLAY_FOLDER,),
+      timeoutMs: LABEL_WAIT_MS,
+    },];
+  return [
+    ...open,
+    {
+      does: 'tap',
+      label: text(PLAY_FOLDER,),
+    },
+    {
+      does: 'waitFor',
+      label: text(PLAY_TRACK,),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'tap',
+      label: text(PLAY_TRACK,),
+    },
+    {
+      does: 'waitFor',
+      label: description('Pause',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+  ];
+}
+
+/**
+ The steps that seek into the playing track, so the deck shows a position rather than the start of the track.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ seekSteps();
+ ```
+ */
+export function seekSteps(): readonly AndroidStep[] {
+  return [
+    {
+      does: 'wait',
+      ms: PLAY_SETTLE_MS,
+    },
+    {
+      does: 'tapFraction',
+      label: description('Track position',),
+      fraction: SEEK_FRACTION,
+    },
+    {
+      does: 'wait',
+      ms: SEEK_SETTLE_MS,
+    },
+  ];
+}
+
+/**
+ The steps of a Search view: open the page, type the query, close the keyboard, shoot the results, and close the page.
+
+ The keyboard is closed before the shot because it is a system surface that covers half the page and can carry a
+ vendor's name, and because the recorded Android method closed it too.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ searchSteps();
+ ```
+ */
+export function searchSteps(): readonly AndroidStep[] {
+  return [
+    {
+      does: 'tap',
+      label: description('Search music',),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'text',
+      text: SEARCH_QUERY,
+    },
+    {
+      does: 'wait',
+      ms: TYPE_SETTLE_MS,
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'waitFor',
+      label: description('Clear search',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'search',
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+  ];
+}

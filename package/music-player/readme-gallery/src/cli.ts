@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- The package's command: `library`, `capture`, or `avif`, run through `mise run` as the package's own tasks do.
+ The package's command: `library`, `capture`, `capture-android` or `avif`, run through `mise run` as the package's own
+ tasks do.
 
  @example
  ```ts
- // mise run //package/music-player/readme-gallery:capture:desktop -- --only two-pane-light
+ // mise run //package/music-player/readme-gallery:capture:android -- --only fold-cover-light
  ```
- 
+
  @packageDocumentation
  */
 
@@ -26,13 +27,18 @@ import {
   PROGRAMS,
 } from './programs.ts';
 import { galleryPaths, } from './gallery-paths.ts';
+import { runAvif, } from './avif-run.ts';
 import {
-  missingCaptures,
-  runAvif,
+  runAndroidCapture,
   runCapture,
   runLibrary,
 } from './gallery-run.ts';
+import {
+  missingAndroidCaptures,
+  missingCaptures,
+} from './missing.ts';
 import { PNG_DIRECTORY, } from './capture-run.ts';
+import { ANDROID_PNG_DIRECTORY, } from './android/paths.ts';
 import { join, } from 'node:path';
 
 /**
@@ -46,6 +52,7 @@ const FAILURE_EXIT = 1;
 const COMMANDS = [
   'library',
   'capture',
+  'capture-android',
   'avif',
 ] as const;
 
@@ -106,6 +113,11 @@ async function runCommandByName(
   const needed = {
     library: [PROGRAMS.ffmpeg,],
     capture: [PROGRAMS.magick,],
+    'capture-android': [
+      PROGRAMS.magick,
+      PROGRAMS.adb,
+      PROGRAMS.emulator,
+    ],
     avif: [
       PROGRAMS.avifenc,
       PROGRAMS.avifdec,
@@ -123,6 +135,8 @@ async function runCommandByName(
         avif: `Install ${PROGRAMS.ssimulacra2} with "mise run toolchain:install" (it is the lock's `
           + '"cargo:ssimulacra2_rs" row) and the encoder and decoder with the system libavif package.',
         capture: 'Install ImageMagick with the system package manager.',
+        'capture-android': 'Install ImageMagick with the system package manager, and the Android SDK with '
+          + '"mise run prepare:android".',
         library: 'Install ffmpeg with the system package manager.',
       }[command]}`,
     );
@@ -133,6 +147,10 @@ async function runCommandByName(
   if (command === 'capture')
     {  await runCapture({ only, },);
     return; }
+  if (command === 'capture-android') {
+    await runAndroidCapture({ only, },);
+    return;
+  }
   await runAvif({ only, },);
 }
 
@@ -194,12 +212,19 @@ export async function main({ argv, }: { readonly argv: readonly string[] },): Pr
       );
     if (word === 'avif') {
       /**
-       The promised PNGs that are missing, which make the search report a hole instead of a settings answer.
+       The promised PNGs of each half that are missing, which make the search report a hole instead of a settings
+       answer.
        */
-      const missing = await missingCaptures(join(
-        paths.buildRoot,
-        PNG_DIRECTORY,
-      ),);
+      const missing = [
+        ...await missingCaptures(join(
+          paths.buildRoot,
+          PNG_DIRECTORY,
+        ),),
+        ...await missingAndroidCaptures(join(
+          paths.buildRoot,
+          ANDROID_PNG_DIRECTORY,
+        ),),
+      ];
       if (missing.length > 0)
         rl.warn(`the capture is missing ${String(missing.length,)} of the promised images: ${missing.join(', ',)}`,);
     }

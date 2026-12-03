@@ -97,3 +97,53 @@ export async function makeDirectory(directory: string,): Promise<void> {
     { recursive: true, },
   );
 }
+
+/**
+ Crops a device screenshot to the app's own rectangle and strips its metadata: what the Android gallery keeps, with the
+ status bar, the display cutout and the navigation bar outside the kept rectangle.
+
+ @param input - the device's own PNG of the whole display
+
+ @param output - the file to write
+
+ @param geometry - the crop geometry `cropGeometry` built from the platform's insets, `<width>x<height>+<x>+<y>`
+
+ @throws CheckFailureError when ImageMagick fails
+
+ @example
+ ```ts
+ await cropPng({ input: '/work/shots/inner.png', output: '/work/png/android.png', geometry: '2076x1938+0+136', },);
+ ```
+ */
+export async function cropPng(
+  {
+    input,
+    output,
+    geometry,
+  }: {
+    readonly geometry: string;
+    readonly input: string;
+    readonly output: string;
+  },
+): Promise<void> {
+  /**
+   What ImageMagick printed.
+   */
+  const cropped = await runCommand({
+    command: PROGRAMS.magick,
+    args: [
+      input,
+      '-crop',
+      geometry,
+      '+repage',
+      '-strip',
+      '-define',
+      'png:exclude-chunks=date,time',
+      output,
+    ],
+  },);
+  if (cropped.status !== 0)
+    throw new CheckFailureError(
+      `${PROGRAMS.magick} failed with status ${String(cropped.status,)} cropping ${input}: ${cropped.stderr}`,
+    );
+}

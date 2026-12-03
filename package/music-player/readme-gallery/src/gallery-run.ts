@@ -1,9 +1,9 @@
 /**
- The three commands the package's tasks run: write the invented library, capture the desktop gallery, and search the AVIF
- settings of each capture.
+ The commands the package's tasks run for the libraries and the two captures: write the invented library, capture the
+ desktop gallery, and capture the Android gallery.
 
- Each command reads and writes the paths `gallery-paths.ts` names, so a task started from anywhere lands in the same
- places, and the list of captures is written by the AVIF command from both records.
+ The AVIF search lives in `./avif-run.ts`, and the records the two captures write are read there and in
+ `./records-readers.ts`, so each file states what it does.
 
  @example
  ```ts
@@ -17,7 +17,6 @@
 
 import {
   mkdir,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -25,7 +24,6 @@ import {
   join,
 } from 'node:path';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   logger,
   tagged,
@@ -33,31 +31,21 @@ import {
 
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { installedCompositorPath, } from '@monochromatic-dev/music-player-desktop-e2e/ts/compositor-path.ts';
-import {
-  CheckFailureError,
-  expect,
-} from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
-import { pathExists, } from '@monochromatic-dev/music-player-desktop-e2e/ts/files.ts';
+import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
-import { searchSettings, } from './avif-search.ts';
+import { emulatorSdkRoot, } from './android/avd.ts';
+import { captureAndroidGallery, } from './android/capture.ts';
+import type { CapturedAndroidPng, } from './android/capture-types.ts';
 import {
-  avifFileName,
-  describeMeasurement,
-  type Measurement,
-  settingsName,
-} from './avif-settings.ts';
+  type AndroidImage,
+  expectedAndroidImages,
+} from './android/sessions.ts';
 import { bytesOf, } from './capture-files.ts';
 import {
   LIBRARY_DIRECTORY,
   LOOSE_LIBRARY_DIRECTORY,
-  PNG_DIRECTORY,
 } from './capture-run.ts';
 import { captureDesktopGallery, } from './capture.ts';
-import {
-  type CaptureRunSummary,
-  type ListedImage,
-  renderCaptureList,
-} from './capture-list.ts';
 import { expectedImages, } from './capture-sessions.ts';
 import { galleryPaths, } from './gallery-paths.ts';
 import {
@@ -65,36 +53,11 @@ import {
   galleryEntries,
   looseOnlyEntries,
 } from './library.ts';
-
-/**
- Directory the AVIF candidate files are worked in, below the build root.
- */
-export const AVIF_WORK_DIRECTORY = 'avif-work';
-
-/**
- Number of characters of the commit the records name.
- */
-export const SHORT_COMMIT_LENGTH = 12;
-
-/**
- The record the capture command writes and the AVIF command reads.
- */
-export type CapturesRecord = {
-  readonly compositor: string;
-  readonly commit: string;
-  readonly images: readonly ListedImage[];
-};
-
-/**
- The record the AVIF command writes: what every capture was measured with and what was kept.
- */
-export type AvifRecord = {
-  readonly images: readonly {
-    readonly chosen: Measurement;
-    readonly measurements: readonly Measurement[];
-    readonly name: string;
-  }[];
-};
+import {
+  type AndroidCapturesRecord,
+  type CapturesRecord,
+  SHORT_COMMIT_LENGTH,
+} from './records.ts';
 
 /**
  Writes the invented library: the gallery library and the loose-only library the template editor capture needs.
@@ -252,7 +215,7 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
    */
   const summary = {
     commit: await shortCommit(paths.packageRoot,),
-    compositor: await compositorVersion(process.env
+    host: await compositorVersion(process.env
       .PATH
       ?? '',),
   };
@@ -297,244 +260,131 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
 }
 
 /**
- Reads the capture record.
+ Captures the Android gallery and writes the record the AVIF command reads.
 
- @param path - the record's file
+ @param only - session label to run alone, or the empty string
 
- @returns the record
-
- @throws CheckFailureError when it is not there or is not readable as a record
+ @throws CheckFailureError when the APK or a library is missing, or a view is not what the table promises
 
  @example
  ```ts
- const record = await readCapturesRecord('/work/captures.json',);
+ await runAndroidCapture({ only: '', },);
  ```
  */
-export async function readCapturesRecord(path: string,): Promise<CapturesRecord> {
-  if (!await pathExists(path,))
-    throw new CheckFailureError(
-      `${path} is not there; capture the gallery first with `
-        + '"mise run //package/music-player/readme-gallery:capture:desktop"',
-    );
-  /**
-   The record as parsed JSON, whose shape the fields are read against by `narrowCapturesRecord`.
-   */
-  const parsed: unknown = JSON.parse(await readFile(
-    path,
-    'utf8',
-  ),);
-  if (!isCapturesRecord(parsed,))
-    throw new CheckFailureError(`${path} is not a capture record: it holds no images list`,);
-  return parsed;
-}
-
-/**
- Tells whether a decoded JSON value has the shape of a capture record.
-
- @param value - what `JSON.parse` returned
-
- @returns whether it holds the record's own fields
-
- @example
- ```ts
- isCapturesRecord({ commit: 'a', compositor: 'b', images: [], },); // true
- ```
- */
-export function isCapturesRecord(value: unknown,): value is CapturesRecord {
-  if ((typeof value) !== 'object')
-    return false;
-  if (value === null)
-    return false;
-  return ('commit' in value)
-    && ('compositor' in value)
-    && ('images' in value)
-    && Array.isArray(value.images,);
-}
-
-/**
- Searches the AVIF settings of every captured PNG, writes the AVIFs into the gallery's asset folder, records every
- candidate measured, and writes the list of captures.
-
- @param only - image name to search alone, or the empty string
-
- @throws CheckFailureError when the capture record is missing, a capture's PNG is missing, or no candidate reaches the
- threshold
-
- @example
- ```ts
- await runAvif({ only: '', },);
- ```
- */
-export async function runAvif({ only, }: { readonly only: string },): Promise<void> {
+export async function runAndroidCapture({ only, }: { readonly only: string },): Promise<void> {
   /**
    Tagged logger naming the command.
    */
   const rl = tagged({
-    tag: runAvif.name,
+    tag: runAndroidCapture.name,
     l: logger,
   },);
   /**
-   The paths this command reads and writes.
+   The paths this command uses.
    */
   const paths = galleryPaths();
   /**
-   What the capture recorded.
+   The PNGs the capture wrote.
    */
-  const captures = await readCapturesRecord(paths.capturesRecord,);
+  const captured = await captureAndroidGallery({
+    apkPath: join(
+      paths.androidAppDirectory,
+      'app',
+      'build',
+      'outputs',
+      'apk',
+      'debug',
+      'app-debug.apk',
+    ),
+    galleryLibrary: join(
+      paths.scratchRoot,
+      LIBRARY_DIRECTORY,
+    ),
+    looseLibrary: join(
+      paths.scratchRoot,
+      LOOSE_LIBRARY_DIRECTORY,
+    ),
+    only,
+    outRoot: paths.buildRoot,
+    scratchRoot: paths.scratchRoot,
+  },);
   /**
-   Where the candidates are worked in.
+   The record's images, with the size of each PNG and the rectangle it kept.
    */
-  const workRoot = join(
-    paths.scratchRoot,
-    AVIF_WORK_DIRECTORY,
-  );
-  await mkdir(
-    workRoot,
-    { recursive: true, },
-  );
-  await mkdir(
-    paths.assetDirectory,
-    { recursive: true, },
-  );
-
-  /**
-   Every image the search ran on, in the order of the capture.
-   */
-  const searched: {
-    chosen: Measurement;
-    measurements: readonly Measurement[];
-    name: string;
-  }[] = [];
-  /**
-   The capture's images, with what the search kept for each.
-   */
-  const listed: ListedImage[] = [];
-  for (const image of captures.images) {
-    if ((only !== '') && (image.name !== only))
-      continue;
+  const images = await Promise.all(captured.map(async function listed(png: CapturedAndroidPng,) {
     /**
-     The PNG capture this image came from.
+     The table's entry for the image this PNG was shot for.
      */
-    const input = join(
-      paths.buildRoot,
-      PNG_DIRECTORY,
-      `${image.name}.png`,
-    );
-    /**
-     Whether the capture's PNG is there.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one capture's search at a time holds one capped job
-    const present = await pathExists(input,);
-    expect({
-      condition: present,
-      message: `${input} is not there; the capture that writes it must run first`,
-    },);
-    /**
-     What the search measured and kept.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one capture at a time holds one capped job
-    const report = await searchSettings({
-      input,
-      output: join(
-        paths.assetDirectory,
-        avifFileName(image.name,),
-      ),
-      workRoot,
-    },);
-    rl.info(`${image.name}: ${describeMeasurement(report.chosen,)}`,);
-    searched.push({
-      chosen: report.chosen,
-      measurements: report.measurements,
-      name: image.name,
-    },);
-    listed.push({
+    const image = expectedAndroidImages()
+      .find(function isNamed(candidate,): boolean {
+        return candidate.name === png.name;
+      },);
+    if (image === undefined)
+      throw new CheckFailureError(`the capture wrote ${png.file}, which the table does not name`,);
+    return {
       ...image,
-      avifBytes: report.chosen
-        .bytes,
-      avifScore: report.chosen
-        .score,
-      avifSettings: settingsName(report.chosen
-        .settings,),
-    },);
-  }
-
+      crop: png.crop,
+      displayWidthCss: png.displayWidthCss,
+      pixelHeight: png.pixelHeight,
+      pixelWidth: png.pixelWidth,
+      pngBytes: await bytesOf(png.file,),
+    };
+  },),);
   /**
-   The record of every candidate measured.
+   What the app was built from and which emulators hosted the sessions, for the record and the list.
    */
-  const record: AvifRecord = { images: searched, };
+  const record: AndroidCapturesRecord = {
+    commit: await shortCommit(paths.packageRoot,),
+    host: await emulatorVersion(),
+    images,
+  };
+  await mkdir(
+    dirname(paths.androidCapturesRecord,),
+    { recursive: true, },
+  );
   await writeFile(
-    paths.avifRecord,
+    paths.androidCapturesRecord,
     `${JSON.stringify(
       record,
       null,
       2,
     )}\n`,
   );
-
-  /**
-   Every image of the capture, with the ones this run measured replaced.
-   */
-  const all = captures.images
-    .map(function withSearch(image,) {
-      return listed.find(function isMeasured(candidate,): boolean {
-        return candidate.name === image.name;
-      },) ?? image;
-    },);
-  /**
-   What the list names at its head.
-   */
-  const summary: CaptureRunSummary = {
-    avifSearched: all.every(function hasAvif(image,): boolean {
-      return image.avifBytes !== undefined;
-    },),
-    commit: captures.commit,
-    compositor: captures.compositor,
-  };
-  await mkdir(
-    dirname(paths.capturesDocument,),
-    { recursive: true, },
-  );
-  await writeFile(
-    paths.capturesDocument,
-    renderCaptureList({
-      images: all,
-      summary,
-    },),
-  );
-  rl.info(`searched ${String(searched.length,)} images and wrote ${paths.capturesDocument}`,);
+  rl.info(`wrote ${String(images.length,)} Android images and ${paths.androidCapturesRecord}`,);
 }
 
 /**
- The images the capture table promises whose PNG is not there yet, which says whether a capture is complete.
+ The version line of the emulator the Android sessions were hosted by.
 
- @param pngDirectory - the directory the PNGs are in
-
- @returns the names of the missing PNGs
+ @returns its first version line, or the emulator's path when it prints none
 
  @example
  ```ts
- await missingCaptures('/work/png',);
+ await emulatorVersion();
  ```
  */
-export async function missingCaptures(pngDirectory: string,): Promise<readonly string[]> {
+async function emulatorVersion(): Promise<string> {
   /**
-   Whether each promised image's PNG is there, in order.
+   The SDK that holds the emulator.
    */
-  const present = await Promise.all(expectedImages()
-    .map(function probe(image,) {
-      return pathExists(join(
-        pngDirectory,
-        `${image.name}.png`,
-      ),);
-    },),);
-  return expectedImages()
-    .filter(function isMissing(
-      _image,
-      index,
-    ) {
-      return present[index] !== true;
+  const sdk = await emulatorSdkRoot();
+  /**
+   What it printed for `-version`.
+   */
+  const version = await runCommand({
+    command: join(
+      sdk,
+      'emulator',
+      'emulator',
+    ),
+    args: ['-version',],
+    timeoutMs: 60_000,
+  },);
+  return version.stdout
+    .split('\n',)
+    .find(function isVersionLine(line,): boolean {
+      return line.trim() !== '';
     },)
-    .map(function nameOf(image,) {
-      return image.name;
-    },);
+    ?.trim()
+    ?? sdk;
 }
