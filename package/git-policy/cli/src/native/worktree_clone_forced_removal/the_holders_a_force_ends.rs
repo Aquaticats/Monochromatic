@@ -224,12 +224,15 @@ impl TheForcedArmThisBuildHas {
 ///  so the two shapes meet here and no sentence may name a state the entry did not mean.
 ///  The third state the sentences keep is not one an entry that asks this question reached:
 ///  no removal that has already unmounted the clone asks the arm at either position here.
+///  A control hands this the state the removal handed it,
+///  so a control of what a refusal says over a plan that stands reads the release's own mapping
+///  and not a copy of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const changed = changed === 'nothing-yet' ? NothingYet : TheCloneStandsAtItsSlot{ anEarlierRunsPlanStands: changed.anEarlierRunsPlanStands };
 /// ```
-fn the_state_the_sentence_names(
+pub(crate) fn the_state_the_sentence_names(
     changed: WhatTheRemovalChangedBeforeTheRefusal
 ) -> WhatTheRemovalHasChanged {
     return match changed {
