@@ -30,6 +30,8 @@ const LABEL_KEYS = [
   'siteDescription',
   'chooseALang',
   'searchPlaceholder',
+  'searchNoResults',
+  'searchFailed',
   'postNotInLang',
   'redirectingToLangChooser',
   'themeToggle',

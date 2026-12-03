@@ -141,11 +141,22 @@ export {
 } from './component/site-header.ts';
 
 /**
- Search widget styles.
+ Search widget styles and markup, for the font token, the phone-width dock and
+ the lines the client shows in place of results.
 
  @internal
  */
-export { css as siteSearchStyles, } from './component/site-search.ts';
+export {
+  css as siteSearchStyles,
+  html as siteSearchHtml,
+} from './component/site-search.ts';
+
+/**
+ Clean-URL rewrite the search dropdown applies to Pagefind result links.
+
+ @internal
+ */
+export { cleanResultUrl, } from './client/search-result-url.ts';
 
 /**
  Locale registry and the label vocabulary the pages render.
@@ -279,6 +290,13 @@ export { postPage, } from './page/post.ts';
  @internal
  */
 export { FONT_WEIGHT_EMPHASIS, } from './style/constants.ts';
+
+/**
+ Global base styles, for the body rule that names the body font token.
+
+ @internal
+ */
+export { resetStyles, } from './style/global.ts';
 
 /**
  Colour tokens and the brand hexes the head metadata interpolates.

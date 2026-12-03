@@ -96,11 +96,7 @@ export function resetStyles(): string {
       decls: {
         'margin-block': 0,
         'margin-inline': 0,
-        'font-family': cssCommaList([
-          'Inter',
-          'system-ui',
-          'sans-serif',
-        ],),
+        'font-family': cssVar('font-body',),
         'line-height': LINE_HEIGHT,
         color: cssVar('color-fg',),
         'background-color': cssVar('color-bg',),

@@ -8,6 +8,8 @@ const zh: Record<Label, string> = {
   siteDescription: '用设计改变世界',
   chooseALang: '语言选择',
   searchPlaceholder: '搜索关键词，话题，或文段',
+  searchNoResults: '没有页面符合这次搜索。',
+  searchFailed: '无法加载搜索索引，请重试。',
   postNotInLang: '无该语言的页面',
   redirectingToLangChooser: '的语言选择',
   themeToggle: '反转主题',
