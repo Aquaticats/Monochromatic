@@ -1,7 +1,7 @@
 /**
  The guardrail's small record of each session thread's previous tool call.
 
- One file per main thread or subagent, about 140 bytes, replaced whole by an atomic rename.
+ One file per main thread or subagent, 121 to 123 bytes, replaced whole by an atomic rename.
  A record is read only to judge the call that follows it,
  so one untouched for {@link RECORD_MAX_AGE_MS} is ignored and removed when a thread's first record is made;
  the folder never grows past the threads of one day.
@@ -38,8 +38,8 @@ const loggerForRecords = tagged({ tag: 'guardrail-poll-record', },);
  Set by what the folder costs at that age,
  measured on this machine at 2026-12-02T23:28:19-05:00:
  50 threads (main-thread and subagent transcripts together) were written to in the day before,
- and a record is about 140 bytes,
- so a day of them is about 7 KB.
+ and a record is 121 to 123 bytes, read off four records one pipe test wrote,
+ so a day of them is about 6 KB.
  A longer retention would hold files nothing reads:
  a record this old is treated as absent,
  because a thread that made no call for a day is not judged on a call it made a day ago.

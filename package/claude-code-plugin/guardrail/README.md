@@ -168,7 +168,7 @@ and the description is part of that input.
 Between two calls nested in one Code Mode script the transcript does not change at all,
 so the check cannot read the transcript's end alone.
 It keeps one small record per thread,
-about 140 bytes,
+about 120 bytes,
 in `~/.local/state/monochromatic/guardrail-poll/`:
 a digest of the previous call's tool and whole input,
 its `tool_use_id`,
@@ -191,7 +191,7 @@ lets the call through.
 A record untouched for 24 hours is treated as absent and removed when a thread writes its first record.
 That age is what the folder costs:
 50 threads were written to in the day before 2026-12-02T23:28:19-05:00,
-so a day of records is about 7 KB,
+so a day of records is about 6 KB,
 and an older record would only be read to judge a thread that has been quiet for a day.
 
 ### What lets a call through, by design
