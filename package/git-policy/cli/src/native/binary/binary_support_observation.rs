@@ -480,7 +480,7 @@ fn observe_with(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let child: Child = spawn_owned(&mut command).expect("process starts");
+    let child: Child = spawn_owned(command).expect("process starts");
     let child_id: u32 = child.id();
     // What: the control's own limits, entered for this command before any look of the monitor judges it.
     // Why:  the monitor finds the commands the tests share by their own line and watches them under the shared

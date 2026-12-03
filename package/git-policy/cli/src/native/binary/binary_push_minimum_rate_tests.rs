@@ -70,7 +70,6 @@ use std::net::{
 };
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::{
     Path,
     PathBuf,
