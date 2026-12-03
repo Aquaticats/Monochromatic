@@ -148,7 +148,9 @@ function createStopRemindersHandler(
      A running Code Mode script also needs the tail, since only the transcript
      shows whether that script holds a question open.
      */
-    const transcript = (enabled || event.stop_hook_active || hasRunningCodeTask(event.background_tasks,))
+    const transcript = (enabled
+      || event.stop_hook_active
+      || hasRunningCodeTask(event.background_tasks,))
       ? await readTranscriptTail(event.transcript_path,)
       : {
         lines: [],

@@ -65,6 +65,29 @@ type TranscriptContentBlock = {
 };
 
 /**
+ One entry of a `data-flow-records` record, Claude Code's undocumented ledger of tool calls.
+
+ Values stay `unknown` so each reader narrows the fields it reads, since nothing documents
+ this record.
+ */
+type TranscriptDataFlowEntry = {
+  /**
+   Tool that was called, such as `AskUserQuestion`.
+   */
+  readonly tool_name?: unknown;
+
+  /**
+   Call the entry belongs to: the tool call itself, or the `REPL` call whose script made it.
+   */
+  readonly tool_use_id?: unknown;
+
+  /**
+   Position of the call among the calls one Code Mode script made; absent on a direct call.
+   */
+  readonly inner_call_index?: unknown;
+};
+
+/**
  One record from a session transcript.
  
  Every field is optional because the JSONL mixes record kinds: user turns,
@@ -123,13 +146,12 @@ type TranscriptRecord = {
   };
 
   /**
-   Entries of a `data-flow-records` record, Claude Code's undocumented ledger of tool calls.
+   Entries of a `data-flow-records` record.
 
    An entry carrying `inner_call_index` is a tool that a Code Mode script called from inside the
-   `REPL` call its `tool_use_id` names. Values stay `unknown` so each reader narrows the fields
-   it reads, since nothing documents this record.
+   `REPL` call its `tool_use_id` names.
    */
-  readonly records?: readonly Readonly<Record<string, unknown>>[];
+  readonly records?: readonly TranscriptDataFlowEntry[];
 
   /**
    Payload of an `attachment` record.
@@ -163,5 +185,6 @@ type TranscriptRecord = {
 
 export type {
   TranscriptContentBlock,
+  TranscriptDataFlowEntry,
   TranscriptRecord,
 };

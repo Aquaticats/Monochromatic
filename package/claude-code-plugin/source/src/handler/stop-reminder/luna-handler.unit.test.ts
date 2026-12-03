@@ -255,7 +255,9 @@ async function records(logPath: string,): Promise<readonly Record<string, unknow
       .map((line,) => JSON.parse(line,) as Record<string, unknown>,);
   }
   catch (error) {
-    void error;
+    // A case whose stop wrote no verdict leaves no log file; anything else is a real failure.
+    if ((!Error.isError(error,)) || (!('code' in error)) || (error.code !== 'ENOENT'))
+      throw error;
     return [];
   }
 }
