@@ -3675,6 +3675,7 @@ or in the provider's own store.
 
 `endReason` in the summary says how.
 `idle` and `stop-file` exit 0.
+`empty-answer`,
 `prompt-rejected`,
 `compaction-failed`,
 `pi-exited`,
@@ -3683,6 +3684,13 @@ or in the provider's own store.
 `wall-clock`,
 `driver-failed`,
 `model-error` and `pi-not-stopped` exit non-zero after writing the summary.
+
+`empty-answer` is that same turn with a last assistant message that held no words:
+a model that answers with no text,
+as a turn cut by the provider leaves it,
+has said nothing about its task,
+so the run is no run that came back,
+and a coordinator that acts on the summary is told so rather than told `idle`.
 
 `idle` means the agent ended its turn with nothing of its own still running.
 An agent that ends its turn while a build it started still compiles has not finished its task,
