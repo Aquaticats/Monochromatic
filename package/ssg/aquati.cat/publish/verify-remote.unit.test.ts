@@ -36,6 +36,7 @@ import {
 import {
   IMMUTABLE_CACHE_CONTROL,
   REVALIDATE_CACHE_CONTROL,
+  UsageError,
   VerifyFailedError,
   assertVerifyLines,
   remoteLines,
@@ -653,6 +654,135 @@ await describe({
           },
         },),
         it({
+          name: 'makes the same lines as a run with an origin, except the two the origin alone can pass',
+          fn: async () => {
+            /**
+             The two bases, the first answering what an origin answers.
+             */
+            const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'none', },] as const;
+            /**
+             The fixture server, closed when this test ends.
+             */
+            await using fixture = await startServer({ bases, },);
+            /**
+             The address of the base that answers the origin's own classes.
+             */
+            const originAddress = `${fixture.address}/origin`;
+            /**
+             The address of the base that answers what a mirror answers.
+             */
+            const mirrorAddress = `${fixture.address}/mirror`;
+            /**
+             Every assertion a run that names the origin among its bases made.
+             */
+            const withOrigin = await remoteLines({
+              build: BUILD_ID,
+              bases: [originAddress, mirrorAddress,],
+              origin: originAddress,
+            },);
+            /**
+             Every assertion a run that says no base is the origin made.
+             */
+            const withoutOrigin = await remoteLines({
+              build: BUILD_ID,
+              bases: [originAddress, mirrorAddress,],
+              mirrorsOnly: true,
+            },);
+            /**
+             Whether one line is one of the two assertions only the origin can
+             pass: the error page's `no-store`, and the compressed control.
+
+             @param message - one assertion's own line
+
+             @returns true when no mirror can pass that line
+             */
+            function isOriginOnly(message: string,): boolean {
+              return message.includes('expected no-store on the origin',)
+                || message.includes('Accept-Encoding: zstd',);
+            }
+            /**
+             Every assertion only the origin can pass, which the first run made
+             and the second left out.
+             */
+            const originOnly = withOrigin.filter(function onlyOrigin(line,) {
+              return isOriginOnly(line.message,);
+            },);
+            expect(originOnly,).toHaveLength(2,);
+            expect(withoutOrigin.map(function toMessage(line,) {
+              return line.message;
+            },),).toStrictEqual(withOrigin
+              .filter(function wrapperIsNotOriginOnly(line,) {
+                return !isOriginOnly(line.message,);
+              },)
+              .map(function toMessage(line,) {
+                return line.message;
+              },),);
+            assertVerifyLines(withoutOrigin,);
+          },
+        },),
+        it({
+          name: 'passes a mirror whose error page is no-cache and whose root answers plain bytes, once no base is the origin',
+          fn: async () => {
+            /**
+             The one base, answering what a mirror answers.
+             */
+            const bases = [{ prefix: '/mirror', fault: 'none', },] as const;
+            /**
+             The fixture server, closed when this test ends.
+             */
+            await using fixture = await startServer({ bases, },);
+            /**
+             That base's own address.
+             */
+            const mirror = `${fixture.address}/mirror`;
+            /**
+             What it answers when it is named the origin, which is the two
+             failed lines a run against one mirror reported.
+             */
+            const asOrigin = await remoteLines({
+              build: BUILD_ID,
+              bases: [mirror,],
+              origin: mirror,
+            },);
+            /**
+             The lines it failed, which must be the error class and the
+             compressed control and nothing else.
+             */
+            const failedAsOrigin = asOrigin.filter(function isFailed(line,) {
+              return !line.ok;
+            },)
+              .map(function toMessage(line,) {
+                return line.message;
+              },);
+            expect(failedAsOrigin,).toHaveLength(2,);
+            expect(
+              failedAsOrigin.some(function namesErrorClass(message,) {
+                return message.includes('expected no-store on the origin',);
+              },),
+            ).toBe(true,);
+            expect(
+              failedAsOrigin.some(function namesEncoding(message,) {
+                return message.includes('Accept-Encoding: zstd',);
+              },),
+            ).toBe(true,);
+            /**
+             What the same base answers once no base is the origin.
+             */
+            const asMirror = await remoteLines({
+              build: BUILD_ID,
+              bases: [mirror,],
+              mirrorsOnly: true,
+            },);
+            expect(asMirror.filter(function isFailed(line,) {
+              return !line.ok;
+            },)
+              .map(function toMessage(line,) {
+                return line.message;
+              },),).toStrictEqual([],);
+            assertVerifyLines(asMirror,);
+          },
+        },),
+        it({
           name: 'refuses a base that names no name to ask',
           fn: async () => {
             /**
@@ -690,6 +820,50 @@ await describe({
               thrown = error;
             }
             expect((thrown as Error).message,).toContain('not one of the bases',);
+          },
+        },),
+        it({
+          name: 'refuses mirrors-only beside an origin',
+          fn: async () => {
+            /**
+             The failure a run given both raised.
+             */
+            let thrown: unknown;
+            try {
+              await remoteLines({
+                build: BUILD_ID,
+                bases: ['http://127.0.0.1:1/one',],
+                origin: 'http://127.0.0.1:1/one',
+                mirrorsOnly: true,
+              },);
+            }
+            catch (error) {
+              thrown = error;
+            }
+            expect(thrown,).toBeInstanceOf(UsageError,);
+            expect((thrown as Error).message,).toContain('--mirrors-only',);
+            expect((thrown as Error).message,).toContain('--origin',);
+          },
+        },),
+        it({
+          name: 'refuses a run that names neither an origin nor mirrors-only',
+          fn: async () => {
+            /**
+             The failure a run that named neither raised.
+             */
+            let thrown: unknown;
+            try {
+              await remoteLines({
+                build: BUILD_ID,
+                bases: ['http://127.0.0.1:1/one',],
+              },);
+            }
+            catch (error) {
+              thrown = error;
+            }
+            expect(thrown,).toBeInstanceOf(UsageError,);
+            expect((thrown as Error).message,).toContain('--origin',);
+            expect((thrown as Error).message,).toContain('--mirrors-only',);
           },
         },),
       ],

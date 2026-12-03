@@ -11,10 +11,16 @@
    alone, which is the pairing rule an update of the pages must keep.
 
  The origin is `--origin` when given and the first base otherwise, because
- `no-store` is asserted on the origin alone: the mirrors set headers per object.
+ `no-store` and the compressed control are asserted on the origin alone: the
+ mirrors set headers per object and compress on their own. `--mirrors-only` says
+ no base is the origin, so a run against mirrors alone makes every assertion a
+ mirror can pass and neither of those two; it refuses to be given beside
+ `--origin`.
 
  Run through
-`mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base <url> ...`.
+`mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base <url> ...`,
+and against mirrors alone with
+`mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base <url> --mirrors-only`.
  */
 
 import { resolve, } from 'node:path';
@@ -65,6 +71,10 @@ const VERIFY_OPTIONS: ReadonlyMap<string, 'value' | 'repeat' | 'switch'> = new M
   ],
   [
     '--only-content',
+    'switch',
+  ],
+  [
+    '--mirrors-only',
     'switch',
   ],
 ],);
@@ -126,8 +136,8 @@ async function contentAssertions(): Promise<readonly VerifyLine[]> {
 
  @returns one line per assertion
 
- @throws UsageError when `--build` or `--base` is absent, or the origin is not one
-   of the bases
+ @throws UsageError when `--build` or `--base` is absent, when `--mirrors-only`
+   and `--origin` are both given, or when the origin is not one of the bases
  */
 async function remoteAssertions(): Promise<readonly VerifyLine[]> {
   /**
@@ -137,17 +147,29 @@ async function remoteAssertions(): Promise<readonly VerifyLine[]> {
     parsed,
     flag: '--base',
   },);
+  /**
+   Whether the command line says no base is the origin.
+   */
+  const mirrorsOnly = switchGiven({
+    parsed,
+    flag: '--mirrors-only',
+  },);
+  /**
+   The base an error response's `no-store` is asserted on: `--origin` as written,
+   or the first base, which no run in mirrors-only mode has.
+   */
+  const origin = optionValues({
+    parsed,
+    flag: '--origin',
+  },)[0] ?? (mirrorsOnly ? undefined : bases[0]);
   return await remoteLines({
     build: requireOption({
       parsed,
       flag: '--build',
     },),
     bases,
-    origin: optionValues({
-      parsed,
-      flag: '--origin',
-    },)[0] ?? bases[0]
-      ?? '',
+    ...(mirrorsOnly ? { mirrorsOnly: true, } : {}),
+    ...(origin === undefined ? {} : { origin, }),
     ...(optionValues({
       parsed,
       flag: '--timeout',
