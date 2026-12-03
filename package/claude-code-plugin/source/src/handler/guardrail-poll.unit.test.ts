@@ -9,6 +9,7 @@ import {
   appendFile,
   mkdir,
   mkdtempDisposable,
+  readFile,
   truncate,
   writeFile,
 } from 'node:fs/promises';
@@ -316,6 +317,87 @@ async function secondCallAfter(
 }
 
 /**
+ Reads the kinds of a thread's transcript rows, in the order the file holds them.
+
+ @param thread - thread whose transcript is read
+
+ @returns one label per row: its type, and the sub-kind a row of a kind whose meaning lives there carries
+
+ @example
+ ```ts
+ await rowKindsOf(thread); // ['user', 'assistant', ...]
+ ```
+ */
+async function rowKindsOf(thread: Thread,): Promise<string[]> {
+  /**
+   Every line of the transcript, which this suite writes one row to a line.
+   */
+  const lines = (await readFile(thread.transcript, 'utf8',)).split('\n',)
+    .filter(function notBlank(line: string,): boolean {
+      return line !== '';
+    },);
+  return lines.map(function kindOfLine(line: string,): string {
+    /**
+     The row the line holds.
+     */
+    const row = JSON.parse(line,) as Record<string, unknown>;
+    if (row['type'] === 'attachment')
+      return `attachment ${String((row['attachment'] as Record<string, unknown>)['type'],)}`;
+    return String(row['type'],);
+  },);
+}
+
+/**
+ The six rows the coordinating session's transcript held from its first call to its second on 2026-12-03,
+ made up in that shape: no text of that session is copied here.
+
+ The sixth item is the second call itself, which the harness writes after the hook has answered,
+ so the hook's own read of the transcript stops before it.
+
+ @param firstId - `tool_use_id` of the first call
+
+ @param secondId - `tool_use_id` of the second call
+
+ @param tool - tool name both calls use
+
+ @param input - tool input both calls carry
+
+ @returns the rows that stand between the two calls, then the second call's own row
+
+ @example
+ ```ts
+ const rows = liveSessionRowsOf({ firstId: 'toolu_1', secondId: 'toolu_2', tool: 'Bash', input: { command: 'cat done.txt' } });
+ ```
+ */
+function liveSessionRowsOf({
+  firstId,
+  secondId,
+  tool,
+  input,
+}: {
+  readonly firstId: string;
+  readonly secondId: string;
+  readonly tool: string;
+  readonly input: Record<string, unknown>;
+},): { readonly beforeTheHook: readonly object[]; readonly second: object; } {
+  return {
+    beforeTheHook: [
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id: firstId, name: tool, input, },], }, },
+      ...hookRecordsOf(firstId, tool,),
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: firstId, content: 'ok', },], }, },
+      { type: 'api-request', params: { max_tokens: 1, }, timestamp: '2026-12-03T01:37:00-05:00', },
+      {
+        type: 'data-flow-records',
+        v: 1,
+        sessionId: 'session-of-the-live-session',
+        records: [{ response_id: 'resp_1', mark_sent_by: 'harness', listed: 1, },],
+      },
+    ],
+    second: { type: 'assistant', message: { content: [{ type: 'tool_use', id: secondId, name: tool, input, },], }, },
+  };
+}
+
+/**
  Entry kinds the harness writes by itself between two tool calls,
  each one found in this machine's transcripts on 2026-12-02 by a survey that printed kinds and counts and no text.
  */
@@ -418,6 +500,47 @@ await describe({
             const output = await secondCallAfter([
               { type: 'api-request', params: { max_tokens: 1, }, timestamp: 'x', },
               { type: 'api-request-shape', },
+            ],);
+            expect(deniedAsPoll(output,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call after the row of a kind the harness added later, as the live session of 2026-12-03 held it',
+          fn: async () => {
+            /**
+             Thread the two calls belong to.
+             */
+            const thread = await freshThread();
+            /**
+             Input both calls carry.
+             */
+            const input = { command: 'cat done.txt', };
+            /**
+             The rows of that session, whose sixth item is the second call.
+             */
+            const rows = liveSessionRowsOf({
+              firstId: 'first',
+              secondId: 'second',
+              tool: 'Bash',
+              input,
+            },);
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            await appendRows(thread, rows.beforeTheHook,);
+            /**
+             What the handler answered to the second call, before the harness wrote that call's own row.
+             */
+            const output = await hook({ thread, tool: 'Bash', input, id: 'second', },);
+            await appendRows(thread, [rows.second,],);
+            // The fixture is the shape the brief names: a call, its two hook records, its result, the request row,
+            // the row kind the harness added, and the second call.
+            expect((await rowKindsOf(thread,)).slice(-7,),).toEqual([
+              'assistant',
+              'attachment hook_success',
+              'attachment hook_success',
+              'user',
+              'api-request',
+              'data-flow-records',
+              'assistant',
             ],);
             expect(deniedAsPoll(output,),).toBe(true,);
           },
