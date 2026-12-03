@@ -146,7 +146,9 @@ Read-only commands,
 - Rules before forwarding.
   `require-root` demands the repository top level as the working directory.
   `linked-worktree-only` keeps every command form that can discard uncommitted work out of the main worktree,
-   and out of a linked worktree while it holds uncommitted work (see "Discarding commands").
+   and out of a linked worktree while it holds uncommitted work,
+  except a `git checkout` that overwrites in a main worktree whose status lists nothing at all,
+   which runs there (see "Discarding commands").
   `branch-worktree-only` sends branch creation through `git worktree add`.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
@@ -1344,6 +1346,12 @@ Read-only commands,
    before it makes any directory there and again before every workspace it fills,
      and settles as skipped when it is not,
      so a worktree a removal took between the queue and the drain does not get its folder put back.
+     A removal that lands inside one workspace's filling is seen only by the next proof,
+     so that workspace's folder can be made and then taken with the worktree;
+     closing that window needs the worktree held open the way the relink holds it
+     (issue 6298;
+     no run has met it,
+     and nothing is lost when one does).
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -2637,6 +2645,7 @@ and where it differs from that record:
   and only then delete a person's lock file and run the removal,
   so a refusal at that read leaves the lock where the person wrote it;
   every stop after the deletion names the lock it left gone,
+  and so does the line a hand-over to a child of its own session prints,
   because the report that names it is written only by a removal that finishes;
   a stop before that deletion says nothing about the lock,
   which stands where the person wrote it;
@@ -3155,12 +3164,15 @@ the child starts a session of its own,
 rereads the plan,
 makes the act and the rest of the removal,
 and files its receipt,
-and the command stops with the line that names the reason the weighing found,
+and the command stops with the line that names the acts of force it had already made,
+each named in the order it was made,
+where it made any,
+the reason the weighing found,
 the child,
 what the command had already done
 (unmounting the clone and writing the plan),
 what a person can do about the holder,
-the receipt's file,
+the answer's file and the file the lines of what the child ended and destroyed go to,
 and the status it ends with,
 which is `1`.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
@@ -3236,7 +3248,9 @@ rereads the plan it was handed,
 ends the holders,
 makes the rest of the removal,
 files its receipt,
-while the command stops with the line naming the child and the receipt's file,
+while the command stops with the line naming the child,
+the answer's file and the file its lines go to,
+and what force did before it,
 and ends `1`,
 the status every removal that did not finish answers with.
 The command waits a bounded time for the child's first line,
@@ -3246,6 +3260,9 @@ or the line is empty,
 not text or not one this build reads,
 the child may already be making the act,
 so the command stops with a line of its own:
+it names what force did before it,
+each act in the order it was made,
+where it made any,
 it says that the act may be running,
 that the child's receipt and its lines are the record of what it ended and destroyed,
 and that no `cancel-worktree-removal` is to be run until the child has ended,
@@ -4526,7 +4543,25 @@ the run prints a `fix-summary` instead.
 The rule is:
 
 - In the main worktree such a form is always rejected,
-   clean or not.
+   clean or not,
+  except a `git checkout` that overwrites,
+   which runs there when the tree's status lists nothing at all:
+   the wrapper asks Git for that status with untracked and ignored files listed,
+   and the refusal stands,
+   in the words below,
+   as soon as it lists anything,
+   a tracked change,
+  an untracked file or an ignored file alike.
+  The question is one `git status --porcelain=v1 --untracked-files=normal --ignored` in the worktree the command
+   would run in,
+   which the caller's `-C` chain and `--work-tree` decide as they decide it for the refusal;
+  Git names an untracked or ignored folder as one entry rather than every file below it,
+   and the answer is read for one entry and not for the whole list.
+  A status that fails,
+   is cut short or cannot be read is never read as "lists nothing",
+   and the refusal then stands.
+  This costs one status read before each such command in a main worktree,
+   and it is what lets a tool force a commit out in the clone it made seconds earlier (issue 6790).
 - In a linked worktree it is rejected while the worktree holds uncommitted tracked changes
    (for `git clean`,
   also untracked files),
@@ -6514,6 +6549,20 @@ none is waited out or retried on the moved head yet:
   so a commit whose branch write a reference lock refuses cannot be made durable
   (see "A commit held behind a reference lock").
   A reference lock that nothing proves gone is otherwise no longer one of these.
+- The record that admits a commit cannot be written,
+  so the commit is refused and nothing lands
+  (the owner's exception of 2026-12-02 to "Commits should never fail.",
+  issue 6289).
+  The sentence names the folder the record was to be written in and the operating system's own answer there,
+  such as `No space left on device` or `Permission denied`,
+  says that nothing in the repository changed,
+  and says what to do:
+  free space on the disk that holds that folder, or make that folder writable,
+  then run the same command.
+  The folder sits under the wrapper's state folder
+  (`$XDG_STATE_HOME`, or `~/.local/state`), which is not the disk the repository may live on,
+  so the command no longer sends the person to the service's log for a cause it knows.
+  The journal line keeps the file and the system's own error number for a diagnosis.
 - The content a commit captured was pruned from the object store before it landed (`ClientFailure::ContentPruned`).
 - A named path an ignore rule matches while no index entry tracks it.
   The commit is not made,

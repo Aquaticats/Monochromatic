@@ -113,6 +113,9 @@
 //! - `policy_linked_worktree_the_places_it_judged.rs`:
 //!   the two places a dirty refusal names,
 //!   read from the identity the facts answered with.
+//! - `policy_linked_worktree_abort_carve_out.rs`:
+//!   the abort and skip forms,
+//!   decided by the work they would discard before any status is read.
 //! - `policy_linked_worktree_entries_in_the_way_refusal.rs`:
 //!   the refusal of a forced form whose paths hold entries no repository holds.
 //! - `policy_linked_worktree.rs`:
@@ -203,6 +206,10 @@ pub mod policy_linked_worktree_work_a_form_would_discard;
 /// The two places a dirty refusal names,
 /// read from the identity the facts answered with.
 pub mod policy_linked_worktree_the_places_it_judged;
+
+/// The abort and skip forms,
+///  decided by the work they would discard before any status is read.
+pub mod policy_linked_worktree_abort_carve_out;
 
 /// The linked-worktree check,
 /// in its own file so the registry of shipped policies stays readable.

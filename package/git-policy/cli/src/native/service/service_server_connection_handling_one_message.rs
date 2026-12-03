@@ -184,6 +184,7 @@ pub(crate) async fn answer_request(
                 &ServiceMessage::Failed {
                     id: String::new(),
                     code: FailureCode::Rejected,
+                    cause: None,
                 },
             )
             .await;

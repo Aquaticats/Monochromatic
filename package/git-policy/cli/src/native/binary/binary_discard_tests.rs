@@ -66,6 +66,10 @@ fn rejected_by_policy(observed: &Observed) -> bool {
 }
 
 /// Every form that overwrites or deletes is rejected in the main worktree and changes nothing.
+///  This fixture's main worktree holds a tracked edit,
+///  so the widest status of a form lists something;
+///  a `git checkout` that overwrites runs in a main worktree whose status lists nothing
+///  (`a_checkout_that_overwrites_runs_in_a_main_worktree_that_lists_nothing`).
 ///  The abort and skip forms are not among them:
 ///  the owner decided on 2026-11-13 ("Same rule everywhere") that they are judged by the work they would
 ///  discard in the main worktree as in a linked one,
@@ -106,6 +110,179 @@ fn every_discarding_form_is_rejected_in_the_main_worktree() {
     assert_eq!(
         std::fs::read(repo.join("tracked.txt")).expect("tracked file"),
         b"two\n"
+    );
+    remove(&fixture);
+}
+
+/// A repository whose status lists nothing:
+///  an ignore rule and one tracked file,
+///  committed,
+///  and a second branch `topic` to move to.
+fn clean_repository(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(".gitignore"), b".env\n").expect("ignore rule");
+    std::fs::write(repo.join("tracked.txt"), b"one\n").expect("tracked file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", ".gitignore", "tracked.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
+    git(fixture, repo.as_path(), &["branch", "topic"]);
+    return repo;
+}
+
+/// The two forms a forced or path checkout is typed as,
+///  refused in the state the caller built,
+///  with nothing changed.
+fn both_checkout_forms_are_refused(
+    fixture: &Fixture,
+    repo: &std::path::Path,
+    state: &str,
+) {
+    let before: String = porcelain(fixture, repo);
+    for arguments in [
+        vec!["checkout", "--force", "--quiet", "topic"],
+        vec!["checkout", "--quiet", "--", "tracked.txt"],
+    ] {
+        let observed: Observed = run_wrapped(fixture, repo, arguments.as_slice());
+        assert_eq!(
+            observed.code,
+            Some(1),
+            "{arguments:?} with {state}: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?} with {state}: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            stderr_of(&observed).contains("is rejected in the main git worktree"),
+            "{arguments:?} with {state}: {}",
+            stderr_of(&observed)
+        );
+    }
+    assert_eq!(
+        porcelain(fixture, repo),
+        before,
+        "nothing changed with {state}"
+    );
+}
+
+/// What:
+///  A `git checkout` that overwrites runs in a main worktree whose status lists nothing,
+///  and the refusal stands there the moment that status lists anything,
+///  whether that is a tracked edit,
+///  an untracked file or an ignored file.
+/// Why:
+///  The refusal protects a person's edits,
+/// and a tree that lists nothing holds none;
+///  the ignored file is the one only the widest status asks about,
+///  and the owner decided on 2026-12-02 that the tree's status is read with untracked and ignored files listed;
+///  issue 6790 reports the refusal this ends.
+#[test]
+fn a_checkout_that_overwrites_runs_in_a_main_worktree_that_lists_nothing() {
+    let fixture: Fixture = fixture("discard-empty-main");
+    let repo: PathBuf = clean_repository(&fixture);
+    for arguments in [
+        vec!["checkout", "--force", "--quiet", "topic"],
+        vec!["checkout", "--quiet", "--", "tracked.txt"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        assert_eq!(
+            observed.code,
+            Some(0),
+            "{arguments:?} in a main worktree that lists nothing: {}",
+            stderr_of(&observed)
+        );
+    }
+    assert_eq!(porcelain(&fixture, repo.as_path()), "");
+    // A tracked edit is work this form would overwrite.
+    std::fs::write(repo.join("tracked.txt"), b"two\n").expect("edit");
+    both_checkout_forms_are_refused(&fixture, repo.as_path(), "a tracked edit");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--quiet", "--", "tracked.txt"],
+    );
+    assert_eq!(porcelain(&fixture, repo.as_path()), "");
+    // An untracked file is work no form of this policy would replace, and it still stands the refusal.
+    std::fs::write(repo.join("untracked.txt"), b"mine\n").expect("untracked file");
+    both_checkout_forms_are_refused(&fixture, repo.as_path(), "an untracked file");
+    std::fs::remove_file(repo.join("untracked.txt")).expect("drop the untracked file");
+    // An ignored file is the entry only the widest status lists, and the refusal stands on it too.
+    std::fs::write(repo.join(".env"), b"SECRET=1\n").expect("ignored file");
+    assert_eq!(
+        porcelain(&fixture, repo.as_path()),
+        "",
+        "an ignored file is not in the porcelain status"
+    );
+    both_checkout_forms_are_refused(&fixture, repo.as_path(), "only an ignored file");
+    remove(&fixture);
+}
+
+/// What:
+///  The shape issue 6790 reports,
+///  with real Git:
+///  a source repository is cloned,
+///  and the forced checkout of a commit in that fresh clone runs.
+/// Why:
+///  `makepkg` clones its source and forces the pinned commit out in that clone,
+///  which is a main worktree of its own and holds none of the person's work;
+///  the refusal ended the build with `Failure while creating working copy of opensnitch git repo`
+///  (issue 6790).
+#[test]
+fn a_forced_checkout_of_a_commit_in_a_fresh_clone_runs() {
+    let fixture: Fixture = fixture("discard-fresh-clone");
+    let source: PathBuf = repository(&fixture, OsStr::new("source"));
+    std::fs::write(source.join("tracked.txt"), b"one\n").expect("tracked file");
+    git(&fixture, source.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        &fixture,
+        source.as_path(),
+        &["commit", "--quiet", "--message=one"],
+    );
+    let pinned: String =
+        String::from_utf8_lossy(&git(&fixture, source.as_path(), &["rev-parse", "HEAD"]).stdout)
+            .trim()
+            .to_string();
+    std::fs::write(source.join("tracked.txt"), b"two\n").expect("later content");
+    git(
+        &fixture,
+        source.as_path(),
+        &["commit", "--quiet", "--all", "--message=two"],
+    );
+    // The build tool's own source folder, and the clone it makes there seconds before its checkout.
+    let sources: PathBuf = fixture.root.join("src");
+    std::fs::create_dir(&sources).expect("the build tool's source folder");
+    let source_text: &str = source.to_str().expect("fixture paths are UTF-8");
+    git(
+        &fixture,
+        sources.as_path(),
+        &["clone", "--quiet", source_text, "opensnitch"],
+    );
+    let clone: PathBuf = sources.join("opensnitch");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        clone.as_path(),
+        &["checkout", "--force", "--quiet", pinned.as_str()],
+    );
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "the forced checkout of a commit in a fresh clone: {}",
+        stderr_of(&observed)
+    );
+    let head: Output = git(&fixture, clone.as_path(), &["rev-parse", "HEAD"]);
+    assert_eq!(String::from_utf8_lossy(&head.stdout).trim(), pinned);
+    assert_eq!(
+        std::fs::read(clone.join("tracked.txt")).expect("tracked file"),
+        b"one\n"
     );
     remove(&fixture);
 }
