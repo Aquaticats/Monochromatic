@@ -97,6 +97,9 @@ use crate::worktree_copy_forward::{
     run_forwarded_git,
     run_forwarded_git_with_its_own_steps,
 };
+/// The way forward the unreadable record's sentence prints,
+///  which the control below asserts rather than spelling its words again.
+use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
 use crate::worktree_removal_of_a_bound_clone::{
     RemovalReads,
     TheRemovalsReadings,
@@ -899,6 +902,11 @@ fn a_command_behind_a_global_option_this_build_does_not_read_is_git_s_own_withou
 ///  `git worktree move` refused while `git worktree remove -f -f <slot>` exited
 ///  0 and Git deleted the registration and the slot folder
 ///  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
+///  The repair is asserted in the sentence's own words,
+///  read from the constant that sentence prints,
+///  because the record's own refusal is quoted inside that sentence as well and
+///  a phrase typed here twice was satisfied by the quotation rather than by the
+///  removal's advice (issue 6904).
 #[test]
 fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-removal-unreadable-record");
@@ -923,8 +931,8 @@ fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
     );
     assert!(stderr.contains("cannot be read"), "{stderr}");
     assert!(
-        stderr.contains("restore it from a copy"),
-        "the refusal names what to repair: {stderr}"
+        stderr.contains(THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ),
+        "the refusal names what to repair, in the sentence's own words: {stderr}"
     );
     assert!(bound.slot.is_dir(), "nothing was removed");
     assert!(bound.registration.is_dir(), "the registration stands");

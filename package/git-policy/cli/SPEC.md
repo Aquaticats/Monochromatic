@@ -4095,6 +4095,95 @@ directory.
 These narrow the window to a few system calls;
 they do not close it.
 
+### Git work a removal never destroys
+
+Both routes above delete the worktree's own Git directory,
+ which holds the only names some commits have,
+ and Git's own removal deletes such a commit without a word.
+ So no removal this program makes,
+ and no typed unforced removal it serves,
+ destroys Git work,
+ which is the owner's rule of 2026-11-12T13:04:14
+ (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+ "How far the protection of a worktree being removed reaches"):
+ "a commit that no reference holds,
+ and an edit to a tracked file,
+ however it is hidden (`assume-unchanged`,
+ `skip-worktree`)".
+ The question is
+ `src/native/worktree/worktree_removal_keeps_git_work.rs`,
+ asked through `src/native/worktree/worktree_removal_git_work_it_would_destroy.rs`,
+ and it reads the names a removal deletes with that directory:
+ a detached `HEAD`,
+ the three reference namespaces Git keeps per worktree (Git's `REFS_PER_WORKTREE`:
+ `refs/worktree/`,
+ `refs/bisect/`,
+ `refs/rewritten/`),
+ the logs below `logs`,
+ and the records an operation leaves
+ (`ORIG_HEAD`,
+ `MERGE_HEAD`,
+ `CHERRY_PICK_HEAD`,
+ `REVERT_HEAD`,
+ `REBASE_HEAD`,
+ `MERGE_AUTOSTASH`,
+ `BISECT_LOG`,
+ `BISECT_EXPECTED_REV`,
+ `BISECT_START`,
+ `FETCH_HEAD`,
+ and the sixteen files of `rebase-merge/`,
+ `rebase-apply/` and `sequencer/`).
+ What outlives the removal is read beside them:
+ every reference outside those namespaces,
+ and every object a reflog under the common `logs` directory names,
+ so an object any surviving name reaches is not stranded.
+ One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
+ once,
+ its walk is bounded by the dying names,
+ and a worktree whose own state names nothing costs two file looks and no Git start.
+ An object that is no commit is kept as it stands:
+ reachability answers for a commit alone.
+ A log or a record that cannot be read,
+ a `HEAD` that names neither a branch nor a commit,
+ and a registration whose `gitdir` cannot be read or is not text
+ are each the reason nothing is removed,
+ because each may name Git work this reading cannot see.
+ The reason names the object and the one command that gives it a name that outlives the worktree,
+ and nothing here writes a reference of its own:
+ a keep nobody can find is a loss while one that never ends is a leak.
+ The edit half is `src/native/worktree/worktree_removal_hidden_edits.rs`:
+ a tracked file whose index entry carries `assume-unchanged` or `skip-worktree` is compared by its bytes with the blob
+ that entry names,
+ under the attributes Git would apply (`paths_whose_content_differs`),
+ and a file that differs keeps the worktree with the file,
+ the mark and the two ways forward named.
+ Both questions are asked again in the moment the destroy is decided,
+ after the proof of cleanliness and after the caller's own last look,
+ because that proof starts Git and walks every tracked file:
+ a commit made on a detached `HEAD`,
+ or a file written behind a mark,
+ in that window would otherwise go with the worktree.
+ A forced removal asks neither question:
+ `--force` is Git's own instruction to delete what Git would keep,
+ and this program never does more than real Git does without it.
+ A typed unforced removal that this program serves is refused in the same words and names real Git's own
+ `git worktree remove --force <path>`,
+ which runs as real Git runs it,
+ and the refusal is reached by the copy run and by the command the `--no-worktree-copy` skip sends straight to Git
+ (`src/native/worktree_copying/worktree_copy_forward.rs`,
+ `src/native/invocation/entry_forward_action_planning.rs`).
+ A worktree this repository registers inside the one being removed is asked about too,
+ and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
+ names no branch,
+ which is the state issue 6428 reproduced.
+ A nested repository that goes is not guarded:
+ the decision says it goes with the worktree,
+ and nothing here logs its path or the tips of its branches.
+ A name that differs from the registered path only by case is Git's own to resolve:
+ this repository does not set `core.ignorecase`,
+ and where a checkout's file system sets it,
+ the registrations are read for the worktree Git picks for the operand as typed.
+
 A worktree whose branch a merge landed is removed by those same routes,
  and the removal a merge cannot make is recorded for the commit service instead of run there
  (`src/native/worktree/worktree_landed_removal.rs`,
@@ -6991,7 +7080,8 @@ Two forces read this account's holders and make every refusal that read can make
 and then delete the lock file and run the removal,
 so a refusal at that read leaves the lock where the person wrote it;
 every stop after the deletion names the lock it left gone,
-as the force section above states;
+as the force section above states,
+and so does the line a hand-over to a child of its own session prints;
 a stop before the deletion names nothing about the lock.
 
 What this release does not do:
@@ -7494,13 +7584,20 @@ after the last refusal the removal can make from a read and before it asks for t
 weighing each holder again from its own record so that nothing a read refused by name is ended,
 and answering the lines the removal's report prints for what it ended.
 A sentence a read prints before the unmount says the worktree stands mounted at its slot with no plan written,
-while one printed after the plan says the clone has left its slot and that the plan stands.
+one a resumed removal prints before its second unmount says the worktree stands mounted at its slot and that the
+destruction plan an earlier run left stands and this removal did not rewrite it,
+and one printed after the plan says the clone has left its slot and that the plan stands.
 A refusal at the read leaves the worktree mounted at its slot,
 a person's lock standing where they wrote it,
 with no destruction plan written and no process ended,
 which is the project's answer of 2026-11-30
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The order of a two-force removal (issue 6793)").
+The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
+and it stands there before that entry's own preparation answers a person's lock or rewrites anything:
+the adopter asks the handler for the unmount a second time,
+the read and its refusals come before that preparation,
+and the endings come after the last refusal the entry can make from a read and before that request.
 `before_the_removal_acts` is asked after the entry unmounted the clone and wrote the plan,
 and it ends the holders the table ends.
 The unmount comes after the refusals and before the plan:
@@ -7638,9 +7735,12 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   rereads the plan the order wrote,
   makes the act and the rest of the removal,
   and files its receipt,
-  and the command stops with the line that names the child,
+  and the command stops with the line that names the acts of force it had already made,
+  each in the order it was made,
+  where it made any,
+  the child,
   what this command had already changed,
-  the receipt's file,
+  the answer's file and the file the lines of what the child ended and destroyed go to,
   and the status it ends with.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
@@ -7652,7 +7752,10 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   or the line is empty,
   not text or not one this build reads,
   the child may already be making the act:
-  the command stops with a line that says the act may be running,
+  the command stops with a line that names what force did before it,
+  each act in the order it was made,
+  where it made any,
+  that says the act may be running,
   that the child's receipt and its lines are the record of what it ended and destroyed,
   and that no `cancel-worktree-removal` is to be run until the child has ended,
   and it does not say that nothing was ended.
@@ -7776,14 +7879,17 @@ a task the kernel lists in the unit that command's own line names,
 or a task of the control group the removal itself runs in,
 and the child rereads the plan the order wrote through the reader the order handed it
 (`src/native/worktree_clone_forced_removal/the_childs_act.rs`).
-The command then stops with the line that names the reason the weighing found
+The command then stops with the line that names the acts of force it had already made
+(each in the order it was made,
+where it made any),
+the reason the weighing found
 (`TheReasonTheChildIsAsked`,
 which the act's own caller and the line both read),
 the child,
 the session and the group it leads,
-the receipt's file,
 what the command had already done,
 what a person can do about the holder,
+the answer's file and the file the lines of what the child ended and destroyed go to,
 and the status it ends with,
 which is `1`,
 the status every removal that did not finish answers with.
@@ -11696,6 +11802,12 @@ a pathspec Git itself refuses for matching nothing
 issue 6283),
 and a content
 conflict no resolver settles (the merge stops with the conflict recorded).
+One cause is the owner's explicit exception to "Commits should never fail.":
+a commit whose admission record cannot be written is refused,
+and the sentence names that folder and the operating system's answer there
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A commit whose admission record cannot be written is refused, and the refusal names the cause",
+issue 6289).
 A commit that names a conflicted path is not a refusal:
 owner,
 verbatim,
@@ -12282,11 +12394,20 @@ No lock and no third look is added for the window,
 because a kill alone cannot reach it and a process cannot be kept from switching branches between two of this
 command's steps;
 a worktree that shows such a staged deletion puts the file back with `git restore -- <path>`.
+Two states of that window are stated here and covered by no control.
+A checkout made of the branch while its files are being brought to the merge sits at the old tip,
+and its next commit is a sibling of the merge the remote then refuses as a non-fast-forward.
+A reset that lands between the status read and the move leaves the index and the worktree disagreeing with the branch,
+and the next `git commit --all` there carries the merge's bytes onto another branch.
+Neither is mended and neither has a control:
+both need a second process inside one window of a few instructions.
 A push the service stopped or that failed is tried again by the service on its own,
 with doubling pauses from
 `CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
 until it lands or the person must act (`src/native/push/push_retry.rs`,
 and what a failure's own words mean in `src/native/push/push_retry_failure.rs`).
+A push cut off by a retiring service is tried again after the pause its plan holds,
+which the person learns from the line the push prints.
 A host key this machine does not know is tried on that same schedule,
 with the record saying how to add it and that the service pushes the branch by itself once it is known.
 One cause is tried a fixed number of times instead of until it passes:
@@ -13916,6 +14037,16 @@ so:
   (`restored_within`,
   `PushRetries::restore_came_to_nothing`).
 
+Three states of this tree are known and are neither bounded nor covered by a control.
+A slow job whose own read outlasted its caller's ceiling runs on with no slow place,
+so the lane offers one job more than its places,
+bounded by the process's own places.
+A held record that is a pipe or on a stopped mount holds the round that reads it with no bound,
+and the push it was deciding waits with it.
+No source guard follows a stop's own writes,
+so a new unbounded wait on that path is found by a review rather than by a run.
+Each of the three loses nothing a run has met;
+they are stated here because a reader of this section is the one who would add the next.
 
 The owner,
 said in the session at about 2026-11-03T12:37-05:00 (quoted):
@@ -15340,6 +15471,15 @@ and
   The owner chose this on 2026-11-04 ("A:
   fail,
   retry (Recommended)").
+  A service asked to retire leaves without waiting for the syncs of the landings it already answered,
+  so what the wait above meets is a landing in flight and not the queue of its answers:
+  a batch of those syncs waits on the whole volume's dirty data,
+  it reaches the disk with the operating system's write-back,
+  and a power cut loses it as it loses any write the page cache held,
+  which is the trade the commit protocol already makes for a landing that publishes a commit
+  (`landing/service_durable.rs`,
+  "Force at leaving,
+  else background").
   A git that is older than the service that answers it,
   which is what a rollback to an earlier release leaves running,
   cannot ask it to retire at all,
@@ -16045,6 +16185,13 @@ and the upstream a push follows comes from that one read.
   so the line states where the merge was published and nothing about what the branch tracks.
   A detached `HEAD` has no branch to name and keeps the tracked ref's short name
   (`wording_of` in `src/native/push/auto_push_reconcile_plan.rs`).
+  An explicit push that lost a race is worded for the branch its refspec updated and never for the branch this
+  worktree has checked out,
+  so `git push origin <branch>` while another branch is checked out publishes a merge whose subject names `<branch>`,
+  and its body says that the remote ref had commits `<branch>` did not have,
+  because no commit of the person's landed and the remote did not advance after one.
+  The branch that follows the merge is that same branch,
+  so a push never moves a branch it did not publish to.
   The merge is pushed with a plain push to `<remote> <merge>:<merge ref>`,
   never forced.
   A conflict (merge-tree exit `1`) that the second pass cannot resolve in every file publishes nothing and names the conflicting paths,
@@ -16408,6 +16555,8 @@ and the upstream a push follows comes from that one read.
   which the run reads from its destination only when a stop needs it:
   a destination written as a URL answers with its own host,
   and a remote name with one bounded `git remote get-url --push` query.
+  The server a stopped push waited for is named by one query of its own after the stop,
+  which can add its bound to the stop's measured time.
   The upload is the exception,
   because its server is not the push's destination:
   a stop of an upload names the LFS endpoint git-lfs itself picks for a push
@@ -18076,6 +18225,12 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   or one that left the process group the signal reached,
   then leaves its locks to that judgement instead of leaving a task waking every ten milliseconds for the life of the
   service.
+  A process the stopped step started with `setsid` is outside the tree this stop reads,
+  so its locks wait for the stale-lock judgement rather than the sweep.
+  The sweep is one job of the blocking pool,
+  so a pool that is wholly held makes a stop answer after that job's wait.
+  The stop's own path adds an escalation past the grace to a ceiling for the child and a ceiling for its tree,
+  so one stop can answer after about three ceilings.
 - A plain forwarded `git fetch` or `git push` replaces the wrapper process with Git,
   so there is no "after" to look at:
   the
@@ -20833,6 +20988,13 @@ What makes an intent unreadable is therefore not a kill:
 it is a release whose format this build does not read,
 a write whose tail a file system lost after the flush that promised it,
 or a person's edit.
+
+The records of a landing that published a commit are flushed by a background task of the service,
+and a batch it answered back because no task takes it is never retried:
+the landing's bytes then reach the disk only by the operating system's write-back,
+which a machine crash loses as it loses any write the page cache held.
+That is the same trade a service's own way out makes,
+and the record a lost flush would have made is one the next landing or restart reads again.
 
 Recovery never removes an open intent it cannot read.
 It names it once per pass,

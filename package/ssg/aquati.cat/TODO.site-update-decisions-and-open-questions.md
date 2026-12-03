@@ -197,8 +197,9 @@ the owner may veto any.
   with one viewer-request function for clean URLs and the cache headers in object metadata,
   staying on the Free flat-rate plan (proposal, question 2, option 1).
 - The server's timer checks for a new site release every five minutes,
-  which keeps unauthenticated GitHub API reads well inside GitHub's hourly limit for one address
-  (to be confirmed from GitHub's documentation when the timer is built).
+  (corrected 2026-12-03T01:27-05:00: the reason first given, GitHub's hourly limit for unauthenticated API reads,
+  does not apply, since the timer fetches `github.com` download paths and not `api.github.com`;
+  the interval stays as adopted, and whether GitHub throttles repeated downloads is measured).
 - The build keeps writing `.zst` companions,
   since the origin serves them with `precompressed`;
   the mirrors compress on their own.
@@ -208,6 +209,81 @@ the owner may veto any.
   are the owner's to run from a runbook,
   since no host, AWS, Fastly or DNS credential is shared with agents.
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
+
+## Decisions of the ninth round, on where the server reads builds
+
+The cross-vendor read found, and the session confirmed, that this repository has immutable releases on
+(`gh api repos/Aquaticats/Monochromatic/immutable-releases` answered `{"enabled":true}` at 2026-12-02T23:36-05:00),
+so no release here can gain or replace files and the eighth round's fixed-tag release cannot exist.
+The owner asked whether GitHub serves releases at `/latest/`;
+it does (`/releases/latest/download/<asset-name>`, GitHub's page "Linking to releases"),
+but in this repository "latest" is whichever package release was made last
+(`monochromatic-cargo-shadow-v0.1.5-alpha.34` at 2026-12-03T03:56:41Z when measured).
+Answered by the owner through the question tool at 2026-12-02T23:38:59-05:00:
+
+- Site builds go to a separate repository (proposed name `Aquaticats/aquati.cat-builds`, open to the owner's veto),
+  one new release per publish, always that repository's latest,
+  with immutable releases on there too.
+  Each release holds `aquati.cat_<version>.tar`, a `SHA256SUMS` naming it, and `SHA256SUMS.gpg`.
+- `systemd-sysupdate` on the server reads `https://github.com/Aquaticats/aquati.cat-builds/releases/latest/download`.
+  GitHub's release downloads resolved into `185.199.108.0/22`,
+  which the server's firewall already allows (the cross-vendor read, from `package/config/tofu/hetzner.tf` lines 360 and 588).
+- The publish workflow here holds one more secret:
+  a fine-grained token that can create releases in that repository and nothing else.
+  The owner creates the repository and the token.
+
+## Adopted from the design reviews
+
+Both reads are kept in the package
+(`REVIEW.site-update-design-gate-read-on-sonnet-2026-12-02.md`, a second pass;
+`REVIEW.site-update-design-cross-vendor-read-on-deepseek-2026-12-02.md`, cross-vendor).
+Each finding below is taken into the design unless the owner says otherwise;
+findings the later rounds made moot are named as such.
+
+- One consolidated design document replaces the research proposal before the owner confirms it.
+- The Caddy block the repository documents sends `no-cache` on clean URLs too:
+  `@html path *.html` matches before `try_files` rewrites, measured with Caddy 2.11.9
+  (`/en/about` answered with no `Cache-Control`).
+  The rule becomes `no-cache` for everything and the immutable header for fingerprinted paths,
+  and a test runs the documented block in Caddy and asserts both on clean URLs, `.html` paths and the 404 page.
+- Every file without a fingerprint gets `no-cache` (search index, feeds, manifest, robots), on all three names.
+- The publish order: the build release is created first, all assets at once;
+  the origin is checked to serve the new build;
+  only then are the mirrors written.
+- The first cut-over seeds `current` from `/srv/ssg-test` before Caddy's root points at it,
+  so the site never answers empty.
+- The owner's runbook lists every live step:
+  creating the builds repository and its token,
+  the AWS role and bucket,
+  the CloudFront distribution's edit (origin to the bucket, functions, error mapping) with its saved previous configuration,
+  the Fastly Compute service, the move of `fastly.aquati.cat` with its certificate and DNS,
+  the Fastly token secret,
+  the GPG public key, the `.transfer` file and timer on the server,
+  and the hand-kept Caddy block.
+- CloudFront is tried first on a throwaway distribution with the live policies,
+  since the live origin request policy forwards the viewer's `Host` header, which an S3 origin may refuse;
+  Fastly is tried first on the Compute service's own default domain.
+- The S3 origin access grants listing, so a missing page answers 404 rather than 403, and only 404 maps to the not-found page.
+- The release job alone gets `contents: write`-equivalent rights, on the builds repository through its token.
+- The build release holds the whole `dist/`, `.zst` companions included.
+- Fastly's static publisher names fingerprinted files by pattern, since they sit at the root beside the HTML.
+- The held branch `fix/ssg-aquati-cat-ready-bugs` (owner answer of 2026-11-10: it "lands as it stands") lands first,
+  then contrast is measured again and only the rest of the quiz fix is built (a second visible channel beside colour).
+- Issue 1540's callout accents are fixed with it.
+- The root-level fallback pages (`/about` and the rest) get a heading and `lang` that match their content.
+- The date at 320px no longer breaks inside itself.
+- The line-wrapping tool, the lint rule `markdown/semantic-line-breaks` (break points at `markdown_break_points.rs:75-77`, per the consolidated design),
+  is fixed before the content is rewritten, with a test that `.ca` and `.cat` survive;
+  the content commits it broke are `f096c5f4a9` and `503a2ce20e`, not `72c435aedf`, which touched only `README.md`.
+- The visible-defect sweep runs again on the build the workflow produces, before the publish,
+  and the external links on the refreshed pages are fetched.
+- If technology vetting rejects Fastly's static publisher, the question returns to the owner
+  with the VCL and Object Storage route and its price.
+- A Catalan page's dates differ from its English page's when the translation was committed later;
+  that is each file's own history and stays.
+- Moot after later rounds: the bucket-pointer commit point, the receiver program, tag-prefix discovery and `releases/latest` in this repository.
+- Dismissed: the cross-vendor read's claim that every post's oldest author date is 2026-07-15,
+  which came from `git log --follow --reverse` (see the corrected fact).
 
 ## Decisions of the eighth round
 
@@ -242,7 +318,9 @@ on findings of the gate read kept at `package/ssg/aquati.cat/REVIEW.site-update-
 - A post's updated date counts only commits that changed the file's content,
   so a pure move is skipped by itself,
   and a checked-in list names mechanical commits to skip as well
-  (the bulk rename `ece5b7553f` and the line-wrapping commit `72c435aedf` among them).
+  (the bulk rename `ece5b7553f` and the line-wrapping commits among them;
+  corrected 2026-12-03T01:27-05:00: `72c435aedf` touched only `README.md` by `git show --stat`,
+  and `git blame` puts the broken lines in `f096c5f4a9` and `503a2ce20e`).
   The README's rule "Every commit touching the file bumps `updated`" changes to match.
 - The owner gives agents short-lived access limited to throwaway resources:
   an AWS role for one test bucket and one test distribution,

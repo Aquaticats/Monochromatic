@@ -84,6 +84,8 @@ export type Admission = {
 
  @param askHeld - whether a member the pool holds after a failure that named no time is asked anyway
 
+ @param quiet - whether this decision is only reported, so no line names a member the pool is not asking
+
  @param memberWindow - window that member reports, or zero when it reports none
 
  @param requestTokens - input tokens this request is estimated to carry
@@ -101,6 +103,7 @@ export function admissionOf({
   id,
   label,
   askHeld,
+  quiet = false,
   memberWindow,
   requestTokens,
 }: {
@@ -109,6 +112,7 @@ export function admissionOf({
   readonly id: string;
   readonly label: string;
   readonly askHeld: boolean;
+  readonly quiet?: boolean;
   readonly memberWindow: number;
   readonly requestTokens: number;
 },): Admission {
@@ -224,7 +228,7 @@ export function admissionOf({
       tooLarge: false,
       retryAt: 0,
     };
-  if (ceiling === 0) {
+  if ((ceiling === 0) && (!quiet)) {
     // A reading that reports no capacity excludes the member for the rest of the session, because
     // admission never dispatches it again and so no later refusal reads a fresh ceiling. The turn
     // says nothing about this when another member answers, so the record names the member, the

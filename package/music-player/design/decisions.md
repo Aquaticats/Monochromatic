@@ -5119,6 +5119,11 @@ This amends D1 for the 2×2 and the one-per-row arrangements only:
 there the Shuffle segment already spans its cell,
 so the folder name may use the cell's whole label width,
 and only a name wider than that gets D1's middle ellipsis on the name.
+The label width always leaves room for the check mark,
+whether Shuffle is selected or not,
+so the name neither cuts earlier than it must nor moves when the mode changes
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
 The cell width follows the window,
 never the name,
 so the deck still does not re-lay itself out while the person browses (D18).
@@ -5137,7 +5142,12 @@ In order and Shuffle all segments keep their natural widths,
 and the Shuffle segment takes all the width they leave,
 showing the folder name whole when it fits and D1's middle ellipsis on the name when it does not.
 That width follows the window,
-never the name (D18).
+never the name (D18),
+and never the selection:
+every segment reserves room for the check mark,
+so the Shuffle label keeps one width whichever mode is selected
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
 Amends D1's cap at the rendered width of "Camellia" for one row.
 
 Confirmed by the human on 2026-12-02T22:52-05:00 ("Same switch as today"):
@@ -5149,7 +5159,9 @@ Applies to desktop and Android.
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.
-In the Settings field list and in the template editor,
+In the template editor's field list
+(on desktop `ui/template_editor.slint`,
+on Android `TemplateEditor.kt`),
 a field whose value is empty for the example track shows "None for this track" instead of "No value yet",
 which read as a value still loading.
 Applies to desktop and Android.
@@ -5175,6 +5187,10 @@ and showing the "Open folder" button with its icon only would give the title eno
 the button shows its icon only,
 keeping its tooltip and its spoken name "Open folder"
 and its 48 px target (ATS).
+On Android the action reads "Open" and has no tooltip;
+there it keeps that spoken name and its 48 dp target
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
 When the title would stay cut even with the label hidden,
 the label stays:
 asked on 2026-12-02T22:52-05:00,

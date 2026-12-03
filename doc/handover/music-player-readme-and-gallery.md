@@ -585,8 +585,11 @@ Given through the question tool in the session that recorded the note under "Sta
     which the nested session (and a desktop without XWayland) does not have.
     With the feature its default wait is `foreground(false)` (`wayland.rs` line 65),
     so the copied text outlives the `Clipboard`.
-    Planned fix:
-    `arboard` with `features = ["wayland-data-control"]` for the Linux build.
+    Fixed (`arboard` with `features = ["wayland-data-control"]` for the Linux build,
+    with its lock entries):
+    after it `row/ctrl-shift-c` and `click-through/toast-wide` each passed alone in the nested session
+    (1 passed, 0 failed),
+    where every earlier run of this evening had failed them.
   - `click-through/toast-wide` follows from the clipboard failure:
     the check raises its toast with `Ctrl+Shift+C` and waits `NOTICE_GONE_MS`,
     5,200 ms (`desktop-e2e/src/wide-interaction.ts` line 71),
@@ -601,8 +604,20 @@ Given through the question tool in the session that recorded the note under "Sta
     fell back to `zenity`,
     which returned no folder after 2.4 s,
     and the app reported a cancel.
-    A gap of the nested test session;
-    why `zenity` ended at once is not in the log.
+    A gap of the nested test session, not shown to be an app defect.
+    A probe at 2026-12-02T23:22-05:00 ran `zenity --file-selection --directory` (zenity 4.2.2,
+    gtk4 4.24.2) as the only client of a headless nested session:
+    it stayed alive for the 6 s the session ran,
+    drew no window (the screenshot at 6 s is the empty background),
+    and printed only `gvfs` warnings until the session's end (`Lost connection to Wayland compositor`).
+    Not yet known:
+    why GTK maps no window there,
+    and why the app's `rfd` saw "no folder" after 2.4 s in the suite.
+    Next:
+    either the nested compositor serves an `org.freedesktop.portal.FileChooser` stand-in on its private bus
+    (as it serves the appearance portal),
+    or the check accepts the zenity route once a zenity window is shown to map;
+    the compositor is `package/nested-wayland-session`'s to change.
 
 - Pi reviews (owner, 2026-12-02T23:16-05:00):
   "For this session, treat any pi review as non-blocking. Lets continue."
@@ -624,7 +639,7 @@ The gallery shows the current committed applications only,
 never a Claude Design export,
 and it covers every discrete user-visible branch at least once rather than every combination of dimensions.
 The README states the availability as under active development,
-build from source.
+with pre-release downloads and a build from source.
 It must not imply that the repository extraction in `doc/planning/music-player-repository-extraction.md` has happened.
 
 ## Desktop capture method
@@ -891,13 +906,57 @@ The full record is `doc/planning/lfs-readme-image-rendering.md`.
 
 ## Next actions
 
-1.  Push,
-    run the URL check task,
-    and open the README on github.com in a logged-out browser to confirm that all twenty
-    images load (`naturalWidth` above zero).
-2.  Retake the Android gallery after the next visible change,
-    with the facts in "Android captures".
-3.  Keep the image store of the extracted repository undecided until the extraction plan settles it.
+Written 2026-12-03T00:13-05:00 after the cross-vendor review
+(`~/temp/agent/music-player-readme-gallery-design-cross-vendor-review-2026-12-02-scratch/keep/report.md`,
+scratch;
+its findings that change the design are recorded here and in D135 to D139).
+
+1.  Pi writer rounds running,
+    each in its own worktree under `.claude/worktrees/` and its own unit `pi-<name>`:
+    `linter-lfs-image-url-reads-html-images-2026-12-02` (the LFS rule and autofix read `<img>` and `<source srcset>`);
+    `music-player-android-build-stack-to-newest-stable-and-target-sdk-37-2026-12-02`;
+    `music-player-desktop-app-d135-to-d139-2026-12-02`;
+    `music-player-android-app-d135-to-d139-2026-12-02`;
+    `music-player-readme-gallery-tooling-2026-12-02` (new package `package/music-player/readme-gallery`:
+    the library generator,
+    the desktop capture task,
+    the AVIF settings search with `ssimulacra2_rs`).
+    The session reads each report,
+    fixes what is wrong and merges.
+2.  Sharpness,
+    from the review:
+    every image holds at least 3 of its pixels per CSS pixel it is shown at,
+    against GitHub's column of at most 1012 CSS px.
+    Desktop windows are captured at least 1012 px wide with the compositor's `--scale 3`
+    (one mechanism;
+    `SLINT_SCALE_FACTOR` is not used),
+    so a full-width image is at least 3036 px wide;
+    an image narrower than 3036 px (the narrow-window pair,
+    every Android image) carries an explicit HTML `width` of a third of its pixel width,
+    which needs step 1's linter round.
+3.  Android captures,
+    after its D135 to D139 and stack rounds land:
+    the Fold's cover and inner displays from the private AVD copy;
+    a 360 dp phone from a new AVD on the installed Android 37.2 image with the `Nexus 5` device definition (360 dp);
+    phone landscape by `adb emu rotate` on that phone;
+    the tabletop posture by `adb emu posture 2`,
+    confirmed with `dumpsys device_state`,
+    only if the owner has E3 built
+    (asked 2026-12-03).
+4.  One capture shows D137's "None for this track":
+    the template editor over a library of loose files only,
+    where D138 falls back to tracks without a folder.
+5.  The Pixel 6 runs of the paths the targetSdk check left out
+    (the next track at a track's end in the background,
+    audio focus after a call,
+    the notification buttons after the process is killed),
+    with a debug build installed beside the release (`-PdebugApplicationIdSuffix=.debug`),
+    once the stack round lands.
+6.  The README rewrite (people trying the app first,
+    the gallery layout of the owner's delegation,
+    no repetition of component READMEs),
+    then the URL check task and a logged-out look at github.com,
+    then the one pre-release.
 
 ## References
 

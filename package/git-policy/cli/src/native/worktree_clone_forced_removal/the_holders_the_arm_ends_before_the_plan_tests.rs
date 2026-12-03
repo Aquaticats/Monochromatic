@@ -52,6 +52,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace::this_accounts_user;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
@@ -461,6 +462,7 @@ impl ATableOfTheControlsOwn {
             holders: &[],
             own_namespace: Some(self.namespace.as_str()),
             own_mounts: mounts,
+            changed: WhatTheRemovalHasChanged::NothingYet,
             records_root: self.root.as_path(),
             nonce,
             line,
