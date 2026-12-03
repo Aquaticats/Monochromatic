@@ -1539,6 +1539,15 @@ Read-only commands,
    the `journalctl --identifier=monochromatic-git-policy-cli` line holding the service's reason,
    and the `btrfs subvolume delete` command that removes it,
      so the files are yours to remove by hand and the space comes back.
+     A delete the queue still holds is not woken again by a later command,
+     and a record a service claimed and did not finish waits for the next round of the queue:
+     `btrfs subvolume delete <that directory>` removes it by hand.
+     A renamed subvolume whose record of its own is lost is found by nothing,
+     and the space it holds stays until a person removes it;
+     `btrfs subvolume delete <that directory>` is the way.
+     A directory of the leaving shape is no proof of what stands at it,
+     and one whose own subvolume id its name does not spell is left exactly as it stands,
+     named for you with the other volumes the removal does not own.
      The service deletes one subvolume and nothing else:
      a directory another
    command has put at that name,
