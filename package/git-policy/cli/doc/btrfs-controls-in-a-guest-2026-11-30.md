@@ -312,11 +312,10 @@ so no device of the host was touched:
 
 - `/mnt/btrfs-fixtures`,
   a 25 GiB loop file mounted `mount --options loop,user_subvol_rm_allowed`,
-  which `findmnt` reports as
-  `btrfs rw,relatime,discard=async,space_cache=v2,user_subvol_rm_allowed,subvolid=5,subvol=/`;
+  whose `findmnt` line names that option among its mount options;
 - `/mnt/btrfs-no-option`,
   a 12 GiB loop file mounted `mount --options loop`,
-  which `findmnt` reports as `btrfs rw,relatime,discard=async,space_cache=v2,subvolid=5,subvol=/`.
+  whose `findmnt` line names no such option.
 
 The second account was `btrfsctl` (uid 1001,
 `useradd --create-home`),
@@ -395,7 +394,8 @@ so the removal succeeded and Git took the folder away with the registration the 
 and the control's own restore of the mode stopped it:
 
 ```text
-panicked at src/native/binary/binary_worktree_ladder_tests.rs:652:10: restore: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+    thread 'worktree_ladder::a_registration_left_after_the_destroy_fails_the_command_with_the_repair_steps' (51934) panicked at src/native/binary/binary_worktree_ladder_tests.rs:652:10:
+    restore: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 ```
 
 The product behaved as it does for a root caller and no product behaviour is at fault;
