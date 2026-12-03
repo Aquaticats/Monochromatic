@@ -30,7 +30,7 @@ import {
  bar starting at row 2365.
  */
 const COVER_DUMP = new URL(
-  './fixtures/dumpsys-window-cover-2026-12-03.txt',
+  'fixtures/dumpsys-window-cover-2026-12-03.txt',
   import.meta.url,
 );
 
@@ -39,7 +39,7 @@ const COVER_DUMP = new URL(
  bar starting at row 2074.
  */
 const INNER_DUMP = new URL(
-  './fixtures/dumpsys-window-inner-2026-12-03.txt',
+  'fixtures/dumpsys-window-inner-2026-12-03.txt',
   import.meta.url,
 );
 
@@ -175,7 +175,11 @@ await describe({
         it({
           name: 'keeps the cover display from its 152-pixel bar down to the navigation bar',
           fn: async () => {
-            expect(appContentRect(parseInsetsState(await dumpOf(COVER_DUMP,),),),).toEqual({
+            expect(
+              appContentRect(
+                parseInsetsState(await dumpOf(COVER_DUMP,),),
+              ),
+            ).toEqual({
               bottom: 2_365,
               left: 0,
               right: 1_080,
@@ -186,7 +190,11 @@ await describe({
         it({
           name: 'keeps the inner display from its 136-pixel bar down to the navigation bar',
           fn: async () => {
-            expect(appContentRect(parseInsetsState(await dumpOf(INNER_DUMP,),),),).toEqual({
+            expect(
+              appContentRect(
+                parseInsetsState(await dumpOf(INNER_DUMP,),),
+              ),
+            ).toEqual({
               bottom: 2_074,
               left: 0,
               right: 2_076,

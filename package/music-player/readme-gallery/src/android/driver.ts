@@ -258,20 +258,26 @@ export async function uiNodes({ target, }: { readonly target: AdbTarget },): Pro
    Every node the dump names.
    */
   const nodes: UiNode[] = [];
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- the pattern is the module's own constant, not a literal
   for (const element of xml.matchAll(NODE_PATTERN,)) {
     /**
      The element's own text.
      */
-    const text = unescape(TEXT_PATTERN.exec(element[0],)?.groups?.value ?? '',);
+    const text = unescape(TEXT_PATTERN.exec(element[0],)
+      ?.groups
+      ?.value
+      ?? '',);
     /**
      The element's own description, which is what a screen reader announces for an icon button.
      */
-    const description = unescape(DESCRIPTION_PATTERN.exec(element[0],)?.groups?.value ?? '',);
+    const description = unescape(DESCRIPTION_PATTERN.exec(element[0],)
+      ?.groups
+      ?.value
+      ?? '',);
     /**
      Where the element sits.
      */
-    const bounds = BOUNDS_PATTERN.exec(element[0],)?.groups;
+    const bounds = BOUNDS_PATTERN.exec(element[0],)
+      ?.groups;
     if (((text === '') && (description === '')) || (bounds === undefined))
       continue;
     nodes.push({

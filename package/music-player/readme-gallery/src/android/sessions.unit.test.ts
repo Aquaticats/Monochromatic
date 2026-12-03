@@ -65,9 +65,9 @@ await describe({
               .map(function setupOf(entry,) {
                 return `${entry.setup}-${entry.scheme}`;
               },),).toEqual([
-              `${MAIN_DEVICE_SETUP}-light`,
-              `${MAIN_DEVICE_SETUP}-dark`,
-            ],);
+                `${MAIN_DEVICE_SETUP}-light`,
+                `${MAIN_DEVICE_SETUP}-dark`,
+              ],);
           },
         },),
         it({

@@ -8,7 +8,7 @@
 
  @example
  ```ts
- import { startEmulator, } from './emulator.ts';
+ 
 
  await using emulator = await startEmulator({ device: 'phone', request },);
  ```
@@ -34,6 +34,9 @@ import {
   freePort,
   freePortPair,
   prepareAvd,
+  BOOT_POLL_MS,
+  BOOT_TIMEOUT_MS,
+  STOP_TIMEOUT_MS
 } from './avd.ts';
 import {
   type AdbTarget,
@@ -42,17 +45,11 @@ import {
   adbShell,
   ADB_TIMEOUT_MS,
 } from './driver.ts';
-import {
-  BOOT_POLL_MS,
-  BOOT_TIMEOUT_MS,
-  SHUTDOWN_SYNC_WAIT_MS,
-  STOP_POLL_MS,
-  STOP_TIMEOUT_MS,
-} from './avd.ts';
 import type {
   Emulator,
   EmulatorRequest,
 } from './emulator-types.ts';
+import { stopUnit, } from './emulator-stop.ts';
 import type { AndroidDevice, } from './setups.ts';
 
 /**
@@ -109,7 +106,10 @@ export async function startEmulator(
     request.androidRoot,
     `home-${device}`,
   );
-  await mkdir(home, { recursive: true, },);
+  await mkdir(
+    home,
+    { recursive: true, },
+  );
   /**
    The AVD to start.
    */
@@ -132,6 +132,21 @@ export async function startEmulator(
    bound, and `adb emu kill` aimed at a device that was never there.
    */
   const serial = `emulator-${String(consolePort,)}`;
+  /**
+   The private crash-report database, which every launch is given.
+
+   The emulator keeps its reports in `/tmp/android-user/emu-crash-<version>.db` whatever `HOME` says, and a report left
+   there makes the next launch stop and ask the desktop for consent before it opens its console port: four launches of
+   2026-12-03 hung that way, each burning its whole boot bound
+   (`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`). Pointing the database at a folder
+   this run owns keeps the machine's evidence where it is and never prompts; measured on 2026-12-03, the same AVD copy
+   booted in 45 seconds with this set where two launches without it had hung.
+   */
+  const crashDatabase = join(
+    request.androidRoot,
+    'crash-db',
+  );
+  await mkdir(crashDatabase, { recursive: true, },);
   /**
    The unit's name, which this process alone owns.
    */
@@ -172,13 +187,19 @@ export async function startEmulator(
       `--setenv=DISPLAY=${display ?? ''}`,
       `--setenv=WAYLAND_DISPLAY=${waylandDisplay ?? ''}`,
       `--setenv=XDG_RUNTIME_DIR=${process.env
-        .XDG_RUNTIME_DIR ?? ''}`,
+        .XDG_RUNTIME_DIR
+        ?? ''}`,
       `--setenv=DBUS_SESSION_BUS_ADDRESS=${process.env
-        .DBUS_SESSION_BUS_ADDRESS ?? ''}`,
+        .DBUS_SESSION_BUS_ADDRESS
+        ?? ''}`,
       `--setenv=HOME=${home}`,
-      `--setenv=ANDROID_USER_HOME=${join(home, '.android',)}`,
+      `--setenv=ANDROID_USER_HOME=${join(
+        home,
+        '.android',
+      )}`,
       `--setenv=ANDROID_AVD_HOME=${avdHome}`,
       `--setenv=ANDROID_ADB_SERVER_PORT=${String(serverPort,)}`,
+      `--setenv=ANDROID_EMU_CRASH_REPORTING_DATABASE=${crashDatabase}`,
       `--setenv=ANDROID_HOME=${sdk}`,
       `--setenv=ANDROID_SDK_ROOT=${sdk}`,
       join(
@@ -321,7 +342,8 @@ export async function startEmulator(
       timeoutMs: ADB_TIMEOUT_MS,
     },);
     return answer.stdout
-      .trim() === '1';
+      .trim()
+      === '1';
   }
 
   /**
@@ -365,142 +387,4 @@ export async function startEmulator(
     unitName,
     [Symbol.asyncDispose]: dispose,
   };
-}
-
-/**
- Ends one emulator the way the emulator skill records: `sync`, an eight-second wait, `sync`, then `adb emu kill`, and
- then waits until the unit has gone.
-
- @param adb - the target that reaches the emulator
-
- @param unitName - the unit that started it
-
- @throws CheckFailureError when the unit is still active after the bound
-
- @example
- ```ts
- await stopUnit({ adb, unitName: 'readme-gallery-fold-emulator-1234', },);
- ```
- */
-export async function stopUnit(
-  {
-    adb,
-    unitName,
-  }: {
-    readonly adb: AdbTarget;
-    readonly unitName: string;
-  },
-): Promise<void> {
-  /**
-   Tagged logger naming the shutdown.
-   */
-  const rl = tagged({
-    tag: stopUnit.name,
-    l: logger,
-  },);
-  /**
-   The first flush, which the emulator skill requires before the kill so nothing the guest wrote is lost.
-   */
-  await adbRun({
-    target: adb,
-    args: [
-      'shell',
-      'sync',
-    ],
-    timeoutMs: ADB_TIMEOUT_MS,
-  },);
-  await wait(SHUTDOWN_SYNC_WAIT_MS,);
-  await adbRun({
-    target: adb,
-    args: [
-      'shell',
-      'sync',
-    ],
-    timeoutMs: ADB_TIMEOUT_MS,
-  },);
-  /**
-   What the console answered the kill.
-   */
-  const killed = await adbRun({
-    target: adb,
-    args: [
-      'emu',
-      'kill',
-    ],
-    timeoutMs: ADB_TIMEOUT_MS,
-  },);
-  if (killed.status !== 0)
-    rl.warn(`adb emu kill exited ${String(killed.status,)}: ${killed.stdout}${killed.stderr}`,);
-
-  /**
-   One look at whether the unit is still running.
-   
-   @returns whether the unit has gone
-   */
-  async function gone(): Promise<boolean> {
-    /**
-     What `systemctl` printed about the unit.
-     */
-    const state = await runCommand({
-      command: 'systemctl',
-      args: [
-        '--user',
-        '--no-ask-password',
-        'is-active',
-        unitName,
-      ],
-      timeoutMs: 20_000,
-    },);
-    return state.stdout
-      .trim()
-      !== 'active';
-  }
-  /**
-   Whether the unit left inside the bound.
-   */
-  const stopped = await pollUntilDeadline({
-    timeoutMs: STOP_TIMEOUT_MS,
-    intervalMs: STOP_POLL_MS,
-    check: gone,
-  },);
-  /**
-   What the private adb server is left as: stopped, so the next capture starts its own.
-   */
-  await adbRun({
-    target: adb,
-    args: ['kill-server',],
-    timeoutMs: 20_000,
-  },);
-  if (stopped) {
-    rl.info(`${unitName} is gone`,);
-    return;
-  }
-  /**
-   What the fallback stop printed, which the emulator skill allows only for this run's own unit.
-   */
-  const forced = await runCommand({
-    command: 'systemctl',
-    args: [
-      '--user',
-      '--no-ask-password',
-      'stop',
-      unitName,
-    ],
-    timeoutMs: 60_000,
-  },);
-  if (forced.status !== 0)
-    throw new CheckFailureError(
-      `${unitName} is still active after ${String(STOP_TIMEOUT_MS,)} ms and could not be stopped: ${forced.stderr}`,
-    );
-  rl.warn(`${unitName} ignored adb emu kill, so the run stopped its own unit with systemctl --user stop`,);
-  /**
-   Whether the unit went after the fallback stop.
-   */
-  const goneAfterStop = await pollUntilDeadline({
-    timeoutMs: STOP_TIMEOUT_MS,
-    intervalMs: STOP_POLL_MS,
-    check: gone,
-  },);
-  if (!goneAfterStop)
-    throw new CheckFailureError(`${unitName} is still active after systemctl --user stop`,);
 }

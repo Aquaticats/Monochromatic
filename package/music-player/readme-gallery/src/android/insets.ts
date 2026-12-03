@@ -91,7 +91,12 @@ type CroppedBarType = typeof CROPPED_BAR_TYPES[number];
  ```
  */
 function rectOf(
-  { left, top, right, bottom, }: {
+  {
+    left,
+    top,
+    right,
+    bottom,
+  }: {
     readonly bottom: number;
     readonly left: number;
     readonly right: number;
@@ -135,10 +140,14 @@ export function parseInsetsState(dumpsys: string,): InsetsState {
    The display frame, as the platform printed it.
    */
   const display = rectOf({
-    bottom: Number(frame.groups.bottom,),
-    left: Number(frame.groups.left,),
-    right: Number(frame.groups.right,),
-    top: Number(frame.groups.top,),
+    bottom: Number(frame.groups
+      .bottom,),
+    left: Number(frame.groups
+      .left,),
+    right: Number(frame.groups
+      .right,),
+    top: Number(frame.groups
+      .top,),
   },);
 
   /**
@@ -153,18 +162,26 @@ export function parseInsetsState(dumpsys: string,): InsetsState {
     /**
      The source's type, which says whether the gallery crops it.
      */
-    const type = source.groups?.type ?? '';
+    const type = source.groups
+      ?.type
+      ?? '';
     if (!(CROPPED_BAR_TYPES as readonly string[]).includes(type,))
       continue;
-    if (source.groups?.visible !== 'true')
+    if (source.groups
+      ?.visible
+      !== 'true')
       continue;
     if (bars[type as CroppedBarType] !== undefined)
       continue;
     bars[type as CroppedBarType] = rectOf({
-      bottom: Number(source.groups.y2,),
-      left: Number(source.groups.x1,),
-      right: Number(source.groups.x2,),
-      top: Number(source.groups.y1,),
+      bottom: Number(source.groups
+        .y2,),
+      left: Number(source.groups
+        .x1,),
+      right: Number(source.groups
+        .x2,),
+      top: Number(source.groups
+        .y1,),
     },);
   }
   return {
@@ -257,9 +274,21 @@ export function appContentRect(state: InsetsState,): PixelRect {
         display: state.display,
         edge: 'top',
       },))
-        rect = { ...rect, top: Math.max(rect.top, bar.bottom), };
+        rect = {
+          ...rect,
+          top: Math.max(
+            rect.top,
+            bar.bottom
+          ),
+        };
       else
-        rect = { ...rect, bottom: Math.min(rect.bottom, bar.top), };
+        rect = {
+          ...rect,
+          bottom: Math.min(
+            rect.bottom,
+            bar.top
+          ),
+        };
       continue;
     }
     if (touchesEdge({
@@ -267,7 +296,13 @@ export function appContentRect(state: InsetsState,): PixelRect {
       display: state.display,
       edge: 'left',
     },)) {
-      rect = { ...rect, left: Math.max(rect.left, bar.right), };
+      rect = {
+        ...rect,
+        left: Math.max(
+          rect.left,
+          bar.right
+        ),
+      };
       continue;
     }
     if (touchesEdge({
@@ -275,7 +310,13 @@ export function appContentRect(state: InsetsState,): PixelRect {
       display: state.display,
       edge: 'right',
     },))
-      rect = { ...rect, right: Math.min(rect.right, bar.left), };
+      rect = {
+        ...rect,
+        right: Math.min(
+          rect.right,
+          bar.left
+        ),
+      };
   }
   if ((rect.right <= rect.left) || (rect.bottom <= rect.top))
     throw new Error(`the bars leave no rectangle: ${JSON.stringify(rect,)}`,);

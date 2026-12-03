@@ -1,7 +1,8 @@
 # readme-gallery
 
 Builds the invented library the music player's README gallery shows,
-drives the release build in the nested Wayland compositor to capture it,
+drives the release build in the nested Wayland compositor to capture the desktop gallery,
+drives the debug build on Android emulators to capture the Android gallery,
 and picks the AVIF settings of every capture.
 
 Unapproved and non-final:
@@ -11,7 +12,7 @@ and what it describes is open until the round's report says what was checked.
 
 ## What it does
 
-Three commands,
+Four commands,
 run as the package's tasks:
 
 - `library` writes the invented music library the README shows:
@@ -31,15 +32,26 @@ run as the package's tasks:
   drives the app with real keys and clicks,
   waits on the app's own state lines rather than on fixed sleeps,
   and writes one stripped PNG per view.
+- `capture:android` starts one emulator per device as its own systemd user unit (headful, host GPU, from a private
+  reflink copy of the owned AVD and a 360 dp phone AVD made from the installed system image), pushes the invented
+  library into the guest, drives the debug build over adb by the app's own accessibility labels, crops each capture to
+  the rectangle the platform's insets leave, and writes one stripped PNG per view.
 - `avif` searches the encoder settings of every PNG and writes the AVIF the README links to.
 
 ```sh
-# the release build the capture drives
+# the release build the desktop capture drives, and the debug build the Android one drives
 mise run //package/music-player/desktop-app:build
+mise run //package/music-player/android-app:build
 
 # library, captures and AVIFs
 mise run //package/music-player/readme-gallery:gallery
 ```
+
+`capture:android` wants a headful emulator it can start itself, which means a session with `DISPLAY` or
+`WAYLAND_DISPLAY` set; it refuses with that reason rather than launching headless, which the emulator skill bans. It
+also wants the crash-consent dialog of a previous emulator crash answered once on the desktop: while that dialog stands,
+every launch of the same AVD copy stops before it opens its console port
+(`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`).
 
 The AVIF files land in `package/music-player/asset/readme/`,
 the PNG captures and the records of what was measured in this package's `target/gallery/`,
@@ -91,9 +103,32 @@ with the reason on the disable line,
 and nowhere else in the package:
 an `rg 'no-magic-numbers'` over this package finds those two blocks and no other suppression.
 
+## The Android setups
+
+The Android table (`src/android/`) holds one setup per device state, named in `setups.ts`:
+the Fold's cover display,
+which shows every view,
+the Fold's inner display,
+a 360 dp phone,
+the same phone in landscape by the emulator's own `rotate`,
+and the Fold half-opened in tabletop posture by `adb emu posture 2`,
+which is confirmed with `cmd device_state`.
+
+The tabletop views wait for E3,
+the tabletop layout,
+which is not on main:
+`capture:android` shoots them only when the app it installs logs a hinge band,
+so the images are declared and recorded here rather than missing from the table.
+
+Every step names a control by the text or the accessibility description the app publishes,
+never by a coordinate,
+so one step set works on every setup: `steps.ts` holds the vocabulary and the playing, seeking and Search steps,
+`steps-views.ts` the Settings, template and first-run steps,
+and `session.ts` turns each into a tap or a wait.
+
 ## What is not here yet
 
-The Android half of the gallery is a later round and gets its own `capture:android` task beside `capture:desktop`.
-The capture table already holds the seam:
-`capture-sessions.ts` describes shapes and views,
-and nothing in it assumes a compositor.
+The Android capture has run against a live emulator only in the round that built it, and that round's launch was
+blocked by the emulator's crash-consent dialog before any image was shot
+(`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`).
+So `capture:android` is written, linted and unit-tested, and its first real run is still owed.

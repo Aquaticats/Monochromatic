@@ -319,9 +319,10 @@ export async function writeCaptureList(): Promise<void> {
         desktop: {
           images: desktop.images,
           summary: {
-            avifSearched: desktop.images.every(function hasAvif(image,): boolean {
-              return image.avifBytes !== undefined;
-            },),
+            avifSearched: desktop.images
+              .every(function hasAvif(image,): boolean {
+                return image.avifBytes !== undefined;
+              },),
             commit: desktop.commit,
             host: desktop.host,
           },
@@ -331,9 +332,10 @@ export async function writeCaptureList(): Promise<void> {
         android: {
           images: android.images,
           summary: {
-            avifSearched: android.images.every(function hasAvif(image,): boolean {
-              return image.avifBytes !== undefined;
-            },),
+            avifSearched: android.images
+              .every(function hasAvif(image,): boolean {
+                return image.avifBytes !== undefined;
+              },),
             commit: android.commit,
             host: android.host,
           },

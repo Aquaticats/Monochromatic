@@ -1126,6 +1126,58 @@ its findings that change the design are recorded here and in D135 to D139).
     then the URL check task and a logged-out look at github.com,
     then the one pre-release.
 
+## The Android capture task, and what blocks its first run
+
+Written 2026-12-03T11:05-05:00 by the round that built it
+(branch `feat/music-player-readme-gallery-android-captures`,
+package `package/music-player/readme-gallery`,
+its report in `~/temp/agent/music-player-readme-gallery-android-captures-2026-12-03-scratch/keep/report.md`,
+scratch).
+
+The task is `capture:android`, beside `capture:desktop`.
+It starts one emulator per device as its own systemd user unit,
+headful on the host GPU,
+from a private reflink copy of the owned AVD and a 360 dp phone AVD made with the `Nexus 5` device definition,
+pushes the invented library into the guest and rescans MediaStore twice,
+checks the rows are exactly the pushed files,
+installs the debug APK,
+drives the app by its own accessibility labels,
+crops each capture to the rectangle the platform's insets leave,
+strips metadata,
+and writes `target/gallery/android-captures.json` and `doc/captures.md`.
+
+Facts the round measured, each worth keeping:
+
+- An emulator started with `-ports <console>,<adb>` registers as `emulator-<console>`.
+  A round of this evening named the serial after the port beside the console,
+  so every adb command missed the guest and the boot wait burned its whole bound.
+- `adb emu kill` needs that serial;
+  aimed at a device that is not there it exits 1 with `could not connect to TCP port <console>` and leaves the unit
+  active.
+- The private adb server is started as `adb -P <port> --one-device <serial> start-server` (skill rule EM1),
+  and the run waits until `adb -P <port> devices` lists exactly that emulator before it drives anything.
+- The guest's own numbers, read from the platform rather than typed:
+  the cover display is 1080 by 2424 with a 152-pixel status bar and cutout and a navigation bar at row 2365;
+  the inner display is 2076 by 2152 with a 136-pixel bar and a navigation bar at row 2074.
+  The reader and its two real dumps are in `src/android/insets.unit.test.ts` and its `fixtures/`.
+- The system draws a desktop-windowing handle at the top centre of the inner display,
+  inside the status bar's own strip,
+  so the crop removes it with the bar.
+- The app's accessibility tree names every control the driving needs:
+  `Folder: <name>`, `Search music`, `Settings`, `Play`/`Pause`, `Track position`,
+  and the track rows by their text.
+
+What blocks the first real run:
+the emulator's crash-consent dialog stands on the owner's desktop,
+so every launch of that AVD copy stops after `Showing crashdialog to get consent.` with no console port and no adb
+device
+(`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`).
+Four launches burned their boot bound that way.
+Answering it once on the desktop is the prerequisite for the first capture,
+and the four tabletop views then still wait for E3,
+which is not on main:
+the task declares them and shoots them only when the app it installs logs `tabletopBand=`.
+
 ## References
 
 - [MusicBee library navigation elements](https://musicbee.fandom.com/wiki/Library_Navigation_Elements),

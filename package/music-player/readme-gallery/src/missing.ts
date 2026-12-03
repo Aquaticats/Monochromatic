@@ -44,8 +44,14 @@ async function missingOf(
   /**
    Each promised image with whether its PNG is there, in the table's order.
    */
-  const probed: readonly { readonly name: string; readonly present: boolean }[] = await Promise.all(
-    promised.map(async function probe(name,): Promise<{ readonly name: string; readonly present: boolean }> {
+  const probed: readonly {
+    readonly name: string;
+    readonly present: boolean
+  }[] = await Promise.all(
+    promised.map(async function probe(name,): Promise<{
+      readonly name: string;
+      readonly present: boolean
+    }> {
       return {
         name,
         present: await pathExists(join(

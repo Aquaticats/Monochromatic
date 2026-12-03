@@ -90,10 +90,16 @@ export async function displayIds(adb: AdbTarget,): Promise<readonly string[]> {
    */
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- one fixed line per display, read in one pass
   const found = [...listing.matchAll(/^Display (?<id>\d+) \(HWC display (?<port>\d+)\)/gmu),]
-    .map(function rowOf(match,): { readonly id: string; readonly port: number } {
+    .map(function rowOf(match,): {
+      readonly id: string;
+      readonly port: number
+    } {
       return {
-        id: match.groups?.id ?? '',
-        port: Number(match.groups?.port,),
+        id: match.groups
+          ?.id
+          ?? '',
+        port: Number(match.groups
+          ?.port,),
       };
     },)
     .sort(function byPort(

@@ -209,7 +209,10 @@ export async function freePort(): Promise<number> {
     0,
     '127.0.0.1',
   );
-  await once(server, 'listening',);
+  await once(
+    server,
+    'listening',
+  );
   /**
    The address the operating system gave it.
    */
@@ -273,7 +276,10 @@ async function isPortFree(port: number,): Promise<boolean> {
       port,
       '127.0.0.1',
     );
-    await once(server, 'listening',);
+    await once(
+      server,
+      'listening',
+    );
   }
   catch (bindFailure: unknown) {
     logger.debug(`${String(port,)} is taken: ${String(bindFailure,)}`,);
@@ -324,8 +330,8 @@ export async function systemImagePackage(): Promise<string> {
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- one trailing slash, a string no other API trims
   return sysdir
     .replace(
-      /\/$/u,
-      '',
+    /\/$/u,
+    '',
     )
     .split('/',)
     .join(';',);
@@ -399,7 +405,6 @@ export async function prepareAvd(
     'config.ini',
     'sdcard.img',
   ]) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- two files, checked one after the other on purpose
     expect({
       condition: await pathExists(join(
         ownedDirectory,
