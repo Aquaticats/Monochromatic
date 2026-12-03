@@ -534,6 +534,77 @@ function cargoArgumentsOf({
 
 //endregion Fixtures
 
+//region The targets a cargo line selects
+
+/**
+ The flags a `cargo` line uses to choose which targets it builds and runs.
+
+ `cargo nextest` takes one flag for each kind of target and `--all-targets` for every kind, which is the selection the
+ btrfs host task runs. A guest archive that carries a narrower selection leaves the executable's own controls out of the
+ guest while `native:test:host:btrfs` runs them, which is the gap the guest page's "What was not verified" recorded
+ (`doc/btrfs-controls-in-a-guest-2026-11-30.md`).
+ */
+const TARGET_SELECTION_FLAGS: readonly string[] = [
+  '--all-targets',
+  '--bench',
+  '--benches',
+  '--bin',
+  '--bins',
+  '--example',
+  '--examples',
+  '--lib',
+  '--test',
+  '--tests',
+];
+
+/**
+ The target-selection flags that take the name of one target as the word after them.
+ */
+const SELECTION_FLAGS_THAT_NAME_A_TARGET: readonly string[] = [
+  '--bench',
+  '--bin',
+  '--example',
+  '--test',
+];
+
+/**
+ The words of a `cargo` line that choose the targets it builds and runs, each with the name it gives when it takes one.
+
+ Two lines whose answers agree here build and run one population, whatever order their other flags stand in, so the
+ archive a guest runs is held to the btrfs host task by this view of their words.
+
+ @param words - a task's `run` words, as `taskRunWordsOf` reads them out of `mise.toml`
+
+ @returns the target-selection words in the order the line writes them
+
+ @example
+ ```ts
+ targetSelectionOf({ words: ['cargo', 'nextest', 'run', '--all-targets'] }); // ['--all-targets']
+ ```
+ */
+function targetSelectionOf({ words, }: { readonly words: readonly string[]; },): readonly string[] {
+  /**
+   The selection words read so far.
+   */
+  const selection: string[] = [];
+  for (const [index, word,] of words.entries()) {
+    if (!TARGET_SELECTION_FLAGS.includes(word,))
+      continue;
+    selection.push(word,);
+    if (!SELECTION_FLAGS_THAT_NAME_A_TARGET.includes(word,))
+      continue;
+    /**
+     The name of the one target the flag selects.
+     */
+    const name = words[index + 1];
+    if (name !== undefined)
+      selection.push(name,);
+  }
+  return selection;
+}
+
+//endregion The targets a cargo line selects
+
 //region The times a call's unpack gives the files
 
 /**
@@ -1713,5 +1784,24 @@ await describe({
     },),
 
     //endregion The times the unpack gives the files
+
+    //region The archive a guest runs holds the btrfs host task's targets
+
+    describe({
+      name: 'native:test:archive',
+      children: [
+        it({
+          name: 'carries every target native:test:host:btrfs runs',
+          fn: async () => {
+            // The btrfs host task runs every target, so a guest archive holding only the library builds and runs a
+            // narrower population than the host, and the executable's controls are the ones it leaves out.
+            expect(targetSelectionOf({ words: taskRunWordsOf({ task: 'native:test:archive', },), },),)
+              .toEqual(targetSelectionOf({ words: taskRunWordsOf({ task: 'native:test:host:btrfs', },), },),);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The archive a guest runs holds the btrfs host task's targets
   ],
 },);
