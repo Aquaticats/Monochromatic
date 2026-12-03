@@ -125,6 +125,26 @@ this note holds.
   it never stops the unit the command itself runs in,
   and a guest arm on a rented machine watches a real stop.
   It starts when round C4 has merged.
+- Round C7 is narrowed to the hand-over that is left
+  (added by hand at 2026-12-02T19:04:24-05:00).
+  No removal is handed on before the plan since the decision of 2026-12-02,
+  so the half of the round for a start that stopped before any plan has no subject and is not built.
+  What stays is the owner's answer of 2026-12-01T08:32:17-05:00,
+  "Only when work is left (Recommended)",
+  for the child after the plan.
+  By round C7's own section,
+  a finished removal removes the binding the existing reader starts from,
+  so a report that names something a person still has to do reaches nobody.
+  The clause for a lines file that stands and cannot be read stays too.
+  The round changes the hand-over's files,
+  which round E3 holds,
+  so it starts when round E3 has merged.
+- Round E3 is queued
+  (added by hand at 2026-12-02T19:04:24-05:00),
+  widened by two things that came after its section was written:
+  the sentence the round on issue 6899 added for a child that the command could not confirm,
+  which gets the acts of force as the ordinary line does,
+  and the finding of the read of `0.6.1-alpha.60` that the ordinary line calls the child's receipt file a folder.
 - Round C7 also gives the receipt's sentence one clause
   (added by hand at 2026-12-02T04:53:10-05:00):
   where a forced act's lines file stands and could not be read,

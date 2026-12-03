@@ -27,8 +27,10 @@
 //! const started = startTheRemoval({ entry, reads, unmount, clock, probe });
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheEndingsItMade;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
@@ -76,7 +78,9 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
 };
 use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
     TheHoldersABriefReadSees,
-    refuse_the_holders_a_read_sees_before_the_unmount,
+    TheHoldersItsReadFound,
+    end_the_holders_the_read_passed,
+    the_holders_a_read_sees_before_the_locks_answer,
 };
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
@@ -284,7 +288,7 @@ pub fn start_the_removal_with_force(
 /// ```
 pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemoval, RemovalStop> {
     let entry: &RemovalEntry<'_> = request.entry;
-    let (prepared, standing): (PreparedRemoval, Option<DestructionPlan>) =
+    let (mut prepared, standing): (PreparedRemoval, Option<DestructionPlan>) =
         prepare_the_removal_over_a_plan(
             &ThePreparedInputs {
                 entry,
@@ -309,13 +313,28 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     // ```ts
     // refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone: prepared.recorded, holders, forcedArm, force });
     // ```
-    refuse_the_holders_a_read_sees_before_the_unmount(&TheHoldersABriefReadSees {
-        slot: entry.slot,
-        clone: &prepared.recorded,
-        holders: request.holders,
-        forced_arm: request.forced_arm,
-        force: request.force,
-    })?;
+    let found: Option<TheHoldersItsReadFound> =
+        the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
+            slot: entry.slot,
+            clone: &prepared.recorded,
+            holders: request.holders,
+            forced_arm: request.forced_arm,
+            force: request.force,
+        })?;
+    // What: the endings in place of the holders that read passed, at this entry's one place for them.
+    // Why:  this entry asks the handler for a second unmount over a plan that stands, so the endings this removal may
+    //  make stand before that request; where each of the two positions sits at a resumed removal is round C6's, and
+    //  this entry keeps the one place it has, asking the read and then the endings.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = endTheHoldersTheReadPassed(found, forcedArm);
+    // prepared.forced.lines.push(...made.lines);
+    // ```
+    let made: TheEndingsItMade =
+        end_the_holders_the_read_passed(found.as_ref(), request.forced_arm)
+            .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+    prepared.forced.lines.extend(made.lines);
     // What: the clone the handler will name, which the pool answered for the name the add's record holds.
     // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
     //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer

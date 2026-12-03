@@ -231,7 +231,7 @@ description = "Run the control of the gate base image's download step in a bound
 run = "node bin/native-test-base-download-control.ts"
 
 [tasks."test:git-image"]
-description = "Build the gate's base image: the newest CachyOS image on its `latest` tag (pulled now; needs a network when it, native-test-base.Containerfile or browserslist-data.lock.json is new to this host), the Rust toolchain and the tools the tests start (Git, Node, pnpm, strace, cargo-nextest), all current pacman packages, and the pinned browserslist data tarballs an offline `file-enforcer check` resolves against; prints the release of each; `-- [--memory <size>] [--cpus <count>] [--pids-limit <count>]` (defaults 2g, 2 CPUs, 512 PIDs). native:test:container builds it first when needed"
+description = "Build the gate's base image: the newest CachyOS image on its `latest` tag (pulled now; needs a network when it, native-test-base.Containerfile, browserslist-data.lock.json or the Rust toolchain toolchain.lock.json names is new to this host), the Rust toolchain the lock names, and the tools the tests start (Git, Node, pnpm, strace, cargo-nextest) from pacman's current packages, and the pinned browserslist data tarballs an offline `file-enforcer check` resolves against; prints the compiler's own version line and the release of each package; `-- [--memory <size>] [--cpus <count>] [--pids-limit <count>]` (defaults 2g, 2 CPUs, 512 PIDs). native:test:container builds it first when needed"
 # Mechanism D: this task writes a git-image-* record of its own, so it sweeps the run records first too.
 run = ["cargo-shadow lean records target/verification", "node bin/build-git-test-image.ts"]
 
@@ -244,7 +244,7 @@ description = "Build the crate's one executable in release mode from this checko
 run = "node bin/native-build-fresh.ts --release"
 
 [tasks."native:perf"]
-description = "Measure the latency the release wrapper adds to forwarded Git commands (added p95 under 2,000 ms) and commits (every paired delta under 5,000 ms) against paired direct Git; `-- --output perf/native-latency-<date>.json` stores the raw samples"
+description = "Measure the latency the release wrapper adds to forwarded Git commands (added p95 under 2,000 ms) and commits (every paired round's added time under the larger of 5,000 ms and twice that round's native time) against paired direct Git; `-- --output perf/native-latency-<date>.json` stores the raw samples"
 depends = ["build"]
 run = "node bin/native-perf.ts --binary target/release/monochromatic-git-policy-cli --samples 30"
 

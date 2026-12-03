@@ -102,8 +102,7 @@ pub trait RepositoryFacts {
     ///  forced checkout,
     ///  a forced switch and a hard reset.
     /// A revision Git cannot resolve falls back to `HEAD`,
-    /// because every form that
-    ///  names no tree writes `HEAD`'s content into the worktree;
+    /// because every form that names no tree writes `HEAD`'s content there;
     /// an unreadable `HEAD` is a failure,
     ///  never an empty answer.
     fn ignored_files_the_tree_tracks(
@@ -117,6 +116,26 @@ pub trait RepositoryFacts {
     fn untracked_files_the_tree_tracks(
         &mut self,
         revision: &OsStr,
+    ) -> Result<Vec<String>, String>;
+    /// The worktree's untracked files at the paths a revision's tree writes,
+    ///  asked before a forced form replaces them.
+    /// A revision Git cannot resolve falls back to `HEAD`,
+    /// because every form that names no tree writes `HEAD`'s content there;
+    /// an unreadable `HEAD` is a failure,
+    ///  never an empty answer.
+    fn untracked_files_the_tree_writes(
+        &mut self,
+        revision: Option<&OsStr>,
+    ) -> Result<Vec<String>, String>;
+    /// The entries a forced `git mv` or `git checkout-index` would write over,
+    ///  untracked and ignored ones alike,
+    ///  which are the paths those forms write and the directories on the way to them.
+    /// A `checkout-index --stdin` names its paths on a stream the guard never reads,
+    ///  which is a failure and never an empty answer.
+    fn entries_those_forms_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
     ) -> Result<Vec<String>, String>;
     /// Whether the repository holds a stash entry.
     /// Asked for `git stash drop` and `git stash clear`,
