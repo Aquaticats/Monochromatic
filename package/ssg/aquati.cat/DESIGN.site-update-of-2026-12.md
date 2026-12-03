@@ -87,6 +87,41 @@ Where each folded correction lives:
 - the timer sentence, the manifest's second clock, the release job's token and artifact, the dry run's
   condition, the rollback's oldest version and the rename filter (Part 3, Part 2 step 3).
 
+## Corrections from the Fastly vetting of the static publisher
+
+Folded into the text they override on 2026-12-03T05:38:09-05:00,
+before any step that touches the Fastly mirror,
+by a Pi run on DeepSeek in the worktree of this branch,
+which is `.claude/worktrees/ssg-aquati-cat-design-takes-the-fastly-vetting-2026-12-03`.
+Its source is the record `package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md`,
+which is unapproved,
+and which recommends `@fastly/compute-js-static-publish` 8.1.1 with `@fastly/js-compute` 4.4.2
+and `@fastly/cli` 17.2.0 under seven conditions.
+That record measured the publisher under Fastly's local Compute server on this site's own `dist/`,
+so where it and an earlier paragraph of this design differ the record wins,
+and the sentence that was wrong is named where it stood.
+Neither that run nor this one called a Fastly account,
+so the record holds the measurements,
+and the control named under each correction is what keeps them true after its probe files expire.
+
+Where each correction lives:
+
+- the three versions the record approved are pinned exactly in the app's `package.json`,
+  and Part 2 step 11 says which four of the record's seven conditions this design carries;
+- all three cache classes are set by the Compute app's own code because the publisher can express none,
+  as Part 1 and Part 3 "The Fastly side" say;
+- `.zst` companions are left out of the Fastly publish,
+  as Part 3 "The Fastly side" says;
+- the app is deployed and the KV Store bound before the first content publish,
+  per Part 3 and runbook steps 10 and 11;
+- the cleanup runs where no publish can overlap it,
+  per Part 3's `fastly` job;
+- rollback republishes the older build to `live` and is no `collections promote`,
+  per Part 3 "Rollback";
+- the not-found question closes by measurement and keeps its number,
+  per Part 5 item 6;
+- the assumptions and the unchecked list narrow to what the record measured and what it left open.
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
@@ -319,8 +354,24 @@ What each mirror sends for an error is unmeasured, and the throwaway copies of r
 where it is read (second gate read, B9).
 
 The mirrors carry the other two classes in their own metadata,
-because they do not read the origin's headers: S3 object metadata for CloudFront,
-the publisher's configuration for Fastly.
+because they do not read the origin's headers:
+S3 object metadata for CloudFront,
+and the Compute app's own code for Fastly.
+
+That second one was wrong in the earlier text of this document,
+which said the classes came from "the publisher's configuration for Fastly".
+They cannot:
+the vetting measured the following under Fastly's local Compute server on this build.
+A file its `server.staticItems` pattern matches is answered with `max-age=31536000`.
+Its not-found page carries `no-store`.
+Everything else is answered with no `Cache-Control` at all,
+the HTML,
+the feeds,
+the search index and the manifest among them,
+as the vetting record's section on what its configuration cannot express says.
+None of the three classes this document promises is expressible there,
+and neither is `public` or `immutable` on the class it does send,
+so the app writes all three as Part 3 "The Fastly side" describes.
 
 ## Part 2: what changes in the code and the repository
 
@@ -534,7 +585,11 @@ It is produced by one walk of `dist/` after `build:compress`, and it lists what 
 no `files` entry names a `.zst` companion, because no visitor asks for one by name.
 The companions travel as archive members so the origin's `precompressed` has something to serve,
 and the archive's own digest covers them, which is the one place their bytes are accounted for.
-Three rules decide a served file's class, and the same module is the only place they are written:
+Three rules decide a served file's class.
+The same module is the only place the manifest writes them,
+and the Compute app writes the same three rules for the Fastly service,
+because no build module reaches into the Wasm bundle,
+and `test:fastly-serve` compares the two as Part 3 "The Fastly side" says.
 
 - a name matching `\.[0-9a-f]{10}\.` is immutable;
 - every other file is `no-cache`;
@@ -682,7 +737,8 @@ Order inside this step, because each depends on the one before:
 Code, in this order:
 
 1.  `.github/workflows/site-publish.yml` (Part 3, "The workflow");
-2.  `package/ssg/aquati.cat/publish/` holding the uploader, the S3 metadata writer and the Fastly publisher call,
+2.  `package/ssg/aquati.cat/publish/` holding the uploader for both mirrors beside the S3 metadata writer,
+    and the Fastly publisher call and the Fastly cleanup call,
     as TypeScript run through `mise` tasks (a program, not a credential; cross-vendor read, finding M4,
     applied to our side of the publish);
 3.  the CloudFront function: its template `package/ssg/aquati.cat/cloudfront/clean-url-rewrite.template.js`,
@@ -690,7 +746,12 @@ Code, in this order:
     the test that compares the render with the content's languages (`test:cloudfront-function`),
     and the distribution change written into `cloudfront/README.md`;
 4.  the sweep driver under `package/ssg/aquati.cat/sweep/`, with its `test:sweep` task (below);
-5.  the Fastly Compute app under `package/ssg/aquati.cat/fastly-serve/`, after the vetting of step 11.
+5.  the Fastly Compute app under `package/ssg/aquati.cat/fastly-serve/`,
+    whose `package.json` pins the three versions of step 11 exactly,
+    whose `publish-content.config.js` holds the publish and server settings,
+    whose `static-publish.rc.js` names the KV Store and the `live` collection,
+    and whose `src/index.js` carries the header classes,
+    with a `test:fastly-serve` task beside them that serves a build locally and reads every class back.
 
 **The sweep driver, and why it is committed (consolidated-design read, M6).**
 Steps 1 and 13 and the workflow's `sweep` job all lean on "the sweep driver", and nothing in the design wrote,
@@ -720,14 +781,42 @@ in light and dark (480 loads)").
 
 ### 11. Technology vetting for the Fastly static publisher
 
-The sixth round's adopted list requires it before anything is built on it (`D6`).
-It goes through `.agents/skills/choosing-technology/SKILL.md`, as a repository technology decision.
+The sixth round's adopted list requires it before anything is built on it (`D6`),
+and the record of it exists.
+`.agents/skills/choosing-technology/SKILL.md` is the skill it was done under,
+the work happened before this design pass,
+and the record is `package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md`.
+That record is unapproved and not final,
+because only the owner closes a vetting,
+so what follows is its recommendation and not an adoption.
 
-- If it is rejected, the question returns to the owner with the VCL plus Object Storage route and its price,
-  because that storage is an add-on (proposal, "What Fastly permits and charges").
-  The design does not silently fall back (cross-vendor read, finding L5).
-- Control: the vetting record names the version it approved, and the pinned dependency in
-  `package/ssg/aquati.cat/fastly-serve/package.json` matches it.
+It recommends the publisher,
+at `@fastly/compute-js-static-publish` 8.1.1 with `@fastly/js-compute` 4.4.2 and `@fastly/cli` 17.2.0,
+with seven conditions.
+Every hard gate it set passed,
+and it loses on two measured criteria,
+of which the first is the cache policy this document had wrongly expected from configuration alone (Part 1),
+and of which the second is how much of the publisher there is to read (its criterion on human-auditability).
+Four of its conditions are this design's and are written where they belong in Part 3:
+the three versions pinned exactly,
+the `.zst` exclusion,
+the cleanup,
+and the deploy and store binding before the first publish.
+The other three belong to the publish task and to the runbook,
+and they are named here so that none of them goes missing quietly:
+a `contentTypes` entry for `.webmanifest`,
+the token passed as `FASTLY_API_TOKEN` rather than as `--fastly-api-token`,
+and the purge permission with its silent failure written into the runbook.
+
+- If the owner does not adopt it,
+  the question returns to the owner with the VCL plus Object Storage route and its price,
+  because that storage is an add-on (the proposal's section on what Fastly permits and charges).
+  The design does not silently fall back,
+  as the cross-vendor read's finding L5 asks.
+- Control:
+  `package/ssg/aquati.cat/fastly-serve/package.json` pins exactly the three versions the record names,
+  and `test:fastly-serve` is the control for what the record measured on this build,
+  as Part 3 "The Fastly side" says.
 
 ### 12. The throwaway publishes, run by an agent
 
@@ -739,10 +828,14 @@ resources, and the owner makes every live switch):
   against the throwaway bucket behind the throwaway distribution's OAC, so the per-file metadata, the prune and the
   rollback copy are exercised on real S3;
 - `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <throwaway service>` against the
-  throwaway Compute service, writing a named collection and pointing `live` at it;
+  throwaway Compute service,
+  publishing into its `live` collection and then running its cleanup,
+  which needs that service deployed with its KV Store bound first (runbook step 8);
 - `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://<throwaway domain>`
   and `--base https://<throwaway service domain>`, which is where each mirror's class and error headers are read,
   and where the S3 `Host` question of Part 5 item 3 is answered.
+  The Fastly name is also the first place the app's three classes are read on a real service,
+  because the vetting measured them under Fastly's local Compute server and nowhere else.
 
 The two overrides are what make a throwaway run possible: without them the tasks read `vars.AWS_SITE_BUCKET` and
 `vars.AWS_SITE_REGION` and the live service, so a test run would write the bucket and collection a visitor is
@@ -1010,12 +1103,41 @@ which:
   `s3:DeleteObject`, `s3:ListBucket` and `s3:AbortMultipartUpload` (second gate read, B7;
   runbook step 7 lists the same five actions).
 
-**`fastly`.** Runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`,
-which publishes a new named collection through the static publisher and then points the service named by
-`vars.FASTLY_SERVICE` (runbook step 10) at it, at its `live` collection; `--service` names another service, which is
-how Part 2 step 12 points it at a test one.
-The publisher's exact CLI and flags are **not checked**:
-they are read from the package after the vetting of Part 2 step 11.
+The `fastly` job has two steps in this order,
+because the publisher's own help refuses the other one.
+The first runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`.
+That task publishes the build's files into the `live` collection of the service named by `vars.FASTLY_SERVICE`,
+which is runbook step 10's service,
+and `--service` names another service,
+which is how Part 2 step 12 points it at a test one.
+The second runs `mise run //package/ssg/aquati.cat:publish:fastly:clean`,
+which runs the publisher's `clean --delete-expired-collections` against the same service.
+Both are in one job and in the workflow's one `site-publish` concurrency group,
+and that is what the cleanup needs:
+the tool's own help says:
+"Do not run clean while publish-content can run for the same storage",
+because "clean can delete files that a publish uses before the publish writes its index",
+and it asks for one group over every job that publishes or cleans (`clean.ts` in 8.1.1).
+The job prints what the cleanup deleted and fails on its nonzero exit,
+so a cleanup that could not delete anything is seen rather than assumed.
+
+What holds storage in bounds is three things the publisher states itself.
+A publish writes content-hashed blobs and an index,
+and a file whose content is unchanged is written once under its hash and reused,
+so a second publish of mostly unchanged content adds almost nothing.
+The default collection never expires,
+as the publisher's `README.md` says under "Expiration (Auto-cleanup)",
+so this design gives no collection an expiry and has no second collection that could.
+And `clean` removes the blobs and index parts that no live collection references,
+which is what turns a year of builds in the store into the current build alone.
+A rollback that needs a blob the cleanup removed is not lost,
+because the rollback republishes the older build's tar under the rollback section below,
+and that republish writes the blobs again.
+
+The publisher's CLI takes the service as an id and the token from the environment,
+so `publish:fastly` resolves the name in `vars.FASTLY_SERVICE` to the id that `--fastly-service-id` takes,
+and the token reaches the CLI as `FASTLY_API_TOKEN` rather than as a `--fastly-api-token` argument,
+which any process of the runner could read with `ps`.
 
 **`verify`.** Runs `mise run //package/ssg/aquati.cat:publish:verify -- --build "${{ needs.version.outputs.build }}"
 --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat
@@ -1318,17 +1440,88 @@ The throwaway distribution of Part 4 step 9 answers it, and the exit is recorded
 Today `fastly.aquati.cat` is a VCL service whose backend is `Hetzner` at `aquati.cat:443`
 (`doc/troubleshooting/fastly-api-reads-report-live-resources-absent.md`, which read that backend from the version).
 
-The new shape, `D6` adopted:
+The new shape is the one `D6` adopted,
+at the three versions the vetting approved,
+which are `@fastly/compute-js-static-publish` 8.1.1,
+`@fastly/js-compute` 4.4.2,
+and `@fastly/cli` 17.2.0.
 
-- one Compute service running Fastly's static publisher over a KV Store holding the build's files;
-- the publisher's `rootDir` is `dist/`, with `autoIndex: ['index.html']`, `autoExt: ['.html']`,
-  `notFoundPageFile: '/404.html'`, and the fingerprinted files named by pattern rather than by directory,
-  because this build puts them at the root beside the HTML (gate read finding 9, which read the publisher's
-  `staticItems` as a list of directories);
-- each publish writes a new named collection, so `live` is what visitors get
-  and the previous collection is the rollback;
+- one Compute service running Fastly's static publisher over a KV Store holding the build's files,
+  and those three dependencies pinned exactly in the app's `package.json`;
+- the app's `publish-content.config.js` holds the publish settings and the server settings,
+  so `rootDir` is `dist/`,
+  `server.autoIndex` is `['index.html']` and `server.autoExt` is `['.html']`,
+  `server.notFoundPageFile` is `'/404.html'`,
+  and `server.staticItems` names the fingerprinted files by pattern rather than by directory,
+  because this build puts them at the root beside the HTML (the vetting's source audit of `item-patterns.ts`,
+  which corrected the gate read's reading of that field as a list of directories);
+- `assetInclusionTest` returns false for a key that ends in `.zst`,
+  which the vetting measured as the difference between 432 indexed files and 246,
+  and which stops the mirror serving a double-compressed copy at a public URL that the origin never serves;
+- the app sets all three cache classes itself,
+  because the publisher can express none (Part 1),
+  and the rule it applies is the manifest's rule rather than a second copy of it (the check below);
+- each publish writes the `live` collection,
+  which is the one visitors get,
+  and writes that collection's index and settings last,
+  in the order the tool prints:
+  entries first,
+  then the index,
+  then the settings.
+  So a publish that stops early leaves the previous index serving,
+  a publish killed in the middle of a write is not tested,
+  and the throwaway publish of Part 2 step 12 is where it would be;
 - the service domain and its certificate move from the VCL service to the Compute one,
-  which is the risky step, and is tried on the service's own default domain first.
+  which is the risky step and is tried on the service's own default domain first.
+
+#### The app's header code
+
+The three classes are one function in `fastly-serve/src/index.js`,
+of the shape the plain template's scaffold writes (the vetting's source audit of
+`src/cli/commands/scaffold/app-template.ts`),
+applied to whichever response the app returns:
+
+```js
+// package/ssg/aquati.cat/fastly-serve/src/index.js
+const FINGERPRINT = /\.[0-9a-f]{10}\./;
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+const REVALIDATE = 'no-cache';
+const ERROR = 'no-store';
+
+// The manifest writer's three rules, applied to the path the visitor asked for.
+function cacheClass(pathname) {
+  return FINGERPRINT.test(pathname) ? IMMUTABLE : REVALIDATE;
+}
+
+function stamp(response, value) {
+  response.headers.set('Cache-Control', value);
+  return response;
+}
+```
+
+`serveRequestStreaming()` returns the response the publisher made,
+and the app stamps it with its class before returning it,
+with `ERROR` stamped on the fallback that `serveFallbackStreaming()` answers.
+The publisher's own `staticItems` TTL and its `no-store` on the 404 page are then overwritten rather than relied on,
+so the class a visitor gets is the app's and never the configuration's.
+The publisher's response cache is off unless an app turns it on,
+and this app leaves it off,
+because a cached copy would carry the header from the moment of the fill and not the app's stamp.
+If a later builder turns that cache on,
+the stamp belongs inside the fill,
+and the check below is what proves it either way.
+Neither the vetting nor this run wrote or ran that code,
+so the assumption list at the end of this document carries it.
+
+- Control:
+  `mise run //package/ssg/aquati.cat:test:fastly-serve` publishes a build into the local KV Store simulation,
+  serves it under `fastly compute serve` on a loopback address under a deadline,
+  and asserts for every file the manifest names that the response's `Cache-Control` is the value the manifest gives
+  that file.
+  It also asserts `no-store` on a 404 from a missing path and on one carrying a fingerprint,
+  and that a request for `index.html.zst` answers 404 rather than the excluded companion.
+  It is shown red on the app without the stamp first,
+  which is the proof that the assertion reads the app's header and not the publisher's (`AGENTS.md` rule `GFP`).
 
 ### Rollback, name by name
 
@@ -1370,12 +1563,22 @@ which the origin already re-reads every five minutes.
   and unpacks it into a throwaway `dist/` before uploading.
   No invalidation is needed for HTML, because the manifest sets `no-cache` and the policy revalidates;
   if a stale page is seen anyway, `aws cloudfront create-invalidation --distribution-id <id> --paths '/*'`.
-- **`fastly.aquati.cat` (Compute).** Promote the previous collection:
-  `mise run //package/ssg/aquati.cat:publish:fastly -- --build <older>`, which publishes that build's files
-  as the `live` collection again. Content only; the service and the domain do not move again.
-  The older files come from the builds repository, because the Fastly job holds no S3 credential:
+- `fastly.aquati.cat` rolls back by republishing the older build into `live`,
+  with `mise run //package/ssg/aquati.cat:publish:fastly -- --build <older>` writing that build's files
+  into the `live` collection again.
+  It is a republish and not `collections promote`,
+  because that command copies one named collection to another name,
+  and this design never makes a second collection,
+  since every publish writes `live` itself (the vetting's disagreement 5).
+  Content only.
+  The service and the domain do not move again.
+  The older files come from the builds repository,
+  because the Fastly job holds no S3 credential:
   `gh release download <older-version> --repo Aquaticats/aquati.cat-builds --pattern 'aquati.cat_*.tar'`,
   unpacked into a throwaway `dist/` and published from there.
+  The cleanup of a later publish may already have removed blobs the older build needs,
+  which costs nothing here,
+  because this republish writes them again from the release's tar.
 - **The whole set, on a bad build.** Re-dispatch `site-publish` for the previous commit.
   That is a fresh publish and converges all four names on one build, which is the only way back to a
   consistent four-name state after a partial publish.
@@ -1547,7 +1750,10 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     1.  a throwaway bucket, a throwaway distribution and a throwaway Compute service, a role that reaches only the
         two AWS ones, with the same trust policy shape step 7 describes, and a Fastly token for that throwaway
         service only: the seventh round's answer is "an AWS role for one test bucket and one test distribution, and a
-        Fastly token for one test service";
+        Fastly token for one test service".
+        The throwaway Compute service is deployed in this step too,
+        with the app and the KV Store bound,
+        because a content publish cannot create that binding (the vetting's condition 5).
     2.  let the agent assume that throwaway role and run the throwaway publishes of steps 9 and 10, which is what
         proves the subject and the `job_workflow_ref` of step 7 name what GitHub actually presents;
     3.  then create the live role with that proven trust and a policy limited to `s3:PutObject`, `s3:DeleteObject`,
@@ -1560,6 +1766,10 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     Check: the agent's assume succeeds on the throwaway role and `aws s3 ls` lists the throwaway bucket and nothing
     else; a call against the live bucket from that role is refused; `aws iam get-role-policy` names the five live
     actions; and the throwaway Fastly token reaches the throwaway service and no other.
+    The throwaway service itself answers its default domain with status 500 and the publisher's own text
+    `Settings not found`,
+    which is what a deployed service with a bound store says before any content is published,
+    and the throwaway publish of step 10 turns that into a build id.
     The live role's own first assume is the first publish's `aws` job, because no dry run reaches it and the agent
     holds no live credentials (second gate read, B1).
     Then step 12 revokes the throwaway access and deletes the throwaway AWS resources.
@@ -1593,18 +1803,41 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<throwaway-service domain> --build <id>`.
     The `--service` override is load bearing: without it the task points the live service's collection, which holds
     nothing yet (Part 2 step 12).
-    Check: one build id on the default domain, both header classes on content, and the error header that name
-    sends, recorded for `verify`'s origin-only assertion (second gate read, B9; Part 5 item 6 answers what it sends
-    for a request that does not accept HTML).
+    The live service is deployed in step 11 and not here,
+    because the deploy needs the token step 11 makes,
+    and because the first content publish may not run before that deploy (the vetting's condition 5).
+    The check is one build id on the default domain,
+    both content header classes,
+    and `no-store` on a missing path,
+    beside the error header that name sends,
+    which `verify` reads on the origin alone (the second gate read's B9;
+    Part 5 item 6 names what it sends for a request that does not accept HTML).
+    The three classes are the app's own here for the first time on a real service,
+    as Part 3 "The Fastly side" says.
     The live domain does not move in this step: step 18 moves it, after the first publish has written a collection
     a visitor can be served (second gate read, B8).
 
-11. **The Fastly token.**
+11. **The Fastly token and the app's deploy.**
     Needs: the Fastly panel, and a superuser account (only those create automation tokens,
     per Fastly's account-token page quoted in the proposal).
-    Do: an automation token limited to the one service, with `global` for publishing content and
-    `purge_select` for the purge; store it as `FASTLY_API_TOKEN`.
-    Check: `gh secret list` names it, and the first publish's `fastly` job succeeds.
+    The order is this:
+    make an automation token limited to the one service,
+    with `global` for publishing content and for activating a service version,
+    and with `purge_select` for the purge;
+    store it as `FASTLY_API_TOKEN`;
+    then write the live service's id into the app's `fastly.toml` as `service_id`,
+    and deploy the app once with that token.
+    That is one deploy of the Wasm module and not one per publish,
+    and it creates and binds the KV Store the app's `static-publish.rc.js` names,
+    through the `[setup.kv_stores]` section the publisher's scaffolder writes into `fastly.toml`.
+    A content publish cannot create that binding,
+    and a content publish against a service without it writes a store no request reads (the vetting's condition 5
+    and its disagreement 6).
+    The checks are three:
+    `gh secret list` names the token,
+    the service's default domain answers status 500 with the publisher's own text `Settings not found`,
+    and the first publish's `fastly` job then succeeds with that text replaced by a build id.
+    That 500 is a deployed app with a bound store and nothing published yet.
 
 12. **Revoke the throwaway access.** **once**, as soon as the agent's throwaway runs of steps 9 and 10 pass.
     Needs: the AWS console and the Fastly panel.
@@ -1748,6 +1981,8 @@ the design asked whether the owner may approve a run they dispatched, and GitHub
 environments" page answers that an environment permits self-approval unless it enables "Prevent self-review"
 (consolidated-design read, L10).
 The environment therefore leaves that rule off, and the workflow section states it as fact rather than a question.
+A second item is answered and stays in the list under its own number,
+because the vetting of the Fastly publisher cites it by that number (item 6 below).
 
 1.  **Does the server have `systemd-sysupdate` at 251 or later, and does our transfer file parse?**
     Owner, runbook steps 4 and 5. Check: the binary's full path, its `--version`, and its `list` naming no candidate
@@ -1774,17 +2009,27 @@ The environment therefore leaves that rule off, and the workflow section states 
     Exit if not: issue a new certificate for the name through the same authority, or keep the VCL service and serve
     its own copy from Object Storage instead, which returns to the owner for the add-on's price.
 
-5.  **Does the Fastly static publisher pass the repository's technology vetting?**
-    The repository's vetting skill, Part 2 step 11.
-    Exit if rejected: the VCL plus Object Storage route, with its price, returns to the owner as a question.
+5.  **Does the Fastly static publisher pass the repository's technology vetting and does the owner adopt it?**
+    The record exists and recommends it at three pinned versions with seven conditions (Part 2 step 11).
+    The pass is that record's verdict and not this design's,
+    so what is open is the owner's adoption of it.
+    Exit if it is not adopted:
+    the VCL plus Object Storage route and its price return to the owner as a question.
 
-6.  **Does the static publisher serve the not-found page for a request that does not accept HTML,
-    and does `autoIndex` resolve `/en` to `en/index.html`?**
-    Owner or agent, on the throwaway Compute service (runbook step 10).
-    Check: `curl --include https://<test-domain>/en` and
-    `curl --include --header 'Accept: image/png' https://<test-domain>/missing.png`.
-    Exit if not: either accept a documented difference between the names, or add app code to the Compute service,
-    which is a design change and returns to the owner.
+6.  **Closed by the vetting on the not-found page and on `autoIndex` for `/en`.**
+    The publisher does serve the not-found page to a request that accepts HTML and does not to one that sends
+    `Accept: image/*`,
+    and `autoIndex` does resolve `/en` to `en/index.html`.
+    The vetting measured both under Fastly's local Compute server on this build's layout:
+    `/en` and `/en/` answer the index file,
+    `/missing-page` answers 404 with the not-found page,
+    and a request for a missing image answers 404 with nine bytes of plain text,
+    as that record's serving section says.
+    The number stays 6 because the vetting cites this item by it.
+    What remains is the confirmation on a real service,
+    which the throwaway domain of runbook step 10 gives:
+    `curl --include https://<test-domain>/en`,
+    and the same request for a missing image at that domain.
 
 7.  **Does Caddy 2.11 follow a symlinked document root?**
     Whoever runs runbook step 6. Check: the `curl` for `/` answers the seed's homepage.
@@ -1831,8 +2076,26 @@ The environment therefore leaves that rule off, and the workflow section states 
   and the publish's `verify` job fails if the paste was not made.
 - **Anything on AWS, Fastly, the Hetzner server or DNS.** No call was made. Every statement about them rests on
   the repository's records and the providers' documentation, and the runbook's checks are what turn them into facts.
-- **The Fastly static publisher's CLI and configuration keys.** Read from the proposal's quotation of the package's
-  README, not from the package. Part 2 step 11 and runbook step 10 are the reads that settle it.
+- The Fastly static publisher on a deployed service stays unchecked.
+  The vetting read the package's source at 8.1.1,
+  served this build's layout under Fastly's local Compute server,
+  and called no Fastly account,
+  so its measurements answer every serving question this design asks and none about a deployed service.
+  The deploy of the Wasm module,
+  the KV Store binding,
+  the purge,
+  the request-time read count and the response cache on a real POP are unmeasured.
+  The throwaway service of Part 2 step 12 and runbook step 10 is where they become measurements.
+- How the app's header stamp reaches a real response is unchecked.
+  Neither the vetting nor this run set `Cache-Control` on the response the publisher returns and read it back,
+  because neither wrote that code,
+  so how the header reaches a real response is the producer's source and an inference from it.
+  `test:fastly-serve` is the control that settles it,
+  and it must be shown red on an app without the stamp first.
+- The publisher's configuration keys against this app are unexercised.
+  They are taken from the vetting's source audit of 8.1.1 and from that package's `README.md` at the same tag,
+  which is the installed producer's own text,
+  and no run has loaded them into an app of ours.
 - **The `systemd-sysupdate` verb and unit file names.** From `systemd-sysupdate(8)`, which this run did not read;
   `sysupdate.d(5)` was read whole.
 - **`tar`'s determinism flags on the runner.** `--sort=name`, `--owner`, `--group`, `--numeric-owner` are GNU tar's
@@ -1939,12 +2202,30 @@ Facts, read or measured:
   requires `@v` in both match patterns, keeps `InstancesMax` versions,
   and writes `CurrentSymlink=` last (`sysupdate.d(5)`, read whole this run).
 - Versions are ordered with `strverscmp_improved` (`src/sysupdate/sysupdate-resource.c:1067`).
+- The publisher at 8.1.1 sends no `Cache-Control` on the HTML,
+  on the feeds,
+  on the search index or on the manifest,
+  it sends `max-age=31536000` without `public` or `immutable` on a file its `server.staticItems` matches,
+  and it sends `no-store` on its not-found response,
+  measured under Fastly's local Compute server on this build's `dist/` (the vetting record,
+  which kept every response header it read in files that expire a day after their last change).
+- The same publisher indexes 432 files and 706 variants of this build with no filter,
+  and 246 files and 519 variants with `.zst` excluded (same record).
+- The same publisher's `clean` help says it must not run while a publish can run for the same storage,
+  because it can delete files a publish uses before that publish writes its index (its `clean.ts` at 8.1.1).
+- The same publisher's default collection never expires,
+  and a `publish-content` run prints
+  "Expiration time not enforced for default collection" (its `README.md` and `publish-content.ts` at 8.1.1).
 
 Assumptions, not verified by a run:
 
 - That an S3 REST origin behind OAC accepts the live origin request policy's forwarded `Host`.
 - That `fastly.aquati.cat`'s certificate carries to a Compute service.
-- That the static publisher's `notFoundPageFile` and `autoIndex` behave as its README describes for this layout.
+- That the static publisher's `notFoundPageFile` and `autoIndex` behave for this layout as its README describes,
+  which the vetting measured on this build under Fastly's local Compute server (Part 5 item 6).
+- That a `Cache-Control` value set on the response the publisher returns is the header the service sends,
+  and that leaving the publisher's response cache off keeps it so,
+  which no run has checked and which `test:fastly-serve` settles.
 - That Caddy 2.11 follows a symlinked `root`.
 - That `systemd-sysupdate`'s `update` verb and our unit names are what `systemd-sysupdate(8)` says.
 - That the runner has `podman`, which Part 2 step 8's `test:caddy-block` needs to serve the block at its own root
@@ -1955,8 +2236,11 @@ Limits:
 
 - The cost statements are the providers' published free allowances, not an invoice.
 - Nothing here was applied to any live resource, and no credential was used.
-- The two mirrors' upload paths are specified to the level a builder needs (`aws s3 cp` with per-file metadata,
-  a named Fastly collection), not to the level of a written program, because the uploader is Part 2 step 10's work.
+- The two mirrors' upload paths are specified to the level a builder needs,
+  which is `aws s3 cp` with per-file metadata for CloudFront,
+  and the `live` collection a Fastly publish writes.
+  They are not specified to the level of a written program,
+  because the uploader is Part 2 step 10's work.
 
 ## References
 
@@ -1969,6 +2253,9 @@ Limits:
   `package/ssg/aquati.cat/REVIEW.site-update-consolidated-design-cross-vendor-read-on-deepseek-2026-12-03.md`.
 - The second gate read whose corrections are folded in:
   `package/ssg/aquati.cat/REVIEW.site-update-mended-design-gate-read-on-sonnet-2026-12-03.md`.
+- The vetting of the Fastly static publisher whose findings are folded in:
+  `package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md`,
+  which is unapproved.
 - `systemd-sysupdate` transfer files:
   [sysupdate.d(5)](https://www.freedesktop.org/software/systemd/man/latest/sysupdate.d.html).
 - GitHub release download URLs:
