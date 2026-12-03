@@ -328,9 +328,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             Received::Timeout if own_worktree_gone_now(settings, until_idle) => {
                 let instance: &str = settings.instance.as_deref().unwrap_or_default();
                 let _asked = (settings.own_units_stop)(instance, in_the_landing.journal.as_path());
-                // Leaving as the idle exit does, so the syncs of the landings that were answered are made first.
-                crate::service_durable::drain();
-                log(exit_line(ExitReason::WorktreeGone, serving_since.elapsed()).as_str());
+                leave(ExitReason::WorktreeGone, serving_since);
                 return;
             }
             // Work in flight keeps the service; otherwise it exits and the manager starts it on the next connection.
@@ -345,15 +343,11 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
                 continue;
             }
             Received::Timeout => {
-                // Leaving: the syncs of the landings that were answered are made before the service goes (a signal cannot wait for them).
-                crate::service_durable::drain();
-                log(exit_line(ExitReason::Idle, serving_since.elapsed()).as_str());
+                leave(ExitReason::Idle, serving_since);
                 return;
             }
             Received::Closed => {
-                // Leaving: the syncs of the landings that were answered are made before the service goes (a signal cannot wait for them).
-                crate::service_durable::drain();
-                log(exit_line(ExitReason::Error, serving_since.elapsed()).as_str());
+                leave(ExitReason::Error, serving_since);
                 return;
             }
         };
@@ -413,9 +407,35 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     {
         let _stopped: bool = crate::service_own_socket_of_a_retire_that_served_nothing::stop_own_socket_before_serving_anything(instance);
     }
-    // Leaving: the syncs of the landings that were answered are made before the service goes (a signal cannot wait for them).
-    crate::service_durable::drain();
-    log(exit_line(ExitReason::Retire, serving_since.elapsed()).as_str());
+    // Leaving: every way out says its one line here, and none of them waits for the syncs of the landings it answered.
+    leave(ExitReason::Retire, serving_since);
+}
+
+/// What:
+///  Ends the serving loop with the one line that says why the service goes,
+///  and without waiting for the syncs of the landings it already answered.
+/// Why:
+///   A batch of those syncs takes the disk's time,
+///  which on a volume other sessions write to is not this landing's work at all;
+///  the client that asked this service to retire waits `RETIREMENT_WAIT` for it to go
+///  (`service_provision_instance_unloaded.rs`,
+///  `retire_service`),
+///  and a service that has answered nothing else must not spend that wait on another session's disk.
+/// What is still queued reaches the disk with the operating system's write-back,
+///  which a power cut loses as it loses any write the page cache held
+///  (`landing/service_durable.rs`,
+///  the owner's "Force at leaving,
+///  else background").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leave(reason: ExitReason, servingSince: Instant) { log(exitLine(reason, servingSince.elapsed())); }
+/// ```
+fn leave(
+    reason: ExitReason,
+    serving_since: Instant,
+) {
+    log(exit_line(reason, serving_since.elapsed()).as_str());
 }
 
 /// Socket controls stay out of the release executable.
@@ -432,6 +452,11 @@ mod own_worktree_tests;
 #[cfg(test)]
 #[path = "service_server_beats_while_recovering_tests.rs"]
 mod beats_while_recovering_tests;
+
+/// Controls for a service on its way out stay out of the release executable.
+#[cfg(test)]
+#[path = "service_server_leaving_tests.rs"]
+mod leaving_tests;
 
 /// Controls for the greeting of a client while the journal of the after-commit work gives no answer stay out of the
 /// release executable.
