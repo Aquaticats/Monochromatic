@@ -1015,6 +1015,11 @@ its findings that change the design are recorded here and in D135 to D139).
         but the player media3 sees reports no rows,
         so media3's play acts on an empty queue;
         the same writer round fixes that from the app's own log.
+        Fixed by `a517c1c38d` (2026-12-03T08:06-05:00):
+        the empty player reported idle,
+        and the streaming scan's first batch unloaded the resumed track;
+        now the resumed track stays loaded and the player shows it while the scan runs.
+        The device repeat waits for the phone to be on USB and unlocked.
         That fix is on branch `fix/music-player-android-app-playback-resumption-on-the-device`
         (unapproved and non-final):
         the snapshot reports the resumed track as its one item while the queue names no current track,
