@@ -9917,6 +9917,23 @@ and a copy that ended always leaves its record.
       so issues 6899 and 6900 stay open for a run of the forced-removal and lock modules on such a tree,
       which the round at order 151 and the resumed run of round E1 both give.
       The two rounds on the Low findings merged as `bc757c7c5c` at 19:29:33 and `fc9621ef6a` at 19:33:47.
+    - The second merge lane has no owner
+      (written at 2026-12-02T19:37:09-05:00).
+      Its second owner merged the two rounds on the Low findings and held the landing's stat-data round:
+      one conflict in the SPEC,
+      made by the lane's own merge a few minutes before,
+      and one sentence of the report that says the landing-level arms exceeded their spread where its own numbers do not.
+      The session accepts the two directly timed components as the basis for that round's gate,
+      and returned it with a note as its second run at order 153.
+      The lane's three rounds are all resumed runs still going
+      (round E1,
+      the round on issue 6373,
+      and this one);
+      the session's waits on them start a successor when one ends.
+      The first lane's owner has read every ended round and waits for the next.
+      The search of issue 6377 has no probe:
+      the decision record now says so,
+      and a probe written in Rust is owed before any reading.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9965,7 +9982,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 153;
+    The next free order is 154;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02

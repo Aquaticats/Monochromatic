@@ -6991,6 +6991,14 @@ and the hold that delayed it ended with the owner's answer of 2026-12-02.
 No question is owed.
 What is owed is the measurement:
 a reading of the write-and-sync probe at each level real work reaches.
+The probe itself is owed first
+(added at 2026-12-02T19:37:09-05:00):
+the last one exited at its first reading on 2026-11-18,
+and the owner asked the same evening whether it should not be a Rust program timed by hyperfine
+(`doc/handover/agents-at-once-on-this-machine.md`,
+the section "Level 20 again").
+No probe runs today,
+so nothing has been read at any level since.
 
 #### Issue 6359: the pause on the wrapper's mutation campaigns stays
 
