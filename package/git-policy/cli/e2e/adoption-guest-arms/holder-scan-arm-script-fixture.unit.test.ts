@@ -271,6 +271,12 @@ await describe({
           name: 'refuses a skipped log before it greps for the arm\'s markers',
           fn: async () => {
             /**
+             The arm's first marker, which the script greps for first of all its markers.
+             */
+            const firstMarker = expectedScanMarkers[0];
+            if (firstMarker === undefined)
+              throw new Error('the arm marks no line at all, so this guard has no marker to look for',);
+            /**
              Where the script refuses a skipped log, and where it first greps for one of the arm's markers.
              */
             const skip = lines()
@@ -280,7 +286,7 @@ await describe({
              */
             const marker = lines()
               .findIndex(function grepsForTheFirstMarker(candidate,) {
-                return candidate.includes(expectedScanMarkers[0],);
+                return candidate.includes(firstMarker,);
               },);
             expect(skip,).toBeGreaterThanOrEqual(0,);
             expect(marker,).toBeGreaterThanOrEqual(0,);
