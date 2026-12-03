@@ -1767,6 +1767,9 @@ A worktree that no longer meets one of them stays,
  with the path,
  the branch and the reason,
  so nothing is kept in silence.
+A worktree whose registration cannot be read is named the same way,
+ with that reading as the reason and with no branch,
+ because the registration is what would say which branch it had.
 The record names one worktree and not a path:
  it is keyed by the path and by the identity of the registration standing beside it,
  and the service recomputes that name before it removes anything.
@@ -3188,6 +3191,35 @@ files its receipt,
 while the command stops with the line naming the child and the receipt's file,
 and ends `1`,
 the status every removal that did not finish answers with.
+The command waits a bounded time for the child's first line,
+which names the session the child started.
+When that time runs out,
+or the line is empty,
+not text or not one this build reads,
+the child may already be making the act,
+so the command stops with a line of its own:
+it says that the act may be running,
+that the child's receipt and its lines are the record of what it ended and destroyed,
+and that no `cancel-worktree-removal` is to be run until the child has ended,
+and it does not say that nothing was ended
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+`the_line_naming_a_child_that_may_be_running`).
+A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
+and it keeps the sentence that says nothing was ended.
+In that state the command leaves the slot's claim as it stands,
+so its return rewrites nothing:
+a child that has taken the claim keeps the slot,
+because its record names its own process number and the birth identity the kernel gives that process
+(read afresh,
+and never the copy the command made before it forked),
+and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
+a child that has not taken the claim yet takes it unless another command took the slot first,
+in which case the child stops without acting;
+and a child that never comes leaves a claim that names the command that forked it,
+which the next command takes over once that command has ended,
+under the claim's own rule that an owner gone with its birth identity holds nothing
+(`src/native/lock/single_owner_claim_liveness.rs`,
+`live_owner`).
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
@@ -3804,6 +3836,12 @@ an entry is rewritten only when Git could trust it (its time is earlier than the
  the original file still has the stat fields the entry records,
 so a file edited behind Git's back stays dirty;
  release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
+A step that fails after the locks are taken gives them back before the command returns,
+so a failed migration leaves no `.git/index.lock` for real Git to trip over;
+a lock that holds another command's text is never removed.
+A file turned into a named pipe after the folder listing is counted as one that changed and left where it is,
+never waited for,
+so no pass waits for a writer while it holds those locks.
 The original tree is never deleted by the migration.
 One measured run,
 on a synthetic checkout of 121,260 entries (forty thousand tracked files in the checkout and in one
@@ -3918,6 +3956,19 @@ Before it deletes the new subvolume,
  reaches the deletion,
  so a run resumed after the exchange was recorded keeps a subvolume another process put there
  and names both identities.
+Before it exchanges the two directories it proves that every byte the checkout still holds stands in the original
+tree,
+the same reading a deletion makes,
+and moves what it cannot place into `<root>.kept-from-the-deletion` and names it.
+It says which entries the restored tree holds that the checkout no longer does:
+the rollback puts the original directory back as it was and deletes nothing from it,
+so every file deleted from the checkout since the migration is there again,
+and the command names those paths (up to ten of them,
+then how many more).
+It also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
+and says the value each of them had:
+Git reads a loose file before a packed value,
+so a `git pack-refs` since the migration would otherwise put a branch back at the commit it held then.
 `--remove-old` first carries into the checkout what was written to the original after the catch-up (files newer than
  their copy,
 and files the checkout lacks that are no older than the catch-up;
@@ -3946,6 +3997,32 @@ those records are this program's bookkeeping of the commands it started in a tre
 and a record the checkout no longer holds is one a later command of this program swept there,
 never a file you deleted or unpacked
 (issue 6827).
+Before either deletion removes a tree it proves that every byte the tree still holds stands in the tree that is kept,
+by reading the bytes:
+a modification time is not that proof,
+because `touch`,
+`cp --preserve`,
+`tar --extract` and `rsync --archive` all set one,
+so a file put back into the original tree from a backup has an old time and new bytes.
+Every entry the proof cannot place is moved beside the checkout,
+under the path it held,
+into `<root>.kept-from-the-deletion`,
+and the command names each one and finishes;
+nothing deletes that folder later.
+An entry the folder cannot take holds the deletion back,
+and the refusal names it and both ways on.
+The index and its lock,
+this program's partial copy and its lock-holder records are this program's own bookkeeping and are neither proved nor
+kept,
+because a migration rewrites the stat fields of every index on purpose.
+The proof reads a file only when its change time is at or after the moment the migration began,
+and the change time is the kernel's and no program can set it,
+so a quiet checkout is proved without reading it.
+A checkout migrated by a release that has no such proof
+(up to and including `0.6.1-alpha.59`)
+while other programs were writing into it should be compared against a backup:
+those releases decided by modification time alone,
+and a file whose time went backwards was deleted with the original tree.
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -7986,8 +8063,10 @@ never a slow commit.
 A tree no request ever named,
 because its command was killed before it submitted,
 goes once nothing has written it for two hours,
-and its command renews it every hour while it lives,
-so a running command never loses it;
+and its command marks it as its own the moment it holds it
+and renews it every hour while it lives,
+so a running command never loses it,
+except when a wall clock steps forward past that age;
 the trees a machine makes while no service answers are bounded by that rule (about 9 MiB each)
  and by at most eight removed per command sweep;
  other entries of the directory go once they are a day old.

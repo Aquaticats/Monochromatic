@@ -219,7 +219,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             return keep_the_worktree(
                 item,
                 target,
-                registration.admin.as_path(),
+                Some(registration.admin.as_path()),
                 report.as_str(),
                 &[],
             );
@@ -228,7 +228,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             return keep_the_worktree(
                 item,
                 target,
-                registration.admin.as_path(),
+                Some(registration.admin.as_path()),
                 report.as_str(),
                 &[],
             );
@@ -239,7 +239,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             return keep_the_worktree(
                 item,
                 target,
-                registration.admin.as_path(),
+                Some(registration.admin.as_path()),
                 "a subvolume or mount point that is not this removal's stands inside it, and the removal could not prove it may take the rest",
                 &[],
             );

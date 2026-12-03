@@ -33,6 +33,9 @@ use crate::private_storage::{
 };
 /// Random names for the trees.
 use crate::random_id::random_uuid;
+/// The call that sets an entry's modification time to now,
+/// which is the whole of what tells the sweep that a tree is somebody's.
+use crate::scratch_location::renew;
 /// The renewal that keeps a tree a command holds from aging out,
 /// and the age it is written against.
 use crate::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
@@ -201,6 +204,11 @@ pub fn is_a_drawn_tree(
 ///  every member of theirs would be refused,
 ///  so a draw makes none (`shadow_pool.rs`,
 ///  `fill`).
+///  The draw marks the tree it drew as used now,
+///  so the age a sweep goes by is the tree's own time in the drawn folder and never the age it carried out of the pool:
+///  a `rename` keeps the modification time of the member,
+///  a finished member is renewed by nothing,
+///  so a member that stood longer than the sweep's bound would otherwise be abandoned from the moment it was drawn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,6 +256,8 @@ pub fn draw(
         if std::fs::rename(member.as_path(), drawn.as_path()).is_err() {
             continue;
         }
+        // The tree's age starts here: the member's own age says nothing about when it was drawn, and the sweep reads it next.
+        renew(drawn.as_path());
         match refusal(template, drawn.as_path()) {
             Ok(None) => return Ok(Some(drawn)),
             Ok(Some(reason)) => note_refusal(drawn.as_path(), reason.as_str()),
@@ -294,6 +304,12 @@ fn note_refusal(
 ///  The age is the scratch tree's own (`SCRATCH_TREE_ABANDONED_AFTER`),
 ///  because a drawn tree is held exactly as long as the tree a commit would have made in its scratch:
 ///  a commit that runs for two hours is the bound both rules are written against.
+///  A tree is marked as used twice before the command that holds it renews it at all:
+///  when it is drawn (`draw`) and when it is taken (`HandedShadow::hold`,
+///  `service_scratch_renewal.rs`,
+///  whose first renewal is at once and never a whole `SCRATCH_REFRESH_EVERY` later),
+///  so a tree that is somebody's is at most one renewal span old whatever age it arrived with,
+///  and a tree that stopped being anybody's goes a bound after its last mark.
 ///  Nothing else reaches a drawn tree:
 ///  no sweep of the repository scratch directory,
 ///  and no pool removal.
@@ -391,6 +407,7 @@ fn sweep_drawn_folder(
 ///  Whether a drawn tree has gone longer than any commit holds one without being renewed.
 /// Why:
 ///   This is the whole of the question a tree in use is told from an abandoned one by:
+///  a tree is marked as used when it is drawn and again when it is taken,
 ///  a command renews what it holds,
 ///  and a command that stopped renews nothing,
 ///  so the answer needs no lock,
@@ -492,6 +509,8 @@ impl HandedShadow {
     ///  The pace a commit uses is `SCRATCH_REFRESH_EVERY`,
     ///  the same one its scratch tree is renewed at,
     ///  and a control that could only use that pace could not show a renewal at all.
+    ///  The tree is marked as used before this call returns,
+    ///  because the renewal's first beat is at once and never a whole span later (`service_scratch_renewal.rs`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

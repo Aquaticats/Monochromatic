@@ -77,8 +77,10 @@ use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
+use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::the_detached_child::{
     THE_OUTSIDE_DIRECTORY,
+    TheDetachRefused,
     TheHandedRequest,
     ThePlanToReread as TheChildsPlan,
     detach,
@@ -183,7 +185,16 @@ where
     // const unweighed = couldNotWeigh;
     // ```
     let unweighed: &[ATaskTheActCouldNotWeigh] = could_not_weigh;
-    let child: TheDetachedChild = detach(
+    // What: what `detach` answered, sorted by whether any act can follow the refusal it may have made.
+    // Why:  a refusal before any child exists, or a child's own word that a call stopped it before it acted, ended
+    //  nothing and says so, and a refusal once a child exists does not prove that, so its sentence says the act may
+    //  be running and the answer is the one the order leaves the slot's claim to the child for (issue 6899).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = detach(handed, reread, act);   // 'no-act-follows' throws the refusal, 'the-act-may-be-running' returns its own sentence
+    // ```
+    let child: TheDetachedChild = match detach(
         &handed,
         |place: &TheChildsPlan<'_>| {
             return (request.reread)(&ThePlanToReread {
@@ -192,21 +203,28 @@ where
             });
         },
         |held| return make_the_childs_answer(request, dataset, others, unweighed, held),
-    )
-    .map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: format!(
-                "two forces were given, and {}, and the child that may end it could not be started ({}: {}), so nothing was ended.\n{}",
-                reasons.why(),
-                refusal.calling,
-                refusal.said,
-                what_the_removal_has_changed(
-                    request.slot,
-                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                )
-            ),
-        };
-    })?;
+    ) {
+        Ok(child) => child,
+        Err(TheDetachRefused::NoActFollows(refusal)) => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "two forces were given, and {}, and the child that may end it could not be started ({}: {}), so nothing was ended.\n{}",
+                    reasons.why(),
+                    refusal.calling,
+                    refusal.said,
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
+                ),
+            });
+        }
+        Err(TheDetachRefused::TheActMayBeRunning(refusal)) => {
+            return Ok(WhereTheActWasMade::TheChildMayBeRunning {
+                said: the_line_naming_a_child_that_may_be_running(request, reasons, &refusal),
+            });
+        }
+    };
     let receipt: PathBuf = request.trace.receipt.to_path_buf();
     return Ok(WhereTheActWasMade::InAChildOfItsOwnSession {
         number: child.number,
@@ -283,6 +301,62 @@ fn the_line_naming_a_child(
         group = child.group,
         receipt = receipt.display(),
         can_do = reasons.what_a_person_can_do(),
+        status = REFUSED_EXIT_CODE
+    );
+}
+
+/// What:
+///  The one line the command prints when the rest of its removal was handed to a child that did not say which
+///  session it started:
+///  the reason the act could not be made where it stood,
+///  what the child did not say,
+///  what this command had already done,
+///  where the record of what the child ended is,
+///  that the slot's claim is the child's,
+///  what a person may not run until the child has ended,
+///  and the status the command ends with.
+/// Why:
+///  The child says its session before it makes the act,
+///  and a command that stopped waiting for that line does not know whether the child took the claim,
+///  is making the act or has ended,
+///  so the line says that the act may be running and sends a person to the receipt and the lines,
+///  and it says nothing of what was or was not ended,
+///  which was a sentence false of a child that goes on (issue 6899).
+///  A cancel run beside a child that still destroys would put the clone back at its slot under it,
+///  so the line holds the cancel back until the child has ended,
+///  and the way to finish is the removal again,
+///  which adopts the plan.
+///  The slot's claim is the child's because the order leaves it there:
+///  a command on the slot meets the child's process while it works,
+///  and one that finds the claim's owner gone takes the slot under the claim's own rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(theLineNamingAChildThatMayBeRunning(request, reasons, refusal));
+/// ```
+fn the_line_naming_a_child_that_may_be_running(
+    request: &TheActTheArmMakes<'_>,
+    reasons: &TheReasonTheChildIsAsked,
+    refusal: &ChildRefusal,
+) -> String {
+    // What: the slot as one shell word, quoted where the text becomes a command, as the line beside this one does.
+    // Why:  a slot is a folder name a person typed and may hold a space, a quote, a `$` or a backtick.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(request.slot));
+    // ```
+    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+    return format!(
+        "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) was handed to a child of its own session, and that child did not say which session it started ({refusal}), so the act may be running.\n\
+         This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child's receipt at {receipt} and the lines it files at {lines} are the record of what it ended and destroyed: read them before anything else.\n\
+         This command left the slot's claim to the child, so while the child works a command on this slot is refused with the child's process (a removal or a cancel says `a forced act is in flight`). Run no `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` until the child has ended, because the child goes on making the removal and a cancel would put the clone back at its slot while the child still destroys it. Once the child has ended, `git worktree remove -- {quoted_slot}` adopts the plan and finishes the removal.\n\
+         This command ends here with status {status}.\n",
+        reasons.why(),
+        slot = request.slot,
+        dataset = request.dataset,
+        receipt = request.trace.receipt.display(),
+        lines = request.trace.lines.display(),
         status = REFUSED_EXIT_CODE
     );
 }

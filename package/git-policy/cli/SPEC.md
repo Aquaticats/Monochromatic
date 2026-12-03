@@ -2932,6 +2932,10 @@ because only Git's lock excludes a Git writer from the exchange;
 that reason is written beside the code in
 `subvolume_lock.rs`,
 `subvolume_index_files.rs` and `subvolume_migrate.rs`.
+A step that fails while the migration holds those locks gives back every lock that holds this run's token before the
+command returns,
+and a lock that holds another command's text stays exactly as it is;
+the conversion takes and gives back its one lock the same way.
 The rewrite of the index stat fields that runs by
 itself (the worktree add's index,
 a rollback) takes `index.lock` for one index from the read to the rename.
@@ -3040,6 +3044,35 @@ or deletes the new subvolume themselves.
 A rollback writes no list file for them:
 the paths are relative to the new subvolume,
 and the run refuses before it exchanges anything.
+Before either deleting mode removes a tree it reads every entry the tree still holds and compares the bytes with
+the tree that is kept:
+a modification time is not a proof that a copy holds them,
+because `touch`,
+`cp --preserve`,
+`tar --extract` and `rsync --archive` set one.
+An entry whose bytes do not stand there is moved beside the checkout,
+under the path it held,
+into `<root>.kept-from-the-deletion`,
+the command names it,
+and the command finishes;
+nothing deletes that folder later,
+and a person who wants it gone removes it themselves.
+An entry the folder cannot take holds the deletion back with its path named,
+and nothing is deleted.
+The index and its lock,
+this program's partial copy and its lock-holder records are its own bookkeeping and are neither proved nor kept,
+because the migration rewrites the stat fields of every index on purpose.
+A file is read only when its change time is at or after the moment the journal records the migration beginning,
+which is the kernel's and cannot be set by a program,
+so a quiet checkout is proved without reading it.
+A rollback makes the same comparison of the checkout's bytes before it exchanges the two directories,
+so the subvolume it deletes holds no byte that stands nowhere else,
+and it names the entries the restored tree holds that the checkout no longer does:
+it puts the original directory back as it was and deletes nothing from it.
+A rollback also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
+and says the value each of them had,
+because Git reads a loose file before a packed value and a branch packed since the migration would otherwise read the
+commit it held then.
 The mutation campaign's evidence directories and the host-wide gate slots (`package/mutation-test/cli-cargo-mutants`) are owned
 by claim files:
 a second run on a directory is refused,
@@ -4027,6 +4060,9 @@ A worktree whose branch a merge landed is removed by those same routes,
  the stream,
  so a reader that had gone costs the command no wait and loses the person nothing.
  A command whose output a program reads shows none of them and takes none.
+ A worktree whose registration the service cannot read is named the same way,
+ with the failed reading as its reason and with no branch,
+ because the registration is what would say which branch the worktree had.
  A record identifies one worktree and not a path.
  A removal of one worktree runs more than once,
  so the write that names it reads the record already at that name instead of replacing it:
@@ -7492,6 +7528,39 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and the status it ends with.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
+- The command waits a bounded time for the child's first line,
+  which names the session the child started
+  (`src/native/worktree_clone_forced_removal/the_detached_child.rs`,
+  `detach`),
+  and when that time runs out,
+  or the line is empty,
+  not text or not one this build reads,
+  the child may already be making the act:
+  the command stops with a line that says the act may be running,
+  that the child's receipt and its lines are the record of what it ended and destroyed,
+  and that no `cancel-worktree-removal` is to be run until the child has ended,
+  and it does not say that nothing was ended.
+  The child's own line that says a call stopped it before it acted is the one answer no act follows,
+  and it keeps the sentence that says nothing was ended.
+  In that state the command leaves the slot's claim as it stands,
+  as it does for a child that said its session,
+  so its return rewrites nothing
+  (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`,
+  `complete_the_removal`):
+  a child that has taken the claim keeps the slot,
+  because its record names its own process number and the birth identity the kernel gives that process,
+  read afresh and never the copy the command made before it forked
+  (`src/native/lock/single_owner_claim_liveness.rs`,
+  `own_record_of_a_forced_acts_child`),
+  and a removal or a cancel of the slot is refused with the child's process,
+  a child that has not taken it yet takes it only while the command's own file is still the newest generation,
+  and stops without acting when another command took the slot
+  (`src/native/lock/single_owner_claim.rs`,
+  `take_claim_over`),
+  and a child that never comes leaves a claim that names the command,
+  which the next command takes over once that command has ended
+  (`src/native/lock/single_owner_claim_liveness.rs`,
+  `live_owner`).
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
   with its own sentence,
   because the act that ends is asked once,
@@ -22872,6 +22941,13 @@ and not only the moment between creating the tree and writing anything into it.
 The wrapper accepts losing that tree.
 What keeps every other live command's tree is the renewal,
 which needs no marker file and no reader of `/proc`.
+The renewal is a modification time and no clock is quoted against it,
+so a wall clock that steps forward by more than one renewal span,
+as time synchronisation does after a suspend and a resume,
+puts a live tree past that age before its next renewal,
+and a sweep that runs in that window removes it too.
+A kernel-held claim is what would close that window and a modification time cannot,
+and what it costs when it is not closed is the making of the commit again.
 
 A queued request loses more than its private index in the same window,
 and the sequence needs a **service** stopped,
@@ -23212,6 +23288,14 @@ so every question a claim asks is asked of the tree that is handed out.
   so what it can delay is the next draw and nothing else:
   a draw that stalls for the 5,606 ms the slowest measured rename took costs the commits in that window
   the pool's member and no wait of their own.
+  The draw marks the tree it drew as used now,
+  because the `rename` carries the pool member's own modification time onto the tree
+  and a finished member is renewed by nothing:
+  a member that stood longer than `SCRATCH_TREE_ABANDONED_AFTER` would otherwise be
+  past the sweep's age from the moment it was drawn,
+  and the first sweep after the draw would take the tree the stock is holding
+  (`shadow_drawn.rs`,
+  `draw`).
 - A commit asks on a connection of its own,
   `{"type":"shadow"}` with its own Git directory and its scratch tree,
   and the answer is written by that connection's own task and never by the landing thread
@@ -23242,9 +23326,15 @@ so every question a claim asks is asked of the tree that is handed out.
   A tree this invocation refuses is released in the background and the commit takes the other routes.
 - The tree is renewed every `SCRATCH_REFRESH_EVERY` while the command that holds it lives,
   exactly as the commit's own scratch tree is,
+  and the first of those renewals is made the moment the command takes the tree,
   so no lock is written and none can be left held:
   a client killed at any instruction stops renewing,
   and the sweep removes the tree once it has not been renewed for `SCRATCH_TREE_ABANDONED_AFTER`.
+  A tree is therefore somebody's from the instant it is taken and never a renewal span later,
+  which is what a tree that arrived already old needs:
+  a drawn tree is marked when it is drawn and again when it is taken
+  (`service_scratch_renewal.rs`,
+  `ScratchRenewal::start`).
   `sweep_drawn` runs beside every wrapped command,
   beside the service's own draw,
   and for a removed worktree,
