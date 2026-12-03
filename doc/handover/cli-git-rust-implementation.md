@@ -10032,6 +10032,26 @@ and a copy that ended always leaves its record.
       the rounds on issues 6289,
       6790 and 6904,
       and round C6.
+    - The questions round at order 137 ended at 21:10:12
+      (written at 2026-12-02T21:12:04-05:00).
+      Of its six subjects it says three need a question
+      (issue 6381's first decision,
+      what carries the removal pass of `mpm-shadow` when nobody asks;
+      issue 6296,
+      whether the copy-stage arm gets the intended-record design;
+      and entry 8 of issue 6428,
+      the guard's sentence on its own parent chain against the code),
+      two are answered by the record of 2026-11-15 for the shadow tools,
+      and one owes a measurement and no decision.
+      A reader on Claude Sonnet,
+      bounded at 200,000 tokens,
+      checks the draft against `main` and writes each question in the form a dialog takes;
+      nothing is asked before its file is read.
+      The second merge lane has its next owner,
+      agent `a2f95c40b024058f8`,
+      started on the third run of the round on issue 6373,
+      which ended at 21:05:23.
+      The cargo-shadow round on issue 6903 was cut by the pool at 21:05:11 and restarts.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
