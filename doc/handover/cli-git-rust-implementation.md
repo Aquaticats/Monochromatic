@@ -9981,6 +9981,27 @@ and a copy that ended always leaves its record.
       and it owes the line on the forced-removal and lock modules built on a tree that holds both High mends.
       The round on issue 6373 goes on as its third run and the landing's stat-data round as its second;
       the session waits on each.
+    - Round E1's second run is read and the session gave the word to merge it
+      (written at 2026-12-02T20:38:16-05:00).
+      Its one hold was a scan finding on a boot id a test made up:
+      the session checked by script,
+      without printing the value,
+      that it is neither this boot's id nor the machine id,
+      and that three test files on `main` already hold it.
+      The package's guide now says a made-up identifier in a test is assigned to a name,
+      which the scan lets pass.
+      Issue 6900 is closed on that run's logs:
+      on a tree that holds both High mends the check and clippy exited 0 and the issue's own control passed.
+      Issue 6899 stays open:
+      none of its own tests ran there,
+      and the round that checks `main` (prefix `zj`) runs the three modules that hold them.
+      Round E1 left two things the session owes a round each,
+      after its merge:
+      the refusal for a holder in the command's own unit names the holder but not the line to run again,
+      which the owner's answer of 2026-12-02T03:27:12-05:00 states
+      ("the command names the holder and the line to run again");
+      and the preflight for a locked unit that the stop replaced is dead code to cut.
+      The merged tree's whole `source_guard` module was not run by that round.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
