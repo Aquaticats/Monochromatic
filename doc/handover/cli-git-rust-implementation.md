@@ -9759,6 +9759,26 @@ and a copy that ended always leaves its record.
       (issue 6902;
       nobody has run that state,
       so the round confirms it first).
+    - The two merge owners merged three rounds within four minutes of each other,
+      with no collision in the main checkout
+      (written at 2026-12-02T19:12:57-05:00):
+      the round on issue 6435 as `70cfb45dd6` at 19:06:02 and the round on issue 6479 as `b3721ef7bf` at 19:09:34,
+      by the first,
+      and round C5 of the unmount build plan as `569318daa1` at 19:08:39,
+      by the second.
+      Issue 6479 closed on push;
+      issue 6435 stays open.
+      Round C6 was queued by its unit at 19:10:39,
+      and its prompt was extended before it started with two things the merge of round C5 named:
+      that the resumed entry's order is unchanged whatever round C5's report says,
+      and that a refusal at the second position still says nothing was changed where a person's lock is already gone.
+      One defect of the session's setup:
+      the round names given to the second merge owner were cut at about 110 characters,
+      taken from a printed column;
+      both owners were told,
+      and the first mended its own held list.
+      The session's task list was cut to open work:
+      the finished entries were deleted.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
