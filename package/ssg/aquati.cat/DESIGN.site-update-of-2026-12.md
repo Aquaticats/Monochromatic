@@ -267,7 +267,7 @@ Three things the owner's answers keep out of this update, restated here so that 
 - **The generator is not generalized** into a publishable package (`D1`; `TODO.generalize-ssg.draft.md`).
   Every change in Part 2 serves this site, and none is a step toward a reusable one.
 - **The certificate watch of issue 675 is not in scope** (`D2`, second round).
-  The certificate moves in runbook step 10, and nothing watches it afterwards.
+  The certificate moves in runbook step 18, and nothing watches it afterwards.
 
 ### The not-found page, on all four hostnames
 
@@ -856,14 +856,27 @@ and no dry run can prove it, because a dry run stops before the `aws` job.
 
 **`version`.** Resolves the commit and stamps the build id once, so the manifest, the release and every check
 carry one string (consolidated-design read, H2).
-It checks out `inputs.commit` at full depth and fails unless the value is a full 40-hex hash
-that `git merge-base --is-ancestor <commit> origin/main` accepts,
-then writes the two outputs every later job reads:
+It checks out at full depth, takes the input through `env` so no value is interpolated into the script before it is
+checked, and declares the job's `outputs:` map, which the reviewers' reads found missing (second gate read, B6):
 
-```sh
-COMMIT="${{ inputs.commit }}"
-BUILD="$(date --utc +%Y.%m.%d.%H%M%S)-${COMMIT:0:12}"
-printf 'commit=%s\nbuild=%s\n' "$COMMIT" "$BUILD" >>"$GITHUB_OUTPUT"
+```yaml
+outputs:
+  commit: ${{ steps.stamp.outputs.commit }}
+  build: ${{ steps.stamp.outputs.build }}
+env:
+  INPUT_COMMIT: ${{ inputs.commit }}
+steps:
+  - id: stamp
+    shell: bash
+    run: |
+      set -euo pipefail
+      if [[ ! "$INPUT_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+        printf 'commit input is not a full 40-hex hash: %s\n' "$INPUT_COMMIT" >&2
+        exit 1
+      fi
+      git merge-base --is-ancestor "$INPUT_COMMIT" origin/main
+      BUILD="$(date --utc +%Y.%m.%d.%H%M%S)-${INPUT_COMMIT:0:12}"
+      printf 'commit=%s\nbuild=%s\n' "$INPUT_COMMIT" "$BUILD" >>"$GITHUB_OUTPUT"
 ```
 
 No other job calls `date` or derives a version from anything else.
@@ -872,12 +885,13 @@ No other job calls `date` or derives a version from anything else.
 `git log` (`README.md:87-105`; `src/lib/git-dates.ts:343-390`), sets the task CLI up the way
 `.github/workflows/pnpr-publish.yml` does, runs `mise run //package/ssg/aquati.cat:build`,
 then `mise run //package/ssg/aquati.cat:publish:manifest -- --build "${{ needs.version.outputs.build }}"`,
-so the `build` field of `dist/site-build.json` is that string and no second timestamp exists.
+so the `build` field of `dist/site-build.json` is that string, and `builtAt` beside it records the walk's clock and
+is compared by nothing (second gate read, B11).
 
-Its last step is the PDF gate: it prints `sha256sum public/resume-no-pii.pdf`
-and fails unless the value equals the `resume-pdf-sha256` input,
-so the publish waits for the resume the owner promised (`D4`) instead of shipping the April file.
-That gate is a design choice, not an owner decision, and it is open to veto.
+The PDF gate this job used to carry is gone: the final round of the decisions file drops it on 2026-12-03,
+because both PDFs were already supplied, and the input would have compared the owner's own checkout with itself
+(second gate read, A4).
+No `resume-pdf-sha256` input exists anywhere in the workflow or the runbook.
 
 Artifacts uploaded: `dist/` and `site-build.json` as one workflow artifact, retained 7 days.
 
@@ -919,6 +933,11 @@ gh release create "$VERSION" \
 `notes.md` has to exist before the call that reads it, or the command exits non-zero and no release exists
 (consolidated-design read, M1; this repository's own `.github/workflows/ide-release.yml` writes its notes
 before the same call, at `:666` before `:748`).
+The job downloads the `build` job's artifact and unpacks it into `dist/` before step 2, because the artifact is a
+separate download and no step placed it anywhere (second gate read, B11).
+The step that runs step 5 maps `GH_TOKEN: ${{ secrets.SITE_BUILDS_TOKEN }}`, because `gh` reads the token from
+that variable and this call writes to another repository, which the job's own `GITHUB_TOKEN` cannot reach
+(second gate read, B11).
 The version string is the one `version` stamped: UTC creation time with dots between its fields
 plus the commit's first twelve hex characters.
 `systemd-sysupdate` orders versions with `strverscmp_improved`
@@ -941,8 +960,9 @@ commit and no default branch is the state that refuses the first release.
 `--latest` is explicit because the builds repository's whole purpose is that URL:
 `/releases/latest/download` must name the newest site build, and nothing else is released there.
 That is also how the fifth round's two rules about releases are satisfied rather than broken:
-a tag prefix selected by the timer, and never "the latest release" of this repository,
-where latest is whichever package release came last.
+never "the latest release" of this repository,
+where latest is whichever package release came last (the fifth round's tag-prefix rule is moot, as the decisions
+file records; nothing here selects a tag prefix, so nothing can break it).
 Moving builds to a repository of their own made `latest` mean the site build and nothing else (`D9`).
 The release notes name the commit, the build id and the sweep report's artifact link.
 
@@ -958,17 +978,24 @@ which:
 - reads the bucket name from `vars.AWS_SITE_BUCKET`, whose value runbook step 7 creates:
   `aquaticats-aquati-cat-site` (consolidated-design read, M2: nothing in the design named a bucket,
   so `s3://$BUCKET/...` addressed `s3:///...` and the first upload failed),
+  and the region from `vars.AWS_SITE_REGION`, which `configure-aws-credentials` needs and which the runbook step
+  names, because CloudFront's own "global" is not a region any S3 call accepts (second gate read, B7);
   reads `site-build.json`, and for each file it names issues
   `aws s3 cp --cache-control <class> --content-type <type>` to `s3://aquaticats-aquati-cat-site/<path>`
   (a mirror gets no `.zst` companion, because it compresses on its own);
   `--metadata-directive REPLACE` is a copy-time option and is inert on an upload from disk, so it is not used;
-- writes `site-build.json` last, and prunes keys under the bucket's root that the manifest does not name,
-  skipping the `builds/` prefix by name, because `builds/` is under that root and in no manifest,
-  so an unfiltered prune would delete the rollback copy this job just wrote
-  (consolidated-design read, M3);
 - stores the tar and manifest under `s3://aquaticats-aquati-cat-site/builds/<version>/` for rollback,
-  and its last assertion reads `builds/<version>/SHA256SUMS` back from the bucket and fails if the prune
-  took it.
+  then prunes keys under the bucket's root that the new manifest does not name, skipping `site-build.json` and
+  the `builds/` prefix by name
+  (`builds/` is under that root and in no manifest, so an unfiltered prune would delete the rollback copy this
+  job just wrote; consolidated-design read, M3);
+  the prune runs **before** `site-build.json` is written, because the manifest has no entry for itself, so a prune
+  after the write would delete the file it is written from (second gate read, B7);
+- writes `site-build.json` last, and its last assertion reads `builds/<version>/SHA256SUMS` and `/site-build.json`
+  back from the bucket and fails if either is gone.
+  Both reads need `s3:GetObject`, which is why the role policy carries it beside `s3:PutObject`,
+  `s3:DeleteObject`, `s3:ListBucket` and `s3:AbortMultipartUpload` (second gate read, B7;
+  runbook step 7 lists the same five actions).
 
 **`fastly`.** Runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`,
 which publishes a new named collection through the static publisher and then points the service's
@@ -985,6 +1012,9 @@ they are read from the package after the vetting of Part 2 step 11.
 - one fingerprinted asset named by `/` answers the immutable header and the same decoded digest on all four;
 - HTML answers `no-cache` on all four;
 - a missing path answers 404 with the not-found page's digest on all four;
+- the origin's error response answers `no-store`, and no mirror is asserted for it, because the mirrors set
+  headers per object and what each sends for an error is measured on the throwaway copies rather than assumed
+  (second gate read, B9; runbook steps 9 and 10);
 - a request with `Accept-Encoding: zstd` for one HTML path on the origin answers `Content-Encoding: zstd`
   with a transferred length smaller than that page's `bytes` in the manifest,
   and the same request on a mirror is allowed to answer gzip or Brotli.
@@ -1021,7 +1051,8 @@ far inside GitHub's 2 GiB asset limit
 ```ini
 # /etc/sysupdate.d/70-aquati.cat.transfer
 # Reads the site build from the builds repository's newest release.
-# Verify=yes checks SHA256SUMS.gpg against /etc/systemd/import-pubring.pgp.
+# Verify=yes checks SHA256SUMS.gpg against the system keyring, which runbook step 3 writes
+# under both names systemd reads.
 [Transfer]
 Verify=yes
 
@@ -1041,10 +1072,11 @@ InstancesMax=3
 Every key, and what it does:
 
 - `Verify=yes` (`sysupdate.d(5)`, `[Transfer]`) validates the detached signature of `SHA256SUMS`
-  against the system keyring, `/usr/lib/systemd/import-pubring.pgp`, and
-  `/etc/systemd/import-pubring.pgp`, and reads `/etc/systemd/import-pubring.gpg` only when that `.pgp` file
-  does not exist (consolidated-design read, M10: the fallback is why the public key is written as `.pgp`,
-  because a `.pgp` file appearing later would silently shadow a `.gpg` one).
+  against the system keyring, and which file that is depends on the systemd version: releases before 258 read
+  `/etc/systemd/import-pubring.gpg` only, and 258 and later read `/etc/systemd/import-pubring.pgp` first
+  (second gate read, B2, from systemd's root `meson.build` and from NEWS; the man page the earlier read cited
+  comes from a release newer than the floor `D8` accepts, which is 251).
+  So runbook step 3 writes the one public key under both names, and the transfer file is the same either way.
   It does not stop anyone who can run the
   publish workflow, because the signing key is a secret of that workflow;
   it stops anyone who cannot (`D8`'s correction of 2026-12-02T23:18-05:00).
@@ -1100,8 +1132,14 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/systemd-sysupdate update
+ExecStart=/usr/lib/systemd/systemd-sysupdate update
 ```
+
+`ExecStart` names the binary's full path, which runbook step 4 finds: on some distributions
+`systemd-sysupdate` sits at `/usr/lib/systemd/systemd-sysupdate` and not in `/usr/bin`
+(second gate read, B4, measured on this machine's systemd 262, where `/usr/bin/systemd-sysupdate` does not exist
+and the shipped unit runs the `/usr/lib` path).
+Any unit of ours writes the path that step reported, and the runbook runs the same path.
 
 ```ini
 # /etc/systemd/system/aquati.cat-sysupdate.timer
@@ -1118,10 +1156,11 @@ Unit=aquati.cat-sysupdate.service
 WantedBy=timers.target
 ```
 
-- Five minutes is the owner's interval (`D6`, adopted without a question).
+- Five minutes is `D6`'s interval, adopted without a question and open to veto (second gate read, A3: the
+decisions file calls it adopted, not answered).
   The reason recorded for it, an unauthenticated GitHub API limit, does not apply as stated:
   `/releases/latest/download/...` is a `github.com` web path that redirects, not an `api.github.com` call
-  (see "Where this design disagrees", item 4).
+  (see "Where this design disagrees", item 2, which the decisions file has since corrected).
   What the interval actually costs is two small fetches a tick (`SHA256SUMS`, `SHA256SUMS.gpg`)
   and, on a new build, the tar.
 - The verb `update` and the unit's own file names are taken from `systemd-sysupdate(8)`, which this run did
@@ -1130,14 +1169,15 @@ WantedBy=timers.target
 - `RandomizedDelaySec` keeps many servers on one address from ticking together, and matters here only if
   the owner runs a second host later.
 
-The timer is enabled once, by runbook step 6, after the seed is in place:
-`systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
-Nothing else starts the origin's update, so with the timer enabled no release can reach the origin
+The timer is installed by runbook step 5 and enabled by runbook step 15, during the first publish and only once a
+release exists in the builds repository (second gate read, B5).
+Before a release exists that address answers 404, so a timer enabled earlier would log a failed fetch every five
+minutes and its journal would make Part 5 item 8's "no failed fetch" check unreadable.
+Nothing else starts the origin's update, so **without** the timer enabled no release reaches the origin
 (consolidated-design read, H1: the runbook started the service by hand and said "Do not enable the timer yet",
 and no later step enabled it, so `current` never moved and `wait-origin` polled a build id that could not change).
-The enabling is placed after the seed because the seed is what `current` points at until the first real build;
-enabling it earlier would be harmless but would leave the site answering an empty directory if the paste that
-follows went wrong.
+The enabling comes after the seed and the block because the seed is what `current` points at until the first real
+build, and after the release because a timer with nothing to fetch only records failures.
 Its own checks are `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answering `enabled`
 and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming the next activation.
 
@@ -1151,13 +1191,14 @@ and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming 
     so a half-uploaded release is invisible rather than half-visible.
     The same help text says the steps "do not form a single atomic operation",
     so the argument is the invisibility of the draft and never atomicity (consolidated-design read, L4).
-2.  The server's timer may pick it up at any tick (the timer is enabled by runbook step 6).
+2.  The server's timer may pick it up at any tick (the timer is enabled by runbook step 15, once this first
+    release exists).
     Nothing else starts the origin's update.
 3.  `systemd-sysupdate` verifies, unpacks, then moves `current`.
     So the origin's old build serves until the whole new tree is on disk and complete,
     and a failed download leaves the old tree serving.
 4.  `wait-origin` sees the new build id, which is the proof the origin is ready.
-5.  Only then are the mirrors written, which is the owner's order (adopted fixes: "the build release is created first,
+5.  Only then are the mirrors written, which is the order the adopted fixes chose, open to veto ("the build release is created first,
     all assets at once; the origin is checked to serve the new build; only then are the mirrors written").
     This is the reverse of the proposal's order and closes the cross-vendor read's finding M6:
     a failed first publish leaves the mirrors serving whatever they served before, not a build the origin lacks.
@@ -1294,6 +1335,10 @@ which the origin already re-reads every five minutes.
   The timer leaves the older tree alone until a newer release exists.
   To hold the rollback through a later publish, stop the timer:
   `systemctl --no-ask-password disable --now aquati.cat-sysupdate.timer` (owner's command, root).
+  Roll back to the newest installed version that is not the oldest kept one: when a newer release installs, the
+  target's own vacuum removes the oldest directory, so a `current` pointing there would dangle until the timer is
+  stopped (second gate read, B11; the documentation's limit is "no more than max minus one exist" during an
+  update, which no run has tested from this side).
 - **`amazon.aquati.cat` and `mirror.amazon.aquati.cat`.** They share one distribution, so they roll back together.
   `mise run //package/ssg/aquati.cat:publish:aws -- --build <older>` re-uploads the older build's manifest
   from `s3://aquaticats-aquati-cat-site/builds/<older-version>/` over the path keys and prunes what the older
@@ -1314,15 +1359,18 @@ which the origin already re-reads every five minutes.
   consistent four-name state after a partial publish.
 - **If the Fastly service move itself goes wrong** (certificate, domain), the previous VCL service version
   is still there and its domain binding is restored by pointing `fastly.aquati.cat` back at it,
-  from the saved copy of the domain's configuration (Part 4 step 10).
+  from the saved copy of the domain's configuration (Part 4 step 18).
 
 ## Part 4: the owner's runbook
 
-Every step here needs a credential no agent holds (`D5`, `D6`), so the owner runs it.
+Every live step here needs a credential no agent holds (`D5`, `D6`), so the owner runs it; the access that agents
+do get is short-lived and limited to throwaway resources, and steps 8, 9, 10 and 12 are where the owner issues and
+revokes it (decisions file, seventh round; second gate read, A1, which found the earlier sentence wrong).
 Each step names what it needs, the exact command or console step where it can be known,
 and how to check that it worked.
 Steps marked **once** happen during setup; steps marked **each publish** happen at every publish.
-The throwaway tests come before every live switch, as the owner decided.
+The throwaway tests come before every live switch, as the owner decided, and both live switches now come after the
+first publish, so neither mirror name answers an empty bucket (second gate read, B8).
 
 ### Once
 
@@ -1348,50 +1396,81 @@ The throwaway tests come before every live switch, as the owner decided.
 
 3.  **Create the signing key and put its public half on the server.**
     Needs: the owner's workstation and the server's SSH.
-    Do: `gpg --quick-generate-key "aquati.cat builds <an@aquati.cat>" ed25519 sign 2y`,
-    export the secret key (`gpg --armor --export-secret-keys`) into the secret `SITE_BUILDS_GPG_KEY`,
-    its passphrase into `SITE_BUILDS_GPG_PASSPHRASE`,
-    and the public key to the server as `/etc/systemd/import-pubring.pgp`
-    (`gpg --export > /etc/systemd/import-pubring.pgp`).
-    `sysupdate.d(5)` names both paths, and the order decides everything:
-    `/etc/systemd/import-pubring.pgp` is the keyring, and `/etc/systemd/import-pubring.gpg` is read only
-    when `.pgp` does not exist (consolidated-design read, M10: a `.gpg` file is silently ignored once a
-    `.pgp` file is there, and every download then fails verification with no build installing).
-    Check: sign one file on the workstation with the new key (`sha256sum` of it into `SHA256SUMS`,
-    then `gpg --detach-sign`), copy both to the server, and run
-    `gpgv --keyring /etc/systemd/import-pubring.pgp SHA256SUMS.gpg SHA256SUMS`:
-    it answers "Good signature".
-    Also run `ls --long /etc/systemd/import-pubring.pgp` and confirm
-    `ls --long /etc/systemd/import-pubring.gpg` answers "No such file or directory":
-    both paths printed is what proves the file systemd reads is the file this step wrote.
-    A second check happens at the first publish, where `systemd-sysupdate`'s own run names no signature
-    failure (runbook step 15).
+    Do: make the key in a `GNUPGHOME` of its own, so the owner's other keys are neither exported nor trusted, and
+    read the fingerprint back (`second gate read, B3`):
 
-4.  **Check the server's tool and its reach.** **once**, and the first half again after any OS upgrade.
+    ```sh
+    export GNUPGHOME="$(mktemp --directory)"
+    gpg --quick-generate-key "aquati.cat builds <an@aquati.cat>" ed25519 sign 2y
+    FINGERPRINT="$(gpg --list-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')"
+    gpg --armor --export-secret-keys "$FINGERPRINT" > site-builds-secret.asc
+    gpg --armor --export "$FINGERPRINT" > site-builds-public.asc
+    ```
+
+    Store `site-builds-secret.asc` as the secret `SITE_BUILDS_GPG_KEY` and its passphrase as
+    `SITE_BUILDS_GPG_PASSPHRASE`, then delete the folder and both files from the workstation.
+    Copy `site-builds-public.asc` to the server and write it under **both** names systemd reads, as armored text
+    in each file, because gpg detects the encoding:
+    `cp site-builds-public.asc /etc/systemd/import-pubring.pgp` and
+    `cp site-builds-public.asc /etc/systemd/import-pubring.gpg`,
+    each file owned by root with mode 0644.
+    Both names are written because systemd before 258 reads only `.gpg` and 258 and later read `.pgp` first
+    (second gate read, B2, from systemd's `meson.build` and NEWS); one file under two names is the one state that
+    verifies on every version `D8` accepts, and it also holds the key the server trusts to the one this step made.
+    Check: sign one file on the workstation with the new key (`sha256sum` of it into `SHA256SUMS`,
+    then `gpg --detach-sign` with `--local-user "$FINGERPRINT"`), copy both to the server, and run, on the server,
+    `gpg --no-default-keyring --keyring /etc/systemd/import-pubring.pgp --verify SHA256SUMS.gpg SHA256SUMS`
+    and the same line with `/etc/systemd/import-pubring.gpg`: both answer "Good signature",
+    and `gpg --no-default-keyring --keyring /etc/systemd/import-pubring.pgp --list-keys` names one key and no more.
+    `gpg`, not `gpgv`, is the check because systemd runs `gpg2` or `gpg` and never `gpgv`
+    (second gate read, B2, from `src/shared/pull-common.c`; this machine's systemd 262 and the v255 source agree).
+    A second check happens at the first publish, where `systemd-sysupdate`'s own run names no signature
+    failure (runbook step 16).
+    **Renewal.** The key expires two years from this step, and every download then fails verification with no
+    build installing. Runbook step 20 is the renewal, and step 1's check is repeated after it.
+    A GitHub issue titled for the expiry date is opened when this step runs, so the date is not a thing anyone has
+    to remember (`D8`'s two-year expiry; second gate read, B3).
+
+4.  **Check the server's tool, its signing programs and its reach.** **once**, and again after any OS upgrade.
     Needs: the server's SSH.
-    Do, on the server:
-    `systemd-sysupdate --version` (expect 251 or later, `D8`),
-    `systemd-sysupdate --help`,
-    and
-    `curl --location --max-time 20 --output /dev/null \
+    Do, on the server: find the binary, read its version and its verbs, check the signing programs systemd needs,
+    and measure the reach to a release asset that already exists.
+
+    ```sh
+    command -v systemd-sysupdate || ls --long /usr/lib/systemd/systemd-sysupdate
+    $(command -v systemd-sysupdate || echo /usr/lib/systemd/systemd-sysupdate) --version
+    command -v gpg
+    ls --long /usr/lib/systemd/systemd-pull
+    curl --location --max-time 20 --output /dev/null \
       --write-out '%{http_code} %{remote_ip}\n' \
-      https://github.com/Aquaticats/aquati.cat-builds/releases/latest/download/SHA256SUMS`.
-    Check: a version at or above 251, a `200`, and a `remote_ip` inside `185.199.108.0/22`.
+      https://github.com/systemd/systemd/releases/latest/download/README
+    ```
+
+    The test address is any public release asset of any repository, because the builds repository has no release
+    until the first publish (second gate read, B5: a check against `aquati.cat-builds`'s `latest` would answer 404
+    and its exit would send the owner to widen the production firewall for no reason).
+    Take the asset name from `gh release view --repo systemd/systemd --json assets --jq '.assets[0].name'` on the
+    workstation, and use the same name in the URL; a wrong name answers 404 and proves nothing.
+    Check: a version at or above 251, a `gpg` path, a `systemd-pull` file, a `200`, and a `remote_ip` inside
+    `185.199.108.0/22`.
+    Note the binary's full path, because the unit and every later step use it (second gate read, B4).
     The firewall already allows that range: `package/config/tofu/hetzner.tf:360-367` builds
     `github_ips_unsanitized` from GitHub's published `hooks`, `web`, `api`, `git`, `packages`,
     `importer` and `actions` lists, and `:588-590` widens each entry to a `/12`.
     Exit if the code is not 200: an agent widens `hetzner.tf` in a commit and the owner applies it
     (`D7`), and the step is repeated.
+    Exit if `gpg` or `systemd-pull` is missing: install the systemd package its version needs, then repeat.
 
 5.  **Install the transfer file, the service and the timer.** **once**.
     Needs: the server's SSH, root.
-    Do: write the three files of Part 3 verbatim, then
+    Do: write the three files of Part 3 verbatim, with `ExecStart` naming the path step 4 printed, then
     `systemctl --no-ask-password daemon-reload`.
-    Check: `systemd-sysupdate --definitions=/etc/sysupdate.d list` names one candidate once a release exists,
+    Check: `<that path> --definitions=/etc/sysupdate.d list` names no candidate yet, because no release exists,
     and `systemctl --no-ask-password start aquati.cat-sysupdate.service` answers 0 with the journal naming
-    the version it wrote (or "no update" while the seed is newest).
-    Do not enable the timer in this step: step 6 enables it once the seed exists and the block is pasted,
-    and a timer enabled here would find no `current` for Caddy to serve (consolidated-design read, H1).
+    "no update" while the seed is newest; a fetch failure here is expected and says the address has no release,
+    which the first publish changes.
+    Do not enable the timer in this step: step 15 enables it at the first publish, once a release exists, and a
+    timer enabled here would log a failed fetch every five minutes until then (second gate read, B5).
 
 6.  **Seed the releases directory and paste the block.** **once**.
     Needs: the server's SSH, root, and the site block from the repository.
@@ -1407,66 +1486,67 @@ The throwaway tests come before every live switch, as the owner decided.
     `Content-Encoding: zstd` (the companions are served, not only present).
     The seed's name must satisfy the target pattern `aquati.cat_@v` and sort older than the first real build,
     which `0.0.0-seed` does under `strverscmp_improved`; step 5's `list` proves the pattern matches.
-    Keep `/srv/ssg-test` until one publish has gone through, then remove it (step 16).
-
-    Then enable the timer, which is the step nothing else does (consolidated-design read, H1):
-    `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
-    Check: `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answers `enabled`,
-    and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` names its next activation.
-    With the timer enabled and no release newer than the seed, the first tick logs "no update" and the seed
-    keeps serving, which is the state the first publish starts from.
+    Keep `/srv/ssg-test` until one publish has gone through, then remove it (step 20).
+    The timer stays disabled here: step 15 enables it at the first publish, once a release exists (second gate
+    read, B5), so nothing fetches an address that answers 404 yet.
 
 7.  **AWS: bucket, OAC, role, environment.**
     Needs: the AWS console and the owner's GitHub session.
-    Do: one private bucket in the region the distribution already uses,
-    named `aquaticats-aquati-cat-site` (the value the workflow reads from `vars.AWS_SITE_BUCKET`);
-    an Origin Access Control; an IAM OIDC provider for `token.actions.githubusercontent.com`;
-    a role whose trust policy names the repository **and** the environment `site-publish`
-    (`https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws`:
-    "If you use a workflow with an environment, the `sub` field must reference the environment name");
-    a role policy limited to `s3:PutObject`, `s3:DeleteObject` and `s3:ListBucket` on that bucket;
-    the repository variable `AWS_SITE_ROLE_ARN`, and the repository variable `AWS_SITE_BUCKET` whose value is
-    `aquaticats-aquati-cat-site`; and the environment `site-publish` with the owner as required reviewer, and
-    "Prevent self-review" left off, because the owner is the only approver.
-    Check: a `workflow_dispatch` of a dry run prints the assumed role's ARN and the bucket's `HeadBucket`.
+    Do: one private bucket in a region the owner names,
+    named `aquaticats-aquati-cat-site` (the value the workflow reads from `vars.AWS_SITE_BUCKET`),
+    with the region recorded in the repository variable `AWS_SITE_REGION`.
+    A region is required and CloudFront's own scope is not one: `configure-aws-credentials` needs a region and every
+    S3 call names one, so the value is a variable rather than a constant in the workflow (second gate read, B7).
+    Then: an Origin Access Control; an IAM OIDC provider for `token.actions.githubusercontent.com`;
+    a role whose trust policy names the **branch** and the workflow, not the environment, because the `aws` job
+    carries no environment and therefore presents `repo:Aquaticats/Monochromatic:ref:refs/heads/main`
+    (second gate read, B1, from GitHub's OIDC reference):
+    `"token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main"` together with
+    `"token.actions.githubusercontent.com:job_workflow_ref":
+    "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"`;
+    a role policy limited to `s3:PutObject`, `s3:DeleteObject`, `s3:GetObject`, `s3:ListBucket` and
+    `s3:AbortMultipartUpload` on that bucket, because the publish reads objects back after the prune and rollback
+    reads the `builds/` copies (second gate read, B7);
+    the repository variables `AWS_SITE_ROLE_ARN`, `AWS_SITE_BUCKET` and `AWS_SITE_REGION`; and the environment
+    `site-publish` with the owner as required reviewer, and "Prevent self-review" left off, because the owner is
+    the only approver.
+    Check: `aws sts assume-role` is refused for a subject other than `main`, and the agent-run assume of step 8
+    succeeds on this role before any live publish; the bucket's `HeadBucket` answers 200.
+    A dry run cannot make this check, because a dry run stops before the `aws` job (second gate read, B1).
 
-8.  **CloudFront, throwaway first.**
-    Needs: the AWS console, and a test bucket and distribution the owner is willing to delete
-    (the owner's own answer, `D7`: short-lived access to throwaway resources).
-    Do: duplicate the live distribution's settings into a new distribution,
+8.  **AWS: issue the throwaway test access.** **once**, before the first live publish.
+    Needs: the AWS console.
+    Do: a second bucket and a second (throwaway) distribution for the agent's tests, an assume role that reaches
+    only those two, and the short-lived credentials an agent can use: the seventh round's answer is
+    "an AWS role for one test bucket and one test distribution".
+    Check: the agent's `publish:aws` assume succeeds and `aws s3 ls` lists the test bucket and nothing else;
+    a call against the live bucket is refused.
+    Then the agent runs Part 2 step 12's publishes against those resources, and step 12 revokes the access.
+
+9.  **CloudFront, throwaway distribution with the live policies.**
+    Needs: the AWS console, and the test bucket and distribution of step 8.
+    Do: duplicate the live distribution's settings into the throwaway one,
     swap its origin to the test bucket through OAC, attach the rewrite function, map only 404 to `/404.html`,
-    turn compression on, upload one build's objects with metadata from `site-build.json`,
-    and run `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-domain> --build <id>`.
+    turn compression on, and record the origin request policy it keeps.
+    Then the agent runs `mise run //package/ssg/aquati.cat:publish:aws -- --build <id>` against the test bucket
+    and `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-domain> --build <id>`.
     Check: every assertion passes, including the clean URL `/en/about`, the immutable header on the
-    fingerprinted asset, `no-cache` on HTML, and the 404 body.
+    fingerprinted asset, `no-cache` on HTML, the 404 body, and the error header the mirror actually sends, which
+    is measured here rather than assumed (second gate read, B9).
     Exit if the S3 origin refuses a forwarded `Host`: change the origin request policy to a managed one that
     withholds `Host` (`AllViewerExceptHostHeader` is the candidate), re-run the check, and if that still fails,
     stop and return to the owner, because a custom policy is not in the Free plan.
 
-9.  **CloudFront, live switch, with the old configuration saved.**
-    Needs: the AWS console.
-    Do: `aws cloudfront get-distribution-config --id <id> > distribution-before.json` (keep the file and its `ETag`),
-    then make the same four edits on the live distribution, then wait for the deployment to reach `Deployed`.
-    Check: `mise run //package/ssg/aquati.cat:publish:verify -- --build <id>
-    --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat`
-    passes, and `dig +short amazon.aquati.cat` still answers CloudFront's addresses.
-    Rollback: `aws cloudfront update-distribution --id <id> --if-match "<saved ETag>"
-    --distribution-config file://distribution-before.json`,
-    then wait for `Deployed`.
-    Both AWS names answer from the old origin until this step, so a failure here costs those two names only.
-
-10. **Fastly: throwaway service, then the move.**
-    Needs: the Fastly control panel.
-    Do, in this order:
-    create the Compute service and let it keep its `*.edgecompute.app` default domain;
-    publish one build's collection; run the check against that default domain;
-    save the current VCL service's active version number and the domain's configuration;
-    then move `fastly.aquati.cat` to the Compute service and confirm the certificate covers it.
-    Check: `curl --include https://fastly.aquati.cat/en/about` answers the page with `no-cache`,
-    `curl --include https://fastly.aquati.cat/styles.ff45fb5dc8.css` answers `immutable`,
-    and `curl --include https://fastly.aquati.cat/en/no-such-page` answers 404 with the not-found body.
-    Rollback: point the domain back at the saved VCL service version.
-    Whether the certificate carries over is **not checked** (Part 5).
+10. **Fastly, throwaway service on its own default domain.**
+    Needs: the Fastly control panel, and the throwaway service the seventh round's answer allows.
+    Do: create the Compute service and let it keep its `*.edgecompute.app` default domain;
+    then the agent runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` and
+    `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-service>.edgecompute.app --build <id>`.
+    Check: one build id on the default domain, both header classes on content, and the error header that name
+    sends, recorded for `verify`'s origin-only assertion (second gate read, B9; Part 5 item 6 answers what it sends
+    for a request that does not accept HTML).
+    The live domain does not move in this step: step 18 moves it, after the first publish has written a collection
+    a visitor can be served (second gate read, B8).
 
 11. **The Fastly token.**
     Needs: the Fastly panel, and a superuser account (only those create automation tokens,
@@ -1475,41 +1555,90 @@ The throwaway tests come before every live switch, as the owner decided.
     `purge_select` for the purge; store it as `FASTLY_API_TOKEN`.
     Check: `gh secret list` names it, and the first publish's `fastly` job succeeds.
 
+12. **Revoke the throwaway access.** **once**.
+    Needs: the AWS console and the Fastly panel.
+    Do: delete the assume role and its credentials from step 8 and the test token from step 10, and then the test
+    bucket, the test distribution and the Compute service once their evidence is recorded.
+    Check: the agent's old credentials answer `AccessDenied`, and `fastly` refuses the old token.
+    Nothing of the throwaway set survives a successful first publish, so a later agent cannot publish to a live
+    resource by accident.
+
 ### Each publish
 
-12. **Confirm the inputs.**
+13. **Confirm the inputs.**
     Needs: nothing but a terminal.
-    Do: confirm the resume PDF landed (`git log --oneline -- public/resume-no-pii.pdf | head -1` shows a commit
-    after 2026-12-01), the content pass is merged, and `main` is pushed.
+    Do: confirm both PDFs landed (the resume over `public/resume-no-pii.pdf` and the CV at
+    `public/cv-no-pii.pdf`, both after 2026-12-01), the content pass is merged, and `main` is pushed.
+    The publish no longer waits for a resume: the final round of the decisions file drops that gate, and both files
+    were supplied (`D7`, "The resume and CV the owner supplied").
     Check: `git rev-parse main` is the hash to publish, and
-    `sha256sum package/ssg/aquati.cat/public/resume-no-pii.pdf` is the value step 13 passes.
+    `git log --format=%cI -- public/resume-no-pii.pdf public/cv-no-pii.pdf | head -2` names dates after 2026-12-01
+    (`git log --oneline` prints no date, so it cannot make this check; second gate read, A4).
 
-13. **Dispatch the publish.**
+14. **Dispatch the publish.**
     Needs: the owner's GitHub session.
-    Do: Actions, `site-publish`, Run workflow, `commit` = the hash, `dry-run` = false,
-    `resume-pdf-sha256` = the value from step 12.
+    Do: Actions, `site-publish`, Run workflow, `commit` = the hash, `dry-run` = false.
     One approval prompt appears, on the `release` job, and it is the only one:
     `build` and `sweep` write nothing, and `wait-origin`, `aws`, `fastly` and `verify` sit downstream of the
     approved job and need no approval of their own.
     Check: the `version` and `build` jobs print one build id, and `sweep` passes.
 
-14. **Watch the origin.**
+15. **Enable the origin's timer.** **the first publish only**, right after the approval in step 14.
+    Needs: the server's SSH, root.
+    Do: `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
+    The timer is enabled here and not in step 6 because a timer with no release fetches a 404 every five minutes,
+    which is the state that made the earlier order's journal unreadable (second gate read, B5).
+    Check: `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answers `enabled`, and
+    `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` names its next activation.
+    A first tick that logs a failed fetch is expected if the release job has not finished yet; the next one is
+    inside `wait-origin`'s 20-minute window.
+
+16. **Watch the origin.**
     Needs: nothing while the job passes, and the server's SSH for the two commands below, which only a failure
     needs.
     Do: nothing; `wait-origin` polls.
     Check: the job succeeds within 20 minutes, and
     `curl --silent https://aquati.cat/site-build.json | jq --raw-output .build` names the new version.
+    The journal is also where a signature failure would show, which is step 3's second check.
     If it fails: the timer may be between ticks; check
     `systemctl --no-ask-password status aquati.cat-sysupdate.timer` and
     `journalctl --unit aquati.cat-sysupdate.service --since=-1h --lines=80`, and see Part 5 for the exits.
 
-15. **Read the check.**
+17. **CloudFront, live switch, with the old configuration saved.** **after the first publish.**
+    Needs: the AWS console.
+    Do: `aws cloudfront get-distribution-config --id <id> > distribution-before.json` (keep the file and its `ETag`),
+    then make the same four edits on the live distribution, then wait for the deployment to reach `Deployed`.
+    The bucket holds a build by now: the `aws` job of the publish that just finished wrote it, so the two AWS names
+    never answer an empty bucket (second gate read, B8).
+    Check: `mise run //package/ssg/aquati.cat:publish:verify -- --build <id>
+    --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat`
+    passes, and `dig +short amazon.aquati.cat` still answers CloudFront's addresses.
+    Rollback: `aws cloudfront update-distribution --id <id> --if-match "<saved ETag>"
+    --distribution-config file://distribution-before.json`,
+    then wait for `Deployed`.
+    Both AWS names answer from the old origin until this step, so a failure here costs those two names only.
+
+18. **Fastly: move `fastly.aquati.cat` to the Compute service.** **after the first publish.**
+    Needs: the Fastly control panel.
+    Do, in this order: save the current VCL service's active version number and the domain's configuration;
+    then move `fastly.aquati.cat` to the Compute service of step 10 and confirm the certificate covers it.
+    The service already holds a collection the publish wrote, so the name never answers empty
+    (second gate read, B8).
+    Check: `curl --include https://fastly.aquati.cat/en/about` answers the page with `no-cache`,
+    `curl --include https://fastly.aquati.cat/styles.ff45fb5dc8.css` answers `immutable`,
+    `curl --include https://fastly.aquati.cat/en/no-such-page` answers 404 with the not-found body,
+    and `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://fastly.aquati.cat` passes.
+    Rollback: point the domain back at the saved VCL service version.
+    Whether the certificate carries over is **not checked** (Part 5).
+
+19. **Read the check.**
     Needs: nothing.
-    Do: read the `verify` job's output, one line per assertion.
-    Check: four names, one build id, six routes, both header classes, one 404.
+    Do: read the `verify` job's output, one line per assertion, after steps 17 and 18 have moved both mirrors.
+    Check: four names, one build id, six routes, both header classes on the first two classes, one 404,
+    and `no-store` on the origin alone.
     If one name differs: roll it back by Part 3's rollback for that name, then re-dispatch for the previous commit.
 
-16. **After the first publish only: retire the seed and the old tree.**
+20. **After the first publish only: retire the seed and the old tree.**
     Needs: the server's SSH, root.
     Do, once `current` has served a real build for a week:
     `readlink /srv/aquati.cat/releases/current` names a real build (not the seed),
@@ -1519,7 +1648,16 @@ The throwaway tests come before every live switch, as the owner decided.
     so leaving it costs one of the three versions a rollback can reach, and the title of this step names both
     things it retires (consolidated-design read, L8).
     Check: `ls /srv/aquati.cat/releases` lists only real `aquati.cat_*` version directories and `current`,
-    and `systemd-sysupdate --definitions=/etc/sysupdate.d list` no longer names the seed.
+    and `<the path step 4 printed> --definitions=/etc/sysupdate.d list` no longer names the seed.
+
+21. **Renew the signing key.** **every two years.**
+    Needs: the owner's workstation and the server's SSH.
+    Do: `gpg --quick-set-expire "$FINGERPRINT" 2y` in the key's own `GNUPGHOME`, then re-export the public key
+    over both files on the server, as step 3 does.
+    Check: both `gpg --no-default-keyring --keyring <file> --verify` lines answer "Good signature" again, and the
+    first publish after the renewal installs with no signature failure in its journal.
+    The issue opened in step 3 names this date, so the step is found before the key expires rather than after
+    (second gate read, B3: an expired key stops every install with no build arriving).
 
 ## Part 5: what is not known yet, and who finds it out
 
@@ -1531,7 +1669,8 @@ environments" page answers that an environment permits self-approval unless it e
 The environment therefore leaves that rule off, and the workflow section states it as fact rather than a question.
 
 1.  **Does the server have `systemd-sysupdate` at 251 or later, and does our transfer file parse?**
-    Owner, runbook step 4 and 5. Check: `systemd-sysupdate --version`, then `... list` naming one candidate.
+    Owner, runbook steps 4 and 5. Check: the binary's full path, its `--version`, and its `list` naming no candidate
+    before the first release exists.
     Exit if the version is older: the distro's systemd is upgraded, and if it cannot be,
     the design stops and returns to the owner, because the alternative is a program of ours on the server,
     which `D8` rules out.
@@ -1543,13 +1682,13 @@ The environment therefore leaves that rule off, and the workflow section states 
 
 3.  **Does the CloudFront distribution, on the Free plan, accept a private S3 origin while its origin request
     policy forwards the viewer's `Host`?**
-    Owner, runbook step 8, on a throwaway distribution.
+    Owner and agent, runbook step 9, on a throwaway distribution.
     Check: the check passes on the test domain.
     Exit if not: switch the origin request policy to the managed `AllViewerExceptHostHeader` and repeat;
     if that fails too, stop and return to the owner, because a custom policy is outside the Free plan.
 
 4.  **Does `fastly.aquati.cat`'s certificate carry over to a Compute service?**
-    Owner, runbook step 10. Check: `curl` against the moved name validates the chain
+    Owner, runbook step 18. Check: `curl` against the moved name validates the chain
     (`curl --verbose https://fastly.aquati.cat/ 2>&1 | grep -E 'subject|issuer|SSL certificate verify'`).
     Exit if not: issue a new certificate for the name through the same authority, or keep the VCL service and serve
     its own copy from Object Storage instead, which returns to the owner for the add-on's price.
@@ -1578,14 +1717,16 @@ The environment therefore leaves that rule off, and the workflow section states 
     Exit if it does: lengthen `OnUnitActiveSec` to 15 minutes, which is a one-line change to the timer,
     and the check's deadline grows with it.
 
-9.  **Is the site's first `localStorage` key acceptable to the owner?**
-    The owner, as a content question: the theme toggle (`D6`) stores the reader's choice in the browser,
-    the site sets no cookie today, and no privacy line mentions storage.
+9.  **Does the privacy line mention the one storage key the theme toggle writes?**
+    The owner, as a content question. `D6` decided the toggle remembers its choice in `localStorage`, so the
+    choice is not open; what is open is the privacy note, which mentions no storage while the site sets no cookie
+    (second gate read, A3: the earlier item re-asked a settled decision).
     Check: the owner's answer.
-    Exit if the answer is no: `sessionStorage` instead, which loses the setting between tabs but never persists.
+    Exit if the note must not name it: the key stays and the sentence is left out, since the value is the reader's
+    own choice and holds nothing about them.
 
 10. **Does the version string our release uses count as a valid version for `@v`?**
-    Owner, runbook step 5's `list`.
+    Owner, runbook step 5's `list` once a release exists, and step 16's journal.
     Exit if not: a plain numeric version (`<yyyymmddHHMMSS>`) with the commit hash in the release notes instead of
     the file name, which needs no change to the transfer file.
 
@@ -1637,14 +1778,17 @@ Each item is reported, never silently changed.
     This design names the rule and lists the two commits, and keeps `72c435aedf` in the list only because a
     README rewrap in a listed commit costs nothing.
     The decision as written would have sent the fix to the wrong file.
+    The decisions file recorded the same correction on 2026-12-03T01:27-05:00, so this item is closed and the code
+    shaped by the measurement above is unchanged by it.
 
 2.  **The five-minute interval's stated reason does not hold as stated.**
-    The decisions file justifies five minutes by keeping unauthenticated GitHub API reads inside the hourly
+    The decisions file justified five minutes by keeping unauthenticated GitHub API reads inside the hourly
     limit for one address. `systemd-sysupdate` fetches `https://github.com/.../releases/latest/download/SHA256SUMS`
     and its neighbours, which are `github.com` web paths, not `api.github.com` calls,
     so the 60-an-hour API limit does not apply to them (`sysupdate.d(5)`, `[Source] Path=`).
-    The interval is kept, because the owner chose it;
-    the thing to watch is download throttling, which Part 5 item 8 measures.
+    The decisions file corrected that reason on 2026-12-03T01:27-05:00 and kept the interval as adopted without a
+    question, open to veto, so this item is closed and what remains to watch is download throttling,
+    which Part 5 item 8 measures.
 
 3.  **`InstancesMax=` cannot express "keep no old copies".**
     `D8` lists `InstancesMax=` "for old copies" without a value. The setting's floor is 2 and a smaller value is
@@ -1672,10 +1816,12 @@ Each item is reported, never silently changed.
     Both hops must be reachable, which is why the runbook's `curl` uses `--location` and prints the
     `remote_ip` it ended at rather than testing one address.
 
-7.  **One requirement is implemented as a gate the owner did not ask for.**
-    The resume PDF blocks the publish (`D4`, "the publish at the end waits for it") with nothing that enforces it.
-    This design adds the `resume-pdf-sha256` input and a failing step.
-    It is a design choice open to veto, which is why it is named here and not in the decisions list.
+7.  **The resume gate is gone, and the decision that dropped it is the owner's.**
+    `D4` said the publish at the end waits for the new resume PDF, and this design implemented that wait as a
+    `resume-pdf-sha256` input and a failing step, which the second gate read named as a veto-open choice.
+    The final round of the decisions file drops the gate on 2026-12-03, and both PDFs were supplied the day before,
+    so the input is removed from the workflow, the runbook and every reference to it, and no later text waits for a
+    document that already exists.
 
 ## Facts, assumptions and limits
 
@@ -1706,8 +1852,9 @@ Facts, read or measured:
   assets are uploaded while the release is still a draft and published at the end.
 - The server's firewall builds its allowlist from GitHub's `hooks`, `web`, `api`, `git`, `packages`, `importer`
   and `actions` lists and widens them to a `/12` (`package/config/tofu/hetzner.tf:360-367`, `:588-590`).
-- `systemd-sysupdate` reads the version list from `Path=` + `/SHA256SUMS`, verifies `SHA256SUMS.gpg` against
-  `/etc/systemd/import-pubring.pgp` (falling back to `.../import-pubring.gpg` only when that file is absent),
+- `systemd-sysupdate` reads the version list from `Path=` + `/SHA256SUMS`, verifies `SHA256SUMS.gpg` against the
+  system keyring, which is `/etc/systemd/import-pubring.gpg` before systemd 258 and
+  `/etc/systemd/import-pubring.pgp` first from 258 on (second gate read, B2, from the root `meson.build` and NEWS),
   requires `@v` in both match patterns, keeps `InstancesMax` versions,
   and writes `CurrentSymlink=` last (`sysupdate.d(5)`, read whole this run).
 - Versions are ordered with `strverscmp_improved` (`src/sysupdate/sysupdate-resource.c:1067`).
@@ -1719,6 +1866,8 @@ Assumptions, not verified by a run:
 - That the static publisher's `notFoundPageFile` and `autoIndex` behave as its README describes for this layout.
 - That Caddy 2.11 follows a symlinked `root`.
 - That `systemd-sysupdate`'s `update` verb and our unit names are what `systemd-sysupdate(8)` says.
+- That the runner has `podman`, which Part 2 step 8's `test:caddy-block` needs to serve the block at its own root
+  path with the shipped lines unchanged.
 - That the seed directory name `aquati.cat_0.0.0-seed` satisfies the `@v` wildcard and sorts oldest.
 
 Limits:
@@ -1737,6 +1886,8 @@ Limits:
   and `package/ssg/aquati.cat/REVIEW.site-update-design-cross-vendor-read-on-deepseek-2026-12-02.md`.
 - The read this document is mended for:
   `package/ssg/aquati.cat/REVIEW.site-update-consolidated-design-cross-vendor-read-on-deepseek-2026-12-03.md`.
+- The second gate read whose corrections are folded in:
+  `package/ssg/aquati.cat/REVIEW.site-update-mended-design-gate-read-on-sonnet-2026-12-03.md`.
 - `systemd-sysupdate` transfer files:
   [sysupdate.d(5)](https://www.freedesktop.org/software/systemd/man/latest/sysupdate.d.html).
 - GitHub release download URLs:
