@@ -574,6 +574,32 @@ Given through the question tool in the session that recorded the note under "Sta
 - The desktop end-to-end runner finds the compositor on `PATH` (`1d83d06e33`);
   its run without `E2E_COMPOSITOR` logged `compositor /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-nested-wayland-session`.
 
+- Desktop end-to-end failures, diagnosed 2026-12-02T22:55-05:00 from the run without `E2E_COMPOSITOR`
+  (120 passed, 3 failed, 1 not injectable):
+  - `row/ctrl-shift-c` is an app defect on Wayland sessions without X11:
+    the app logged `feedback message shown in the window id=error-1 kind=Error` at the copy.
+    `copy_text` (`desktop-app/src/ui_files.rs`) uses `arboard` 3.7.0 with no features,
+    and `arboard`'s `Clipboard::new` (`src/platform/linux/mod.rs` lines 132 to 149 of that release) tries the Wayland
+    data-control clipboard only under its `wayland-data-control` feature,
+    else X11,
+    which the nested session (and a desktop without XWayland) does not have.
+    With the feature its default wait is `foreground(false)` (`wayland.rs` line 65),
+    so the copied text outlives the `Clipboard`.
+    Planned fix:
+    `arboard` with `features = ["wayland-data-control"]` for the Linux build.
+  - `click-through/toast-wide` timed out waiting for the track row after the toast;
+    the same session showed an Error toast at 03:49:59,
+    which lasts 10.76 s,
+    so the check most likely follows from the clipboard failure;
+    to be shown by a run after the fix.
+  - `browse/ctrl-shift-o`:
+    `rfd` found no `org.freedesktop.portal.FileChooser` on the nested session's private bus (`UnknownInterface`),
+    fell back to `zenity`,
+    which returned no folder after 2.4 s,
+    and the app reported a cancel.
+    A gap of the nested test session;
+    why `zenity` ended at once is not in the log.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
