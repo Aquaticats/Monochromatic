@@ -1354,7 +1354,8 @@ fn a_pass_over(base: &Path) -> MechanismReport {
 /// the directory stays and a line names it as one this pass leaves alone,
 /// and the tree beside it goes as it did.
 #[test]
-fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layouts_while_the_tree_beside_it_goes() {
+fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layouts_while_the_tree_beside_it_goes()
+ {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
@@ -1380,8 +1381,11 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
         // ```
         let person: PathBuf = base.join(shard).join("notes-of-mine");
         fs::create_dir_all(person.join("subfolder")).expect("the person's subfolder");
-        fs::write(person.join("subfolder").join("todo.txt"), b"a note of my own\n")
-            .expect("the person's file");
+        fs::write(
+            person.join("subfolder").join("todo.txt"),
+            b"a note of my own\n",
+        )
+        .expect("the person's file");
         // What: `age_everything(&person, now - 30 days)` dates the directory and the file in it past every idle bar this tool has.
         // Why: the bar is not what the control is about, so it may not be what the directory was kept by.
         //

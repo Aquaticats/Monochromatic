@@ -89,6 +89,13 @@ pub use self::list_trees::{
     list_trees,
     list_trees_with_the_folders_not_listed,
 };
+/// Re-exports the profile directories of a tree.
+pub use self::profile_directories::{
+    INSIDE_PROFILE,
+    profile_dirs_of,
+    profile_dirs_read,
+    profile_without_a_lock_file,
+};
 /// Re-exports the question whether a directory of the base is a build tree,
 /// the answer for one that is not,
 /// and the name of the file Cargo caches rustc's version answer in.
@@ -96,13 +103,6 @@ pub use self::what_a_build_tree_holds::{
     NotABuildTree,
     RUSTC_INFORMATION_FILE,
     not_a_build_tree,
-};
-/// Re-exports the profile directories of a tree.
-pub use self::profile_directories::{
-    INSIDE_PROFILE,
-    profile_dirs_of,
-    profile_dirs_read,
-    profile_without_a_lock_file,
 };
 
 /// Re-exports the size of the read a lead is taken from.
