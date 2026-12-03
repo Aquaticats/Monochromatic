@@ -405,6 +405,43 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
 }
 
 /// What:
+///  A tree a command holds is kept when the wall clock stands a whole renewal span past the tree's bound,
+///  which is the moment time synchronisation leaves after a machine resumes from a longer suspend.
+/// Why:
+///  A command that holds a tree renews it every `SCRATCH_REFRESH_EVERY`
+///  (`service_scratch_renewal.rs`),
+///  so the bound leaves a margin of one renewal span over the tree's own mark,
+///  and a wall clock that steps forward by more
+///  than that margin makes a live tree read as one nothing renewed.
+///  The sweep is asked for the moment such a step leaves,
+///  and the tree the commit builds in must still be there.
+#[test]
+fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
+    let root: PathBuf = fixture("shadow-drawn-stepped-clock");
+    let repo: PathBuf = one_commit_repository(root.as_path(), "repo");
+    let (template, _member) = a_member(repo.as_path());
+    let held: PathBuf = draw(&git_context(), &template)
+        .expect("a draw")
+        .expect("a drawn tree");
+    // The commit the tree was handed holds it, and the renewal marks it before this call returns.
+    let _held: HandedShadow = HandedShadow::hold(held.clone());
+    // A machine that resumed from a suspend longer than the margin
+    // asks every sweep for a moment a whole renewal span past the bound.
+    let stepped: SystemTime =
+        SystemTime::now() + nothing_holds_after() + crate::scratch_location::SCRATCH_REFRESH_EVERY;
+    let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), stepped);
+    assert!(
+        swept.is_empty(),
+        "a tree a live command holds is kept whatever the wall clock reads: {swept:?}"
+    );
+    assert!(
+        held.exists(),
+        "and the tree the commit builds in is still there"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A drawn tree nobody took is still removed once its bound has passed,
 ///  and the bound that removes it counts from the draw.
 /// Why:
