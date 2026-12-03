@@ -76,10 +76,7 @@
 //! console.log(entered.lost.text());
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    TheEndingsItMade,
-    TheHoldersAForceEnds,
-};
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::bookmark_rule::{
@@ -125,7 +122,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
 };
 use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
     TheHoldersABriefReadSees,
-    TheHoldersItsReadFound,
     end_the_holders_the_read_passed,
     the_holders_a_read_sees_before_the_locks_answer,
     the_state_the_arm_is_told,
@@ -362,24 +358,18 @@ fn enter_the_removal_over(
     // ```
     let an_earlier_runs_plan_stands: bool =
         what_the_plan_does == WhatTheEntryDoesWithAPlan::ReadsNoPlan;
-    let recorded_for_the_read: RecordedBinding =
+    let recorded: RecordedBinding =
         read_the_recorded_binding(request.entry.common_dir, request.entry.slot)?;
-    let found: Option<TheHoldersItsReadFound> =
-        the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
-            slot: request.entry.slot,
-            clone: &recorded_for_the_read,
-            holders: request.holders,
-            forced_arm: request.forced_arm,
-            force: request.force,
-            changed: the_state_the_arm_is_told(
-                an_earlier_runs_plan_stands,
-                &request.forced_before,
-            ),
-        })
-        .map_err(|stop| {
-            return the_stop_naming_what_force_did(stop, &request.forced_before);
-        })?;
-    let mut prepared: PreparedRemoval = prepare_the_removal_over_a_plan(
+    let found = the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
+        slot: request.entry.slot,
+        clone: &recorded,
+        holders: request.holders,
+        forced_arm: request.forced_arm,
+        force: request.force,
+        changed: the_state_the_arm_is_told(an_earlier_runs_plan_stands, &request.forced_before),
+    })
+    .map_err(|stop| return the_stop_naming_what_force_did(stop, &request.forced_before))?;
+    let mut prepared = prepare_the_removal_over_a_plan(
         &ThePreparedInputs {
             entry: request.entry,
             reads: request.reads,
@@ -402,7 +392,7 @@ fn enter_the_removal_over(
     // const made = endTheHoldersTheReadPassed(found, forcedArm, theStateTheArmIsTold(readsNoPlan, prepared.forced));
     // prepared.forced.lines.push(...made.lines);
     // ```
-    let made: TheEndingsItMade = end_the_holders_the_read_passed(
+    let made = end_the_holders_the_read_passed(
         found.as_ref(),
         request.forced_arm,
         the_state_the_arm_is_told(an_earlier_runs_plan_stands, &prepared.forced),

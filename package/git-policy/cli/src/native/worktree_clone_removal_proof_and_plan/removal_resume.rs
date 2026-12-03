@@ -21,6 +21,16 @@
 //!  A clone destroyed outside the wrapper while the plan says `present` or `refused` is the
 //!  settling command's case,
 //! and a removal refuses it.
+//!  The entry over a plan that stands asks the forced arm at the same two positions the fresh entry does,
+//!  and in the same order:
+//!  the read of this account's holders and every refusal it makes stand before the preparation answers
+//!  a person's lock or rewrites the plan,
+//!  so a refusal there leaves the lock and the standing plan where the earlier run left them,
+//!  and the endings in place stand after the last refusal this entry can make from a read
+//!  and before it asks the handler for the unmount a second time.
+//!  A refusal of either position names the state it leaves,
+//!  which at this entry says the clone stands mounted at its slot with the plan an earlier run left
+//!  standing and not rewritten.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

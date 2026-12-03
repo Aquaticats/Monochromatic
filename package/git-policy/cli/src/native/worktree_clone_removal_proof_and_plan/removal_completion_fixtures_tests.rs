@@ -40,6 +40,8 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 };
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::the_state_the_sentence_names;
+use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
@@ -48,8 +50,6 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_forced_removal::the_holders_a_force_ends::the_state_the_sentence_names;
-use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
@@ -1096,7 +1096,6 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
     }
 }
 
-
 /// What:
 ///  Which of the removal's two positions answers a control's refusal.
 /// Why:
@@ -1110,9 +1109,11 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WhichPositionRefuses {
-    /// The read and its refusals, which stand before a person's lock is answered.
+    /// The read and its refusals,
+    /// which stand before a person's lock is answered.
     TheRead,
-    /// The endings, which stand after the last refusal a read can make and before the unmount.
+    /// The endings,
+    /// which stand after the last refusal a read can make and before the unmount.
     TheEndings,
 }
 
@@ -1133,11 +1134,13 @@ pub enum WhichPositionRefuses {
 /// expect(stop.message).toContain(whatTheRemovalHasChanged(slot, arm.changes[0]));
 /// ```
 pub struct AnArmThatRefusesOverTheStateItWasHanded {
-    /// The sentence of the read that refused, which the control states.
+    /// The sentence of the read that refused,
+    /// which the control states.
     pub refusal: String,
     /// Which position answers it.
     pub at: WhichPositionRefuses,
-    /// What the removal had already changed at each ask, in the order it asked.
+    /// What the removal had already changed at each ask,
+    /// in the order it asked.
     pub changes: std::cell::RefCell<Vec<WhatTheRemovalChangedBeforeTheRefusal>>,
 }
 

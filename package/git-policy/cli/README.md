@@ -3052,6 +3052,11 @@ and those are the reads `the_tasks_the_act_weighs` makes
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
 no never-end set,
 no requester and no plan.
+The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
+where it stands before that entry's own preparation rewrites anything:
+a removal that adopts a plan asks for the unmount a second time,
+and the read and every refusal it makes come before that preparation,
+with the endings after the last refusal it can make and before that request.
 The second position is the endings in place
 (`end_the_holders_the_read_passed`),
 which stand after the last refusal the removal can make from a read and before the unmount,
@@ -3074,6 +3079,9 @@ and prints `git worktree remove --force --force <slot>`
 to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
+one a resumed removal prints before its second unmount says the worktree stands
+mounted at its slot and that the destruction plan an earlier run left stands and
+this removal did not rewrite it,
 and one printed after the plan says the clone has left its slot and that the
 plan stands.
 After the entry unmounted the clone and wrote the plan,

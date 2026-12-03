@@ -592,7 +592,7 @@ fn a_component_that_holds_a_line_break_cannot_rewrite_the_sentence() {
 ///  and the clause every refusal of theirs appends is this one.
 ///  The second-pass read of `0.6.1-alpha.60` found the sentence saying no plan was written while one
 ///  stood (its finding M2),
-///  and the two states beside this one are unchanged, which the assertions here hold too.
+///  and the assertions here hold the two states beside this one unchanged too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

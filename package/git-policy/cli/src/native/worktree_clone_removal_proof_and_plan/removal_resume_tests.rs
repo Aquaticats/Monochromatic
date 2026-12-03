@@ -19,7 +19,15 @@
 //! expect(startTheRemoval(...).kind).toBe('gone');
 //! ```
 
+use crate::clone_holder_scan::held_mounts::HeldMount;
+use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheHoldersAForceEnds,
+    WhatTheRemovalChangedBeforeTheRefusal,
+};
+use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
@@ -38,6 +46,7 @@ use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::plan_refusal::PlanRefusal;
@@ -45,15 +54,6 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
-use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    TheHoldersAForceEnds,
-    WhatTheRemovalChangedBeforeTheRefusal,
-};
-use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::testing::test_support::spawn_owned;
-use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
-use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
@@ -1153,8 +1153,8 @@ fn the_plan_file(fixture: &RemovalFixture) -> PathBuf {
 ///  written while one stood (its finding M2).
 ///  Red first,
 ///  against the tree that hands the arm nothing-yet:
-///  that tree's sentence names a plan file that does not exist, and this control reads the state for
-///  the plan's own fact.
+///  that tree's sentence names a plan file that does not exist
+///  and this control reads the state for the plan's own fact.
 #[test]
 fn a_resumed_removal_whose_holder_refuses_ends_nothing_and_leaves_the_standing_plan_as_it_was() {
     let (fixture, pool) = a_written_plan("resume-c6-holder-refuses");
@@ -1182,7 +1182,10 @@ fn a_resumed_removal_whose_holder_refuses_ends_nothing_and_leaves_the_standing_p
         Some(&arm),
         RemovalForce::of_count(2),
     );
-    let stop: RemovalStop = the_resume_refused(started, "a holder the read refuses stops the resumed removal");
+    let stop: RemovalStop = the_resume_refused(
+        started,
+        "a holder the read refuses stops the resumed removal",
+    );
     assert_eq!(
         stop.message(),
         refusal,
@@ -1190,9 +1193,11 @@ fn a_resumed_removal_whose_holder_refuses_ends_nothing_and_leaves_the_standing_p
     );
     assert_eq!(
         arm.early_changes.borrow().as_slice(),
-        &[WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
-            an_earlier_runs_plan_stands: true,
-        }],
+        &[
+            WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+                an_earlier_runs_plan_stands: true,
+            }
+        ],
         "the read was asked once, over a plan an earlier run left"
     );
     assert_eq!(
@@ -1283,10 +1288,7 @@ fn a_resumed_removal_refuses_a_holder_it_may_not_end_by_name_and_says_the_plan_s
         "the sentence does not say no plan was written while one stands: {said}"
     );
     assert!(
-        holder
-            .try_wait()
-            .expect("the holder answers")
-            .is_none(),
+        holder.try_wait().expect("the holder answers").is_none(),
         "the holder the removal refused is not ended"
     );
     assert_eq!(
@@ -1312,7 +1314,7 @@ fn a_resumed_removal_refuses_a_holder_it_may_not_end_by_name_and_says_the_plan_s
 ///  and the live intent is the refusal this entry makes from a read after its holder read:
 ///  two forces replace the lineage proof and pass the bookmark rule,
 ///  so the intent is the step a resumed removal can still stop at.
-///  The endings' position was never asked, the holder still stands,
+///  The endings' position was never asked and the holder still stands,
 ///  the plan was not rewritten and the unmount was never asked.
 #[test]
 fn a_resumed_removal_whose_read_passes_and_whose_live_intent_refuses_ends_nothing() {
@@ -1329,16 +1331,19 @@ fn a_resumed_removal_whose_read_passes_and_whose_live_intent_refuses_ends_nothin
         Some(&arm),
         RemovalForce::of_count(2),
     );
-    let stop: RemovalStop = the_resume_refused(started, "a plan with no live request proves no unmount");
+    let stop: RemovalStop =
+        the_resume_refused(started, "a plan with no live request proves no unmount");
     assert!(
         matches!(stop, RemovalStop::NoLiveIntent { .. }),
         "the clone's own request is what this removal needs next: {stop:?}"
     );
     assert_eq!(
         arm.early_changes.borrow().as_slice(),
-        &[WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
-            an_earlier_runs_plan_stands: true,
-        }],
+        &[
+            WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+                an_earlier_runs_plan_stands: true,
+            }
+        ],
         "the read was asked once, over a plan an earlier run left"
     );
     assert_eq!(
@@ -1369,7 +1374,8 @@ fn a_resumed_removal_whose_read_passes_and_whose_live_intent_refuses_ends_nothin
 ///  The resumed entry asks for a second unmount under its own request and then rewrites the plan,
 ///  and a person and a later run read the plan's `unmountNonce` as the receipt's own.
 ///  The two positions this round places before that request change nothing about it,
-///  so this control stands as a guard: it holds before the round and after it.
+///  so this control stands as a guard
+///  and it holds before the round and after it.
 #[test]
 fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
     let (fixture, pool) = a_written_plan("resume-c6-nonce");
@@ -1395,7 +1401,11 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
             stop.message()
         ),
     };
-    assert_eq!(unmount.asked.get(), 1, "the entry asked for its second unmount");
+    assert_eq!(
+        unmount.asked.get(),
+        1,
+        "the entry asked for its second unmount"
+    );
     let asked: Option<RequestNonce> = unmount.nonce_asked.borrow().clone();
     assert_eq!(
         asked.as_ref(),
@@ -1460,12 +1470,15 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
             holders: Some(&holders),
             forced_arm: Some(&arm),
         });
-    let said: String = the_resume_refused(started, "the read that refuses stops the removal").message();
+    let said: String =
+        the_resume_refused(started, "the read that refuses stops the removal").message();
     assert_eq!(
         arm.changes.borrow().as_slice(),
-        &[WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
-            an_earlier_runs_plan_stands: true,
-        }],
+        &[
+            WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+                an_earlier_runs_plan_stands: true,
+            }
+        ],
         "the read was asked once, over the plan file that stands and was not read"
     );
     assert!(
@@ -1473,7 +1486,9 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
         "the stop carries the read's own sentence: {said}"
     );
     assert!(
-        said.contains("the destruction plan an earlier run left stands, and this removal did not rewrite it"),
+        said.contains(
+            "the destruction plan an earlier run left stands, and this removal did not rewrite it"
+        ),
         "the sentence says the plan file stands: {said}"
     );
     assert!(
@@ -1498,7 +1513,8 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
 ///  this control is about a plain holder the set spares,
 ///  so the holder stays where this command stands and the folder it stands in is the one the scan
 ///  calls the clone's mount.
-///  Its own working directory is the folder, so the read that shows it holding is the kernel's own.
+///  Its own working directory is the folder
+///  so the read that shows it holding is the kernel's own.
 fn a_holder_the_scan_names(name: &str) -> (Child, HolderScan) {
     let mount: PathBuf = crate::test_support::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");

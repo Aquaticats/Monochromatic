@@ -29,7 +29,8 @@
 //!  before anything is signalled:
 //!  the worktree stands mounted at its slot,
 //!  with no plan this removal wrote and no process ended,
-//!  and, where the position came after a person's lock was answered, the acts of force that sentence names above.
+//!  and the acts of force that sentence names above
+//!  where the position came after a person's lock was answered.
 //!  One answer leaves a holder alone without a word:
 //!  a process that has ended,
 //!  which is churn and holds nothing.
@@ -628,12 +629,7 @@ fn the_one_holder_weighed(
     }
     if let Some(half) = one.spared {
         return Err(AHolderItCannotEnd {
-            said: the_refusal_of_a_holder_a_half_spares(
-                request.slot,
-                &one,
-                half,
-                request.changed,
-            ),
+            said: the_refusal_of_a_holder_a_half_spares(request.slot, &one, half, request.changed),
         });
     }
     return Ok(TheWeighingOfOneHolder::EndsTheHolder(one));
