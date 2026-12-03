@@ -91,6 +91,7 @@ pub(crate) async fn queue_a_commit<Decide>(
                 let _answered = answering.send(ServiceMessage::Failed {
                     id,
                     code: FailureCode::Rejected,
+                    cause: None,
                 });
             }
             // Nothing could say whose the request is: the client is told, and the landing never sees it.
@@ -98,6 +99,7 @@ pub(crate) async fn queue_a_commit<Decide>(
                 let _answered = answering.send(ServiceMessage::Failed {
                     id,
                     code: FailureCode::Unavailable,
+                    cause: None,
                 });
             }
             Some(false) => {

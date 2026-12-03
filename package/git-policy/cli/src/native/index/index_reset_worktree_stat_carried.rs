@@ -34,6 +34,20 @@
 //!   an entry as new as the index is racily clean,
 //!   and the landing leaves such an index to Git's own `reset`.
 //!
+//!  That rule is applied once,
+//!  against the copy's own date,
+//!  and never against the staging index's own date,
+//!  because the staging index carries the live index's times
+//!  (`commit_index_bytes.rs`'s `write_index_bytes`),
+//!  so a second application would refuse every file the person edited since that index was written
+//!  and the carry would reach almost nothing.
+//!  What the one application leaves uncovered is this package's own staleness question,
+//!  `matches_recorded` in `commit_index_stat_staleness_worktree_file.rs`,
+//!  which applies no racy test of its own
+//!  and so reads a same-size rewrite inside one timestamp tick as no change;
+//!  Git's own commit tests each entry against the installed index's date,
+//!  and that is the backstop.
+//!
 //!  Every other path keeps what the landing does today:
 //!  the proof with its five conditions,
 //!  or the all-zero value where the proof cannot vouch.
@@ -41,6 +55,12 @@
 //!  a restarted service whose staging index is gone,
 //!  a replay whose landed blob differs from the staged one,
 //!  and a route that stages nothing all end in the proof.
+//!
+//!  The staging index is read only when the change list is long enough for that read to pay for itself:
+//!  one path for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
+//!  because that read is the same work for one path as for a thousand
+//!  and what a carried record spares grows by a path at a time.
+//!  A shorter landing keeps the proof and reads no whole index under the lock.
 //!
 //!  The `lstat` is taken by path from the worktree's root,
 //!  as Git takes it:
@@ -80,6 +100,31 @@ use crate::repo_read_layout::ObjectFormat;
 use std::os::unix::ffi::OsStrExt;
 /// The worktree's top level and the path one entry names.
 use std::path::Path;
+
+/// What:
+///  The entries of the staging index whose read costs about what proving one path costs.
+/// Why:
+///  The carry reads,
+///  checksums and parses the whole staging index once inside the landing's index lock,
+///  which is the same work for a commit of one path as for a commit of a thousand,
+///  and what it spares is one open,
+///  one read and one hash of each path the landing writes.
+///  Measured on 2026-12-02 on one rented `c3-16-flex` machine in three rounds
+///  over a fixture of 34,036 tracked files whose index is 5.5 MiB:
+///  that read cost 9.3 to 16.2 ms whatever the change list's length,
+///  and one path's proof cost 88 to 130 microseconds,
+///  so the read pays for itself at 76 to 142 paths,
+///  which is one path for every 239 to 448 entries of an index that size.
+///  This stands below all of them,
+///  so the read starts at 266 paths for an index of that size.
+///  The landing-level arms cannot separate an effect that size on this machine,
+///  so the read's own figure is the one this rests on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INDEX_ENTRIES_PER_PROVEN_PATH = 128;
+/// ```
+pub(super) const INDEX_ENTRIES_PER_PROVEN_PATH: usize = 128;
 
 /// The stat data one staged entry recorded,
 /// beside the object name it was recorded with.

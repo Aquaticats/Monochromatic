@@ -58,6 +58,7 @@ fn an_unanswered_submission_keeps_the_tree_and_a_definite_refusal_does_not() {
         ClientFailure::IndexInUse(String::from("Another program")),
         ClientFailure::Unavailable {
             built: None,
+            cause: None,
         },
         ClientFailure::StepTooSlow,
     ] {

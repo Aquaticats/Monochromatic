@@ -341,6 +341,115 @@ fn a_record_that_cannot_be_written_never_answers_withdrawn() {
     });
 }
 
+/// What:
+///  The cause the client is told for a request whose record the folder refused to take,
+///  built from the folder and the answer the operating system gave there.
+/// Why:
+///  The record is kept under the wrapper's state folder,
+///  which can be a file system of its own,
+///  so on 2026-11-12 a commit was refused while the repository's disk had room,
+///  and the person read the source and `df` to find the cause (issue 6289).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(admission.unavailable[0].cause).toBe(theRecordThatCouldNotBeWritten(folder, refused));
+/// ```
+#[test]
+fn a_record_the_folder_refused_is_told_with_the_answer_the_system_gave() {
+    use std::os::unix::fs::PermissionsExt;
+    let record: Arc<LandingBoard> = board();
+    std::fs::set_permissions(
+        record.directory.as_path(),
+        std::fs::Permissions::from_mode(0o500),
+    )
+    .expect("make the record's folder take no new file");
+    // What: the answer the operating system gives a write in this very folder, taken from the system and never typed.
+    // Why:  the sentence the client reads must be this answer, so a folder that did not refuse the write fails here
+    //       before the sentence is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = writeFileSync(join(folder, 'a-probe')); // throws
+    // ```
+    let refused: std::io::Error = std::fs::File::create(record.directory.join("a-probe"))
+        .expect_err("the folder takes no new file");
+    let admission: GroupAdmission = record.begin_group(ids(&["later"]).as_slice());
+    std::fs::set_permissions(
+        record.directory.as_path(),
+        std::fs::Permissions::from_mode(0o700),
+    )
+    .expect("let the fixture be emptied again");
+    assert_eq!(
+        refused.raw_os_error(),
+        Some(libc::EACCES),
+        "this control's cause is the account's permission"
+    );
+    let cause: &String = admission.unavailable[0]
+        .cause
+        .as_ref()
+        .expect("the client is told the cause of its refusal");
+    println!("the cause: {cause}");
+    assert_eq!(
+        cause,
+        &the_record_that_could_not_be_written(record.directory.as_path(), &refused),
+        "the sentence is the folder and the answer the write met"
+    );
+    assert!(
+        cause.contains("Permission denied"),
+        "it names the answer the system gave: {cause}"
+    );
+    assert!(
+        !cause.contains("No space left on device"),
+        "it names this cause and not one fixed word: {cause}"
+    );
+    assert!(
+        cause.contains(record.directory.display().to_string().as_str()),
+        "it names the folder the record was to be written in: {cause}"
+    );
+    assert!(
+        !cause.contains("os error"),
+        "no term the wrapper never shows a person: {cause}"
+    );
+}
+
+/// What:
+///  The same sentence for a second cause the folder can meet:
+///  the folder is not there.
+/// Why:
+///  A sentence that named one fixed cause would read the same here,
+///  and the answer has to be the system's own (issue 6289).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(admission.unavailable[0].cause).toContain('No such file or directory');
+/// ```
+#[test]
+fn a_record_whose_folder_is_gone_is_told_with_its_own_answer() {
+    let record: Arc<LandingBoard> = board();
+    std::fs::remove_dir_all(record.directory.as_path()).expect("take the record's folder away");
+    let refused: std::io::Error = std::fs::File::create(record.directory.join("a-probe"))
+        .expect_err("the folder is not there");
+    let admission: GroupAdmission = record.begin_group(ids(&["later"]).as_slice());
+    assert_eq!(
+        refused.raw_os_error(),
+        Some(libc::ENOENT),
+        "this control's cause is the folder that is not there"
+    );
+    let cause: &String = admission.unavailable[0]
+        .cause
+        .as_ref()
+        .expect("the client is told the cause of its refusal");
+    println!("the cause: {cause}");
+    assert!(
+        cause.contains("No such file or directory"),
+        "it names this cause's own answer: {cause}"
+    );
+    assert!(
+        !cause.contains("Permission denied"),
+        "and not the other cause's words: {cause}"
+    );
+}
+
 /// A withdrawal is a tombstone with the identity of a normal one (sol-1,
 /// P1):
 /// every copy of the request that reaches a group after

@@ -5109,3 +5109,90 @@ User's instruction closing the session:
  update the handover,
  and
 implement nothing further.
+
+### D135. In a stacked mode control the folder name uses the whole Shuffle cell (2026-12-02)
+
+The human chose option 1A of the form `questions/ui-fix.html`
+(answered 2026-12-02T22:49-05:00 in plain text:
+"1A").
+This amends D1 for the 2×2 and the one-per-row arrangements only:
+there the Shuffle segment already spans its cell,
+so the folder name may use the cell's whole label width,
+and only a name wider than that gets D1's middle ellipsis on the name.
+The label width always leaves room for the check mark,
+whether Shuffle is selected or not,
+so the name neither cuts earlier than it must nor moves when the mode changes
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
+The cell width follows the window,
+never the name,
+so the deck still does not re-lay itself out while the person browses (D18).
+Applies to desktop and Android.
+Prototype captures:
+`questions/render/ui-fix/p360-cap0-full1-*.avif`.
+
+### D136. The mode control spans the seek row, and in one row the Shuffle segment takes the width left (2026-12-02)
+
+The human answered option 2 of the same form with:
+"expand, but the outside of the modes selector should always align with the outside of 0:04 and 3:47".
+So in every arrangement the mode control's outer left edge lines up with the outer left edge of the elapsed time label,
+and its outer right edge with the outer right edge of the total time label.
+In one row the Repeat,
+In order and Shuffle all segments keep their natural widths,
+and the Shuffle segment takes all the width they leave,
+showing the folder name whole when it fits and D1's middle ellipsis on the name when it does not.
+That width follows the window,
+never the name (D18),
+and never the selection:
+every segment reserves room for the check mark,
+so the Shuffle label keeps one width whichever mode is selected
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
+Amends D1's cap at the rendered width of "Camellia" for one row.
+
+Confirmed by the human on 2026-12-02T22:52-05:00 ("Same switch as today"):
+the control still chooses one row only when the four segments fit with the Shuffle label at D1's "Camellia" width,
+and otherwise falls back to 2×2 and then one per row as D1 orders;
+the extra width is given to the Shuffle segment only after one row is chosen.
+Applies to desktop and Android.
+
+### D137. A field the example track lacks reads "None for this track" (2026-12-02)
+
+The human chose option 3A of the same form.
+In the template editor's field list
+(on desktop `ui/template_editor.slint`,
+on Android `TemplateEditor.kt`),
+a field whose value is empty for the example track shows "None for this track" instead of "No value yet",
+which read as a value still loading.
+Applies to desktop and Android.
+
+### D138. The Settings examples are the first two library tracks inside a folder (2026-12-02)
+
+The human chose option 4A of the same form.
+The preview and the field list take the first two tracks of the library that sit in a folder,
+so every field has a value in a library with loose files at its root;
+with fewer than two such tracks they take the first two tracks,
+as before.
+They stay real tracks from the open library (D90,
+D95);
+stand-in values still appear only while the library holds no track.
+Applies to desktop and Android.
+
+### D139. In a narrow header "Open folder" drops its label when that lets the folder title fit (2026-12-02)
+
+The human answered option 5 of the same form with:
+"Hide label of 'Open folder' when hiding it would cause the folder title to fit."
+So when the header's folder title is cut,
+and showing the "Open folder" button with its icon only would give the title enough room to show whole,
+the button shows its icon only,
+keeping its tooltip and its spoken name "Open folder"
+and its 48 px target (ATS).
+On Android the action reads "Open" and has no tooltip;
+there it keeps that spoken name and its 48 dp target
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
+When the title would stay cut even with the label hidden,
+the label stays:
+asked on 2026-12-02T22:52-05:00,
+the human chose "Hide only if the title then fits" over hiding it whenever the title is cut.
+Applies to desktop and Android.

@@ -161,7 +161,6 @@ pub(crate) enum StackingStep {
 use crate::push_stacking_the_command_itself::{
     PushOutcome,
     already_holds_its_object,
-    checked_out_branch,
     the_push_itself,
 };
 
@@ -257,7 +256,15 @@ fn before_the_integration(
     if update.remote_oid.is_none() || !update.remote_ref.starts_with("refs/heads/") {
         return BeforeTheIntegration::Ended(code);
     }
-    let branch_ref: Option<String> = checked_out_branch(&git);
+    // What: the branch the merge is into and the branch that follows it, which is the branch the person pushed.
+    // Why:  the remote ref an update names is the branch this push publishes to, so the merge's subject and body name it,
+    //       and no other branch is ever moved: the branch this worktree has checked out is not what a push of another one publishes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const branchRef = update.remoteRef; // `refs/heads/feat/topic`, the branch the push updates
+    // ```
+    let branch_ref: Option<String> = Some(update.remote_ref.clone());
     let plan = Reconcile {
         destination: crate::auto_push_destination::Destination {
             remote: update.remote_name.clone(),

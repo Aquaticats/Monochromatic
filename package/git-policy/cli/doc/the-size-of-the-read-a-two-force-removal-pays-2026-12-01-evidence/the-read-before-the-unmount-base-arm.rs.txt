@@ -1,0 +1,347 @@
+//! What:
+//!  One arm of round C9's measurement: the read a two-force removal of a slot
+//!  nothing holds makes before it asks for the unmount, on the build at the
+//!  round's base (the build that holds round C5).
+//! Why:
+//!  The removal's own order cannot be driven from outside the crate:
+//!  `RemovalForce` has no public constructor, the entry's `EnteringTheRemoval`
+//!  keeps the scan and the arm in `pub(crate)` fields, and the executable opens
+//!  `/dev/zfs` before it reaches the read. So the arm calls the two shipped
+//!  functions the order calls at its two pre-unmount read positions, with the
+//!  arguments the order hands them:
+//!  1. `TheLiveHolderScan.holders_of` - the fresh all-namespace scan
+//!     (`removal_entry.rs`, the first position, which the build before round C1
+//!     already made before its unmount);
+//!  2. `the_path_holders_the_commands_namespace_has` - round C1's pass over this
+//!     account's processes in the command's own mount namespace
+//!     (`the_holders_the_read_sees`, the second position), with the fixture
+//!     slot as the clone's mount point, which is what a mounted clone gives it.
+//!
+//!  This is a stand-in for the order, not the order: it measures the reads and
+//!  not the claim, the binding read, the pool proof or the lock's answer.
+//!  The record says so, and says what that leaves out.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! for (const repeat of repeats) {
+//!   scan_ns = time(() => TheLiveHolderScan.holdersOf(dataset, guid));
+//!   pass_ns = time(() => thePathHoldersTheCommandsNamespaceHas({ recordsRoot: '/proc', namespace, mountPoints: [slot] }));
+//! }
+//! ```
+
+use git_policy_cli::clone_holder_scan::holder_scan::HolderScan;
+use git_policy_cli::worktree_clone_forced_removal::the_path_holders_in_the_commands_namespace::the_path_holders_the_commands_namespace_has;
+use git_policy_cli::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::{
+    TheCommandsOwnNamespace,
+    ThePathHoldersTheCommandSees,
+};
+use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use git_policy_cli::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
+    FreshHolderScan,
+    TheLiveHolderScan,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::Instant;
+
+/// The tree the kernel's process records are read under, which the release
+/// reads and a machine's own `/proc` answers.
+const RECORDS_ROOT: &str = "/proc";
+
+fn main() {
+    let mut arm: String = String::from("base");
+    let mut dataset: String = String::from("tank/read-size-clone");
+    let mut guid_text: String = String::from("1234567890");
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    let mut repeats: usize = 7;
+    let mut warmups: usize = 2;
+    let mut count_only: bool = false;
+    let mut sleepers: usize = 0;
+    let mut other_namespace: usize = 0;
+    let mut holder: Option<PathBuf> = None;
+    let mut passes: usize = 2;
+    let mut only: String = String::from("both");
+    let mut arguments = std::env::args().skip(1);
+    while let Some(argument) = arguments.next() {
+        match argument.as_str() {
+            "--arm" => arm = arguments.next().expect("the arm's name"),
+            "--dataset" => dataset = arguments.next().expect("the dataset's name"),
+            "--guid" => guid_text = arguments.next().expect("the dataset's guid"),
+            "--mount-point" => {
+                mount_points.push(PathBuf::from(
+                    arguments.next().expect("one mount point"),
+                ));
+            }
+            "--repeats" => {
+                repeats = arguments
+                    .next()
+                    .expect("the repeat count")
+                    .parse()
+                    .expect("a repeat count");
+            }
+            "--warmups" => {
+                warmups = arguments
+                    .next()
+                    .expect("the warm-up count")
+                    .parse()
+                    .expect("a warm-up count");
+            }
+            "--count-processes" => count_only = true,
+            "--sleepers" => {
+                sleepers = arguments
+                    .next()
+                    .expect("the sleeper count")
+                    .parse()
+                    .expect("a sleeper count");
+            }
+            "--other-namespace" => {
+                other_namespace = arguments
+                    .next()
+                    .expect("the other-namespace count")
+                    .parse()
+                    .expect("an other-namespace count");
+            }
+            "--holder" => {
+                holder = Some(PathBuf::from(
+                    arguments.next().expect("the holder's folder"),
+                ));
+            }
+            "--only" => only = arguments.next().expect("which read to make"),
+            "--passes" => {
+                passes = arguments
+                    .next()
+                    .expect("how many passes")
+                    .parse()
+                    .expect("a pass count");
+            }
+            other => panic!("no argument is named {other}"),
+        }
+    }
+    let guid: DatasetGuid = DatasetGuid::parse(guid_text.as_str()).expect("a canonical guid");
+    let namespace: String = this_processes_namespace();
+    let mut fixture: TheSleepers =
+        TheSleepers::start(sleepers, other_namespace, holder.as_deref());
+    let census: (usize, usize, usize) = the_census(namespace.as_str());
+    let holder_named: bool = holder.is_some();
+    println!(
+        "{{\"kind\":\"header\",\"arm\":\"{arm}\",\"only\":\"{only}\",\"records_root\":\"{RECORDS_ROOT}\",\"namespace\":\"{namespace}\",\"mount_points\":{},\"dataset\":\"{dataset}\",\"guid\":\"{guid_text}\",\"process_records\":{},\"our_account\":{},\"our_account_in_this_namespace\":{},\"repeats\":{repeats},\"warmups\":{warmups},\"sleepers\":{sleepers},\"other_namespace\":{other_namespace},\"holder\":{holder_named}}}",
+        mount_points.len(),
+        census.0,
+        census.1,
+        census.2
+    );
+    if count_only {
+        fixture.stop();
+        return;
+    }
+    let mut run: usize = 0;
+    let total: usize = repeats + warmups;
+    while run < total {
+        let warm: bool = run < warmups;
+        let mut scan_ns: u128 = 0;
+        let mut scan_own_mounts: usize = 0;
+        let mut scan_holders: usize = 0;
+        let mut scan_namespaces: usize = 0;
+        if only != "pass" {
+            let began: Instant = Instant::now();
+            let scan: HolderScan = TheLiveHolderScan
+                .holders_of(dataset.as_str(), guid)
+                .expect("the live scan of this machine's process table");
+            scan_ns = began.elapsed().as_nanos();
+            scan_own_mounts = scan.own_mounts.len();
+            scan_holders = scan.holders.len();
+            scan_namespaces = scan.namespaces_scanned;
+        }
+        let mut pass_ns: u128 = 0;
+        let mut pass_holders: usize = 0;
+        let mut pass_blind: usize = 0;
+        if only != "scan" {
+            // The shipped order makes this pass at two positions before its unmount, so
+            // the default count is two and a part-phase asks for one.
+            let wanted: usize = passes;
+            let mut made: usize = 0;
+            while made < wanted {
+                let began_pass: Instant = Instant::now();
+                let seen: ThePathHoldersTheCommandSees =
+                    the_path_holders_the_commands_namespace_has(&TheCommandsOwnNamespace {
+                        records_root: Path::new(RECORDS_ROOT),
+                        namespace: namespace.as_str(),
+                        mount_points: mount_points.as_slice(),
+                    });
+                pass_ns += began_pass.elapsed().as_nanos();
+                pass_holders = seen.holders.len();
+                pass_blind = seen.blind.len();
+                made += 1;
+            }
+        }
+        println!(
+            "{{\"kind\":\"run\",\"arm\":\"{arm}\",\"repeat\":{},\"warm\":{warm},\"scan_ns\":{scan_ns},\"pass_ns\":{pass_ns},\"scan_own_mounts\":{},\"scan_holders\":{},\"scan_namespaces\":{},\"pass_holders\":{},\"pass_blind\":{},\"passes\":{}}}",
+            run - warmups.min(run),
+            scan_own_mounts,
+            scan_holders,
+            scan_namespaces,
+            pass_holders,
+            pass_blind,
+            if only == "scan" { 0 } else { passes },
+        );
+        run += 1;
+    }
+    fixture.stop();
+}
+
+
+/// What:
+///  One fixture of a known size: sleeping processes of this account, in this
+///  mount namespace, each holding nothing, so the read's cost is taken at a
+///  larger process count than the machine's own.
+/// Why:
+///  The read walks this account's processes, so a count the script starts and ends
+///  is the input's size and never load: every child sleeps and none computes.
+struct TheSleepers {
+    /// Every child this fixture started, so the harness ends each one by the
+    /// number it was given when it started it.
+    children: Vec<std::process::Child>,
+}
+
+impl TheSleepers {
+    /// Start `count` sleeping processes and, when one is named, one whose working
+    /// folder is inside the clone's mount point, which is what a holder of it is.
+    fn start(
+        count: usize,
+        other_namespace: usize,
+        holder: Option<&Path>,
+    ) -> TheSleepers {
+        let mut children: Vec<std::process::Child> = Vec::with_capacity(count + other_namespace + 1);
+        for _ in 0..count {
+            let child = std::process::Command::new("sleep")
+                .arg("600")
+                .current_dir(std::env::temp_dir())
+                .spawn()
+                .expect("a sleeping fixture process");
+            children.push(child);
+        }
+        // The same account's processes in another mount namespace: the read pays their
+        // record's own account read and finds them standing elsewhere, which is what tells
+        // the two terms of this pass apart.
+        for _ in 0..other_namespace {
+            let child = std::process::Command::new("unshare")
+                .args([
+                    "--user",
+                    "--map-root-user",
+                    "--mount",
+                    "--propagation",
+                    "private",
+                    "sleep",
+                    "600",
+                ])
+                .current_dir(std::env::temp_dir())
+                .spawn()
+                .expect("a sleeping fixture process of another mount namespace");
+            children.push(child);
+        }
+        if let Some(slot) = holder {
+            let child = std::process::Command::new("sleep")
+                .arg("600")
+                .current_dir(slot)
+                .spawn()
+                .expect("the holder fixture process");
+            children.push(child);
+        }
+        // The fixture is a process count, so no read is taken before every child
+        // has its own record; the kernel writes it at the fork.
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        return TheSleepers {
+            children,
+        };
+    }
+
+    /// End every child this fixture started and reap it.
+    fn stop(&mut self) {
+        for child in &mut self.children {
+            let _ = child.kill();
+        }
+        for child in &mut self.children {
+            let _ = child.wait();
+        }
+        self.children.clear();
+    }
+}
+
+/// The mount namespace this process runs in, as the kernel prints it
+/// (`mnt:[4026532001]`), which is the identity round C1's pass compares each
+/// process's threads against.
+fn this_processes_namespace() -> String {
+    let link: PathBuf = PathBuf::from("/proc/self/ns/mnt");
+    let target: PathBuf = std::fs::read_link(link.as_path()).expect("this process's namespace");
+    return target.display().to_string();
+}
+
+/// How many process records the machine holds, how many are this account's, and
+/// how many of this account's stand in this process's own mount namespace.
+/// Why:
+///  The pass's cost follows the processes it reads, and the record states the
+///  counts it was taken at. This is the harness's own count, taken outside every
+///  timed interval, and it is not the pass.
+fn the_census(namespace: &str) -> (usize, usize, usize) {
+    let ours: u32 = this_account();
+    let mut records: usize = 0;
+    let mut account: usize = 0;
+    let mut in_namespace: usize = 0;
+    let listing = match std::fs::read_dir(RECORDS_ROOT) {
+        Ok(listed) => listed,
+        Err(_) => return (0, 0, 0),
+    };
+    for entry in listing.flatten() {
+        let name: String = entry.file_name().to_string_lossy().to_string();
+        if name.parse::<u32>().is_err() {
+            continue;
+        }
+        records += 1;
+        let status: PathBuf = entry.path().join("status");
+        let Ok(text) = std::fs::read_to_string(status.as_path()) else {
+            continue;
+        };
+        let Some(uid) = uid_of(text.as_str()) else {
+            continue;
+        };
+        if uid != ours {
+            continue;
+        }
+        account += 1;
+        let tasks: PathBuf = entry.path().join("task");
+        let Ok(listed) = std::fs::read_dir(tasks.as_path()) else {
+            continue;
+        };
+        for task in listed.flatten() {
+            let link: PathBuf = task.path().join("ns").join("mnt");
+            let Ok(target) = std::fs::read_link(link.as_path()) else {
+                continue;
+            };
+            if target.display().to_string() == namespace {
+                in_namespace += 1;
+                break;
+            }
+        }
+    }
+    return (records, account, in_namespace);
+}
+
+/// The account this process runs as, read from the kernel's own `status` file
+/// for this process, so the harness needs no crate beside the one it measures.
+fn this_account() -> u32 {
+    let text: String = std::fs::read_to_string("/proc/self/status").expect("this process's status");
+    return uid_of(text.as_str()).expect("this process's own account");
+}
+
+/// The `Uid:` row's real identifier of one `status` file.
+fn uid_of(status: &str) -> Option<u32> {
+    for line in status.lines() {
+        let Some(rest) = line.strip_prefix("Uid:") else {
+            continue;
+        };
+        return rest.split_whitespace().next()?.parse().ok();
+    }
+    return None;
+}

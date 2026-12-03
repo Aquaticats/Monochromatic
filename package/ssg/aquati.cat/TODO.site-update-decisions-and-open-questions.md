@@ -209,6 +209,169 @@ the owner may veto any.
   since no host, AWS, Fastly or DNS credential is shared with agents.
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Decisions of the ninth round, on where the server reads builds
+
+The cross-vendor read found, and the session confirmed, that this repository has immutable releases on
+(`gh api repos/Aquaticats/Monochromatic/immutable-releases` answered `{"enabled":true}` at 2026-12-02T23:36-05:00),
+so no release here can gain or replace files and the eighth round's fixed-tag release cannot exist.
+The owner asked whether GitHub serves releases at `/latest/`;
+it does (`/releases/latest/download/<asset-name>`, GitHub's page "Linking to releases"),
+but in this repository "latest" is whichever package release was made last
+(`monochromatic-cargo-shadow-v0.1.5-alpha.34` at 2026-12-03T03:56:41Z when measured).
+Answered by the owner through the question tool at 2026-12-02T23:38:59-05:00:
+
+- Site builds go to a separate repository (proposed name `Aquaticats/aquati.cat-builds`, open to the owner's veto),
+  one new release per publish, always that repository's latest,
+  with immutable releases on there too.
+  Each release holds `aquati.cat_<version>.tar`, a `SHA256SUMS` naming it, and `SHA256SUMS.gpg`.
+- `systemd-sysupdate` on the server reads `https://github.com/Aquaticats/aquati.cat-builds/releases/latest/download`.
+  GitHub's release downloads resolved into `185.199.108.0/22`,
+  which the server's firewall already allows (the cross-vendor read, from `package/config/tofu/hetzner.tf` lines 360 and 588).
+- The publish workflow here holds one more secret:
+  a fine-grained token that can create releases in that repository and nothing else.
+  The owner creates the repository and the token.
+
+## Adopted from the design reviews
+
+Both reads are kept in the package
+(`REVIEW.site-update-design-gate-read-on-sonnet-2026-12-02.md`, a second pass;
+`REVIEW.site-update-design-cross-vendor-read-on-deepseek-2026-12-02.md`, cross-vendor).
+Each finding below is taken into the design unless the owner says otherwise;
+findings the later rounds made moot are named as such.
+
+- One consolidated design document replaces the research proposal before the owner confirms it.
+- The Caddy block the repository documents sends `no-cache` on clean URLs too:
+  `@html path *.html` matches before `try_files` rewrites, measured with Caddy 2.11.9
+  (`/en/about` answered with no `Cache-Control`).
+  The rule becomes `no-cache` for everything and the immutable header for fingerprinted paths,
+  and a test runs the documented block in Caddy and asserts both on clean URLs, `.html` paths and the 404 page.
+- Every file without a fingerprint gets `no-cache` (search index, feeds, manifest, robots), on all three names.
+- The publish order: the build release is created first, all assets at once;
+  the origin is checked to serve the new build;
+  only then are the mirrors written.
+- The first cut-over seeds `current` from `/srv/ssg-test` before Caddy's root points at it,
+  so the site never answers empty.
+- The owner's runbook lists every live step:
+  creating the builds repository and its token,
+  the AWS role and bucket,
+  the CloudFront distribution's edit (origin to the bucket, functions, error mapping) with its saved previous configuration,
+  the Fastly Compute service, the move of `fastly.aquati.cat` with its certificate and DNS,
+  the Fastly token secret,
+  the GPG public key, the `.transfer` file and timer on the server,
+  and the hand-kept Caddy block.
+- CloudFront is tried first on a throwaway distribution with the live policies,
+  since the live origin request policy forwards the viewer's `Host` header, which an S3 origin may refuse;
+  Fastly is tried first on the Compute service's own default domain.
+- The S3 origin access grants listing, so a missing page answers 404 rather than 403, and only 404 maps to the not-found page.
+- The release job alone gets `contents: write`-equivalent rights, on the builds repository through its token.
+- The build release holds the whole `dist/`, `.zst` companions included.
+- Fastly's static publisher names fingerprinted files by pattern, since they sit at the root beside the HTML.
+- The held branch `fix/ssg-aquati-cat-ready-bugs` (owner answer of 2026-11-10: it "lands as it stands") lands first,
+  then contrast is measured again and only the rest of the quiz fix is built (a second visible channel beside colour).
+- Issue 1540's callout accents are fixed with it.
+- The root-level fallback pages (`/about` and the rest) get a heading and `lang` that match their content.
+- The date at 320px no longer breaks inside itself.
+- The line-wrapping tool behind `72c435aedf` is named and fixed before the content is rewritten, with a test that `.ca` and `.cat` survive.
+- The visible-defect sweep runs again on the build the workflow produces, before the publish,
+  and the external links on the refreshed pages are fetched.
+- If technology vetting rejects Fastly's static publisher, the question returns to the owner
+  with the VCL and Object Storage route and its price.
+- A Catalan page's dates differ from its English page's when the translation was committed later;
+  that is each file's own history and stays.
+- Moot after later rounds: the bucket-pointer commit point, the receiver program, tag-prefix discovery and `releases/latest` in this repository.
+- Dismissed: the cross-vendor read's claim that every post's oldest author date is 2026-07-15,
+  which came from `git log --follow --reverse` (see the corrected fact).
+
+## Decisions of the eighth round
+
+Answered by the owner through the question tool at 2026-12-02T23:17:37-05:00.
+
+- The server takes each site build with `systemd-sysupdate` (systemd 251 and later):
+  one `.transfer` file with a `url-tar` source and a `directory` target,
+  `CurrentSymlink=` for the folder Caddy serves,
+  `InstancesMax=` for old copies,
+  and its timer.
+  We own no program on the server.
+  Because `url-tar` reads every version from one address plus `/SHA256SUMS`,
+  site builds go into one GitHub release whose tag never changes (for example `site-aquati.cat`),
+  each build adding `aquati.cat_<version>.tar` and an updated `SHA256SUMS`;
+  it is never marked the latest release.
+  Whether the server has `systemd-sysupdate` is to be checked during setup.
+- Site builds are signed:
+  the workflow signs `SHA256SUMS` with a GPG key kept in the repository's secrets,
+  and the server holds its public key, with `Verify=yes`.
+  Correction at 2026-12-02T23:18-05:00:
+  the question said signing stops even a compromised GitHub account;
+  it does not stop anyone who can run the publish workflow, since the key is in that workflow's secrets.
+  It stops changes to the release's files or the download by anyone who cannot.
+  Put back to the owner in the same turn,
+  who answered "Keep signing (Recommended)" at 2026-12-02T23:20:04-05:00.
+
+## Decisions of the seventh round, on the design reviews
+
+Answered by the owner through the question tool at 2026-12-02T23:13:45-05:00,
+on findings of the gate read kept at `package/ssg/aquati.cat/REVIEW.site-update-design-gate-read-on-sonnet-2026-12-02.md`.
+
+- A post's updated date counts only commits that changed the file's content,
+  so a pure move is skipped by itself,
+  and a checked-in list names mechanical commits to skip as well
+  (the bulk rename `ece5b7553f` and the line-wrapping commit `72c435aedf` among them).
+  The README's rule "Every commit touching the file bumps `updated`" changes to match.
+- The owner gives agents short-lived access limited to throwaway resources:
+  an AWS role for one test bucket and one test distribution,
+  and a Fastly token for one test service.
+  Agents build and test on those;
+  the owner makes every live switch from a runbook.
+- If the server's outbound firewall does not reach GitHub's release downloads,
+  an agent widens `package/config/tofu/hetzner.tf` in a commit and the owner applies it.
+- The client website work is listed on the about page,
+  the resume and contact page and in both PDFs,
+  with no portfolio page of its own.
+- What program runs on the server:
+  the owner asked "Surely there is something already out there and we don't need to own new code?"
+  instead of choosing,
+  so existing tools are researched before anything is written.
+- The owner recovered the server's site block,
+  the same one recorded in the fifth round:
+  `aquati.cat { log; import tls13; root * /srv/ssg-test; try_files {path} {path}.html {path}/index.html; file_server { precompressed } }`.
+
+## Decisions of the seventh round, on the resume and CV
+
+Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
+
+- `resume-aquaticat.pdf` is published at the old URL `/resume-no-pii.pdf`,
+  and `cv-aquaticat.pdf` at `/cv-no-pii.pdf`;
+  the resume and contact page links both.
+- The site withholds the college's name as the PDFs do ("an Ontario college"), in English and Catalan.
+- The client website work is listed everywhere the site lists work, in the owner's words:
+  "Keep the client website work everywhere, the client is okay with real name everywhere."
+  This reverses the fourth round's choice to leave it off.
+- The site's facts and headline follow the resume:
+  "Front-End Developer · UI/UX Designer · TypeScript, Rust, AI Coding-Agent Tooling",
+  "Mandarin Chinese (Fluent)",
+  the Dean's Honours List once,
+  and no Frontend Masters line.
+
+## The resume and CV the owner supplied
+
+Given by the owner at 2026-12-02T23:05-05:00 as two paths:
+`/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
+and `/home/user/Plain/Text/Docs/Algonquin/MTM6461/cv-aquaticat.pdf` (six pages),
+both made with Typst 0.15.1 and dated 2026-12-01.
+Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
+each is marked "Sanitized copy: identifying details removed. Full version on request: an@aquati.cat",
+holds no photograph,
+names the college only as "Ontario college (name withheld in this copy)",
+and its document information names only the author "Aquaticat".
+(`pdfimages` and `pdfdetach` were refused with "Permission denied" by this machine's confinement, so embedded images and attachments were judged from the rendered pages.)
+Facts in them that differ from the site's pages today:
+the headline "Front-End Developer · UI/UX Designer · TypeScript, Rust, AI Coding-Agent Tooling";
+"Mandarin Chinese (Fluent)" where the about page says "(Native)";
+freelance work for a named client (Oct to Nov 2026);
+the college name withheld;
+the repository at `github.com/Aquaticats/Monochromatic`;
+and no Frontend Masters line.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -239,10 +402,18 @@ the owner may veto any.
   lists the program as 2023 to 2026,
   and says the owner is looking for opportunities.
   `public/resume-no-pii.pdf` was last modified 2026-04-16 on disk.
-- Git dates cannot date the content:
-  every post's oldest and newest author date is 2026-07-15
-  (one is 2026-07-31),
-  the date of the bulk rename commit `ece5b7553f`.
+- Corrected 2026-12-02T22:49:00-05:00:
+  an earlier line here said git dates cannot date the content,
+  because every post's oldest author date read 2026-07-15.
+  That reading came from `git log --follow --reverse`, which stops following at the first rename;
+  `git log --follow` without `--reverse`, which `src/lib/git-dates.ts` runs, follows the history back
+  (for `src/content/en/magicbread.mdx` its oldest commit is `616bd6a8d5`, 2025-02-02, across the moves
+  from `packages/webapp-content/ssg-test` and `packages/ssg/aquati.cat`).
+  So published dates are right.
+  What the survey saw is the updated date:
+  the README's rule counts every commit that touches a file,
+  so the bulk rename `ece5b7553f` (2026-07-15, 9,312 files, every content file an exact rename)
+  became nearly every post's "Updated" date and the date on its card.
 - Catalan has 17 posts beside English's 18 (no `guess-the-tagline`);
   Chinese has one (`mdx.mdx`).
 - The public page `src/content/en/todo.mdx` says the site "was hastily constructed"
@@ -254,7 +425,6 @@ the owner may veto any.
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- The path of the new resume PDF, once the owner has it.
 
 ## Stated without a question
 
