@@ -2937,6 +2937,15 @@ and git refuses to remove that by its own rule,
 while the conditions a finished run's worktree must meet include that it holds nothing uncommitted.
 The branch is kept,
 as it is for every removal here.
+Uncommitted entries are lost:
+the pass reads no `git status` before this removal,
+so a changed file and an untracked file go with the folder.
+The owner decided that on 2026-12-02,
+after a count that evening found uncommitted entries in 6 of the 23 worktrees that no run folder claimed
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Issue 6425:
+the removal of a worktree no run claims is forced,
+and uncommitted entries go with it").
 Two states are left for a later pass and said in the line:
 
 - a process whose working folder is inside the worktree,
