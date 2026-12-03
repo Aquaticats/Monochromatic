@@ -2203,7 +2203,7 @@ fn a_process_working_in_the_worktree_is_refused_by_its_number() {
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let mut helper: std::process::Command = std::process::Command::new("sleep");
     helper.arg("60").current_dir(worktree.as_path());
-    let child: std::process::Child =
+    let mut child: std::process::Child =
         spawn_owned_quiet(&mut helper).expect("a helper standing in the worktree");
     let outcome: RemoveOutcome = run(
         &stand,
@@ -2225,6 +2225,10 @@ fn a_process_working_in_the_worktree_is_refused_by_its_number() {
         worktree.join("tracked.txt").is_file(),
         "the worktree stands with its files: {said}"
     );
+    // The helper stood in the worktree for as long as the removal looked, and it ends here: a child this control started is
+    //  reaped by the control and by nothing else.
+    let _ended = child.kill();
+    let _reaped = child.wait();
     remove(root.as_path());
 }
 

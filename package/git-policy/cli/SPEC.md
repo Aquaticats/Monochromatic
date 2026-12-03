@@ -3930,9 +3930,11 @@ with the same force:
   an entry,
   or any other result of the lookup,
   leaves the removal to Git.
-- No process stands in the worktree, and none holds a file open inside it,
+- No process stands in the worktree,
+  and none holds a file open inside it,
   unless the person passed `-f` or `--force`.
-  A build, an agent's session or a pager that stood there keeps running with a folder that is gone,
+  A build,
+  an agent's session or a pager that stood there keeps running with a folder that is gone,
   and the program fails the moment it opens a file,
   so the removal refuses before anything is handed to Git or destroyed,
   names the process by its number and its program,
@@ -7997,11 +7999,13 @@ the owner chose "Skip own parent chain".
 - This release does not leave them out.
   The guard that refuses to remove a worktree a process works in counts the command's own process and
   each of its parents like every other one,
-  and the reason it gives for its own process is its own words: "this command is working in it,
+  and the reason it gives for its own process is its own words:
+  "this command is working in it,
   because it was started in that folder"
   (`this_command_working_in_the_folder_keeps_it` in `src/native/worktree/worktree_process_inside_tests.rs`,
   whose doc gives the defect the skip would bring back:
-  skipping the command's own number removed that folder, which a cross-vendor audit of the landed sweep
+  skipping the command's own number removed that folder,
+  which a cross-vendor audit of the landed sweep
   reproduced).
   So a removal typed from inside the worktree it names keeps that worktree,
   and a person removes it from a folder outside it.
