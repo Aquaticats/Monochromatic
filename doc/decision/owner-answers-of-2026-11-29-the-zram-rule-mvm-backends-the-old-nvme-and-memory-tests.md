@@ -7319,3 +7319,183 @@ and the session says it with the owner's veto open:
 the first call's own result stands between the two calls every time,
 so it is no event;
 without that nothing would be denied.
+
+### The block of polls and the wait helper of Code Mode: the owner's answer, recorded at 2026-12-02T22:38:08-05:00
+
+The writer of the block found that it denies a wait helper this repository documents,
+and the session asked the owner what the block does with a repeat that comes after a pause.
+The options were to let an identical call through after five seconds,
+to deny the helper too,
+and to leave calls nested in a REPL script unjudged.
+The owner chose none of them and wrote:
+
+"What wait helper?
+Why is there a wait helper?
+I believe the wait helper shouldn't be there and the problem is non-existent or can be solved better."
+
+What the helper is,
+read by the session after that answer.
+It is the rule `RPW` of `CLAUDE.md`,
+added by another session in the commit `e1d9f3f7d5` of 2026-11-29T22:06:44-05:00,
+with its page `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`,
+section "Wait inside the script on an exit marker".
+A script of a Code Mode session appends a command's exit status to the command's output file
+and then runs `cat` on that file once a second until the status is there.
+It was written because this repository clamps every Bash call of a main session to one second,
+REPL commands included
+(`doc/decision/claude-code-bash-blocking-timeout.md`,
+the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00),
+and a REPL command past that second moves to the background while the script goes on without its result.
+So the helper is a poll once a second,
+each check a tool call that starts hooks,
+which is the shape the owner asked the block to deny.
+
+What the session takes from the answer,
+with the owner's veto open:
+the block gets no exemption for a pause and none for calls nested in a REPL script,
+so it denies the helper's repeat;
+and the helper goes.
+The same page records what happens without it:
+when the turn ends,
+the harness sends a notification as the background command ends,
+and that notification starts the next turn.
+The session first meant to rewrite the rule `RPW` only when the block is merged.
+It rewrote it at 2026-12-02T22:53:42-05:00 instead,
+after the owner asked what was going on with the helper,
+because the helper had worked against a decision already made:
+the record of the clamp,
+`doc/decision/claude-code-bash-blocking-timeout.md`,
+says under the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00 that the result arrives with the task notification.
+The second sentence of the rule `RPQ`,
+which named the helper's loop on a done-file,
+now says never to wait by repeating a tool call.
+Not established:
+whether a Code Mode session then still calls `Poll`,
+which that page saw its own session do;
+`CLAUDE.md` now says under `RPQ` never to.
+
+One more thing the same writer raised,
+which the owner's first answer on the block already decides:
+the rows a tool call leaves by itself are part of that call and no event:
+its own call,
+its own result,
+and the records of the hooks that ran for it.
+Otherwise `cat done.txt` twice in a row,
+the example of the option the owner chose,
+would never be denied.
+
+### Issue 6386: the commit server is the one exception to the rule on a program starting itself, read at 2026-12-02T22:43:15-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+It is the one question the plan for the commit service without a service manager leaves for the owner
+(`doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`),
+in the words a reader on Claude Sonnet gave it after checking the plan,
+which a Pi run on DeepSeek wrote,
+against the records.
+
+The question set three things side by side.
+The owner's rule of 2026-11-03:
+"We should never invoke ourselves recursively.
+That's bad design.
+Audit,
+remove,
+and ban that design aggressively."
+The owner's two answers of 2026-11-12.
+The first:
+"Remove systemd as a hard dependency.
+Bazel doesn't need it."
+The second:
+"Progressively enhance."
+The record reads them to mean that the wrapper starts,
+finds,
+replaces and stops its commit service itself.
+And the owner's answer of 2026-11-23,
+"One program only,
+ever",
+by which a second program was not offered.
+The unmerged branch meets the second by having a command fork twice and run the wrapper's own file as the server,
+which would be the first time the wrapper starts its own executable.
+
+The owner chose "One exception (Recommended)":
+
+ + wrap(O) + 
+
+The other options were "Fork,
+no exec",
+where the grandchild runs the server code from its copy of the commit command,
+and "Keep today's start".
+
+What follows.
+The rule of 2026-11-03 stands for every other file,
+and the exception is this one start and nothing wider:
+the allowed list of the guard gains the one entry the option names.
+The plan's rounds are briefed with the reader's corrections,
+after each has been checked against `main`:
+the reader's file is in the session's scratch,
+which expires,
+and gave a verdict for each of the plan's fourteen rounds.
+
+### The bar of the `cargo-shadow` cleanup does not count a mount placed inside a build tree, read at 2026-12-02T23:10:24-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+
+What was put.
+`cargo-shadow` 0.1.5-alpha.34 was published at 2026-12-02T22:57:02-05:00.
+Its release read,
+a second pass by a reader on Claude Sonnet and no independent review,
+came back with no High,
+no Medium and three Low and the verdict that the release does not meet the bar,
+by one finding the reader reasoned from source and did not run:
+a file bind-mounted over a file of a build unit is counted by the size cap,
+which can then remove older units on a figure that holds bytes it cannot free.
+What is lost is compiler output that a build makes again.
+The bar is a read that names no wrong removal needing no fault or one fault.
+It was the third read in a row whose one finding against the bar was another shape of a mount placed inside a build tree:
+below a claimed tree in the read of alpha.32,
+inside a unit's folder in the read of alpha.33,
+a file over a unit's file in this one.
+No run has met any of them,
+and the session counted no mount point below this machine's build folder that evening
+(`findmnt`,
+the targets below `~/.cargo/build`,
+which the README names as the build folder).
+The reader wrote that with such a mount ruled out its read names nothing else at no fault or one fault.
+
+The owner chose "Not counted,
+state it (Recommended)":
+
+ + wrap(O) + 
+
+The other options were "Count it,
+fix again" and "State it,
+timer stays off".
+
+What the session did not put in the question,
+and says here and to the owner:
+the read was not whole.
+The reader read the README by the hunks of the diff and by the sentences it looked up,
+did not read the page on the earlier reads,
+and did not open five source files it names.
+The session measured what the release changed in the crate's source against alpha.33
+(`git diff --stat` between the two tags):
+`lean_sizes.rs`,
+`lib.rs`,
+two test files and the package's `mise.toml`.
+No file of a removal walk is among them.
+The read of alpha.33 lists the removal files it opened,
+some of them by ranges of lines and not whole,
+under its heading "What I opened that the earlier reads did not".
+
+What follows,
+in this order,
+each step stopping the next when it fails:
+the README states the limit;
+alpha.34 is installed;
+`lean run --dry-run` runs on the real build folder in a unit of its own and its list is read;
+then `cargo-shadow lean service-install` turns the service on.

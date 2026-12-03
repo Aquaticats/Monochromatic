@@ -1,23 +1,30 @@
 /**
- Finding the nested compositor that mise has installed, without naming its version.
+ Finding the nested compositor that the repository's toolchain installs, without naming its version.
  
- The root `mise.toml` asks for the latest `cargo:monochromatic-nested-wayland-session`, so the runner uses whichever
- version mise has active and checks its capability instead (see `compositor-version.ts`). `mise where` prints the
- install directory of the active version. The runner starts the compositor from that absolute path: the mise shim on
- `PATH` needs the user's trusted config, which the systemd unit that hosts the compositor does not have.
+ `mise run toolchain:install` links every locked tool into `.cache/toolchain-bin`,
+ and `mise run` puts that folder on `PATH`,
+ so the runner takes the first `monochromatic-nested-wayland-session` on `PATH` and checks its capability instead of
+ its version number (see `compositor-version.ts`).
+ It starts the compositor from that absolute path,
+ because the systemd unit that hosts the compositor does not get the task's `PATH`.
+ The link names a launcher that picks the locked version by the name it was started under,
+ so the path is used as found and never resolved to its target.
  
  @example
  ```ts
-  
- const path = await resolveCompositorPath({ cwd: process.cwd(), override: undefined, },);
+ const path = await installedCompositorPath({ searchPath: process.env.PATH ?? '', },);
  ```
  
  @packageDocumentation
  */
 
+import { constants, } from 'node:fs';
+import { access, } from 'node:fs/promises';
 import {
-  join,
+  delimiter,
+  dirname,
   isAbsolute,
+  join,
 } from 'node:path';
 
 import {
@@ -25,76 +32,93 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  type CommandResult,
-  runCommand,
-} from './command.ts';
-import { expect, } from './errors.ts';
+import { CheckFailureError, } from './errors.ts';
 
 /**
- The mise tool name of the compositor, as in the root `mise.toml`.
+ The toolchain's name for the compositor, as `toolchain.lock.json` lists it.
  */
 export const COMPOSITOR_TOOL = 'cargo:monochromatic-nested-wayland-session';
 
 /**
- File name of the compositor executable inside the `bin` directory of its install.
+ File name of the compositor executable on `PATH`.
  */
 export const COMPOSITOR_EXECUTABLE = 'monochromatic-nested-wayland-session';
 
 /**
- Turns the result of `mise where` into the compositor executable path.
+ The places the compositor could be, one per absolute entry of a search path, in search order.
  
- @param result - how `mise where cargo:monochromatic-nested-wayland-session` ended
+ @param searchPath - a `PATH` value; empty and relative entries are skipped, because the unit that starts the
+ compositor runs in another folder
  
- @returns the absolute path of the executable in the install directory
- 
- @throws CheckFailureError when mise exited with an error, printed nothing, or printed something that is not an
- absolute path
+ @returns the candidate executable paths
  
  @example
  ```ts
- compositorPathFromMiseResult({ status: 0, stdout: '/m/installs/c/0.4.0', stderr: '', },); // '/m/installs/c/0.4.0/bin/...'
+ compositorCandidates('/r/.cache/toolchain-bin:bin:/usr/bin',); // ['/r/.cache/toolchain-bin/monochromatic-...', '/usr/bin/...']
  ```
  */
-export function compositorPathFromMiseResult(result: CommandResult,): string {
-  /**
-   The install directory mise printed.
-   */
-  const installDirectory = result.stdout
-    .trim();
-  expect({
-    condition: result.status === 0,
-    message: `"mise where ${COMPOSITOR_TOOL}" failed with status ${result.status} ("${result.stderr
-      .trim()}"); `
-      + `install the compositor with "mise install ${COMPOSITOR_TOOL}", or set E2E_COMPOSITOR to its executable`,
-  },);
-  expect({
-    condition: isAbsolute(installDirectory,) && (!installDirectory.includes('\n',)),
-    message: `"mise where ${COMPOSITOR_TOOL}" printed "${installDirectory}", not one absolute directory; `
-      + 'set E2E_COMPOSITOR to the compositor executable',
-  },);
-  return join(
-    installDirectory,
-    'bin',
-    COMPOSITOR_EXECUTABLE,
-  );
+export function compositorCandidates(searchPath: string,): readonly string[] {
+  return searchPath
+    .split(delimiter,)
+    .filter(function isAbsoluteEntry(entry,) {
+      return isAbsolute(entry,);
+    },)
+    .map(function compositorIn(entry,) {
+      return join(
+        entry,
+        COMPOSITOR_EXECUTABLE,
+      );
+    },);
 }
 
 /**
- Asks mise where the active compositor install is.
+ Whether a path is a file this process may run.
  
- @param cwd - directory to ask from, because the active version depends on the `mise.toml` files above it
+ @param candidate - absolute path of a possible compositor
  
- @returns the absolute path of the compositor executable
- 
- @throws CheckFailureError when mise cannot say, see {@link compositorPathFromMiseResult}
+ @returns true when the path exists and is executable
  
  @example
  ```ts
- const path = await installedCompositorPath({ cwd: '/work/app', },);
+ await isExecutable('/usr/bin/env',); // true
  ```
  */
-export async function installedCompositorPath({ cwd, }: { readonly cwd: string; },): Promise<string> {
+async function isExecutable(candidate: string,): Promise<boolean> {
+  /**
+   Tagged logger naming the probe.
+   */
+  const rl = tagged({
+    tag: isExecutable.name,
+    l: logger,
+  },);
+  try {
+    await access(
+      candidate,
+      constants.X_OK,
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    rl.debug(`${candidate} is not an executable compositor: ${String(error,)}`,);
+    return false;
+  }
+}
+
+/**
+ Finds the compositor the toolchain installed: the first executable of that name on the search path.
+ 
+ @param searchPath - the `PATH` to search, which `mise run` gives the toolchain's links folder
+ 
+ @returns the absolute path of the compositor executable
+ 
+ @throws CheckFailureError when no entry of the search path holds an executable compositor
+ 
+ @example
+ ```ts
+ const path = await installedCompositorPath({ searchPath: process.env.PATH ?? '', },);
+ ```
+ */
+export async function installedCompositorPath({ searchPath, }: { readonly searchPath: string; },): Promise<string> {
   /**
    Tagged logger naming the lookup.
    */
@@ -104,17 +128,39 @@ export async function installedCompositorPath({ cwd, }: { readonly cwd: string; 
   },);
 
   /**
-   How `mise where` ended.
+   Where the compositor could be, in search order.
    */
-  const result = await runCommand({
-    command: 'mise',
-    args: [
-      'where',
-      COMPOSITOR_TOOL,
-    ],
-    cwd,
+  const candidates = compositorCandidates(searchPath,);
+
+  /**
+   Whether each candidate is executable, in the order of the candidates; the probes run together.
+   */
+  const executable = await Promise.all(candidates.map(isExecutable,),);
+
+  /**
+   The first executable candidate in search order, as a shell would pick it.
+   */
+  const found = candidates.find(function isExecutableCandidate(
+    _candidate,
+    index,
+  ) {
+    return executable[index] === true;
   },);
-  rl.debug(`mise where answered status ${result.status} with "${result.stdout
-    .trim()}"`,);
-  return compositorPathFromMiseResult(result,);
+  if (found !== undefined) {
+    rl.debug(`found the compositor at ${found}`,);
+    return found;
+  }
+
+  /**
+   The searched folders, for the message.
+   */
+  const folders = candidates.map(function folderOf(candidate,) {
+    return dirname(candidate,);
+  },);
+  throw new CheckFailureError(
+    `no executable ${COMPOSITOR_EXECUTABLE} in any of the ${candidates.length} absolute folders of PATH (`
+      + `${folders.length === 0 ? 'none' : folders.join(', ',)}); `
+      + `install it with "mise run toolchain:install" and start the run through "mise run", which puts `
+      + `.cache/toolchain-bin on PATH, or set E2E_COMPOSITOR to the compositor executable`,
+  );
 }
