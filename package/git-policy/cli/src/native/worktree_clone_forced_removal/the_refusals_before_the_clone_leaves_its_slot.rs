@@ -144,7 +144,9 @@ where
         the_manager_started_this_command(request.records_root, mine),
         request.changed,
     )
-    .map_err(|refusal| return the_refusal_before_the_unmount(request.slot, refusal, request.changed))?;
+    .map_err(|refusal| {
+        return the_refusal_before_the_unmount(request.slot, refusal, request.changed);
+    })?;
     // What: the control group the command's own line prints, which the set's other two halves are measured from.
     // Why:  a removal that cannot read it cannot tell which control groups stand above the command, and the account's
     //  manager and every group above it are processes no force count ends; so the same refusal the act makes after the
@@ -254,7 +256,11 @@ pub(crate) fn the_refusal_before_the_unmount(
     changed: WhatTheRemovalHasChanged,
 ) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
-        said: format!("{}\n{}", refusal.said, what_the_removal_has_changed(slot, changed)),
+        said: format!(
+            "{}\n{}",
+            refusal.said,
+            what_the_removal_has_changed(slot, changed)
+        ),
     };
 }
 
