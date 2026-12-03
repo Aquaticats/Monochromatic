@@ -272,6 +272,44 @@ and the constant's doc cites this page beside the host figure.
   image or provider size:
   every figure here is one image booted on one provider's size.
 
+## The checks the round ran in that guest
+
+Every one of them ran in the same machine the measurement ran in,
+inside its own capped scope,
+with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`:
+
+```sh
+mise run //package/git-policy/cli:native:rented:check -- <machine>
+mise run //package/git-policy/cli:native:rented:clippy -- <machine>
+mise run //package/git-policy/cli:native:rented:test -- <machine> account_companion:: --no-capture
+mise run //package/git-policy/cli:native:rented:destroy -- <machine>
+```
+
+What each answered:
+
+- `check`,
+  exit 0,
+  after the branch's last source change and again after the last merge of `main`;
+- `clippy`,
+  exit 0 on its second attempt.
+  Its first attempt exited 101,
+  because `clippy::shadow_unrelated` denied the binding the beside arm keeps its build's exit in,
+  which the round renamed,
+  and no behaviour changed;
+- `test` with the filter `account_companion::`,
+  exit 0,
+  38 tests run and 38 passed,
+  which holds the companion's own controls,
+  the deadline's refusal among them,
+  and the arm's denominator control;
+- `destroy`,
+  exit 0,
+  whose last line says the machine is destroyed and nothing of it is left.
+
+What the round did not run there is the crate's whole library,
+because this change reaches one module,
+and the module's controls are the ones it can move.
+
 ## The commands, and where the lines were read from
 
 Typed from the repository's top level,
