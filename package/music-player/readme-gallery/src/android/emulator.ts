@@ -109,16 +109,13 @@ export async function startEmulator(
     request.androidRoot,
     `home-${device}`,
   );
-  await mkdir(
-    home,
-    { recursive: true, },
-  );
+  await mkdir(home, { recursive: true, },);
   /**
    The AVD to start.
    */
   const avdName = await prepareAvd({
-    device,
     avdHome,
+    device,
   },);
   /**
    The free console port, with the adb port beside it.
@@ -129,9 +126,12 @@ export async function startEmulator(
    */
   const serverPort = await freePort();
   /**
-   The serial the emulator's adb port gives it.
+   The serial the emulator registers under, which is its console port with `emulator-` in front: the emulator started
+   with `-ports 5812,5813` is `emulator-5812`, and the port beside it is its adb port. A round of 2026-12-03 built this
+   serial from the port beside the console instead, so every command missed the guest, the boot wait burned its whole
+   bound, and `adb emu kill` aimed at a device that was never there.
    */
-  const serial = `emulator-${String(consolePort + 1,)}`;
+  const serial = `emulator-${String(consolePort,)}`;
   /**
    The unit's name, which this process alone owns.
    */
@@ -172,16 +172,11 @@ export async function startEmulator(
       `--setenv=DISPLAY=${display ?? ''}`,
       `--setenv=WAYLAND_DISPLAY=${waylandDisplay ?? ''}`,
       `--setenv=XDG_RUNTIME_DIR=${process.env
-        .XDG_RUNTIME_DIR
-        ?? ''}`,
+        .XDG_RUNTIME_DIR ?? ''}`,
       `--setenv=DBUS_SESSION_BUS_ADDRESS=${process.env
-        .DBUS_SESSION_BUS_ADDRESS
-        ?? ''}`,
+        .DBUS_SESSION_BUS_ADDRESS ?? ''}`,
       `--setenv=HOME=${home}`,
-      `--setenv=ANDROID_USER_HOME=${join(
-        home,
-        '.android',
-      )}`,
+      `--setenv=ANDROID_USER_HOME=${join(home, '.android',)}`,
       `--setenv=ANDROID_AVD_HOME=${avdHome}`,
       `--setenv=ANDROID_ADB_SERVER_PORT=${String(serverPort,)}`,
       `--setenv=ANDROID_HOME=${sdk}`,
@@ -228,15 +223,84 @@ export async function startEmulator(
   rl.info(`${unitName} started: ${avdName} on ports ${String(consolePort,)},${String(consolePort + 1,)}`,);
 
   /**
-   Whether the private adb server was started.
+   The serials this run's own adb server lists.
+   
+   @returns the serials, one per device the server holds
    */
-  const serverStarted = await adbRun({
-    target: adb,
-    args: ['start-server',],
-    timeoutMs: 60_000,
-  },);
-  if (serverStarted.status !== 0)
-    throw new CheckFailureError(`adb start-server failed: ${serverStarted.stderr}`,);
+  async function listedSerials(): Promise<readonly string[]> {
+    /**
+     What the server answered.
+     */
+    const listed = await adbRun({
+      target: adb,
+      args: ['devices',],
+      timeoutMs: 60_000,
+    },);
+    return listed.stdout
+      .split('\n',)
+      .slice(1,)
+      .map(function serialOf(line,) {
+        return line.split('\t',)[0] ?? '';
+      },)
+      .filter(function isNamed(candidate,): boolean {
+        return candidate.trim() !== '';
+      },);
+  }
+
+  /**
+   Whether this run's server holds this emulator and nothing else.
+   
+   @returns whether the list is exactly the emulator's serial
+   */
+  async function holdsOnlyTheEmulator(): Promise<boolean> {
+    /**
+     The serials the server holds right now.
+     */
+    const serials = await listedSerials();
+    return (serials.length === 1) && (serials[0] === serial);
+  }
+
+  /**
+   Starts this run's own adb server with the emulator as the one device it may own, then waits until the server lists
+   it.
+
+   `--one-device` is the skill's rule EM1: a server started without it owns every USB device on the machine, and a round
+   of 2026-12-03 took the owner's Pixel 6 away from every other server that way. The emulator is not a USB device, so
+   it still connects. The list is waited for rather than read once, because the emulator opens its adb port a moment
+   after the unit starts.
+
+   @throws CheckFailureError when the server refuses to start, or never lists exactly this emulator
+   */
+  async function startPrivateServer(): Promise<void> {
+    /**
+     Whether the server was started.
+     */
+    const serverStarted = await adbRun({
+      target: adb,
+      args: [
+        '--one-device',
+        serial,
+        'start-server',
+      ],
+      timeoutMs: 60_000,
+    },);
+    if (serverStarted.status !== 0)
+      throw new CheckFailureError(`adb --one-device ${serial} start-server failed: ${serverStarted.stderr}`,);
+    /**
+     Whether the server came to hold exactly this emulator inside the bound.
+     */
+    const holding = await pollUntilDeadline({
+      timeoutMs: BOOT_TIMEOUT_MS,
+      intervalMs: BOOT_POLL_MS,
+      check: holdsOnlyTheEmulator,
+    },);
+    if (holding)
+      return;
+    throw new CheckFailureError(
+      `the private adb server lists ${(await listedSerials()).join(', ',) || 'no device'}, and this run may drive `
+        + `only ${serial}`,
+    );
+  }
 
   /**
    One look at the guest's boot flag.
@@ -257,25 +321,9 @@ export async function startEmulator(
       timeoutMs: ADB_TIMEOUT_MS,
     },);
     return answer.stdout
-      .trim()
-      === '1';
+      .trim() === '1';
   }
-  /**
-   Whether the guest finished booting inside the bound.
-   */
-  const ready = await pollUntilDeadline({
-    timeoutMs: BOOT_TIMEOUT_MS,
-    intervalMs: BOOT_POLL_MS,
-    check: booted,
-  },);
-  if (!ready) {
-    await stopUnit({
-      adb,
-      unitName,
-    },);
-    throw new CheckFailureError(`${unitName} did not finish booting within ${String(BOOT_TIMEOUT_MS,)} ms`,);
-  }
-  rl.info(`${unitName} finished booting`,);
+
   /**
    Ends this emulator the way the emulator skill records.
    */
@@ -285,6 +333,31 @@ export async function startEmulator(
       unitName,
     },);
   }
+
+  try {
+    await startPrivateServer();
+    /**
+     Whether the guest finished booting inside the bound.
+     */
+    const ready = await pollUntilDeadline({
+      timeoutMs: BOOT_TIMEOUT_MS,
+      intervalMs: BOOT_POLL_MS,
+      check: booted,
+    },);
+    if (!ready)
+      throw new CheckFailureError(`${unitName} did not finish booting within ${String(BOOT_TIMEOUT_MS,)} ms`,);
+  }
+  catch (error: unknown) {
+    rl.error(`the launch of ${unitName} failed; ending its unit`,);
+    try {
+      await dispose();
+    }
+    catch (stopFailure: unknown) {
+      rl.error(`the failed launch left ${unitName} behind: ${String(stopFailure,)}`,);
+    }
+    throw error;
+  }
+  rl.info(`${unitName} finished booting`,);
   return {
     adb,
     device,
@@ -356,7 +429,8 @@ export async function stopUnit(
     ],
     timeoutMs: ADB_TIMEOUT_MS,
   },);
-  rl.info(`adb emu kill: ${killed.stdout}${killed.stderr}`,);
+  if (killed.status !== 0)
+    rl.warn(`adb emu kill exited ${String(killed.status,)}: ${killed.stdout}${killed.stderr}`,);
 
   /**
    One look at whether the unit is still running.
@@ -397,92 +471,36 @@ export async function stopUnit(
     args: ['kill-server',],
     timeoutMs: 20_000,
   },);
-  if (!stopped)
-    throw new CheckFailureError(`${unitName} is still active after ${String(STOP_TIMEOUT_MS,)} ms`,);
-  rl.info(`${unitName} is gone`,);
-}
-
-/**
- The `adb shell` words that read one display's own pixels into a file on the device.
-
- @param displayId - the physical display id `screencap -d` takes
-
- @param path - where the device writes the capture
-
- @returns the shell command's words
-
- @example
- ```ts
- screencapWords({ displayId: '4619827259835644672', path: '/sdcard/shot.png', },);
- ```
- */
-export function screencapWords(
-  {
-    displayId,
-    path,
-  }: {
-    readonly displayId: string;
-    readonly path: string;
-  },
-): readonly string[] {
-  return [
-    'screencap',
-    '-p',
-    '-d',
-    displayId,
-    path,
-  ];
-}
-
-/**
- The physical display ids one emulator reports, in the order `dumpsys SurfaceFlinger --display-id` prints them.
-
- The ids are not indices: they are stable per display port, and a capture names the one whose port belongs to the
- display it wants, so a cover capture never reads the inner panel's pixels.
-
- @param adb - the target that reaches the emulator
-
- @returns the display ids, largest port last
-
- @throws CheckFailureError when the guest reports no display
-
- @example
- ```ts
- await displayIds(adb,); // ['4619827259835644672', '4619827551948147201']
- ```
- */
-export async function displayIds(adb: AdbTarget,): Promise<readonly string[]> {
+  if (stopped) {
+    rl.info(`${unitName} is gone`,);
+    return;
+  }
   /**
-   What the display service printed.
+   What the fallback stop printed, which the emulator skill allows only for this run's own unit.
    */
-  const listing = await adbShell({
-    target: adb,
+  const forced = await runCommand({
+    command: 'systemctl',
     args: [
-      'dumpsys',
-      'SurfaceFlinger',
-      '--display-id',
+      '--user',
+      '--no-ask-password',
+      'stop',
+      unitName,
     ],
+    timeoutMs: 60_000,
   },);
+  if (forced.status !== 0)
+    throw new CheckFailureError(
+      `${unitName} is still active after ${String(STOP_TIMEOUT_MS,)} ms and could not be stopped: ${forced.stderr}`,
+    );
+  rl.warn(`${unitName} ignored adb emu kill, so the run stopped its own unit with systemctl --user stop`,);
   /**
-   Every display the guest has, with its port.
+   Whether the unit went after the fallback stop.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- one fixed line per display, read in one pass
-  const found = [...listing.matchAll(/^Display (?<id>\d+) \(HWC display (?<port>\d+)\)/gmu),]
-    .map(function rowOf(match,): { readonly id: string; readonly port: number } {
-      return {
-        id: match.groups?.id ?? '',
-        port: Number(match.groups?.port,),
-      };
-    },)
-    .sort(function byPort(
-      left,
-      right,
-    ) {
-      return left.port - right.port;
-    },);
-  if (found.length === 0)
-    throw new CheckFailureError(`no display was listed by dumpsys SurfaceFlinger --display-id:\n${listing}`,);
-  return found.map(function idOf(row,) {
-    return row.id;
+  const goneAfterStop = await pollUntilDeadline({
+    timeoutMs: STOP_TIMEOUT_MS,
+    intervalMs: STOP_POLL_MS,
+    check: gone,
   },);
+  if (!goneAfterStop)
+    throw new CheckFailureError(`${unitName} is still active after systemctl --user stop`,);
 }

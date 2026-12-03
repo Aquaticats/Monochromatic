@@ -69,8 +69,6 @@ export async function drawsTabletopBand(
   },);
   /**
    Puts the guest back the way the caller had it, so a check that finds no hinge band leaves nothing changed.
-   
-   @returns nothing, once the rotation is back
    */
   async function restore(): Promise<void> {
     for (let turn = wanted; turn !== rotations; turn = (turn + 1) % 4) {

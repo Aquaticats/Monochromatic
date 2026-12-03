@@ -28,7 +28,7 @@ import {
   adbRun,
   adbShell,
 } from './driver.ts';
-import { screencapWords, } from './emulator.ts';
+import { screencapWords, } from './displays.ts';
 import {
   appContentRect,
   cropGeometry,

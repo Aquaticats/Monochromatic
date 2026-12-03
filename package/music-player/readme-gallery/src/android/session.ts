@@ -48,7 +48,7 @@ import {
 import {
   displayIds,
   screencapWords,
-} from './emulator.ts';
+} from './displays.ts';
 import {
   appContentRect,
   cropGeometry,
