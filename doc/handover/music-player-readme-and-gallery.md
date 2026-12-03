@@ -915,7 +915,16 @@ Written 2026-12-03T00:13-05:00 after the cross-vendor review
 scratch;
 its findings that change the design are recorded here and in D135 to D139).
 
-1.  Pi writer rounds running,
+1.  Merged on 2026-12-03 at about 02:14 -05:00:
+    the LFS rule round (`3dfe64d621`),
+    the Android stack round (`e7cf446bd8`;
+    Material3 is stable 1.5.0 because the pre-release pin's reason is gone,
+    and the unit tests render on Robolectric's API 36 jar,
+    `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`)
+    and the Android D135 to D139 round (`438bb118c7`;
+    the shared transport line untouched until the owner answers).
+    Still running:
+    Pi writer rounds,
     each in its own worktree under `.claude/worktrees/` and its own unit `pi-<name>`:
     `linter-lfs-image-url-reads-html-images-2026-12-02` (the LFS rule and autofix read `<img>` and `<source srcset>`);
     `music-player-android-build-stack-to-newest-stable-and-target-sdk-37-2026-12-02`;
@@ -950,7 +959,15 @@ its findings that change the design are recorded here and in D135 to D139).
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
-5.  The Pixel 6 runs of the paths the targetSdk check left out
+5.  Blocked since 2026-12-03T02:25-05:00:
+    the Pixel 6 is not on USB (`lsusb` lists no Google device,
+    `adb devices` lists none),
+    so the scripted check (`~/temp/agent/pixel-6-target-sdk-37-background-paths-2026-12-03/check.ts`,
+    scratch) ran no step on the phone and changed nothing there.
+    It lowers media volume to 0 first and restores it,
+    adds and removes a temporary folder of three 8 s tones,
+    and installs and removes the `.debug` build beside the release.
+    The Pixel 6 runs of the paths the targetSdk check left out
     (the next track at a track's end in the background,
     audio focus after a call,
     the notification buttons after the process is killed),
