@@ -55,7 +55,10 @@ export {
 
  @internal
  */
-export { css as calloutAlertCss, } from './component/callout-alert.ts';
+export {
+  css as calloutAlertCss,
+  type AlertType,
+} from './component/callout-alert.ts';
 
 /**
  Alert callout component, for its localized indicator label.
