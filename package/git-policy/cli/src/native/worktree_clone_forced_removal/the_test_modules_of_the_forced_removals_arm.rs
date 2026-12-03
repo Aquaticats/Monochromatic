@@ -33,6 +33,11 @@ mod the_stops_answer;
 #[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
 mod the_forced_act_guest_arms_locked_unit;
 
+// The guest arm's phase for the report a stop leaves, and the journal entry it files.
+#[cfg(test)]
+#[path = "the_forced_act_guest_arms_the_stops_report_tests.rs"]
+mod the_forced_act_guest_arms_the_stops_report;
+
 // The guest arm's phase for the stop's fallback, where the manager's stop did not end the unit.
 #[cfg(test)]
 #[path = "the_forced_act_guest_arms_locked_unit_fallback_tests.rs"]

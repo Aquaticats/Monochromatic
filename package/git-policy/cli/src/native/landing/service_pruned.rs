@@ -146,11 +146,8 @@ pub fn prepared_content_missing(
     object_format: &str,
     request: &CommitRequest,
 ) -> bool {
-    let format: ObjectFormat = if object_format == ObjectFormat::Sha256.name() {
-        ObjectFormat::Sha256
-    } else {
-        ObjectFormat::Sha1
-    };
+    // The format the captured text names, which is the one the objects are stored under.
+    let format: ObjectFormat = ObjectFormat::from_name(object_format);
     let Some(database) = ObjectDatabase::open(common_dir, Some(objects_dir), format) else {
         let named: Vec<&str> = request
             .changes

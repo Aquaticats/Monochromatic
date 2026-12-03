@@ -170,6 +170,11 @@ and no command of this release changes them:
   (the owner's answer of 2026-11-12T10:32:10-05:00,
   "Fail with a clear message").
 
+No scan of this crate reads the discarding guard's own files for a storage call with no ceiling,
+or for an argument whose bytes went through a lossy conversion:
+the guard's bounds are held by the controls that name each one and by review,
+never by a scan over its sources.
+
 ## Module seams
 
 The executable has these external seams:
@@ -413,11 +418,21 @@ and the complete bytes the file should hold.
 The retired TypeScript wrapper carried a textual unified Git diff and applied it with `git apply --cached --3way`;
 the native engine already holds the corrected bytes,
 so it writes them directly.
-A commit transaction stores them with `git hash-object -w --stdin` and points the private index entry at the blob with
-`git update-index --add --cacheinfo`;
-a direct fix writes the worktree file.
+A commit transaction stores a pass's corrections in two Git starts,
+never two for each correction:
+the corrected bytes of the pass are written beside the private index and stored by one
+`git hash-object -w --no-filters --stdin-paths`,
+and the entries then point at those blobs through one `git update-index --add -z --index-info`,
+whose NUL-terminated records carry a path of any bytes.
+A pass Git refuses is written one correction at a time,
+which is what names the path Git refused,
+and a correction the private index still cannot take is a failure of the pass.
+The reading that installs the landed corrections into the worktree copies takes the original blob name of each
+correction from its bytes in process,
+under the repository's object format,
+and asks one `git ls-files --stage` for every settled entry of the pass.
+A direct fix writes the worktree file.
 The crate has no patch parser or applier for policy corrections.
-A correction that the private index cannot take is a failure of the pass and names its path.
 The engine does not compare a correction's bytes with the candidate's:
 a pass counts as changed only when its resulting state differs from the preceding state
 (see "Whole-sequence fixing").
@@ -631,6 +646,12 @@ or ambiguous form loads config.
 Short-circuit global version and help forms preserve real Git behavior and do not load config.
 Management dispatch occurs only when the parsed subcommand is exactly `monochromatic-git-policy-cli`.
 A pathspec named `monochromatic-git-policy-cli` does not dispatch management.
+
+`decide_guarded_word` passes a region to Git unguarded when its tables cannot read it
+(`src/native/command/rule_linked_worktree.rs`),
+so a region a Git newer than those tables accepts,
+or one a table with a mistake in it does not describe,
+is a hole in the guard until the comparison controls that hold each table to Git's own list run.
 
 ## Management grammar
 
@@ -2276,6 +2297,8 @@ and each says a copy of the tracked files would have been slower than Git writin
 the whole-tree limit says
 `they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`,
 the mean-file limit says they average `<mean>` bytes a file and a copy needs `<edge>` bytes a file or more,
+with the filesystem whose measurement the edge is named after it (`ZFS`,
+or `XFS with reflink` for every other),
 and the changed-path cut says how many of the tracked files have changes
 and that a copy needs no more than `<cut>` of them changed.
 Such an add exits 0,
@@ -3295,6 +3318,18 @@ each pinned with the measurement it rests on and all open to the project's veto
 its sections "The size limit on a clean source,
 answered 2026-11-22" and "Four further answers after the recheck,
 answered 2026-11-23").
+**Every limit is judged by the checkout a declined add runs**,
+which is Git with the wrapper's own
+`-c checkout.workers=0` and so checks out in parallel,
+and the ratio to plain Git is reported beside it
+(the project's answer of 2026-12-02,
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The run a clone limit is judged against").
+The round that measured all three that way,
+on XFS,
+btrfs and ZFS,
+is `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`;
+it moved the mean edge and the changed-path cut and left the whole-tree size where it was.
 The whole-tree size limit sends a source **with changes** whose clones would copy fewer than 762,000,000 bytes to
 Git's own checkout,
 on ZFS and on a filesystem nobody measured.
@@ -3342,6 +3377,15 @@ and Git's own checkout grows with the bytes,
 so the rung loses wherever a checkout is shorter than those reads;
 the pin sits at the top of that bracket,
 so no size below this tree is cloned on ZFS or on a filesystem nobody measured.
+**The deciding comparison of 2026-12-02 left this value where it was**:
+the copy took 2.486 times the checkout a declined add runs at 26,002,607 bytes (0 of 8 rounds at or below 1.0)
+and 2.060 at 260,026,007 bytes on XFS,
+1.933 and 1.418 on ZFS,
+and 0.910 at 878,333,266 bytes and 33,994 paths on XFS,
+0.601 on ZFS (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+Against plain Git the same rows are 0.943,
+0.556 and 0.356 on XFS and 0.658,
+0.408 and 0.348 on ZFS.
 A source with no tracked change is judged by its mean tracked file size,
 because a clean tree of few large files clones far quicker than Git's write of it while a clean tree of many small
 files costs more to clone than to write:
@@ -3357,28 +3401,28 @@ the pin of 49 bytes a file the earlier round set made clean trees under it 1.36 
 guest,
 and the project answered "Clone as main does on btrfs;
 keep the rule on ZFS and on filesystems nobody measured".
-**ZFS is at 2,600 bytes a file**:
-the recheck's pooled points read 2,599 at 1.23 of Git's own checkout (11 of 12 rounds above 1.0),
-3,599 at 1.03,
-4,399 at 0.71,
-5,199 at 1.23,
-5,999 at 0.80,
-6,999 at 0.80,
-7,999 at 1.21,
-8,799 at 1.02 and 9,599 at 0.85,
-so the data place the crossing only within a range,
-about 3,000 to 9,600 bytes a file,
-and the edge sits just above 2,599,
-the one mean with a clear pooled loss,
-as the project's answer "lower it to about 3,000 bytes a file ... decline only below,
-where the clone clearly loses" asked.
-**A filesystem nobody measured takes the ZFS edge**:
-XFS with reflink and overlayfs are not measured,
-though the clone rung itself has been measured against Git's own checkout on one XFS with reflink
-(`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`),
-which changed no limit,
-and the ZFS edge is the only measured edge that still applies to a clean source,
-so they are declined below 2,600 bytes a file as ZFS is.
+**ZFS is at 8,001 bytes a file**:
+against the checkout a declined add runs,
+a clean tree of 10,002 paths copied 1.769 times as long at a mean of 2,600
+bytes a file (0 of 8 rounds at or below 1.0),
+1.595 at 8,000 (0 of 8) and 0.779 at 26,000 (4 of 8),
+which is not told apart from parity,
+so the edge sits above the last mean the copy lost every round at
+(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+The edge was 2,600 before 2026-12-02,
+pinned on the recheck's pooled points against plain Git,
+where 2,599 read 1.23 with 11 of 12 rounds above 1.0,
+and on the deciding comparison a tree at that very edge copied 1.769 times as long as the checkout.
+**A filesystem nobody measured takes the higher measured edge**:
+overlayfs is not measured,
+XFS with reflink is,
+and that measurement puts its edge at 26,001 bytes a file:
+a clean tree of 10,002 paths copied 2.119 times the deciding checkout at 2,600 (0 of 8),
+2.092 at 8,000 (0 of 8)
+and 1.773 at 26,000 (0 of 8).
+So a filesystem nobody measured is declined below 26,001 bytes a file,
+the higher of the two,
+so that no clean tree is cloned where a copy could be as slow as the slowest measured one.
 The alternative,
 no rule at all on an unmeasured filesystem,
 is not decided:
@@ -3388,18 +3432,48 @@ on the ground that the only measured loss is ZFS's,
 while a copy that shares files as cheaply as btrfs's never lost and would clone small files there for free.
 The index records a tracked file's size in 32 bits,
 so a file of 4 GiB or more counts modulo 2^32 and a tree dominated by such files can read as small.
-The changed-file cut sends a source with more changed tracked files than a quarter of its tracked paths to Git's own
-checkout,
-which is the share the conversion fence declines at,
-and a quarter of this repository's 24,620 tracked paths is 6,155:
-6,000 changed paths took 1.00 to 1.05 times Git's own checkout,
-which is parity,
-and 20,000 took 1.68 to 1.74 of it.
-The cut is a fraction rather than an absolute count,
-so it follows the tree:
-a source of more than about 80,000 tracked paths has a quarter above 20,000,
-the largest changed count a loss was measured at,
-and the cut then declines one path in four without a measurement of its own.
+The changed-file cut sends a source with more changed tracked files than its filesystem's own share to Git's own
+checkout:
+**a quarter of its tracked paths on ZFS**,
+and **a hundredth,
+and never fewer than 500,
+on every other filesystem**.
+Measured 2026-12-02 against the checkout a declined add runs,
+on this repository's tree of 33,994 paths
+(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
+clone over that checkout
+with the counted rounds at or below 1.0 in brackets:
+0.910 with three changed paths (8 of 8),
+1.028 at 250 (3 of 8),
+1.089 at 500 (2 of 8),
+1.151 at 1,000 (0 of 8),
+1.223 at 2,000 (0 of 8) and 1.236 at 4,249 (0 of 8) on XFS;
+0.717 at 250 (8 of 8),
+0.923 at 500 (8 of 8),
+0.880 at 1,000 (7 of 8),
+0.956 at 2,000 (6 of 8) and 0.936 at 4,249
+(6 of 8) on ZFS,
+where the checkout took 3,832 ms against XFS's 2,059,
+and where the round measured up to 4,249 changed paths,
+an eighth of the tree,
+while the quarter it keeps,
+8,498,
+is the value it stood at before the round and the span from 4,250 to 8,498 was not
+measured;
+and 1.219 at 4,249 (0 of 8) on btrfs,
+whose own reading requires the more careful cut it takes.
+Between the round's two XFS states separated by 997 changed paths,
+the copy paid about half a millisecond for each,
+while the checkout grows with the filesystem's own speed,
+which is why the count a copy still serves differs by
+filesystem as the mean edge does.
+The floor of 500 keeps a tree of few paths and many bytes cloning,
+which a share alone would decline at its first
+changed path.
+Before 2026-12-02 the cut was a quarter of the tracked paths on every filesystem,
+the share the conversion fence declines at,
+pinned on 6,000 changed paths of 24,620 at 1.00 to 1.05 of plain Git's checkout and 20,000 at 1.68 to 1.74 of it,
+and a quarter of this repository's 33,994 paths let the 1,000-path loss through on XFS and on btrfs.
 The rung's own partial clone asks the same cut of the paths Git must write,
 before it copies anything,
 so a tracked file whose recorded times are stale but whose bytes are unchanged is a path the cut counts:
@@ -7136,22 +7210,25 @@ takes one of two routes on its kind of holder:
   and the unit is read once after the last signal,
   so a unit that restarts and holds the next clone is reported,
   and nothing further is ended for it.
-  No command reaches the fallback yet:
-  the act's caller asks the signal stage,
-  not this stop,
-  and the preflight that would read the unit answers no caller.
-  The act reads the lock all the same,
-  through `namespace_owner.rs`,
+  A typed `git worktree remove --force --force` reaches this stop
+  (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`),
+  after the act's last refusal and before it signals anything,
+  and its report names the unit it stopped and the `systemctl --user start` line
+  that starts it again,
+  which the journal keeps as one `unit-stopped` entry of the same words.
+  A locked holder that is a task of the unit the command itself runs in is refused by
+  name instead,
+  so the stop is never made for the unit the removal runs in.
+  The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
-  and a locked holder that is a service unit of this account's own user manager refuses the whole act there
+  and the read of the task's own control-group line
   (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
-  `names_the_accounts_own_unit`),
-  because the stop that should come first is not made.
+  `names_the_accounts_own_unit`) is what tells a locked holder of this account's own
+  unit from one of no unit at all.
   Every other locked holder is ended the way every other holder the scan named is:
   the act weighs the namespace's task by the account it runs as,
   counts it as a task its locked copy is freed by whether or not a read shows it holding the clone,
   and ends it through the signal stage.
-  The words below describe what the reads and the stop would do where a round wires them.
   Those two files of `process/` sit where they do because the reads ask the account's user
   manager over the session bus,
   which the `service` folder owns,
@@ -7337,8 +7414,8 @@ which names the manager whose number the effective user carries
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 so under root another account's manager is never the caller's own,
-and a locked holder that is a service unit of that manager is ended through the signal stage
-where a removal of that account refuses the act at it.
+and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
+which a removal of that account makes through its own manager.
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
 and "root and the account are not a security boundary here",
@@ -7363,7 +7440,6 @@ a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
-a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
 A read the holder scan could not finish is not one of them:
@@ -7901,6 +7977,20 @@ the owner chose "Skip own parent chain".
   (`~/temp/agent/notes-to-send/note-for-the-author-of-the-removal-that-refuses-a-busy-worktree-the-owners-decision-on-the-commands-own-parents-2026-11-14T1822.md`),
   who writes it into the guard's own doc.
 
+### A process older than the worktree, and the gap that is accepted
+
+A process of this account whose working folder cannot be read is judged by its mount table and by when it started:
+one that started before the worktree was made is taken to hold nothing in it,
+and the removal goes on.
+The rule "a process older than the worktree directory cannot be inside it" holds for the working folder a process had when the worktree was made,
+and for nothing a process does afterwards:
+a hidden process older than the worktree can open a file in it later,
+or change its working folder into it,
+and the removal does not see either,
+which is the gap the owner accepted on 2026-11-15
+(`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`,
+"Accept the gap").
+
 ### The records an add writes for itself
 
 The records of the ZFS clone route above are a different case:
@@ -8430,7 +8520,7 @@ ends the wrapper the same way:
 the hold retry that runs the command again while the service holds the index,
 its fallback when no place for the kept output could be made,
 and `from_forwarded` keep the signal,
-and `run_coordinated_action` ends by it through `end_as_git_ended`.
+and `the_end_of_the_run` ends by it through `end_as_git_ended`.
 A signal this process blocks is unblocked before it is raised,
 in the calling thread,
 which is the thread `raise` signals:
@@ -10857,8 +10947,11 @@ so the recovery refuses and its step word names the reader that answered,
 which is the whole answer the receipt a person reads carries;
 where no row names the folder,
 nothing is staged and the turn proceeds exactly as it did before.
-The wrapper creates and removes the folder;
-the handler never does.
+The wrapper creates the folder and the handler never does;
+only a cancellation removes it,
+so a removal that finishes leaves its staging folder,
+and the handler's record beside it,
+under the account's `~/.cache`.
 The record is written before the first bind of every turn,
 and on a later turn it is
 replaced under the same rule.
@@ -11048,9 +11141,18 @@ It is written as one fixed line grammar in
 whose size bound is derived from the scan's own detail bound and the bound of
 every field the writer fills,
 so a result the writer wrote is one the reader accepts.
-Every control byte in a path is escaped as an octal escape the reader decodes,
+Every control character in a path,
+and every character that would move or split it,
+is escaped as the octal escape of each byte it is written with,
+which the reader decodes,
 so a mount point an account names cannot carry a terminal escape sequence or a
 line break into the text a later step prints.
+Every other character of a path,
+a letter outside ASCII among them,
+is written as that character,
+which is the spelling the line about a program that is not this install writes
+(`src/native/service/service_provision_the_line_a_program_that_is_not_the_install_says.rs`),
+so the two files spell one path alike and a person reads the name the folder has.
 `parse_holder_scan` reads it back key by key:
 a truncated,
 reordered,
@@ -11248,6 +11350,11 @@ How root's finding reaches the account's wrapper is step 17's and unbuilt;
 what this section promises them is a scan that names every holder it can read,
 a nonce per scan to match an answer with its request,
 and the GUID the answer is about.
+A task whose mount-namespace identity link the kernel refuses
+is counted and listed as a read that could not be completed,
+and the scan opens no mount table for that task:
+a copy of the clone mounted in that task's namespace is named by no line,
+though this account could open that task's own `/proc/<pid>/mountinfo` and read the copy there.
 
 ### Post-commit
 
@@ -12143,12 +12250,16 @@ a refusal GitHub answers with `GH006: Protected branch update failed for <ref>`
 is the hosting service's own protected-branch rule,
 which cleared by itself three times in this repository and can also refuse every push,
 so a push answered with it is given `PROTECTED_BRANCH_TRIES` tries in all,
-which the default first pause spreads over two and a half minutes,
-and is then reported as failed (owner decision,
+which the default first pause spreads over two and a half minutes (owner decision,
 2026-11-11:
 "Make the wrapper auto retry on GH006").
-A try the push spent on a stall or an offline failure counts too,
-since the plan names a try and not a cause.
+The count is a count of tries and not of one cause:
+a try the push spent on a stall or an offline failure counts too,
+since the plan names a try and not a cause,
+and a plan that reaches the count is reported as failed
+on the first try at or past it that the server answers with `GH006`,
+so a try at the count that came back as a stall,
+an offline failure or another refusal leaves the plan on the schedule that has no count.
 One refusal of GitHub's is read as a retry instead of as a decline,
 and it takes those pauses with no count at all (owner decision,
 2026-11-29:
@@ -12225,6 +12336,16 @@ how to fix it,
 and that the
 service will push by itself once the key is known"),
 which the refusal's own words above carry.
+A `git-lfs` a push cannot find,
+and an upload plan it cannot work out,
+are no stop either:
+the service keeps its usual retry schedule for both,
+the refusal's own words say what was missing and where the push searched,
+and the record adds that the push goes by itself at a later try once the program is found or the plan can be worked out,
+so no new commit is needed
+(`retried_failure_record` in `src/native/push/push_retry_failure.rs`;
+the coordinating session's choice of 2026-12-02 under the owner's standing word,
+open to the owner's veto).
 No command the wrapper runs or forwards asks a person for a credential
 (owner decision,
 2026-11-19T16:58:00-05:00:
@@ -15474,13 +15595,19 @@ and
   and the commit pays one read and one rename.
   Two structural consequences are part of the rule:
   a unit can no longer name a program an upgrade removed,
-  because every provisioning points the link
-  before anything starts,
-  and `in_place` counts an installation only while the link names the
-  executable the commit runs.
+  because every provisioning points the link,
+  and the link the releases before this one named,
+  before anything starts;
+  and `in_place` reads none of either link,
+  so `provision` points the link before it asks,
+  and what `in_place` answers about is the unit texts,
+  the record of the texts the manager was told,
+  the earlier releases' units left behind,
+  and the socket.
   The manager is asked nothing at all when the texts,
   the record,
-  the link and the socket agree and
+  the link the command has just pointed,
+  and the socket agree and
   no earlier socket of the worktree listens,
   which is what keeps a commit off a manager that is
   reading its units for another worktree.
@@ -15495,10 +15622,10 @@ and
   (`src/native/service/service_provision_slow_manager_notice.rs` says the same after a moment of a
   wait that has not ended).
   Tests:
-  `two_releases_write_one_unit_text_naming_the_link`,
-  `a_release_change_moves_the_link_and_asks_the_manager_nothing`,
-  `an_installation_whose_link_names_another_program_is_not_in_place`,
-  `a_link_naming_a_removed_program_is_pointed_at_this_program`,
+  `a_release_change_of_every_kind_changes_no_unit_text`,
+  `a_moved_program_moves_only_the_link`,
+  `units_are_in_place_only_when_they_match_and_the_socket_exists`,
+  `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload`,
   `a_replacement_that_stops_before_its_rename_leaves_the_old_link`,
   `a_provisioning_of_an_installation_that_is_in_place_asks_the_manager_nothing`,
   `a_manager_that_does_not_answer_never_fails_the_commit`,
@@ -15686,6 +15813,12 @@ and the upstream a push follows comes from that one read.
   because those settings push a branch only to the branch it tracks;
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
+  This push is the one after a landed commit:
+  a `git merge` that moves a branch whose settings name no upstream is not handed over,
+  because the auto-push trigger above needs an upstream to decide whether the branch is ahead of it,
+  so such a merge's commits reach the remote at that branch's next landed commit,
+  and the answer above asks for that merge case too,
+  which no run has built (issue 6389).
 - The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
@@ -15975,7 +16108,7 @@ and the upstream a push follows comes from that one read.
   so a kill in that write leaves one of the two records rather than none.
 - The reconcile is one loop,
   and it is awaited
-  (`integrate_and_push_awaiting` in `src/native/push/auto_push_reconcile_awaiting.rs`);
+  (`reconcile_divergent_push_awaiting` in `src/native/push/auto_push_reconcile_awaiting.rs`);
   the plan it integrates and every word of its report are read once
   (`src/native/push/auto_push_reconcile_plan.rs`).
   A command that is not a task of the runtime reaches that one loop by running it on the runtime
@@ -17953,7 +18086,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 Every line starts with `monochromatic-git-policy-cli: `,
 and every path is quoted for a shell (a plain name as it is,
 other printable names in single
-quotes with `\'` for a quote and `\\` for a backslash, spelled outside them,
+quotes with `\'` for a quote and `\\` for a backslash,
+spelled outside them,
 names with a control character or a byte that is not UTF-8 as `"$(printf '\ooo…')"`),
 so the command can be
 pasted and a terminal escape in a file name is never printed raw.
@@ -21845,6 +21979,12 @@ A path's file proves it when all of these hold:
   unchanged,
   so such a file keeps the zero stat data and costs a refresh.
 
+A read is bounded in bytes and not in time:
+one landing reads at most `CONTENT_LIMIT` (32 MiB) in all,
+and a mount that stalls under a worktree holds that worktree's landing,
+and the commits queued behind it,
+until the client's `ANSWER_CEILING` (20 minutes) ends the wait.
+
 A path whose entry the index the commit was staged through can vouch for records that index's stat data,
 and the landing opens,
 reads and hashes no file for it.
@@ -21880,8 +22020,13 @@ or the zero value where the proof cannot vouch:
 a request of a release that names no staging index,
 a restarted service whose staging index was removed with the client's tree,
 and a replay whose landed object differs.
-A carried record is the record the proof would have written for the same file,
-so nothing a person sees changes:
+A carried record is the stat data Git's own add took from the file when the commit was staged,
+which is not always the record the proof would have written:
+the proof declines a file whose bytes hold a carriage return,
+whose attributes may convert them,
+or that does not fit what is left of `CONTENT_LIMIT`,
+and the staging index holds stat data for those too.
+Nothing a person sees changes:
 the entry is clean to this wrapper's staleness question and to Git,
 and the next `git status` hashes the landed files whether the entry was carried or proved.
 
@@ -23701,7 +23846,9 @@ Three further private Git starts carry the same switch:
 the whole-index staging `commit -a` does in the private index (`:/`),
 the staging of each unmerged worktree copy that finishes a merge,
 and the settled-entry lookup that installs a landed correction into the worktree copy.
-That lookup also compares the pathname of every entry Git lists with the path it asked about:
+That lookup asks one listing for every corrected path of a pass,
+as many pathspecs as 64 KiB of them holds per start so one command line stays under its limit,
+and compares the pathname of every entry Git lists with the paths it asked about:
 `GIT_ICASE_PATHSPECS` makes `:(top,literal)<path>` list every name that differs only in case,
 and the first of them is not necessarily the corrected path.
 Only the replay of a caller's `git add` keeps the caller's own mode.
@@ -24909,7 +25056,26 @@ Before the capture reads the index it checks that the file is there:
 which would rebuild the commit as a deletion of every file and report a conflict naming paths it never changed.
 The preparation a commit makes before it hands that change over reads its private index the same way,
 and refuses the commit when the file went while the command waited,
-with the same sentence a person reads for a capture that is gone.
+with a sentence of the same shape as the one a person reads for a capture that is gone,
+and not the same sentence
+(`{}` is the index's path in both):
+the preparation says "The change this commit was prepared from cannot be read:
+the private index of this attempt,
+{},
+is not there,
+so this commit was not made.
+Run the commit again.";
+the capture says "The change this commit captured cannot be read back:
+the private index of the attempt that captured it,
+{},
+is not there,
+so this commit was not made.
+Run the commit again.";
+and each ends with the closing sentence its own failure gives a person,
+"Your staged changes and your working files are as they were."
+for the preparation,
+and "Nothing in the repository changed."
+for the capture.
 Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,
@@ -26999,6 +27165,13 @@ The binary tests of the package start the built wrapper against a service of the
 (its runtime directory under the agent scratch directory,
 never the person's `XDG_RUNTIME_DIR`)
 and compare each commit line with native Git field by field.
+Each of those services is handed neither road into this machine's journal:
+a standard error of its own rather than the one the run was given,
+no `$JOURNAL_STREAM`,
+and, as the name of the socket its own entries go to,
+`CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` at an abstract name nothing listens at,
+so a control's service writes into a record no other session reads,
+and a run of the suite under a unit leaves the machine's journal untouched (`binary/binary_support_fixture_service_start.rs`).
 Phases that have no hook are reached through a test-only phase marker:
 `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=<phase>:kill[:<directory>]` makes the wrapper `SIGKILL` itself at the phase,
 and `<phase>:pause:<directory>` writes `<directory>/<phase>.reached` and waits for `<directory>/<phase>.release`.
@@ -28749,10 +28922,14 @@ every wrapper commit is measured beside a native Git commit of the same change s
 in the same repository,
 under the same conditions,
 alternating with it.
-The `native:perf` task still judges a commit by the flat `5,000 ms`,
-which is stricter than this requirement for every commit whose native Git time is over 2.5 s,
-and its judge is to be changed to this rule;
-until then a `native:perf` failure over 5,000 ms must be read with native Git's own time beside it.
+The `native:perf` task judges a commit by this rule:
+each paired round's added time against `max(5,000 ms, 2 x that round's native time)`,
+and a round over it is named with the round,
+its added time and that round's native time,
+so a run that fails says which commit and what real Git took for it.
+Every round is judged,
+so a commit arm whose worst round is inside its own bound passes even where its p95 delta is over 5,000 ms,
+and an arm real Git made in 50 ms still fails at a 5,000 ms delta.
 This is the only latency requirement on a commit;
 no wrapped command has to finish within a fixed time.
 

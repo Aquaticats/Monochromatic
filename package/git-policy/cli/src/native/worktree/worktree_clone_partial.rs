@@ -235,10 +235,14 @@ pub(crate) fn clone_the_unchanged(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const cut = theChangedFileCut(tracked.entries.length);
+    // const cut = theChangedFileCut(tracked.entries.length, kindOf(source));
     // if (split.writes.length > cut) throw `...`;
     // ```
-    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(tracked.entries.len());
+    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(
+        tracked.entries.len(),
+        crate::fs_kind::filesystem_kind(source.root.as_path())
+            .unwrap_or(crate::fs_kind::FilesystemKind::Other),
+    );
     if split.writes.len() > cut {
         let changed: usize = split.writes.len() - split.stale_times.len();
         return Err(format!(
