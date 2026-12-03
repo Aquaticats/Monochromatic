@@ -7487,8 +7487,10 @@ The session measured what the release changed in the crate's source against alph
 `lean_sizes.rs`,
 `lib.rs`,
 two test files and the package's `mise.toml`.
-No file of a removal walk is among them,
-and the read of alpha.33 read those whole.
+No file of a removal walk is among them.
+The read of alpha.33 lists the removal files it opened,
+some of them by ranges of lines and not whole,
+under its heading "What I opened that the earlier reads did not".
 
 What follows,
 in this order,
