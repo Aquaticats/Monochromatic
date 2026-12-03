@@ -12,6 +12,9 @@
 //! (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
 //! So the listing answers the folders it could not read beside the trees it found,
 //! and the trees pass prints them.
+//! A directory below a shard of the base that holds nothing of Cargo's is not a build tree,
+//! and the listing answers it beside the trees as one the pass leaves alone,
+//! which the pass names and neither judges nor removes.
 //! It sits in a file of its own because `src/lean_build_trees.rs` has no code line left (`rust/max-lines`,
 //! 300).
 //!
@@ -73,10 +76,12 @@ use crate::lean_text::{
 /// import { NotRead, Tree, TreeKind, directoriesRead } from '../lean_build_trees.ts'
 /// ```
 use super::{
+    NotABuildTree,
     NotRead,
     Tree,
     TreeKind,
     directories_read,
+    not_a_build_tree,
 };
 
 /// What:
@@ -98,6 +103,13 @@ pub struct TreeListing {
     /// with why,
     /// in the order the listing reached them.
     pub folders_not_listed: Vec<NotRead>,
+    /// Every directory below a shard of the base that holds nothing of Cargo's,
+    /// with why,
+    /// in the order the listing reached them.
+    /// Why it is kept:
+    /// such a directory is not a build tree and is not judged,
+    /// so the only record a person has of it is the line the pass prints from this list.
+    pub directories_left_alone: Vec<NotABuildTree>,
 }
 
 /// What:
@@ -133,6 +145,7 @@ pub fn list_trees(base: &Path) -> Vec<Tree> {
 pub fn list_trees_with_the_folders_not_listed(base: &Path) -> TreeListing {
     let mut trees: Vec<Tree> = Vec::new();
     let mut folders_not_listed: Vec<NotRead> = Vec::new();
+    let mut directories_left_alone: Vec<NotABuildTree> = Vec::new();
     // What: `listed(base, &mut folders_not_listed)` is the base's own children, and every level below reads through it the same
     // way, so a folder that could not be listed is kept in one place.
     // Why: the four levels of the two layouts fail for the same reason and are answered the same way.
@@ -147,27 +160,81 @@ pub fn list_trees_with_the_folders_not_listed(base: &Path) -> TreeListing {
             for toolchain in listed(&child, &mut folders_not_listed) {
                 let toolchain_name: String = name_of(&toolchain);
                 for shard in listed(&toolchain, &mut folders_not_listed) {
-                    for tree in listed(&shard, &mut folders_not_listed) {
-                        trees.push(Tree {
-                            path: tree,
-                            kind: TreeKind::Keyed(toolchain_name.clone()),
-                        });
+                    for candidate in listed(&shard, &mut folders_not_listed) {
+                        tree_or_a_directory_left_alone(
+                            candidate,
+                            TreeKind::Keyed(toolchain_name.clone()),
+                            &mut trees,
+                            &mut directories_left_alone,
+                        );
                     }
                 }
             }
         } else if name.len() == 2 && all_hex(&name) {
-            for tree in listed(&child, &mut folders_not_listed) {
-                trees.push(Tree {
-                    path: tree,
-                    kind: TreeKind::Legacy,
-                });
+            for candidate in listed(&child, &mut folders_not_listed) {
+                tree_or_a_directory_left_alone(
+                    candidate,
+                    TreeKind::Legacy,
+                    &mut trees,
+                    &mut directories_left_alone,
+                );
             }
         }
     }
     return TreeListing {
         trees,
         folders_not_listed,
+        directories_left_alone,
     };
+}
+
+/// What:
+/// `fn tree_or_a_directory_left_alone(path, kind, trees, directories_left_alone)` adds the directory below a shard to the trees it found
+/// when it holds anything of Cargo's,
+/// and to the directories the pass leaves alone when it holds nothing of Cargo's.
+/// Why:
+/// Both layouts reach their trees through this one question,
+/// so a directory of a person's in either place is answered the same way,
+/// and every directory that is a build tree is still listed as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const treeOrADirectoryLeftAlone = (path: string, kind: TreeKind, trees: Tree[], leftAlone: NotABuildTree[]): void => { const left = notABuildTree(path); if (left !== undefined) { leftAlone.push(left); return; } trees.push({ path, kind }); };
+/// ```
+fn tree_or_a_directory_left_alone(
+    path: PathBuf,
+    kind: TreeKind,
+    trees: &mut Vec<Tree>,
+    directories_left_alone: &mut Vec<NotABuildTree>,
+) {
+    // What: `not_a_build_tree(&path)` is the directory as one this pass leaves alone, or nothing when it holds anything Cargo writes.
+    // Why: the question is asked once for both layouts, and it never answers a directory a build wrote into.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = notABuildTree(path);
+    // ```
+    match not_a_build_tree(&path) {
+        // What: `Some(left)` keeps the directory in the list the pass names, and adds no tree.
+        // Why: such a directory is never judged and never removed, and the list is what the pass says about it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (left !== undefined) { directoriesLeftAlone.push(left); return; }
+        // ```
+        Some(left) => directories_left_alone.push(left),
+        // What: `None` answers the tree, as the listing answered every directory below a shard before this question existed.
+        // Why: the pass judges and may remove it exactly as it did.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // trees.push({ path, kind });
+        // ```
+        None => trees.push(Tree {
+            path,
+            kind,
+        }),
+    }
 }
 
 /// What:

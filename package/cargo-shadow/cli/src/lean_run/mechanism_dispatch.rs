@@ -152,6 +152,7 @@ pub(crate) fn run_mechanism(
                 tree_report_with_the_folders_not_listed(
                     &trees,
                     &listing.folders_not_listed,
+                    &listing.directories_left_alone,
                     start,
                     context.options,
                     &context.deadline,

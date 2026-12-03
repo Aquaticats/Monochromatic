@@ -2393,6 +2393,10 @@ Six mechanisms
   no other tree's workspace lies inside it;
   every profile directory yields its build locks;
   and no process uses anything under it.
+  A directory below a shard of the base that holds no profile directory,
+  no `.rustc_info.json` and no ledger is not a build tree:
+  the pass names it as one it left alone,
+  and neither judges nor removes it.
   A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
   never the head of a rule:
   a tree copied from another tree names the tree it was copied from in its rule heads,

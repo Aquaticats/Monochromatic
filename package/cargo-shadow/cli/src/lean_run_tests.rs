@@ -172,6 +172,7 @@ fn report(
     return tree_report_with_the_folders_not_listed(
         &listing.trees,
         &listing.folders_not_listed,
+        &listing.directories_left_alone,
         0,
         &options,
         &Deadline::after(Duration::from_secs(120)),
