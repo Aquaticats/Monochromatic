@@ -29,12 +29,15 @@ import {
 import {
   jsonAt,
   pathFacts,
-  rawJsonTextOrEmpty,
   runProgram,
   runProgramOrEnd,
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  lockedProgram,
+  lockedVersion,
+} from './repo-tools-setup-lock-rows.ts';
 
 //region The tools this route installs
 
@@ -71,139 +74,6 @@ const BINSTALL_FLAGS = [
 ] as const;
 
 //endregion The tools this route installs
-
-//region Reading the lock
-
-/**
- Reads one field of a tool's row in `toolchain.lock.json`.
-
- @param row - Lock row id, as the lock spells it
-
- @param lock - Parsed `toolchain.lock.json`
-
- @param keys - Field names to follow inside the row
-
- @returns The text the field holds, empty when the row or the field is missing
-
- @example
- ```ts
- const version = rowText({ row: 'cargo:cargo-nextest', lock, keys: ['version',], },);
- ```
- */
-function rowText(
-  {
-    row,
-    lock,
-    keys,
-  }: {
-    readonly row: string;
-    readonly lock: unknown;
-    readonly keys: readonly string[];
-  },
-): string {
-  return rawJsonTextOrEmpty(jsonAt({
-    value: lock,
-    keys: [
-      'tools',
-      row,
-      ...keys,
-    ],
-  },),);
-}
-
-/**
- Reads the version the lock records for a crate this route installs, and ends the step when it records none.
-
- @param lock - Parsed `toolchain.lock.json`
-
- @param crate - Crate name, whose row is `cargo:<crate>`
-
- @returns The locked version
-
- @throws {@link StepExitError} With status 1 and a message naming the row when the lock has no version for it
-
- @example
- ```ts
- const version = lockedVersion({ lock, crate: 'cargo-nextest', },);
- ```
- */
-function lockedVersion(
-  {
-    lock,
-    crate,
-  }: {
-    readonly lock: unknown;
-    readonly crate: string;
-  },
-): string {
-  /**
-   The version of the crate's row.
-   */
-  const version = rowText({
-    row: `cargo:${crate}`,
-    lock,
-    keys: ['version',],
-  },);
-  if (version === '') {
-    sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no cargo:${crate} version; run 'mpm-shadow update'`,
-    );
-    throw new StepExitError(1,);
-  }
-  return version;
-}
-
-/**
- Reads the program an installed crate leaves in the cabinet, the first of the row's `bins`, and ends the step when the
- lock records none.
-
- @param lock - Parsed `toolchain.lock.json`
-
- @param crate - Crate name, whose row is `cargo:<crate>`
-
- @returns The program's name, which is also its name on `PATH`
-
- @throws {@link StepExitError} With status 1 and a message naming the row when the lock has no program for it
-
- @example
- ```ts
- const program = lockedProgram({ lock, crate: 'cargo-nextest', },); // 'cargo-nextest'
- ```
- */
-function lockedProgram(
-  {
-    lock,
-    crate,
-  }: {
-    readonly lock: unknown;
-    readonly crate: string;
-  },
-): string {
-  /**
-   The programs of the crate's row; the lock records them as a list, which a `jq` path reaches by index.
-   */
-  const bins = jsonAt({
-    value: lock,
-    keys: [
-      'tools',
-      `cargo:${crate}`,
-      'bins',
-    ],
-  },);
-  /**
-   The first program of that list, which is the one an install leaves on `PATH`.
-   */
-  const program = Array.isArray(bins,) && ((typeof bins[0]) === 'string') ? bins[0] : '';
-  if (program === '') {
-    sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no cargo:${crate} bins; run 'mpm-shadow update'`,
-    );
-    throw new StepExitError(1,);
-  }
-  return program;
-}
-
-//endregion Reading the lock
 
 //region Reading the row's compile switches
 
@@ -397,14 +267,14 @@ export async function installCargoInstallTool(
    */
   const version = lockedVersion({
     lock,
-    crate,
+    row: `cargo:${crate}`,
   },);
   /**
    The program the crate's row names.
    */
   const program = lockedProgram({
     lock,
-    crate,
+    row: `cargo:${crate}`,
   },);
   /**
    Whether the crate's row asks for its default features off, which decides whether the compile fallback builds the

@@ -264,6 +264,27 @@ and anything on AWS, Fastly or the server.
   The control is `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`.
   No workflow was dispatched and no live call was made.
 
+- 2026-12-03T13:45-05:00,
+  choices the round that gave the workflow its tools made,
+  none of them recorded by a decision and each open to the owner's veto:
+  the `build` job installs `pagefind` and the `sweep` job installs `caddy` and `agent-browser`,
+  each from `toolchain.lock.json` through `./.github/actions/repo-tools-setup`,
+  because the first dry run of the workflow answered `spawn pagefind ENOENT` (run 47149361226);
+  that action gains a route for an archive row whose program sits at the archive root,
+  which is how `caddy` is published,
+  and a route that installs an npm package at the lock's version with `npm install --global --prefix`,
+  which is how `pagefind` and `agent-browser` are published;
+  the `agent-browser` route also runs `agent-browser install --with-deps`,
+  because the browser that tool drives is not in its package;
+  `npm:agent-browser` joins `toolchain.plan.jsonc` at `@latest`,
+  so the daily update moves it and the lock records what CI installs;
+  and the `sweep` job keeps `ubuntu-latest`,
+  now that its own step installs Caddy and agent-browser rather than the Playwright image carrying them.
+  Two controls carry it:
+  the new cases in `package/monorepo-task/core-exec/src/repo-tools-setup.unit.test.ts`,
+  and the programs suite in `site-publish-workflow-task-invocations.unit.test.ts`.
+  No workflow was dispatched and no live call was made.
+
 - 2026-12-03T07:38:12-05:00, answered by the owner through the question tool:
   the five tooling choices stand ("Accept, drop exemption later (Recommended)"),
   and the `minimumReleaseAgeExclude` entry for `@fastly/js-compute` 4.4.2 is removed once that release is more than a day old

@@ -50,6 +50,9 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'git-policy-cli',
   'monochromatic-lint',
   'nextest',
+  'caddy',
+  'pagefind',
+  'agent-browser',
 ]);
 
 /**
@@ -293,6 +296,11 @@ async function checksumLinesFor(
 /**
  Extracts the program from a checked archive into the folder that goes on `PATH`, then prints its version.
 
+ The archive may hold the program at its root, as Caddy's release archive does (`LICENSE`, `README.md` and `caddy`),
+ or inside one folder of its own, as this repository's Rust tools publish it. The member is found wherever it is, and the
+ number of folders above it is what `tar --strip-components` is given, so both layouts land the program in
+ `binDirectory`.
+
  @param archive - Checked archive
 
  @param binDirectory - Folder that receives the program
@@ -337,12 +345,12 @@ export async function unpack(
     cwd: process.cwd(),
   },);
   /**
-   The first member whose last path segment is the program, as `grep "/<tool>$" | head --lines=1` finds it.
+   The first member whose whole name is the program or whose last path segment is it, whichever layout the archive has.
    */
   const member = listing.stdout
     .split('\n',)
     .find(function namesTool(line: string,) {
-      return line.endsWith(`/${program}`,);
+      return (line === program) || line.endsWith(`/${program}`,);
     },);
   if (member === undefined) {
     sayOnStandardError(
@@ -352,6 +360,15 @@ export async function unpack(
   }
   if (listing.status !== 0)
     throw new StepExitError(listing.status,);
+  /**
+   The member's path segments, whose count tells how deep the program sits.
+   */
+  const segments = member.split('/',);
+  /**
+   How many folders stand above the member, which is how many `tar` must strip for the program to land in
+   `binDirectory`.
+   */
+  const stripComponents = segments.length - 1;
   await runProgramOrEnd({
     file: 'tar',
     args: [
@@ -359,7 +376,7 @@ export async function unpack(
       '--gzip',
       '--file',
       archive,
-      '--strip-components=1',
+      `--strip-components=${String(stripComponents,)}`,
       '--directory',
       binDirectory,
       member,
@@ -469,7 +486,7 @@ export async function fetchLockedArchive(
 
  @param lock - Parsed `toolchain.lock.json`
 
- @param tool - One of `mpm-shadow`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`
+ @param tool - One of `mpm-shadow`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`
 
  @param platform - Names this runner platform has in the lock and in archives
 
@@ -518,6 +535,16 @@ export async function fetchTool(
     return await fetchLockedArchive({
       lock,
       rowId: 'cargo:monochromatic-lint',
+      tool,
+      platform,
+      work,
+    },);
+  // Caddy's row names a release archive of its own (`bin-sourced` in `toolchain.plan.jsonc`), whose program sits at the
+  // archive root beside the license and the readme; `unpack` reads that layout.
+  if (tool === 'caddy')
+    return await fetchLockedArchive({
+      lock,
+      rowId: 'caddy',
       tool,
       platform,
       work,

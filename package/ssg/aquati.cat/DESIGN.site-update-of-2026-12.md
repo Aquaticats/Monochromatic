@@ -167,6 +167,44 @@ Where each correction lives:
   which reads the workflow, holds each call to the options the called task refuses to run without,
   and holds each artifact path to the tree or folder the task itself reads (Part 3).
 
+## Corrections from the round that gave the workflow its tools
+
+Folded into the text they override on 2026-12-03,
+by a Pi run on DeepSeek in the worktree
+`.claude/worktrees/ssg-aquati-cat-site-publish-ci-gets-its-tools-2026-12-03`.
+The workflow's first dry run (run 47149361226) stopped in the `build` job at "Build the site":
+`build:postprocess` starts `pagefind`, a developer machine gets that program from the repository toolchain,
+and the job's only setup was `./.github/actions/task-cli-setup`, which installs Node, pnpm and `task-run`
+and no locked program, so Node answered `spawn pagefind ENOENT`.
+The `sweep` job would have met the same gap, because `test:caddy-block` and `test:sweep` start `caddy` and `agent-browser`.
+So every job of the workflow that runs a task now installs the programs that task starts,
+at the versions `toolchain.lock.json` records, with `./.github/actions/repo-tools-setup` after the Node setup:
+`pagefind` in `build`, and `caddy` with `agent-browser` in `sweep`.
+
+That action gained two routes:
+
+- an archive row whose program sits at the archive root,
+  which is how `caddy` publishes it (`LICENSE`, `README.md` and `caddy` at the top of the tarball,
+  measured on `caddy_2.11.9_linux_amd64.tar.gz`, whose SHA-256 is the one the lock records),
+  so `unpack` finds the member wherever it stands and strips the folders above it;
+- an npm route, for a row that holds a version and no archive (`npm:pagefind`, `npm:agent-browser`),
+  which installs the package with `npm install --global --prefix <this step's own folder>` at the lock's version,
+  runs the program to prove it starts, and then runs what the tool needs beyond its package:
+  for `agent-browser` that is `agent-browser install --with-deps`, which fetches the Chrome for Testing the tool drives
+  (its own README, "Install").
+
+`npm:agent-browser` joined `toolchain.plan.jsonc` at `@latest`, so the lock records 0.45.0
+and the daily update owns the move; the lock's diff is that row and the digest.
+`repo-tools-setup-lock-rows.ts` holds the two row readers both installer routes use.
+
+Controls: the new cases in `package/monorepo-task/core-exec/src/repo-tools-setup.unit.test.ts`,
+one per route and one per refusal,
+and the suite "the programs the workflow's jobs install" in
+`package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`,
+which reads the programs each called task starts from the task's own module,
+holds each to an earlier install step of the same job, and reddens on the workflow as it stood before this round.
+No workflow was dispatched and no live call was made.
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.

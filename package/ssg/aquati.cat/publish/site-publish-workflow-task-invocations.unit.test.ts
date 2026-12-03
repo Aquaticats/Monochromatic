@@ -930,6 +930,11 @@ type Invocation = {
   readonly task: string;
   readonly words: readonly string[];
   readonly line: string;
+  /**
+   Position of the step that makes this call among the workflow's steps, so a step earlier in the same job can be
+   found by its own position.
+   */
+  readonly stepIndex: number;
 };
 
 /**
@@ -944,7 +949,7 @@ function invocationsOf({ steps }: { readonly steps: readonly WorkflowStep[]; },)
    Every call read so far.
    */
   const invocations: Invocation[] = [];
-  for (const step of steps) {
+  for (const [stepIndex, step,] of steps.entries()) {
     for (const line of step.lines) {
       /**
        Where this line calls the task CLI, or -1 when it does not.
@@ -982,6 +987,7 @@ function invocationsOf({ steps }: { readonly steps: readonly WorkflowStep[]; },)
             return unquoted(word,);
           },),
         line: line.trim(),
+        stepIndex,
       },);
     }
   }
@@ -1044,6 +1050,227 @@ const invocations = invocationsOf({ steps, },);
 const artifactMoves = artifactMovesOf({ steps, },);
 
 //endregion Reading the workflow
+
+//region Reading the programs a task runs
+
+/**
+ One program a task's own code starts, and the module that starts it.
+
+ The module text is matched rather than the line number: a moved call keeps this row alive, and a deleted one fails it.
+ */
+type ProgramNeed = {
+  readonly program: string;
+  readonly module: string;
+  readonly text: string;
+};
+
+/**
+ The step that installs the repository's locked tools, as the workflow spells it.
+ */
+const REPO_TOOLS_ACTION = './.github/actions/repo-tools-setup';
+
+/**
+ The step that installs the Node and pnpm the lock names, as the workflow spells it.
+ */
+const TASK_CLI_ACTION = './.github/actions/task-cli-setup';
+
+/**
+ The programs each task's own code starts, keyed by the task whose body runs it.
+
+ `task-run` runs a task with the package as its working directory and puts no other program on `PATH`, so a job that
+ calls one of these tasks must install the program first. A task whose body starts nothing is absent.
+ */
+const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
+  [
+    'build:postprocess',
+    [
+      {
+        program: 'pagefind',
+        module: 'src/build/postprocess.ts',
+        text: '    \'pagefind\',',
+      },
+    ],
+  ],
+  [
+    'test:caddy-block',
+    [
+      {
+        program: 'caddy',
+        module: 'src/build/caddy-block.integration.test.ts',
+        text: '    command: \'caddy\',',
+      },
+    ],
+  ],
+  [
+    'test:sweep',
+    [
+      {
+        program: 'caddy',
+        module: 'sweep/serve-a-built-tree-with-caddy.ts',
+        text: '    \'caddy\',',
+      },
+      {
+        program: 'agent-browser',
+        module: 'sweep/browse-with-agent-browser.ts',
+        text: '    \'agent-browser\',',
+      },
+    ],
+  ],
+]);
+
+/**
+ One task of the package, as its own `task.ts` declares it.
+ */
+type DeclaredTask = {
+  readonly depends?: readonly string[];
+  readonly run?: string;
+};
+
+/**
+ The tasks the package's `task.ts` declares, which is the file `task-run` loads.
+ */
+const declaredTasks: Readonly<Record<string, DeclaredTask>> = (await import(
+  new URL('../task.ts', import.meta.url,).href
+)).default as Readonly<Record<string, DeclaredTask>>;
+
+/**
+ Every task one call of the task CLI runs: the task itself, then every task its `depends` names, in order.
+
+ A package task hands its work to other tasks through `depends` (`task.ts`, `build`), so a task whose own body starts no
+ program can still need one that a task it depends on starts.
+
+ @param task - task name the workflow calls
+
+ @returns the task and everything it depends on, with no name twice
+ */
+function tasksRunBy(task: string,): readonly string[] {
+  /**
+   Every task reached so far.
+   */
+  const reached: string[] = [];
+  /**
+   Tasks still to look through.
+   */
+  const pending = [task,];
+  while (pending.length > 0) {
+    /**
+     The next task to look through.
+     */
+    const name = pending.shift() ?? '';
+    if ((name === '') || reached.includes(name,)) continue;
+    reached.push(name,);
+    for (const dependency of declaredTasks[name]?.depends ?? []) pending.push(dependency,);
+  }
+  return reached;
+}
+
+/**
+ The programs one call of the task CLI needs, read from the tasks it runs.
+
+ @param task - task name the workflow calls
+
+ @returns each program that task or a task it depends on starts, in the order the table holds them
+ */
+function programsRunBy(task: string,): readonly ProgramNeed[] {
+  return tasksRunBy(task,)
+    .flatMap(function needsOf(name,) {
+      return TASK_PROGRAMS.get(name,) ?? [];
+    },);
+}
+
+/**
+ Reads the tool names one step's `tools:` input asks for.
+
+ @param step the step to read
+
+ @returns the names, in the order the step writes them, empty for a step that takes no tools input
+ */
+function toolsOfStep({ step }: { readonly step: WorkflowStep; },): readonly string[] {
+  /**
+   The input as the step writes it.
+   */
+  const tools = withFieldsOf({ step, },)
+    .get('tools',);
+  if (tools === undefined) return [];
+  return tools.split(' ',)
+    .filter(function isName(name,) {
+      return name !== '';
+    },);
+}
+
+/**
+ Reads the tool names every `repo-tools-setup` step of one job asks for, up to a given position.
+
+ @param job the job to read
+
+ @param before position of the step that must not come before an install
+
+ @returns the names every earlier install step of that job asks for
+ */
+function toolsInstalledBefore({
+  job,
+  before,
+}: {
+  readonly job: string;
+  readonly before: number;
+},): readonly string[] {
+  return steps.filter(function isEarlierInstallOfTheJob(candidate, index,) {
+    return (candidate.job === job) && (index < before)
+      && (stepValueOf({
+        step: candidate,
+        key: 'uses',
+      },) === REPO_TOOLS_ACTION);
+  },)
+    .flatMap(function toolsOf(step,) {
+      return toolsOfStep({ step, },);
+    },);
+}
+
+/**
+ Whether a step of one job that runs a named action stands before a position.
+
+ @param job the job to read
+
+ @param action the action the step runs
+
+ @param before position of the step that must not come before it
+
+ @returns true when one earlier step of that job runs the action
+ */
+function actionRunsBefore({
+  job,
+  action,
+  before,
+}: {
+  readonly job: string;
+  readonly action: string;
+  readonly before: number;
+},): boolean {
+  return steps.some(function isEarlierStepOfTheJob(candidate, index,) {
+    return (candidate.job === job) && (index < before)
+      && (stepValueOf({
+        step: candidate,
+        key: 'uses',
+      },) === action);
+  },);
+}
+
+/**
+ Reads the lock, so this suite asks it which tool names are npm packages rather than restating the routes.
+
+ @returns the parsed `toolchain.lock.json`
+ */
+async function readLock(): Promise<unknown> {
+  return JSON.parse(await readFile(
+    join(
+      REPOSITORY_FOLDER,
+      'toolchain.lock.json',
+    ),
+    'utf8',
+  ),) as unknown;
+}
+
+//endregion Reading the programs a task runs
 
 //region The suite
 
@@ -1271,6 +1498,167 @@ await describe({
       ],
     },),
     //endregion The workflow's calls
+
+    //region The programs the workflow's jobs install
+
+    describe({
+      name: 'the programs the workflow\'s jobs install',
+      children: [
+        it({
+          name: 'holding each program a task runs to the code that still starts it, and to a name the install step accepts',
+          fn: async () => {
+            /**
+             The install step's own set of tool names, which is what its `tools:` input takes.
+             */
+            const archivesSource = await readFile(
+              join(
+                REPOSITORY_FOLDER,
+                'package',
+                'monorepo-task',
+                'core-exec',
+                'src',
+                'repo-tools-setup-archives.ts',
+              ),
+              'utf8',
+            );
+            /**
+             Where the set is declared, and where it ends.
+             */
+            const opened = archivesSource.indexOf('export const KNOWN_TOOLS: ReadonlySet<string> = new Set([',);
+            const closed = opened === (-1) ? -1 : archivesSource.indexOf(']);', opened,);
+            requireTrue({
+              condition: (opened !== (-1)) && (closed !== (-1)),
+              message: 'repo-tools-setup-archives.ts must still declare KNOWN_TOOLS as a Set of names, which is the list of tools the action installs',
+            },);
+            /**
+             The set's own text, which each name must appear in as a whole entry.
+             */
+            const knownRegion = archivesSource.slice(opened, closed,);
+            for (const [task, needs,] of TASK_PROGRAMS) {
+              for (const need of needs) {
+                /**
+                 The module that task's code starts the program in.
+                 */
+                const source = await packageModuleText(need.module,);
+                requireTrue({
+                  condition: source.includes(need.text,),
+                  message: `${need.module} must still start ${need.program} the way this suite reads it ('${need.text}'), because the ${task} task needs that program and the workflow installs it by that name`,
+                },);
+                requireTrue({
+                  condition: knownRegion.includes(`  '${need.program}',`,),
+                  message: `./.github/actions/repo-tools-setup installs ${need.program} only when KNOWN_TOOLS holds that name as an entry of its own, and the workflow must install it for ${task}`,
+                },);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'installing every program a called task runs, in an earlier step of the same job',
+          fn: async () => {
+            /**
+             Every program a called task runs that no earlier step of its own job installs, each with where it is needed.
+             */
+            const missing: string[] = [];
+            /**
+             Whether the workflow calls any task that needs a program at all, which is the control over an empty table.
+             */
+            let anyNeed = false;
+            for (const invocation of invocations) {
+              /**
+               The tools every earlier install step of that job asks for.
+               */
+              const installed = toolsInstalledBefore({
+                job: invocation.job,
+                before: invocation.stepIndex,
+              },);
+              for (const need of programsRunBy(invocation.task,)) {
+                anyNeed = true;
+                if (!installed.includes(need.program,)) {
+                  missing.push(`${invocation.job} runs ${invocation.task}, whose code starts ${need.program} (${need.module})`,);
+                }
+              }
+            }
+            // Every miss is named at once: a job that installs none of its programs must not hide the job after it.
+            requireTrue({
+              condition: missing.length === 0,
+              message: `every program a task runs must be installed by an earlier step of the same job with ${REPO_TOOLS_ACTION}, and these are not: ${missing.join('; ',)}`,
+            },);
+            requireTrue({
+              condition: anyNeed,
+              message: 'a task the workflow calls must start a program from the lock, and none of them does: this suite would pass on a workflow that installs nothing',
+            },);
+          },
+        },),
+        it({
+          name: 'reaching every task the program table names, from a task the workflow calls',
+          fn: async () => {
+            /**
+             Every task the workflow calls, with everything each one depends on.
+             */
+            const reached = new Set(invocations.flatMap(function tasksOf(invocation,) {
+              return tasksRunBy(invocation.task,);
+            },),);
+            for (const task of TASK_PROGRAMS.keys()) {
+              requireTrue({
+                condition: reached.has(task,),
+                message: `this suite holds ${task} to installing the programs its code starts, so the workflow must reach it: directly, or through the depends of a task it calls`,
+              },);
+            }
+          },
+        },),
+        it({
+          name: 'running the Node setup before a step that installs an npm package',
+          fn: async () => {
+            /**
+             The lock, whose `npm:` rows say which tool names npm installs.
+             */
+            const lock = await readLock() as { readonly tools?: Readonly<Record<string, unknown>>; };
+            /**
+             Every tool name the lock records as an npm package.
+             */
+            const npmToolNames = Object.keys(lock.tools ?? {},)
+              .filter(function isNpmRow(row,) {
+                return row.startsWith('npm:',);
+              },)
+              .map(function bareName(row,) {
+                return row.slice('npm:'.length,);
+              },);
+            requireTrue({
+              condition: npmToolNames.length > 0,
+              message: 'toolchain.lock.json must record at least one npm: row, which is the route this suite holds the workflow to',
+            },);
+            /**
+             Whether any job installs one of them, which is the control over a workflow that installs none.
+             */
+            let anyInstall = false;
+            for (const [stepIndex, step,] of steps.entries()) {
+              if (stepValueOf({
+                step,
+                key: 'uses',
+              },) !== REPO_TOOLS_ACTION) continue;
+              for (const tool of toolsOfStep({ step, },)) {
+                if (!npmToolNames.includes(tool,)) continue;
+                anyInstall = true;
+                requireTrue({
+                  condition: actionRunsBefore({
+                    job: step.job,
+                    action: TASK_CLI_ACTION,
+                    before: stepIndex,
+                  },),
+                  message: `the ${step.job} job installs ${tool} with npm, which the Node that ${TASK_CLI_ACTION} installs carries, so that step must come before the install step`,
+                },);
+              }
+            }
+            requireTrue({
+              condition: anyInstall,
+              message: 'some job must install an npm-route tool, and none does: the build needs pagefind and the sweep needs agent-browser',
+            },);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The programs the workflow's jobs install
 
     //region The files the workflow hands between jobs
 

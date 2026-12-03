@@ -4,12 +4,14 @@
  The step of `.github/actions/repo-tools-setup`: fetches the prebuilt tools `toolchain.lock.json` names, checks each
  against a SHA-256 and puts the folder each program lands in on `PATH`.
 
- `mpm-shadow`, `git-policy-cli` and `monochromatic-lint` come from the archive row of their own tool in the lock, checked
- against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the lock
- names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the checksums
- file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at the
- version the lock records (`repo-tools-setup-cargo-installs.ts`). The developer-machine counterpart is `mpm-shadow.ts`:
- the same lock row, the same SHA-256 check.
+ `mpm-shadow`, `git-policy-cli`, `monochromatic-lint` and `caddy` come from the archive row of their own tool in the lock,
+ checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the
+ lock names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the
+ checksums file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at
+ the version the lock records (`repo-tools-setup-cargo-installs.ts`). `pagefind` and `agent-browser` are npm packages the
+ lock names without an archive, so they are installed with `npm install --global` at the lock's version
+ (`repo-tools-setup-npm-installs.ts`). The developer-machine counterpart is `mpm-shadow.ts`: the same lock row, the same
+ SHA-256 check.
 
  Reads `TOOLS` (space-separated tool names), `RUNNER_PLATFORM` (`<runner.os>-<runner.arch>`), `RUNNER_TEMP`,
  `GITHUB_REPOSITORY` and `GITHUB_PATH` from the environment and `toolchain.lock.json` from the current directory.
@@ -40,6 +42,10 @@ import {
   CARGO_INSTALL_TOOLS,
   installCargoInstallTool,
 } from './repo-tools-setup-cargo-installs.ts';
+import {
+  NPM_INSTALL_TOOLS,
+  installNpmTool,
+} from './repo-tools-setup-npm-installs.ts';
 import {
   appendToRunnerFile,
   readJsonFile,
@@ -104,7 +110,7 @@ async function lockOnce(cache: Map<string, unknown>,): Promise<unknown> {
 }
 
 /**
- Fetches, checks and unpacks one requested tool.
+ Fetches, checks and unpacks one requested tool, or installs it through the installer route its lock row names.
 
  @param tool - Name from the `tools` input
 
@@ -141,7 +147,7 @@ async function installOneTool(
   },
 ): Promise<string> {
   /**
-   Empty folder this tool downloads into, under the runner's own temporary folder.
+   Empty folder this tool installs into, under the runner's own temporary folder.
    */
   const work = await mkdtemp(join(
     requiredEnvironment('RUNNER_TEMP',),
@@ -154,9 +160,21 @@ async function installOneTool(
     throw new StepExitError(1,);
   }
   /**
-   The lock, which both routes read.
+   The lock, which every route reads.
    */
   const lock = await lockOnce(lockCache,);
+  /**
+   The package this tool is, when the lock names the tool an npm package rather than an archive.
+   */
+  const npmPackage = NPM_INSTALL_TOOLS.get(tool,);
+  if (npmPackage !== undefined) {
+    return await installNpmTool({
+      lock,
+      tool,
+      npmPackage,
+      work,
+    },);
+  }
   /**
    The crate this tool is, when the lock names the tool a `cargo-binstall` route rather than an archive.
    */
