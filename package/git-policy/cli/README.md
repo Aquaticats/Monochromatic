@@ -176,6 +176,9 @@ Read-only commands,
    so the commit would land as a deletion of the whole checkout and report success
    (`SPEC.md`,
   "Private preparation").
+  Every read that builds what the commit lands asks at its own start,
+   so a copy taken after an earlier question is still refused by the read it was asked for,
+   whether the commit is built by the service or amends the branch's last commit.
   The service is started by the operating system on the first commit (socket activation),
    from the link above,
    so the release that last pointed it runs;
