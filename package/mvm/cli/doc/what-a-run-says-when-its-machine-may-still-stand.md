@@ -32,7 +32,7 @@ A teardown that fails now writes one sentence to standard error:
 
 ```text
 # package/mvm/cli/src/machine-may-still-stand.ts
-mvm: the destroy of mvm-ephemeral-a8b127a6 did not confirm it gone, so the machine may still stand, and still bill if it was rented; run `mvm --backend ovh list` to see the machines this backend holds, and `mvm --backend ovh destroy ephemeral-a8b127a6` to end it
+mvm: the destroy of mvm-ephemeral-example did not confirm it gone, so the machine may still stand, and still bill if it was rented; run `mvm --backend ovh list` to see the machines this backend holds, and `mvm --backend ovh destroy ephemeral-example` to end it
 ```
 
 It names three things:

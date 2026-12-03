@@ -1902,7 +1902,7 @@ so the run says so on standard error and does not end with the success of the co
 # What a run whose destroy could not confirm prints on standard error, the wording
 # of the sentence in src/machine-may-still-stand.ts, with the label and the
 # backend of the example the OVHcloud section runs.
-mvm: the destroy of mvm-ephemeral-a8b127a6 did not confirm it gone, so the machine may still stand, and still bill if it was rented; run `mvm --backend ovh list` to see the machines this backend holds, and `mvm --backend ovh destroy ephemeral-a8b127a6` to end it
+mvm: the destroy of mvm-ephemeral-example did not confirm it gone, so the machine may still stand, and still bill if it was rented; run `mvm --backend ovh list` to see the machines this backend holds, and `mvm --backend ovh destroy ephemeral-example` to end it
 ```
 
 The sentence names the machine's label as the provider knows it,

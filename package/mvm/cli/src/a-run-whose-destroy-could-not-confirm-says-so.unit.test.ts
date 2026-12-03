@@ -228,7 +228,7 @@ function listCommand(): string {
 
  @example
  ```ts
- destroyCommand({ name: 'ephemeral-a8b127a6' });
+ destroyCommand({ name: 'ephemeral-example' });
  ```
  */
 function destroyCommand({ name, }: { readonly name: string; },): string {

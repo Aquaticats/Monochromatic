@@ -57,7 +57,7 @@ export const MACHINE_MAY_STILL_STAND_EXIT_STATUS = 3;
 
  @example
  ```ts
- machineMayStillStandSentence({ kind: 'ovh', name: 'ephemeral-a8b127a6' });
+ machineMayStillStandSentence({ kind: 'ovh', name: 'ephemeral-example' });
  ```
  */
 export function machineMayStillStandSentence({
