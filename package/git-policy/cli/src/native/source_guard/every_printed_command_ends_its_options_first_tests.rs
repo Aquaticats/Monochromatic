@@ -31,7 +31,9 @@
 //!
 //! What it reads:
 //!  a backtick-delimited segment on one line whose first word is one of `PROGRAMS` and which interpolates a
-//!  `{name}` or a `{}`.
+//!  `{name}` or a `{}`,
+//!  and a segment whose first word is a placeholder and which holds a word beginning with a dash after it,
+//!  which is a command that prints its program from a name rather than from a literal.
 //!  A `{name}` whose own byte before it is `$` is another language's template in a
 //!  pseudocode block and is not a format argument.
 //!
@@ -49,6 +51,10 @@
 //!  a reason a place needs no mark at all,
 //!  or one of the two groups this round leaves alone
 //!  (issue 6818's folder and the eight folders the layout rule closes).
+//!  The program's own word of the second shape is a word a shell splits as well,
+//!  so it is accepted only where a name the file bound to `QUOTERS` spells it as one word,
+//!  which is what the crate's quoter does with a path that holds a space,
+//!  a quote or a `$`.
 //!  The reading of each reason is in `doc/printed-commands-end-their-options-2026-12-01.md`.
 //!
 //! Gotcha:
@@ -60,6 +66,9 @@
 //!  say) is not read:
 //!  the list is a sibling of the search the round of 2026-12-01 wrote,
 //!  generously long and named here.
+//!  A segment that holds a placeholder first and no word beginning with a dash
+//!  (`{slot}` alone,
+//!  a record's fields) is a value rather than a command and is not read either.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -133,6 +142,19 @@ const BUILDERS: &[&str] = &[
     "operand_under_a_dot_slash",
 ];
 
+/// The call that spells one value so a shell reads it back as one word,
+/// and the only answer the guard takes for the program's own word of a command.
+/// Why:
+///  A program's path is a path,
+///  and a path with a space or a `$` in it reaches the program as two words or as a substitution
+///  unless the crate's quoter spelled it (finding L4 of the second-pass read of `0.6.1-alpha.60`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QUOTERS = ['shell_quote'];
+/// ```
+const QUOTERS: &[&str] = &["shell_quote"];
+
 /// One class of printed command that stays without a mark,
 /// and the reason the place needs none.
 ///  An entry names one of these classes,
@@ -162,8 +184,9 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
     ),
     (
         "the-words-of-a-command",
-        "a subcommand word, an option word, or the words of a Git command this crate ran and now quotes back, so the \
-         value is the sentence's own skeleton rather than one operand a person named",
+        "a subcommand word, an option word, the words of a Git command this crate ran and now quotes back, or a \
+         program's own name this crate writes itself, so the value is the sentence's own skeleton rather than one operand \
+         a person named",
     ),
     (
         "an-option-or-its-value",
@@ -313,6 +336,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         1,
         "a-name-in-another-grammar",
     ),
+    ("lfs/lfs_pre_push.rs", 1, "the-words-of-a-command"),
     (
         "merge/merge_isolation_apply_findings.rs",
         1,
@@ -390,6 +414,16 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-program-refuses-the-mark",
     ),
     (
+        "worktree/worktree_remove_reports.rs",
+        1,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree/worktree_removal_goes_around_a_foreign_volume.rs",
+        1,
+        "the-words-of-a-command",
+    ),
+    (
         "worktree/worktree_slow_route.rs",
         1,
         "the-words-of-a-command",
@@ -413,6 +447,11 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "worktree_clone_binding_record/add_state_commands.rs",
         2,
         "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_binding_record/add_state_commands.rs",
+        1,
+        "the-words-of-a-command",
     ),
     (
         "worktree_clone_binding_record/registration_removals.rs",
@@ -443,6 +482,26 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "worktree_clone_mount_handler/holder_scan_mode.rs",
         2,
         "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_mount_handler/mount_path_descendant_mode_refusals.rs",
+        2,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree_clone_mount_handler/mount_path_descendant_mode_refusals.rs",
+        1,
+        "an-option-or-its-value",
+    ),
+    (
+        "worktree_clone_mount_handler/handler_mode_argument_refusals.rs",
+        3,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree_clone_mount_handler/handler_mode_dispatch.rs",
+        1,
+        "the-words-of-a-command",
     ),
     (
         "worktree_clone_mount_handler/sweep_clone_refusals.rs",
@@ -486,7 +545,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ),
     (
         "worktree_clone_slot_state/slot_state_next_actions.rs",
-        17,
+        21,
         "a-folder-the-layout-rule-closes",
     ),
     (
@@ -507,7 +566,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
 ];
 
 /// What:
-///  `names_the_file_bound(text)` is every name this file bound to one of the two builders,
+///  `names_the_file_bound(text)` is every name this file bound to one of the two builders or to the quoter,
 ///  read from a `let` binding or from a named argument of one `format!`,
 ///  with the call the binding makes.
 ///  The call may stand on the line after the `=`,
@@ -563,17 +622,17 @@ fn the_name_a_line_binds(line: &str) -> Option<&str> {
 }
 
 /// What:
-///  `the_call_the_window_makes(window)` is the builder a binding window calls,
+///  `the_call_the_window_makes(window)` is the builder or the quoter a binding window calls,
 ///  as the word the guard compares with,
-///  and nothing when the window calls neither builder.
+///  and nothing when the window calls neither.
 /// Why:
-///  Only the two builders make an operand part,
-///  so a binding of the plain quoter is no answer the guard accepts,
+///  Only the two builders make an operand part and only the quoter spells a program's own word,
+///  so a binding of any other call is no answer the guard accepts,
 ///  and a place that needs no mark says so beside itself.
 fn the_call_the_window_makes(window: &str) -> Option<String> {
-    for builder in BUILDERS {
-        if window.contains(format!("{builder}(").as_str()) {
-            return Some(String::from(*builder));
+    for call in BUILDERS.iter().chain(QUOTERS.iter()) {
+        if window.contains(format!("{call}(").as_str()) {
+            return Some(String::from(*call));
         }
     }
     return None;
@@ -722,6 +781,66 @@ fn placeholders_in(segment: &str) -> Vec<Placeholder> {
 }
 
 /// What:
+///  `the_command_a_placeholder_opens(segment)` says whether a backticked segment whose first word is a placeholder
+///  is a command a person runs:
+///  it holds a word after that one which begins with a dash,
+///  which is a program's option.
+/// Why:
+///  A command whose program stands in from a name (`{program} --version`) is a command like one that writes its
+///  program in words,
+///  and the guard read none of them before this shape was added (finding L4 of the second-pass read of
+///  `0.6.1-alpha.60`);
+///  the option word is what tells a command from a value (`{key} = {value}`) and from a record's fields.
+fn the_command_a_placeholder_opens(segment: &str) -> bool {
+    let opened: &str = segment.trim_start();
+    if !opened.starts_with('{') || opened.starts_with("${") {
+        return false;
+    }
+    // What: every word after the first, of which one beginning with a dash is an option.
+    // Why:  a placeholder followed by an option is a command, and one followed by `=` or `,` is a value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return opened.split(/\s+/).slice(1).some((word) => word.startsWith('-'));
+    // ```
+    return opened
+        .split_whitespace()
+        .skip(1)
+        .any(|word| return word.starts_with('-'));
+}
+
+/// What:
+///  `the_program_word_is_quoted(bound, lines, at, placeholder)` says whether the word a command's program stands in
+///  is one a shell reads back whole:
+///  a name a file bound to the crate's quoter,
+///  a name one `format!`'s arguments bind that way,
+///  or a name bound to one of the two operand builders,
+///  which spell the value as one word as well.
+/// Why:
+///  A program's path is the one word of a command a session chose,
+///  so a space or a `$` in it would reach the program
+///  as another word or as a substitution.
+fn the_program_word_is_quoted(
+    bound: &BTreeMap<String, String>,
+    lines: &[&str],
+    at: usize,
+    placeholder: &Placeholder,
+) -> bool {
+    let Some(name) = placeholder.name.as_deref() else {
+        return false;
+    };
+    if let Some(call) = bound.get(name)
+        && (QUOTERS.contains(&call.as_str()) || BUILDERS.contains(&call.as_str()))
+    {
+        return true;
+    }
+    return QUOTERS
+        .iter()
+        .chain(BUILDERS.iter())
+        .any(|call| return the_arguments_bind(lines, at, name, *call));
+}
+
+/// What:
 ///  `the_segments_a_line_prints(line)` is every piece of that line between two backticks.
 /// Why:
 ///  Every sentence of this crate that tells a person to run something puts the command in backticks,
@@ -779,7 +898,16 @@ fn placeholders_no_mark_protects(
         let lines: Vec<&str> = text.lines().collect();
         for (at, line) in lines.iter().enumerate() {
             for segment in the_segments_a_line_prints(line) {
-                if the_program_a_segment_starts(segment).is_none() {
+                // What: whether this segment is a command whose program's own word is a placeholder.
+                // Why:  a program a session named is printed from a name rather than from a word,
+                //       and that word has to survive a shell as one word too.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const opensWithAPlaceholder = theCommandAPlaceholderOpens(segment);
+                // ```
+                let opens_with_a_placeholder: bool = the_command_a_placeholder_opens(segment);
+                if !opens_with_a_placeholder && the_program_a_segment_starts(segment).is_none() {
                     continue;
                 }
                 // What: whether a mark already stands before the placeholder being read.
@@ -787,6 +915,17 @@ fn placeholders_no_mark_protects(
                 let mut a_mark_stands: bool = false;
                 for placeholder in placeholders_in(segment) {
                     if a_mark_stands {
+                        continue;
+                    }
+                    if opens_with_a_placeholder && placeholder.before.trim().is_empty() {
+                        if the_program_word_is_quoted(&bound, lines.as_slice(), at, &placeholder) {
+                            continue;
+                        }
+                        findings.push(format!(
+                            "{path}:{} ({{{}}}) is the program's own word and no quoter spells it",
+                            at + 1,
+                            placeholder.name.as_deref().unwrap_or("")
+                        ));
                         continue;
                     }
                     if the_mark_stands_before(placeholder.before.as_str()) {
@@ -1021,6 +1160,46 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
             "bare.rs: prints 1 placeholder(s) with no mark and no builder and is not on the list"
         )],
         "one command is planted bare, one builds its operand and one writes the mark itself"
+    );
+    crate::test_support::remove(root.as_path());
+}
+
+/// A command that prints its program from a name is read too,
+/// and the same command through the crate's quoter is not a finding,
+/// so the shape that was unread before cannot come back bare.
+#[test]
+fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
+    let root: std::path::PathBuf =
+        crate::test_support::fixture("source-guard-command-program-word");
+    crate::source_scan_tests::write_tree(
+        root.as_path(),
+        &[
+            (
+                "bare_program.rs",
+                "pub fn said(program: &str) -> String {\n    return format!(\"Run `{program} --version`\");\n}\n",
+            ),
+            (
+                "quoted_program.rs",
+                "pub fn said(program: &str) -> String {\n    let quoted_program: String = crate::shell_quote::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
+            ),
+            ("lib.rs", "pub mod bare_program;\npub mod quoted_program;\n"),
+        ],
+    );
+    let found: Vec<String> = findings_in(
+        placeholders_no_mark_protects(
+            root.as_path(),
+            &[crate::source_scan_tests::release_root("lib.rs")],
+        )
+        .expect("the fixture")
+        .as_slice(),
+        &BTreeMap::new(),
+    );
+    assert_eq!(
+        found,
+        vec![String::from(
+            "bare_program.rs: prints 1 placeholder(s) with no mark and no builder and is not on the list"
+        )],
+        "the program printed from a name is read, and the one the quoter spelled is not a finding"
     );
     crate::test_support::remove(root.as_path());
 }
