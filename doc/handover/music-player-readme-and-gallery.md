@@ -13,6 +13,34 @@ This record keeps the names of its time.
 
 ## Status
 
+Note 2026-12-02T20:23:26-05:00:
+the gallery is no longer current.
+After the 2026-10-14 retakes,
+desktop titles went from 22 px to 20 px and folder names and track titles from 16 px to 14 px
+(`574de143f6`,
+`1b078497b9`,
+`9783adb90d`,
+2026-10-22),
+which every desktop image shows;
+Settings gained the Licenses row on both apps (`3d28f6d4e2`,
+`3523a92d1b`,
+2026-10-18)
+and the Text size group on desktop (`ac4285511f`,
+2026-10-22);
+Auto-play on select is on by default (D133,
+`ad48e433e7`),
+while the four Settings images and their alt text show it off;
+the phone deck gained a side gutter and a gap above the mode control (`c1353556da`).
+The desktop Settings images show both loose tracks at -26.0 dBTP,
+not the -1.0 and -7.0 dBTP this record gives for them.
+The README names version `0.1.0`,
+while the newest release tag is `music-player-v0.1.13` (2026-10-23),
+and its Install link names `Aquaticat/Monochromatic`,
+which GitHub redirects to `Aquaticats/Monochromatic`.
+On 2026-12-02 the owner asked to update the screenshots and present the app better;
+the retake method and the README presentation are being settled with the owner,
+and nothing about them is decided until this record says so.
+
 The desktop gallery in `package/music-player/asset/readme/` is current.
 It was retaken on 2026-10-13 from a release binary built at the repository head,
 hosted in the nested Wayland compositor through the session helpers of the `desktop-e2e` package.
@@ -288,6 +316,95 @@ in a logged-out browser was not done.
 
 Last updated:
 2026-10-15.
+
+## Owner answers of 2026-12-02T20:26:37-05:00
+
+Given through the question tool in the session that recorded the note under "Status" of the same evening.
+
+- Scope:
+  retake every image,
+  rework how the README presents the app,
+  and fix in the app the weak spots the screenshots expose.
+  The option named two:
+  the mode button whose label is cut to `Shuffle Ast…ale`,
+  and the Settings preview that picks a loose track whose Folder field reads `No value yet`.
+  Any other weak spot is not covered by this answer and gets its own decision.
+  The session had recommended leaving app changes out,
+  because each is a design decision of its own.
+- Capture:
+  a committed task for each platform builds the invented library,
+  drives the app,
+  captures,
+  crops,
+  strips metadata and writes the PNGs into `package/music-player/asset/readme/`;
+  desktop reuses the `desktop-e2e` session helpers,
+  Android drives a private headful copy of the emulator over adb,
+  and every image is still viewed before it is committed.
+- Library:
+  a richer invented library of generated tones with invented names:
+  more artist folders spread across the alphabet,
+  varied durations and true peaks,
+  nested albums,
+  and loose tracks at ordinary levels.
+- Platforms:
+  Linux desktop and Android only,
+  as before;
+  no macOS or Windows captures.
+
+- README audience (answered 2026-12-02T20:28:53-05:00):
+  people deciding whether to try the app come first.
+  The first screen holds a short pitch,
+  a hero image,
+  a few highlights and a link to the downloads;
+  the gallery follows,
+  then the detailed behaviour,
+  with build,
+  architecture and contributing last.
+- Staleness check (same time):
+  none.
+  The capture tasks are run again when someone notices the gallery is out of date;
+  the session had recommended a recapture check before each release.
+
+- Detailed behaviour (answered 2026-12-02T20:33:28-05:00,
+  in the owner's words "The README has no length limits, but we shouldn't duplicate stuff either."):
+  it stays in the README after the gallery,
+  and nothing in it repeats what a component README holds;
+  product behaviour lives in the package README,
+  exhaustive commands and implementation detail in the component READMEs,
+  linked rather than repeated.
+- Gallery coverage (same time, "No length limits."):
+  every user-visible state has an image in the README,
+  with the strongest views first;
+  no separate gallery page.
+- Release (same time):
+  one pre-release of the music player after the dependency update,
+  the two UI fixes and the new gallery have landed and been verified.
+- Mid-session additions by the owner:
+  "It might also be broken on the current deps/stack. Update the app itself too."
+  and "I also see some current screenshots looking pixelated or blurry."
+
+- Library names (owner, 2026-12-02T20:34-05:00):
+  "The generated library should have CJK, extra short names, and extra long names."
+- Sharpness, measured 2026-12-02T20:34-05:00 on the README's GitHub page (logged out, `agent-browser`, window 1280 CSS px
+  wide at device pixel ratio 1):
+  the 1000 px desktop images display at 861 CSS px,
+  the 443 px narrow ones at 443,
+  the 1080 px cover images at 861 (about 1790 tall),
+  and the 2076 px inner-display images at 861;
+  at 1920 CSS px the desktop images display at 1000.
+  So on a display of ratio 2 the desktop images are stretched about 1.7 to 2 times and the cover images about 1.6 times,
+  and even at ratio 1 the desktop text is resampled to 0.861 of its size.
+  Every new image is to hold at least two of its pixels for each CSS pixel it is displayed at:
+  desktop captures at scale 2 (`SLINT_SCALE_FACTOR`,
+  read by `i-slint-backend-winit` 1.19.1 in `winitwindowadapter.rs`),
+  and Android images displayed smaller than their panel width,
+  by a means the visual round decides.
+
+Adopted without a question,
+because the facts decide them:
+every image is retaken from one commit
+(all twenty are stale for the reasons under "Status"),
+and the README's version and Install link are corrected.
 
 ## Goal
 

@@ -329,3 +329,35 @@ fn an_empty_answer_names_nothing() {
         .expect("a successful answer");
     assert!(read.is_empty(), "{read:?}");
 }
+
+/// What:
+///  A bare repository below a path the clean would remove is a repository the clean deletes.
+/// Why:
+///   `git clean -ffdX` removes an ignored directory whole, and a bare repository inside it holds
+///  every object and ref it has with no worktree beside them:
+///  measured with Git 2.56.1 in a throwaway repository, `git clean -n -f -f -d -X` prints
+///  `Would remove ignored/` and the same clean deletes `ignored/scratch/bare.git`, which
+///  `git init --quiet --bare` made, with its refs and its objects.
+///  A bare repository has no `.git` entry of its own, so the one shape this reader knew found none.
+#[test]
+fn a_bare_repository_below_a_removed_directory_is_found() {
+    let root: PathBuf = fixture("clean-nested-bare");
+    std::fs::create_dir_all(root.join("ignored/scratch/bare.git/objects")).expect("objects");
+    std::fs::create_dir_all(root.join("ignored/scratch/bare.git/refs")).expect("refs");
+    std::fs::write(
+        root.join("ignored/scratch/bare.git/HEAD"),
+        b"ref: refs/heads/main\n",
+    )
+    .expect("HEAD");
+    // A plain directory that holds a file named `HEAD` is no repository.
+    std::fs::create_dir_all(root.join("ignored/scratch/ordinary/objects")).expect("objects");
+    std::fs::create_dir_all(root.join("ignored/scratch/ordinary/refs")).expect("refs");
+    std::fs::write(root.join("ignored/scratch/ordinary/HEAD"), b"not a ref\n").expect("HEAD");
+    let found: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
+        lines(&["Would remove ignored/\n"]).as_slice(),
+        root.as_path(),
+    )
+    .expect("a plain answer");
+    assert_eq!(found, vec![line("ignored/scratch/bare.git")]);
+    remove(root.as_path());
+}

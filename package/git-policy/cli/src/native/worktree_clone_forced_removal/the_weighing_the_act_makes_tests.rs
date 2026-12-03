@@ -824,18 +824,24 @@ fn a_holder_namespace_is_not_called_locked_by_an_evidence_task_that_now_stands_i
 }
 
 /// What:
-///  A locked holder is a service unit of this account's own user manager,
-///  so the act refuses it before any signal.
+///  A locked holder that is a service unit of this account's own user manager
+///  is weighed as that kind,
+///  and the act refuses nothing for it.
 /// Why:
-///  Such a unit is stopped through that manager,
-///  and only a stop that failed or a unit that came back has its tasks ended,
-///  so a read that says the holder is one keeps the act from ending its tasks first.
+///  The owner's answer of 2026-12-02 built the stop of that unit through the
+///  account's own manager,
+///  so the read that names the unit now decides which of the two locked rows the
+///  holder takes rather than refusing the whole removal
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  the section of that time).
+///  The stop itself is `the_stops_the_act_makes_tests.rs`'s subject.
 ///
-///  No control held the sentence this refusal answers before this one
+///  This control held the refusal the row gave before that answer,
+///  and the sentence it printed
 ///  (the second-pass read of `0.6.1-alpha.59`,
 ///  finding M5).
 #[test]
-fn a_locked_holder_of_the_accounts_own_unit_refuses_the_act() {
+fn a_locked_holder_of_the_accounts_own_unit_is_weighed_as_that_kind() {
     let table: AProcessTable = AProcessTable::under("the-weighing-locked-own-unit");
     table.holding(1, 0, 1, 1, 1, "a fixture");
     table.holding(
@@ -875,26 +881,20 @@ fn a_locked_holder_of_the_accounts_own_unit_refuses_the_act() {
         None,
         Some(String::from(THE_HARNESS_GROUP)),
     );
-    let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
+    let weighed: TheWeighingTheActMade = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
         &a_chain(&table),
         &set,
         &namespaces,
     )
-    .expect_err("a locked holder of the account's own unit refuses the act");
-    for part in [
-        "is a service unit of this account's own user manager",
-        "which a forced removal stops through that manager before it ends anything",
-        "no stop is made here",
-        "Nothing was ended",
-    ] {
-        assert!(
-            refused.said.contains(part),
-            "the sentence says {part}: {}",
-            refused.said
-        );
-    }
+    .expect("a locked holder of the account's own unit is a holder the act weighs");
+    assert_eq!(weighed.weighed.len(), 1, "the one holder was weighed");
+    assert_eq!(
+        weighed.weighed[0].proved.kind,
+        HolderKind::LockedUnitHolder,
+        "the read that names the unit gives the row its own kind"
+    );
 }
 
 /// What:
@@ -1388,7 +1388,7 @@ fn a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way
         "Nothing was ended",
         "Nothing was destroyed, and the clone has left its slot",
         "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
-        "cancel-worktree-removal 'fix-flaky-test'",
+        "cancel-worktree-removal -- fix-flaky-test",
     ] {
         assert!(
             refused.said.contains(part),
@@ -1400,5 +1400,40 @@ fn a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way
         !refused.said.contains("nothing else was changed"),
         "the sentence claims nothing else changed, which is false of a slot already unmounted: {}",
         refused.said
+    );
+}
+
+/// What:
+///  This module's own words say why this half runs where the plan is,
+///  and never again that the command's own record waits for the plan.
+/// Why:
+///  The set's halves are the kernel's answers about this command,
+///  and the read before the unmount reads two of them and refuses from all three,
+///  so a reader told the record waits for the plan would take those refusals for later than they are
+///  (the second-pass read of `0.6.1-alpha.60` of 2026-12-02,
+///  finding L7).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(thisModuleSource()).toContain('the plan\'s nonce is that act\'s authority to signal a process');
+/// expect(thisModuleSource()).not.toContain('exists only after the plan wrote the request');
+/// ```
+#[test]
+fn the_module_says_why_this_half_runs_where_the_plan_is() {
+    // What: the text of the module this control is a part of, which is its own doc's only home.
+    // Why:  the sentence the finding names is a doc comment, so a control can read it and nothing else can.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = readFileSync(new URL('./the_weighing_the_act_makes.rs', import.meta.url), 'utf8');
+    // ```
+    let source: &str = include_str!("the_weighing_the_act_makes.rs");
+    assert!(
+        source.contains("the plan's nonce is that act's authority to signal a process"),
+        "the module says why this half runs where the plan is"
+    );
+    assert!(
+        !source.contains("exists only after the plan wrote the request"),
+        "the module no longer says the command's own record waits for the plan"
     );
 }

@@ -203,6 +203,15 @@ so a control whose body reads the chain record closes the record it inherited be
 issue 6514):
 the lookup answers with the first descriptor of that name in `/proc/self/fd`,
 and a process holding two read the test process's record rather than the one the control wrote.
+A control's child that asks about the chain closes the record it inherited before it asks,
+because a marker in that record names a live process above the child,
+and the guard reads that start as the child's own chain
+(`invocation/forwarded_git_failed_start_tests.rs`,
+issue 6665):
+the threaded run of the module met it twice on 2026-11-28,
+once through a read of the repository and once through a child a test process waited for,
+and `a_child_of_this_test_reads_no_chain_record_another_test_made`
+plants each of those markers on purpose to show the answer does not depend on one.
 The switch that keeps a control's durability syncs in the page cache is one of those facts:
 it belongs to the process,
 so a control that sets it runs its body in a child,
@@ -671,6 +680,17 @@ so a control that owned the wrong number fails at that line instead of at the ru
 Without any of it the control returned with the `sleep` the child had started holding its stream,
 and the container gate counted the test as one that leaks (issue 6501,
 `source_guard/relay_controls_own_the_child_s_group_tests.rs`).
+
+A service a fixture starts is a child of that kind,
+and its streams are the ones the run was given unless the start sets its own:
+a service whose standard error is the journal's stream sends every line there,
+so `doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md` holds the account of 2026-11-14,
+and the support every fixture's service is started through answers both halves
+(`binary/binary_support_fixture_service_start.rs`).
+A control that reads what its service said gives it a stream of its own,
+a file or the fixture's kept pipe (`binary_support_fixture_service_log.rs`),
+and never the run's:
+`source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
 
 A child that is this test binary running one named test goes through `testing/child_test_process.rs`
 and nowhere else:
@@ -1602,6 +1622,25 @@ Those tests read the release code for patterns no module test sees,
 such as a thread started off the async runtime.
 On 2026-11-24 a merged branch broke `the_release_code_keeps_blocking_work_off_the_runtime`
 because only its own module's tests had run.
+
+## A made-up identifier in a test is assigned to a name
+
+A test that needs a boot id,
+a machine id or another value of that shape assigns it to a name first
+(`const BOOT: &str = "..."`,
+or a `let`),
+and uses the name where the value is wanted.
+The scan every branch passes before it merges reads a value of that shape as a machine's identifier
+unless the line assigns it,
+with an `=` in front of the value,
+in a test or fixture file
+(`definesAConstantInATestFile` in `package/mvm/cli/src/branch-scan.ts`).
+A value written straight into a field,
+as in `boot: String::from("...")`,
+has no assignment in front of it,
+so the scan refuses the branch and someone has to rule on a value the test made up.
+That has held a merge more than once,
+the last time on 2026-12-02.
 
 ## No test on the host opens `/dev/zfs`
 

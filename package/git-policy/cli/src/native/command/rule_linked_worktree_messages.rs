@@ -411,24 +411,54 @@ pub fn ignored_file_message(
     paths: &[String],
 ) -> String {
     let (name, _risk, instead): (&str, &str, &str) = describe(command);
-    let tree: &str = match revision {
-        Some(named) => &named.to_string_lossy(),
-        None => "HEAD",
-    };
-    let mut named: Vec<String> =
-        Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()) + 1);
-    for path in paths.iter().take(SHARED_PATHS_NAMED) {
-        named.push(path.clone());
-    }
-    let mut listed: String = named.join(", ");
-    if paths.len() > SHARED_PATHS_NAMED {
-        listed.push_str(format!(", and {} more", paths.len() - SHARED_PATHS_NAMED).as_str());
-    }
     return format!(
         "monochromatic-git-policy-cli: {name} is rejected because this worktree ignores {listed}, which the tree of \
          {tree} tracks: Git would replace {} with the content that tree carries, and an ignored file is where a person \
          keeps their environment and their local secrets. Only the tracked state of the worktree is clean, and a forced \
          form overrides Git's own --no-overwrite-ignore. {instead} {HATCH_ADVICE}",
-        if paths.len() == 1 { "it" } else { "them" }
+        if paths.len() == 1 { "it" } else { "them" },
+        listed = named_paths(paths),
+        tree = tree_name(revision),
     );
+}
+
+/// What:
+///  The paths a rejection text names,
+///  at most `SHARED_PATHS_NAMED` of them and a count of the rest.
+/// Why:
+///   A person acts on the names,
+///  and a worktree holding thousands of entries would turn the sentence into a list nobody reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listed(paths: string[]): string;
+/// ```
+pub(crate) fn named_paths(paths: &[String]) -> String {
+    let mut named: Vec<String> = Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()));
+    for path in paths.iter().take(SHARED_PATHS_NAMED) {
+        named.push(path.clone());
+    }
+    let mut text: String = named.join(", ");
+    if paths.len() > SHARED_PATHS_NAMED {
+        text.push_str(format!(", and {} more", paths.len() - SHARED_PATHS_NAMED).as_str());
+    }
+    return text;
+}
+
+/// What:
+///  The tree a rejection text names,
+///  which is `HEAD` for every form that names none.
+/// Why:
+///   A person reads which content would replace their entry,
+///  and a form that names no tree writes `HEAD`'s.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function treeName(revision: string | undefined): string;
+/// ```
+pub(crate) fn tree_name(revision: Option<&OsStr>) -> String {
+    return match revision {
+        Some(named) => named.to_string_lossy().into_owned(),
+        None => String::from("HEAD"),
+    };
 }

@@ -162,9 +162,9 @@ where
         request.changed,
     )?;
     // What: every task of every holder namespace the scan named, read whole, with nothing ended.
-    // Why:  a record this account may not read, a locked holder that is its own manager's unit, and a kind the table
-    //  does not end are refusals a removal can make before it changes anything, and the act makes the same read again
-    //  because a holder can appear in between.
+    // Why:  a record this account may not read and a kind the table does not end are refusals a removal can make
+    //  before it changes anything, and the act makes the same read again because a holder can appear in between; a
+    //  locked holder that is this account's own unit is no refusal and is stopped by the act's own stop.
     //  The tasks this read could not weigh are dropped here on purpose: no report stands before the plan,
     //  and the act's own read makes the same list again after it and names each of them there (issue 6821).
     //
