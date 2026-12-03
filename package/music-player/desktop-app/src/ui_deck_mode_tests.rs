@@ -1,16 +1,24 @@
-//! Window tests of the transport deck's decided geometry (D135, D136, D1, D18).
-//!
+//! Window tests of the transport deck's decided geometry.
 //! What:
-//! each test builds `DeckGeometryWindow`, one deck filling a window at a chosen width, text scale and folder name, on the
-//! testing backend, and reads the boxes of the mode control, its four segments, the Shuffle segment's label and tail, the
-//! two clock labels and the transport buttons.
+//! each test holds one of the relations D135 and D136 decide,
+//! and each builds `DeckGeometryWindow`,
+//! one deck filling a window at a chosen width,
+//! text scale and folder name,
+//! on the testing backend,
+//! and reads the boxes of the mode control,
+//! its four segments,
+//! the Shuffle segment's label and tail,
+//! the two clock labels and the transport buttons.
 //! Why:
-//! D136 puts the mode control's outer edges on the clock labels' outer edges and gives the Shuffle segment the width the
-//! other three leave; D135 lets the folder name use a stacked cell's whole label width; D1 keeps the middle ellipsis for a
-//! name wider than that room; D18 forbids a width that follows the folder name. All four are relations between those boxes,
+//! D136 puts the mode control's outer edges on the clock labels' outer edges and gives the Shuffle segment the width the other three leave;
+//! D135 lets the folder name use a stacked cell's whole label width;
+//! D1 keeps the middle ellipsis for a name wider than that room;
+//! D18 forbids a width that follows the folder name.
+//! All four are relations between those boxes,
 //! so a window test can hold them.
 //! Note:
-//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time, which the repo test task sets.
+//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
+//! which the repo test task sets.
 
 use i_slint_backend_testing::ElementHandle;
 use slint::ComponentHandle;
@@ -20,26 +28,30 @@ use crate::DeckGeometryWindow;
 /// What:
 /// `EDGE_TOLERANCE_PX` is how far two edges may differ and still count as one line.
 /// Why:
-/// the markup rounds some edges to whole pixels, and a rounding step of less than a pixel is not a difference a reader
-/// could see, so an exact comparison would fail on it.
+/// the markup rounds some edges to whole pixels,
+/// and a rounding step of less than a pixel is not a difference a reader could see,
+/// so an exact comparison would fail on it.
 const EDGE_TOLERANCE_PX: f32 = 1.0;
 
 /// What:
 /// `SHARED_HAIRLINE_PX` is the one-pixel outline a stacked or one-row segment shares with its neighbour.
 /// Why:
-/// the four segment boxes each carry the full hairline, so a sum of their widths counts three of them twice.
+/// the four segment boxes each carry the full hairline,
+/// so a sum of their widths counts three of them twice.
 const SHARED_HAIRLINE_PX: f32 = 1.0;
 
 /// What:
 /// `NARROW_WINDOW_PX` is a window narrow enough for the deck's smallest arrangement.
 /// Why:
-/// D135 amends D1 for the one-per-row arrangement too, and that arrangement only appears in a narrow window.
+/// D135 amends D1 for the one-per-row arrangement too,
+/// and that arrangement only appears in a narrow window.
 const NARROW_WINDOW_PX: f32 = 360.0;
 
 /// What:
 /// `TWO_COLUMN_WINDOW_PX` is a window whose width takes the 2×2 arrangement at 100 percent text.
 /// Why:
-/// D135's other arrangement is the 2×2 block, and this width lands on it.
+/// D135's other arrangement is the 2×2 block,
+/// and this width lands on it.
 const TWO_COLUMN_WINDOW_PX: f32 = 480.0;
 
 /// What:
@@ -51,25 +63,29 @@ const ONE_ROW_WINDOW_PX: f32 = 600.0;
 /// What:
 /// `WIDER_ONE_ROW_WINDOW_PX` is a second window in the same one-row arrangement.
 /// Why:
-/// growing the window must move only the Shuffle segment, so the other three are compared between the two widths.
+/// growing the window must move only the Shuffle segment,
+/// so the other three are compared between the two widths.
 const WIDER_ONE_ROW_WINDOW_PX: f32 = 700.0;
 
 /// What:
 /// `SHARED_LINE_WINDOW_PX` is a window wide enough for the transport group and the natural one-row mode group on one line.
 /// Why:
-/// the deck shares one line there, which is the one arrangement D136's edge alignment cannot hold in.
+/// the deck shares one line there,
+/// which is the one arrangement D136's edge alignment cannot hold in.
 const SHARED_LINE_WINDOW_PX: f32 = 1000.0;
 
 /// What:
 /// `LARGE_TEXT_SCALE` is the text multiplier of the deck's 200 percent capture.
 /// Why:
-/// D135's folder name must also use the whole cell when the labels are large, where the deck takes one segment per row.
+/// D135's folder name must also use the whole cell when the labels are large,
+/// where the deck takes one segment per row.
 const LARGE_TEXT_SCALE: f32 = 2.0;
 
 /// What:
 /// `REFERENCE_FOLDER` is D1's reference folder name.
 /// Why:
-/// "Camellia" is the name whose width caps the one-row Shuffle label, so tests compare other names against it.
+/// "Camellia" is the name whose width caps the one-row Shuffle label,
+/// so tests compare other names against it.
 const REFERENCE_FOLDER: &str = "Camellia";
 
 /// What:
@@ -81,25 +97,30 @@ const WIDER_FOLDER: &str = "Aster Vale";
 /// What:
 /// `LONG_FOLDER` is D1's probe name for a folder wider than any label room.
 /// Why:
-/// it must keep the middle ellipsis, so it is the case that shows the cut still happens.
+/// it must keep the middle ellipsis,
+/// so it is the case that shows the cut still happens.
 const LONG_FOLDER: &str = "ExtraordinarilyLongDirectory";
 
 /// What:
-/// `CJK_FOLDER` is a Japanese folder name, whose glyphs the bundled Latin face cannot draw.
+/// `CJK_FOLDER` is a Japanese folder name,
+/// whose glyphs the bundled Latin face cannot draw.
 /// Why:
-/// its width comes from the fallback face, so the cell's room and the name's width must still meet.
+/// its width comes from the fallback face,
+/// so the cell's room and the name's width must still meet.
 const CJK_FOLDER: &str = "青い港";
 
 /// What:
 /// `ONE_CHARACTER_FOLDER` is the shortest possible name.
 /// Why:
-/// it must neither be cut nor narrow the segment, which is where a width following the name would show.
+/// it must neither be cut nor narrow the segment,
+/// which is where a width following the name would show.
 const ONE_CHARACTER_FOLDER: &str = "港";
 
 /// What:
 /// `init_platform` installs the testing backend once per test thread.
 /// Why:
-/// `init_no_event_loop` installs a thread-local platform, and each test runs on its own thread.
+/// `init_no_event_loop` installs a thread-local platform,
+/// and each test runs on its own thread.
 fn init_platform() {
     thread_local! {
         static INSTALLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -111,10 +132,11 @@ fn init_platform() {
 }
 
 /// What:
-/// `deck_at` builds the deck window at `width` with the folder name `folder`, the selected `mode` and the text scale
-/// `text_scale`.
+/// `deck_at` builds the deck window at `width` with the folder name `folder`,
+/// the selected `mode` and the text scale `text_scale`.
 /// Why:
-/// every test differs only in those four inputs, so one builder keeps the construction in one place.
+/// every test differs only in those four inputs,
+/// so one builder keeps the construction in one place.
 fn deck_at(
     width: f32,
     folder: &str,
@@ -126,7 +148,9 @@ fn deck_at(
     deck.window().set_size(slint::LogicalSize::new(width, 900.0));
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(folder.into());
-    // D1's middle ellipsis draws the head, then the ellipsis, then the tail the app splits out of the name.
+    // D1's middle ellipsis draws the head,
+    // then the ellipsis,
+    // then the tail the app splits out of the name.
     let (head, tail) = music_player::non_spacing_mark::split_tail_clusters(folder, 3);
     deck.set_shuffle_folder_head(head.as_str().into());
     deck.set_shuffle_folder_tail(tail.as_str().into());
@@ -149,7 +173,8 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 /// What:
 /// `one` finds the single element with a qualified id over the whole window tree.
 /// Why:
-/// a missing or duplicated element would put an assertion on the wrong box, so the count is checked here.
+/// a missing or duplicated element would put an assertion on the wrong box,
+/// so the count is checked here.
 fn one(
     deck: &DeckGeometryWindow,
     id: &str,
@@ -162,7 +187,8 @@ fn one(
 /// What:
 /// `all` lists every element with a qualified id in tree order.
 /// Why:
-/// the four segments share one type, so their boxes are read together in mode order.
+/// the four segments share one type,
+/// so their boxes are read together in mode order.
 fn all(
     deck: &DeckGeometryWindow,
     id: &str,
@@ -180,13 +206,19 @@ fn box_one(
 }
 
 /// What:
-/// `segments` lists the four mode segments' boxes in mode order: Repeat, In order, Shuffle folder, Shuffle all.
+/// `segments` lists the four mode segments' boxes in mode order:
+/// Repeat,
+/// In order,
+/// Shuffle folder,
+/// Shuffle all.
 /// Why:
-/// D136 gives the first, second and fourth their natural widths and the third the width they leave.
+/// D136 gives the first,
+/// second and fourth their natural widths and the third the width they leave.
 fn segments(deck: &DeckGeometryWindow) -> Vec<(f32, f32, f32, f32)> {
     let mut boxes: Vec<(f32, f32, f32, f32)> = Vec::new();
     for index in 0..4 {
-        // The segment ids are the markup's own names: `seg-0` to `seg-3`.
+        // The segment ids are the markup's own names:
+        // `seg-0` to `seg-3`.
         let id = format!("TransportDeck::seg-{index}");
         boxes.push(box_one(deck, id.as_str()));
     }
@@ -194,10 +226,12 @@ fn segments(deck: &DeckGeometryWindow) -> Vec<(f32, f32, f32, f32)> {
 }
 
 /// What:
-/// `rows_of` is how many rows the mode control draws, counted from its height against one segment's height.
+/// `rows_of` is how many rows the mode control draws,
+/// counted from its height against one segment's height.
 /// Why:
-/// the arrangement is what D135 and D136 differ on, and the height is where the markup shows it: each further row adds
-/// one segment height less the hairline it shares.
+/// the arrangement is what D135 and D136 differ on,
+/// and the height is where the markup shows it:
+/// each further row adds one segment height less the hairline it shares.
 fn rows_of(deck: &DeckGeometryWindow) -> i32 {
     let control = box_one(deck, "TransportDeck::mode-control");
     let segment = segments(deck)[0];
@@ -208,7 +242,8 @@ fn rows_of(deck: &DeckGeometryWindow) -> i32 {
 /// What:
 /// `on_shared_line` is true when the transport buttons and the mode control share one line.
 /// Why:
-/// D136's edge alignment cannot hold beside the transport group, so the tests say which arrangement they measure.
+/// D136's edge alignment cannot hold beside the transport group,
+/// so the tests say which arrangement they measure.
 fn on_shared_line(deck: &DeckGeometryWindow) -> bool {
     let prev = box_one(deck, "TransportDeck::prev-touch");
     let control = box_one(deck, "TransportDeck::mode-control");
@@ -225,7 +260,8 @@ fn near(
 }
 
 /// What:
-/// `shuffle_label` is the Shuffle segment's drawn label box: the head of the name the segment has room for.
+/// `shuffle_label` is the Shuffle segment's drawn label box:
+/// the head of the name the segment has room for.
 fn shuffle_label(deck: &DeckGeometryWindow) -> (f32, f32, f32, f32) {
     let labels: Vec<ElementHandle> = all(deck, "ModeSegment::label-text");
     assert_eq!(labels.len(), 4, "one drawn label per segment");
@@ -233,10 +269,11 @@ fn shuffle_label(deck: &DeckGeometryWindow) -> (f32, f32, f32, f32) {
 }
 
 /// What:
-/// `shuffle_tail` is the box after the drawn head, holding the tail the markup draws after the middle ellipsis.
+/// `shuffle_tail` is the box after the drawn head,
+/// holding the tail the markup draws after the middle ellipsis.
 /// Why:
-/// the tail element is in the window tree only while it has text, so a cut name is told from a whole one by whether this
-/// exists at all.
+/// the tail element is in the window tree only while it has text,
+/// so a cut name is told from a whole one by whether this exists at all.
 fn shuffle_tail(deck: &DeckGeometryWindow) -> Option<(f32, f32, f32, f32)> {
     let shuffle = segments(deck)[2];
     let tails: Vec<(f32, f32, f32, f32)> = all(deck, "ModeSegment::tail-text")
@@ -255,7 +292,8 @@ fn shuffle_tail(deck: &DeckGeometryWindow) -> Option<(f32, f32, f32, f32)> {
 /// What:
 /// `full_label_width` is the width the Shuffle label needs for the whole folder name.
 /// Why:
-/// the segment's own hidden probe measures it, so "shown whole" is whether the drawn label is as wide as that.
+/// the segment's own hidden probe measures it,
+/// so "shown whole" is whether the drawn label is as wide as that.
 fn full_label_width(deck: &DeckGeometryWindow) -> f32 {
     return box_one(deck, "TransportDeck::m-shuffle-folder").2;
 }
@@ -263,12 +301,15 @@ fn full_label_width(deck: &DeckGeometryWindow) -> f32 {
 /// What:
 /// `cap_label_width` is the width of D1's reference label `Shuffle Camellia`.
 /// Why:
-/// D135's claim is that a stacked cell's room is wider than that cap, so the comparison names both.
+/// D135's claim is that a stacked cell's room is wider than that cap,
+/// so the comparison names both.
 fn cap_label_width(deck: &DeckGeometryWindow) -> f32 {
     return box_one(deck, "TransportDeck::m-shuffle-cap").2;
 }
 
-/// D136: with the mode control on a row of its own, its outer left edge lands on the elapsed label's left edge.
+/// D136:
+/// with the mode control on a row of its own,
+/// its outer left edge lands on the elapsed label's left edge.
 #[test]
 fn the_mode_control_starts_on_the_elapsed_labels_left_edge() {
     for (width, scale) in [(ONE_ROW_WINDOW_PX, 1.0), (TWO_COLUMN_WINDOW_PX, 1.0), (NARROW_WINDOW_PX, 1.0)] {
@@ -285,7 +326,9 @@ fn the_mode_control_starts_on_the_elapsed_labels_left_edge() {
     }
 }
 
-/// D136: with the mode control on a row of its own, its outer right edge lands on the total label's right edge.
+/// D136:
+/// with the mode control on a row of its own,
+/// its outer right edge lands on the total label's right edge.
 #[test]
 fn the_mode_control_ends_on_the_total_labels_right_edge() {
     for (width, scale) in [(ONE_ROW_WINDOW_PX, 1.0), (TWO_COLUMN_WINDOW_PX, 1.0), (NARROW_WINDOW_PX, 1.0)] {
@@ -301,8 +344,10 @@ fn the_mode_control_ends_on_the_total_labels_right_edge() {
     }
 }
 
-/// D136, D135: the three arrangements appear at the widths and text scales the tests below name, so each of them measures
-/// the arrangement it says it does.
+/// D136,
+/// D135:
+/// the three arrangements appear at the widths and text scales the tests below name,
+/// so each of them measures the arrangement it says it does.
 #[test]
 fn the_three_arrangements_appear_at_the_widths_the_tests_name() {
     assert_eq!(
@@ -335,8 +380,10 @@ fn the_three_arrangements_appear_at_the_widths_the_tests_name() {
     );
 }
 
-/// D136: in one row the Repeat, In order and Shuffle all segments keep their natural widths while the window grows, and
-/// the Shuffle segment takes all the width they leave.
+/// D136:
+/// in one row the Repeat,
+/// In order and Shuffle all segments keep their natural widths while the window grows,
+/// and the Shuffle segment takes all the width they leave.
 #[test]
 fn one_row_gives_the_shuffle_segment_the_width_the_others_leave() {
     let narrow = deck_at(ONE_ROW_WINDOW_PX, REFERENCE_FOLDER, 1, 1.0);
@@ -360,7 +407,8 @@ fn one_row_gives_the_shuffle_segment_the_width_the_others_leave() {
         wide_boxes[2].2,
         narrow_boxes[2].2
     );
-    // The four segments together fill the control exactly, once the three shared hairlines are counted once.
+    // The four segments together fill the control exactly,
+    // once the three shared hairlines are counted once.
     for deck in [&narrow, &wide] {
         let control = box_one(deck, "TransportDeck::mode-control");
         let sum: f32 = segments(deck).iter().map(|found| return found.2).sum();
@@ -373,7 +421,9 @@ fn one_row_gives_the_shuffle_segment_the_width_the_others_leave() {
     }
 }
 
-/// D135: a 2×2 cell shows a folder name the reference cap would cut, and its room is wider than that cap.
+/// D135:
+/// a 2×2 cell shows a folder name the reference cap would cut,
+/// and its room is wider than that cap.
 #[test]
 fn a_stacked_cell_shows_a_name_the_reference_cap_would_cut() {
     let deck = deck_at(TWO_COLUMN_WINDOW_PX, WIDER_FOLDER, 1, 1.0);
@@ -393,7 +443,8 @@ fn a_stacked_cell_shows_a_name_the_reference_cap_would_cut() {
     assert!(shuffle_tail(&deck).is_none(), "nothing is cut, so no tail is drawn");
 }
 
-/// D135: the one-per-row arrangement also gives the folder name its whole cell.
+/// D135:
+/// the one-per-row arrangement also gives the folder name its whole cell.
 #[test]
 fn a_one_per_row_cell_shows_a_name_the_reference_cap_would_cut() {
     let deck = deck_at(NARROW_WINDOW_PX, WIDER_FOLDER, 1, LARGE_TEXT_SCALE);
@@ -408,7 +459,10 @@ fn a_one_per_row_cell_shows_a_name_the_reference_cap_would_cut() {
     assert!(shuffle_tail(&deck).is_none(), "nothing is cut, so no tail is drawn");
 }
 
-/// D135 and D1: a name wider than the stacked cell still gets the middle ellipsis, drawn as a head, then a tail.
+/// D135 and D1:
+/// a name wider than the stacked cell still gets the middle ellipsis,
+/// drawn as a head,
+/// then a tail.
 #[test]
 fn a_name_wider_than_a_stacked_cell_keeps_the_middle_ellipsis() {
     let deck = deck_at(TWO_COLUMN_WINDOW_PX, LONG_FOLDER, 1, 1.0);
@@ -434,7 +488,8 @@ fn a_name_wider_than_a_stacked_cell_keeps_the_middle_ellipsis() {
     );
 }
 
-/// D135: a CJK folder name is measured and shown whole in a stacked cell.
+/// D135:
+/// a CJK folder name is measured and shown whole in a stacked cell.
 #[test]
 fn a_stacked_cell_shows_a_cjk_name_whole() {
     let deck = deck_at(TWO_COLUMN_WINDOW_PX, CJK_FOLDER, 1, 1.0);
@@ -448,7 +503,8 @@ fn a_stacked_cell_shows_a_cjk_name_whole() {
     assert!(shuffle_tail(&deck).is_none(), "a name that fits draws no tail");
 }
 
-/// D135 and D18: a one-character name is shown whole and leaves the segment's width to the window.
+/// D135 and D18:
+/// a one-character name is shown whole and leaves the segment's width to the window.
 #[test]
 fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
     let short = deck_at(TWO_COLUMN_WINDOW_PX, ONE_CHARACTER_FOLDER, 1, 1.0);
@@ -463,8 +519,9 @@ fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
     );
 }
 
-/// D135 and D136: the Shuffle label's room and place are the same whichever mode is selected, because every segment
-/// reserves the check mark's room.
+/// D135 and D136:
+/// the Shuffle label's room and place are the same whichever mode is selected,
+/// because every segment reserves the check mark's room.
 #[test]
 fn the_shuffle_label_keeps_one_place_whichever_mode_is_selected() {
     for (width, scale) in [(TWO_COLUMN_WINDOW_PX, 1.0), (NARROW_WINDOW_PX, LARGE_TEXT_SCALE)] {
@@ -487,7 +544,9 @@ fn the_shuffle_label_keeps_one_place_whichever_mode_is_selected() {
     }
 }
 
-/// D135 and D136: every segment reserves the check mark's room, so selecting a mode never widens or narrows a segment.
+/// D135 and D136:
+/// every segment reserves the check mark's room,
+/// so selecting a mode never widens or narrows a segment.
 #[test]
 fn selecting_a_mode_never_moves_a_segment() {
     for (width, scale) in [(ONE_ROW_WINDOW_PX, 1.0), (TWO_COLUMN_WINDOW_PX, 1.0), (NARROW_WINDOW_PX, LARGE_TEXT_SCALE)] {
@@ -508,7 +567,9 @@ fn selecting_a_mode_never_moves_a_segment() {
     }
 }
 
-/// D18: the arrangement and every segment's box follow the window, never the folder name.
+/// D18:
+/// the arrangement and every segment's box follow the window,
+/// never the folder name.
 #[test]
 fn the_folder_name_never_moves_the_mode_control() {
     let named = [REFERENCE_FOLDER, WIDER_FOLDER, LONG_FOLDER, CJK_FOLDER, ONE_CHARACTER_FOLDER];
@@ -544,9 +605,12 @@ fn the_folder_name_never_moves_the_mode_control() {
     }
 }
 
-/// D136, open question: on the shared line the mode control keeps its natural width beside the transport group, so it
-/// cannot reach the clock labels' outer edges there. The design record leaves the shared line to the owner, so this test
-/// records the behaviour the deck has until that answer lands.
+/// D136,
+/// open question:
+/// on the shared line the mode control keeps its natural width beside the transport group,
+/// so it cannot reach the clock labels' outer edges there.
+/// The design record leaves the shared line to the owner,
+/// so this test records the behaviour the deck has until that answer lands.
 #[test]
 fn the_shared_line_keeps_the_control_beside_the_transport_group() {
     let deck = deck_at(SHARED_LINE_WINDOW_PX, REFERENCE_FOLDER, 1, 1.0);

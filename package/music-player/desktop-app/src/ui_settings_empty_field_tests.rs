@@ -1,13 +1,15 @@
 //! Window test of the template editor's wording for a field the example track has no value for (D137).
-//!
 //! What:
-//! the test opens Settings on a library whose tracks have not been measured, opens the Track rows editor and reads the
-//! value line of every field row.
+//! the test opens Settings on a library whose tracks have not been measured,
+//! opens the Track rows editor and reads the value line of every field row.
 //! Why:
-//! D137 replaces "No value yet", which read as a value still loading, with "None for this track", and only a drawn window
-//! shows which of the two the field list actually paints.
+//! D137 replaces "No value yet",
+//! which read as a value still loading,
+//! with "None for this track",
+//! and only a drawn window shows which of the two the field list actually paints.
 //! Note:
-//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time, which the repo test task sets.
+//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
+//! which the repo test task sets.
 
 use i_slint_backend_testing::ElementHandle;
 
@@ -18,9 +20,11 @@ use crate::ui_test_support::{
 };
 
 /// What:
-/// `WINDOW_WIDTH_PX` is the single-form width, where a tap on a template row opens the editor page.
+/// `WINDOW_WIDTH_PX` is the single-form width,
+/// where a tap on a template row opens the editor page.
 /// Why:
-/// the field list is drawn on Settings' own page in this form, so the page has to be opened the way a person opens it.
+/// the field list is drawn on Settings' own page in this form,
+/// so the page has to be opened the way a person opens it.
 const WINDOW_WIDTH_PX: f32 = 443.0;
 
 /// What:
@@ -32,13 +36,15 @@ const WINDOW_HEIGHT_PX: f32 = 900.0;
 const EMPTY_FIELD_WORDS: &str = "None for this track";
 
 /// What:
-/// `SUPERSEDED_EMPTY_FIELD_WORDS` is the wording D137 replaced, which must not be drawn any more.
+/// `SUPERSEDED_EMPTY_FIELD_WORDS` is the wording D137 replaced,
+/// which must not be drawn any more.
 const SUPERSEDED_EMPTY_FIELD_WORDS: &str = "No value yet";
 
 /// What:
 /// `drawn_texts` lists the text of every element in the window.
 /// Why:
-/// the field rows draw their value in a Text with no id, so the test reads all the drawn texts and counts the wordings.
+/// the field rows draw their value in a Text with no id,
+/// so the test reads all the drawn texts and counts the wordings.
 fn drawn_texts(app: &crate::AppWindow) -> Vec<String> {
     let mut texts: Vec<String> = Vec::new();
     for element in ElementHandle::find_by_element_type_name(app, "Text").collect::<Vec<_>>() {
@@ -50,7 +56,8 @@ fn drawn_texts(app: &crate::AppWindow) -> Vec<String> {
 }
 
 /// What:
-/// `open_track_rows_editor` opens Settings and then the first template's editor, as a person does with a tap.
+/// `open_track_rows_editor` opens Settings and then the first template's editor,
+/// as a person does with a tap.
 fn open_track_rows_editor() -> crate::AppWindow {
     let (app, _host) = fresh_window_at(WINDOW_WIDTH_PX, WINDOW_HEIGHT_PX);
     load_library(&app);
@@ -63,7 +70,9 @@ fn open_track_rows_editor() -> crate::AppWindow {
     return app;
 }
 
-/// D137: a field whose example track has no value reads "None for this track", and the old wording is gone.
+/// D137:
+/// a field whose example track has no value reads "None for this track",
+/// and the old wording is gone.
 #[test]
 fn a_field_without_a_value_reads_none_for_this_track() {
     let app = open_track_rows_editor();
@@ -83,7 +92,9 @@ fn a_field_without_a_value_reads_none_for_this_track() {
     assert_eq!(superseded, 0, "the superseded wording is not drawn");
 }
 
-/// D137: a field whose example track does have a value shows that value, not the empty wording.
+/// D137:
+/// a field whose example track does have a value shows that value,
+/// not the empty wording.
 #[test]
 fn a_field_with_a_value_keeps_its_value() {
     let app = open_track_rows_editor();

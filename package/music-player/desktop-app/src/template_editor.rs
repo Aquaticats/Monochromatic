@@ -137,10 +137,10 @@ pub fn template_sample_tracks() -> Vec<PlayingTrackFields> {
 }
 
 /// What:
-///  `pub fn template_preview_tracks(library: &[PlayingTrackFields]) -> Vec<PlayingTrackFields>` picks the tracks the
-///  preview rows and the field list read from an open library.
+///  `pub fn template_preview_tracks(library: &[PlayingTrackFields]) -> Vec<PlayingTrackFields>`
+///  picks the tracks the preview rows and the field list read from an open library.
 /// Why:
-///  D138: the examples are the first two tracks that sit in a folder,
+///  D138 makes the examples the first two tracks that sit in a folder,
 ///  so every field has a value even when the library root holds loose files;
 ///  with fewer than two such tracks the first two tracks stand in,
 ///  as before.

@@ -384,6 +384,9 @@ apply the same colors,
  and radio semantics.
 The `Shuffle` cell caps its name content at rendered `Camellia` width and middle-ellipsizes
 longer names without shortening accessibility semantics.
+ D135 allows the whole cell's label width in the 2×2 block and the one-per-row arrangement,
+ and D136 gives a one-row `Shuffle` cell the width the other three leave,
+ so the cap decides only whether one row fits.
  No branch adds horizontal
 scrolling.
 

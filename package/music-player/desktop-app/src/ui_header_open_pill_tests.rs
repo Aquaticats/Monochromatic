@@ -1,16 +1,23 @@
-//! Window tests of the narrow header's Open folder button (D139, amending the header of D14 and D44).
-//!
+//! Window tests of the narrow header's Open folder button.
 //! What:
-//! each test builds the player window at a narrow width, gives the folded header a folder title, and reads the Open
-//! folder pill's box, its label, the folder title's own width and the title's drawn box.
+//! each test builds the player window at a narrow width,
+//! gives the folded header a folder title,
+//! and reads the Open folder pill's box,
+//! its label,
+//! the folder title's own width and the title's drawn box.
 //! Why:
-//! D139 spends the button's label only when that lets the folder title show whole, so the button and the title have to be
-//! measured together: a label that goes while the title stays cut is exactly what the decision forbids.
+//! D139 spends the button's label only when that lets the folder title show whole,
+//! so the button and the title have to be measured together:
+//! a label that goes while the title stays cut is exactly what the decision forbids.
 //! Covered:
-//! a title that fits with the label, one that fits only with the glyph alone, and one that stays cut either way, at 360 px;
+//! a title that fits with the label,
+//! one that fits only with the glyph alone,
+//! and one that stays cut either way,
+//! at 360 px;
 //! and the same decision on the unfolded left pane header.
 //! Note:
-//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time, which the repo test task sets.
+//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
+//! which the repo test task sets.
 
 use i_slint_backend_testing::{
     AccessibleRole,
@@ -27,7 +34,8 @@ use crate::ui_test_support::{
 /// What:
 /// `NARROW_WINDOW_PX` is the narrowest window the player opens.
 /// Why:
-/// D139 speaks of a narrow header, and 360 px is the folded header's narrowest form.
+/// D139 speaks of a narrow header,
+/// and 360 px is the folded header's narrowest form.
 const NARROW_WINDOW_PX: f32 = 360.0;
 
 /// What:
@@ -37,25 +45,31 @@ const WINDOW_HEIGHT_PX: f32 = 900.0;
 /// What:
 /// `UNFOLDED_WINDOW_PX` is a window whose left pane is narrow enough for the same decision on the two-pane header.
 /// Why:
-/// the unfolded left pane is half the window, so its header is narrow in an otherwise wide window.
+/// the unfolded left pane is half the window,
+/// so its header is narrow in an otherwise wide window.
 const UNFOLDED_WINDOW_PX: f32 = 600.0;
 
 /// What:
 /// `FITTING_FOLDER` is a folder title short enough to show whole beside the labelled button.
 /// Why:
-/// it is the case where the label must stay: nothing is cut, so the glyph alone would spend a word and gain nothing.
+/// it is the case where the label must stay:
+/// nothing is cut,
+/// so the glyph alone would spend a word and gain nothing.
 const FITTING_FOLDER: &str = "Abba";
 
 /// What:
 /// `FITS_ONLY_WITH_GLYPH_FOLDER` is a folder title with room beside the glyph-only button and none beside the labelled one.
 /// Why:
-/// it is the case D139 was written for: the label goes, and the title then shows whole.
+/// it is the case D139 was written for:
+/// the label goes,
+/// and the title then shows whole.
 const FITS_ONLY_WITH_GLYPH_FOLDER: &str = "Abba Discography";
 
 /// What:
 /// `STAYS_CUT_FOLDER` is a folder title too wide for the header even with the glyph-only button.
 /// Why:
-/// it is the case where the label stays, because hiding it would leave the title cut anyway.
+/// it is the case where the label stays,
+/// because hiding it would leave the title cut anyway.
 const STAYS_CUT_FOLDER: &str = "Abba Discography 1972 to 1982 Remastered Deluxe Edition";
 
 /// What:
@@ -96,7 +110,8 @@ fn folded_window(title: &str) -> AppWindow {
 /// What:
 /// `unfolded_window` builds the player at 600 px with the library loaded and the left pane header titled `title`.
 /// Why:
-/// the two-pane layout has its own header, with its own Open folder pill.
+/// the two-pane layout has its own header,
+/// with its own Open folder pill.
 fn unfolded_window(title: &str) -> AppWindow {
     let (app, _host) = fresh_window_at(UNFOLDED_WINDOW_PX, WINDOW_HEIGHT_PX);
     load_library(&app);
@@ -108,7 +123,8 @@ fn unfolded_window(title: &str) -> AppWindow {
 /// What:
 /// `pill` is the Open folder button's root element in one header.
 /// Why:
-/// the root box is the button's 48 px target with or without the label, and every other reading starts from it.
+/// the root box is the button's 48 px target with or without the label,
+/// and every other reading starts from it.
 fn pill(
     app: &AppWindow,
     header: &str,
@@ -122,7 +138,8 @@ fn pill(
 /// What:
 /// `pill_width` is the Open folder pill's root box width in one header.
 /// Why:
-/// the width says which form was drawn: the labelled pill is wider than the glyph-only 48 px target.
+/// the width says which form was drawn:
+/// the labelled pill is wider than the glyph-only 48 px target.
 fn pill_width(
     app: &AppWindow,
     header: &str,
@@ -133,7 +150,8 @@ fn pill_width(
 /// What:
 /// `label_count` is how many drawn Open folder labels one header holds.
 /// Why:
-/// the label is a text element inside the pill, and D139 removes it only in the glyph-only form.
+/// the label is a text element inside the pill,
+/// and D139 removes it only in the glyph-only form.
 fn label_count(
     app: &AppWindow,
     header: &str,
@@ -148,12 +166,14 @@ fn label_count(
 /// What:
 /// `title_drawn_width` is the width the folder title text takes in one header.
 /// Why:
-/// a title shown whole draws exactly the width its own text needs, and a cut one draws the room it has instead.
+/// a title shown whole draws exactly the width its own text needs,
+/// and a cut one draws the room it has instead.
 fn title_drawn_width(
     app: &AppWindow,
     header: &str,
 ) -> f32 {
-    // The folded header names its title `title` and the unfolded one `title-text`; each file keeps its own name.
+    // The folded header names its title `title` and the unfolded one `title-text`;
+    // each file keeps its own name.
     for name in ["title", "title-text"] {
         let id = format!("{header}::{name}");
         let mut boxes = collapsed(app, id.as_str());
@@ -165,7 +185,8 @@ fn title_drawn_width(
 }
 
 /// What:
-/// `title_full_width` is the width the folder title's whole text needs, measured by the header's hidden probe.
+/// `title_full_width` is the width the folder title's whole text needs,
+/// measured by the header's hidden probe.
 fn title_full_width(
     app: &AppWindow,
     header: &str,
@@ -179,14 +200,18 @@ fn title_full_width(
 /// What:
 /// `spoken_names` is how many elements a screen reader announces as the Open folder button.
 /// Why:
-/// D139 keeps the spoken name when the label goes, and the app must announce the button once, not twice.
+/// D139 keeps the spoken name when the label goes,
+/// and the app must announce the button once,
+/// not twice.
 fn spoken_names(app: &AppWindow) -> usize {
     return ElementHandle::find_by_accessible_label(app, "Open folder")
         .filter(|element| return element.accessible_role() == Some(AccessibleRole::Button))
         .count();
 }
 
-/// D139: a folder title that shows whole beside the labelled button keeps the label, so nothing is spent for nothing.
+/// D139:
+/// a folder title that shows whole beside the labelled button keeps the label,
+/// so nothing is spent for nothing.
 #[test]
 fn a_title_that_fits_beside_the_label_keeps_the_label() {
     let app = folded_window(FITTING_FOLDER);
@@ -204,7 +229,8 @@ fn a_title_that_fits_beside_the_label_keeps_the_label() {
     assert_eq!(spoken_names(&app), 1, "the button is announced once");
 }
 
-/// D139: a title cut beside the label but whole beside the glyph alone makes the label go.
+/// D139:
+/// a title cut beside the label but whole beside the glyph alone makes the label go.
 #[test]
 fn a_title_that_fits_only_with_the_glyph_takes_the_label_away() {
     let app = folded_window(FITS_ONLY_WITH_GLYPH_FOLDER);
@@ -228,7 +254,9 @@ fn a_title_that_fits_only_with_the_glyph_takes_the_label_away() {
     );
 }
 
-/// D139: the glyph-only pill keeps the height of the target too, so the header band never shrinks around it.
+/// D139:
+/// the glyph-only pill keeps the height of the target too,
+/// so the header band never shrinks around it.
 #[test]
 fn the_glyph_only_pill_keeps_its_48_px_target() {
     let app = folded_window(FITS_ONLY_WITH_GLYPH_FOLDER);
@@ -237,7 +265,8 @@ fn the_glyph_only_pill_keeps_its_48_px_target() {
     assert_eq!(target.3, TARGET_PX, "the target's height");
 }
 
-/// D139: a title that stays cut even with the glyph alone keeps the label.
+/// D139:
+/// a title that stays cut even with the glyph alone keeps the label.
 #[test]
 fn a_title_that_stays_cut_either_way_keeps_the_label() {
     let app = folded_window(STAYS_CUT_FOLDER);
@@ -254,7 +283,9 @@ fn a_title_that_stays_cut_either_way_keeps_the_label() {
     assert_eq!(label_count(&app, "CoverTopRow"), 1, "the label is drawn");
 }
 
-/// D139: the unfolded left pane header decides the same way, because it holds the same button.
+/// D139:
+/// the unfolded left pane header decides the same way,
+/// because it holds the same button.
 #[test]
 fn the_unfolded_left_pane_header_decides_the_same_way() {
     let fitting = unfolded_window(FITTING_FOLDER);
