@@ -395,9 +395,10 @@ and each log is in this run's `keep/`.
 - `monochromatic-lint` over every file this round changed:
   `keep/linter-on-changed-files.log` is the first sweep (exit 2),
   whose findings on the lines this round wrote were mended until none stood;
-  `keep/linter-on-changed-files-final.log` and `keep/linter-on-changed-files-final-2.log` are the same sweep on the final tree,
-  the second after this page's last edit,
-  and neither holds a finding on a line this round wrote.
+  `keep/linter-on-changed-files-final.log`,
+  `keep/linter-on-changed-files-final-2.log` and `keep/linter-on-changed-files-final-3.log` are the same sweep on the final tree,
+  the last after this page's final text,
+  and none holds a finding on a line this round wrote.
   What still stands is on `main`'s lines:
   `rust/folder-uses-links` in the `invocation`,
   `worktree_clone_cancel_and_settle_commands` and `worktree_clone_forced_removal` folders,
@@ -558,7 +559,7 @@ the prose and this page in its first shape),
 whose tip is `221d5fd831`),
 `cf0cdf93bd` (this page and the two passages,
 with the corrections the round's own checks asked for),
-and `4d0648097f` (this page's last facts).
+and a short series of commits that carry this page to its final text.
 A second merge before the end took `origin/main` at `b0029f17ef`,
 merged as `4a4072f559`,
 which changed nothing under `package/git-policy`:
