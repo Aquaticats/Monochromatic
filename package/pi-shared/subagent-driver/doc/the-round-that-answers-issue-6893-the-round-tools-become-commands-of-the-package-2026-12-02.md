@@ -1074,11 +1074,11 @@ with no `[FAIL]` line
 
 ### What this resume added and removed outside test files
 
-72 lines added and 2 removed outside test files,
-by `git diff --numstat` over the resume's commit:
+77 lines added and 2 removed outside test files,
+by `git diff --numstat 086c175b32..HEAD` over the whole resume:
 
 - `package/pi-shared/subagent-driver/README.md`:
-4 added and none removed,
+9 added and none removed,
 the paragraph on `--passes`;
 - `src/a-pass-of-held-batches.ts`:
 48 added and none removed,
@@ -1090,7 +1090,9 @@ the export;
 19 added and 2 removed,
 the call and the module doc.
 
-The test file gains 131 lines and removes none.
+The test file gains 131 lines and removes none,
+and this report's own page is 191 lines added and 6 removed,
+which is a record and not code.
 
 ### What this resume did not verify
 
