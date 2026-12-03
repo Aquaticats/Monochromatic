@@ -17,12 +17,6 @@
 //! const service = spawn(SERVICE_PROGRAM, [...SERVICE_WORDS, '--journal', journal, '--path', socket]);
 //! ```
 
-use crate::support_fixture_service::{
-    Fixture,
-    FixtureService,
-    start_fixture_service_in,
-};
-use crate::support_resource_limits::ServiceLaunch;
 /// What:
 ///  `spawn_owned` is the one shape a helper process of these controls is started with:
 ///  a process group of its own that the starting thread's fixtures end however the test ends.
@@ -37,6 +31,12 @@ use crate::support_resource_limits::ServiceLaunch;
 /// import { spawnOwned } from './binary_support_fixture_directories.ts';
 /// ```
 use crate::support_fixture_directories::spawn_owned;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+    start_fixture_service_in,
+};
+use crate::support_resource_limits::ServiceLaunch;
 use std::path::PathBuf;
 use std::process::{
     Child,

@@ -37,17 +37,6 @@ use crate::supervisor::{
     Limits,
     watch_while_running,
 };
-use crate::support_observation_bound::{
-    Answer,
-    LineBound,
-    line_bound_of,
-    spelled_command,
-    wait_under_bound,
-};
-use crate::support_program_names_and_time_bound::{
-    REAL_GIT,
-    TIME_BOUND_SECONDS,
-};
 /// What:
 ///  `spawn_owned` starts this file's command in a process group of its own,
 ///  and hands that group to the test thread's fixtures,
@@ -61,6 +50,17 @@ use crate::support_program_names_and_time_bound::{
 /// import { spawnOwned } from './binary_support_fixture_directories.ts';
 /// ```
 use crate::support_fixture_directories::spawn_owned;
+use crate::support_observation_bound::{
+    Answer,
+    LineBound,
+    line_bound_of,
+    spelled_command,
+    wait_under_bound,
+};
+use crate::support_program_names_and_time_bound::{
+    REAL_GIT,
+    TIME_BOUND_SECONDS,
+};
 use std::ffi::{
     OsStr,
     OsString,

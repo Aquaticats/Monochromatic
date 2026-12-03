@@ -526,9 +526,14 @@ fn record(
 fn reader() -> Option<u32> {
     // `--propagation slave` keeps the new namespace a receiver of the shared `~/.cache` tree; the default `private`
     // would receive nothing and make the control print an empty row.
-    let child = super::support::spawn_owned(
-        Command::new("unshare").args(["--mount", "--propagation", "slave", "sh", "-c", "sleep 90"]),
-    )
+    let child = super::support::spawn_owned(Command::new("unshare").args([
+        "--mount",
+        "--propagation",
+        "slave",
+        "sh",
+        "-c",
+        "sleep 90",
+    ]))
     .ok()?;
     std::thread::sleep(Duration::from_millis(300));
     let pid = child.id();
@@ -813,12 +818,10 @@ fn m4_unbind_and_rmdir() {
         .move_clone(&clone2, &bind2b)
         .expect("the clone moves");
     drop(clone2);
-    let mut holder = super::support::spawn_owned(
-        Command::new("sh").args([
-            "-c",
-            format!("cd {} && exec sleep 60", second.folder.display()).as_str(),
-        ]),
-    )
+    let mut holder = super::support::spawn_owned(Command::new("sh").args([
+        "-c",
+        format!("cd {} && exec sleep 60", second.folder.display()).as_str(),
+    ]))
     .expect("the holder");
     let (_, _) = sh(format!("unshare --mount sh -c 'rmdir {}'", second.folder.display()).as_str());
     let (destroyed, said_destroy) = zfs(&world.sbin, &["destroy", &second.clone]);

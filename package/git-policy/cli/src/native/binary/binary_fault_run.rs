@@ -309,8 +309,12 @@ pub(super) fn spawn_watched_with(
     command
         .process_group(0)
         .stdin(Stdio::null())
-        .stdout(Stdio::from(stdout.try_clone().expect("standard output file")))
-        .stderr(Stdio::from(stderr.try_clone().expect("standard error file")));
+        .stdout(Stdio::from(
+            stdout.try_clone().expect("standard output file"),
+        ))
+        .stderr(Stdio::from(
+            stderr.try_clone().expect("standard error file"),
+        ));
     let child: Child = spawn_owned(command).expect("the wrapper starts");
     let group: i32 = i32::try_from(child.id()).expect("a process ID fits");
     let started: u64 = stat_of(group)

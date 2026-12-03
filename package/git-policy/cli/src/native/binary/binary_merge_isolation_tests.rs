@@ -321,12 +321,8 @@ fn saved_merge_record(
         repo,
         &["update-ref", "refs/cli-git/kept/1", merge.as_str()],
     );
-    let mut ended: Child = spawn_owned(
-        Command::new("/bin/sh")
-            .arg("-c")
-            .arg("exit 0"),
-    )
-    .expect("a process that ends");
+    let mut ended: Child =
+        spawn_owned(Command::new("/bin/sh").arg("-c").arg("exit 0")).expect("a process that ends");
     let gone: i64 = i64::from(ended.id());
     ended.wait().expect("it ends");
     let intent: MergeIntent = MergeIntent {

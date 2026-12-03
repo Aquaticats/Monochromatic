@@ -102,9 +102,7 @@ fn a_start_with_no_socket_and_no_address_is_refused_and_creates_nothing() {
         if let (Some(pid), Some(fds)) = (listen_pid.as_ref(), listen_fds.as_ref()) {
             command.env("LISTEN_PID", pid).env("LISTEN_FDS", fds);
         }
-        command
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
         let output: Output = finished(spawn_owned(&mut command).expect("the wrapper starts"));
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         assert_eq!(

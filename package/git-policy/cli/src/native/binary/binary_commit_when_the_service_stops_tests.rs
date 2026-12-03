@@ -1145,19 +1145,19 @@ fn a_commit_killed_at_each_step_leaves_nothing_behind() {
         let stand_in: StandIn = stand_in(&fixture, repo.as_path(), duty);
         let arguments: Vec<String> = commit_arguments(&fixture, "repo");
         let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let mut child: Child = spawn_owned(
-        wrapped_against_stand_in(
-            &fixture,
-            &stand_in,
-            repo.as_path(),
-            borrowed.as_slice(),
-            COMMIT_BOUND_SECONDS,
+        let mut child: Child = spawn_owned(
+            wrapped_against_stand_in(
+                &fixture,
+                &stand_in,
+                repo.as_path(),
+                borrowed.as_slice(),
+                COMMIT_BOUND_SECONDS,
+            )
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
         )
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null()),
-    )
-    .expect("the commit starts");
+        .expect("the commit starts");
         // A stand-in that greets nothing is known by the connection it took; every other one by the greeting it sent.
         let marker: &Arc<AtomicUsize> = if matches!(duty, Duty::SilentThroughout) {
             &stand_in.accepted
