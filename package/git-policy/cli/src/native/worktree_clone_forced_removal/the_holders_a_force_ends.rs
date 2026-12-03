@@ -73,6 +73,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
+    WhatTheRemovalChangedBeforeTheRefusal,
     WhereTheActWasMade,
 };
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
@@ -88,6 +89,7 @@ use crate::worktree_clone_forced_removal::the_holders_the_arm_ends_before_the_pl
     the_read_and_its_refusals_before_the_locks_answer,
 };
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::the_command_own_line;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
@@ -214,6 +216,35 @@ impl TheForcedArmThisBuildHas {
     }
 }
 
+/// What:
+///  The state the arm was asked in,
+///  as the sentence a refusal prints names it.
+/// Why:
+///  The removal's folder states the one fact it knows and the arm's folder keeps the words,
+///  so the two shapes meet here and no sentence may name a state the entry did not mean.
+///  The third state the sentences keep is not one an entry that asks this question reached:
+///  no removal that has already unmounted the clone asks the arm at either position here.
+///  A control hands this the state the removal handed it,
+///  so a control of what a refusal says over a plan that stands reads the release's own mapping
+///  and not a copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const changed = changed === 'nothing-yet' ? NothingYet : TheCloneStandsAtItsSlot{ anEarlierRunsPlanStands: changed.anEarlierRunsPlanStands };
+/// ```
+pub(crate) fn the_state_the_sentence_names(
+    changed: WhatTheRemovalChangedBeforeTheRefusal
+) -> WhatTheRemovalHasChanged {
+    return match changed {
+        WhatTheRemovalChangedBeforeTheRefusal::NothingYet => WhatTheRemovalHasChanged::NothingYet,
+        WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands,
+        } => WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands,
+        },
+    };
+}
+
 impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     /// What:
     ///  Make the refusals the account's own reads can make,
@@ -243,6 +274,7 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
             holders: over.holders,
             own_namespace: over.own_namespace,
             own_mounts: over.own_mounts,
+            changed: the_state_the_sentence_names(over.changed),
             records_root: Path::new(THE_RECORDS_ROOT),
             nonce: &prepared.nonce,
             line: &prepared.line,
@@ -279,6 +311,7 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 holders: over.holders,
                 own_namespace: over.own_namespace,
                 own_mounts: over.own_mounts,
+                changed: the_state_the_sentence_names(over.changed),
                 records_root: Path::new(THE_RECORDS_ROOT),
                 nonce: &prepared.nonce,
                 line: &prepared.line,

@@ -94,6 +94,9 @@ pub(crate) struct TheReadBeforeTheUnmount<'a> {
     pub(crate) holders: &'a [AHolderTheScanNamed],
     /// The tree the kernel's process records are read under.
     pub(crate) records_root: &'a Path,
+    /// What the removal had already changed when it asked this position,
+    /// which every refusal it makes names.
+    pub(crate) changed: WhatTheRemovalHasChanged,
 }
 
 /// What:
@@ -139,9 +142,11 @@ where
         request.slot,
         line.unit.clone(),
         the_manager_started_this_command(request.records_root, mine),
-        WhatTheRemovalHasChanged::NothingYet,
+        request.changed,
     )
-    .map_err(|refusal| return the_refusal_before_the_unmount(request.slot, refusal))?;
+    .map_err(|refusal| {
+        return the_refusal_before_the_unmount(request.slot, refusal, request.changed);
+    })?;
     // What: the control group the command's own line prints, which the set's other two halves are measured from.
     // Why:  a removal that cannot read it cannot tell which control groups stand above the command, and the account's
     //  manager and every group above it are processes no force count ends; so the same refusal the act makes after the
@@ -155,7 +160,7 @@ where
         request.slot,
         line.own_group.clone(),
         kept_unit.is_none(),
-        WhatTheRemovalHasChanged::NothingYet,
+        request.changed,
     )?;
     // What: every task of every holder namespace the scan named, read whole, with nothing ended.
     // Why:  a record this account may not read and a kind the table does not end are refusals a removal can make
@@ -181,7 +186,11 @@ where
         AnEmptyNamespace::IsNoRefusalYet,
     );
     if let Err(refusal) = proved {
-        return Err(the_refusal_before_the_unmount(request.slot, refusal));
+        return Err(the_refusal_before_the_unmount(
+            request.slot,
+            refusal,
+            request.changed,
+        ));
     }
     // What: no refusal was found, with the two halves of the never-end set this read made, so a caller can weigh
     //       holders against the same two answers without reading the kernel's file again.
@@ -231,23 +240,26 @@ pub(crate) struct TheCommandOwnRead {
 ///  the worktree mounted at its slot,
 ///  the snapshots,
 ///  bookmarks and registration as they were,
-///  and no destruction plan written.
+///  and no destruction plan written by this removal.
 ///  The clause is added here rather than in each sentence,
-///  because a sentence that forgot it would claim a state the removal is not in.
+///  because a sentence that forgot it would claim a state the removal is not in,
+///  and the caller states the one fact this read cannot see:
+///  whether a destruction plan an earlier run left stands at the clone's plan file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = `${refusal.said}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`;
+/// const said = `${refusal.said}\n${whatTheRemovalHasChanged(slot, changed)}`;
 /// ```
 pub(crate) fn the_refusal_before_the_unmount(
     slot: &str,
     refusal: AHolderItCannotEnd,
+    changed: WhatTheRemovalHasChanged,
 ) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
         said: format!(
             "{}\n{}",
             refusal.said,
-            what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+            what_the_removal_has_changed(slot, changed)
         ),
     };
 }

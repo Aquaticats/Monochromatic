@@ -7466,13 +7466,20 @@ after the last refusal the removal can make from a read and before it asks for t
 weighing each holder again from its own record so that nothing a read refused by name is ended,
 and answering the lines the removal's report prints for what it ended.
 A sentence a read prints before the unmount says the worktree stands mounted at its slot with no plan written,
-while one printed after the plan says the clone has left its slot and that the plan stands.
+one a resumed removal prints before its second unmount says the worktree stands mounted at its slot and that the
+destruction plan an earlier run left stands and this removal did not rewrite it,
+and one printed after the plan says the clone has left its slot and that the plan stands.
 A refusal at the read leaves the worktree mounted at its slot,
 a person's lock standing where they wrote it,
 with no destruction plan written and no process ended,
 which is the project's answer of 2026-11-30
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The order of a two-force removal (issue 6793)").
+The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
+and it stands there before that entry's own preparation answers a person's lock or rewrites anything:
+the adopter asks the handler for the unmount a second time,
+the read and its refusals come before that preparation,
+and the endings come after the last refusal the entry can make from a read and before that request.
 `before_the_removal_acts` is asked after the entry unmounted the clone and wrote the plan,
 and it ends the holders the table ends.
 The unmount comes after the refusals and before the plan:
