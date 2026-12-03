@@ -388,6 +388,10 @@ fn claim_the(
     // What: Take the kernel's exclusive claim without waiting, and read the call's own status.
     // Why:  An exclusive lock is what lets exactly one process take the address over, and the non-blocking flag is
     //       what makes a claim another process holds an answer rather than a wait.
+    // Lock kept: the right to replace one worktree's address's socket file, held for the three system calls of a
+    //            takeover and nothing else, taken without waiting, and given up by the kernel when its holder ends at
+    //            any instruction (AGENTS.md's "one owner per item", and the record in
+    //            `source_guard/service_lock_inventory_tests.rs`).
     // SAFETY: `flock` takes a descriptor this process owns and one number, and touches no memory.
     let taken: libc::c_int =
         unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };

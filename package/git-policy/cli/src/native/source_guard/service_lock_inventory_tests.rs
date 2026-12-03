@@ -145,6 +145,10 @@ const INVENTORY: &[&str] = &[
     "commit/commit_index_builds.rs",
     "commit/commit_prepare_part_durations.rs",
     "landing/service_index_prestage_the_markers_made_ahead.rs",
+    // The right to replace one worktree's address's socket file: one process holds it at a time for the three system
+    // calls a takeover makes (a probe, an unlink and a bind), it is taken without waiting, and the kernel gives it up
+    // when its holder ends at any instruction. Nothing else reads it.
+    "service/service_address_takeover_claim.rs",
 ];
 
 /// Whether the file name of `path` starts with one of the covered prefixes.
