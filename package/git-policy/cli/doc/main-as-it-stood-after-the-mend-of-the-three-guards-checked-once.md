@@ -412,7 +412,8 @@ Two more of the seven are TypeScript unit tests of the package's `bin/` folder,
 and the seventh is `mise.toml`,
 where the task that changed is `native:test:archive`;
 the eighth file of the package in that merge is `btrfs-controls-in-a-guest-2026-11-30.md`.
-Nothing was re-run for that merge:
+The merge before the run ended found `main` at that same commit and brought nothing.
+Nothing was re-run for either merge:
 this page is one run of each command on `cc26e2f1d9`.
 
 ## What was not run
