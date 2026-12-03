@@ -180,7 +180,7 @@ and a limit of 0 is the positive control that makes it fire.
   of every depth.
   The most one session held in 464 samples at 1 second was 15,
   and the tool cgroup's `pids.peak` read 612 for every session together since it was made
-  (read 2026-12-02T23:10:21-05:00).
+  (read 2026-12-03T01:47:51-05:00).
 - `session-resident-mib` 8192:
   summed resident memory of one session's descendants.
   The most measured was 253 MiB,

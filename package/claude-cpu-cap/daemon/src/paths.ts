@@ -90,9 +90,9 @@ export function resolveLimits(env: Readonly<NodeJS.ProcessEnv>,): Limits {
 
  - `processes` 600: the most descendants one session held in a measurement of four sessions over 464 samples at 1 s
    (2026-12-02T22:59:15-05:00 to 23:08:16-05:00) was 15, and the tool cgroup `claude-code-bash` reported a `pids.peak` of 612
-   for every session together since it was made (read 2026-12-02T23:10:21-05:00).
+   for every session together since it was made (read 2026-12-03T01:47:51-05:00).
  - `residentMib` 8192: the same measurement's largest summed resident memory of one session's descendants was 253 MiB, and the
-   tool cgroup's `memory.peak` read 3,622,117,376 bytes (3.4 GiB) (read 2026-12-02T23:10:21-05:00).
+   tool cgroup's `memory.peak` read 3,622,117,376 bytes (3.4 GiB) (read 2026-12-03T01:47:51-05:00).
    The pile of 2026-12-02 was about 34 GiB for each of four sessions if every run of 850 MiB had stayed resident, and most of its
    101 GiB was swap, so resident memory under-reads that pile.
  - `hookRunAgeSeconds` 30: no hook run lived longer than the 50 ms poll of a 150 s watch of four sessions
