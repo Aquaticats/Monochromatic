@@ -38,6 +38,7 @@ use crate::action::Action;
 use crate::test_support::{
     fixture,
     git,
+    git_text,
     remove,
     repository,
 };
@@ -849,7 +850,7 @@ fn a_checkout_naming_its_own_work_tree(name: &str) -> ACheckoutNamingItsOwnWorkT
 ///  A bare `!git` typed in a main checkout's subdirectory,
 ///  where that checkout's configuration names its own work tree,
 ///  is judged as the state the nested Git acts in:
-///  the checkout's index and `HEAD` over the clean linked worktree's files.
+///  the checkout's index and `HEAD` over the files that same configuration names.
 /// Why:
 ///  The alpha.52 read's M1:
 ///  `git g -C <clean linked worktree> reset --hard` typed in `<main>/sub` reset the main checkout and lost its
@@ -859,6 +860,12 @@ fn a_checkout_naming_its_own_work_tree(name: &str) -> ACheckoutNamingItsOwnWorkT
 ///  Git exports the absolute Git directory there once `core.worktree` is set,
 ///  which the fixture measures with its own `printgitdir` alias,
 ///  so this is neither the plain main checkout nor the linked-worktree shape the controls above hold.
+///  A Git directory named on its own names the work tree as well:
+///  `core.worktree` decides it while neither `GIT_WORK_TREE` nor `--work-tree` is given
+///  (`git-config(1)`,
+///  "core.worktree"),
+///  so the state held here is the checkout's own files,
+///  and a `--work-tree` naming the linked worktree would spell a state Git never enters.
 ///  The reading compared `<top>/.git` with `--absolute-git-dir`,
 ///  which with `core.worktree` set are the same directory,
 ///  and answered that Git gave the shell nothing.
@@ -902,13 +909,31 @@ fn a_checkout_naming_its_own_work_tree_is_the_state_the_shell_has() {
         !is_stopped(&the_target_alone),
         "a hard reset of the clean linked worktree alone is the answer this control was built on"
     );
-    // The state the alias spelling acts in, spelled directly: the checkout's Git directory and the worktree's files.
+    // The state the alias spelling acts in, spelled directly: the Git directory Git gives the shell,
+    //  whose own configuration names the files the nested Git reads and writes.
     let the_state: Vec<OsString> = vec![
         OsString::from("--git-dir"),
-        fixture_worktrees.main.join(".git").into_os_string(),
-        OsString::from("--work-tree"),
-        fixture_worktrees.clean.as_os_str().to_os_string(),
+        OsString::from(exported.as_str()),
     ];
+    // The premise, measured with real Git: that Git directory takes the checkout's files as its work tree,
+    //  so the state is the checkout and not the worktree the caller's words name.
+    let the_work_tree_git_takes: PathBuf = std::fs::canonicalize(git_text(
+        fixture_worktrees.below_the_top.as_path(),
+        &[
+            "--git-dir",
+            exported.as_str(),
+            "rev-parse",
+            "--path-format=absolute",
+            "--show-toplevel",
+        ],
+    ))
+    .expect("the work tree Git takes for that Git directory resolves");
+    assert_eq!(
+        the_work_tree_git_takes,
+        std::fs::canonicalize(fixture_worktrees.main.as_path())
+            .expect("the checkout's path resolves"),
+        "the state the shell keeps is the checkout's files; a work tree named on the command line would be another state"
+    );
     let the_state_is_refused: Verdict = verdict(plan_invocation(
         directly(the_state.as_slice(), &["reset", "--hard"]).as_slice(),
         &[],
@@ -916,7 +941,7 @@ fn a_checkout_naming_its_own_work_tree_is_the_state_the_shell_has() {
     ));
     assert!(
         is_stopped(&the_state_is_refused),
-        "a hard reset of the checkout's index over the linked worktree's files is refused"
+        "a hard reset of the checkout's index over the checkout's own files is refused"
     );
     // Every guarded form is judged as that state is, which a wrong reading of the shape would break.
     for command in GUARDED_COMMANDS {
