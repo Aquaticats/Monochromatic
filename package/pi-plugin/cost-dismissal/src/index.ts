@@ -485,9 +485,12 @@ function parseRecord(line: string,): ShadowRecord | typeof NOT_PARSED {
 //region Extension
 
 /**
- Pi cost-dismissal extension:
+ What the cost-dismissal extension registered while it was on:
  folds assistant prose for size dismissals
  and shadow-records them at the tool and turn boundaries.
+
+ Nothing calls this while the extension is off; it stays for the fix, and so that turning the
+ extension on again is one call from the default export.
 
  Everything runs on this machine and the record carries hashes and indexes
  only, so no reasoning text reaches the log or any provider.
@@ -500,7 +503,7 @@ function parseRecord(line: string,): ShadowRecord | typeof NOT_PARSED {
  { "packages": ["/var/home/user/Monochromatic/package/pi-plugin/cost-dismissal"] }
  ```
  */
-export default function piCostDismissal(pi: ExtensionAPI,): void {
+export function recordCostDismissals(pi: ExtensionAPI,): void {
   /**
    Hits folded per session id.
    */
@@ -644,6 +647,29 @@ export default function piCostDismissal(pi: ExtensionAPI,): void {
       return undefined;
     },
   );
+}
+
+/**
+ Pi cost-dismissal extension, turned off on 2026-12-02: it registers no handler.
+
+ The owner's word of that day covers it: "For now turn off cost-dismissal entirely.
+ In the long term we'll fix it." At every recorded event the extension read the whole shadow
+ log it shares with the Claude Code hook of the same name, which had grown to 318 MB, inside
+ every Pi run that loaded it
+ (`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+
+ A Pi run that loaded the extension before the change keeps the handlers it registered until
+ it ends. To turn the extension on again, call {@link recordCostDismissals} here.
+
+ @param _pi - pi extension API, which this function leaves untouched while the extension is off
+
+ @example
+ ```json
+ { "packages": ["/var/home/user/Monochromatic/package/pi-plugin/cost-dismissal"] }
+ ```
+ */
+export default function piCostDismissal(_pi: ExtensionAPI,): void {
+  // Registers nothing: see this function's doc for why and for how to turn it on again.
 }
 
 //endregion

@@ -182,6 +182,7 @@ pub(crate) fn land_group(
                 stream.send(&ServiceMessage::Failed {
                     id: request.id.clone(),
                     code,
+                    cause: None,
                 });
                 log_answer(
                     &unlanded,
@@ -278,6 +279,7 @@ pub(crate) fn land_group(
                 stream.send(&ServiceMessage::Failed {
                     id: request.id.clone(),
                     code,
+                    cause: None,
                 });
                 log_answer(
                     &times,

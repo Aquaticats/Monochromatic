@@ -89,7 +89,7 @@ await describe({
         const message = compositorVersionProblem({ output: 'nested 0.3.0', path: '/old/nested', headless: false, },);
         expect(message,).toContain('/old/nested is 0.3.0',);
         expect(message,).toContain('compositor 0.4.0 or newer',);
-        expect(message,).toContain('mise upgrade cargo:monochromatic-nested-wayland-session',);
+        expect(message,).toContain('mise run toolchain:update -- cargo:monochromatic-nested-wayland-session',);
         expect(message,).toContain('E2E_COMPOSITOR',);
         expect(message,).not.toContain('PINNED',);
       },
@@ -99,7 +99,7 @@ await describe({
       fn: async ({ expect, }) => {
         const message = compositorVersionProblem({ output: 'oops', path: '/c', headless: false, },);
         expect(message,).toContain('printed no version ("oops")',);
-        expect(message,).toContain('mise upgrade cargo:monochromatic-nested-wayland-session',);
+        expect(message,).toContain('mise run toolchain:update -- cargo:monochromatic-nested-wayland-session',);
         expect(message,).toContain('E2E_COMPOSITOR',);
       },
     },),
@@ -131,7 +131,7 @@ await describe({
         expect(message,).toContain(`compositor ${FIRST_VERSION_WITH_HEADLESS_GPU_CHOICE} or newer`,);
         expect(message,).toContain('--gpu',);
         expect(message,).toContain('--list-gpus',);
-        expect(message,).toContain('mise upgrade cargo:monochromatic-nested-wayland-session',);
+        expect(message,).toContain('mise run toolchain:update -- cargo:monochromatic-nested-wayland-session',);
         expect(message,).toContain('E2E_COMPOSITOR',);
         expect(message,).toContain('--visible',);
       },

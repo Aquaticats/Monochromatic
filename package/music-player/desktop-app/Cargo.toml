@@ -169,6 +169,11 @@ zbus = { workspace = true }
 zruntime = { workspace = true, default-features = false, features = ["runtime", "helper"] }
 # `StreamExt::next` for the analysis indicator's signal stream; zbus re-exports only futures-core.
 futures-util = { workspace = true, default-features = false }
+# Copy filename on a Wayland session with no X11 server: arboard 3.7.0 tries the Wayland data-control clipboard only
+# under this feature (`Clipboard::new`, src/platform/linux/mod.rs of that release) and otherwise opens X11, so without it
+# the copy failed in the nested end-to-end session and on any desktop without XWayland (2026-12-02). With it the default
+# wait leaves a background process serving the text after the `Clipboard` is dropped.
+arboard = { workspace = true, features = ["wayland-data-control"] }
 # ALSA fallback for Linux (src/output_linux.rs), OPTIONAL and compiled only with the `alsa-fallback` feature below.
 # cpal drives ALSA on Linux and links libasound, so a default Linux build, which needs only PipeWire, gets no new
 # link-time or run-time dependency. Same 0.18 line as the non-Linux table, so Cargo.lock holds one cpal.

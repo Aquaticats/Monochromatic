@@ -344,6 +344,66 @@ The one-reading-a-minute log of that night is scratch,
 `~/temp/agent/memory-exhausted-on-the-night-of-2026-11-27/keep/readings-once-a-minute.txt`,
 and expires a day after its last change.
 
+## Seen: the terminal hosting four agent sessions was marked at 21:41 and ended 'oom-kill' at 22:09 on 2026-12-02
+
+The odytty terminal unit `app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service` (odytty PID 8094)
+hosted four Claude Code sessions;
+their `cost-dismissal` hook runs,
+each reading a 318 MB log
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`),
+ran as children of each `claude` process and so inside this unit.
+Tool commands do not:
+`/proc/self/cgroup` of a tool command read `app.slice/claude-code-bash` at 22:11 -05:00.
+
+At 21:41:43 and 21:41:46 `systemd-oomd` wrote:
+
+```text
+Marked /user.slice/user-1000.slice/user@1000.service/app.slice/app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service for killing due to memory pressure for /user.slice/user-1000.slice/user@1000.service being 94.15% > 80.00% for > 30s with reclaim activity
+```
+
+with the unit at 39.8G of memory.
+These are the only `Marked` lines in the daemon's journal for the three hours before 22:12.
+odytty kept running and logging `freeze_watchdog` lines (frames owed up to 64 s,
+work pending 567 s) and one `pty_write_stall` at 21:53:28.
+At 22:09:00 it exited,
+and the user manager wrote:
+
+```text
+app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service: systemd-oomd killed some process(es) in this unit.
+app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service: Failed with result 'oom-kill'.
+app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service: Consumed 23h 16min 30.144s CPU time over 3d 16h 49min 10.818s wall clock time, 42.6G memory peak, 92.5G memory swap peak.
+```
+
+No `systemd-oomd` line at 22:09,
+no kernel out-of-memory kill and no odytty core dump (`coredumpctl` since 21:30 lists only `coolercontrold`)
+were found.
+
+The source of the installed systemd 262 (tag `v262`, read 2026-12-02 22:13 -05:00) says what the two messages mean.
+`oomd_cgroup_kill` in `src/oom/oomd-util.c` raises the cgroup's `user.oomd_ooms` xattr before it kills,
+then writes `1` to `cgroup.kill` (`cg_kill_kernel_sigkill`, `src/basic/cgroup-util.c`),
+and only after a successful write records `user.oomd_kill` as the cgroup's `pids.current`;
+a failed write returns early with a debug-level message only.
+The service manager reads those two xattrs only when a unit's cgroup becomes empty
+(`unit_check_oomd_kill`, called from the cgroup-empty dispatch in `src/core/cgroup.c`),
+and writes "killed some process(es)" without a number when `user.oomd_ooms` rose and `user.oomd_kill` is absent or zero.
+The unit has the `pids` controller (`pids.current` exists on its sibling unit),
+so a completed kill would have recorded a number.
+So the 22:09 lines were written when odytty's cgroup emptied,
+and they report the 21:41 attempt,
+whose `cgroup.kill` write recorded no kill;
+that fits odytty logging at 21:52,
+21:53 and 21:59 with its own timestamps.
+Why that write failed is not shown at the daemon's default log level,
+and what made odytty exit at 22:09 is not in the journal:
+no kill decision,
+crash or core dump names it.
+Every session in the terminal was stopped with it and came back under new names.
+At 22:10:19 the host used 36 of 61 GiB of memory and 11 of 189 GiB of swap,
+with load 5.49,
+21.88 and 98.64.
+Written by the session that was one of the four,
+from the journals it read at 22:10 to 22:12.
+
 ## What does not work
 
 - Detaching a run from the shell with a new session (`setsid`,

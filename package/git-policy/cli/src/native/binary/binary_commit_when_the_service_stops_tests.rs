@@ -274,7 +274,8 @@ fn serve_one(
                 "{}\n",
                 encode_service(&ServiceMessage::Failed {
                     id: String::new(),
-                    code: code_of("unavailable")
+                    code: code_of("unavailable"),
+                    cause: None
                 })
             );
             let _sent = stream

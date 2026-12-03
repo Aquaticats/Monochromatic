@@ -8,7 +8,8 @@
 //! a dirty one does.
 //! Tracked changes (staged or not) always count;
 //! untracked files count only
-//!  for the commands that delete them.
+//!  for the commands that delete them,
+//! and ignored files only for the question whether a worktree holds anything at all.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,16 +30,17 @@ use std::path::Path;
 ///   A `reset --hard` loses tracked changes only,
 /// a `clean` loses untracked files as well,
 ///  and an ignored file
-///  is not counted at all:
+///  is not counted at all
+///  unless the question is whether a worktree holds anything:
 ///  the owner decided on 2026-11-10 that an ignored file is not a reason to refuse a clean in
 ///  a linked worktree,
-///  so nothing asks about them.
+///  so nothing else asks about them.
 ///  Asking for the wrong set would reject a harmless command or let a destructive one
 ///  through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type DirtyScope = 'tracked' | 'tracked-and-untracked';
+/// type DirtyScope = 'tracked' | 'tracked-and-untracked' | 'everything';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DirtyScope {
@@ -46,6 +48,11 @@ pub enum DirtyScope {
     Tracked,
     /// Tracked changes and untracked files that are not ignored.
     TrackedAndUntracked,
+    /// Everything a worktree holds:
+    ///  tracked changes,
+    ///  untracked files and ignored files.
+    ///  The widest scope is what asks whether a worktree holds anything at all.
+    TrackedUntrackedAndIgnored,
 }
 
 /// What:
@@ -73,10 +80,17 @@ pub fn dirty_query_arguments(
     for token in ["--no-optional-locks", "status", "--porcelain=v1"] {
         arguments.push(OsString::from(token));
     }
-    arguments.push(OsString::from(match scope {
-        DirtyScope::Tracked => "--untracked-files=no",
-        DirtyScope::TrackedAndUntracked => "--untracked-files=normal",
-    }));
+    // What: the files this scope lists, as Git's own flags for them.
+    // Why:  the widest scope needs an ignored flag of its own, and the other two scopes ask for none;
+    //  `--untracked-files=normal` names an untracked or ignored directory as one entry rather than every file below it.
+    let listed: &[&str] = match scope {
+        DirtyScope::Tracked => &["--untracked-files=no"],
+        DirtyScope::TrackedAndUntracked => &["--untracked-files=normal"],
+        DirtyScope::TrackedUntrackedAndIgnored => &["--untracked-files=normal", "--ignored"],
+    };
+    for token in listed {
+        arguments.push(OsString::from(*token));
+    }
     return arguments;
 }
 
