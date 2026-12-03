@@ -252,8 +252,15 @@ This page names the label only after that read.
 
 Each on this workstation,
 in its own `systemd-run --user --scope --slice=agent-work.slice`,
-and run again after every merge of `origin/main` this round made,
-the last of them being the merge this page is committed after.
+and run three times:
+after the first merge of `origin/main` (`6b10fe5a70`),
+after the second (`6958de9cb1`),
+and after the last (`ebb9e32bdd`),
+which is the merge this page is committed after.
+The check of the third of the four merges,
+`e6e0bfbbb5`,
+was not made,
+because the run was ended there and resumed.
 The crate's sources are the same at every one of those trees,
 which `git diff --stat e893a9392d..HEAD -- package/cargo-shadow/cli/src package/dependency-catalog`
 answers with nothing:
