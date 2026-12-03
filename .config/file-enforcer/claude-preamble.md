@@ -39,18 +39,18 @@ PLQ:
  a workaround for a Claude Code defect.
 
 RPW:
- A shell command in a REPL script comes back unfinished after one second;
- have it write its exit code to a file when done,
- and wait for that file in the same script,
- never with `Poll`.
-The helper and the cause:
+ A shell command in a REPL script moves to the background after one second:
+ end the script and act on the notification its end sends;
+ never wait for it inside the script by repeating a call.
+The cause,
+and the helper that was withdrawn:
 `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
 
 RPQ:
  Never call `Poll` after a REPL call:
  the harness delivers each script's result when it ends.
-A wait loop checks its done-file at most every five seconds:
- each check is a tool call that starts hooks.
+Never wait by repeating a tool call:
+ each call starts hooks.
 
 RZN:
  Claude Code may restart at any moment,

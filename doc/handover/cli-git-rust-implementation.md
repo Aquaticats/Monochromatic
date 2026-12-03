@@ -10188,6 +10188,74 @@ and a copy that ended always leaves its record.
       The writer for the watcher passed 363,000 tokens against its limit of 200,000 and was told to commit,
       report and end;
       a fresh writer goes on from its branch and report.
+    - State at 2026-12-02T22:49:28-05:00.
+      Merged since the restart:
+      the round on issue 6790 as `a11a98677c`,
+      and the landing's stat-data round as `096f5f9524` at 22:46:46.
+      The stat-data round was merged on the session's word although two of its four test filters matched nothing:
+      the names `service_instance_tests` and `slot_identity_store_tests` stood in the session's own note,
+      copied from a merge message and never checked against the source,
+      where the tests are `service::service_instance::tests` and `worktree_clone_mount::slot_identity_store::tests`.
+      The round that mends the three red guards has a note in its inbox to run both once under those names.
+      Running past the starter,
+      by the session's hand,
+      because cut rounds still waited and these go first:
+      the mend of the three red guards,
+      the watcher round that goes on from a first writer's branch,
+      and the round that finishes the guardrail's block of polls from another first writer's branch.
+      Both first writers ran on Claude Sonnet and ended past their limit of 200,000 tokens with the work part done;
+      their reports are kept in the session's scratch folder `kept-survey-tables-2026-12-02`.
+      That makes twenty-three rounds against the ceiling of twenty the session set after the collapse.
+      The owner answered two more questions,
+      both in the decision record:
+      the wait helper of Code Mode goes and the block of polls denies its repeat,
+      and the commit server is the one exception to the rule on a program starting itself.
+      The plan for the commit service has its second read
+      (one round can start as written,
+      ten need corrections,
+      one is a stated sentence,
+      one is folded into another,
+      one is split),
+      and a read-only round at order 158 writes its briefs.
+      A brief-writing round has delivered its first file:
+      two briefs for the driver mechanisms of issue 6425,
+      both waiting on the two driver rounds of that issue;
+      the session reads each before queueing it.
+      The cargo-shadow round on issue 6903 finished and the shadow tools' merge owner,
+      resumed after the restart,
+      reads it.
+      Neither wrapper merge lane has an owner:
+      each is started when a round of its lane finishes,
+      since an owner started early spent about 190,000 tokens waiting.
+      The fourth run of the round on issue 6373 waits in the queue at order 161.
+    - State at 2026-12-02T23:21:10-05:00.
+      The wait helper of Code Mode is withdrawn:
+      rule `RPW` says to end the script and act on the notification,
+      and the helper's code is out of its troubleshooting page (`2db9dbf4ae`).
+      `cargo-shadow` 0.1.5-alpha.34 is published and installed on this workstation,
+      by a lock commit that moves its one row;
+      cargo uses the same build directory before and after.
+      Its release read does not meet the bar by one finding,
+      a file mounted over a unit's file,
+      and the owner decided that a mount placed inside a build tree is no state the bar counts
+      (decision record,
+      "The bar of the `cargo-shadow` cleanup does not count a mount placed inside a build tree").
+      The README states the size cap's two limits.
+      The cleanup's dry run on the real build folder runs as the user unit
+      `cargo-shadow-lean-dry-run-of-0-1-5-alpha-34-on-the-real-build-folder-2026-12-02`,
+      and the service goes on only when its list has been read against the tests the session's task holds.
+      The service is to be turned on with `systemctl --user enable --no-reload` and `start`,
+      never through `cargo-shadow lean service-install`,
+      which reloads the user manager;
+      the unit file that release writes is byte for byte the installed one.
+      Both wrapper merge lanes have an owner again:
+      the first lane's has the round on issue 6289,
+      the check of `main` and the driver round on issue 6425,
+      the second lane's has round E3 of the unmount plan.
+      Three briefs a brief-writing round delivered are queued at orders 162 to 164
+      (issues 6474,
+      6661 and 6615).
+      The round that writes the briefs of the commit service's rebuild waits at order 158.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -10236,7 +10304,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 162;
+    The next free order is 165;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02

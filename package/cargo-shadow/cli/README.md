@@ -3028,13 +3028,27 @@ Six mechanisms
   size caps per profile directory with oldest-first eviction.
   Entries touched within the grace period are never evicted.
   The figure is the profile directory's own:
-  the walk that measures enters nothing a mount shows and nothing on another device than the entry it was given,
-  and where the kernel cannot say whether a directory is the root of a mount it counts as one,
-  so a cap weighs only bytes its own removals can free
+  the walk that measures enters no directory a mount begins at and nothing on another device than the entry it was given,
+  and where the kernel cannot say whether a directory is the root of a mount it counts as one
   (`src/lean_sizes.rs`,
   `add_tree_bytes`;
   L-1 of the second-pass read of `0.1.5-alpha.33`,
   issue 6895).
+  Two limits stand.
+  The walk asks that question of directories only:
+  a file mounted over a file of a unit is not looked for,
+  its bytes count toward the figure although no removal frees them,
+  and the cap can remove older units on that figure.
+  That is L-1 of the second-pass read of `0.1.5-alpha.34`,
+  and the owner decided on 2026-12-02 that a mount placed inside a build tree is no state the cleanup's bar counts
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The bar of the `cargo-shadow` cleanup does not count a mount placed inside a build tree").
+  And on a host whose kernel cannot say,
+  every path of a unit that is a directory measures nothing,
+  so the cap sees only the files that sit directly in `deps`,
+  a profile directory can grow past its cap,
+  and nothing is evicted for size
+  (L-3 of the same read).
 - F,
   a systemd user service that runs the cleanups continuously.
   The owner,
@@ -3231,7 +3245,7 @@ and what it goes for is its creation time and nothing else
 (Low 2 of the second-pass read of `0.1.5-alpha.32`,
 issue 6891).
 The names that protect a volume or an image are read from the main checkout and from no other folder:
-every file below it whose name ends in `toml`,
+every file below it whose extension is `toml`,
 `ts`,
 `rs`,
 `sh`,
