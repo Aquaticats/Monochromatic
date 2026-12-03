@@ -22,7 +22,7 @@ export type Label =
     | 'searchNoResults'
     | 'searchFailed'
     | 'postNotInLang'
-    | 'redirectingToLangChooser'
+    | 'postNotInLangBody'
     | 'notFoundTitle'
     | 'notFoundBody'
     | 'themeToggle'

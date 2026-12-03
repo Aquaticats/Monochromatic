@@ -18,6 +18,10 @@
  same thing across the site.
  */
 import {
+  THEME_ATTRIBUTE,
+  THEME_INVERT_VALUE,
+} from '../lib/theme-storage.ts';
+import {
   cssCalc,
   cssCommaList,
   type CssDeclarations,
@@ -216,11 +220,19 @@ export function inverseTokenStyles(): string {
       decls: darkTokenDecls(),
     },),
     $({
+      rule: `:root[${THEME_ATTRIBUTE}="${THEME_INVERT_VALUE}"]`,
+      decls: darkTokenDecls(),
+    },),
+    $({
       at: 'media',
       params: '(prefers-color-scheme: dark)',
       children: [
         $({
           rule: ':root:has(#theme-toggle:checked)',
+          decls: lightTokenDecls(),
+        },),
+        $({
+          rule: `:root[${THEME_ATTRIBUTE}="${THEME_INVERT_VALUE}"]`,
           decls: lightTokenDecls(),
         },),
       ],

@@ -33,7 +33,7 @@ const LABEL_KEYS = [
   'searchNoResults',
   'searchFailed',
   'postNotInLang',
-  'redirectingToLangChooser',
+  'postNotInLangBody',
   'notFoundTitle',
   'notFoundBody',
   'themeToggle',
