@@ -21,7 +21,17 @@ name: site-publish
 #   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
 #   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
 # - The repositories' tools come from `task-run`, the node task CLI .github/actions/task-cli-setup exposes; no workflow
-#   here runs `mise` (the action's own description: it replaces `mise run` in every workflow).
+#   here runs `mise` (the action's own description: it replaces `mise run` in every workflow). `task-run` loads a
+#   package's tasks from its `task.ts` and not from its `mise.toml`, so every task called below is declared in
+#   package/ssg/aquati.cat/task.ts.
+# - Every path below is the path the task itself reads: a publish task resolves `dist` against the package folder, so
+#   the site tree is package/ssg/aquati.cat/dist on both sides of each artifact, and `test:sweep` writes its report
+#   beside the tree it sweeps. package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts
+#   reads this file and fails when a call stops giving a task an option it refuses to run without, or when a job hands
+#   another a path the task does not read.
+# - The release's three assets travel to the mirror as the workflow artifact `site-release-assets`, made by the job that
+#   made the release, because `publish:aws` copies them into the bucket's rollback prefix and refuses to run without
+#   that folder.
 # - The `sweep` job runs on the runner itself and not in ghcr.io/aquaticats/monochromatic-playwright, although the
 #   design says "ubuntu-latest in the repository's Playwright image": measured 2026-12-03 in monochromatic-playwright
 #   (the local image of playwright.Dockerfile, `command -v` under `podman run` with no network), that image carries git,
@@ -134,11 +144,12 @@ jobs:
     - name: Upload the build
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
-        # The archive root is dist/, so every job that downloads it to `path: dist` gets dist/index.html and not
-        # dist/dist/index.html. The release step checks dist/site-build.json is there, so a change in that layout
-        # fails the publish instead of releasing an empty tree.
+        # Every publish task resolves `dist` against this package's folder (publish/manifest-task.ts, publish/aws-task.ts)
+        # and task-run runs a package task with the package as its working directory, so the tree lives at this path on
+        # the runner and every job downloads it back to the same one. A `path: dist` at the workspace root would name a
+        # folder the build never writes, and this step fails loudly on it.
         name: site-dist
-        path: dist
+        path: package/ssg/aquati.cat/dist
         if-no-files-found: error
         retention-days: 7
 
@@ -160,7 +171,7 @@ jobs:
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
         name: site-dist
-        path: dist
+        path: package/ssg/aquati.cat/dist
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
@@ -174,9 +185,11 @@ jobs:
     - name: Upload the sweep report
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
-        # The directory `test:sweep` writes its report into, which the release notes then link.
+        # `test:sweep` writes its report beside the tree it swept, in a folder named by
+        # sweep/read-the-sweep-command-line.ts (`DEFAULT_OUTPUT_FOLDER_NAME`), so with `--dist dist` inside the package
+        # the report is here. The release notes link the run, and this artifact is that run's record.
         name: site-sweep-report
-        path: sweep-report
+        path: package/ssg/aquati.cat/sweep-report
         if-no-files-found: error
         retention-days: 7
 
@@ -207,7 +220,7 @@ jobs:
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
         name: site-dist
-        path: dist
+        path: package/ssg/aquati.cat/dist
 
     - name: Create the build release with every asset at once
       env:
@@ -225,8 +238,8 @@ jobs:
         import { spawnSync } from 'node:child_process';
         import { existsSync, readFileSync, writeFileSync } from 'node:fs';
         const BUILDS_REPOSITORY = 'Aquaticats/aquati.cat-builds';
-        const MANIFEST_PATH = 'dist/site-build.json';
-        const ARCHIVE_DIRECTORY = 'dist';
+        const DIST_DIRECTORY = 'package/ssg/aquati.cat/dist';
+        const MANIFEST_PATH = `${DIST_DIRECTORY}/site-build.json`;
         const MANIFEST_NAME = 'SHA256SUMS';
         const MANIFEST_SIGNATURE_NAME = 'SHA256SUMS.gpg';
         const NOTES_NAME = 'notes.md';
@@ -245,7 +258,7 @@ jobs:
         if (commit.length !== FULL_COMMIT_DIGITS) throw new Error(`The commit '${commit}' is not a full ${FULL_COMMIT_DIGITS}-digit lowercase hex hash. Nothing was released.`);
         const commitPrefix = commit.slice(0, BUILD_COMMIT_DIGITS);
         if (!build.endsWith(commitPrefix)) throw new Error(`The build id ${build} does not end with ${commitPrefix}, the commit's first ${BUILD_COMMIT_DIGITS} hex digits, so the release would name two different builds. Nothing was released.`);
-        if (!existsSync(MANIFEST_PATH)) throw new Error(`${MANIFEST_PATH} is not there, so the downloaded artifact is not the tree the build job uploaded from \`path: dist\`. Nothing was released; read the artifact download step of this job.`);
+        if (!existsSync(MANIFEST_PATH)) throw new Error(`${MANIFEST_PATH} is not there, so the downloaded artifact is not the tree the build job uploaded. Nothing was released; read the artifact download step of this job.`);
         const manifestBuild = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')).build;
         if (manifestBuild !== build) throw new Error(`${MANIFEST_PATH} names build ${String(manifestBuild)} and this run stamped ${build}. Nothing was released: the release would carry a tree that answers another build than the one every check asks for.`);
         const archiveName = `aquati.cat_${build}.tar`;
@@ -262,7 +275,7 @@ jobs:
           '',
         ].join('\n'));
         // 2. The archive, from the artifact's own bytes.
-        run('tar', ['--create', '--file', archiveName, `--directory=${ARCHIVE_DIRECTORY}`, '--sort=name', '--owner=0', '--group=0', '--numeric-owner', '.']);
+        run('tar', ['--create', '--file', archiveName, `--directory=${DIST_DIRECTORY}`, '--sort=name', '--owner=0', '--group=0', '--numeric-owner', '.']);
         // 3. The manifest, in sha256sum's own format (sysupdate.d(5), "SHA256SUMS manifest files").
         writeFileSync(MANIFEST_NAME, run('sha256sum', ['--binary', archiveName]));
         // 4. The detached signature over the manifest. The key and the passphrase travel through gpg's standard input,
@@ -272,6 +285,21 @@ jobs:
         // 5. One call, every asset, with the token of the builds repository.
         run('gh', ['release', 'create', build, archiveName, MANIFEST_NAME, MANIFEST_SIGNATURE_NAME, '--repo', BUILDS_REPOSITORY, '--title', `aquati.cat ${build}`, '--notes-file', NOTES_NAME, '--latest']);
         console.log(`Released ${build} into ${BUILDS_REPOSITORY} with ${archiveName}, ${MANIFEST_NAME} and ${MANIFEST_SIGNATURE_NAME}.`);
+
+    - name: Upload the release's three assets for the mirror job
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        # `publish:aws` copies exactly these three into the bucket's builds/<build>/ rollback prefix, and reads the
+        # checksum manifest back after the prune, so the mirror job needs them as files. They travel as one artifact
+        # made by the job that made the release, so the mirror job downloads no release of its own and needs no token
+        # beyond its AWS role.
+        name: site-release-assets
+        path: |
+          aquati.cat_*.tar
+          SHA256SUMS
+          SHA256SUMS.gpg
+        if-no-files-found: error
+        retention-days: 7
 
   wait-origin:
     # Polls the origin's manifest every 20 seconds for up to 20 minutes and succeeds when it answers this build. That
@@ -338,6 +366,9 @@ jobs:
       # Part 2 step 12 points it at a throwaway bucket.
       AWS_SITE_BUCKET: ${{ vars.AWS_SITE_BUCKET }}
       AWS_SITE_REGION: ${{ vars.AWS_SITE_REGION }}
+      # The folder `--release-assets` names, given as an absolute path because the task resolves a relative one
+      # against the package folder and the artifact download lands under the workspace root.
+      RELEASE_ASSETS: ${{ github.workspace }}/release-assets
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -352,7 +383,15 @@ jobs:
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
         name: site-dist
-        path: dist
+        path: package/ssg/aquati.cat/dist
+
+    - name: Download the release's three assets
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        # `publish:aws` refuses to run without this folder: it copies these three into builds/<build>/ for the
+        # rollback and reads the checksum manifest back after the prune (publish/README.md, `publish:aws`).
+        name: site-release-assets
+        path: release-assets
 
     - name: Assume the site role through GitHub OIDC
       uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
@@ -363,7 +402,7 @@ jobs:
     - name: Write the mirror's own copy
       env:
         BUILD: ${{ needs.version.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD"
+      run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
 
   fastly:
     # Publishes a new named collection through the static publisher, points the service's `live` collection at it, and
@@ -393,7 +432,7 @@ jobs:
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
         name: site-dist
-        path: dist
+        path: package/ssg/aquati.cat/dist
 
     - name: Publish the mirror's own copy
       env:
