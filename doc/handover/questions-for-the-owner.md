@@ -4314,20 +4314,31 @@ picked) yourself from now on for this session."
   the session's reasons are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   in the passage that begins "Issue 6821,".
   Say "undo" to have the removal refuse when it cannot weigh a task.
-- 2026-12-01T20:44:39-05:00,
+- 2026-12-02T21:23:30-05:00,
   writer rounds when every member of the virtual writer is held at once:
-  nothing is built inside the plugin for it.
-  A request that finds every member held ends in one failure naming each member
-  (`package/pi-plugin/rate-limit-fallback/README.md`,
-  "When no member answers"),
-  the run ends,
-  and a unit of the session resumes the round at the writer's pace with its conversation kept.
-  The owner's answer of 2026-12-01,
-  carry on with one provider,
-  settled the capacity and not what a run does then.
-  That unit's log names runs cut between 12:05 and 13:45 that day and none from then to the time of this entry.
-  Say "undo" to have a round design a run that waits inside the plugin,
-  with how long a hold lasts measured first.
+  the session has a round build a longer wait inside the plugin,
+  where its entry of 2026-12-01T20:44:39-05:00 had said that nothing is built for it.
+  What changed is the measurement:
+  on 2026-12-02 41 runs ended on that state,
+  19 of them within three minutes,
+  which left four rounds running of twenty-five.
+  In each of them one member carried the work,
+  and the window that ended first was that member's:
+  two minutes off by the provider's own word,
+  against the one minute Pi's retry waits,
+  or a window that was renewed while the request waited its one time
+  (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
+  "What a day of rounds showed on 2026-12-02").
+  That page had left a wait longer than Pi's own cap to the owner;
+  the session takes it under the owner's word for this session,
+  to pick by itself the option that destroys nothing and that the owner would likely have picked.
+  What the round is asked for:
+  a request waits out a window of those lengths and waits again when it is renewed,
+  with one line for each wait,
+  and a request whose nearest window is hours or days off still ends at once with the failure that names each member.
+  What it gives up:
+  a run's turn can stand still for minutes.
+  Say "undo" to keep the wait at Pi's own cap and leave cut rounds to the loop that starts them again.
 - 2026-12-01T20:34:14-05:00,
   issue 6843 of `cargo-shadow`,
   a workspace reached through a bind mount:
