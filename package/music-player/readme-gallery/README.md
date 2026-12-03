@@ -66,6 +66,19 @@ The measurement the search is designed around,
 and the settings it lands on for crisp text,
 are recorded in `doc/captures.md`.
 
+Measured on 2026-12-03 over the gallery's 34 captures,
+correcting the count an earlier commit message gave (14 lossless and 20 lossy):
+**18 images keep the lossless setting** and score 100.00,
+and **16 keep a lossy cell** at quality 70 or 80,
+4:4:4,
+tuned for SSIM,
+scoring 90.02 to 90.76.
+Every lossy one is a dark-theme capture and every light one is lossless:
+a bright capture of this app's text tops out near 88.7 at any lossy setting,
+while the dark theme clears 90 at quality 70.
+Each image is searched separately,
+so the settings are per image, not per theme.
+
 ## Why two data files carry magic numbers
 
 `library-spec.data.ts` and the quality ladder in `avif-settings.ts` hold rows such as a track's length in seconds,
