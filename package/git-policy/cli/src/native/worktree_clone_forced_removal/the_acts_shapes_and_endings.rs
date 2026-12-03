@@ -36,6 +36,7 @@ use crate::worktree_clone_forced_removal::blocker_end::{
 };
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
     ABlockersEnd,
@@ -47,6 +48,11 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
     why_no_count_ends_it,
+};
+use crate::worktree_clone_forced_removal::the_stop_of_one_locked_unit::TheStopsTheActMakes;
+use crate::worktree_clone_forced_removal::the_stops_the_act_makes::{
+    StopsTheLockedUnits,
+    TheStopsThroughTheAccountsManager,
 };
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
@@ -105,7 +111,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const made = endHere(request, weighed, couldNotWeigh, requester, detached);
+/// const made = endHere(request, weighed, couldNotWeigh, requester, detached);   // the release's own stop
 /// ```
 pub(super) fn end_here(
     request: &TheActTheArmMakes<'_>,
@@ -113,6 +119,38 @@ pub(super) fn end_here(
     could_not_weigh: &[ATaskTheActCouldNotWeigh],
     requester: &CallerIdentity,
     detached: bool,
+) -> Result<WhereTheActWasMade, AHolderItCannotEnd> {
+    return end_here_with_stops(
+        request,
+        weighed,
+        could_not_weigh,
+        requester,
+        detached,
+        &TheStopsThroughTheAccountsManager,
+    );
+}
+
+/// What:
+///  The same act,
+///  with the answers a locked holder's stop is built from stated by the caller.
+/// Why:
+///  A control may ask no service manager anything and a test build answers neither
+///  of this session's two places,
+///  so a control that shows what the act does with a locked unit states the stop's
+///  own six answers,
+///  and the release passes the ones its own manager answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = endHereWithStops(request, weighed, couldNotWeigh, requester, detached, stops);
+/// ```
+pub(super) fn end_here_with_stops(
+    request: &TheActTheArmMakes<'_>,
+    weighed: &[AHolderTheActWeighed],
+    could_not_weigh: &[ATaskTheActCouldNotWeigh],
+    requester: &CallerIdentity,
+    detached: bool,
+    stops: &dyn StopsTheLockedUnits,
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd> {
     // What: the lines of the tasks this act could not weigh, which its report prints whether or not it ends anything.
     // Why:  the removal goes on without them and signals nothing to them, so a person learns from this line that a
@@ -180,11 +218,47 @@ pub(super) fn end_here(
                 ),
             });
         }
+        // What: a locked holder that is a service unit of this account's own manager is left to the stop below, which
+        //       names that unit to the manager rather than signalling it.
+        // Why:  the table gives that kind the manager's stop, and the signal stage refuses a request naming it whole,
+        //  so a list that carried it would end no holder at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (holder.proved.kind === 'locked-unit-holder') continue;
+        // ```
+        if holder.proved.kind == HolderKind::LockedUnitHolder {
+            continue;
+        }
         endable.push(holder.proved);
     }
+    // What: the units this removal stops through this account's own manager, and the tasks it ends where a stop did
+    //       not end its unit.
+    // Why:  the stop is an act, and every refusal this act can make from a read has now been made: a holder the
+    //  never-end set spares and a holder the command may not end have each returned above, and this is the first
+    //  moment the owner's order allows a stop
+    //  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    //  "Refuse first (Recommended)").
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopped = stops.theStopTheLockedUnits({ slot: request.slot, weighed, journal: { dataset: request.dataset, nonce: requester.nonce }, requester: { pid: requester.pid, started: requester.started } });   // throws
+    // ```
+    let stopped: Vec<String> = stops.the_stop_the_locked_units(&TheStopsTheActMakes {
+        slot: request.slot,
+        weighed,
+        journal: TheActsJournal {
+            dataset: request.dataset,
+            nonce: &requester.nonce,
+        },
+        requester: Blocker {
+            pid: requester.pid,
+            started: requester.started,
+        },
+    })?;
     if endable.is_empty() {
         return Ok(WhereTheActWasMade::InThisCommand {
-            lines: unweighed,
+            lines: the_unweighed_and_then_the_endings(unweighed, stopped),
         });
     }
     let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
@@ -317,8 +391,19 @@ pub(super) fn end_here(
             ),
         });
     }
+    // What: the lines of this act's stops in front of the lines of the holders it ended, after the tasks it could not
+    //       weigh.
+    // Why:  a person reads what was passed over, then what was stopped, then what was signalled, which is the order the
+    //  removal acted in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { made: 'in-this-command', lines: [...unweighed, ...stopped, ...ended] };
+    // ```
+    let mut stops_and_endings: Vec<String> = stopped;
+    stops_and_endings.extend(ended);
     return Ok(WhereTheActWasMade::InThisCommand {
-        lines: the_unweighed_and_then_the_endings(unweighed, ended),
+        lines: the_unweighed_and_then_the_endings(unweighed, stops_and_endings),
     });
 }
 
