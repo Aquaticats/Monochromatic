@@ -42,6 +42,12 @@ use std::time::Duration;
 /// and a real `git worktree add` through the same build's wrapper took a median
 /// of 11.35 to 14.04 ms,
 /// so the companion is 1.123 to 1.144 of an add.
+/// The same probe timed in a guest that builds beside it,
+/// over ten rounds of forty samples an arm,
+/// cost 0.9618 to 1.0870 of the same probe on an idle guest,
+/// the guest's own spread being 2.902 to 6.373 ms
+/// (`doc/planning/cli-git-zfs-account-companion-guest-deadline-measurement.md`),
+/// so a build beside the companion adds nothing this margin does not cover.
 /// The bound is the slowest measured run plus the margin below.
 pub const COMPANION_DEADLINE: Duration = Duration::from_millis(100);
 

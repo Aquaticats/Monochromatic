@@ -146,3 +146,10 @@ mod tests;
 #[cfg(test)]
 #[path = "companion_cost_measurement_tests.rs"]
 mod measurement;
+
+/// The measurement of one companion run in a guest,
+/// beside this crate's own build and beside an idle one,
+/// with the controls that hold the record to its lines.
+#[cfg(test)]
+#[path = "companion_guest_cost_measurement_tests.rs"]
+mod guest_measurement;
