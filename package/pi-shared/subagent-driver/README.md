@@ -2910,10 +2910,12 @@ The owner's direction was "Remove after a bound"
 (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md`),
 and the owner chose the bound on 2026-12-02,
 in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Issue 6425: a worktree no run claims is removed 24 hours after it is first seen".
+"Issue 6425:
+a worktree no run claims is removed 24 hours after it is first seen".
 
-A worktree no run folder claims is
-`<checkout>/.claude/worktrees/pi-<name>` that git lists as a worktree while the runs folder holds no entry named `<name>-<number>`.
+A worktree no run folder claims is one git lists as a worktree while the runs folder holds no entry of its name:
+`<checkout>/.claude/worktrees/pi-<name>` stands,
+and `<runs folder>` holds no `<name>-<number>`.
 The pass writes when it first saw it,
 in one record per such worktree,
 `<checkout>/.claude/unclaimed-worktree-sightings/<name>.json`,
