@@ -63,3 +63,16 @@ export const FULL_WIDTH = 100;
  scenarios and revealed verdict labels.
  */
 export const FONT_WEIGHT_EMPHASIS = 600;
+
+/**
+ Body typeface stack, in fallback order.
+
+ Declared as the `--font-body` custom property by `tokens.ts` so that the body
+ rule and every control that has to leave a user-agent default behind (form
+ controls do not inherit `font-family`) name the same stack once.
+ */
+export const FONT_STACK_BODY = [
+  'Inter',
+  'system-ui',
+  'sans-serif',
+] as const;

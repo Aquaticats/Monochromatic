@@ -19,6 +19,8 @@ export type Label =
     | 'siteDescription'
     | 'chooseALang'
     | 'searchPlaceholder'
+    | 'searchNoResults'
+    | 'searchFailed'
     | 'postNotInLang'
     | 'redirectingToLangChooser'
     | 'notFoundTitle'

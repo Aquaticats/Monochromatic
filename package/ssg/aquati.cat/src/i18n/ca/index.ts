@@ -8,6 +8,8 @@ const ca: Record<Label, string> = {
   siteDescription: 'Canviant el món, un disseny a la vegada',
   chooseALang: 'tria un idioma',
   searchPlaceholder: 'Cerca paraula clau, tema, text',
+  searchNoResults: 'Cap pàgina coincideix amb aquesta cerca.',
+  searchFailed: 'No s\'ha pogut carregar l\'índex de cerca. Torna-ho a provar.',
   postNotInLang: 'La publicació no existeix en l\'idioma especificat',
   redirectingToLangChooser: 'Tria un idioma per a',
   notFoundTitle: 'Pàgina no trobada',
