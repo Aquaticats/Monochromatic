@@ -1,11 +1,17 @@
 //! What:
-//!  The half of the act's weighing that needs the plan:
+//!  The half of the act's weighing that runs where the plan is:
 //!  which half of the never-end set spares each task a read proved may end,
 //!  and which of them the command may not end in place.
 //! Why:
-//!  The set is read from the command's own unit and its recorded caller,
-//!  and the command's own record exists only after the plan wrote the request,
-//!  so this half runs where the plan is.
+//!  The set's halves are the kernel's own answers about this command:
+//!  its own record,
+//!  and the unit and the control group its own line prints.
+//!  The read before the unmount reads the last two,
+//!  and it makes the same refusals from all three
+//!  (`the_refusals_before_the_clone_leaves_its_slot.rs`).
+//!  This half runs where the plan is,
+//!  because the act it decides for ends the holders the plan's request names,
+//!  and the plan's nonce is that act's authority to signal a process.
 //!  Everything else the act decides is a read of the holders alone and lives in
 //!  `the_tasks_the_act_weighs.rs`,
 //!  which the removal also asks before it unmounts anything,
@@ -192,9 +198,11 @@ pub(crate) struct TheActTheArmMakes<'a> {
 /// Why:
 ///  The act compares each holder against the unit the command spares and the
 ///  caller it never ends,
-///  and both are read from the command's own record,
-///  which exists only after the plan wrote the request,
-///  so this half runs where the plan is and the read half runs twice.
+///  which the kernel answers before the plan as well as after it,
+///  so the read half runs twice,
+///  and this half runs once,
+///  where the plan is,
+///  because the act it decides for ends the holders that plan's request names.
 ///  A namespace whose copy no task of it is shown to hold refuses here,
 ///  because the clone has left its slot by the time this runs.
 ///  The tasks a refused read kept from being weighed travel through unchanged:

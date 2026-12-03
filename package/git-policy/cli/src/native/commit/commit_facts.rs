@@ -169,6 +169,21 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         return self.inner.untracked_files_the_tree_tracks(revision);
     }
 
+    fn untracked_files_the_tree_writes(
+        &mut self,
+        revision: Option<&OsStr>,
+    ) -> Result<Vec<String>, String> {
+        return self.inner.untracked_files_the_tree_writes(revision);
+    }
+
+    fn entries_those_forms_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<Vec<String>, String> {
+        return self.inner.entries_those_forms_write_over(command, region);
+    }
+
     fn clean_deleted_paths(
         &mut self,
         arguments: Vec<OsString>,
@@ -262,6 +277,21 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         revision: &OsStr,
     ) -> Result<Vec<String>, String> {
         return (**self).untracked_files_the_tree_tracks(revision);
+    }
+
+    fn untracked_files_the_tree_writes(
+        &mut self,
+        revision: Option<&OsStr>,
+    ) -> Result<Vec<String>, String> {
+        return (**self).untracked_files_the_tree_writes(revision);
+    }
+
+    fn entries_those_forms_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<Vec<String>, String> {
+        return (**self).entries_those_forms_write_over(command, region);
     }
 
     fn clean_deleted_paths(

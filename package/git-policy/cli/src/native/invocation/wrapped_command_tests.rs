@@ -734,7 +734,8 @@ fn worktree_policies_read_the_location() {
             ..
         } => panic!("a hard reset in the main worktree is rejected"),
     }
-    // A hard reset writes a tree, so a clean linked worktree asks which one before it is let through.
+    // A hard reset writes a tree, so a clean linked worktree asks which one before it is let through,
+    //  and asks whether an entry Git did not put there stands at one of that tree's paths.
     assert_eq!(
         run(
             &["reset", "--hard"],
@@ -746,7 +747,8 @@ fn worktree_policies_read_the_location() {
             vec![
                 String::from("location"),
                 String::from("dirty:Tracked"),
-                String::from("ignored-and-tracked:HEAD")
+                String::from("ignored-and-tracked:HEAD"),
+                String::from("untracked-at-the-tree:HEAD")
             ]
         )
     );

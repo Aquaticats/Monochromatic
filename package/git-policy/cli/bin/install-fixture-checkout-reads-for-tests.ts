@@ -8,7 +8,10 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { fixtureGitEnvironment } from './fixture-git-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from './fixture-git-environment-for-tests.ts';
 import { runGateCommandOrThrow } from './native-gate-run.ts';
 
 /**
@@ -43,7 +46,7 @@ export async function fixtureGit({
   readonly args: readonly string[];
 }): Promise<string> {
   return (await runGateCommandOrThrow({
-    program: 'git',
+    program: standingGitProgram,
     args: [
       '-C',
       directory,

@@ -493,6 +493,9 @@ pub(crate) enum WhyItStayed {
 ///  A writer this wrapper knows is named with its record,
 ///  and a folder the record does not account for says in so many words that it was kept,
 ///  because a command that deleted it would be a command discarding what no record of this program names.
+///  The command that takes the folder comes with the caution `README.md` and `SPEC.md` promise,
+///  that a person runs it once they are sure the folder holds nothing of theirs:
+///  a condition weaker than that one would invite a delete of another program's work.
 ///  A walk that refused the folder quotes its own reason,
 ///  so a link or a volume someone put there is
 ///  answered with what the person has to remove.
@@ -578,7 +581,7 @@ pub(crate) fn a_folder_that_came_back_report(
     return format!(
         "monochromatic-git-policy-cli: the worktree {target} was removed, and the folder stands at that path again, \
          {holds}. {whose}.{kept} The worktree's own files are gone and its registration is not in this repository any \
-         more, so `git worktree remove` cannot take this folder. Once nothing writes there, \
+         more, so `git worktree remove` cannot take this folder. Once you are sure it holds nothing of yours, \
          `rm --recursive {operand_target}` takes it, and the `git worktree add` you want then finds the path free.",
         target = target.display(),
         holds = holds,

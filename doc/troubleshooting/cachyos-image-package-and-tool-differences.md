@@ -319,3 +319,63 @@ node: absent
 The tools sit in `/usr/sbin`,
 which Podman's default `PATH` carries,
 so a `RUN` step finds them without any `ENV` line.
+
+## An image takes its compiler from pacman's `rustup` and its shims answer that toolchain (2026-12-02T16:50:00-05:00)
+
+What was wanted is an image that compiles with the dated nightly `toolchain.lock.json` records,
+on a distribution whose compiler is never a dated name.
+Measured on this host's CachyOS sync database:
+
+```text
+$ pacman --sync --info rust | rg 'Name|Version'
+Name            : rust
+Version         : 1:1.100.0-1
+$ pacman --sync --info rustup | rg 'Name|Version|Conflicts'
+Name            : rustup
+Version         : 1.29.3-1
+Conflicts With  : rust  cargo  rustfmt
+```
+
+So `rust` and `rustup` cannot both be installed,
+`rust` is never a dated name,
+and `rustup` is the one package that can install one.
+Three things then bite an image that installs a toolchain with it:
+
+- **The compiler is not in `/usr/bin`.**
+  `rustup toolchain install <name>` puts it under `$RUSTUP_HOME/toolchains/<name>-<host>/bin`,
+  and the directory's name carries the host triple,
+  so an image that wants it on `PATH` asks for it rather than spelling it:
+  `rustup run "$RUST_TOOLCHAIN" rustc --print sysroot`.
+- **`$RUSTUP_HOME` has to be absolute and reachable by the user the image runs as.**
+  A base built as root keeps its toolchain in `/root/.rustup`,
+  which is mode 0700,
+  so a stage that runs as uid 1000 with its own `HOME` finds nothing there,
+  even with the toolchain first on `PATH`.
+- **pacman's `rustup` leaves shims in `/usr/bin`**,
+  `rustc` and `cargo` among them,
+  and a shim with no default toolchain answers its own error instead of the compiler `PATH` would have found.
+  An image that puts the toolchain directory first on `PATH` is therefore still wrong for one kind of step:
+  a step that spells `/usr/bin/cargo`,
+  which the gate's Clippy container does.
+  The measurement below is on the base this package builds,
+  as uid 1000:
+
+  ```text
+  $ podman run --rm --network=none --user 1000 --env HOME=/home/tester <base> \
+      sh -c 'echo PATH=$PATH; echo RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN; rustc --version; /usr/bin/cargo --version'
+  PATH=/opt/rustup/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  RUSTUP_TOOLCHAIN=nightly-2026-11-30
+  rustc 1.102.0-nightly (2be539647 2026-11-29)
+  cargo 1.102.0-nightly (39eba940b 2026-11-27)
+  ```
+
+The fix is that the base sets `RUSTUP_HOME=/opt/rustup` before it installs anything,
+names the toolchain directory once through `rustc --print sysroot`,
+puts it first on `PATH`,
+and sets `RUSTUP_TOOLCHAIN` to the name the build argument carries,
+so the shims and the directory agree,
+as `package/git-policy/cli/native-test-base.Containerfile` holds it for issue 6435.
+
+A step that adds only the `PATH` line is not enough:
+the first build of this change did that,
+and the `RUSTUP_TOOLCHAIN` line came after the measurement above showed `/usr/bin/cargo` reaching a shim.
