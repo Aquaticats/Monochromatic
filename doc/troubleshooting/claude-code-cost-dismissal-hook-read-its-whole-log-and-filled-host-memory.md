@@ -80,6 +80,33 @@ Once memory was full the runs slowed in swap and piled up.
   ended with status 0 in 13 ms and wrote nothing to the log.
   The handler,
   its parser and its writer are untouched.
+- The hook was not started by the plugin's manifest on this machine.
+  The project's local settings,
+  `.claude/settings.local.json` in the main checkout,
+  which Git ignores,
+  named the command `cccd` at `PreToolUse`,
+  `PostToolUse` and `Stop`,
+  each with `async: true`;
+  `cccd` is the link in `node_modules/.bin` to the plugin's built entry.
+  This session took those three entries out at 2026-12-02T22:07:22-05:00 and left every other hook and key as it was.
+  A watch of forty seconds then saw no start of the hook under any session,
+  where the same watch,
+  before the change,
+  had seen starts under two.
+- A Pi extension of the same name,
+  `package/pi-plugin/cost-dismissal`,
+  writes the same log and read it whole in the same way
+  (`readFile` in its `src/index.ts`).
+  Pi's settings name it,
+  so every Pi run on this machine loaded it.
+  Its default export now registers no handler,
+  and what it registered before stays in the exported function `recordCostDismissals`.
+  The built file,
+  called with a stand-in host,
+  registered nothing through its default export and four handlers through the kept function.
+  A Pi run that started before the change keeps its handlers until it ends,
+  so the log still gains lines from those runs,
+  about 350 bytes a second when this was written.
 - `CLAUDE.md` gained a sentence under its rule `RPQ`,
   written by the other session:
   a wait loop checks at most every five seconds,
@@ -94,11 +121,11 @@ Once memory was full the runs slowed in swap and piled up.
 - Whether a session held in a question dialog keeps its hook runs standing.
   This session sat in one from about 21:37 to shortly before 21:56;
   nobody tested it.
-- How Claude Code on this machine comes to load the plugin.
-  This session searched the user's settings,
-  the project's settings,
-  Claude Code's own plugin list and the start flags of every running session,
-  and found the plugin named in none of them.
+- What the Pi extension of the same name cost.
+  It read the same log whole at every event it recorded,
+  inside every Pi run that loaded it,
+  and this session had up to twenty-six such runs going that evening.
+  Nobody measured the memory those reads held.
 
 ## What is open
 
@@ -125,4 +152,11 @@ The owner gave all of it to this session.
   Nothing of it is built or decided.
 - Turning the hook on again,
   after the first three:
-  restore the entry and the manifest's `hooks` from the commit before the one that turned it off.
+  restore the entry and the manifest's `hooks` from the commit before the one that turned it off,
+  put the three `cccd` entries back into the project's local settings,
+  and call `recordCostDismissals` from the Pi extension's default export.
+- A guard against polling,
+  which the owner asked for the same evening:
+  "Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+  A writer builds it in the guardrail plugin;
+  nothing of it is merged.

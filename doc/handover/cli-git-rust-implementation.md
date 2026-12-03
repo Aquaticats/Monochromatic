@@ -10124,6 +10124,36 @@ and a copy that ended always leaves its record.
       and it sent its account to the session that owns the fix.
       This session watches no host memory and none of its own child processes,
       which is the gap that account names.
+    - The owner gave the host memory incident of 2026-12-02 to this session
+      (written at 2026-12-02T22:15:35-05:00;
+      the record is `doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+      The owner's words,
+      in order:
+      "For now turn off cost-dismissal entirely.
+      In the long term we'll fix it.";
+      "And you gotta do the automatic monitoring for every session part too.";
+      "Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+      Done:
+      the hook is off in three places
+      (the Claude Code plugin's manifest and entry,
+      the three `cccd` entries of the project's local settings,
+      and the Pi extension of the same name,
+      which every Pi round had loaded).
+      Running:
+      two writers on Claude Sonnet,
+      because the Pi pool is at the ceiling the session set after the evening's collapse,
+      each in a worktree of its own with its task file under the session's scratch folder
+      `briefs-for-two-sonnet-writers-after-the-memory-incident-2026-12-02`:
+      agent `ae9698224a970c516` builds the guardrail's denial of an identical tool call as a poll,
+      and agent `a1791b4b2689ec2de` extends `claude-cpu-watch` to see a session's runaway children and memory running short.
+      Neither merges;
+      the session reads each report,
+      and for the guardrail proves the denial in a live session after the merge,
+      since its bundle in the main checkout runs before every tool call of every session.
+      Claude Code restarted at about 22:10 when the terminal was ended from outside:
+      the session's units and the rounds went on,
+      both merge owners were resumed by a message to their ids,
+      and every background wait of the session was lost and is started again.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
