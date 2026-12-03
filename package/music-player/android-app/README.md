@@ -371,11 +371,21 @@ spans the pane from edge to edge,
 and its text starts in the column of the subfolder headings and the title bar
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
-In tabletop posture the half-opened device puts a horizontal hinge band across the window (E3).
+The same split carries the tabletop band.
+In tabletop posture the half-opened device puts a hinge band across the window (E3).
 The same `FoldingFeature` list carries it:
 a fold the platform reports horizontal and separating is the band,
 and one that separates nothing (a flip opened flat) is not.
-[`core/TabletopRowDodge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopRowDodge.kt)
+Which way the fold lies is the window's business, not the device's:
+half-opened in a portrait window the Fold reports the panel's hinge as a vertical crease at x = 1038,
+which is E2's case and moves text sideways,
+and the same posture in a landscape window reports `orientation=HORIZONTAL` at y = 1038,
+which is E3's case.
+A reported band of no height is widened to D110's physical floor,
+`max(7.5 mm, folded width)` shared half above and half below the fold,
+by `tabletopDodgeBand` in
+[`core/CreaseReading.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/CreaseReading.kt).
+[`core/TabletopEntryText.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopEntryText.kt)
 gives the track list E3's rule:
 the list stays one continuous scroll,
 and the entry whose text the band would cut keeps its box,
