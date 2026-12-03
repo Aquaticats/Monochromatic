@@ -480,12 +480,18 @@ The account of it is in
 section "Installed on the workstation:
 2026-11-30T15:36:12-05:00".
 
-`makepkg` must be run with the system's own `PATH` there.
-Run from a session whose `PATH` begins with this repository's Git wrapper,
-it fails at "Creating working copy":
-the wrapper refuses the forced checkout `makepkg` makes in its own fresh clone
+`makepkg` may be run from a session whose `PATH` begins with this repository's Git wrapper.
+Before the rule of 2026-12-02 it had to be run with the system's own `PATH`,
+because the wrapper refused the forced checkout `makepkg` makes in its own fresh clone
 (`linked-worktree-only/linked-worktree-required`,
 issue 6790).
+That clone's status lists nothing,
+so the checkout runs now,
+and the wrapper asks one status read before it would have refused
+(`package/git-policy/cli/README.md`,
+"Discarding commands").
+A clone that holds an edit of yours or an untracked file is still refused,
+which is the case that rule keeps.
 
 Tradeoffs:
 

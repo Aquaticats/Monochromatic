@@ -107,6 +107,145 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   "I'm working on it and I'll give you as soon as I have it."
   The publish at the end waits for it.
 
+## Decisions of the fifth round
+
+Answered by the owner through the question tool at 2026-12-02T22:29:51-05:00,
+on the research proposal `package/ssg/aquati.cat/PROPOSAL.deploy-to-the-origin-and-both-mirrors.md`
+(commit `e7ba82900d` on branch `docs/ssg-aquati.cat-deploy-and-mirror-own-copies-research-2026-12-02`, unapproved).
+
+- The origin gets each build as a GitHub release asset that a timer on the Hetzner server pulls.
+  The session had recommended pulling from the mirror bucket,
+  because this repository already publishes crate and npm releases
+  and nobody has measured whether the server's outbound firewall reaches the host that serves release assets.
+  So the site's releases carry a tag prefix of their own that the timer selects,
+  never "the latest release",
+  and the firewall reach is measured before the timer is relied on.
+- `fastly.aquati.cat` moves to a Fastly Compute service running Fastly's static publisher over a KV Store.
+  Whether the existing certificate carries over is to be checked during the move.
+- The publish runs as a GitHub Actions workflow started by hand,
+  with AWS access through GitHub OIDC and a Fastly token in the repository's secrets.
+- On the server's Caddy configuration, the owner answered:
+  "Some parts of the caddyfile should not be exposed. I don't see a good way to do this."
+  The server's Caddyfile holds private global options and other hosts' blocks,
+  so the repository must not hold the whole file.
+  The site block the server runs today is `root * /srv/ssg-test`,
+  `try_files {path} {path}.html {path}/index.html` and `file_server` with `precompressed`,
+  inside `aquati.cat { log; import tls13; ... }`;
+  it sets no cache headers and no not-found page.
+  How the site's own part reaches the server is asked in the sixth round.
+
+## Adopted without a question
+
+The owner chose in the second round that every issue whose effect a visitor can see gets fixed,
+and in the first round that visible defects get fixed.
+The survey of a build of main (2026-12-02, report kept at
+`~/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/report.md` until it expires)
+found these, so they are fixed unless the owner says otherwise:
+
+- The search box at 320px wide covers the header and runs 84px off the right edge.
+- Pages for a post with no translation (17 Chinese, one Catalan) read "的语言选择 about":
+  a sentence with no subject ending in the raw file name, linking to a root page whose heading is the file name.
+  They get a whole sentence in their language and links, by title, to the languages the post exists in.
+- Quiz answers show right and wrong by red or green label colour alone,
+  red failing contrast in the light scheme (3.76:1) and green in the dark (4.02:1)
+  (issues 1540, 2586 and 2588).
+- Stray spaces after a full stop from line breaks inside source sentences,
+  new on main: "MagicBread. ca", "aquati. cat", `share. "`;
+  and 17 words broken as "in- dependent" on the MagicBread page, also live.
+  The tool that wrapped the source lines is fixed too, so it cannot happen again.
+- Sideways overflow at 320px on the MagicBread pages (a long Figma link) and on `/ca/web-resources`.
+- Post card dates at 3.34:1 contrast in the light scheme.
+- Search:
+  the input uses Arial instead of Inter,
+  a query with no match shows nothing,
+  result links end in `.html`,
+  and a failed index load gives no feedback (issue 3483).
+- The web manifest holds only icons (issue 3494),
+  and post cards read their title twice to screen readers (issue 2592).
+- Removed and missing pages answer the site's own not-found page,
+  which the build gains,
+  on the origin and both mirrors.
+- The origin sends the cache headers `package/ssg/aquati.cat/README.md` promises
+  (immutable for fingerprinted files, `no-cache` for HTML).
+
+Issue 2582 (Firefox console errors from the subset fonts) shows only in a browser's developer console,
+so it is not counted as visible to a visitor.
+
+## Decisions of the sixth round
+
+Answered by the owner through the question tool at 2026-12-02T22:33:01-05:00.
+
+- The server's Caddy site block stays hand-kept:
+  the repository documents the exact block the server must hold,
+  and the owner pastes it when it changes.
+  The session had recommended importing a public snippet shipped with each build,
+  so the block cannot drift from the repository as it has now;
+  the owner's choice keeps every byte of the private file off the build.
+- The theme toggle remembers its setting in the browser's `localStorage`,
+  applied before the page paints.
+- The footer ticker's lines get Catalan and Chinese versions,
+  adapted where wordplay does not translate.
+- Tags get Catalan and Chinese display names;
+  their URLs stay as they are.
+
+## Adopted without a question, sixth round
+
+Each follows from an earlier answer or from the research proposal's measured constraints;
+the owner may veto any.
+
+- CloudFront serves its own copy from a private S3 bucket behind origin access control,
+  with one viewer-request function for clean URLs and the cache headers in object metadata,
+  staying on the Free flat-rate plan (proposal, question 2, option 1).
+- The server's timer checks for a new site release every five minutes,
+  which keeps unauthenticated GitHub API reads well inside GitHub's hourly limit for one address
+  (to be confirmed from GitHub's documentation when the timer is built).
+- The build keeps writing `.zst` companions,
+  since the origin serves them with `precompressed`;
+  the mirrors compress on their own.
+- The one-time setup steps (the AWS role and bucket,
+  the Fastly Compute service and token,
+  the server's timer and Caddy block)
+  are the owner's to run from a runbook,
+  since no host, AWS, Fastly or DNS credential is shared with agents.
+- Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
+
+## Decisions of the seventh round, on the resume and CV
+
+Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
+
+- `resume-aquaticat.pdf` is published at the old URL `/resume-no-pii.pdf`,
+  and `cv-aquaticat.pdf` at `/cv-no-pii.pdf`;
+  the resume and contact page links both.
+- The site withholds the college's name as the PDFs do ("an Ontario college"), in English and Catalan.
+- The client website work is listed everywhere the site lists work, in the owner's words:
+  "Keep the client website work everywhere, the client is okay with real name everywhere."
+  This reverses the fourth round's choice to leave it off.
+- The site's facts and headline follow the resume:
+  "Front-End Developer · UI/UX Designer · TypeScript, Rust, AI Coding-Agent Tooling",
+  "Mandarin Chinese (Fluent)",
+  the Dean's Honours List once,
+  and no Frontend Masters line.
+
+## The resume and CV the owner supplied
+
+Given by the owner at 2026-12-02T23:05-05:00 as two paths:
+`/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
+and `/home/user/Plain/Text/Docs/Algonquin/MTM6461/cv-aquaticat.pdf` (six pages),
+both made with Typst 0.15.1 and dated 2026-12-01.
+Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
+each is marked "Sanitized copy: identifying details removed. Full version on request: an@aquati.cat",
+holds no photograph,
+names the college only as "Ontario college (name withheld in this copy)",
+and its document information names only the author "Aquaticat".
+(`pdfimages` and `pdfdetach` were refused with "Permission denied" by this machine's confinement, so embedded images and attachments were judged from the rendered pages.)
+Facts in them that differ from the site's pages today:
+the headline "Front-End Developer · UI/UX Designer · TypeScript, Rust, AI Coding-Agent Tooling";
+"Mandarin Chinese (Fluent)" where the about page says "(Native)";
+freelance work for a named client (Oct to Nov 2026);
+the college name withheld;
+the repository at `github.com/Aquaticats/Monochromatic`;
+and no Frontend Masters line.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -137,10 +276,18 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   lists the program as 2023 to 2026,
   and says the owner is looking for opportunities.
   `public/resume-no-pii.pdf` was last modified 2026-04-16 on disk.
-- Git dates cannot date the content:
-  every post's oldest and newest author date is 2026-07-15
-  (one is 2026-07-31),
-  the date of the bulk rename commit `ece5b7553f`.
+- Corrected 2026-12-02T22:49:00-05:00:
+  an earlier line here said git dates cannot date the content,
+  because every post's oldest author date read 2026-07-15.
+  That reading came from `git log --follow --reverse`, which stops following at the first rename;
+  `git log --follow` without `--reverse`, which `src/lib/git-dates.ts` runs, follows the history back
+  (for `src/content/en/magicbread.mdx` its oldest commit is `616bd6a8d5`, 2025-02-02, across the moves
+  from `packages/webapp-content/ssg-test` and `packages/ssg/aquati.cat`).
+  So published dates are right.
+  What the survey saw is the updated date:
+  the README's rule counts every commit that touches a file,
+  so the bulk rename `ece5b7553f` (2026-07-15, 9,312 files, every content file an exact rename)
+  became nearly every post's "Updated" date and the date on its card.
 - Catalan has 17 posts beside English's 18 (no `guess-the-tagline`);
   Chinese has one (`mdx.mdx`).
 - The public page `src/content/en/todo.mdx` says the site "was hastily constructed"
@@ -152,12 +299,7 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- The path of the new resume PDF, once the owner has it.
-- The deploy and mirror design:
-  waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
-- Which visible defects to fix:
-  waits on a survey run of a local build of main
-  (`pi-ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02`).
+- The design review findings put to the owner in the seventh round.
 
 ## Stated without a question
 

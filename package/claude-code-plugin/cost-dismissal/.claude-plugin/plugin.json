@@ -1,43 +1,9 @@
 {
   "name": "cost-dismissal",
-  "description": "Shadow-records cost dismissals found in the session's thinking blocks, locally and as metadata only.",
+  "description": "Turned off on 2026-12-02 and registers no hook event; when on, it shadow-records cost dismissals found in the session's thinking blocks, locally and as metadata only.",
   "version": "0.0.1",
   "author": {
     "name": "Aquaticat"
   },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs",
-            "async": true
-          }
-        ]
-      }
-    ]
-  }
+  "hooks": {}
 }
