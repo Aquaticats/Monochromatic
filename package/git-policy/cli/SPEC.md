@@ -7918,7 +7918,7 @@ and a state that prevents the command exits `1`.
   these three that no command of this release leaves,
   and the project chose that refusal with the owner's veto open.
 
-### The removal guard leaves out the command's own chain of parents (2026-11-14, answered by 18:19-05:00)
+### The removal guard counts the command's own process (2026-11-14, answered by 18:19-05:00)
 
 Asked what the wrapper does when a removal is run where it cannot read other processes' working folders
 (inside an unprivileged user namespace,
@@ -7929,9 +7929,22 @@ stop counting the command's own chain of parents;
 stop counting every process it cannot read),
 the owner chose "Skip own parent chain".
 
-- The guard that refuses to remove a worktree a process works in leaves out the wrapper's own process and each of its parents,
-  and no other process.
-- What stays:
+- This release does not leave them out.
+  The guard that refuses to remove a worktree a process works in counts the command's own process and
+  each of its parents like every other one,
+  and the reason it gives for its own process is its own words: "this command is working in it,
+  because it was started in that folder"
+  (`this_command_working_in_the_folder_keeps_it` in `src/native/worktree/worktree_process_inside_tests.rs`,
+  whose doc gives the defect the skip would bring back:
+  skipping the command's own number removed that folder, which a cross-vendor audit of the landed sweep
+  reproduced).
+  So a removal typed from inside the worktree it names keeps that worktree,
+  and a person removes it from a folder outside it.
+  The owner's answer was given to a branch that builds the skip;
+  making this release match it is a decision the owner has not taken,
+  because it re-opens a defect a review reproduced,
+  and until it is taken this paragraph records what the code does.
+- What stays either way:
   a process that is not one of those parents and whose working folder cannot be read still keeps its worktree.
 - The cost that was put to the owner with the option:
   a parent whose working folder is the worktree loses that folder when the removal goes through.
