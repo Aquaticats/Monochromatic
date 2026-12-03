@@ -585,8 +585,11 @@ Given through the question tool in the session that recorded the note under "Sta
     which the nested session (and a desktop without XWayland) does not have.
     With the feature its default wait is `foreground(false)` (`wayland.rs` line 65),
     so the copied text outlives the `Clipboard`.
-    Planned fix:
-    `arboard` with `features = ["wayland-data-control"]` for the Linux build.
+    Fixed (`arboard` with `features = ["wayland-data-control"]` for the Linux build,
+    with its lock entries):
+    after it `row/ctrl-shift-c` and `click-through/toast-wide` each passed alone in the nested session
+    (1 passed, 0 failed),
+    where every earlier run of this evening had failed them.
   - `click-through/toast-wide` follows from the clipboard failure:
     the check raises its toast with `Ctrl+Shift+C` and waits `NOTICE_GONE_MS`,
     5,200 ms (`desktop-e2e/src/wide-interaction.ts` line 71),
@@ -601,8 +604,26 @@ Given through the question tool in the session that recorded the note under "Sta
     fell back to `zenity`,
     which returned no folder after 2.4 s,
     and the app reported a cancel.
-    A gap of the nested test session;
-    why `zenity` ended at once is not in the log.
+    A gap of the nested test session, not shown to be an app defect.
+    A probe at 2026-12-02T23:22-05:00 ran `zenity --file-selection --directory` (zenity 4.2.2,
+    gtk4 4.24.2) as the only client of a headless nested session:
+    it stayed alive for the 6 s the session ran,
+    drew no window (the screenshot at 6 s is the empty background),
+    and printed only `gvfs` warnings until the session's end (`Lost connection to Wayland compositor`).
+    Not yet known:
+    why GTK maps no window there,
+    and why the app's `rfd` saw "no folder" after 2.4 s in the suite.
+    Next:
+    either the nested compositor serves an `org.freedesktop.portal.FileChooser` stand-in on its private bus
+    (as it serves the appearance portal),
+    or the check accepts the zenity route once a zenity window is shown to map;
+    the compositor is `package/nested-wayland-session`'s to change.
+
+- Pi reviews (owner, 2026-12-02T23:16-05:00):
+  "For this session, treat any pi review as non-blocking. Lets continue."
+  The design review run goes on;
+  its findings are folded in when it reports,
+  and implementation starts without waiting for it.
 
 Adopted without a question,
 because the facts decide them:

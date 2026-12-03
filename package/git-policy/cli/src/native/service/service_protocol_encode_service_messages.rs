@@ -133,10 +133,24 @@ pub fn encode_service(message: &ServiceMessage) -> String {
         ServiceMessage::Failed {
             id,
             code,
-        } => object(vec![
-            ("type", Value::from("failed")),
-            ("id", Value::from(id.as_str())),
-            ("code", Value::from(code.word())),
-        ]),
+            cause,
+        } => {
+            let mut fields: Map<String, Value> = Map::new();
+            put(&mut fields, "type", Value::from("failed"));
+            put(&mut fields, "id", Value::from(id.as_str()));
+            put(&mut fields, "code", Value::from(code.word()));
+            // What: the sentence the service states itself, written only when it has one.
+            // Why:  a refusal whose reason the service does not know stays the line it was, so a client of
+            //       an older release reads every failure it already reads.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (cause !== undefined) fields.cause = cause;
+            // ```
+            if let Some(words) = cause {
+                put(&mut fields, "cause", Value::from(words.as_str()));
+            }
+            Value::Object(fields).to_string()
+        }
     };
 }
