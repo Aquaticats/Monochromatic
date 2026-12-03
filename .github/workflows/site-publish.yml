@@ -17,17 +17,16 @@ name: site-publish
 # - The order is the design's: one release with every asset at once, then the origin is asked to answer the new build,
 #   and only then are the two mirrors written. A failed first publish therefore leaves the mirrors serving what they
 #   served before.
-# - Step programs live in package/ssg/aquati.cat/src/publish-steps/, because a shell step of more than two code lines is
-#   refused by monochromatic-lint (doc/planning/workflow-shell-line-limit.md) and those programs are type-checked with
-#   the package.
+# - A step whose script would be more than two code lines is a `shell: node {0}` step, the shape
+#   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
+#   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
 # - The repositories' tools come from `task-run`, the node task CLI .github/actions/task-cli-setup exposes; no workflow
 #   here runs `mise` (the action's own description: it replaces `mise run` in every workflow).
 # - The `sweep` job runs on the runner itself and not in ghcr.io/aquaticats/monochromatic-playwright, although the
-#   design says "ubuntu-latest in the repository's Playwright image": measured 2026-12-03 in
-#   monochromatic-playwright (localhost image of playwright.Dockerfile, `command -v` in a podman run with no network),
-#   that image carries git, node, npm, npx, tar and gpg and carries no caddy, no podman and no agent-browser, which are
-#   the three programs `test:caddy-block` and `test:sweep` need. What the sweep drives and how it gets its browser is
-#   the sweep task's, not this file's.
+#   design says "ubuntu-latest in the repository's Playwright image": measured 2026-12-03 in monochromatic-playwright
+#   (the local image of playwright.Dockerfile, `command -v` under `podman run` with no network), that image carries git,
+#   node, npm, npx, tar and gpg, and carries no caddy, no podman and no agent-browser, which are the three programs
+#   test:caddy-block and test:sweep need. What the sweep drives, and how it gets a browser, is the sweep task's.
 
 on:
   workflow_dispatch:
@@ -63,22 +62,46 @@ jobs:
     env:
       INPUT_COMMIT: ${{ inputs.commit }}
     steps:
-      - name: Checkout the history the ancestry check reads
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          # fetch-depth: 0 fetches every branch, so origin/main exists for `git merge-base --is-ancestor` even
-          # when the run was dispatched from another branch.
-          fetch-depth: 0
-          persist-credentials: false
+    - name: Checkout the history the ancestry check reads
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        # fetch-depth: 0 fetches every branch, so origin/main exists for `git merge-base --is-ancestor` even when the
+        # run was dispatched from another branch.
+        fetch-depth: 0
+        persist-credentials: false
 
-      - name: Set up the pinned Node
-        uses: ./.github/actions/task-cli-setup
-        with:
-          install-dependencies: 'false'
+    - name: Set up the pinned Node
+      uses: ./.github/actions/task-cli-setup
+      with:
+        install-dependencies: 'false'
 
-      - name: Stamp the commit and the build id
-        id: stamp
-        run: node package/ssg/aquati.cat/src/publish-steps/stamp-build-id.ts
+    - name: Stamp the commit and the build id
+      id: stamp
+      shell: node {0}
+      # The build id is the UTC creation time with dots between its fields, then the commit's first twelve hex
+      # characters: `systemd-sysupdate` orders versions with `strverscmp_improved`, so the date fields order by date
+      # and the suffix only breaks a tie inside one second. Every field is read from one clock, here and nowhere else.
+      run: |
+        import { spawnSync } from 'node:child_process';
+        import { appendFileSync } from 'node:fs';
+        const FULL_COMMIT_DIGITS = 40;
+        const BUILD_COMMIT_DIGITS = 12;
+        const PUBLISHED_REF = 'origin/main';
+        const commit = process.env.INPUT_COMMIT ?? '';
+        if (commit.length !== FULL_COMMIT_DIGITS || !/^[0-9a-f]{40}$/.test(commit)) {
+          throw new Error(`The commit input is not a full ${FULL_COMMIT_DIGITS}-digit lowercase hex hash: '${commit}'. Pass the commit as \`git rev-parse\` prints it, and nothing was built.`);
+        }
+        const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', commit, PUBLISHED_REF], { encoding: 'utf8' });
+        if (ancestry.status !== 0) {
+          throw new Error(`git merge-base --is-ancestor ${commit} ${PUBLISHED_REF} answered ${ancestry.status}, so this commit is not on ${PUBLISHED_REF} and nothing was built: ${(ancestry.stderr ?? '').trim()}`);
+        }
+        const twoDigits = (value) => String(value).padStart(2, '0');
+        const now = new Date();
+        const date = [String(now.getUTCFullYear()), twoDigits(now.getUTCMonth() + 1), twoDigits(now.getUTCDate())].join('.');
+        const time = [twoDigits(now.getUTCHours()), twoDigits(now.getUTCMinutes()), twoDigits(now.getUTCSeconds())].join('');
+        const build = `${date}.${time}-${commit.slice(0, BUILD_COMMIT_DIGITS)}`;
+        appendFileSync(process.env.GITHUB_OUTPUT, `commit=${commit}\nbuild=${build}\n`);
+        console.log(`build ${build}`);
 
   build:
     # Builds the site once and writes the manifest every later step reads. No other job calls `date` or derives a
@@ -88,36 +111,36 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout the commit to publish, with the history the post dates come from
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          ref: ${{ needs.version.outputs.commit }}
-          # Every post's dates come from `git log --follow` (package/ssg/aquati.cat/README.md, src/lib/git-dates.ts),
-          # so a shallow checkout would date every page from its first fetched commit.
-          fetch-depth: 0
-          persist-credentials: false
+    - name: Checkout the commit to publish, with the history the post dates come from
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        ref: ${{ needs.version.outputs.commit }}
+        # Every post's dates come from `git log --follow` (package/ssg/aquati.cat/README.md, src/lib/git-dates.ts),
+        # so a shallow checkout would date every page from its first fetched commit.
+        fetch-depth: 0
+        persist-credentials: false
 
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/task-cli-setup
 
-      - name: Build the site
-        run: task-run //package/ssg/aquati.cat:build
+    - name: Build the site
+      run: task-run //package/ssg/aquati.cat:build
 
-      - name: Write the build manifest
-        env:
-          BUILD: ${{ needs.version.outputs.build }}
-        run: task-run //package/ssg/aquati.cat:publish:manifest -- --build "$BUILD"
+    - name: Write the build manifest
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+      run: task-run //package/ssg/aquati.cat:publish:manifest -- --build "$BUILD"
 
-      - name: Upload the build
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          # The archive root is dist/, so every job that downloads it to `path: dist` gets dist/index.html and not
-          # dist/dist/index.html. The release job checks dist/site-build.json is there, so a change in that layout
-          # fails the publish instead of publishing an empty tree.
-          name: site-dist
-          path: dist
-          if-no-files-found: error
-          retention-days: 7
+    - name: Upload the build
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        # The archive root is dist/, so every job that downloads it to `path: dist` gets dist/index.html and not
+        # dist/dist/index.html. The release step checks dist/site-build.json is there, so a change in that layout
+        # fails the publish instead of releasing an empty tree.
+        name: site-dist
+        path: dist
+        if-no-files-found: error
+        retention-days: 7
 
   sweep:
     # Serves the artifact that will ship with the checked-in Caddy block, then runs the 480 loads (120 pages at 320px
@@ -127,35 +150,35 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
 
-      - name: Download the build
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: site-dist
-          path: dist
+    - name: Download the build
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: site-dist
+        path: dist
 
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/task-cli-setup
 
-      - name: Serve the checked-in Caddy block
-        run: task-run //package/ssg/aquati.cat:test:caddy-block
+    - name: Serve the checked-in Caddy block
+      run: task-run //package/ssg/aquati.cat:test:caddy-block
 
-      - name: Sweep the build
-        run: task-run //package/ssg/aquati.cat:test:sweep -- --dist dist
+    - name: Sweep the build
+      run: task-run //package/ssg/aquati.cat:test:sweep -- --dist dist
 
-      - name: Upload the sweep report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          # The directory `test:sweep` writes its report into, which the release notes then link.
-          name: site-sweep-report
-          path: sweep-report
-          if-no-files-found: error
-          retention-days: 7
+    - name: Upload the sweep report
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        # The directory `test:sweep` writes its report into, which the release notes then link.
+        name: site-sweep-report
+        path: sweep-report
+        if-no-files-found: error
+        retention-days: 7
 
   release:
     # The origin's commit point: one release in the builds repository, holding every asset at once, because immutable
@@ -169,31 +192,86 @@ jobs:
       # SITE_BUILDS_TOKEN, which the job's own GITHUB_TOKEN cannot reach.
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
 
-      - name: Set up the pinned Node
-        uses: ./.github/actions/task-cli-setup
-        with:
-          install-dependencies: 'false'
+    - name: Set up the pinned Node
+      uses: ./.github/actions/task-cli-setup
+      with:
+        install-dependencies: 'false'
 
-      - name: Download the build
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: site-dist
-          path: dist
+    - name: Download the build
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: site-dist
+        path: dist
 
-      - name: Create the build release with every asset at once
-        env:
-          BUILD: ${{ needs.version.outputs.build }}
-          COMMIT: ${{ needs.version.outputs.commit }}
-          GH_TOKEN: ${{ secrets.SITE_BUILDS_TOKEN }}
-          SITE_BUILDS_GPG_KEY: ${{ secrets.SITE_BUILDS_GPG_KEY }}
-          SITE_BUILDS_GPG_PASSPHRASE: ${{ secrets.SITE_BUILDS_GPG_PASSPHRASE }}
-        run: node package/ssg/aquati.cat/src/publish-steps/create-build-release.ts
+    - name: Create the build release with every asset at once
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+        COMMIT: ${{ needs.version.outputs.commit }}
+        GH_TOKEN: ${{ secrets.SITE_BUILDS_TOKEN }}
+        SITE_BUILDS_GPG_KEY: ${{ secrets.SITE_BUILDS_GPG_KEY }}
+        SITE_BUILDS_GPG_PASSPHRASE: ${{ secrets.SITE_BUILDS_GPG_PASSPHRASE }}
+      shell: node {0}
+      # The design's five steps, in its order: the notes (written before the call that reads them), the archive of the
+      # whole dist/, the manifest in sha256sum's own format, the detached signature over it, and one call carrying all
+      # three assets. `--target` is left out on purpose: an empty repository has no commit for a tag to name, so the
+      # builds repository is created with an initial commit and the tag forms from that branch's head.
+      run: |
+        import { spawnSync } from 'node:child_process';
+        import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+        const BUILDS_REPOSITORY = 'Aquaticats/aquati.cat-builds';
+        const MANIFEST_PATH = 'dist/site-build.json';
+        const ARCHIVE_DIRECTORY = 'dist';
+        const MANIFEST_NAME = 'SHA256SUMS';
+        const MANIFEST_SIGNATURE_NAME = 'SHA256SUMS.gpg';
+        const NOTES_NAME = 'notes.md';
+        const BUILD_PATTERN = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/;
+        const FULL_COMMIT_DIGITS = 40;
+        const BUILD_COMMIT_DIGITS = 12;
+        const build = process.env.BUILD ?? '';
+        const commit = process.env.COMMIT ?? '';
+        const run = (program, args, stdin) => {
+          const answer = spawnSync(program, args, { encoding: 'utf8', input: stdin, stdio: [stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'inherit'] });
+          if (answer.error !== undefined) throw new Error(`The release step could not start ${program}: ${String(answer.error)}. Nothing was released.`);
+          if (answer.status !== 0) throw new Error(`${program} ${args.join(' ')} answered ${String(answer.status)}. Nothing was released, and no half-uploaded release is left behind: gh release create makes a draft first and publishes it only after every asset is attached.`);
+          return answer.stdout ?? '';
+        };
+        if (!BUILD_PATTERN.test(build)) throw new Error(`The build id '${build}' is not the shape the version job stamps (date fields, then twelve hex digits). Nothing was released.`);
+        if (commit.length !== FULL_COMMIT_DIGITS) throw new Error(`The commit '${commit}' is not a full ${FULL_COMMIT_DIGITS}-digit lowercase hex hash. Nothing was released.`);
+        const commitPrefix = commit.slice(0, BUILD_COMMIT_DIGITS);
+        if (!build.endsWith(commitPrefix)) throw new Error(`The build id ${build} does not end with ${commitPrefix}, the commit's first ${BUILD_COMMIT_DIGITS} hex digits, so the release would name two different builds. Nothing was released.`);
+        if (!existsSync(MANIFEST_PATH)) throw new Error(`${MANIFEST_PATH} is not there, so the downloaded artifact is not the tree the build job uploaded from \`path: dist\`. Nothing was released; read the artifact download step of this job.`);
+        const manifestBuild = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')).build;
+        if (manifestBuild !== build) throw new Error(`${MANIFEST_PATH} names build ${String(manifestBuild)} and this run stamped ${build}. Nothing was released: the release would carry a tree that answers another build than the one every check asks for.`);
+        const archiveName = `aquati.cat_${build}.tar`;
+        const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+        // 1. The release notes, written before the call that reads them.
+        writeFileSync(NOTES_NAME, [
+          `aquati.cat ${build}`,
+          '',
+          `Commit: ${commit}`,
+          `Sweep report: ${runUrl}`,
+          '',
+          `Assets: ${archiveName} (the whole dist/, compression companions included), ${MANIFEST_NAME}, ${MANIFEST_SIGNATURE_NAME}.`,
+          'The archive names its members in sorted order with a fixed owner, so the same tree always packs the same archive.',
+          '',
+        ].join('\n'));
+        // 2. The archive, from the artifact's own bytes.
+        run('tar', ['--create', '--file', archiveName, `--directory=${ARCHIVE_DIRECTORY}`, '--sort=name', '--owner=0', '--group=0', '--numeric-owner', '.']);
+        // 3. The manifest, in sha256sum's own format (sysupdate.d(5), "SHA256SUMS manifest files").
+        writeFileSync(MANIFEST_NAME, run('sha256sum', ['--binary', archiveName]));
+        // 4. The detached signature over the manifest. The key and the passphrase travel through gpg's standard input,
+        // never its command line, so neither is in `ps`.
+        run('gpg', ['--batch', '--yes', '--import'], process.env.SITE_BUILDS_GPG_KEY);
+        run('gpg', ['--batch', '--yes', '--pinentry-mode=loopback', '--passphrase-fd=0', '--detach-sign', '--output', MANIFEST_SIGNATURE_NAME, MANIFEST_NAME], process.env.SITE_BUILDS_GPG_PASSPHRASE);
+        // 5. One call, every asset, with the token of the builds repository.
+        run('gh', ['release', 'create', build, archiveName, MANIFEST_NAME, MANIFEST_SIGNATURE_NAME, '--repo', BUILDS_REPOSITORY, '--title', `aquati.cat ${build}`, '--notes-file', NOTES_NAME, '--latest']);
+        console.log(`Released ${build} into ${BUILDS_REPOSITORY} with ${archiveName}, ${MANIFEST_NAME} and ${MANIFEST_SIGNATURE_NAME}.`);
 
   wait-origin:
     # Polls the origin's manifest every 20 seconds for up to 20 minutes and succeeds when it answers this build. That
@@ -204,21 +282,45 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Set up the pinned Node
-        uses: ./.github/actions/task-cli-setup
-        with:
-          install-dependencies: 'false'
-
-      - name: Wait for the origin to answer the new build
-        env:
-          BUILD: ${{ needs.version.outputs.build }}
-        run: node package/ssg/aquati.cat/src/publish-steps/wait-for-origin.ts
+    - name: Wait for the origin to answer the new build
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+      shell: node {0}
+      run: |
+        import { setTimeout as wait } from 'node:timers/promises';
+        const ORIGIN_BUILD_URL = process.env.ORIGIN_BUILD_URL ?? 'https://aquati.cat/site-build.json';
+        const POLL_INTERVAL_MILLISECONDS = 20_000;
+        const DEADLINE_MILLISECONDS = 20 * 60 * 1000;
+        const REQUEST_TIMEOUT_MILLISECONDS = 10_000;
+        const build = process.env.BUILD ?? '';
+        const ask = async () => {
+          try {
+            const response = await fetch(ORIGIN_BUILD_URL, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) });
+            if (!response.ok) return { problem: `HTTP ${response.status} for ${ORIGIN_BUILD_URL}` };
+            const manifest = await response.json();
+            if (typeof manifest.build !== 'string') return { problem: `${ORIGIN_BUILD_URL} answered without a build field` };
+            return { build: manifest.build };
+          } catch (error) {
+            return { problem: `${ORIGIN_BUILD_URL} could not be read: ${String(error)}` };
+          }
+        };
+        const deadline = Date.now() + DEADLINE_MILLISECONDS;
+        let lastAnswer = 'no answer was read';
+        while (Date.now() < deadline) {
+          const answer = await ask();
+          if (answer.build === build) {
+            console.log(`${ORIGIN_BUILD_URL} answers build ${build}, so the origin serves this publish.`);
+            process.exit(0);
+          }
+          lastAnswer = answer.build === undefined ? (answer.problem ?? lastAnswer) : `${ORIGIN_BUILD_URL} answers build ${answer.build}, not ${build}`;
+          console.log(lastAnswer);
+          // The last wait is the shorter of one interval and what is left of the deadline, so the step never sleeps
+          // past it.
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) break;
+          await wait(Math.min(POLL_INTERVAL_MILLISECONDS, remaining));
+        }
+        throw new Error(`The origin did not answer build ${build} within ${DEADLINE_MILLISECONDS / 60000} minutes, so no mirror was written. The last answer read was: ${lastAnswer}. A server that has not taken the release yet needs its timer's journal read (design, runbook step 4); a build that answers another id means the release never reached releases/latest/download.`);
 
   aws:
     # Writes the S3 copy both AWS names serve, through Origin Access Control. No stored key: the job assumes
@@ -237,31 +339,31 @@ jobs:
       AWS_SITE_BUCKET: ${{ vars.AWS_SITE_BUCKET }}
       AWS_SITE_REGION: ${{ vars.AWS_SITE_REGION }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
 
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/task-cli-setup
 
-      - name: Download the build
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: site-dist
-          path: dist
+    - name: Download the build
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: site-dist
+        path: dist
 
-      - name: Assume the site role through GitHub OIDC
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
-        with:
-          role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_SITE_REGION }}
+    - name: Assume the site role through GitHub OIDC
+      uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+      with:
+        role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
+        aws-region: ${{ vars.AWS_SITE_REGION }}
 
-      - name: Write the mirror's own copy
-        env:
-          BUILD: ${{ needs.version.outputs.build }}
-        run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD"
+    - name: Write the mirror's own copy
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+      run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD"
 
   fastly:
     # Publishes a new named collection through the static publisher, points the service's `live` collection at it, and
@@ -278,25 +380,25 @@ jobs:
       FASTLY_API_TOKEN: ${{ secrets.FASTLY_API_TOKEN }}
       FASTLY_SERVICE: ${{ vars.FASTLY_SERVICE }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
 
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/task-cli-setup
 
-      - name: Download the build
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: site-dist
-          path: dist
+    - name: Download the build
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: site-dist
+        path: dist
 
-      - name: Publish the mirror's own copy
-        env:
-          BUILD: ${{ needs.version.outputs.build }}
-        run: task-run //package/ssg/aquati.cat:publish:fastly -- --build "$BUILD"
+    - name: Publish the mirror's own copy
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+      run: task-run //package/ssg/aquati.cat:publish:fastly -- --build "$BUILD"
 
   verify:
     # Asks all four names which build they serve, so "the same build in four places" is a measurement and not an
@@ -308,16 +410,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
 
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/task-cli-setup
 
-      - name: Ask all four names which build they serve
-        env:
-          BUILD: ${{ needs.version.outputs.build }}
-        run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat
+    - name: Ask all four names which build they serve
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+      run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat
