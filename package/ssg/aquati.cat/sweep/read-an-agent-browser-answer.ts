@@ -43,6 +43,11 @@ export type JsonAnswer = {
    The answer's `data` payload, meaningless when {@link JsonAnswer.readable} is false.
    */
   readonly value: unknown;
+  /**
+   What the command said went wrong, empty when it answered; the record keeps this so a reader
+   learns the browser's own reason rather than a bare "no answer".
+   */
+  readonly failure: string;
 };
 
 /**
@@ -71,6 +76,7 @@ export function readJson({ text, }: { readonly text: string; },): JsonAnswer {
     return {
       readable: true,
       value: JSON.parse(text,),
+      failure: '',
     };
   }
   catch (error) {
@@ -79,6 +85,7 @@ export function readJson({ text, }: { readonly text: string; },): JsonAnswer {
     return {
       readable: false,
       value: undefined,
+      failure: `the answer was not JSON: ${String(error,)}`,
     };
   }
 }
@@ -118,6 +125,9 @@ export function payloadOf({
     return {
       readable: false,
       value: undefined,
+      failure: `the command ended with status ${String(result.exitCode,)}: ${result.stderr
+        .trim()
+        .slice(0, FAILURE_TEXT_LIMIT,)}`,
     };
   }
   /**
@@ -142,12 +152,23 @@ export function payloadOf({
     return {
       readable: false,
       value: undefined,
+      failure: `the answer carried no envelope: ${envelope.issues[0]
+        ?.message
+        ?? ''}`,
     };
+  }
+  if (!envelope.output.success) {
+    /**
+     The browser's own reason, which a record keeps rather than a bare "no answer".
+     */
+    const reported = String(envelope.output.error,);
+    process.stderr.write(`\`agent-browser ${commandName}\` answered an error: ${reported}\n`,);
+    return { readable: false, value: envelope.output.error, failure: reported, };
   }
   return {
     readable: true,
-    value: envelope.output
-      .data,
+    value: envelope.output.data,
+    failure: '',
   };
 }
 

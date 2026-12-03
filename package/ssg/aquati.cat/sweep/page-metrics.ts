@@ -285,41 +285,6 @@ export type ProbeOptions = {
 };
 
 /**
- How many characters of an element's class attribute a reading keeps.
- */
-const CLASS_NAME_LIMIT = 80;
-
-/**
- How many characters of an element's text an offender line keeps.
- */
-const OFFENDER_TEXT_LIMIT = 60;
-
-/**
- How many characters of a text run a contrast reading keeps.
- */
-const RUN_TEXT_LIMIT = 50;
-
-/**
- The smallest font size, in CSS pixels, at which text counts as large for contrast.
- */
-const LARGE_TEXT_PIXELS = 24;
-
-/**
- The smallest font size, in CSS pixels, at which bold text counts as large for contrast.
- */
-const LARGE_BOLD_TEXT_PIXELS = 18.66;
-
-/**
- The contrast a large text run needs, from WCAG 1.4.3.
- */
-const LARGE_TEXT_CONTRAST = 3;
-
-/**
- The contrast every other text run needs, from WCAG 1.4.3.
- */
-const BODY_TEXT_CONTRAST = 4.5;
-
-/**
  Builds the source text that calls {@link measurePage} in the page with the given options.
 
  @param options - Settle time and list limits the page is measured under.
@@ -351,6 +316,39 @@ export function measurePageCallSource(options: ProbeOptions,): string {
  ```
  */
 export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> {
+  /*
+   These limits are declared inside the probe rather than beside the file, because the probe
+   travels to the page alone: a module-level constant would be a name the page cannot resolve.
+   */
+  /**
+   How many characters of an element's class attribute a reading keeps.
+   */
+  const CLASS_NAME_LIMIT = 80;
+  /**
+   How many characters of an element's text an offender line keeps.
+   */
+  const OFFENDER_TEXT_LIMIT = 60;
+  /**
+   How many characters of a text run a contrast reading keeps.
+   */
+  const RUN_TEXT_LIMIT = 50;
+  /**
+   The smallest font size, in CSS pixels, at which text counts as large for contrast.
+   */
+  const LARGE_TEXT_PIXELS = 24;
+  /**
+   The smallest font size, in CSS pixels, at which bold text counts as large for contrast.
+   */
+  const LARGE_BOLD_TEXT_PIXELS = 18.66;
+  /**
+   The contrast a large text run needs, from WCAG 1.4.3.
+   */
+  const LARGE_TEXT_CONTRAST = 3;
+  /**
+   The contrast every other text run needs, from WCAG 1.4.3.
+   */
+  const BODY_TEXT_CONTRAST = 4.5;
+
   await new Promise<void>(function waitForSettle(resolve,) {
     setTimeout(
       resolve,
