@@ -1,6 +1,6 @@
-// Crease detection through Jetpack WindowManager (D110, E2). The window's `FoldingFeature` list says whether the screen
-// has a vertical fold or hinge and how wide the platform reports it; `core/CreaseReading.kt` decides from those
-// numbers.
+// Crease detection through Jetpack WindowManager (D110, E2, E3). The window's `FoldingFeature` list says whether the
+// screen has a vertical fold or hinge and how wide the platform reports it, and whether a separating horizontal fold
+// puts a hinge band across the window in tabletop posture; `core/CreaseReading.kt` decides from those numbers.
 // Until the first layout report arrives the hinge-angle system feature stands in, so the first frame is not wrong on a
 // device that has a hinge. Settings and Search both read the one answer, which `PlayerHost` detects once.
 
@@ -68,8 +68,9 @@ internal fun deviceHasHingeSensor(context: Context): Boolean =
     context.packageManager.hasSystemFeature(HINGE_ANGLE_FEATURE)
 
 // What:     `private fun WindowLayoutInfo.foldReadings()` reduces the layout's folding features to plain values.
-// Why:      The pure rule cannot hold `Rect` or the library's enums, so the orientation, the flags and the horizontal
-//           bounds are copied out here.
+// Why:      The pure rule cannot hold `Rect` or the library's enums, so the orientation, the flags and the bounds are
+//           copied out here: the horizontal extent is a vertical fold's crease width, and the vertical extent is a
+//           horizontal fold's tabletop band height (E3).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -84,6 +85,8 @@ private fun WindowLayoutInfo.foldReadings(): List<FoldReading> =
             occluding = feature.occlusionType == FoldingFeature.OcclusionType.FULL,
             leftPx = feature.bounds.left,
             rightPx = feature.bounds.right,
+            topPx = feature.bounds.top,
+            bottomPx = feature.bounds.bottom,
         )
     }
 
@@ -136,7 +139,8 @@ internal fun rememberCrease(): CreaseState {
             Log.i(
                 CREASE_TAG,
                 "crease present=${next.present} widthPx=${next.reportedWidthPx} source=${next.source} " +
-                    "hingeSensor=$hingeSensor features=[${info.displayFeatures.joinToString("; ") { it.describe() }}]",
+                    "tabletopBand=${next.tabletopBand} hingeSensor=$hingeSensor " +
+                    "features=[${info.displayFeatures.joinToString("; ") { it.describe() }}]",
             )
             value = next
         }

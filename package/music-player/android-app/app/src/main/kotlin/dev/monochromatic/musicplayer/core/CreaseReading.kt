@@ -1,6 +1,8 @@
-// Pure rules that turn what the platform reports about folds into the crease the layout dodges (D110, E2). The Jetpack
-// WindowManager `FoldingFeature` list is read by `CreaseDetection.kt` into plain numbers, and this file decides from
-// them, so every case runs on the JVM without Android types (a `Rect` cannot be built in a host unit test).
+// Pure rules that turn what the platform reports about folds into the crease the layout dodges (D110, E2, E3). The
+// Jetpack WindowManager `FoldingFeature` list is read by `CreaseDetection.kt` into plain numbers, and this file decides
+// from them, so every case runs on the JVM without Android types (a `Rect` cannot be built in a host unit test).
+// Two answers come out of one report: a vertical fold is the crease that moves text sideways (D110, E2), and a
+// separating horizontal fold is tabletop posture's hinge band, which the track list keeps its text out of (E3).
 
 // What:     `package dev.monochromatic.musicplayer.core` places the rule beside the pane split that consumes it.
 // Why:      The rule takes plain values only, so it shares the core package and needs no import.
@@ -28,12 +30,13 @@ internal enum class CreaseSource {
 }
 
 // What:     `internal data class FoldReading` is one `FoldingFeature` reduced to plain values.
-// Why:      The decision needs only the orientation and the bounds' horizontal extent; the other fields are kept so the
-//           log can show everything the platform said.
+// Why:      The decision needs only the orientation and the extent of the bounds in the direction the fold runs; the
+//           other fields are kept so the log can show everything the platform said.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FoldReading = { vertical: boolean; separating: boolean; occluding: boolean; leftPx: number; rightPx: number };
+// type FoldReading = { vertical: boolean; separating: boolean; occluding: boolean; leftPx: number; rightPx: number;
+//   topPx: number; bottomPx: number };
 // ```
 /** One folding feature of the window layout as plain values. */
 internal data class FoldReading(
@@ -47,17 +50,53 @@ internal data class FoldReading(
     val leftPx: Int,
     /** Right edge of the feature's bounds in window pixels. */
     val rightPx: Int,
+    /** Top edge of the feature's bounds in window pixels, which is a horizontal fold's band top. */
+    val topPx: Int,
+    /** Bottom edge of the feature's bounds in window pixels, which is a horizontal fold's band bottom. */
+    val bottomPx: Int,
 ) {
-    /** Horizontal extent of the feature's bounds in pixels, which is the crease width it reports (0 for a line). */
+    /**
+     * Horizontal extent of the feature's bounds in pixels, which is the crease width a vertical fold reports (0 for a
+     * line).
+     */
     val widthPx: Int get() = rightPx - leftPx
+
+    /**
+     * Vertical extent of the feature's bounds in pixels, which is the band height a horizontal fold reports (0 for a
+     * line).
+     */
+    val heightPx: Int get() = bottomPx - topPx
 }
 
-// What:     `internal data class CreaseState` is the crease answer for one window.
-// Why:      Settings and Search both read it: whether to dodge, and how wide the reported crease is.
+// What:     `data class TabletopBand` is the horizontal band a half-opened device puts across the window.
+// Why:      The track list keeps its text out of this band (E3), so the band travels as one value with its two edges in
+//           window pixels, and the height is derived rather than stored twice. It is public because the player screen's
+//           own function is public and takes the band as a parameter, as it already takes the crease width.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type CreaseState = { present: boolean; reportedWidthPx: number; fold: FoldReading | null; source: CreaseSource };
+// type TabletopBand = { topPx: number; bottomPx: number };
+// const heightPx = (band: TabletopBand) => band.bottomPx - band.topPx;
+// ```
+/** The hinge band of tabletop posture, in window pixels: the rows of pixels a half-opened device folds. */
+data class TabletopBand(
+    /** Top edge of the band in window pixels. */
+    val topPx: Int,
+    /** Bottom edge of the band in window pixels. */
+    val bottomPx: Int,
+) {
+    /** Height of the band in pixels, zero when the platform reports the fold as a line. */
+    val heightPx: Int get() = bottomPx - topPx
+}
+
+// What:     `internal data class CreaseState` is the crease answer for one window.
+// Why:      Settings and Search both read it: whether to dodge sideways, and how wide the reported crease is; the track
+//           list also reads the hinge band of tabletop posture from it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type CreaseState = { present: boolean; reportedWidthPx: number; fold: FoldReading | null; source: CreaseSource;
+//   tabletopBand: TabletopBand | null };
 // ```
 /** Whether the window has a vertical crease, how wide the platform reports it, and where the answer came from. */
 internal data class CreaseState(
@@ -69,16 +108,23 @@ internal data class CreaseState(
     val fold: FoldReading?,
     /** Where the answer came from. */
     val source: CreaseSource,
+    /**
+     * The hinge band a separating horizontal fold puts across the window, or null when the window is not in tabletop
+     * posture (E3).
+     */
+    val tabletopBand: TabletopBand?,
 ) {
     /** The reported width when a crease is present, else null: the form `settingsPaneSplit` callers use. */
     val widthPxOrNull: Float? get() = if (present) reportedWidthPx else null
 }
 
-// What:     `internal fun resolveCrease(folds, hingeSensorPresent)` decides whether the window has a crease.
+// What:     `internal fun resolveCrease(folds, hingeSensorPresent)` decides the two crease answers of one window.
 // Why:      `folds` is null until the layout API has reported once, and only then does the hinge-angle system feature
-//           stand in. After a report, a vertical fold means a crease (a flat unfolded Fold reports `isSeparating` false
-//           and no occlusion, so neither flag is required) and no vertical fold means none, which covers the folded
-//           cover, a tablet and tabletop posture.
+//           stand in. After a report, a vertical fold means a sideways crease (a flat unfolded Fold reports
+//           `isSeparating` false and no occlusion, so neither flag is required) and no vertical fold means none, which
+//           covers the folded cover and a tablet. A horizontal fold is tabletop posture's hinge band, and only when the
+//           platform reports it separating: a flip opened flat reports a horizontal line that separates nothing and
+//           leaves its text readable, so it is not tabletop posture.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -97,14 +143,20 @@ internal fun resolveCrease(folds: List<FoldReading>?, hingeSensorPresent: Boolea
             reportedWidthPx = 0f,
             fold = null,
             source = CreaseSource.HINGE_SENSOR,
+            tabletopBand = null,
         )
     }
     /** The widest vertical fold, which is the crease when a layout somehow lists several. */
     val vertical: FoldReading? = folds.filter { fold -> fold.vertical }.maxByOrNull { fold -> fold.widthPx }
+    /** The tallest horizontal separating fold, which is the hinge band when a layout somehow lists several. */
+    val horizontal: FoldReading? = folds
+        .filter { fold -> !fold.vertical && fold.separating }
+        .maxByOrNull { fold -> fold.heightPx }
     return CreaseState(
         present = vertical != null,
         reportedWidthPx = (vertical?.widthPx ?: 0).toFloat(),
         fold = vertical,
         source = CreaseSource.FOLDING_FEATURE,
+        tabletopBand = horizontal?.let { fold -> TabletopBand(topPx = fold.topPx, bottomPx = fold.bottomPx) },
     )
 }

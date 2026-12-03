@@ -141,6 +141,7 @@ import androidx.compose.ui.unit.dp
 // ```
 import androidx.compose.ui.platform.LocalDensity
 import dev.monochromatic.musicplayer.core.PlayerContentModel
+import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 
@@ -226,14 +227,22 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
 
 // What:     `fun playerContent(...)` draws the production player screen for the given model and picker state.
 // Why:      The screen is stateless: the caller owns the picker and the controller, so the same function serves
-//           the production activity and the debug host.
+//           the production activity and the debug host. It also carries the two fold readings: the crease width of the
+//           unfolded screen (D110, E2) and the hinge band of tabletop posture, which the track list keeps its text out
+//           of (E3).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function playerContent(props: { model: PlayerContentModel; pickerOpen: boolean; actions: PlayerContentActions;
 //   modifier?: Modifier }): UIElement;
 // ```
-/** Draws the production player screen, choosing the cover or unfolded layout from the available width. */
+/**
+ * Draws the production player screen, choosing the cover or unfolded layout from the available width.
+ *
+ * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110).
+ * @param tabletopBandPx hinge band of tabletop posture in window pixels, or null when the device is not half-opened
+ *     (E3).
+ */
 @Composable
 fun playerContent(
     model: PlayerContentModel,
@@ -241,6 +250,7 @@ fun playerContent(
     actions: PlayerContentActions,
     modifier: Modifier = Modifier,
     creaseWidthPx: Float? = null,
+    tabletopBandPx: TabletopBand? = null,
 ) {
     /** Whether the system is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isSystemInDarkTheme()
@@ -248,7 +258,11 @@ fun playerContent(
     val canvas: Color = canvasColor(dark = dark)
     // Text and icons that set no color of their own read LocalContentColor, which is black unless a Surface or
     // Scaffold provides one; the screen paints its own canvas, so it provides the theme's on-surface color itself.
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+    // The hinge band is provided beside it, so every track list in the window finds it without a new parameter (E3).
+    CompositionLocalProvider(
+        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+        LocalTabletopBand provides tabletopBandPx,
+    ) {
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(color = canvas)) {
             if (isCoverLayout(maxWidth.value)) {
                 coverLayout(model = model, pickerOpen = pickerOpen, actions = actions, dark = dark)
