@@ -3477,7 +3477,7 @@ stops that unit,
 and the report names the unit it stopped and the `systemctl --user start` line that starts it again,
 which the journal keeps as one `unit-stopped` entry of the same words.
 A locked holder that is a task of the unit the command itself runs in is never stopped:
-the act refuses it by name with `git worktree remove --force --force` to run from outside,
+the act refuses it with the holder named and the same `git worktree remove --force --force` line to run from outside,
 as it does for the shell it was typed in.
 Where the manager refused the stop,
 a task is still in the unit's control group at `T_stop`,
