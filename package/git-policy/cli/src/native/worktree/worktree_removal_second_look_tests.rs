@@ -23,6 +23,7 @@ use crate::test_support::{
     git_context,
     repository,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::worktree_copy::{
     GitStatus,
     GitStep,
@@ -38,6 +39,7 @@ use crate::worktree_ladder_test_support::{
     plan_to,
     subvolume_repository,
 };
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -447,6 +449,56 @@ fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
     assert!(
         said.contains(inside.display().to_string().as_str()),
         "the reason names the nested worktree: {said}"
+    );
+}
+
+/// What:
+///  A worktree whose path holds a byte that is not UTF-8 keeps the worktree around it too.
+/// Why:
+///  The registration's `gitdir` record names its worktree by bytes,
+///  and a reader that turned those bytes into text put a replacement character where the byte was,
+///  so the path it then canonicalized named nothing,
+///  the registration was skipped as one to read,
+///  and a removal of the worktree around it took that worktree's files and its own record with it.
+///  Nothing forces such a name and nothing prevents one,
+///  so the reading has to keep every byte it was given.
+#[test]
+fn a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look() {
+    if !in_a_fixture_root_taking_any_name(
+        "worktree::worktree_removal_second_look::tests::a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look",
+    ) {
+        return;
+    }
+    use std::os::unix::ffi::OsStringExt;
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-nested-not-text", ".claude/\n");
+    let inside: PathBuf = fixture
+        .worktree
+        .join(OsString::from_vec(b".claude/worktrees/det\xffached".to_vec()));
+    git(
+        fixture.worktree.as_path(),
+        &[
+            OsString::from("worktree"),
+            OsString::from("add"),
+            OsString::from("--quiet"),
+            OsString::from("--detach"),
+            inside.as_os_str().to_os_string(),
+        ],
+    );
+    let context: crate::transaction_git::GitContext = git_context();
+    let empty: PathBuf = fixture.root.join("proc");
+    std::fs::create_dir(empty.as_path()).expect("an empty process table");
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: empty.as_path(),
+        source: Some(fixture.main.as_path()),
+    };
+    let why: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    let said: String = why.expect("a worktree holding one whose path is not text stays");
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "{said}"
     );
 }
 
