@@ -10012,6 +10012,26 @@ and a copy that ended always leaves its record.
       The second lane's owner ended after this one merge;
       its other two rounds still run,
       and a successor starts when one ends.
+    - The writer pool is the bound again at about 25 rounds
+      (written at 2026-12-02T21:00:26-05:00).
+      Between 20:32 and 20:59 a model's error ended six rounds while 24 to 26 ran,
+      and the refusals each had met before its end rose from 1 to 30;
+      from 18:00 to 20:00,
+      with about 20 running,
+      two runs ended and met 2 refusals between them.
+      So the session's sentence of 20:20,
+      that the limit was not the writer pool,
+      held at 23 rounds and no longer holds at 25.
+      Nothing is changed for it:
+      the starter holds queued batches while the pool has cut a run in the last quarter of an hour,
+      and the resume loop restarts cut rounds one a pass,
+      each from its own session with its work kept.
+      Among the cut rounds are the resumed stat-data round
+      (its second run,
+      now restarted as its third),
+      the rounds on issues 6289,
+      6790 and 6904,
+      and round C6.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
