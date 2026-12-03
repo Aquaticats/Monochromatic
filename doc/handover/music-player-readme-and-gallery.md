@@ -365,6 +365,24 @@ Given through the question tool in the session that recorded the note under "Sta
   The capture tasks are run again when someone notices the gallery is out of date;
   the session had recommended a recapture check before each release.
 
+- Detailed behaviour (answered 2026-12-02T20:33:28-05:00,
+  in the owner's words "The README has no length limits, but we shouldn't duplicate stuff either."):
+  it stays in the README after the gallery,
+  and nothing in it repeats what a component README holds;
+  product behaviour lives in the package README,
+  exhaustive commands and implementation detail in the component READMEs,
+  linked rather than repeated.
+- Gallery coverage (same time, "No length limits."):
+  every user-visible state has an image in the README,
+  with the strongest views first;
+  no separate gallery page.
+- Release (same time):
+  one pre-release of the music player after the dependency update,
+  the two UI fixes and the new gallery have landed and been verified.
+- Mid-session additions by the owner:
+  "It might also be broken on the current deps/stack. Update the app itself too."
+  and "I also see some current screenshots looking pixelated or blurry."
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
