@@ -4113,6 +4113,7 @@ fn stand_in(
                             &git_policy_cli::service_protocol::ServiceMessage::Failed {
                                 id: String::new(),
                                 code,
+                                cause: None,
                             },
                         );
                         keep = true;
@@ -4131,6 +4132,7 @@ fn stand_in(
                                     &git_policy_cli::service_protocol::ServiceMessage::Failed {
                                         id: String::new(),
                                         code,
+                                        cause: None,
                                     },
                                 );
                             answering.push('\n');

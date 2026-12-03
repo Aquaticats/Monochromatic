@@ -207,7 +207,17 @@ fn the_ordered_removal(
                     entered: entered.clone(),
                     report: OnceLock::new(),
                 };
-                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim)?;
+                // What: the acts the entry already made travel ahead of the line a hand-over prints.
+                // Why:  a hand-over is what a person's command ends with, and its own line is the whole of what they
+                //  read, so a lock the entry deleted before it unmounted the clone is named nowhere else once the
+                //  child holds the terminal's removal (round E3 of the unmount build plan).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // theActTheRemovalAsksFor(...).catch((stop) => theHandOverNamingWhatForceDid(stop, forced));
+                // ```
+                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim)
+                    .map_err(|stop| return the_hand_over_naming_what_force_did(stop, &forced))?;
                 entered.forced = forced;
             }
             let lost: NamesToBeLost = entered.lost.clone();
@@ -224,6 +234,58 @@ fn the_ordered_removal(
             return the_head_present_path(input, folder, entered, lost)
                 .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
         }
+    };
+}
+
+/// What:
+///  The one stop a hand-over takes,
+///  with the acts the entry already made ahead of the line it carries.
+/// Why:
+///  The hand-over's line is the whole of what a person's command ends with,
+///  and an act of force made before it is named in the report alone,
+///  which only a removal that finishes writes.
+///  A stop names the lines it carries after the words "then this removal stopped",
+///  and a hand-over is no stop of the removal:
+///  the rest of the work goes on in the child,
+///  so the acts get a sentence of their own ahead of the line,
+///  in the order they were made.
+///  A hand-over after no act of force keeps the line it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = theHandOverNamingWhatForceDid(stop, forced);   // the acts, then the child's own line
+/// ```
+fn the_hand_over_naming_what_force_did(
+    stop: RemovalStop,
+    acts: &ForcedActs,
+) -> RemovalStop {
+    // What: the words naming what force did, and nothing at all where it did nothing.
+    // Why:  a removal that made no act gains no sentence, which is what the hand-over's line said before this round.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (acts.lines.length === 0) return stop;
+    // ```
+    if acts.lines.is_empty() {
+        return stop;
+    }
+    return match stop {
+        // What: the hand-over's own line, behind one sentence naming each act in the order it was made.
+        // Why:  the sentence says the removal was handed on and never that it stopped, because the child makes the rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'the-act-went-to-a-child': return { ...stop, said: `what force did before this removal was handed on, in the order it did it:\n  ${acts.lines.join('\n  ')}\n${stop.said}` };
+        // ```
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said: format!(
+                "what force did before this removal was handed on, in the order it did it:\n  {}\n{said}",
+                acts.lines.join("\n  ")
+            ),
+        },
+        other => other,
     };
 }
 

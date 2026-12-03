@@ -86,6 +86,10 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     path_text,
 };
 
+/// The clause that says what stands of a commit Git built,
+/// which two refusals of a commit print.
+use crate::service_messages_what_a_failure_gives_a_person::the_built_commit_stands;
+
 // The words for a session that names a place and a program and still starts nothing live beside this file
 // (`service_messages_of_no_service_and_no_manager.rs`), because the rendering of every failure is at its line bound, and
 //  the arm below names their module rather than re-exporting them.
@@ -339,6 +343,17 @@ pub fn render(failure: &ClientFailure) -> String {
             manager_runtime,
             client_runtime,
         ),
+        // What: A refusal the service explained itself, which is a record it writes before it lands a commit and
+        //       could not write.
+        // Why:  the cause names the folder and the operating system's own answer, so the person repairs that instead of
+        //       reading the log (issue 6289).
+        ClientFailure::Unavailable {
+            built,
+            cause: Some(cause),
+        } => crate::service_messages_of_a_record_that_could_not_be_written::record_not_written(
+            built.as_deref(),
+            cause.as_str(),
+        ),
         // What: A refusal of a commit whose object exists says what stands of it.
         // Why:  Git prints the summary of what it built before the request reaches the service,
         //       so a commit object can exist for a command the service then refuses;
@@ -346,17 +361,18 @@ pub fn render(failure: &ClientFailure) -> String {
         //       and the name a person needs is the one the summary line above printed (issue 6290).
         ClientFailure::Unavailable {
             built: Some(name),
+            cause: None,
         } => format!(
-            "The commit service could not finish this commit, so it did not land. The commit {name} was built and is in this \
-             repository, and no branch names it: `git show {name}` reads it, and `git update-ref \
-             refs/heads/<the name you want> {name}` gives it a branch. Run the commit again; if it fails again, look at the \
-             service's log with `{LOG_COMMAND}`."
+            "The commit service could not finish this commit, so it did not land. {} Run the commit again; if it \
+             fails again, look at the service's log with `{LOG_COMMAND}`.",
+            the_built_commit_stands(name.as_str())
         ),
         // What: The same refusal of a commit the service was to build itself, which built no object.
         // Why:  The sentence that nothing changed is true of this ending,
         //       and the words stay the one text every refusal of this kind had.
         ClientFailure::Unavailable {
             built: None,
+            cause: None,
         } => format!(
             "The commit service could not finish this commit, so it was not made. Run the commit again; if it fails \
              again, look at the service's log with `{LOG_COMMAND}`. {NOTHING_CHANGED}"

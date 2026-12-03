@@ -7421,7 +7421,21 @@ which would be the first time the wrapper starts its own executable.
 
 The owner chose "One exception (Recommended)":
 
- + wrap(O) + 
+"How it works:
+the guard's allowed list in `source_guard/no_self_invocation_rules_tests.rs` gains one entry for the one file that runs the server,
+named by an argument and never by the file name it was started as;
+a record says why;
+`doc/planning/cli-git-no-self-invocation.md` and the README sentence "the wrapper never starts it" are corrected.
+Changes for good:
+the base of the rebuild can be built;
+the rule keeps its force for every other file.
+Gives up:
+the rule's first clause,
+for the first time.
+Example:
+on a fresh Alpine container with no systemd,
+`git commit --message "fix typo"` makes the commit,
+and `<instance>.sock` and `<instance>.log` appear under the runtime folder."
 
 The other options were "Fork,
 no exec",
@@ -7470,7 +7484,24 @@ The reader wrote that with such a mount ruled out its read names nothing else at
 The owner chose "Not counted,
 state it (Recommended)":
 
- + wrap(O) + 
+"How it works:
+a mount placed inside a build tree is recorded as a state the bar does not count;
+the README says in one sentence that the tool does not look for a file mounted over a unit's file and what the size cap does then.
+With that,
+alpha.34's read names nothing at no fault or one fault,
+so I install alpha.34,
+run `lean run` as a dry run on the real build folder in a unit of its own,
+and turn the cleanup timer on if that dry run names no removal it should not.
+Changes for good:
+one sentence in the README,
+one line in the decision record,
+the timer on.
+Gives up:
+if a file is ever bind-mounted over a unit's file,
+the size cap can remove older units on a figure that includes bytes it cannot free.
+Example:
+nothing is mounted below this machine's build folder today;
+the timer runs and removes units by age and size as the README says."
 
 The other options were "Count it,
 fix again" and "State it,
@@ -7487,8 +7518,10 @@ The session measured what the release changed in the crate's source against alph
 `lean_sizes.rs`,
 `lib.rs`,
 two test files and the package's `mise.toml`.
-No file of a removal walk is among them,
-and the read of alpha.33 read those whole.
+No file of a removal walk is among them.
+The read of alpha.33 lists the removal files it opened,
+some of them by ranges of lines and not whole,
+under its heading "What I opened that the earlier reads did not".
 
 What follows,
 in this order,
@@ -7497,3 +7530,60 @@ the README states the limit;
 alpha.34 is installed;
 `lean run --dry-run` runs on the real build folder in a unit of its own and its list is read;
 then `cargo-shadow lean service-install` turns the service on.
+
+### Issue 6425: the removal of a worktree no run claims is forced, and uncommitted entries go with it, read at 2026-12-02T23:46:58-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+
+What was put.
+The round that builds the answer "24 hours (Recommended)" was finished and held before its merge.
+Its removal runs `git worktree remove --force` and reads no `git status`,
+while neither that answer's text nor the record of the earlier answer "Remove after a bound" says what happens to uncommitted files.
+The driver's removal of a finished run's worktree on `main` is a plain `git worktree remove` after a clean status.
+A merge owner on Claude Sonnet measured that evening,
+reading only:
+of 41 `pi-*` worktrees 23 have no run folder of their name,
+and 6 of those carry uncommitted entries,
+from one modified `Cargo.lock` to thousands of deleted or untracked entries.
+The session ranked saving the uncommitted state to a ref before the removal first,
+keeping a worktree with uncommitted entries second,
+and the forced removal last.
+
+The owner chose "Force,
+as built",
+against that ranking:
+
+"How it works:
+the round merges as it is:
+`git worktree remove --force` after 24 hours,
+no status read;
+the branch and its commits stay,
+uncommitted and untracked files are deleted with the folder.
+Changes for good:
+nothing beyond the round's diff,
+plus one README sentence that says uncommitted entries are lost.
+Gives up:
+whatever a dead run left uncommitted,
+unseen by anyone;
+today that is the content of 6 worktrees.
+Example:
+`.claude/worktrees/pi-foo` with a modified `Cargo.lock` and an untracked `fixtures/` folder is gone on Wednesday;
+the branch `pi-foo` is still there without those files."
+
+The other options were "Save,
+then remove (Recommended)" and "Keep when dirty".
+The owner gave no reason with the answer.
+The session did not ask for one:
+the choice agrees with the owner's earlier answers on worktrees,
+"Remove after a bound" for this same worktree and,
+on 2026-11-12,
+"If someone puts personal data in worktrees,
+they deserve the data loss."
+
+What follows:
+the round merges as built;
+the driver's README gains the sentence that uncommitted entries are lost;
+the task description in the driver's `mise.toml` says which worktrees the task removes.
