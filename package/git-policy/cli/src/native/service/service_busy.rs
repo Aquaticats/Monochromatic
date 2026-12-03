@@ -482,12 +482,9 @@ impl LandingBoard {
                     // ```ts
                     // cause: error.raw_os_error() === undefined ? undefined : theRecordThatCouldNotBeWritten(self.directory, error),
                     // ```
-                    cause: match error.raw_os_error() {
-                        Some(_answered_by_the_system) => Some(
-                            the_record_that_could_not_be_written(self.directory.as_path(), &error),
-                        ),
-                        None => None,
-                    },
+                    cause: error.raw_os_error().map(|_answered_by_the_system| {
+                        return the_record_that_could_not_be_written(self.directory.as_path(), &error);
+                    }),
                 }),
             }
         }
