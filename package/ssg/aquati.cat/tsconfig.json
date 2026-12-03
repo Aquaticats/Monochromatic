@@ -1,5 +1,15 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
+  // The shared include names only `src/**` and the root config files, and this package
+  // also carries programs that are not part of the library: the sweep under `sweep/`
+  // drives a browser and writes a report. `include` is replaced, not merged, across
+  // `extends`, so the shared entries are repeated here (the same reason `types` is).
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.mdx",
+    "*.config.ts",
+    "sweep/**/*.ts",
+  ],
   "compilerOptions": {
     // aquati.cat compiles MDX content (src/**/*.mdx); @types/mdx supplies the
     // ambient `declare module '*.mdx'` types. `types` is replaced, not merged,
