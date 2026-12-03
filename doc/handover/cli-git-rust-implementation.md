@@ -10102,6 +10102,28 @@ and a copy that ended always leaves its record.
       which a second command of the session watches,
       or with the dialog.
       The plugin round is first in the queue of held batches.
+    - The owner answered the two questions,
+      read at 2026-12-02T21:56:46-05:00
+      (written at 2026-12-02T21:58:47-05:00;
+      the decision record's section "Two answers of 2026-12-02 in the late evening" holds each chosen option's whole text).
+      For issue 6381 the owner chose `mpm-shadow`'s own user service,
+      where the session had ranked a step in the daily update first:
+      the pass is built on `main` first,
+      then the command that writes and enables the unit,
+      then the interval from a measurement;
+      service or timer is not decided.
+      For entry 8 of issue 6428 the owner chose to keep the code:
+      one round rewrites the SPEC passage and changes no code.
+      No round is briefed for either yet.
+      Before the dialog the rounds had recovered to sixteen with no cut for ten minutes,
+      and both merge lanes got an owner with the word to go on while the session is silent:
+      `aa9ac356a9ab2fa9c` for the first lane and `aa0a40804b3fbf341` for the second,
+      which waits for its two rounds.
+      During the dialog another session relayed the owner's words on host memory and on hook processes that do not exit:
+      at 21:56:46 this session had none standing and stopped none,
+      and it sent its account to the session that owns the fix.
+      This session watches no host memory and none of its own child processes,
+      which is the gap that account names.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
