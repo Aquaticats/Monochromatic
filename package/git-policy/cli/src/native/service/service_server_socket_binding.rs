@@ -154,6 +154,34 @@ pub(crate) fn ensure_socket_passed_in(
 /// try { return listen(path) } catch (inUse) { if (await refusesConnections(path)) { unlink(path); return listen(path) } throw inUse }
 /// ```
 pub(crate) fn bind_path(path: &std::path::Path) -> std::io::Result<UnixListener> {
+    // What: The bind with no call between its refusal and its unlink, which is the ordinary takeover.
+    // Why:  A control needs a hold point there and no caller does, so the seam is named in one place and every
+    //       release call comes through this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return bindPathSeamed(path, () => {});
+    // ```
+    return bind_path_seamed(path, &mut do_nothing);
+}
+
+/// The call a takeover makes between its refusal and its unlink: none.
+fn do_nothing() {}
+
+/// What:
+///  `bind_path` with a call between the refusal and the unlink, where a control may let another server act.
+/// Why:
+///   A control holds one server there and shows what the other does, which no running program can put a hold point
+///  inside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// bindPathSeamed(path, afterTheProbe) // the same answer as bindPath, with afterTheProbe() before the unlink
+/// ```
+pub(crate) fn bind_path_seamed(
+    path: &std::path::Path,
+    after_the_probe: &mut dyn FnMut(),
+) -> std::io::Result<UnixListener> {
     use std::os::unix::fs::FileTypeExt;
     let first: std::io::Error = match UnixListener::bind(path) {
         Ok(listener) => return Ok(listener),
@@ -168,6 +196,8 @@ pub(crate) fn bind_path(path: &std::path::Path) -> std::io::Result<UnixListener>
     if !is_socket || !refused {
         return Err(first);
     }
+    // The hold point a control takes a takeover at, before the address's file goes.
+    after_the_probe();
     std::fs::remove_file(path)?;
     return UnixListener::bind(path);
 }

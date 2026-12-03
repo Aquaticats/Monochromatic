@@ -4,6 +4,7 @@
 //! and the descriptor the service manager passed in.
 
 use super::*;
+use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 
 /// What:
@@ -42,4 +43,97 @@ fn every_kind_of_address_is_named_in_words_a_person_can_act_on() {
         String::from("the one this service was started with"),
         "the descriptor the service manager passed in names no address of its own"
     );
+}
+
+/// What:
+///  One of two servers that meet the same stale socket takes the address over, and the other leaves that address
+///  alone.
+/// Why:
+///  The review of `76a08c9fac` reproduced two live services for one worktree: the takeover was probe, unlink, bind,
+///  and two servers that both probed the same stale socket both unlinked and bound, the second unlink removing the
+///  first's live socket. The hold point here is inside the takeover, between the refusal and the unlink, which is the
+///  window a tracer was needed to hold open before; nothing about it is timing.
+#[test]
+fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
+    // What: A folder of this control's own, short enough for a socket address.
+    // Why:  A socket address holds 107 bytes of path, so a fixture under the build directory could not name one.
+    let root: PathBuf =
+        crate::test_support::runtime_directory_parent("bind-one-winner", usize::MAX);
+    // The address the two takers meet at.
+    let path: PathBuf = root.join("3f9a.sock");
+    // What: A socket a killed service left, bound once and given up.
+    // Why:  A refused socket file is the state a service killed at any instruction leaves behind.
+    drop(UnixListener::bind(path.as_path()).expect("a socket a service left"));
+
+    // What: A barrier the first taker stands at once it has been refused, and one it leaves on.
+    // Why:  The second taker must run its whole takeover while the first stands inside its own, and only a barrier
+    //       makes the control wait for that state rather than for a guess about timing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reached = new Barrier(2); const go = new Barrier(2);
+    // ```
+    let reached: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(2));
+    let go: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::new(std::sync::Barrier::new(2));
+    // The address the first taker is handed, which it owns because the thread outlives this scope.
+    let first_path: PathBuf = path.clone();
+    // The first taker's share of the two barriers, cloned so each thread holds its own handle.
+    let first_reached: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&reached);
+    let first_go: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&go);
+    // What: The first taker, a thread whose body is one bind at the seam.
+    // Why:  The control's own thread cannot stand inside the seam it must let another taker act beside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = startThread(() => bindPathSeamed(path, () => { reached.wait(); go.wait(); }));
+    // ```
+    let first = std::thread::spawn(move || {
+        return bind_path_seamed(first_path.as_path(), &mut || {
+            // Tell this control the first taker is inside its takeover.
+            first_reached.wait();
+            // Wait until the second taker has run its whole takeover.
+            first_go.wait();
+        });
+    });
+    // Wait for the first taker to be inside its takeover, refused.
+    reached.wait();
+    // What: The second taker's whole takeover, run while the first stands inside its own.
+    // Why:  Its answer is what the control is about: it must take nothing over.
+    let second: std::io::Result<UnixListener> = bind_path(path.as_path());
+    // Let the first taker finish its own takeover.
+    go.wait();
+    // The address the first taker bound, once its thread ended.
+    let winner: UnixListener = first
+        .join()
+        .expect("the first taker ends")
+        .expect("the first taker takes the address over");
+
+    // What: The refusal the second taker got, or a panic saying it bound an address another was taking over.
+    // Why:  Both takers binding is the defect this control holds.
+    let second_error: std::io::Error =
+        second.expect_err("the second taker must not bind an address another is taking over");
+    assert_eq!(
+        second_error.kind(),
+        std::io::ErrorKind::AddrInUse,
+        "the second taker leaves the address as it is: {second_error}"
+    );
+    // What: What the winner bound is what the path names: a connection at the address reaches the winner's own
+    //       listener, so nothing unlinked its file after it bound and no second socket stands there.
+    // Why:  Two live services for one worktree is what the review reproduced, and the address answering at the
+    //       winner is what says there is one.
+    assert!(
+        path.exists(),
+        "the address's file is there after the takeover"
+    );
+    // A connection at the address, which the winner must accept.
+    let _reaches: UnixStream =
+        UnixStream::connect(path.as_path()).expect("and it answers at the address");
+    // What: The connection the winner accepted, which is the one made at the address just above.
+    // Why:  Accepting it is what proves the path names the winner's own socket rather than another one.
+    let (at_the_address, _) = winner
+        .accept()
+        .expect("the connection at the address reaches the winner's own listener");
+    // Let the accepted connection go, as its own scope ends.
+    drop(at_the_address);
 }
