@@ -472,7 +472,10 @@ Given through the question tool in the session that recorded the note under "Sta
     and its `markdown/lfs-image-url` rule and the `markdown/autofix` policy read Markdown images only:
     a relative `<img src>` naming an LFS file was neither reported nor rewritten (control:
     a relative Markdown image on the same page was reported and rewritten).
-    HTML images therefore need that rule extended.
+    Extended on 2026-12-02 (`78673d8bf3`):
+    the rule, and so `markdown/autofix`, now read an `img`'s `src` and the `srcset` URLs of an `img` and a `source`
+    through a tokenizer, in HTML blocks and inline HTML,
+    with one test per form and a control that fails without the change.
     The task's Dylint warm step fails to compile `dylint_linting` 6.4.0 on nightly-2026-11-30
     (`ErrorOutputType` is private), and the task goes on without it.
   - The nested compositor 0.6.3 renders at an output scale (`--scale`, 0.5 to 3) and serves a private appearance
@@ -559,7 +562,8 @@ Given through the question tool in the session that recorded the note under "Sta
   and a row of three accents (#4E5E8B,
   #2563EB,
   #0F766E) shows the accent-derived theme (4A).
-  The hero's `<picture>` needs `markdown/lfs-image-url` and `markdown/autofix` to read HTML images.
+  The hero's `<picture>` needs `markdown/lfs-image-url` and `markdown/autofix` to read HTML images,
+  which they do since `78673d8bf3`.
 - Opening the form with `xdg-open` started Calibre,
   which the owner called a defect of the browser selector;
   its install task now makes it the default for every type its desktop entry declares (`0abc9309ea`),
