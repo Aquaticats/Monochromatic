@@ -98,8 +98,8 @@ the template editor over a library of loose files only, where the example track 
 - Colour scheme: light
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
-- PNG capture: `desktop-menu-two-pane-light.png`, 312150 bytes
-- AVIF: 320354 bytes, SSIMULACRA 2 100.00 at `lossless`
+- PNG capture: `desktop-menu-two-pane-light.png`, 312937 bytes
+- AVIF: 320066 bytes, SSIMULACRA 2 100.00 at `lossless`
 
 ### `desktop-hints-two-pane-light.avif`
 
@@ -108,7 +108,7 @@ the template editor over a library of loose files only, where the example track 
 - Colour scheme: light
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
-- PNG capture: `desktop-hints-two-pane-light.png`, 304532 bytes
+- PNG capture: `desktop-hints-two-pane-light.png`, 304431 bytes
 - AVIF: 316374 bytes, SSIMULACRA 2 100.00 at `lossless`
 
 ### `desktop-search-two-pane-light.avif`
@@ -148,8 +148,8 @@ the template editor over a library of loose files only, where the example track 
 - Colour scheme: dark
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
-- PNG capture: `desktop-menu-two-pane-dark.png`, 313494 bytes
-- AVIF: 63555 bytes, SSIMULACRA 2 90.22 at `q80 s6 422 ssim`
+- PNG capture: `desktop-menu-two-pane-dark.png`, 314301 bytes
+- AVIF: 63539 bytes, SSIMULACRA 2 90.18 at `q80 s6 422 ssim`
 
 ### `desktop-hints-two-pane-dark.avif`
 
@@ -158,7 +158,7 @@ the template editor over a library of loose files only, where the example track 
 - Colour scheme: dark
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
-- PNG capture: `desktop-hints-two-pane-dark.png`, 305615 bytes
+- PNG capture: `desktop-hints-two-pane-dark.png`, 305499 bytes
 - AVIF: 98639 bytes, SSIMULACRA 2 90.17 at `q80 s6 422 ssim`
 
 ### `desktop-search-two-pane-dark.avif`

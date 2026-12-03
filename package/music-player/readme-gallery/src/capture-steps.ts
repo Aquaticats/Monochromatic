@@ -95,6 +95,15 @@ export const SEARCH_CHORD = {
 } as const;
 
 /**
+ The key that reveals the playing track (D102: "Jump to the playing track Ctrl+G"), which selects the player page, closes
+ the picker and puts the track list's ring on the row the deck plays.
+ */
+export const REVEAL_PLAYING_CHORD = {
+  key: 'g',
+  mods: ['ctrl',],
+} as const;
+
+/**
  The key that opens Settings (D106).
  */
 export const SETTINGS_CHORD = {
@@ -379,8 +388,8 @@ export function settingsSteps(): readonly CaptureStep[] {
 
  The track menu acts on the row the track list has the ring on, and opening a track from Search leaves the list with no
  ring at all (`ring_track: -1`), so the menu key does nothing: the first full capture of the gallery timed out on
- `menu-open` for that reason (2026-12-03T09:35-05:00). Alt+2 then Down puts the ring back on the row the deck is playing,
- because Alt+2 lands it on the row it was last on and one step down from there is the Search result the deck opened.
+ `menu-open` for that reason (2026-12-03T09:35-05:00). Ctrl+G, the jump-to-the-playing-track key of D102, puts the ring
+ back on the row the deck plays and closes the picker, so the menu that opens is the menu of the playing track.
 
  @param shape - the window shape, which decides where the seek bar is
 
@@ -401,11 +410,11 @@ export function twoPaneSteps(shape: ShapeName,): readonly CaptureStep[] {
     },
     {
       does: 'chord',
-      ...TRACK_LIST_CHORD,
+      ...REVEAL_PLAYING_CHORD,
     },
     {
-      does: 'tap',
-      key: 'down',
+      does: 'chord',
+      ...TRACK_LIST_CHORD,
     },
     {
       does: 'tap',
