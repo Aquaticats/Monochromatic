@@ -1051,6 +1051,17 @@ where their own `mise`,
 none is red alone,
 and none of them is a file this round wrote.
 
+### The merge and the last checks
+
+`origin/main` was merged into the branch twice in this resume:
+once before the first edit (commit `086c175b32`),
+and once before the end (`53e9c44544`, its own commit time `2026-12-02T20:12:35-05:00`).
+After the last merge,
+`mise run //package/pi-shared/subagent-driver:lint:types` exits 0 with no `error TS` line,
+`lint:oxlint` answers `Found 0 warnings and 0 errors.`,
+and the pass file alone is green again in 11.73 s with no `[FAIL]` line
+(`keep/start-held-batches-file-alone-after-the-last-merge-2026-12-02.log`).
+
 ### What this resume added and removed outside test files
 
 72 lines added and 2 removed outside test files,
