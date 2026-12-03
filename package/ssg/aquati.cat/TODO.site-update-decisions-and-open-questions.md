@@ -324,6 +324,17 @@ and anything on AWS, Fastly or the server.
 - The Fastly automation token for `FASTLY_API_TOKEN` is the owner's to create: Fastly's API reference says only a superuser in sudo mode
   creates one, and an account with MFA cannot create one through the API.
 
+- 2026-12-03T08:58:49-05:00, the owner's answers on the server handover:
+  on the runbook, "You're supposed to trim the runbook to only what I need to read.";
+  on keeping a copy of the signing key, "How about regnerating it in two years?".
+  So `HANDOVER.first-publish-setup-and-publish.md` now holds only the owner's steps (the server steps of 3 to 6, 15, 20 and 21, and the one approval of 14),
+  and the whole runbook as written moved to `HANDOVER.first-publish-session-steps.md` for the session.
+  No copy of the secret key is kept: the session deleted the keyring, the exported secret key and the passphrase at 08:59,
+  and the renewal makes a new key. That works because the server only ever verifies the newest release,
+  and a rollback republishes as a new release signed by the key of its day;
+  until the first release signed by a new key exists, each timer tick fails to verify the old release and installs nothing,
+  so the session publishes once right after a renewal.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
