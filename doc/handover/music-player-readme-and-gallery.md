@@ -1108,6 +1108,21 @@ its findings that change the design are recorded here and in D135 to D139).
     then the row merges and `mise run toolchain:install` runs.
     Until then the gallery's AVIFs come from the package's own search with a scorer built by that same flagged command,
     and the gallery branch merges with its own `ssimulacra2_rs` row left out of the plan and lock.
+5d. State at 2026-12-03T14:24-05:00:
+    the gallery package (desktop and Android capture tasks,
+    root folder `Music`) merged as `a065c5a1c7`,
+    without its `cargo:ssimulacra2_rs` row (that row waits for the `mpm-shadow` release, 5a).
+    Its tabletop frames showed the Search results list does not hop the hinge,
+    and their geometry (2076 px wide against a 2152 px window in the app's log) leaves the band's place in them unproven;
+    round `music-player-android-app-e3-every-text-keeps-off-the-hinge-2026-12-03` covers every text surface and proves it on the emulator.
+    Round `music-player-readme-rewrite-around-the-gallery-2026-12-03` writes the README with relative image links;
+    after both,
+    the session runs `mise run //package/music-player/readme-gallery:gallery`
+    (the AVIF step with a scorer built with `--no-default-features` until the toolchain row lands),
+    deletes the old `desktop-*.png` files,
+    runs `markdown/autofix` and the URL check,
+    looks at the rendered page logged out,
+    and cuts the one pre-release.
 5c. The Android capture task (branch `feat/music-player-readme-gallery-android-captures`, built on 5b,
     2026-12-03T12:23-05:00):
     `capture:android` exists and starts its adb server with `--one-device`;
