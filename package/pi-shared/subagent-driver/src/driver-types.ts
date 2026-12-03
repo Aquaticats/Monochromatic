@@ -34,8 +34,9 @@ export type PiExit = {
  Why a run ended. `idle` and `stop-file` are the ends a run chooses; the others fail the driver.
 
  `idle` means the agent ended its turn with nothing of its own still running: a run whose work is still going when the agent
- settles is kept, and ends on its wall clock instead if the work outlasts it. `model-error` means Pi settled on a last assistant
- message that ended in an error nothing recovered from, `pi-not-stopped`
+ settles is kept, and ends on its wall clock instead if the work outlasts it. `empty-answer` is the same turn with a last assistant
+ message that held no words: the agent said nothing, so nothing in the run says its task was done, and it is no run that came back.
+ `model-error` means Pi settled on a last assistant message that ended in an error nothing recovered from, `pi-not-stopped`
  means Pi was still alive when every bound on ending it ran out, `compaction-failed` means a compaction Pi reported failing left
  it silent instead of taking the prompt, and `driver-failed` covers the driver's own failures.
 
@@ -45,6 +46,7 @@ export type PiExit = {
  */
 export type EndReason =
   | 'idle'
+    | 'empty-answer'
     | 'stop-file'
     | 'prompt-rejected'
     | 'compaction-failed'
@@ -63,6 +65,7 @@ export type EndReason =
  */
 export const END_REASONS: readonly EndReason[] = [
   'idle',
+  'empty-answer',
   'stop-file',
   'prompt-rejected',
   'compaction-failed',
@@ -507,6 +510,12 @@ export type RecordOfPiRun = {
   readonly isRunning: () => boolean;
   readonly settledCount: () => number;
   readonly turnCount: () => number;
+
+  /**
+   Whether the run's last assistant message said nothing, which is what tells a run that answered with no words from one that came
+   back: the text a summary keeps is the last message that held any, so an empty last message cannot be read from it.
+   */
+  readonly lastAnswerWasEmpty: () => boolean;
 
   /**
    How long the run has lasted, on the clock the feed records each tool call's start with, which is what the age of an open call
