@@ -242,6 +242,24 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 // ```
 import androidx.compose.foundation.lazy.items
 
+// What:     `import androidx.compose.foundation.layout.PaddingValues` reserves room at a list's end.
+// Why:      A result list reserves the hinge strip's height there, so its last row still scrolls into view (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// <VirtualList contentPadding={{ bottom: stripHeightPx }} />
+// ```
+import androidx.compose.foundation.layout.PaddingValues
+
+// What:     `import androidx.compose.foundation.lazy.itemsIndexed` draws a result row with its position.
+// Why:      The row's position is the child index the hinge strip is inserted before (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// results.map((result, position) => <Row key={searchResultKey(result)} at={position} />);
+// ```
+import androidx.compose.foundation.lazy.itemsIndexed
+
 // What:     `import androidx.compose.foundation.text.BasicTextField` is the bare query field.
 // Why:      The field sits inside the header with its own touch target, so no outlined container is needed.
 //
@@ -379,6 +397,24 @@ import androidx.compose.runtime.DisposableEffect
 // observe(() => input.value).subscribe(onQueryChange);
 // ```
 import androidx.compose.runtime.snapshotFlow
+
+// What:     `import androidx.compose.runtime.SideEffect` runs a block after every successful composition.
+// Why:      The result list forgets the bounds of rows it no longer draws after composing, never during it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// useEffect(() => retain(visibleChildren), [visibleChildren]);
+// ```
+import androidx.compose.runtime.SideEffect
+
+// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its inputs change.
+// Why:      A scroll changes the list's layout on every frame, and only a changed hinge strip may recompose it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hop = computed(() => tabletopRowHopFor(blocks, band));
+// ```
+import androidx.compose.runtime.derivedStateOf
 
 // What:     `import androidx.compose.runtime.saveable.Saver` describes how the field state is saved and restored.
 // Why:      A saved field state is restored only while it still holds the host's query, so a stale one is dropped.
@@ -654,6 +690,24 @@ import dev.monochromatic.musicplayer.core.SearchResultKind
 // ```
 import dev.monochromatic.musicplayer.core.SearchState
 
+// What:     `import dev.monochromatic.musicplayer.core.TabletopBand` names the hinge band of tabletop posture.
+// Why:      The result list and the status block keep their text out of that band (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TabletopBand } from "dev.monochromatic.musicplayer/core/CreaseReading";
+// ```
+import dev.monochromatic.musicplayer.core.TabletopBand
+
+// What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` names the strip a surface opens at the band.
+// Why:      The row's own composable takes the strip it is drawn under, and takes it back out of its bounds (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TabletopRowHop } from "dev.monochromatic.musicplayer/core/TabletopRowHop";
+// ```
+import dev.monochromatic.musicplayer.core.TabletopRowHop
+
 // What:     `import dev.monochromatic.musicplayer.core.SearchHighlight` is one emphasized range.
 // Why:      The title and detail paint each range through the annotated string.
 //
@@ -844,6 +898,36 @@ private val SEARCH_COVER_TITLE_TOP: Dp = 24.dp
 // ```
 /** Gap between the cover headline and its support line. */
 private val SEARCH_COVER_DETAIL_TOP: Dp = 8.dp
+
+// What:     `private const val SEARCH_STATUS_TITLE_CHILD: Int = 0` numbers the status block's headline (E3).
+// Why:      The hinge strip is inserted before a child of the block, and the headline is the first text it draws.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SEARCH_STATUS_TITLE_CHILD = 0;
+// ```
+/** Index of the status headline among the status block's own lines. */
+private const val SEARCH_STATUS_TITLE_CHILD: Int = 0
+
+// What:     `private const val SEARCH_STATUS_DETAIL_CHILD: Int = 1` numbers the status block's support line (E3).
+// Why:      The support line follows the headline, so it is the child after it and it moves with the strip.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SEARCH_STATUS_DETAIL_CHILD = 1;
+// ```
+/** Index of the status support line among the status block's own lines. */
+private const val SEARCH_STATUS_DETAIL_CHILD: Int = 1
+
+// What:     `private val SEARCH_STATUS_CHILDREN: Set<Int>` lists both of the block's text children (E3).
+// Why:      A state whose line carries no support text draws one child, and the bounds of the missing one must go.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SEARCH_STATUS_CHILDREN = new Set([SEARCH_STATUS_TITLE_CHILD, SEARCH_STATUS_DETAIL_CHILD]);
+// ```
+/** Indices of the status block's own lines, which it keeps and lets the strip act on. */
+private val SEARCH_STATUS_CHILDREN: Set<Int> = setOf(SEARCH_STATUS_TITLE_CHILD, SEARCH_STATUS_DETAIL_CHILD)
 
 // What:     `private val SEARCH_SEAM: Dp = 1.dp` is the hairline under the header.
 // Why:      The divider is one density-independent pixel, the seam weight the reference captures show.
@@ -1378,9 +1462,21 @@ private fun searchStatusTitle(text: String, modifier: Modifier, textAlign: TextA
  * Draws a status with a circle, a headline, and an optional support line, lifted clear of the keyboard.
  *
  * The block scrolls when the space above the keyboard is shorter than the block, so no line is cut off at large text.
+ * In tabletop posture its headline and support line hop whole past the hinge band (E3).
  */
 @Composable
 private fun searchCoverStatus(line: SearchStatusLine, modifier: Modifier) {
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    /** Where the block's own lines laid out, and the strip the block opens at the hinge band (E3). */
+    val textHop = remember { TabletopChildHop() }
+    /** The strip this block opens, from the text it has laid out. */
+    val hop: TabletopRowHop by remember(textHop, tabletopBand) {
+        derivedStateOf { textHop.hop(band = tabletopBand) }
+    }
+    SideEffect {
+        textHop.retain(children = if (line.detail == null) setOf(SEARCH_STATUS_TITLE_CHILD) else SEARCH_STATUS_CHILDREN)
+    }
     Column(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
@@ -1390,19 +1486,25 @@ private fun searchCoverStatus(line: SearchStatusLine, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         searchStatusCircle()
-        searchStatusTitle(
-            text = line.title,
-            modifier = Modifier.padding(top = SEARCH_COVER_TITLE_TOP),
-            textAlign = TextAlign.Center,
-        )
-        line.detail?.let { detail ->
-            Text(
-                text = detail,
-                modifier = Modifier.padding(top = SEARCH_COVER_DETAIL_TOP),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(modifier = Modifier.tabletopRowOffset(child = SEARCH_STATUS_TITLE_CHILD, hop = hop)) {
+            searchStatusTitle(
+                text = line.title,
+                modifier = Modifier.padding(top = SEARCH_COVER_TITLE_TOP)
+                    .tabletopChildBounds(child = SEARCH_STATUS_TITLE_CHILD, hop = textHop, drawnUnder = hop),
                 textAlign = TextAlign.Center,
             )
+        }
+        line.detail?.let { detail ->
+            Box(modifier = Modifier.tabletopRowOffset(child = SEARCH_STATUS_DETAIL_CHILD, hop = hop)) {
+                Text(
+                    text = detail,
+                    modifier = Modifier.padding(top = SEARCH_COVER_DETAIL_TOP)
+                        .tabletopChildBounds(child = SEARCH_STATUS_DETAIL_CHILD, hop = textHop, drawnUnder = hop),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -1417,9 +1519,24 @@ private fun searchCoverStatus(line: SearchStatusLine, modifier: Modifier) {
 //   return <Scroll><Circle/><h2>{line.title}</h2><p>{line.detail}</p></Scroll>;
 // }
 // ```
-/** Draws a left-aligned circle, headline and optional support line, scrolling when the pane is short. */
+/**
+ * Draws a left-aligned circle, headline and optional support line, scrolling when the pane is short.
+ *
+ * The headline and the support line hop whole past the hinge band in tabletop posture (E3), as the cover's do.
+ */
 @Composable
 private fun searchInnerStatus(line: SearchStatusLine, startInset: Dp, endInset: Dp, modifier: Modifier) {
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    /** Where the block's own lines laid out, and the strip the block opens at the hinge band (E3). */
+    val textHop = remember { TabletopChildHop() }
+    /** The strip this block opens, from the text it has laid out. */
+    val hop: TabletopRowHop by remember(textHop, tabletopBand) {
+        derivedStateOf { textHop.hop(band = tabletopBand) }
+    }
+    SideEffect {
+        textHop.retain(children = if (line.detail == null) setOf(SEARCH_STATUS_TITLE_CHILD) else SEARCH_STATUS_CHILDREN)
+    }
     Column(
         modifier = modifier
             .testTag(SEARCH_STATUS_TAG)
@@ -1427,30 +1544,43 @@ private fun searchInnerStatus(line: SearchStatusLine, startInset: Dp, endInset: 
             .padding(start = startInset, end = endInset, top = SEARCH_STATUS_TOP),
     ) {
         searchStatusCircle()
-        searchStatusTitle(
-            text = line.title,
-            modifier = Modifier.padding(top = SEARCH_COVER_TITLE_TOP),
-            textAlign = TextAlign.Start,
-        )
-        line.detail?.let { detail ->
-            Text(
-                text = detail,
-                modifier = Modifier.padding(top = SEARCH_STATUS_DETAIL_TOP),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(modifier = Modifier.tabletopRowOffset(child = SEARCH_STATUS_TITLE_CHILD, hop = hop)) {
+            searchStatusTitle(
+                text = line.title,
+                modifier = Modifier.padding(top = SEARCH_COVER_TITLE_TOP)
+                    .tabletopChildBounds(child = SEARCH_STATUS_TITLE_CHILD, hop = textHop, drawnUnder = hop),
+                textAlign = TextAlign.Start,
             )
+        }
+        line.detail?.let { detail ->
+            Box(modifier = Modifier.tabletopRowOffset(child = SEARCH_STATUS_DETAIL_CHILD, hop = hop)) {
+                Text(
+                    text = detail,
+                    modifier = Modifier.padding(top = SEARCH_STATUS_DETAIL_TOP)
+                        .tabletopChildBounds(child = SEARCH_STATUS_DETAIL_CHILD, hop = textHop, drawnUnder = hop),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
 // What:     `@Composable private fun searchResultList(...)` draws the lazy list of result rows.
-// Why:      A lazy list keeps up to the result limit of rows cheap to draw, and it returns to the top on a new query.
+// Why:      A lazy list keeps up to the result limit of rows cheap to draw, and it returns to the top on a new query, and
+//           it keeps every result's text off the hinge band of tabletop posture (E3).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function ResultList({ items }): UIElement { return <VirtualList>{items.map(Row)}</VirtualList>; }
 // ```
-/** Draws the result rows in a lazy list that returns to its first row whenever the query changes. */
+/**
+ * Draws the result rows in a lazy list that returns to its first row whenever the query changes.
+ *
+ * In tabletop posture the row whose text the hinge band would cut hops whole past the band and the rows after it follow
+ * (E3): the row's box, its press indication, its ring and its tap target move with its title, so the list stays
+ * continuous with an empty strip at the hinge and no result's text sits on the fold.
+ */
 @Composable
 private fun searchResultList(
     results: List<SearchResult>,
@@ -1467,16 +1597,64 @@ private fun searchResultList(
     LaunchedEffect(query) {
         listState.scrollToItem(0)
     }
-    LazyColumn(state = listState, modifier = modifier) {
-        items(items = results, key = { result -> searchResultKey(result) }) { result ->
-            searchResultRow(
-                result = result,
-                currentTrackIndex = currentTrackIndex,
-                isPlaying = isPlaying,
-                onOpenResult = actions.onOpenResult,
-                startInset = startInset,
-                endInset = endInset,
-            )
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    // What:     `val rowText` holds where each row's own text laid out, in window pixels (E3).
+    // Why:      A row's title sits centred in its box and a second line may follow it, so the row reports its own text
+    //           rather than the list guessing an inset; the holder answers the strip from those reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rowText = useMemo(() => new TabletopChildHop(), []);
+    // ```
+    /** Where the rows' text laid out, and the strip the list opens at the hinge band. */
+    val rowText = remember { TabletopChildHop() }
+    // What:     `val hop` is the empty strip this list opens at the hinge band (E3).
+    // Why:      It is a derived state: a scroll changes the list's layout on every frame, and only a changed strip may
+    //           recompose the list, never a layout alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hop = useDerived(() => rowText.hop(band));
+    // ```
+    /** The strip this list opens, from the text of every row it has laid out. */
+    val hop: TabletopRowHop by remember(rowText, tabletopBand) {
+        derivedStateOf { rowText.hop(band = tabletopBand) }
+    }
+    // What:     `val laidOut` names the rows this pass has on screen, which are the strip's only children (E3).
+    // Why:      A lazy list recycles an index for another result, so the bounds of a row it no longer draws must go, or
+    //           the strip would be answered by a text that is not there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => rowText.retain(new Set(visibleIndexes)));
+    // ```
+    /** Indices of the rows the list has laid out this pass. */
+    val laidOut: List<Int> = listState.layoutInfo.visibleItemsInfo.map { info -> info.index }
+    SideEffect { rowText.retain(children = laidOut.toSet()) }
+    LazyColumn(
+        state = listState,
+        // The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
+        contentPadding = PaddingValues(
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+        ),
+        modifier = modifier,
+    ) {
+        itemsIndexed(items = results, key = { _, result -> searchResultKey(result) }) { position, result ->
+            // The crossing row and every row after it are placed the strip's height lower (E3).
+            Box(modifier = Modifier.fillMaxWidth().tabletopRowOffset(child = position, hop = hop)) {
+                searchResultRow(
+                    result = result,
+                    currentTrackIndex = currentTrackIndex,
+                    isPlaying = isPlaying,
+                    onOpenResult = actions.onOpenResult,
+                    startInset = startInset,
+                    endInset = endInset,
+                    child = position,
+                    rowText = rowText,
+                    hop = hop,
+                )
+            }
         }
     }
 }
@@ -1497,6 +1675,10 @@ private fun searchResultList(
  *
  * The row is flat on the canvas. Its rounded 21.3 dp shape bounds the press indication and the keyboard ring just
  * inside its edge (D120), and starts 8 dp before the content, so the glyph and the title keep the header's columns.
+ *
+ * @param child index of this row among the list's rows, which is the unit the hinge strip moves (E3).
+ * @param rowText where the rows report their own text, which the list answers its strip from (E3).
+ * @param hop the strip the list is drawing this row under, taken back out of the bounds it reports (E3).
  */
 @Composable
 private fun searchResultRow(
@@ -1506,6 +1688,9 @@ private fun searchResultRow(
     onOpenResult: (SearchResult) -> Unit,
     startInset: Dp,
     endInset: Dp,
+    child: Int,
+    rowText: TabletopChildHop,
+    hop: TabletopRowHop,
 ) {
     /** Spoken kind, action and playback state of this row; with the setting on, another track is played. */
     val rowSpeech: SearchRowSemantics = searchRowSemantics(
@@ -1554,7 +1739,18 @@ private fun searchResultRow(
                 )
             }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f)
+                // What:     The column of this row's two lines reports the row's own text (E3).
+                // Why:      The band may not cut a glyph, and the title is centred in a row taller than its text, so the
+                //           measured text edges are what the strip is answered from.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <div ref={measure(child)}>{title}{context}</div>
+                // ```
+                .tabletopChildBounds(child = child, hop = rowText, drawnUnder = hop),
+        ) {
             Text(
                 text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
                 style = MaterialTheme.typography.bodyLarge,

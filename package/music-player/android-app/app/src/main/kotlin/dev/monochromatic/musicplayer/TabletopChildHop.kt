@@ -19,9 +19,13 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { offset } from "compose/foundation/layout";
 // ```
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -79,6 +83,29 @@ internal class TabletopChildHop {
             right = bounds.right,
             bottom = bounds.bottom - shiftPx,
         )
+    }
+
+    // What:     `fun retain(children)` drops the bounds of children a container no longer draws.
+    // Why:      A list whose items are recycled, or a column whose sections change with the state, reports a new child at
+    //           an index an old child held; keeping the old bounds would open a strip for a text that is not there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // retain(children) {
+    //   for (const child of [...this.plainBounds.keys()]) if (!children.has(child)) this.plainBounds.delete(child);
+    // }
+    // ```
+    /**
+     * Forgets every child outside [children], which are the children the container is drawing this pass.
+     *
+     * @param children indices of the children the container laid out, and so the only ones its strip may act on.
+     */
+    fun retain(children: Set<Int>) {
+        /** The recorded children the container no longer draws, in the order they were recorded. */
+        val gone: List<Int> = plainBounds.keys.filter { child -> child !in children }
+        for (child in gone) {
+            plainBounds.remove(child)
+        }
     }
 
     // What:     `fun hop(band)` answers the strip this container needs.
@@ -184,4 +211,41 @@ internal fun Modifier.tabletopRowOffset(child: Int, hop: TabletopRowHop): Modifi
     /** Distance this child is drawn below its own place, as the density-independent value the offset takes. */
     val shift: Dp = with(LocalDensity.current) { hop.shiftOf(child = child).toDp() }
     return this.offset(y = shift)
+}
+
+// What:     `@Composable internal fun tabletopHoppedBlock(band, content)` draws one block that hops whole (E3).
+// Why:      A surface that draws a single block of text (a status pane, a notice, a centered message) has no rows to
+//           move one by one; the block itself is the unit, and it moves whole past the band like a row does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const HoppedBlock = ({ band, children }) => {
+//   const hop = useDerived(() => textHop.hop(band));
+//   return <div style={{ top: hop.shift }} ref={measure(0)}>{children}</div>;
+// };
+// ```
+/**
+ * Draws [content] shifted whole past the hinge band when its own text would touch it (E3).
+ *
+ * @param band the hinge band in window pixels, or null when the window is not in tabletop posture.
+ * @param content draws the block, and applies the modifier it is given to the text the band is measured from.
+ */
+@Composable
+internal fun tabletopHoppedBlock(band: TabletopBand?, content: @Composable (Modifier) -> Unit) {
+    /** Where the block's own text laid out, and the strip the block opens (E3). */
+    val textHop = remember { TabletopChildHop() }
+    // What:     `val hop` is the strip this one block opens at the hinge band (E3).
+    // Why:      The block is the container's only child, so the strip moves it whole and no second child follows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hop = useDerived(() => textHop.hop(band));
+    // ```
+    /** The strip this block opens, from the text it has laid out. */
+    val hop: TabletopRowHop by remember(textHop, band) { derivedStateOf { textHop.hop(band = band) } }
+    /** Index of the block among the container's children, which is the only one there is. */
+    val onlyChild: Int = 0
+    Box(modifier = Modifier.tabletopRowOffset(child = onlyChild, hop = hop)) {
+        content(Modifier.tabletopChildBounds(child = onlyChild, hop = textHop, drawnUnder = hop))
+    }
 }

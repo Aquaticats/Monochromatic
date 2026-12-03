@@ -40,6 +40,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +67,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
 import dev.monochromatic.musicplayer.core.LicenseBlock
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
 import dev.monochromatic.musicplayer.core.LicenseBlockKind
 import dev.monochromatic.musicplayer.core.splitLicenseNotices
 import kotlin.coroutines.cancellation.CancellationException
@@ -394,12 +398,21 @@ private fun licensesLoading() {
 /** Draws [text] on the page body with the page margin. */
 @Composable
 private fun licensesMessage(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.fillMaxWidth().padding(LICENSES_PAGE_MARGIN),
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    // What:     The one message of the page is a single block, so it hops whole past the hinge band (E3).
+    // Why:      A failure notice whose words sat on the fold would be the same defect the list's blocks fix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // <HoppedBlock band={band}>{(measure) => <p style={measure}>{text}</p>}</HoppedBlock>
+    // ```
+    tabletopHoppedBlock(band = LocalTabletopBand.current) { textBounds ->
+        Text(
+            text = text,
+            modifier = Modifier.fillMaxWidth().padding(LICENSES_PAGE_MARGIN).then(textBounds),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
 
 // What:     `@Composable private fun licensesList(blocks: List<LicenseBlock>)` draws the blocks as a lazy list.
@@ -421,6 +434,33 @@ private fun licensesList(blocks: List<LicenseBlock>) {
     val scope: CoroutineScope = rememberCoroutineScope()
     /** Pixels that one Up or Down press scrolls at this density. */
     val stepPx: Float = with(LocalDensity.current) { LICENSES_KEY_STEP.toPx() }
+    // What:     The notice list keeps every block's text off the hinge band of tabletop posture (E3).
+    // Why:      A licence paragraph on the fold is unreadable, and the list is long enough to bring any block onto the
+    //           band by scrolling, so the block the band would cut hops whole and the blocks after it follow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const textHop = useMemo(() => new TabletopChildHop(), []);
+    // const hop = useDerived(() => textHop.hop(band));
+    // ```
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    /** Where the blocks' text laid out, and the strip the list opens at the hinge band (E3). */
+    val textHop = remember { TabletopChildHop() }
+    /** The strip this list opens, from the text of every block it has laid out. */
+    val hop: TabletopRowHop by remember(textHop, tabletopBand) {
+        derivedStateOf { textHop.hop(band = tabletopBand) }
+    }
+    // What:     `val laidOut` names the blocks this pass has on screen, which are the strip's only children (E3).
+    // Why:      A lazy list recycles an index for another block, so a block it no longer draws must not answer the strip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => textHop.retain(new Set(visibleIndexes)));
+    // ```
+    /** Indices of the blocks the list has laid out this pass. */
+    val laidOut: List<Int> = listState.layoutInfo.visibleItemsInfo.map { info -> info.index }
+    SideEffect { textHop.retain(children = laidOut.toSet()) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(LICENSES_LIST_TAG)
             .focusRing(shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
@@ -429,14 +469,26 @@ private fun licensesList(blocks: List<LicenseBlock>) {
                 licensesKeyHandled(event = event, state = listState, scope = scope, stepPx = stepPx)
             },
         state = listState,
-        contentPadding = PaddingValues(horizontal = LICENSES_PAGE_MARGIN, vertical = 8.dp),
+        // The list reserves the strip's height at its end, so its own edge still reaches the last block (E3).
+        contentPadding = PaddingValues(
+            start = LICENSES_PAGE_MARGIN,
+            end = LICENSES_PAGE_MARGIN,
+            top = 8.dp,
+            bottom = 8.dp + with(LocalDensity.current) { hop.heightPx.toDp() },
+        ),
     ) {
         itemsIndexed(
             items = blocks,
             key = { index, _ -> index },
             contentType = { _, block -> block.kind },
-        ) { _, block ->
-            licenseBlockItem(block = block)
+        ) { index, block ->
+            // The crossing block and every block after it are placed the strip's height lower (E3).
+            Box(modifier = Modifier.fillMaxWidth().tabletopRowOffset(child = index, hop = hop)) {
+                licenseBlockItem(
+                    block = block,
+                    textBounds = Modifier.tabletopChildBounds(child = index, hop = textHop, drawnUnder = hop),
+                )
+            }
         }
     }
 }
@@ -485,29 +537,31 @@ private fun licensesKeyHandled(event: KeyEvent, state: LazyListState, scope: Cor
 // ```
 /** Draws one block: a section title, a subsection title, a paragraph or a group of preformatted lines. */
 @Composable
-private fun licenseBlockItem(block: LicenseBlock) {
+private fun licenseBlockItem(block: LicenseBlock, textBounds: Modifier = Modifier) {
     when (block.kind) {
         LicenseBlockKind.SECTION -> Text(
             text = block.text,
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp).semantics { heading() },
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp).semantics { heading() }
+                .then(textBounds),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
         )
         LicenseBlockKind.SUBSECTION -> Text(
             text = block.text,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).semantics { heading() }
+                .then(textBounds),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelLarge,
         )
         LicenseBlockKind.PROSE -> Text(
             text = block.text,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).then(textBounds),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
         LicenseBlockKind.LINES -> Text(
             text = block.text,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).then(textBounds),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,

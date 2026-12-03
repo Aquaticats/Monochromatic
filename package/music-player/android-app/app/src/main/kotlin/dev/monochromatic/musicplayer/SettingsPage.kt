@@ -27,6 +27,16 @@ import dev.monochromatic.musicplayer.core.SETTINGS_ROW_INNER_PADDING_DP
 import dev.monochromatic.musicplayer.core.SettingsPaneSplit
 import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.TemplateKind
+
+// What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` names the strip the form opens at the band.
+// Why:      Each heading and row is drawn under that strip, and takes it back out of the bounds it reports (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TabletopRowHop } from "dev.monochromatic.musicplayer/core/TabletopRowHop";
+// ```
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
 import dev.monochromatic.musicplayer.core.settingsPaneSplit
 import dev.monochromatic.musicplayer.core.settingsRowRadii
 
@@ -84,6 +94,34 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+
+// What:     `import androidx.compose.runtime.SideEffect` runs a block after every successful composition.
+// Why:      The form forgets the bounds of any child it no longer draws after composing, never during it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// useEffect(() => retain(children), [children]);
+// ```
+import androidx.compose.runtime.SideEffect
+
+// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its inputs change.
+// Why:      A scroll changes the form's layout on every frame, and only a changed hinge strip may recompose it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hop = computed(() => textHop.hop(band));
+// ```
+import androidx.compose.runtime.derivedStateOf
+
+// What:     `import androidx.compose.runtime.getValue` lets a value be read through `by`.
+// Why:      The hinge strip is read as a plain value while it is held as state (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hop = hopState.value;
+// ```
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -473,6 +511,46 @@ private fun settingsListPane(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
+            // What:     The scrolling form keeps every row's text off the hinge band of tabletop posture (E3).
+            // Why:      Its headings and its rows are the children the strip moves, and each row reports the text of its
+            //           own title and supporting line, so the band is measured against glyphs and not against a box.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const textHop = useMemo(() => new TabletopChildHop(), []);
+            // const hop = useDerived(() => textHop.hop(band));
+            // ```
+            /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+            val tabletopBand: TabletopBand? = LocalTabletopBand.current
+            /** Where the form's own texts laid out, and the strip it opens at the hinge band (E3). */
+            val textHop = remember { TabletopChildHop() }
+            /** The strip this form opens, from the text of every heading and row it has laid out. */
+            val hop: TabletopRowHop by remember(textHop, tabletopBand) {
+                derivedStateOf { textHop.hop(band = tabletopBand) }
+            }
+            // What:     The children are numbered across the whole form, headings and rows alike (E3).
+            // Why:      The strip goes before one child and every child after it follows, so one number space covers the
+            //           three groups rather than restarting in each of them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const templatesHeading = 0; const templateAt = (i) => 1 + i;
+            // const playbackHeading = 1 + templateCount; const playbackRow = playbackHeading + 1;
+            // const aboutHeading = playbackRow + 1; const aboutRow = aboutHeading + 1;
+            // ```
+            /** Child index of the Templates heading. */
+            val templatesHeadingChild: Int = 0
+            /** Child index of the row of one template, which follows the Templates heading. */
+            val templateChildAt: (Int) -> Int = { index -> templatesHeadingChild + 1 + index }
+            /** Child index of the Playback heading, which follows the last template row. */
+            val playbackHeadingChild: Int = templateChildAt(TemplateKind.entries.size - 1) + 1
+            /** Child index of the Auto-play on select row, which follows the Playback heading. */
+            val playbackRowChild: Int = playbackHeadingChild + 1
+            /** Child index of the About heading, which follows the Auto-play on select row. */
+            val aboutHeadingChild: Int = playbackRowChild + 1
+            /** Child index of the Licenses row, which follows the About heading. */
+            val aboutRowChild: Int = aboutHeadingChild + 1
+            SideEffect { textHop.retain(children = (templatesHeadingChild..aboutRowChild).toSet()) }
             // The 16 dp between two groups is the top padding of the next group's heading (D109), so the column
             // adds no gap of its own.
             // What:     `Column` with `spacedBy` stacks the heading and the template rows of the one group.
@@ -483,24 +561,42 @@ private fun settingsListPane(
             // <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '0 16px' }}>{rows}</div>
             // ```
             Column {
-                settingsSectionHeading(text = "Templates")
+                Box(modifier = Modifier.tabletopRowOffset(child = templatesHeadingChild, hop = hop)) {
+                    settingsSectionHeading(
+                        text = "Templates",
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = templatesHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp),
                     verticalArrangement = Arrangement.spacedBy(SETTINGS_ROW_GAP_DP.dp),
                 ) {
                     TemplateKind.entries.forEachIndexed { index, template ->
-                        settingsTemplateRow(
-                            template = template,
-                            line = templateLines[template].orEmpty(),
-                            radii = settingsRowRadii(
-                                index = index,
-                                count = TemplateKind.entries.size,
-                                selected = selected == template,
-                            ),
-                            selected = selected?.let { chosen -> chosen == template },
-                            textEndExtra = textEndExtra,
-                            onChoose = { onChoose(template) },
-                        )
+                        /** Child index of this template's row among the form's children (E3). */
+                        val child: Int = templateChildAt(index)
+                        Box(modifier = Modifier.tabletopRowOffset(child = child, hop = hop)) {
+                            settingsTemplateRow(
+                                template = template,
+                                line = templateLines[template].orEmpty(),
+                                radii = settingsRowRadii(
+                                    index = index,
+                                    count = TemplateKind.entries.size,
+                                    selected = selected == template,
+                                ),
+                                selected = selected?.let { chosen -> chosen == template },
+                                textEndExtra = textEndExtra,
+                                textBounds = Modifier.tabletopChildBounds(
+                                    child = child,
+                                    hop = textHop,
+                                    drawnUnder = hop,
+                                ),
+                                onChoose = { onChoose(template) },
+                            )
+                        }
                     }
                 }
             }
@@ -513,17 +609,33 @@ private fun settingsListPane(
             // <section><h2>Playback</h2><SwitchRow title="Auto-play on select" .../></section>
             // ```
             Column {
-                settingsSectionHeading(text = "Playback")
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
-                    settingsSwitchRow(
-                        icon = SETTINGS_AUTO_PLAY_ICON,
-                        title = AUTO_PLAY_ON_SELECT_TITLE,
-                        supportingText = autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect),
-                        checked = autoPlayOnSelect,
-                        radii = settingsRowRadii(index = 0, count = 1),
-                        textEndExtra = textEndExtra,
-                        onToggle = onToggleAutoPlay,
+                Box(modifier = Modifier.tabletopRowOffset(child = playbackHeadingChild, hop = hop)) {
+                    settingsSectionHeading(
+                        text = "Playback",
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = playbackHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
                     )
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
+                    Box(modifier = Modifier.tabletopRowOffset(child = playbackRowChild, hop = hop)) {
+                        settingsSwitchRow(
+                            icon = SETTINGS_AUTO_PLAY_ICON,
+                            title = AUTO_PLAY_ON_SELECT_TITLE,
+                            supportingText = autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect),
+                            checked = autoPlayOnSelect,
+                            radii = settingsRowRadii(index = 0, count = 1),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = playbackRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onToggle = onToggleAutoPlay,
+                        )
+                    }
                 }
             }
             // What:     `Column` with a heading and one `settingsLinkRow` is the About group.
@@ -535,16 +647,32 @@ private fun settingsListPane(
             // <section><h2>About</h2><LinkRow title="Licenses" onClick={openLicenses}/></section>
             // ```
             Column {
-                settingsSectionHeading(text = "About")
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
-                    settingsLinkRow(
-                        icon = SETTINGS_LICENSES_ICON,
-                        title = LICENSES_TITLE,
-                        supportingText = LICENSES_ROW_SUPPORTING_TEXT,
-                        radii = settingsRowRadii(index = 0, count = 1),
-                        textEndExtra = textEndExtra,
-                        onClick = onOpenLicenses,
+                Box(modifier = Modifier.tabletopRowOffset(child = aboutHeadingChild, hop = hop)) {
+                    settingsSectionHeading(
+                        text = "About",
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = aboutHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
                     )
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
+                    Box(modifier = Modifier.tabletopRowOffset(child = aboutRowChild, hop = hop)) {
+                        settingsLinkRow(
+                            icon = SETTINGS_LICENSES_ICON,
+                            title = LICENSES_TITLE,
+                            supportingText = LICENSES_ROW_SUPPORTING_TEXT,
+                            radii = settingsRowRadii(index = 0, count = 1),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = aboutRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onClick = onOpenLicenses,
+                        )
+                    }
                 }
             }
         }
@@ -557,9 +685,13 @@ private fun settingsListPane(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function LinkRow(props: { icon; title; supportingText; radii; textEndExtra; onClick(): void }): UIElement;
+// function LinkRow(props: { icon; title; supportingText; radii; textEndExtra; textBounds; onClick(): void }): UIElement;
 // ```
-/** Draws one row: a 40 dp icon circle, the title and the supporting line; activating it calls [onClick]. */
+/**
+ * Draws one row: a 40 dp icon circle, the title and the supporting line; activating it calls [onClick].
+ *
+ * @param textBounds modifier that reports the row's own text to its form, which answers the hinge strip from it (E3).
+ */
 @Composable
 private fun settingsLinkRow(
     icon: ImageVector,
@@ -567,6 +699,7 @@ private fun settingsLinkRow(
     supportingText: String,
     radii: SettingsRowRadii,
     textEndExtra: Dp,
+    textBounds: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     /** Corner shape of this row, with the group radius at each of its four corners. */
@@ -592,7 +725,10 @@ private fun settingsLinkRow(
     ) {
         settingsIconCircle(icon = icon, onChosenRow = false)
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+        Column(
+            modifier = Modifier.weight(1f).then(textBounds),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -619,11 +755,13 @@ private fun settingsLinkRow(
 // In TS you'd write (pseudocode):
 // ```ts
 // function SwitchRow(props: {
-//   icon; title; supportingText; checked; radii; textEndExtra; onToggle(): void }): UIElement;
+//   icon; title; supportingText; checked; radii; textEndExtra; textBounds; onToggle(): void }): UIElement;
 // ```
 /**
  * Draws one row: a 40 dp icon circle, the title, the supporting line and a trailing switch.
  * The switch shows the state through its thumb position, its track fill and the mark in its thumb.
+ *
+ * @param textBounds modifier that reports the row's own text to its form, which answers the hinge strip from it (E3).
  */
 @Composable
 private fun settingsSwitchRow(
@@ -633,6 +771,7 @@ private fun settingsSwitchRow(
     checked: Boolean,
     radii: SettingsRowRadii,
     textEndExtra: Dp,
+    textBounds: Modifier = Modifier,
     onToggle: () -> Unit,
 ) {
     /** Corner shape of this row, with the group radius at each of its four corners. */
@@ -661,7 +800,10 @@ private fun settingsSwitchRow(
         ) {
             settingsIconCircle(icon = icon, onChosenRow = false)
             Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Column(
+                modifier = Modifier.weight(1f).then(textBounds),
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text(
                     text = title,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -794,10 +936,17 @@ internal fun settingsHeader(title: String, backDescription: String, onBack: () -
 // ```
 /** Draws one section heading in the primary label role, 24 dp in from the page edge. */
 @Composable
-private fun settingsSectionHeading(text: String) {
+private fun settingsSectionHeading(text: String, textBounds: Modifier = Modifier) {
     Text(
         text = text,
-        modifier = Modifier.padding(
+        // What:     `textBounds` measures the heading's own glyph box for the hinge strip (E3).
+        // Why:      It sits before the padding, so the strip is answered by the text and not by the space around it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // <h2 ref={measure}>{text}</h2>
+        // ```
+        modifier = textBounds.padding(
             start = SETTINGS_HEADING_INSET,
             top = SETTINGS_HEADING_TOP,
             end = SETTINGS_HEADING_INSET,
@@ -829,12 +978,14 @@ private fun settingsIconOf(template: TemplateKind): ImageVector = when (template
 // In TS you'd write (pseudocode):
 // ```ts
 // function TemplateRow(props: { template: TemplateKind; line: string; radii: SettingsRowRadii;
-//   selected: boolean | null; textEndExtra: number; onChoose(): void }): UIElement;
+//   selected: boolean | null; textEndExtra: number; textBounds; onChoose(): void }): UIElement;
 // ```
 /**
  * Draws one row: a 40 dp icon circle, the label and the line it yields now.
  * [selected] is null in the single form; in the wide form the chosen row gets the secondary-container fill and a bold
  * label, and its label is sized by a hidden bold copy so choosing it moves nothing.
+ *
+ * @param textBounds modifier that reports the row's own text to its form, which answers the hinge strip from it (E3).
  */
 @Composable
 private fun settingsTemplateRow(
@@ -843,6 +994,7 @@ private fun settingsTemplateRow(
     radii: SettingsRowRadii,
     selected: Boolean?,
     textEndExtra: Dp,
+    textBounds: Modifier = Modifier,
     onChoose: () -> Unit,
 ) {
     /** Corner shape of this row, with the group radius or the joint radius at each of its four corners. */
@@ -882,7 +1034,10 @@ private fun settingsTemplateRow(
     ) {
         settingsIconCircle(icon = settingsIconOf(template), onChosenRow = isChosen)
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+        Column(
+            modifier = Modifier.weight(1f).then(textBounds),
+            verticalArrangement = Arrangement.Center,
+        ) {
             settingsRowTitle(text = template.label, bold = isChosen)
             Text(
                 text = line,
