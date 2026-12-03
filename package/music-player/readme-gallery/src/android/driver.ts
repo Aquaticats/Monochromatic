@@ -114,7 +114,7 @@ const XML_ENTITIES: Readonly<Record<string, string>> = {
  await adbRun({ target, args: ['shell', 'getprop', 'sys.boot_completed'], timeoutMs: ADB_TIMEOUT_MS, },);
  ```
  */
-export async function adbRun(
+export function adbRun(
   {
     target,
     args,

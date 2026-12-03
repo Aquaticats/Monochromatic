@@ -96,7 +96,20 @@ export const STOP_TIMEOUT_MS = 120_000;
 export const STOP_POLL_MS = 1_000;
 
 /**
- What a launch needs: where its scratch lives, which device to start, and where its log goes.
+ The SDK that holds the emulator and the system images.
+
+ The repository's toolchain provisions an Android SDK for building, and this machine also has the SDK Android Studio
+ installs, which holds `/emulator` and `/system-images`; the AVDs on this machine name their image relative to that one.
+ The toolchain's is preferred when it holds an emulator, and the machine's own is used otherwise.
+
+ @returns the SDK root that holds an emulator binary
+
+ @throws CheckFailureError when neither SDK holds an emulator binary
+
+ @example
+ ```ts
+ await emulatorSdkRoot(); // '/home/user/Android/Sdk'
+ ```
  */
 export async function emulatorSdkRoot(): Promise<string> {
   /**
@@ -401,32 +414,33 @@ export async function prepareAvd(
     copyDirectory,
     { recursive: true, },
   );
-  for (const file of [
+  await Promise.all([
     'config.ini',
     'sdcard.img',
-  ]) {
+  ].map(async function copyOne(file,) {
+    /**
+     The file of the owned AVD this private copy needs.
+     */
+    const from = join(
+      ownedDirectory,
+      file,
+    );
+    /**
+     Where the private copy keeps it.
+     */
+    const to = join(
+      copyDirectory,
+      file,
+    );
     expect({
-      condition: await pathExists(join(
-        ownedDirectory,
-        file,
-      ),),
-      message: `the owned AVD holds no ${join(
-        ownedDirectory,
-        file
-      )}`,
+      condition: await pathExists(from,),
+      message: `the owned AVD holds no ${from}`,
     },);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- two files, copied one after the other on purpose
-    await copyAvdFile({
-      from: join(
-        ownedDirectory,
-        file,
-      ),
-      to: join(
-        copyDirectory,
-        file,
-      ),
+    return copyAvdFile({
+      from,
+      to,
     },);
-  }
+  },),);
   await writeFile(
     join(
       avdHome,

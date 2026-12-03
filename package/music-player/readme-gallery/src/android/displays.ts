@@ -102,7 +102,7 @@ export async function displayIds(adb: AdbTarget,): Promise<readonly string[]> {
           ?.port,),
       };
     },)
-    .sort(function byPort(
+    .toSorted(function byPort(
       left,
       right,
     ) {

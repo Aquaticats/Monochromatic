@@ -73,6 +73,22 @@ const CROPPED_BAR_TYPES = [
 type CroppedBarType = typeof CROPPED_BAR_TYPES[number];
 
 /**
+ Tells whether a bar type is one the crop removes.
+
+ @param type - the type name the platform printed
+
+ @returns whether the crop removes that bar
+
+ @example
+ ```ts
+ isCroppedBarType('statusBars',); // true
+ ```
+ */
+function isCroppedBarType(type: string,): type is CroppedBarType {
+  return (CROPPED_BAR_TYPES as readonly string[]).includes(type,);
+}
+
+/**
  Turns four edges into a rectangle.
 
  @param bottom - the rectangle's bottom edge
@@ -160,20 +176,23 @@ export function parseInsetsState(dumpsys: string,): InsetsState {
   } = {};
   for (const source of dumpsys.matchAll(INSET_SOURCE_PATTERN,)) {
     /**
-     The source's type, which says whether the gallery crops it.
+     The source's own type, which says whether the gallery crops it, or the empty string when the row held none.
      */
     const type = source.groups
       ?.type
       ?? '';
-    if (!(CROPPED_BAR_TYPES as readonly string[]).includes(type,))
+    /**
+     Whether this row is one of the three bar types the crop removes, read as a guard so no assertion is needed.
+     */
+    if (!isCroppedBarType(type,))
       continue;
     if (source.groups
       ?.visible
       !== 'true')
       continue;
-    if (bars[type as CroppedBarType] !== undefined)
+    if (bars[type] !== undefined)
       continue;
-    bars[type as CroppedBarType] = rectOf({
+    bars[type] = rectOf({
       bottom: Number(source.groups
         .y2,),
       left: Number(source.groups
@@ -249,78 +268,168 @@ function touchesEdge(
  */
 export function appContentRect(state: InsetsState,): PixelRect {
   /**
-   The rectangle, narrowed by one bar at a time.
+   The bars the crop removes, each with whether its own shape says it runs across the display.
    */
-  let rect = state.display;
-  for (const bar of [
+  const bars = [
     state.statusBars,
     state.displayCutout,
     state.navigationBars,
-  ]) {
-    if (bar === undefined)
-      continue;
-    /**
-     Whether the bar runs across the display rather than down one side, which its own shape says: a status bar, a
-     cutout and an upright navigation bar are wider than they are tall, and a landscape navigation bar is the other
-     way round.
+  ].filter(function isReported(bar,): bar is PixelRect {
+    return bar !== undefined;
+  },);
 
-     The shape decides because both kinds touch two edges: a navigation bar across the bottom is flush with the left
-     and right edges as well, and reading it as a side bar would take the whole width away.
-     */
-    const horizontal = (bar.right - bar.left) > (bar.bottom - bar.top);
-    if (horizontal) {
-      if (touchesEdge({
+  /**
+   The widest horizontal bar's bottom edge above the app, and the highest one's top edge below it.
+   */
+  const top = bars
+    .filter(function isAcross(bar,): boolean {
+      return isHorizontal({
+        bar,
+        display: state.display,
+      },) && touchesEdge({
         bar,
         display: state.display,
         edge: 'top',
-      },))
-        rect = {
-          ...rect,
-          top: Math.max(
-            rect.top,
-            bar.bottom
-          ),
-        };
-      else
-        rect = {
-          ...rect,
-          bottom: Math.min(
-            rect.bottom,
-            bar.top
-          ),
-        };
-      continue;
-    }
-    if (touchesEdge({
+      },);
+    },)
+    .reduce(
+    function highest(
+      edge,
       bar,
-      display: state.display,
-      edge: 'left',
-    },)) {
-      rect = {
-        ...rect,
-        left: Math.max(
-          rect.left,
-          bar.right
-        ),
-      };
-      continue;
-    }
-    if (touchesEdge({
+    ) {
+      return Math.max(
+        edge,
+        bar.bottom,
+      );
+    },
+    state.display
+      .top,
+    );
+  /**
+   The crop's bottom edge, which a bar across the bottom raises.
+   */
+  const bottom = bars
+    .filter(function isAcrossBottom(bar,): boolean {
+      return isHorizontal({
+        bar,
+        display: state.display,
+      },) && touchesEdge({
+        bar,
+        display: state.display,
+        edge: 'bottom',
+      },);
+    },)
+    .reduce(
+    function lowest(
+      edge,
       bar,
-      display: state.display,
-      edge: 'right',
-    },))
-      rect = {
-        ...rect,
-        right: Math.min(
-          rect.right,
-          bar.left
-        ),
-      };
-  }
-  if ((rect.right <= rect.left) || (rect.bottom <= rect.top))
-    throw new Error(`the bars leave no rectangle: ${JSON.stringify(rect,)}`,);
-  return rect;
+    ) {
+      return Math.min(
+        edge,
+        bar.top,
+      );
+    },
+    state.display
+      .bottom,
+    );
+  /**
+   The crop's left and right edges, which a bar down a side takes off.
+   */
+  const left = bars
+    .filter(function isDownOneSide(bar,): boolean {
+      return (!isHorizontal({
+        bar,
+        display: state.display,
+      },)) && touchesEdge({
+        bar,
+        display: state.display,
+        edge: 'left',
+      },);
+    },)
+    .reduce(
+    function rightmost(
+      edge,
+      bar,
+    ) {
+      return Math.max(
+        edge,
+        bar.right,
+      );
+    },
+    state.display
+      .left,
+    );
+  /**
+   The crop's right edge, which a bar down the right side takes off.
+   */
+  const right = bars
+    .filter(function isDownTheRight(bar,): boolean {
+      return (!isHorizontal({
+        bar,
+        display: state.display,
+      },)) && touchesEdge({
+        bar,
+        display: state.display,
+        edge: 'right',
+      },);
+    },)
+    .reduce(
+    function leftmost(
+      edge,
+      bar,
+    ) {
+      return Math.min(
+        edge,
+        bar.left,
+      );
+    },
+    state.display
+      .right,
+    );
+
+  if ((right <= left) || (bottom <= top))
+    throw new Error(`the bars leave no rectangle: ${JSON.stringify({
+      bottom,
+      left,
+      right,
+      top,
+    },)}`,);
+  return {
+    bottom,
+    left,
+    right,
+    top,
+  };
+}
+
+/**
+ Tells whether a bar's own shape says it runs across the display rather than down one side.
+
+ A status bar, a cutout and an upright navigation bar are wider than they are tall; a landscape navigation bar is the
+ other way round. The shape decides because both kinds touch two edges: a navigation bar across the bottom is flush with
+ the left and right edges as well, and reading it as a side bar would take the whole width away.
+
+ @param bar - the bar's frame
+
+ @param display - the display's frame, which bounds the comparison
+
+ @returns whether the bar runs across the display
+
+ @example
+ ```ts
+ isHorizontal({ bar, display, },); // true for a status bar
+ ```
+ */
+function isHorizontal(
+  {
+    bar,
+    display,
+  }: {
+    readonly bar: PixelRect;
+    readonly display: PixelRect;
+  },
+): boolean {
+  return ((bar.right - bar.left) > (bar.bottom - bar.top)) || ((bar.right === display.right) && (bar.left === display.left));
 }
 
 /**

@@ -28,6 +28,7 @@ import {
   DISPLAY_SETTLE_MS,
   MAIN_COMPONENT,
   TABLETOP_MARKER,
+  ROTATION_CYCLE,
 } from './paths.ts';
 import type { AndroidSetup, } from './setups.ts';
 
@@ -71,7 +72,7 @@ export async function drawsTabletopBand(
    Puts the guest back the way the caller had it, so a check that finds no hinge band leaves nothing changed.
    */
   async function restore(): Promise<void> {
-    for (let turn = wanted; turn !== rotations; turn = (turn + 1) % 4) {
+    for (let turn = wanted; turn !== rotations; turn = (turn + 1) % ROTATION_CYCLE) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- each rotation moves the display before the next
       await adbShell({
         target: adb,

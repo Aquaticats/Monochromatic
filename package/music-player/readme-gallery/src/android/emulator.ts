@@ -146,7 +146,10 @@ export async function startEmulator(
     request.androidRoot,
     'crash-db',
   );
-  await mkdir(crashDatabase, { recursive: true, },);
+  await mkdir(
+    crashDatabase,
+    { recursive: true, },
+  );
   /**
    The unit's name, which this process alone owns.
    */

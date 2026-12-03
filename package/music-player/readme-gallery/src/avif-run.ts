@@ -220,14 +220,6 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
       ...listed.get(image.name,),
     };
   },);
-  /**
-   Whether the search measured every image of a half.
-   */
-  function searchedEvery(images: readonly { readonly avifBytes?: number }[],): boolean {
-    return images.every(function hasAvif(image,): boolean {
-      return image.avifBytes !== undefined;
-    },);
-  }
   await mkdir(
     dirname(paths.capturesDocument,),
     { recursive: true, },
@@ -343,4 +335,22 @@ export async function writeCaptureList(): Promise<void> {
       },
     },),
   );
+}
+
+/**
+ Whether the AVIF search measured every image of one half.
+
+ @param images - that half's images
+
+ @returns whether each image carries the size of the AVIF kept for it
+
+ @example
+ ```ts
+ searchedEvery([{ avifBytes: 400, },]); // true
+ ```
+ */
+function searchedEvery(images: readonly { readonly avifBytes?: number }[],): boolean {
+  return images.every(function hasAvif(image,): boolean {
+    return image.avifBytes !== undefined;
+  },);
 }

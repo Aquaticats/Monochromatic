@@ -21,6 +21,11 @@
 export const LABEL_POLL_MS = 500;
 
 /**
+ Rotations the emulator's screen can hold, which is the cycle a setup's rotation count is taken modulo.
+ */
+export const ROTATION_CYCLE = 4;
+
+/**
  How many of the app's accessibility nodes a timed-out wait quotes, so a reader can see what the app drew instead.
  */
 export const LABEL_DUMPED_NODES = 24;

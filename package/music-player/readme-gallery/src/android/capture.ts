@@ -97,7 +97,10 @@ export async function captureAndroidGallery(
     message: `the debug APK ${request.apkPath} does not exist; build it with `
       + '"mise run //package/music-player/android-app:build" before capturing',
   },);
-  for (const firstFile of [
+  /**
+   The first file of each library, which says the `library` task has run.
+   */
+  const firstFiles = [
     join(
       request.galleryLibrary,
       'Amber Hour.flac',
@@ -106,13 +109,23 @@ export async function captureAndroidGallery(
       request.looseLibrary,
       'Alder Frost.flac',
     ),
-  ]) {
+  ];
+  /**
+   Whether each of them is there.
+   */
+  const present = await Promise.all(firstFiles.map(function probe(path,) {
+    return pathExists(path,);
+  },),);
+  firstFiles.forEach(function expectPresent(
+    path,
+    index,
+  ) {
     expect({
-      condition: await pathExists(firstFile,),
-      message: `the library holds no ${firstFile}; write both with `
+      condition: present[index] === true,
+      message: `the library holds no ${path}; write both with `
         + '"mise run //package/music-player/readme-gallery:library" before capturing',
     },);
-  }
+  },);
   /**
    Where the stripped PNGs go.
    */

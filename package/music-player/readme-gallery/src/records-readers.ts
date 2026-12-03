@@ -29,6 +29,60 @@ import type {
 } from './records.ts';
 
 /**
+ Narrows a record's image list to one platform's image type, after checking that every entry names itself.
+
+ The check is what makes the narrowing honest: both records are written by this package, so an entry with no name is a
+ record this package did not write, and the reader refuses it rather than reading fields that may not be there.
+
+ @param images - the list the record holds
+
+ @param path - the record's file, which a refusal names
+
+ @returns the list, narrowed to the caller's image type
+
+ @throws CheckFailureError when an entry names nothing
+
+ @example
+ ```ts
+ asListed({ images, path },);
+ ```
+ */
+function asListed(
+  {
+    images,
+    path,
+  }: {
+    readonly images: readonly unknown[];
+    readonly path: string;
+  },
+): readonly { readonly name: string }[] {
+  if (!isNamedList(images,))
+    throw new CheckFailureError(`${path} holds an image entry with no name`,);
+  return images.filter(function isObject(entry,): entry is { readonly name: string } {
+    return ((typeof entry) === 'object') && (entry !== null);
+  },);
+}
+
+/**
+ Tells whether every entry of a record's image list is an object with a name, which is all the readers rely on.
+
+ @param images - the list the record holds
+
+ @returns whether each entry names itself
+
+ @example
+ ```ts
+ isNamedList([{ name: 'a', },]); // true
+ ```
+ */
+function isNamedList(images: readonly unknown[],): boolean {
+  return images.every(function isNamed(entry,): boolean {
+    return ((typeof entry) === 'object') && (entry !== null)
+      && ('name' in entry);
+  },);
+}
+
+/**
  Tells whether a decoded JSON value has the shape of a capture record, before its images are read as the list of a
  platform that names its own image fields.
 
@@ -88,7 +142,11 @@ export async function readCapturesRecord(path: string,): Promise<CapturesRecord>
   return {
     commit: parsed.commit,
     host: parsed.host,
-    images: parsed.images as readonly ListedImage[],
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the list's entries are checked above
+    images: asListed({
+      images: parsed.images,
+      path,
+    },) as readonly ListedImage[],
   };
 }
 
@@ -124,6 +182,10 @@ export async function readAndroidCapturesRecord(path: string,): Promise<AndroidC
   return {
     commit: parsed.commit,
     host: parsed.host,
-    images: parsed.images as readonly ListedAndroidImage[],
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the list's entries are checked above
+    images: asListed({
+      images: parsed.images,
+      path,
+    },) as readonly ListedAndroidImage[],
   };
 }

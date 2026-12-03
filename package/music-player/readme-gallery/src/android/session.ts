@@ -63,12 +63,19 @@ import {
   type AndroidDevice,
   SETUPS,
 } from './setups.ts';
-import type {
-  AndroidStep,
-  AndroidViewName,
-  LabelMatch,
+import {
+  type AndroidStep,
+  type AndroidViewName,
+  LABEL_WAIT_MS,
+  type LabelMatch,
 } from './steps.ts';
 import type { CapturedAndroidPng, } from './capture-types.ts';
+import {
+  ensurePlaying,
+  findLabel,
+  refusePermissionDialog,
+  waitForLabel,
+} from './labels.ts';
 import { shoot, } from './shoot.ts';
 
 /**
@@ -259,6 +266,20 @@ async function runAndroidStep(
     },);
     return [];
   }
+  if (step.does === 'ensurePlaying') {
+    await ensurePlaying({
+      adb,
+      sessionLabel: entry.label,
+    },);
+    return [];
+  }
+  if (step.does === 'refusePermissionDialog') {
+    await refusePermissionDialog({
+      adb,
+      sessionLabel: entry.label,
+    },);
+    return [];
+  }
   if (step.does === 'shot') {
     return [await shoot({
       adb,
@@ -313,161 +334,4 @@ async function runAndroidStep(
     ],
   },);
   return [];
-}
-
-/**
- Waits for one label to appear in the app's accessibility tree.
-
- @param adb - the target that reaches the emulator
-
- @param label - the control to wait for
-
- @param sessionLabel - the session's label, which a timeout names
-
- @param timeoutMs - how long the wait may take
-
- @throws CheckFailureError when the label never appears
-
- @example
- ```ts
- await waitForLabel({ adb, label: text('Fields',), sessionLabel: 'fold-cover-light', timeoutMs: 5_000, },);
- ```
- */
-async function waitForLabel(
-  {
-    adb,
-    label,
-    sessionLabel,
-    timeoutMs,
-  }: {
-    readonly adb: AdbTarget;
-    readonly label: LabelMatch;
-    readonly sessionLabel: string;
-    readonly timeoutMs: number;
-  },
-): Promise<void> {
-  /**
-   One look at the tree.
-   
-   @returns whether the label is there
-   */
-  async function look(): Promise<boolean> {
-    /**
-     The tree as the app publishes it.
-     */
-    const nodes = await uiNodes({ target: adb, },);
-    return nodes.some(function matches(node,): boolean {
-      return labelMatches({
-        label,
-        node,
-      },);
-    },);
-  }
-  /**
-   Whether the label arrived in time.
-   */
-  const arrived = await pollUntilDeadline({
-    timeoutMs,
-    intervalMs: LABEL_POLL_MS,
-    check: look,
-  },);
-  if (arrived)
-    return;
-  /**
-   What the tree held instead, which says whether the app is on another page or drew nothing.
-   */
-  const instead = (await uiNodes({ target: adb, },))
-    .map(function textOf(node,): string {
-      return node.description === '' ? node.text : `[${node.description}]`;
-    },)
-    .slice(0, LABEL_DUMPED_NODES,);
-  throw new CheckFailureError(
-    `session ${sessionLabel}: no "${label.value}" appeared within ${String(timeoutMs,)} ms; the tree held: ${
-      instead.join(' | ',)
-    }`,
-  );
-}
-
-/**
- Finds the first node of the app's accessibility tree that a tap names.
-
- @param adb - the target that reaches the emulator
-
- @param label - the control to find
-
- @param sessionLabel - the session's label, which a failure names
-
- @returns the node
-
- @throws CheckFailureError when no node matches
-
- @example
- ```ts
- await findLabel({ adb, label: description('Settings',), sessionLabel: 'fold-cover-light', },);
- ```
- */
-async function findLabel(
-  {
-    adb,
-    label,
-    sessionLabel,
-  }: {
-    readonly adb: AdbTarget;
-    readonly label: LabelMatch;
-    readonly sessionLabel: string;
-  },
-): Promise<UiNode> {
-  /**
-   The tree as the app publishes it.
-   */
-  const nodes = await uiNodes({ target: adb, },);
-  /**
-   The node the label names.
-   */
-  const found = nodes.find(function matches(node,): boolean {
-    return labelMatches({
-      label,
-      node,
-    },);
-  },);
-  if (found === undefined) {
-    throw new CheckFailureError(
-      `session ${sessionLabel}: no node carries "${label.value}", so it cannot be tapped`,
-    );
-  }
-  return found;
-}
-
-/**
- Tells whether one accessibility node matches a label.
-
- @param label - the label a step names
-
- @param node - one node of the tree
-
- @returns whether the node is the control
-
- @example
- ```ts
- labelMatches({ label: description('Settings',), node, },);
- ```
- */
-export function labelMatches(
-  {
-    label,
-    node,
-  }: {
-    readonly label: LabelMatch;
-    readonly node: UiNode;
-  },
-): boolean {
-  /**
-   What the node itself says, in the attribute the label names.
-   */
-  const own = label.kind === 'text' ? node.text : node.description;
-  if (label.match === 'exact')
-    return own === label.value;
-  if (label.match === 'prefix')
-    return own.startsWith(label.value,);
-  return own.includes(label.value,);
 }

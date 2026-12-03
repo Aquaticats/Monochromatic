@@ -135,6 +135,7 @@ export {
   type AndroidLibrary,
   type AndroidSession,
 } from './android/sessions.ts';
+export { labelMatches, } from './android/labels.ts';
 export {
   appContentRect,
   cropGeometry,

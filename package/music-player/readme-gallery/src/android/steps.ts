@@ -188,6 +188,18 @@ export type AndroidStep =
       readonly fraction: number;
     }
     | {
+      /**
+       A press that starts playback when the deck shows its Play control, so a session whose track stopped keeps going.
+       */
+      readonly does: 'ensurePlaying';
+    }
+    | {
+      /**
+       A press that refuses the system's music-permission dialog when the app asks again at launch.
+       */
+      readonly does: 'refusePermissionDialog';
+    }
+    | {
       readonly does: 'waitFor';
       readonly label: LabelMatch;
       readonly timeoutMs: number;
@@ -302,9 +314,7 @@ export function playSteps(): readonly AndroidStep[] {
       label: text(PLAY_TRACK,),
     },
     {
-      does: 'waitFor',
-      label: description('Pause',),
-      timeoutMs: LABEL_WAIT_MS,
+      does: 'ensurePlaying',
     },
   ];
 }

@@ -32,6 +32,11 @@ import {
 } from './window-shapes.ts';
 import type { AndroidImage, } from './android/sessions.ts';
 import {
+  avifLine,
+  describeAccent,
+  readmeWidthSentence,
+} from './capture-list-lines.ts';
+import {
   ANDROID_SETUPS,
   SETUPS,
   type AndroidSetupName,
@@ -150,98 +155,20 @@ const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>> = {
 };
 
 /**
- Says how a reader is meant to show one image, in CSS pixels.
+ The Android views the list can describe, in the order it introduces them.
 
- @param displayWidthCss - the width the README gives the image
-
- @param pixelWidth - the image's own width
-
- @param why - what the platform answered when it cannot fill the column
-
- @returns one sentence naming the width and whether it needs an attribute
-
- @example
- ```ts
- readmeWidthSentence({ displayWidthCss: 1012, pixelWidth: 3036, why: 'the compositor ceiling', },);
- ```
+ It is written out rather than read from the description record's keys, so the list's order is a decision here and no
+ key list is asserted into the view type.
  */
-function readmeWidthSentence(
-  {
-    displayWidthCss,
-    pixelWidth,
-    why,
-  }: {
-    readonly displayWidthCss: number;
-    readonly pixelWidth: number;
-    readonly why: string;
-  },
-): string {
-  if (displayWidthCss >= README_COLUMN_PX)
-    return `${String(README_COLUMN_PX,)} CSS px, the README column, which the image fills without a width attribute`;
-  return `${String(displayWidthCss,)} CSS px, which the README gives the image as its width attribute, because ${
-    String(pixelWidth,)
-  } pixels cannot fill the column: ${why}`;
-}
-
-/**
- Says which accent an image was captured with.
-
- @param accent - six hexadecimal digits
-
- @returns the hex colour and, for the colours of the accent row, how the row uses it
-
- @example
- ```ts
- describeAccent('2563EB',);
- ```
- */
-function describeAccent(accent: string,): string {
-  /**
-   Where the colour stands in the accent row, or -1 when it is not one of the three.
-   */
-  const place = (ACCENT_ROW as readonly string[]).indexOf(accent,);
-  /**
-   Whether this is the accent every other image uses.
-   */
-  const isDefault = accent === DEFAULT_ACCENT;
-  return `#${accent}${isDefault ? ' (the gallery default)' : ''}${
-    place === (-1) ? '' : `, place ${String(place + 1,)} of the accent row`
-  }`;
-}
-
-/**
- The line that states what one image's AVIF search found, or that it has not run.
-
- @param avifBytes - the AVIF's size, when the search has run
-
- @param avifScore - the score it reached
-
- @param avifSettings - the settings kept
-
- @returns the list line
-
- @example
- ```ts
- avifLine({ avifBytes: 400, avifScore: 91.5, avifSettings: 'lossless', },);
- ```
- */
-function avifLine(
-  {
-    avifBytes,
-    avifScore,
-    avifSettings,
-  }: {
-    readonly avifBytes?: number;
-    readonly avifScore?: number;
-    readonly avifSettings?: string;
-  },
-): string {
-  if (avifBytes === undefined)
-    return '- AVIF: the settings search has not run yet';
-  return `- AVIF: ${String(avifBytes,)} bytes, SSIMULACRA 2 ${(avifScore ?? 0).toFixed(2,)} at \`${
-    avifSettings ?? ''
-  }\``;
-}
+const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
+  'library',
+  'folders',
+  'search',
+  'settings',
+  'template-none',
+  'empty',
+  'player',
+];
 
 /**
  Renders the whole list as Markdown.
@@ -381,7 +308,7 @@ export function renderCaptureList(
           '',
         ];
       },),
-    ...(Object.keys(ANDROID_VIEW_DESCRIPTIONS,) as AndroidViewName[])
+    ...ANDROID_VIEW_ORDER
       .filter(function shownOnAndroid(view,): boolean {
         return (android?.images ?? []).some(function isView(image,): boolean {
           return image.view === view;

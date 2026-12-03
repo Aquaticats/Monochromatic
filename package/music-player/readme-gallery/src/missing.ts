@@ -82,7 +82,7 @@ async function missingOf(
  await missingCaptures('/work/png',);
  ```
  */
-export async function missingCaptures(pngDirectory: string,): Promise<readonly string[]> {
+export function missingCaptures(pngDirectory: string,): Promise<readonly string[]> {
   return missingOf({
     pngDirectory,
     promised: expectedImages()
@@ -104,7 +104,7 @@ export async function missingCaptures(pngDirectory: string,): Promise<readonly s
  await missingAndroidCaptures('/work/android-png',);
  ```
  */
-export async function missingAndroidCaptures(pngDirectory: string,): Promise<readonly string[]> {
+export function missingAndroidCaptures(pngDirectory: string,): Promise<readonly string[]> {
   return missingOf({
     pngDirectory,
     promised: expectedAndroidImages()

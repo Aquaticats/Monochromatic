@@ -35,6 +35,7 @@ import {
   DISPLAY_SETTLE_MS,
   MODE_SETTLE_MS,
   OWNED_CORPUS_PATH,
+  ROTATION_CYCLE,
 } from './paths.ts';
 import type { AndroidSetup, } from './setups.ts';
 import type { AndroidLibrary, } from './sessions.ts';
@@ -287,7 +288,7 @@ export async function applySetup(
    */
   const wanted = setup.rotations ?? rotations;
   if (wanted !== rotations) {
-    for (let turn = rotations; turn !== wanted; turn = (turn + 1) % 4) {
+    for (let turn = rotations; turn !== wanted; turn = (turn + 1) % ROTATION_CYCLE) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- each rotation moves the display before the next
       await adbShell({
         target: adb,
