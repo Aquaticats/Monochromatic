@@ -304,3 +304,43 @@ fn the_unfolded_left_pane_header_decides_the_same_way() {
     assert_eq!(pill, TARGET_PX, "the glyph-only pill keeps the target");
     assert_eq!(spoken_names(&tight), 1, "the button keeps its spoken name");
 }
+
+/// What:
+/// `open_pill_markup` is the Open folder pill's own markup.
+/// Why:
+/// the glyph-only button must keep its tooltip,
+/// and a tooltip is a popup the testing backend never draws,
+/// so its presence is read from the markup that declares it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const markup = readFileSync('ui/bars.slint', 'utf8');
+/// ```
+fn open_pill_markup() -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("ui")
+        .join("bars.slint");
+    return std::fs::read_to_string(path).expect("the bars' markup reads");
+}
+
+/// D139: the glyph-only button keeps the tooltip and the spoken name the labelled one has.
+#[test]
+fn the_glyph_only_button_keeps_its_tooltip_and_its_spoken_name() {
+    let markup = open_pill_markup();
+    // The pill's own component, from its declaration to the header that first uses it.
+    let start = markup.find("component OpenPill inherits Rectangle").expect("the pill is declared");
+    let end = markup.find("export component CoverTopRow").expect("the cover header follows the pill");
+    let pill = &markup[start..end];
+    assert!(
+        pill.contains("Tooltip {"),
+        "the pill keeps a tooltip in both forms"
+    );
+    assert!(
+        pill.contains("accessible-label: \"Open folder\";"),
+        "the pill keeps its spoken name in both forms"
+    );
+    assert!(
+        pill.contains("text: @markdown(\"Open a folder ("),
+        "the tooltip still names the action and its shortcut"
+    );
+}
