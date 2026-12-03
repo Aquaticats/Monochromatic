@@ -3,15 +3,20 @@
  refuses the moment, such as an agent already in a turn or a session compacting, puts it back in the inbox for a later look.
  Neither ever replaces another message of the same name.
 
+ A file system that keeps no hard links publishes a kept message by a copy written into a name this pass creates exclusively, so the
+ promise holds there too. A pass ended between that create and its write leaves a kept name holding nothing, which the inbox's next
+ look removes.
+
  @module
  */
 
 import {
   link as linkOnDisk,
   readdir,
-  rename,
+  readFile,
   stat,
   unlink,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import type { WatchRequest, } from './watch-request.ts';
@@ -21,6 +26,11 @@ import type { WatchRequest, } from './watch-request.ts';
  as one.
  */
 export const CLAIM_NAME_START = '.claimed-';
+
+/**
+ The absence of a file: nothing is under the path that was read.
+ */
+const NO_FILE: unique symbol = Symbol('nothing at all stands at the path that was read, so it holds no bytes',);
 
 /**
  The code the operating system gave a failure, when it gave one.
@@ -35,6 +45,61 @@ function codeOf(error: unknown,): string {
     return '';
   }
   return ((typeof error.code) === 'string') ? error.code : '';
+}
+
+/**
+ Publishes a message under a kept name this pass makes, without replacing a file already there: the name is created by an exclusive
+ create, which fails when anything already stands under it, and the message is written into it in one write.
+
+ A file system that keeps no hard links is why this road exists. What it gives up is that the kept name appears empty and grows as
+ the write lands: a pass ended between the create and the write leaves a kept name holding nothing, which
+ `dropKeptNamesThatHoldNothing` removes at the inbox's next look.
+
+ @param claim - where the message now is
+
+ @param target - the kept name this attempt makes
+
+ @returns whether the message was published, or the name was taken by another kept message
+ */
+async function copyUnder({
+  claim,
+  target,
+}: {
+  readonly claim: string;
+  readonly target: string
+},): Promise<'published' | 'name-taken'> {
+  /**
+   The message itself, read whole before anything is made, so the kept name is filled from one buffer.
+   */
+  const message = await readFile(claim,);
+  try {
+    await writeFile(
+      target,
+      message,
+      { flag: 'wx', },
+    );
+  }
+  catch (error) {
+    // The name is another kept message's: nothing of this pass may write there, and the caller tries the next number.
+    if (codeOf(error,) === 'EEXIST') {
+      return 'name-taken';
+    }
+    throw error;
+  }
+  /**
+   What the kept name holds, which a write the file system cut short leaves shorter than the message.
+   */
+  const kept = await stat(target,);
+  if (kept.size !== message.length) {
+    // A copy that is not whole is no kept message: it is removed, and the message stays under its claim, readable and never sent
+    // again, which the caller's next look at the inbox reports.
+    await unlink(target,);
+    throw new Error(
+      `the kept name ${target} holds ${String(kept.size,)} bytes of a message of ${String(message.length,)}`, 
+    );
+  }
+  await unlink(claim,);
+  return 'published';
 }
 
 /**
@@ -57,7 +122,7 @@ async function publishUnder({
   readonly claim: string;
   readonly target: string;
   readonly link: typeof linkOnDisk
-},): Promise<'published' | 'name-taken' | 'kept-by-rename'> {
+},): Promise<'published' | 'name-taken'> {
   try {
     await link(
       claim,
@@ -75,12 +140,10 @@ async function publishUnder({
       return 'name-taken';
     }
     if ((code === 'EPERM') || (code === 'EACCES')) {
-      // A folder cannot be linked, and holding one of Pi's messages is not at stake in it.
-      await rename(
+      return await copyUnder({
         claim,
         target,
-      );
-      return 'kept-by-rename';
+      },);
     }
     throw error;
   }
@@ -135,7 +198,7 @@ export async function keepFailure({
       target,
       link,
     },);
-    if ((outcome === 'published') || (outcome === 'kept-by-rename')) {
+    if ((outcome === 'published')) {
       return;
     }
   }
@@ -185,6 +248,85 @@ export async function returnToInbox({
         kind: 'problem',
         problem: `Pi could not take ${name} yet, which is no refusal of it: the message could not go back to its own name (${String(error,)}), so it stays under a dot name, readable and never sent again`,
       },);
+  }
+}
+
+/**
+ Unlinks a kept name that holds nothing, which a keep on a file system without hard links leaves when the pass that made the name
+ was ended before it wrote the message into it.
+
+ Only a name holding nothing is removed: a kept name keeps no record of the claim it was copied from, so a kept name holding part of
+ a message cannot be told from a whole one by anything this look can read, and removing a kept message that is whole would lose it.
+ The one state left behind is therefore a kept name holding the beginning of its message beside the claim holding all of it, and this
+ look touches neither.
+
+ A message that itself held nothing is removed by this rule too, and nothing readable is lost with it.
+
+ @param inbox - inbox folder
+
+ @example
+ ```ts
+ await dropKeptNamesThatHoldNothing({ inbox: '/runs/a-1/inbox', },);
+ ```
+ */
+export async function dropKeptNamesThatHoldNothing({ inbox, }: { readonly inbox: string },): Promise<void> {
+  /**
+   The kept names the folder holds, which are the names a keep of this run made.
+   */
+  const kept = (await readdir(inbox,)).filter(function isAKeptName(name,) {
+    return name.startsWith(CLAIM_NAME_START,) ? false : (name.startsWith('.failed-',) || name.startsWith('.orphaned-',));
+  },);
+  await Promise.all(kept.map(function dropOne(name,) {
+    return dropItIfItHoldsNothing(join(
+      inbox,
+      name,
+    ),);
+  },),);
+}
+
+/**
+ Removes one kept name when it holds nothing, and leaves it where it stands when it holds anything at all.
+
+ @param path - the kept name
+
+ @example
+ ```ts
+ await dropItIfItHoldsNothing('/runs/a-1/inbox/.failed-message.txt');
+ ```
+ */
+async function dropItIfItHoldsNothing(path: string,): Promise<void> {
+  /**
+   What the name holds, or nothing when another look removed it between the listing and this read.
+   */
+  const size = await sizeOrNothingAt(path,);
+  if (((typeof size) === 'symbol') || (size > 0)) {
+    return;
+  }
+  await unlink(path,);
+}
+
+/**
+ Reads the size of the file under a path, or answers nothing when no file is there.
+
+ @param path - the file to measure
+
+ @returns its size in bytes, or {@link NO_FILE} when no file is there
+
+ @example
+ ```ts
+ const size = await sizeOrNothingAt('/runs/a-1/inbox/.failed-message.txt');
+ ```
+ */
+async function sizeOrNothingAt(path: string,): Promise<number | typeof NO_FILE> {
+  try {
+    return (await stat(path,)).size;
+  }
+  catch (error) {
+    // A name another look removed holds nothing to measure; any other failure would hide a kept message it could not read.
+    if (codeOf(error,) === 'ENOENT') {
+      return NO_FILE;
+    }
+    throw error;
   }
 }
 

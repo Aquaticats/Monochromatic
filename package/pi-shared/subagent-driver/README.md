@@ -3345,6 +3345,10 @@ before it makes anything
   A message Pi refused stays as `.failed-<name>`,
   and a later message of the same name that is also refused gets `.failed-<name>.<n>`,
   so no kept message replaces another.
+  A runs folder on a file system that keeps no hard links holds the same promise: the kept name is made by a copy written into a
+  name this pass creates exclusively, so a taken name sends the next message to the next number rather than over the earlier message.
+  A pass ended between that create and its write leaves a kept name holding nothing,
+  and the inbox's next look removes it.
   Pi's answer that its agent is already processing is busy,
   never a refusal,
   and so is its answer that a manual compaction or a branch summary is running,

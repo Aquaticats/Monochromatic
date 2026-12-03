@@ -17,7 +17,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { keepFailure, } from '../dist/final/node/index.mjs';
+import { dropKeptNamesThatHoldNothing, keepFailure, } from '../dist/final/node/index.mjs';
 
 /**
  The code the file system gives a call it refuses for a reason of its own.
@@ -120,6 +120,26 @@ await describe({
         expect((await readdir(inbox,)).toSorted(),).toEqual(['.failed-message.txt', '.failed-message.txt.2',],);
         expect(await readFile(join(inbox, '.failed-message.txt',), 'utf8',),).toBe('first kept',);
         expect(await readFile(join(inbox, '.failed-message.txt.2',), 'utf8',),).toBe('second kept',);
+      },
+    },),
+    it({
+      name: 'removes a kept name that holds nothing, which a pass ended before it wrote the message left, and leaves a kept name holding part of a message where it stands',
+      fn: async () => {
+        await using folder = await makeFolder();
+        /**
+         The inbox a keep on a file system without hard links was making its kept name in.
+         */
+        const inbox = join(folder.path, 'inbox',);
+        await mkdir(inbox, { recursive: true, },);
+        // The name an exclusive create makes whole and empty, left by a pass a kill ended before its write landed.
+        await writeFile(join(inbox, '.failed-message.txt',), '',);
+        // A kept name holding the beginning of a message, which this look cannot tell from a whole one and must not remove.
+        await writeFile(join(inbox, '.failed-later.txt',), 'the beginning of a message',);
+        // A message still waiting in the inbox, which no look may take away.
+        await writeFile(join(inbox, 'message.txt',), 'waiting',);
+        await dropKeptNamesThatHoldNothing({ inbox, },);
+        expect((await readdir(inbox,)).toSorted(),).toEqual(['.failed-later.txt', 'message.txt',],);
+        expect(await readFile(join(inbox, '.failed-later.txt',), 'utf8',),).toBe('the beginning of a message',);
       },
     },),
   ],
