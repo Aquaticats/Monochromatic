@@ -1,0 +1,100 @@
+# Android 17 on a Pixel 6: the audio hardening shell command is `set-hardening`, not the documented `set-enable-hardening`, and the hardening ignores `cmd media_session volume --set` from the shell
+
+Unapproved and non-final.
+Written 2026-12-02T21:20-05:00 by the session that checked whether the music player can target API 37,
+from what it ran on the owner's Pixel 6 that evening.
+The root cause is not traced to source (see "Root cause").
+
+## Symptom
+
+On a Pixel 6 (`oriole`) running Android 17 (`ro.build.version.sdk` 37,
+`sdk_full` 37.0),
+the page
+[Background audio hardening](https://developer.android.com/about/versions/17/changes/bg-audio#:~:text=set-enable-hardening)
+names the test command `adb shell cmd audio set-enable-hardening <enable|disable|throw>`,
+while the device's own help text (`adb shell cmd audio help`) lists:
+
+```text
+  set-hardening <1|enable|0|disable|throw>
+    Enables (1), disables (0) or throws on audio hardening enforcement
+  clear-hardening
+    Clears the hardening override, returning to default behavior
+```
+
+`set-hardening enable` printed `calling AudioManager.setHardeningOverride(HARDENING_ENABLE)` and set
+`mHardeningOverride=2` in `dumpsys audio`;
+`clear-hardening` printed `calling AudioManager.setHardeningOverride(HARDENING_DEFAULT)` and set it back to `0`.
+
+With the override cleared,
+`adb shell cmd media_session volume --stream 3 --set 10` printed `will set volume to index=10` and changed nothing:
+`--get` still answered `volume is 2`,
+and the `## Hardening enforcement` section of `dumpsys audio` gained one line per attempt:
+
+```text
+12-02 21:16:39:108 AudioHardening volume control for api 100 would be ignored for com.android.server.media (2000), level: partial usage: 0 exemption: 2
+```
+
+An earlier `--set 2` on the same device in the same session took effect,
+with the same kind of line logged at 21:15:32,
+so the two calls were not told apart by what this session saw.
+
+## Root cause
+
+Not traced.
+The device build's `AudioManagerShellCommand` and `AudioService` sources were not read,
+so why the documented command name differs and why one shell volume change landed and the next two did not is
+unknown.
+The flags `android.media.audio.autoPublicVolumeApiHardening:true` and
+`android.media.audio.Flags.registerVolumeCallbackApiHardening:true` are listed under the same `dumpsys audio` section
+and are the likely switches,
+which is a guess until the source is read.
+
+## Verification
+
+Device:
+Pixel 6,
+Android 17,
+API 37,
+on 2026-12-02 about 21:15 to 21:17 local time.
+
+- Works:
+  `cmd audio set-hardening enable`,
+  `cmd audio clear-hardening`,
+  `cmd media_session dispatch play` and `dispatch pause`,
+  and `input keyevent KEYCODE_VOLUME_UP` (eight presses took media volume from 2 to 10,
+  `Muted: false`).
+- Did not work:
+  `cmd audio set-enable-hardening` is not in the help text (not run);
+  `cmd media_session volume --stream 3 --set 10` twice after the override was cleared.
+
+## Verified workarounds
+
+- Use `set-hardening` and `clear-hardening`;
+  read `mHardeningOverride` in `dumpsys audio` to confirm (2 enabled,
+  0 default).
+  Tradeoff:
+  none seen beyond the name.
+- Restore a media volume with volume key events instead of `cmd media_session volume --set`.
+  Tradeoff:
+  a key event changes the stream the system routes volume keys to (media on this Pixel while media was paused),
+  so read the result with `--get` afterwards.
+
+## What does not work
+
+Grepping `dumpsys audio` for `AudioHardening` lines that name an app is a valid probe:
+the section did record lines (for `com.android.server.media`),
+so an app absent from it was not blocked.
+Reading `logcat -T` with a device time built inside `adb shell date +'%m-%d %H:%M:%S.000'` failed,
+because the quoted format reached the device shell split (`date: Max 1 argument`);
+quote the whole remote command once.
+
+## Upstream filing decision
+
+Not filed.
+
+1. Upstream's fault:
+   unknown; the documentation may describe a later build than the one on this device.
+2. to 6. not evaluated,
+   because constraint 1 is open and the source was not read.
+
+No draft is kept.

@@ -265,10 +265,17 @@ pub enum ClientFailure {
     ///  as Git's own summary printed it,
     ///  or nothing when the service was to build the commit itself:
     ///  a commit object that exists is a thing the failure's words must not deny.
+    ///  `cause` is the sentence the service stated for the refusal itself,
+    ///  such as a record it writes before it lands a commit and could not write (issue 6289),
+    ///  and nothing where the service stated none,
+    ///  which keeps the words this failure always had.
     Unavailable {
         /// The name Git printed for the commit it built,
         /// or nothing when no commit object was built.
         built: Option<String>,
+        /// What the service said the refusal was,
+        /// or nothing when it named only the code.
+        cause: Option<String>,
     },
     /// The service program is not next to the wrapper.
     ProgramMissing(String),

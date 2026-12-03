@@ -459,6 +459,7 @@ mod conflict_side;
 /// rejected,
 /// allowed in a clean linked worktree,
 /// or hatched.
+/// A `git checkout` that overwrites is the one form a main worktree runs while its status lists nothing.
 #[path = "binary_discard_tests.rs"]
 mod discard;
 
@@ -1330,6 +1331,12 @@ mod service_stop_ends_its_gits;
 /// then a refusal that says what stands of it and names it.
 #[path = "binary_refused_commit_tells_what_stands_tests.rs"]
 mod refused_commit_tells_what_stands;
+
+/// A commit the service refused because the record it writes before it lands one could not be written:
+/// the folder and the operating system's own answer a person reads,
+/// and the index and worktree left as they were.
+#[path = "binary_a_commit_whose_record_cannot_be_written_tests.rs"]
+mod a_commit_whose_record_cannot_be_written;
 
 /// The package-manager repair of a new worktree:
 /// pnpm,

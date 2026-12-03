@@ -317,7 +317,7 @@ fn every_failure_a_command_decides_names_itself() {
         ClientFailure::Refused,
         ClientFailure::IndexInUse(String::from("another program")),
         ClientFailure::ReferenceLocked { branch: String::from("main"), words: String::new() },
-        ClientFailure::Unavailable { built: None },
+        ClientFailure::Unavailable { built: None, cause: None },
         ClientFailure::ProgramMissing(String::from("a program")),
         ClientFailure::CouldNotStart(String::from("a reason")),
         ClientFailure::SocketPathTooLong { path: String::from("a path"), length: 108, longest: 107, longest_runtime: 60 },

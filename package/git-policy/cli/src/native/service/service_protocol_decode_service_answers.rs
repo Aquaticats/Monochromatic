@@ -263,6 +263,9 @@ pub fn decode_service(line: &str) -> Result<ServiceMessage, String> {
         "failed" => Ok(ServiceMessage::Failed {
             id: field(&value, "id")?.to_string(),
             code: FailureCode::from_word(field(&value, "code")?).ok_or("unknown failure code")?,
+            // A service of a release that states no cause leaves it absent, which the client words by the code as it
+            //  always did.
+            cause: value.get("cause").and_then(Value::as_str).map(String::from),
         }),
         other => Err(format!("unknown message type {other}")),
     };

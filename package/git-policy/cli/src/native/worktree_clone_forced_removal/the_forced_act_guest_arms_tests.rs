@@ -763,6 +763,55 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the stop: {stopped_unit}"
     );
 
+    // Phase 9a: the act's own stop of that unit, with the two lines it leaves and the journal entry behind them, read
+    // back from the guest's own journal.
+    let report: String = in_a_private_namespace("locked-unit-report-names-the-stop", &|| {
+        return super::the_forced_act_guest_arms_the_stops_report::the_stops_the_report_names_phase(
+            &fixture,
+        );
+    });
+    println!("{report}");
+    assert!(
+        report.contains("manager=running"),
+        "the guest account's own manager runs: {report}"
+    );
+    assert!(
+        report.contains("unit=forced-act-report.service"),
+        "the holder runs in a service unit of the account's own manager: {report}"
+    );
+    assert!(
+        report.contains("stopped=the service unit") && report.contains("systemctl --user start"),
+        "the act's own stop named the unit it stopped and the line that starts it again: {report}"
+    );
+    assert!(
+        report.contains("journal-line=forced-removal unit-stopped"),
+        "the line the journal keeps is the one the stop built: {report}"
+    );
+    assert!(
+        report.contains("journal-entry=found") || report.contains("journal-entry=none"),
+        "the journal read answered one of its two states: {report}"
+    );
+    assert!(
+        report.contains("journal-unit-field=found"),
+        "a journal a person reads holds the entry's own unit field: {report}"
+    );
+    assert!(
+        report.contains("namespace-after=gone") && report.contains("tasks-after=gone"),
+        "the unit's namespace and control group went with the stop: {report}"
+    );
+    assert!(
+        report.contains("holders-copy=stays") && report.contains("hosts-copy=stays"),
+        "nothing was unmounted before the stop: {report}"
+    );
+    assert!(
+        report.contains("unmount-after=accepted") && report.contains("destroy-after=gone"),
+        "the removal's own unmount and the head destroy follow the stop, so the worktree is gone: {report}"
+    );
+    assert!(
+        report.contains("caller-job=alive"),
+        "the caller's session's other job lived through the stop: {report}"
+    );
+
     // Phase 9b: the stop's fallback, where the manager's stop did not end the unit. A unit whose own stop ends it is
     // never signalled, and a unit the manager refused to stop, a unit whose task stayed past the stop and a unit the
     // manager brought back each have their tasks ended through the signal stage, with the pool read afterwards.

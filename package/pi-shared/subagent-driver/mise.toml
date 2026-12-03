@@ -124,6 +124,38 @@ run = "node src/write-a-brief-for-a-review.ts"
 description = "Write and start one review of each finished branch, on the review pool, and save the last message of a review that wrote no review file"
 run = "node src/start-reviews-of-finished-branches.ts"
 
+[tasks."start-held-batches-at-the-writers-pace"]
+description = "One pass of the unit that starts held batches: ask the pools whether a held batch may start, start that many through `start-batches-in-turn-and-say-which-rounds-did-not-start`, move each started batch's file to the folder of started batches, and say of a batch that failed that it is not started and why, its file left where it is"
+run = "node src/start-held-batches-at-the-writers-pace.ts"
+
+[tasks."start-batches-in-turn-and-say-which-rounds-did-not-start"]
+description = "Start each batch list it is given, one after another, once no worktree add is in flight and the rounds going leave room for the whole batch, then say which of its rounds did not start"
+run = "node src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts"
+
+[tasks."say-whether-a-held-batch-may-start-this-pass"]
+description = "Print `yes` or `no`, then one line that says why: whether the pool cut no run in the window, the resume loop kept no cut round in its last pass, and the resume loop's unit is active"
+run = "node src/say-whether-a-held-batch-may-start-this-pass.ts"
+
+[tasks."name-held-batches-the-pool-refuses-past-one-pass"]
+description = "Name every held batch that has waited more than one pass and that the gate says the pool refuses, so a session can hand it to another writer, and name none when the pool allows it"
+run = "node src/name-held-batches-the-pool-refuses-past-one-pass.ts"
+
+[tasks."hold-a-batch-until-every-named-round-has-merged"]
+description = "Wait, bounded, until the branch of every round it names is merged on origin/main, then put the batch into the waiting folder of the starter of held batches at the order it is given"
+run = "node src/hold-a-batch-until-every-named-round-has-merged.ts"
+
+[tasks."wait-for-the-rounds-a-session-acts-on"]
+description = "Wait, bounded, for the rounds a session must act on: a round merged, a round ended, a round ended a given number of runs, or a round merged again after a named merge, printing one line for each that came true"
+run = "node src/wait-for-the-rounds-a-session-acts-on.ts"
+
+[tasks."resume-one-ended-round-with-a-note-from-the-session"]
+description = "Write a round's resume prompt from the session's note and the batch list of one entry that resumes the round's own session, refusing a round whose unit is still running or whose state cannot be read"
+run = "node src/resume-one-ended-round-with-a-note-from-the-session.ts"
+
+[tasks."write-a-prompt-and-its-batch-entry-from-a-frame"]
+description = "Write a round's prompt out of one of the three frames this package ships, and the batch list of one entry that starts it, from a title, a name, a branch, a body file and a report file"
+run = "node src/write-a-prompt-and-its-batch-entry-from-a-frame.ts"
+
 [tasks."write-a-fix-brief-for-each-review"]
 description = "Write one brief for each review whose defects a fix answers, and the batch list that starts those agents"
 run = "node src/write-a-fix-brief-for-each-review.ts"

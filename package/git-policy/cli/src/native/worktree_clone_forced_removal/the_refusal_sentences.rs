@@ -121,6 +121,13 @@ pub enum WhyNotStopped<'a> {
 ///  A task of the requester's own unit is a process the person can release by leaving the folder,
 ///  while the machine's first process and the manager that runs the unit are never ended by any count,
 ///  so the two read differently and the reason is built once here.
+///  The unit half's reason says that this command may not end the job that asked it,
+///  and not that a removal never ends those tasks:
+///  the child this command detaches does end them where a read shows one holding
+///  the clone,
+///  and a second-pass read of `0.6.1-alpha.60` found the sentence claiming a rule
+///  the code does not keep
+///  (its finding L6).
 ///  The above half names the third case beside the manager and the enclosing unit:
 ///  a group printed with a part that climbs out of the root of the command's own control-group namespace
 ///  is one that namespace does not hold at all,
@@ -137,7 +144,7 @@ pub fn why_no_count_ends_it(
 ) -> String {
     return match spared_by {
         SparedBy::Caller | SparedBy::RequesterUnit => format!(
-            "that process is a task of the unit {}, which runs the removal and whose tasks a removal never ends",
+            "that process is a task of the unit {}, which runs the removal, and this command may not end the job that asked it",
             quoted(unit)
         ),
         SparedBy::AboveTheRequesterUnit => format!(
