@@ -9751,11 +9751,14 @@ and a copy that ended always leaves its record.
       it is an answer about the wrapper's merge bar
       (`doc/decision/cli-git-wrapper-branch-merge-bar-for-integration-passes.md`),
       and the brief's own check caught it before the round was queued.
+    - What stays of round C7 of the unmount build plan is briefed under the prefix `ze`.
+      The unit `hold-round-c7-of-the-unmount-build-until-round-e3-has-merged-2026-12-02` holds it,
+      and queues it at order 142 when round E3's branch is merged on `main`;
+      the plan's hand notes of 2026-12-02T19:04 say what was narrowed.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
       accept or return the round on issue 6885 from its ratios;
-      the hand note and brief for what stays of round C7;
       one small round each for issue 6406,
       for the window issue 6380's merge left,
       and for the cargo-shadow sweep control that fails where no user manager is reachable;
@@ -9800,7 +9803,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 142;
+    The next free order is 143;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
