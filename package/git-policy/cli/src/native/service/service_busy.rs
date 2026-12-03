@@ -208,6 +208,65 @@ fn decision_read_failure() -> std::io::Error {
     return std::io::Error::other("the decision another program published is not a regular file");
 }
 
+/// What:
+///  The sentence a person reads for a record the landing board could not write,
+///  built from the folder the write was tried in and the operating system's own answer.
+/// Why:
+///   The record sits under the wrapper's state folder,
+///  which can be a file system of its own,
+///  so on 2026-11-12 a commit was refused while the repository's own disk had 559 GiB free,
+///  and the person read the source and `df` to find the cause.
+///  The sentence names the folder and what the system answered there,
+///  so they can repair it and run the same command (issue 6289).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cause = `The record of this commit was to be written in ${folder}, and the operating system answered: ${plain}.`;
+/// ```
+pub(crate) fn the_record_that_could_not_be_written(
+    folder: &std::path::Path,
+    met: &std::io::Error,
+) -> String {
+    return format!(
+        "The record of this commit was to be written in {}, and the operating system answered: {}.",
+        folder.display(),
+        the_answer_in_plain_words(met),
+    );
+}
+
+/// What:
+///  The operating system's own words for a failed write,
+///  without the number the system adds after them.
+/// Why:
+///   The answer names what went wrong in words (`No space left on device`,
+///  `Permission denied`),
+///  and the number is a term the wrapper never shows a person:
+///  the words every failure is held to refuse `os error`
+///  (`service_messages_what_a_failure_gives_a_person.rs`).
+///  The journal line keeps the number,
+///  because a diagnosis needs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plain = String(error).replace(/ \(os error \d+\)$/, '');
+/// ```
+pub(crate) fn the_answer_in_plain_words(met: &std::io::Error) -> String {
+    let said: String = met.to_string();
+    // What: `rsplit_once` cuts the text at the last ` (os error ` it holds, giving what stands before it and the
+    //       rest.
+    // Why:  everything from that marker on is the system's number, which this sentence never shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = said.lastIndexOf(' (os error ');
+    // return at === -1 ? said : said.slice(0, at);
+    // ```
+    return match said.rsplit_once(" (os error ") {
+        Some((words, _number)) => String::from(words),
+        None => said,
+    };
+}
+
 impl LandingBoard {
     /// A board for the service whose journal is `journal`,
     /// where a write counts as stuck after `slow_after`.
@@ -389,6 +448,15 @@ impl LandingBoard {
                         "the record of the landing thread at {} holds neither a landing nor a withdrawal",
                         self.decision_path(id.as_str()).display()
                     ),
+                    // What: no sentence for the person, because the file it names is another program's and holds no
+                    //       write's answer.
+                    // Why:  the client prints the words its failure code always had rather than a cause nothing answered.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // cause: undefined,
+                    // ```
+                    cause: None,
                 }),
                 // What: the write of the decision file itself failed, and `error` is the `std::io::Error` it returned.
                 // Why:  this is the one place that sees the operating system's answer (rule LG2: a caught error is logged
@@ -405,6 +473,18 @@ impl LandingBoard {
                         self.decision_path(id.as_str()).display(),
                         error.kind()
                     ),
+                    // What: the sentence this request's client prints, and nothing when the write met no answer of the
+                    //       operating system's own.
+                    // Why:  only the operating system's own answer can name the folder's repair, and a refusal that met
+                    //       another kind of failure keeps the words its code always had (issue 6289).
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // cause: error.raw_os_error() === undefined ? undefined : theRecordThatCouldNotBeWritten(self.directory, error),
+                    // ```
+                    cause: error.raw_os_error().map(|_answered_by_the_system| {
+                        return the_record_that_could_not_be_written(self.directory.as_path(), &error);
+                    }),
                 }),
             }
         }

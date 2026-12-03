@@ -10256,6 +10256,65 @@ and a copy that ended always leaves its record.
       (issues 6474,
       6661 and 6615).
       The round that writes the briefs of the commit service's rebuild waits at order 158.
+    - Merged between 23:23 and 23:28 on 2026-12-02,
+      written at 2026-12-02T23:28:52-05:00:
+      the round on issue 6289 as `f92d7d1353` (the issue is closed),
+      the check of `main` as `94e2bf14c2`,
+      and round E3 of the unmount plan as `58558a0cfd`.
+      The check of `main` measured the tree `1677a20e47`,
+      which precedes round E1,
+      so `main` as it stands is unchecked:
+      a fresh check is owed after the mend of the three red guards merges and before the next alpha of the wrapper.
+      Issue 6899 is closed by the session on that check's kept logs,
+      read by test name.
+      Open from round E3,
+      each to be sized before anything is built:
+      the README and `SPEC.md` say every stop after the deletion names the lock,
+      while two stops of the act's ask
+      (`TheForcedArmMadeNoEnding` and `HoldersSeeTheClone`) still print without the acts,
+      a mend the round named as one line and did not build;
+      and on the merged tree the new hand-over sentence also names an ended process,
+      which no control covers.
+      The first lane's sixteenth merge owner has the driver round on issue 6425;
+      the second lane has no owner until the fourth run of the round on issue 6373 finishes.
+    - State at 2026-12-03T00:41:07-05:00.
+      Merged since 23:50 on 2026-12-02:
+      the driver round on issue 6425 as `7007dbd183`
+      (its removal is forced and loses uncommitted entries,
+      by the owner's answer "Force,
+      as built" in the decision record;
+      the driver's README and task description say so),
+      round C9 of the unmount plan as `d03aa3428c`
+      (a record of a measurement and no source),
+      the `cargo-shadow` round on issue 6440 as `18e1123acf`,
+      and the round on issue 6426 as `9cddf35b82`.
+      Each merge lane's working brief had grown past twenty thousand words,
+      and a new owner read 291,000 tokens within eight minutes of its start;
+      both briefs were cut to their current state by an agent,
+      each with its old text in an archive beside it,
+      and an owner now starts only on a finished round and never waits for one.
+      The lanes are split by kind:
+      the first takes wrapper rounds,
+      the second everything else and the round on issue 6373,
+      and the shadow tools keep an owner and a brief of their own.
+      The pacing ceiling is 22 Pi rounds,
+      raised from 20 on the evening's readings,
+      and is to be raised again by measurement once the plugin round that waits a short window out is merged and loaded.
+      That round is read and merges on its two-arm check;
+      it carries one typed number that Pi owns,
+      against its bar,
+      and a follow-up round replaces it by a read from Pi itself.
+      Open from the round on issue 6426,
+      sized as one stated sentence because no run has met it and nothing is lost:
+      a push with a renaming refspec is now refused with a recipe for the name it pushed to.
+      Open for `mvm`,
+      from the same round's rented create:
+      a create on the OVH backend failed three times because the image listing's body is a list,
+      the tool deleted the machine each time,
+      and the third attempt worked;
+      no issue is filed yet.
+      The dry run of the `cargo-shadow` cleanup still runs,
+      and the service stays off until its whole list is checked by script.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;

@@ -264,23 +264,17 @@ export {
 } from './batch-run-as-a-unit.ts';
 
 /**
- Which run worktrees are finished, and whether one may be removed: `remove-finished-worktrees.ts`.
+ Which run worktrees are finished, which worktree no run folder claims, and how one of those is removed:
+ `index-of-worktree-removal.ts` holds the list so this one stays inside its line budget.
  */
-export {
-  type Worktree,
-  type WorktreeDecision,
-  briefQueuedAfter,
-  decideWorktree,
-  folderSomeProcessWorksIn,
-  isInside,
-  ownFoldersOf,
-  pausedNamesIn,
-  readFileOrNothing,
-  runNameOfWorktree,
-  runWorktreesIn,
-  worktreesIn,
-  writtenAt,
-} from './finished-worktrees.ts';
+export * from './index-of-worktree-removal.ts';
+
+/**
+ Whether a path is inside a folder, read over the paths themselves: `finished-worktrees.ts`. It is re-exported here by name because
+ the main checkout's guard exports a reader of the same name, which resolves symbolic links, and a star export of both would make
+ the name ambiguous.
+ */
+export { isInside, } from './finished-worktrees.ts';
 
 /**
  The launchers that outlived their units: which processes are launchers, which of them have outlived a unit that ended, and the

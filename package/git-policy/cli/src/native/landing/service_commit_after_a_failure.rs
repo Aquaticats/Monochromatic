@@ -125,6 +125,7 @@ pub(crate) fn answer_after_a_failure(
     let failure: ClientFailure = match attempt.failure {
         ClientFailure::Unavailable {
             built: Some(commit),
+            cause,
         } => ClientFailure::Unavailable {
             built: Some(
                 crate::service_commit_requests_and_landing_report::abbreviated_name(
@@ -133,6 +134,15 @@ pub(crate) fn answer_after_a_failure(
                     commit.as_str(),
                 ),
             ),
+            // What: the cause the service stated, kept beside the shortened name.
+            // Why:  the sentence a person reads for a record that could not be written must survive this shortening
+            //       unchanged (issue 6289).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cause,
+            // ```
+            cause,
         },
         other => other,
     };
