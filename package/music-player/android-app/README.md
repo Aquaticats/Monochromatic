@@ -529,6 +529,22 @@ Play after the resume starts it through the same rule as the deck's Play button
 (`resumesLoadedTrack`),
 so the saved second is kept.
 
+That paused load is not enough on its own, which the owner's Pixel 6 run of 2026-12-03 showed:
+the media key reached the app,
+the saved track was loaded,
+and `dumpsys media_session` still reported `state=NONE(0)` with no description,
+because media3 reports the platform session's state and description from the player it holds,
+and this player built its timeline only from the library's queue.
+Two more things therefore keep the resumed track visible and playing:
+`PlayerController.snapshot` reports the loaded track as its single item while the queue names no current track,
+under the display path the session saves beside the track's URI (`Session.selectedDisplay`,
+`PlayerController.currentDisplayPath`),
+so the player's state is ready and the notification names the track;
+and `PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
+delivering batches,
+because a streaming scan publishes only the tracks it has found so far.
+A store written before the display path was saved shows the last segment of the URI until the scan names the track.
+
 The manifest carries media3's `MediaButtonReceiver`,
 which the installed release documents as how a media key reaches the app
 while its process is dead
@@ -538,10 +554,12 @@ The receiver starts the service as a media-playback foreground service
 and hands it the key event,
 so the key press runs the same resumption path.
 `PlaybackResumptionTest`, `PlayerControllerResumeTest`,
-`SavedSessionResumeTest`, `ResumptionItemsTest`
-and `BrainPlayerResumptionCommandTest` pin it.
+`SavedSessionResumeTest`, `ResumptionItemsTest`,
+`BrainPlayerResumptionCommandTest`, `BrainPlayerResumedSessionTest`
+and `SessionStoreDisplayPathTest` pin it.
 The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
-nothing here was measured on a device.
+nothing here was measured on a device,
+and the one device log quoted is that run's.
 
 ## Tapping a track row (D124)
 

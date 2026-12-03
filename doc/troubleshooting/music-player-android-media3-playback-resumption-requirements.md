@@ -9,19 +9,29 @@ and the restarted media session held nothing (`dumpsys media_session`: state `NO
 no description).
 The media Play key 6 s later started nothing.
 
-Two separate conditions in media3 1.11.1 decide that outcome,
-and both have to be met before media3 asks an app for playback resumption.
-The app met neither.
+Two separate conditions in media3 1.11.1 decide whether media3 asks an app for playback resumption,
+and both have to be met;
+the app met neither.
 The fix is in `package/music-player/android-app` (commit `465c009529`,
 `SavedSessionResume`,
 `core/PlaybackResumption.kt` and the manifest receiver),
 and this document records what the installed release requires.
 
-Nothing here was measured on a device:
-the sources below were read from the release artifact,
-and the owner's run after the merge is what confirms the behaviour.
+That fix reached the owner's Pixel 6 on 2026-12-03 and the media key still started nothing,
+which showed a third condition:
+the player media3 holds must contain at least one item,
+or the platform session reports `NONE` and the play acts on nothing.
+The device log of that run is cited under
+"The player must hold an item before the session reports anything" below,
+and the projection that now meets it is `PlayerController.snapshot`'s one-row answer for a resumed track the
+library does not list yet.
 
-## The two conditions media3 puts on playback resumption
+Nothing in this document was measured on a device by this branch:
+the sources below were read from the release artifact,
+the one device log quoted was captured by the owner's run,
+and the owner's run after this branch is merged is what confirms the behaviour.
+
+## The conditions media3 puts on playback resumption
 
 ### The player must be able to take one media item
 
@@ -79,6 +89,43 @@ The receiver's own class doc states the requirement from the other side:
 "Apps that add this receiver to the manifest, must implement `MediaSession.Callback#onPlaybackResumption`"
 (`MediaButtonReceiver.java:55`).
 
+### The player must hold an item before the session reports anything
+
+After `onPlaybackResumption` answers, media3 sets those items on the player and then calls `play()`
+(`MediaSessionImpl.java:1350` to `:1356`:
+`MediaUtils.setMediaItemsWithStartIndexAndPosition(playerWrapper, ...)` then
+`Util.handlePlayButtonAction(playerWrapper)`),
+so resumption itself does reach the app.
+What the platform then shows comes from the player's own state:
+`MediaSessionLegacyStub.getStateCompat()` maps it with
+`LegacyConversions.convertToPlaybackStateCompatState` (`MediaSessionLegacyStub.java:1908`,
+`LegacyConversions.java:1024`),
+and that mapping answers `STATE_NONE` for `Player.STATE_IDLE` (`LegacyConversions.java:1030`) and
+`STATE_PLAYING` for `STATE_READY` while `Util.shouldShowPlayButton` is false (`LegacyConversions.java:1032`,
+`Util.java:4228` in `media3-common-1.11.1-sources.jar`).
+The platform's description comes from the player's current media item,
+so an empty playlist leaves it empty as well.
+
+`BrainPlayer` reports `STATE_IDLE` for an empty playlist on purpose
+(`BrainPlayer.getState`: `if (playlist.isEmpty()) Player.STATE_IDLE else Player.STATE_READY`),
+and before this branch the timeline was built only from the library's queue.
+A Play key that arrives before any scan has delivered the library therefore resumed the track into the engine
+while the player media3 held stayed empty.
+The owner's run of 2026-12-03 showed exactly that:
+`SavedSessionResume: play request resumes uri=content://media/external/audio/media/1000348096 position=5.461088435374149 playback=true`,
+`RustEngine.load 1000348096 play=false`,
+`onPlaybackResumption playback=true`,
+`set media items offered; the brain keeps its own playlist count=1`,
+`getState rows=0` after every scan batch,
+`RustEngine.unload` (a scan batch that did not hold the saved track cleared the loaded track),
+and `dumpsys media_session` still reporting `state=NONE(0), position=0` with no description.
+
+The app now answers through one row:
+`PlayerController.snapshot` reports the loaded track as the single item while the queue names no current track
+and the library does not list it,
+under the display path the session store saved beside the URI,
+which makes `getState` report `STATE_READY` and media3 report the playing state and the title.
+
 ## What the app does now
 
 - `BrainPlayer` advertises `COMMAND_SET_MEDIA_ITEM` and implements `handleSetMediaItems`,
@@ -88,12 +135,23 @@ The receiver's own class doc states the requirement from the other side:
   which reads the saved session,
   restores the track paused at its saved second through `PlayerController.resumeTrack`,
   and returns the item media3 plays.
+- `PlayerController.resumeTrack` loads the saved track paused,
+  and while the library does not list it the media session shows that one track:
+  `PlayerController.snapshot` reports it as its single item under the saved display path
+  (`Session.selectedDisplay`),
+  or under the URI's last segment when the store predates that field.
+- A streaming scan publishes the tracks it has found so far,
+  so a batch that does not hold the resumed track keeps it loaded instead of unloading it
+  (`PlayerController.reconcileBuilt` keeps a loaded track while `beginLoad`'s flag says a scan is running);
+  the batch that lists it makes it current with the library's own row.
 - The manifest declares `androidx.media3.session.MediaButtonReceiver` with the `MEDIA_BUTTON` intent filter,
   which media3's receiver starts as a media-playback foreground service,
   the service type the app already declares.
 
 ## Limits
 
+- The third condition's evidence is one device log from the owner's run;
+  the run after this branch is merged is what confirms that the state now reads `PLAYING` with a title.
 - The foreground start of `PlaybackService` by the receiver on API 34 and later has to reach `startForeground`
   within the platform's window.
   The engine reports playing once the file is open,
