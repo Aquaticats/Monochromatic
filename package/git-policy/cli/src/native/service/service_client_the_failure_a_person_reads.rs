@@ -45,8 +45,11 @@ pub fn read_only_failure(
 ///  and the cause the service stated itself for it.
 /// Why:
 ///   The code says which kind of refusal it was,
-///  and the cause, where the service sent one, is the sentence that names what to repair;
-///  a service of an older release sends none, which keeps the words the code always had.
+///  and the cause,
+///  where the service sent one,
+///  is the sentence that names what to repair;
+///  a service of an older release sends none,
+///  which keeps the words the code always had.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

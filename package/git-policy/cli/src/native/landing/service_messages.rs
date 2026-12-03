@@ -86,7 +86,8 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     path_text,
 };
 
-/// The clause that says what stands of a commit Git built, which two refusals of a commit print.
+/// The clause that says what stands of a commit Git built,
+/// which two refusals of a commit print.
 use crate::service_messages_what_a_failure_gives_a_person::the_built_commit_stands;
 
 // The words for a session that names a place and a program and still starts nothing live beside this file

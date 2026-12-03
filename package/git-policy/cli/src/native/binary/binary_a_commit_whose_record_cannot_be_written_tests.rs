@@ -9,7 +9,8 @@
 //!  on 2026-11-12 the disk under the wrapper's state folder was full while the repository's own disk had 559 GiB
 //!  free,
 //!  and the refusal sent the person to the service's log for a cause the service knew.
-//!  The record's folder is made to refuse a write here, which is the state a full file system,
+//!  The record's folder is made to refuse a write here,
+//!  which is the state a full file system,
 //!  a permission and a read-only mount each leave it as,
 //!  so no disk is filled for the control.
 //!  The first control is the one this round reports red before the change and green after it.
@@ -139,7 +140,8 @@ fn head_of(
 }
 
 /// What:
-///  One refusal of a record that could not be written, end to end:
+///  One refusal of a record that could not be written,
+///  end to end:
 ///  what the command printed,
 ///  the commit it did not make,
 ///  and the index and worktree it left as they were.

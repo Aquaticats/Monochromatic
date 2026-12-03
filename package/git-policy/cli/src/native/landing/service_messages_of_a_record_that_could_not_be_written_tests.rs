@@ -44,9 +44,11 @@ fn the_cause() -> String {
 }
 
 /// What:
-///  A commit the service was to build, whose record could not be written.
+///  A commit the service was to build,
+///  whose record could not be written.
 /// Why:
-///  Nothing of the person's changed, so the sentence says so and names the folder and the system's answer.
+///  Nothing of the person's changed,
+///  so the sentence says so and names the folder and the system's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,9 +94,11 @@ fn a_record_that_could_not_be_written_names_the_cause_and_the_remedy() {
 }
 
 /// What:
-///  A commit Git built before the request, whose record could not be written.
+///  A commit Git built before the request,
+///  whose record could not be written.
 /// Why:
-///  The commit object exists, so the ending must name it and the branch write that keeps it,
+///  The commit object exists,
+///  so the ending must name it and the branch write that keeps it,
 ///  and must never say that nothing in the repository changed (issue 6290).
 ///
 /// In TS you'd write (pseudocode):

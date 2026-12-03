@@ -119,7 +119,8 @@ pub fn path_text(path: &Path) -> String {
 
 /// What:
 ///  The sentence that says what stands of a commit Git built before the service refused the request:
-///  the commit is in the repository, no branch names it,
+///  the commit is in the repository,
+///  no branch names it,
 ///  and the two commands that read it and give it a branch.
 /// Why:
 ///  Two refusals of a commit the service did not finish print it,

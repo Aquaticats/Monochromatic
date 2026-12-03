@@ -29,7 +29,8 @@ use crate::service_messages_what_a_failure_gives_a_person::{
 ///  The cause names the folder and the operating system's answer,
 ///  so the person frees that disk or makes that folder writable and runs the same command;
 ///  a commit object that exists is named with the branch write that keeps it,
-///  because the sentence that nothing changed would deny it (`service_messages.rs`, issue 6290).
+///  because the sentence that nothing changed would deny it (`service_messages.rs`,
+///  issue 6290).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

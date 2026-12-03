@@ -106,7 +106,8 @@ pub struct RefusedAdmission {
     /// What the request's client is told the refusal was,
     /// and nothing where the write met no answer of the operating system's own,
     /// which keeps the words that refusal always had;
-    /// the client reads it in this crate, so it is no name outside publishes.
+    /// the client reads it in this crate,
+    /// so it is no name outside publishes.
     pub(crate) cause: Option<String>,
 }
 

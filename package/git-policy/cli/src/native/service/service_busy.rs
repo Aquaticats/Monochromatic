@@ -243,7 +243,8 @@ pub(crate) fn the_record_that_could_not_be_written(
 ///  and the number is a term the wrapper never shows a person:
 ///  the words every failure is held to refuse `os error`
 ///  (`service_messages_what_a_failure_gives_a_person.rs`).
-///  The journal line keeps the number, because a diagnosis needs it.
+///  The journal line keeps the number,
+///  because a diagnosis needs it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
