@@ -317,6 +317,46 @@ in a logged-out browser was not done.
 Last updated:
 2026-10-15.
 
+## Owner answers of 2026-12-02T20:26:37-05:00
+
+Given through the question tool in the session that recorded the note under "Status" of the same evening.
+
+- Scope:
+  retake every image,
+  rework how the README presents the app,
+  and fix in the app the weak spots the screenshots expose.
+  The option named two:
+  the mode button whose label is cut to `Shuffle Ast…ale`,
+  and the Settings preview that picks a loose track whose Folder field reads `No value yet`.
+  Any other weak spot is not covered by this answer and gets its own decision.
+  The session had recommended leaving app changes out,
+  because each is a design decision of its own.
+- Capture:
+  a committed task for each platform builds the invented library,
+  drives the app,
+  captures,
+  crops,
+  strips metadata and writes the PNGs into `package/music-player/asset/readme/`;
+  desktop reuses the `desktop-e2e` session helpers,
+  Android drives a private headful copy of the emulator over adb,
+  and every image is still viewed before it is committed.
+- Library:
+  a richer invented library of generated tones with invented names:
+  more artist folders spread across the alphabet,
+  varied durations and true peaks,
+  nested albums,
+  and loose tracks at ordinary levels.
+- Platforms:
+  Linux desktop and Android only,
+  as before;
+  no macOS or Windows captures.
+
+Adopted without a question,
+because the facts decide them:
+every image is retaken from one commit
+(all twenty are stale for the reasons under "Status"),
+and the README's version and Install link are corrected.
+
 ## Goal
 
 `package/music-player/README.md` is the product and contributor entry point.
