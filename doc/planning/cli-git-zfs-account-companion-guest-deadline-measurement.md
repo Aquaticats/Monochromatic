@@ -135,7 +135,7 @@ COMPANION GUEST COST spread n=40 median_ms=5.144 range=3.270..6.373 loadavg_1m=0
 So the probe's own run-to-run spread in this guest is 2.902 to 6.373 ms,
 around a middle of about 5.1 ms:
 a band of 3.471 ms,
-about twice the shortest sample and a third either side of the middle,
+which is 2.2 times from its shortest sample to its longest,
 and each run's own band is 3.041,
 3.076 and 3.103 ms.
 That spread is the bar every ratio below is read against,

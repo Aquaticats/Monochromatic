@@ -10,20 +10,18 @@
 //!  after a 67 minute build with the host's load average above 80,
 //!  failing because the account companion answered past its 100 ms deadline
 //!  and the add took the ordinary Git route.
-//!  The shipped bound cites five interleaved rounds measured on this workstation
-//!  on 2026-11-24
+//!  The shipped bound cites five interleaved rounds measured on this workstation on 2026-11-24
 //!  (`doc/planning/cli-git-zfs-account-companion-cost.md`),
 //!  and that page's own limits say the guest arm reported no second timing,
 //!  so the margin rested on this host's samples alone
 //!  (`AGENTS.md`,
 //!  rule `LQM`).
-//!  This arm takes the same probe in a guest: the preflight the add makes,
+//!  This arm takes the same probe in a guest:
+//!  the preflight the add makes,
 //!  `run_under` with no switch,
 //!  timed around the call alone,
-//!  once while this crate builds beside it and once while that guest's build is
-//!  idle,
-//!  and it reports the two as a ratio with its range rather than as an absolute
-//!  time
+//!  once while this crate builds beside it and once while that guest's build is idle,
+//!  and it reports the two as a ratio with its range rather than as an absolute time
 //!  (`AGENTS.md`,
 //!  rule `TVC`).
 //!  The load the round's own build makes is the subject,
@@ -39,19 +37,15 @@
 //!  (`AGENTS.md`,
 //!  rule `QNB`):
 //! `... --run-ignored only --no-capture companion_guest_cost_measurement_spread`.
-//!  `CLI_GIT_ACCOUNT_COMPANION_GUEST_MEASUREMENT_ROOT` names a scratch folder
-//!  outside the pushed tree,
+//!  `CLI_GIT_ACCOUNT_COMPANION_GUEST_MEASUREMENT_ROOT` names a scratch folder outside the pushed tree,
 //!  and where it names none the folder is
-//!  `companion-guest-measurement` under the build directory the guest's own call
-//!  exported.
+//!  `companion-guest-measurement` under the build directory the guest's own call exported.
 //!  What one sample is:
 //!  one whole companion run,
 //!  timed with the monotonic clock around the probe alone.
 //!  What the build beside it is:
-//!  `cargo build --locked --offline --tests --features test-only-switches` in
-//!  the pushed tree,
-//!  at the guest's own default job count unless
-//!  `CLI_GIT_ACCOUNT_COMPANION_GUEST_BUILD_JOBS` names another,
+//!  `cargo build --locked --offline --tests --features test-only-switches` in the pushed tree,
+//!  at the guest's own default job count unless `CLI_GIT_ACCOUNT_COMPANION_GUEST_BUILD_JOBS` names another,
 //!  after this crate's root source has been given a new modification time so the
 //!  build really compiles the arm's own target rather than finding it up to date.
 //!
@@ -92,8 +86,7 @@ use std::time::{
 };
 
 /// Where the measurement's logs and its runtime folder live,
-/// which the run may name rather than this arm guessing a place inside the pushed
-///  tree.
+/// which the run may name rather than this arm guessing a place inside the pushed tree.
 const ROOT_VARIABLE: &str = "CLI_GIT_ACCOUNT_COMPANION_GUEST_MEASUREMENT_ROOT";
 
 /// The job count the build beside the probe runs at,
@@ -119,8 +112,7 @@ const MEASUREMENT_FOLDER_NAME: &str = "companion-guest-measurement";
 
 /// The source whose modification time a round moves before it builds,
 /// which is this crate's whole library:
-/// a new time on it makes `cargo` recompile the crate and the test targets that
-///  link it,
+/// a new time on it makes `cargo` recompile the crate and the test targets that link it,
 /// so the build beside the probe is the build of the arm's own target rather
 ///  than a build that found everything up to date.
 const THE_SOURCE_A_ROUND_REBUILDS: &str = "src/native/lib.rs";
@@ -136,12 +128,12 @@ const ROUNDS: usize = 5;
 const SAMPLES: usize = 40;
 
 /// The pause before each sample,
-/// which places the samples across the round's window rather than inside its
-///  first few milliseconds:
+/// which places the samples across the round's window rather than inside its first few milliseconds:
 /// samples taken back to back meet one instant of the build,
 /// so the arm would report one moment of the load instead of the load.
 /// It is no wait for a condition and asserts nothing;
-/// the round's own wait is the build's, below.
+/// the round's own wait is the build's,
+/// below.
 const SAMPLE_SPACING: Duration = Duration::from_millis(500);
 
 /// The longest one round waits for its build.
@@ -156,17 +148,18 @@ const THE_RATIO_LINE: &str = "COMPANION GUEST COST";
 
 /// What:
 ///  The folder this measurement writes in,
-///  from the variable the run names or from the build directory the guest's own
-///  call exported.
+///  from the variable the run names or from the build directory the guest's own call exported.
 /// Why:
-///  A measurement that guessed a place would write inside the pushed tree on a
-///  rented machine,
+///  A measurement that guessed a place would write inside the pushed tree on a rented machine,
 ///  where the next call replaces it,
 ///  and a person reading the log would not know where the build's own log went.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measurementRoot(): string { return process.env[ROOT_VARIABLE] ?? join(env('CARGO_TARGET_DIR'), MEASUREMENT_FOLDER_NAME); }
+/// function measurementRoot(): string {
+///   return process.env[ROOT_VARIABLE]
+///     ?? join(env('CARGO_TARGET_DIR'), MEASUREMENT_FOLDER_NAME);
+/// }
 /// ```
 fn measurement_root() -> PathBuf {
     // What:     the folder the run named, where it named one.
@@ -207,13 +200,16 @@ fn measurement_root() -> PathBuf {
 ///  made under the root this measurement resolved.
 /// Why:
 ///  The companion takes its runtime folder as an input,
-///  so a measurement names a folder of its own and never the process's
-///  `XDG_RUNTIME_DIR`,
+///  so a measurement names a folder of its own and never the process's `XDG_RUNTIME_DIR`,
 ///  which a guest's non-interactive session may not have at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runtimeFolder(root: string): RuntimeFolder { const folder = join(root, RUNTIME_FOLDER_NAME); mkdirSync(folder, { recursive: true }); return RuntimeFolder.at(folder); }
+/// function runtimeFolder(root: string): RuntimeFolder {
+///   const folder = join(root, RUNTIME_FOLDER_NAME);
+///   mkdirSync(folder, { recursive: true });
+///   return RuntimeFolder.at(folder);
+/// }
 /// ```
 fn runtime_folder(root: &Path) -> RuntimeFolder {
     // What:     the runtime folder's own path under the root the run named.
@@ -272,12 +268,17 @@ fn open_the_log(log: &Path) -> File {
 ///  so a sample that timed anything else would size a different bound;
 ///  the run must also pass,
 ///  because a guest that skips the companion (a profile that denies the
-///  namespace)
-///  would otherwise report the cost of a run that did no work.
+///  namespace) would otherwise report the cost of a run that did no work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function timeTheCompanion(runtime: RuntimeFolder): Duration { const began = performance.now(); const verdict = runUnder(runtime, Switch.None, COMPANION_DEADLINE); const taken = performance.now() - began; if (!verdict.goesAhead) throw new Error(verdict.lines()); return taken; }
+/// function timeTheCompanion(runtime: RuntimeFolder): Duration {
+///   const began = performance.now();
+///   const verdict = runUnder(runtime, Switch.None, COMPANION_DEADLINE);
+///   const taken = performance.now() - began;
+///   if (!verdict.goesAhead) throw new Error(verdict.lines());
+///   return taken;
+/// }
 /// ```
 fn time_the_companion(runtime: &RuntimeFolder) -> Duration {
     // What:     `Instant::now()` is the monotonic clock's reading, which no wall-clock correction moves backwards.
@@ -337,7 +338,10 @@ fn time_the_companion(runtime: &RuntimeFolder) -> Duration {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function median(samples: Duration[]): Duration { const sorted = [...samples].sort(); return sorted[Math.floor(sorted.length / 2)]; }
+/// function median(samples: Duration[]): Duration {
+///   const sorted = [...samples].sort();
+///   return sorted[Math.floor(sorted.length / 2)];
+/// }
 /// ```
 fn median(samples: &[Duration]) -> Duration {
     // What:     a sorted copy of the arm's samples, so the reading never reorders what the caller holds.
@@ -374,7 +378,10 @@ fn median(samples: &[Duration]) -> Duration {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function range(samples: Duration[]): [Duration, Duration] { const sorted = [...samples].sort(); return [sorted[0], sorted[sorted.length - 1]]; }
+/// function range(samples: Duration[]): [Duration, Duration] {
+///   const sorted = [...samples].sort();
+///   return [sorted[0], sorted[sorted.length - 1]];
+/// }
 /// ```
 fn range(samples: &[Duration]) -> (Duration, Duration) {
     // What:     the sorted copy the two ends are read from.
@@ -443,13 +450,14 @@ fn ratio_of(
 ///  so the next build compiles the crate and the targets that link it.
 /// Why:
 ///  the guest's build folder outlives its calls,
-///  so a build started with nothing changed would find every unit up to date and
-///  load nothing,
+///  so a build started with nothing changed would find every unit up to date and load nothing,
 ///  and the arm's subject is the load a build makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function giveTheSourceANewTime(manifest: string): void { utimesSync(join(manifest, THE_SOURCE_A_ROUND_REBUILDS), new Date(), new Date()); }
+/// function giveTheSourceANewTime(manifest: string): void {
+///   utimesSync(join(manifest, THE_SOURCE_A_ROUND_REBUILDS), new Date(), new Date());
+/// }
 /// ```
 fn give_the_source_a_new_time(manifest: &Path) {
     // What:     the crate's root source inside the pushed tree.
@@ -489,13 +497,20 @@ fn give_the_source_a_new_time(manifest: &Path) {
 ///  and answer the child that runs it.
 /// Why:
 ///  the child is started through the fixtures' own start,
-///  which leads a process group of its own and asks the kernel to end it with
-///  the test thread,
+///  which leads a process group of its own and asks the kernel to end it with the test thread,
 ///  so no path of this arm leaves a compiler running in the guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startTheBuild(manifest: string, log: string): Child { const command = newCommand('cargo', ['build', '--locked', '--offline', '--tests', '--features', 'test-only-switches']); command.cwd = manifest; command.stdout = openTheLog(log); command.stderr = openTheLog(log); command.stdin = 'ignore'; return spawnOwned(command); }
+/// function startTheBuild(manifest: string, log: string): Child {
+///   const build = ['build', '--locked', '--offline', '--tests', '--features', 'test-only-switches'];
+///   const command = newCommand('cargo', build);
+///   command.cwd = manifest;
+///   command.stdout = openTheLog(log);
+///   command.stderr = openTheLog(log);
+///   command.stdin = 'ignore';
+///   return spawnOwned(command);
+/// }
 /// ```
 fn start_the_build(
     manifest: &Path,
@@ -664,7 +679,10 @@ fn load_average() -> f64 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function memoryInMebibytes(): number { const line = readFileSync('/proc/meminfo', 'utf8').split('\n')[0]; return Math.round(Number(line.split(/\s+/)[1]) / 1024); }
+/// function memoryInMebibytes(): number {
+///   const line = readFileSync('/proc/meminfo', 'utf8').split('\n')[0];
+///   return Math.round(Number(line.split(/\s+/)[1]) / 1024);
+/// }
 /// ```
 fn memory_in_mebibytes() -> u64 {
     // What:     the kernel's memory table, whose first line states the whole machine.
@@ -697,8 +715,8 @@ fn memory_in_mebibytes() -> u64 {
     let Some(kibibytes) = line.split_whitespace().nth(1) else {
         return 0;
     };
-    // What:     the count divided by the kibibytes in a mebibyte, which is how the record's sentence states a machine.
-    // Why:      a reader compares the figure with the provider's size, and that size is sold in mebibytes and gibibytes.
+    // What:     the count divided by the kibibytes in a mebibyte.
+    // Why:      a reader compares the figure with the provider's size, and that size is sold in mebibytes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -715,7 +733,11 @@ fn memory_in_mebibytes() -> u64 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function printTheMachine(): void { console.log(`${THE_RATIO_LINE} machine=vCPUs=${processors()} mem_total_mib=${memoryInMebibytes()} loadavg_1m=${loadAverage()}`); }
+/// function printTheMachine(): void {
+///   const vCpus = processors();
+///   const mib = memoryInMebibytes();
+///   console.log(`${THE_RATIO_LINE} machine=vCPUs=${vCpus} mem_total_mib=${mib}`);
+/// }
 /// ```
 fn print_the_machine() {
     println!(
@@ -731,12 +753,21 @@ fn print_the_machine() {
 ///  interleaved round by round on one guest and one build folder.
 /// Why:
 ///  an arm measured in one hour and the other in another compares the weather,
-///  where an idle arm that follows its own beside arm compares the build that ran
-///  between them.
+///  where an idle arm that follows its own beside arm compares the build that ran between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('companion guest cost', () => { for (const round of rounds) { touch(); const build = startBuild(); const beside = sampleUntil(build.ends); await build; const idle = sample(beside.length); print(ratio) } print(range) });
+/// test('companion guest cost', () => {
+///   for (const round of rounds) {
+///     touch();
+///     const build = startBuild();
+///     const beside = sampleUntil(build.ends);
+///     await build;
+///     const idle = sample(beside.length);
+///     print(ratio);
+///   }
+///   print(range);
+/// });
 /// ```
 #[test]
 #[ignore = "a measurement, not a control: it builds this crate beside the probe"]
@@ -769,7 +800,8 @@ fn companion_guest_cost_measurement() {
     println!(
         "{THE_RATIO_LINE} rounds={ROUNDS} at_most_samples_per_arm={SAMPLES} spacing_ms={:.0} jobs={}",
         millis(SAMPLE_SPACING),
-        std::env::var(BUILD_JOBS_VARIABLE).unwrap_or_else(|_error| return String::from("cargo's own"))
+        std::env::var(BUILD_JOBS_VARIABLE)
+            .unwrap_or_else(|_error| return String::from("cargo's own"))
     );
     // What:     the ratio every round reported, so the run's own range is the set of them.
     // Why:      a range over every sample of both arms would hide which round was slow.
@@ -833,9 +865,9 @@ fn companion_guest_cost_measurement() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let ended: ExitStatus | undefined;
+        // let endedWhileSampling: ExitStatus | undefined;
         // ```
-        let mut ended: Option<std::process::ExitStatus> = None;
+        let mut ended_while_sampling: Option<std::process::ExitStatus> = None;
         while beside.len() < SAMPLES {
             std::thread::sleep(SAMPLE_SPACING);
             beside.push(time_the_companion(&runtime));
@@ -848,7 +880,7 @@ fn companion_guest_cost_measurement() {
             // ```
             match build.try_wait() {
                 Ok(Some(status)) => {
-                    ended = Some(status);
+                    ended_while_sampling = Some(status);
                     break;
                 }
                 Ok(None) => {}
@@ -871,10 +903,10 @@ fn companion_guest_cost_measurement() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const status = ended ?? await waitWithin(build, THE_BUILD_IS_GIVEN_UP_AT);
+        // const status = endedWhileSampling ?? await waitWithin(build, THE_BUILD_IS_GIVEN_UP_AT);
         // ```
-        let status = match ended {
-            Some(status) => Some(status),
+        let status = match ended_while_sampling {
+            Some(build_exit) => Some(build_exit),
             None => wait_within(build, THE_BUILD_IS_GIVEN_UP_AT).ok(),
         };
         // What:     how long the build ran, which is the window the beside samples were spread over.
@@ -887,7 +919,9 @@ fn companion_guest_cost_measurement() {
         // ```
         let build_seconds: f64 = began.elapsed().as_secs_f64();
         assert!(
-            status.map(|ended| return ended.success()).unwrap_or(false),
+            status
+                .map(|build_ended| return build_ended.success())
+                .unwrap_or(false),
             "the build beside the probe failed or outlived {THE_BUILD_IS_GIVEN_UP_AT:?}, so round {round} took no beside arm; its log is {}",
             log.display()
         );
@@ -944,12 +978,14 @@ fn companion_guest_cost_measurement() {
 ///  two arms whose ranges overlap are not a finding
 ///  (`AGENTS.md`,
 ///  rule `QNB`),
-///  so a round must know this guest's own run-to-run spread before it reads a
-///  difference as the build's.
+///  so a round must know this guest's own run-to-run spread before it reads a difference as the build's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('companion guest spread', () => { for (let i = 0; i < SPREAD_SAMPLES; i += 1) { sleep(SPACING); samples.push(sample()); } print(median(samples), range(samples)); });
+/// test('companion guest spread', () => {
+///   for (let i = 0; i < SPREAD_SAMPLES; i += 1) { sleep(SPACING); samples.push(sample()); }
+///   print(median(samples), range(samples));
+/// });
 /// ```
 #[test]
 #[ignore = "a measurement, not a control: it times the probe alone for the spread"]
@@ -993,14 +1029,15 @@ fn companion_guest_cost_measurement_spread() {
 ///  must pass and must take a measurable time.
 /// Why:
 ///  a ratio needs a denominator measured in the same round by the same probe,
-///  so this control holds that the probe the arm's idle window calls exists and
-///  answers a pass,
-///  which is what keeps a guest ratio from being reported over a missing
-///  denominator.
+///  so this control holds that the probe the arm's idle window calls exists and answers a pass,
+///  which is what keeps a guest ratio from being reported over a missing denominator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the idle arm times the shipped probe', () => { const taken = timeTheCompanion(runtimeFolder(scratch())); expect(taken > 0).toBe(true); });
+/// test('the idle arm times the shipped probe', () => {
+///   const taken = timeTheCompanion(runtimeFolder(scratch()));
+///   expect(taken > 0).toBe(true);
+/// });
 /// ```
 #[test]
 fn the_idle_arm_times_the_shipped_probe_and_it_answers_a_pass() {
@@ -1029,10 +1066,7 @@ fn the_idle_arm_times_the_shipped_probe_and_it_answers_a_pass() {
     // const taken = timeTheCompanion(runtime);
     // ```
     let taken: Duration = time_the_companion(&runtime);
-    println!(
-        "{THE_RATIO_LINE} idle-denominator_ms={:.3}",
-        millis(taken)
-    );
+    println!("{THE_RATIO_LINE} idle-denominator_ms={:.3}", millis(taken));
     // What:     the reading must be a positive span of time.
     // Why:      a denominator of zero would make every ratio infinite or zero, which is no measurement.
     //
