@@ -7499,3 +7499,45 @@ the README states the limit;
 alpha.34 is installed;
 `lean run --dry-run` runs on the real build folder in a unit of its own and its list is read;
 then `cargo-shadow lean service-install` turns the service on.
+
+### Issue 6425: the removal of a worktree no run claims is forced, and uncommitted entries go with it, read at 2026-12-02T23:46:58-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+
+What was put.
+The round that builds the answer "24 hours (Recommended)" was finished and held before its merge.
+Its removal runs `git worktree remove --force` and reads no `git status`,
+while neither that answer's text nor the record of the earlier answer "Remove after a bound" says what happens to uncommitted files.
+The driver's removal of a finished run's worktree on `main` is a plain `git worktree remove` after a clean status.
+A merge owner on Claude Sonnet measured that evening,
+reading only:
+of 41 `pi-*` worktrees 23 have no run folder of their name,
+and 6 of those carry uncommitted entries,
+from one modified `Cargo.lock` to thousands of deleted or untracked entries.
+The session ranked saving the uncommitted state to a ref before the removal first,
+keeping a worktree with uncommitted entries second,
+and the forced removal last.
+
+The owner chose "Force,
+as built",
+against that ranking:
+
+ + wrap(O) + 
+
+The other options were "Save,
+then remove (Recommended)" and "Keep when dirty".
+The owner gave no reason with the answer.
+The session did not ask for one:
+the choice agrees with the owner's earlier answers on worktrees,
+"Remove after a bound" for this same worktree and,
+on 2026-11-12,
+"If someone puts personal data in worktrees,
+they deserve the data loss."
+
+What follows:
+the round merges as built;
+the driver's README gains the sentence that uncommitted entries are lost;
+the task description in the driver's `mise.toml` says which worktrees the task removes.
