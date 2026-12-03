@@ -31,12 +31,21 @@ the package's own built artifact under `final/`.
 
 Asks every named base for its build manifest, for the routes the design names plus
 two tag pages taken from the manifest, for one fingerprinted asset the root page
-names, for a missing path, and for the origin's own error class. It prints one
-line per assertion and fails only after every assertion has been reported.
+names, and for a missing path, and then for the two answers only the origin can
+give: the error page's `no-store` class, and one request that accepts `zstd`
+coming back compressed. It prints one line per assertion and fails only after
+every assertion has been reported.
 
-- `--origin` names the base whose error response is asserted `no-store`. It
-  defaults to the first `--base`, because the mirrors set headers per object and
-  what each sends for an error is measured on the throwaway copies instead.
+- `--origin` names the base whose error response and compressed answer are
+  asserted. It defaults to the first `--base`, because the mirrors set headers per
+  object and compress on their own, so what each of them sends is measured on the
+  throwaway copies instead.
+- `--mirrors-only` says no base is the origin, for a run whose bases are mirrors
+  alone: every assertion a mirror can pass is made, and neither origin-only line
+  is. The first `--base` is then the base every other base's build id and per-file
+  digests are compared with, which an origin run reads from `--origin`. It cannot
+  be given beside `--origin`, which names one base as the origin: the two say
+  opposite things, and that refusal is what keeps a typo in `--origin` loud.
 - `--timeout` sets the deadline for one request, in milliseconds. The default is
   `REMOTE_REQUEST_TIMEOUT_MS`, taken from the runbook's own `curl --max-time 20`.
 - Bodies are compared **decoded**: every content request asks for

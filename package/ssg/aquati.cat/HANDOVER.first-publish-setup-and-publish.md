@@ -1120,13 +1120,20 @@ whether an S3 origin accepts a forwarded viewer `Host`.
 
     mise run //package/ssg/aquati.cat:publish:aws -- --build <build id> --bucket <test bucket> \
       --region <test region> --release-assets throwaway-release-assets
-    mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test domain> --build <build id>
+    mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test domain> --build <build id> --mirrors-only
     ```
     Expected:
     `publish:aws` prints one `aws` command per line and ends
     `<n> aws commands sent for build <build id> into <test bucket>`;
     `publish:verify` prints one line per assertion,
     every one beginning `ok `.
+    `--mirrors-only` is what lets that last line hold:
+    this distribution is a mirror and not the origin,
+    so the two assertions only the origin can pass
+    (its error page's `no-store`, and the `zstd` control)
+    are left out,
+    and every other assertion is still made.
+    Without it the first `--base` is taken as the origin and those two lines fail.
     The two overrides are load bearing:
     without `--bucket` and `--region` the task writes the live bucket,
     and `--release-assets` is required,
@@ -1136,11 +1143,22 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     the clean URL `/en/about` answers the page,
     the fingerprinted asset answers `immutable`,
     HTML answers `no-cache`,
-    a missing path answers the not-found body,
-    and `verify` also prints a line for the error header the test distribution sends,
-    which is measured here rather than assumed.
+    and a missing path answers the not-found body.
+    A mirrors-only run makes no line for the error header this distribution sends,
+    because a mirror is not the origin,
+    so read that header here and write it in your values file:
+    ```sh
+    curl --silent --show-error --include --max-time 20 \
+      https://<test domain>/en/this-page-holds-a-made-up-word
+    curl --silent --show-error --include --max-time 20 \
+      --header 'Accept-Encoding: zstd' https://<test domain>/en/about
+    ```
     Expected:
-    every line begins `ok `.
+    every `verify` line begins `ok `;
+    the first answer is `404` with the not-found body and a `Cache-Control` header,
+    whose value you write down;
+    the second names a `Content-Encoding` of `gzip` or `br`, or none,
+    which you also write down.
     A `FAILED ` line naming the status or the digest is a stop.
 10. Exit if the S3 origin refuses a forwarded `Host`:
     change the throwaway distribution's origin request policy to the managed `AllViewerExceptHostHeader`,
@@ -1173,7 +1191,7 @@ The agent runs the two publishes.
     which it runs with the throwaway token of step 8:
     ```sh
     mise run //package/ssg/aquati.cat:publish:fastly -- --build <build id> --service <test service id>
-    mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test service domain> --build <build id>
+    mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test service domain> --build <build id> --mirrors-only
     ```
     Expected:
     three lines beginning `Running publish:fastly step:`,
@@ -1181,15 +1199,24 @@ The agent runs the two publishes.
     then one `ok ` line per assertion from `verify`.
     That run is the first place the app's three cache classes are read on a real service,
     so a `FAILED ` line here names the app,
-    not the publisher.
+    not the publisher,
+    and `--mirrors-only` leaves out the two assertions only the origin can pass:
+    no line here reads an error page's `no-store` or asks for `zstd`.
 4.  Read the agent's answer against these expectations:
     one build id on the default domain,
     both content header classes,
-    `no-store` on a missing path,
-    and the error header that name actually sends.
+    and the `Cache-Control` that this name sends for a missing path.
+    That last one is a mirror's own header and is not asserted,
+    so read it yourself:
+    ```sh
+    curl --silent --show-error --include --max-time 20 \
+      https://<test service domain>/en/this-page-holds-a-made-up-word
+    ```
     Expected:
     every `verify` line begins `ok `,
-    and `curl --include https://<test service domain>/en` answers the index page with `Cache-Control: no-cache`.
+    `curl --include https://<test service domain>/en` answers the index page with `Cache-Control: no-cache`,
+    and the read above answers `404` with the not-found body and a `Cache-Control` header,
+    whose value you write down.
     The live name does not move in this step.
 
 #### Step 11. The Fastly token, and the app's one deploy
@@ -1484,11 +1511,13 @@ so none of these steps runs again.
 5.  Check both AWS names:
     ```sh
     mise run //package/ssg/aquati.cat:publish:verify -- --build <build id> \
-      --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat
+      --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --mirrors-only
     dig +short amazon.aquati.cat
     ```
     Expected:
     every `verify` line begins `ok `,
+    `--mirrors-only` leaves out the two assertions only the origin can pass,
+    because neither of these names is the origin,
     and `dig` still answers CloudFront's addresses.
     Both AWS names answer from their old origin until this step,
     so a failure here costs those two names only.
@@ -1522,13 +1551,15 @@ so the service holds this build's collection.
     curl --include https://fastly.aquati.cat/en/about
     curl --include https://fastly.aquati.cat/styles.ff45fb5dc8.css
     curl --include https://fastly.aquati.cat/en/no-such-page
-    mise run //package/ssg/aquati.cat:publish:verify -- --build <build id> --base https://fastly.aquati.cat
+    mise run //package/ssg/aquati.cat:publish:verify -- --build <build id> --base https://fastly.aquati.cat --mirrors-only
     ```
     Expected:
     the page with `Cache-Control: no-cache`;
     the stylesheet with `Cache-Control: public, max-age=31536000, immutable`;
     `404` with the not-found body;
     and every `verify` line beginning `ok `.
+    `--mirrors-only` leaves out the two assertions only the origin can pass,
+    which is why the missing-page `curl` above is what says what this name sends for an error.
 
 #### Step 19. Read the check, on all four names
 
