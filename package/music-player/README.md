@@ -9,7 +9,7 @@ a server,
 or an import step.
 
 Search answers from the folder and track names,
-every track's true peak is measured before it plays,
+every track's true peak is measured automatically,
 and both apps follow the operating system's light or dark setting and its accent colour.
 
 Status:
@@ -146,8 +146,6 @@ the Playback group with the Auto-play on select switch,
 and the Text size group that sets the pane titles,
 the group heading letter,
 the folder names and the track titles.
-The page is drawn on the one canvas colour,
-pure white in light and pure black in dark.
 
 ![Settings with the Track rows template, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/26dd4cded917080f7ebe0a6d41754313e39bf229e63313c5aa7757cd0672b521/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
 
@@ -224,7 +222,7 @@ At the smallest width the app allows,
 one pane remains,
 and the mode control falls back to one mode per row.
 The Open folder button keeps its icon only here,
-because that is what lets the folder title show whole.
+which is what lets the folder title show whole.
 
 <img src="asset/readme/desktop-player-smallest-light.avif" width="360" alt="The smallest window in light appearance, with the track list and the deck">
 <img src="asset/readme/desktop-player-smallest-dark.avif" width="360" alt="The smallest window in dark appearance, with the track list and the deck">
@@ -259,11 +257,10 @@ extension and path keep their values.
 ### The Android app
 
 The main Android device is the Fold,
-which shows every view on its cover display,
-and its inner display,
+whose cover display shows every view.
+Its inner display,
 a 360 dp phone,
-that phone in landscape,
-and the Fold half open in tabletop posture each add the player and Search.
+that phone in landscape and the Fold half open in tabletop posture each add the player and Search.
 
 #### The cover display
 
@@ -341,13 +338,11 @@ and a device whose music permission is refused says so and offers to open a fold
 Unfolded,
 the left pane holds the folder list with the deck beneath it,
 and the right pane holds the selected folder's tracks under their subfolder headings.
-The mode control has a row of its own here,
-so its outer edges line up with the elapsed time and the total time.
 
 <img src="asset/readme/android-player-fold-inner-light.avif" width="692" alt="The Fold's inner display in light appearance, with a track playing">
 <img src="asset/readme/android-player-fold-inner-dark.avif" width="692" alt="The Fold's inner display in dark appearance, with a track playing">
 
-Search keeps the two panes and covers the track side.
+Search opens as its own page here too.
 
 <img src="asset/readme/android-search-fold-inner-light.avif" width="692" alt="Search on the Fold's inner display in light appearance">
 <img src="asset/readme/android-search-fold-inner-dark.avif" width="692" alt="Search on the Fold's inner display in dark appearance">
