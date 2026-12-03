@@ -1,11 +1,13 @@
 /**
  Git-derived publication and update dates for MDX posts.
  
- Probes `git log --follow` for the oldest and newest commits touching
- each post file. Falls back to file mtime when the file is untracked
- or uncommitted. When the local repository is a shallow clone,
- the oldest commit is fetched via the GitHub REST API through `gh`
- because shallow history does not contain it.
+ Probes `git log --follow` for the commits that changed each post file's
+ content, and takes the oldest and the newest of them. A commit that only moved
+ the file is dropped by git, and a mechanical commit named in
+ `./updated-date-skips.ts` is dropped here, so neither re-dates a post nobody
+ rewrote. Falls back to file mtime when the file is untracked or uncommitted.
+ When the local repository is a shallow clone, the oldest commit is fetched via
+ the GitHub REST API through `gh` because shallow history does not contain it.
  
  Authorship note: dev previews of pre-commit posts will show mtime-based
  dates; first commit snaps both dates to commit author timestamps.
@@ -26,6 +28,7 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import type { Logger, } from './types.ts';
+import { UPDATED_DATE_SKIP_HASH_SET, } from './updated-date-skips.ts';
 
 //region Helpers
 
@@ -210,9 +213,14 @@ async function runCapture(
 }
 
 /**
- Runs git with the cwd pinned to the repository root.
+ Runs git with the cwd pinned to the repository root, or to `repoDir`.
+ 
+ `repoDir` exists so a test can ask about a throwaway repository: the build
+ always lets the cached root lookup decide.
  
  @param args - git subcommand and arguments
+ 
+ @param repoDir - directory to run git in, `undefined` for the repository root
  
  @returns captured stdout and stderr
  
@@ -221,7 +229,17 @@ async function runCapture(
  const { stdout } = await runGit(['rev-parse', 'HEAD']);
  ```
  */
-async function runGit(args: readonly string[],): Promise<CommandResult> {
+async function runGit(
+  args: readonly string[],
+  repoDir?: string,
+): Promise<CommandResult> {
+  if (repoDir !== undefined) {
+    return runCapture({
+      cmd: 'git',
+      args,
+      cwd: repoDir,
+    },);
+  }
   /**
    Repository root cached lookup pinning the git cwd.
    */
@@ -341,11 +359,72 @@ async function getGithubSlug(): Promise<string | typeof ABSENT> {
 //region Local git lookups
 
 /**
- Runs `git log --follow` and returns commit author dates as ISO-8601 strings
- in reverse-chronological order (newest first, oldest last).
+ One commit that changed a file's content: its full hash and its author date.
+ 
+ The hash is what the skip list names, and the author date is what a post shows,
+ so both travel together from the one `git log` query.
+ */
+export type CommitAuthorDate = {
+  /**
+   Full 40-hex commit hash, as `git rev-parse` writes it.
+   */
+  readonly hash: string;
+  /**
+   ISO-8601 author date with its offset, as `git log --format=%aI` writes it.
+   */
+  readonly authorDate: string;
+};
+
+/**
+ Splits one `git log --format='%H %aI'` line into its hash and author date.
+ 
+ Split once on the first space rather than on every space, because an ISO-8601
+ author date carries a space nowhere but the hash's separator, and a hash is
+ never the part a reader should have to guess.
+ 
+ @param line - one line of that format's output, the hash first
+ 
+ @returns the line's commit hash and its ISO-8601 author date
+ 
+ @throws when the line holds no space, so nothing separates a hash from a date
+ 
+ @example
+ ```ts
+ splitCommitAuthorDate('616bd6a8d521194264147c5148264c26516a9f41 2025-02-02T17:32:03-05:00');
+ // { hash: '616bd6a8d5...', authorDate: '2025-02-02T17:32:03-05:00' }
+ ```
+ */
+export function splitCommitAuthorDate(line: string,): CommitAuthorDate {
+  /**
+   Index of the space between the hash and the author date, the only space the
+   format writes.
+   */
+  const separator = line.indexOf(' ',);
+  if (separator === -1) {
+    throw new Error(
+      `git log printed a line with no author date after the commit hash: ${
+        JSON.stringify(line,)
+      }`,
+    );
+  }
+  return {
+    hash: line.slice(
+      0,
+      separator,
+    ),
+    authorDate: line.slice(separator + 1,),
+  };
+}
+
+/**
+ Runs `git log --follow --diff-filter=AM` and returns each commit that changed
+ the file's content, with its author date, newest first.
  
  `--follow` traces the file across renames so a post that moved directories
- still reports its original first-commit date.
+ still reports its original first-commit date, and `--diff-filter=AM` keeps only
+ the commits that added or modified a path, so the commit that only moved the
+ file is not a date of its own. A commit that both moved the file and changed it
+ scores as a rename (`R0xx`) and is dropped too; see `./updated-date-skips.ts`.
  
  Intentionally fetches the full history rather than combining `--reverse`
  with `-n 1`: git applies `-n` during traversal before `--reverse` reverses
@@ -354,40 +433,87 @@ async function getGithubSlug(): Promise<string | typeof ABSENT> {
  
  @param filePath - path to the file whose history to query
  
- @returns array of ISO-8601 author dates newest-first, empty when the file has no history
+ @param repoDir - directory to run git in, `undefined` for the repository root
+ 
+ @returns array of commit hashes with author dates, newest first; empty when no
+   commit changed the file's content
  
  @example
  ```ts
- const dates = await gitLogDates({ filePath: 'post.mdx' });
- // dates[0] is newest, dates.at(-1) is oldest
+ const commits = await gitLogDates({ filePath: 'post.mdx', repoDir: undefined });
+ // commits[0] is newest, commits.at(-1) is oldest
  ```
  */
 async function gitLogDates(
-  { filePath, }: { readonly filePath: string; },
-): Promise<string[]> {
+  {
+    filePath,
+    repoDir,
+  }: {
+    readonly filePath: string;
+    readonly repoDir: string | undefined;
+  },
+): Promise<CommitAuthorDate[]> {
   /**
    Absolute file path passed to git so `--follow` can trace renames consistently.
    */
   const absolute = resolve(
-    process.cwd(),
+    repoDir ?? process.cwd(),
     filePath,
   );
   /**
-   Captured stdout: newline-separated ISO-8601 author dates newest-first.
+   Captured stdout: newline-separated `hash author-date` lines, newest first.
    */
-  const { stdout, } = await runGit([
-    'log',
-    '--follow',
-    '--format=%aI',
-    '--',
-    absolute,
-  ],);
+  const { stdout, } = await runGit(
+    [
+      'log',
+      '--follow',
+      '--diff-filter=AM',
+      '--format=%H %aI',
+      '--',
+      absolute,
+    ],
+    repoDir,
+  );
   return stdout.split('\n',)
     .filter(function keepNonEmpty(line,) {
       return line.trim()
         .length
         > 0;
+    },)
+    .map(function splitLine(line,) {
+      return splitCommitAuthorDate(line,);
     },);
+}
+
+/**
+ Drops every commit the skip list names, keeping the rest in their order.
+ 
+ A listed commit is dropped wherever it sits, so a mechanical commit newer than
+ every content change leaves the next older unlisted commit to give `updated`.
+ 
+ @param commits - commits that changed the file's content, newest first
+ 
+ @param skipHashes - full hashes of the commits to drop
+ 
+ @returns the commits whose hash `skipHashes` does not hold, in their order
+ 
+ @example
+ ```ts
+ dropSkippedCommits({ commits, skipHashes: new Set(['ece5b7553f59...']) });
+ ```
+ */
+export function dropSkippedCommits(
+  {
+    commits,
+    skipHashes,
+  }: {
+    readonly commits: readonly CommitAuthorDate[];
+    readonly skipHashes: ReadonlySet<string>;
+  },
+): CommitAuthorDate[] {
+  return commits.filter(function keepUnlisted(commit,) {
+    return !skipHashes.has(commit.hash,);
+  },);
 }
 
 //endregion Local git lookups
@@ -562,10 +688,12 @@ type PostDates = {
  Resolves `published` and `updated` dates for a single post.
  
  Strategy:
- - `updated`: newest commit author date from local `git log --follow`
- - `published`: oldest commit author date from local `git log --follow --reverse`,
-   or GitHub REST API when the clone is shallow
- - Fallback on both; file mtime when the file has no git history (untracked or uncommitted)
+ - `updated`: newest commit that added or modified the file's content and that
+   the skip list does not name, from local `git log --follow`
+ - `published`: oldest such commit from the same query, or the GitHub REST API
+   when the clone is shallow
+ - Fallback on both; file mtime when no such commit exists (the file is
+   untracked, uncommitted, or only ever moved)
  
  @param filePath - absolute or cwd-relative path to the MDX file
  
@@ -574,6 +702,10 @@ type PostDates = {
  @param githubSlug - pre-resolved `owner/repo` ({@link ABSENT} when origin is not GitHub); required when shallow
  
  @param l - tagged logger used for fallback diagnostics
+ 
+ @param repoDir - directory to read git history in, `undefined` for the repository root
+ 
+ @param skipHashes - hashes of mechanical commits to drop, `undefined` for the checked-in skip list
  
  @returns derived `published` and `updated` dates
  
@@ -595,21 +727,34 @@ export async function getPostDates(
     isShallow,
     githubSlug,
     l,
+    repoDir,
+    skipHashes,
   }: {
     readonly filePath: string;
     readonly isShallow: boolean;
     readonly githubSlug: string | typeof ABSENT;
     readonly l: Logger;
+    readonly repoDir?: string;
+    readonly skipHashes?: ReadonlySet<string>;
   },
 ): Promise<PostDates> {
   /**
-   Newest-first list of author dates for every commit touching the file.
+   Newest-first list of the commits that changed the file's content, with the
+   skip list's mechanical commits dropped.
    */
-  const localHistory = await gitLogDates({ filePath, },);
+  const localHistory = dropSkippedCommits({
+    commits: await gitLogDates({
+      filePath,
+      repoDir,
+    },),
+    skipHashes: skipHashes ?? UPDATED_DATE_SKIP_HASH_SET,
+  },);
   /**
-   Author date of the most recent commit; {@link ABSENT} when the file has no git history.
+   Author date of the most recent such commit; {@link ABSENT} when the file has
+   no such commit.
    */
   const latestIso = localHistory[0]
+    ?.authorDate
     ?? ABSENT;
 
   /**
@@ -621,6 +766,7 @@ export async function getPostDates(
     await (async function resolvePublishedIso(): Promise<string | typeof ABSENT> {
       if (!isShallow)
         return localHistory.at(-1,)
+          ?.authorDate
           ?? ABSENT;
       if (latestIso === ABSENT)
         return ABSENT;

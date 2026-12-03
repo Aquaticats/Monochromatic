@@ -57,9 +57,11 @@ The parent directory name becomes the language code.
 They are derived from git history at build time in `src/lib/git-dates.ts`:
 
 - `published`:
-   author date of the oldest commit that touched the file (`git log --follow --reverse`)
+   author date of the oldest commit that changed the file's content,
+   from `git log --follow --diff-filter=AM`
 - `updated`:
-   author date of the newest commit that touched the file (`git log --follow`)
+   author date of the newest commit that changed the file's content,
+   from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
 Open Graph article metadata exposes `article:published_time` and
@@ -78,9 +80,16 @@ This preserves git history as the source of truth while surfacing stale
 hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
-Every commit touching the file bumps `updated`,
- including trivial edits;
-there is no opt-out.
+A commit bumps `updated` only when it changed the file's content:
+`--diff-filter=AM` drops the commits that only moved the file,
+and `src/lib/updated-date-skips.ts` names the mechanical commits
+that rewrapped or re-added every content file at once,
+so neither dates a post nobody rewrote.
+The list holds full commit hashes,
+each with a comment naming the commit it stands for;
+adding an entry is the whole opt-out.
+One limit comes from git: a commit that both moved the file and changed it
+scores as a rename, so the query drops it and its date never reaches `updated`.
 
 ### Fallbacks
 
@@ -104,6 +113,8 @@ the current `HEAD` commit SHA.
 cached dates are reused without re-spawning `git log`.
  When `HEAD` has moved,
 dates are re-derived for every post.
+ An edit to the skip list or to the date code re-derives them too,
+ because the pipeline fingerprint covers the mtimes of `src/lib`.
 
 ## Syntax highlighting
 
