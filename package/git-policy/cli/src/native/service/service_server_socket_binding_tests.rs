@@ -1,7 +1,8 @@
 //! Controls of the text a wait and a failure give the address of a service:
 //! a path a person can look at,
 //! an abstract name that is said to be a name,
-//! and the descriptor the service manager passed in.
+//! the descriptor the service manager passed in,
+//! and the one taker of a stale address whose claim the others leave alone.
 
 use super::*;
 use std::os::unix::net::UnixStream;
@@ -51,7 +52,7 @@ fn every_kind_of_address_is_named_in_words_a_person_can_act_on() {
 /// Why:
 ///  The review of `76a08c9fac` reproduced two live services for one worktree: the takeover was probe, unlink, bind,
 ///  and two servers that both probed the same stale socket both unlinked and bound, the second unlink removing the
-///  first's live socket. The hold point here is inside the takeover, between the refusal and the unlink, which is the
+///  first's live socket. The hold point here is inside the takeover, between the claim and the unlink, which is the
 ///  window a tracer was needed to hold open before; nothing about it is timing.
 #[test]
 fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
@@ -65,9 +66,10 @@ fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
     // Why:  A refused socket file is the state a service killed at any instruction leaves behind.
     drop(UnixListener::bind(path.as_path()).expect("a socket a service left"));
 
-    // What: A barrier the first taker stands at once it has been refused, and one it leaves on.
-    // Why:  The second taker must run its whole takeover while the first stands inside its own, and only a barrier
-    //       makes the control wait for that state rather than for a guess about timing.
+    // What: A barrier the first taker stands at once it holds the claim and has been refused, and one it leaves
+    //       on.
+    // Why:  The second taker must run its whole takeover while the first holds the claim, and only a barrier makes
+    //       the control wait for that state rather than for a guess about timing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -96,9 +98,9 @@ fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
             first_go.wait();
         });
     });
-    // Wait for the first taker to be inside its takeover, refused.
+    // Wait for the first taker to be inside its takeover, refused and claimed.
     reached.wait();
-    // What: The second taker's whole takeover, run while the first stands inside its own.
+    // What: The second taker's whole takeover, run while the first holds the claim.
     // Why:  Its answer is what the control is about: it must take nothing over.
     let second: std::io::Result<UnixListener> = bind_path(path.as_path());
     // Let the first taker finish its own takeover.
@@ -136,4 +138,33 @@ fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
         .expect("the connection at the address reaches the winner's own listener");
     // Let the accepted connection go, as its own scope ends.
     drop(at_the_address);
+}
+
+/// What:
+///  A takeover of a stale address leaves no claim file behind.
+/// Why:
+///  The claim is the kernel's lock on a file beside the address, made for the three system calls of a takeover and
+///  for nothing else; a file that stayed was a file the wrapper left in a runtime directory it served for good (the
+///  review of `55f236a0a8`, finding 3).
+#[test]
+fn a_takeover_of_a_stale_address_leaves_no_claim_file() {
+    // A folder of this control's own, short enough for a socket address.
+    let root: std::path::PathBuf =
+        crate::test_support::runtime_directory_parent("bind-claim-gone", usize::MAX);
+    // The address this control takes over.
+    let path: std::path::PathBuf = root.join("3f9a.sock");
+    // What: The claim's own file beside the address, which is the file a takeover makes for its three calls.
+    // Why:  The control asks the claim's own answer for the name rather than spelling the ending itself.
+    let claim: std::path::PathBuf = crate::service_address_takeover_claim::path(path.as_path());
+    // A socket a killed service left, bound once and given up.
+    drop(UnixListener::bind(path.as_path()).expect("a socket a killed service left"));
+    // The listener this takeover bound.
+    let taken: UnixListener = bind_path(path.as_path()).expect("a refused socket is taken over");
+    assert!(
+        !claim.exists(),
+        "the claim file goes with the takeover that made it: {}",
+        claim.display()
+    );
+    // Let the listener go, as its own scope ends.
+    drop(taken);
 }
