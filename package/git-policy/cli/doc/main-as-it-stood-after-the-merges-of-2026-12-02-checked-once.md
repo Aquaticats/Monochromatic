@@ -4,7 +4,7 @@ Unapproved and non-final:
 one Pi run made this measurement,
 and the owner declares completion.
 No source file of the crate changed here,
-so every count below stands as the merged tree holds it.
+so every count below is what one run of each command gave on the commit this page names.
 
 The merges of 2026-12-02 brought about fifteen rounds into `main` within a few hours,
 by two merge owners working at once.
@@ -130,4 +130,24 @@ so a warning anywhere in the targets it reads would have failed it.
 
 ## What each later merge of `main` brought
 
-None was merged after the commit measured.
+`origin/main` moved from the commit measured to `a272d9b9fb096d072f86ab711a442830e69ae188`
+(`2026-12-02T20:55:31-05:00`) before this page was merged with it,
+and two of the merges in between are rounds of this crate:
+
+- `531cdf880e` (`2026-12-02T20:16:18-05:00`),
+  the round on issues 6406 and 6403:
+  seven files,
+  the crate's `README.md` and `SPEC.md`,
+  and under `src/native` the `lfs` and `push` modules and one file of the executable's target tests.
+- `906984403c` (`2026-12-02T20:38:47-05:00`),
+  round E1 of the unmount build plan:
+  26 files,
+  most of them under `src/native/worktree_clone_forced_removal`,
+  among them `the_stops_the_act_makes.rs` and a test file of 1,076 lines beside it.
+
+The `git merge origin/main` that carried them into this branch changed 36 files and ended 0.
+So the counts above are of `1677a20e47`,
+and the forced-removal module this page measured has since grown by that round's files,
+which no run here covers.
+Nothing was re-run:
+the measurement is one run of each command on the commit it names.
