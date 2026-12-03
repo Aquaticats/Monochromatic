@@ -44,16 +44,36 @@ export function heldRefusal({
   readonly call: MemberCall;
   readonly seconds: number
 },): AssistantMessageEventStream {
-  return lazyStream(call.model, async function refused() {
-    await call.options?.onResponse?.({
-      status: RATE_LIMIT_STATUS,
-      headers: { 'Retry-After': String(seconds,), },
-    }, call.model,);
-    return immediate({
-      model: call.model,
-      errorMessage: rateLimitRefusal({ model: call.model, },),
-    },);
-  },);
+  return lazyStream(
+    call.model,
+    async function refused() {
+      /**
+       The failed response this member exposes, in the shape Pi's adapter reports one.
+       */
+      const response = {
+        status: RATE_LIMIT_STATUS,
+        headers: { 'Retry-After': String(seconds,), },
+      };
+      /**
+       Options the pool handed this member, empty when it handed none.
+       */
+      const { options: handed, } = call;
+      /**
+       The caller's own response observer, absent when the pool handed none.
+       */
+      const { onResponse, } = handed ?? {};
+      if (onResponse !== undefined) {
+        await onResponse(
+          response,
+          call.model,
+        );
+      }
+      return immediate({
+        model: call.model,
+        errorMessage: rateLimitRefusal({ model: call.model, },),
+      },);
+    },
+  );
 }
 
 //endregion One refusal that names a window
@@ -90,6 +110,9 @@ export function holding(windows: Readonly<Record<string, number>>,): (call: Memb
      Seconds of window the member names, or undefined when it names none here.
      */
     const seconds = windows[label];
+    /**
+     Whether this member names its window on this call rather than answering.
+     */
     const refuses = (seconds !== undefined) && (!named.has(label,));
     if (!refuses)
       return immediate({ model: call.model, },);

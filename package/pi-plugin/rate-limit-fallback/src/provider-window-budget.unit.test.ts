@@ -178,9 +178,25 @@ function askedLabels(calls: readonly MemberCall[],): string[] {
 }
 
 /**
+ The first argument one console call carried, which is the line the pool wrote.
+
+ @param call - one recorded console call
+
+ @returns that argument, as a value of unknown type
+
+ @example
+ ```ts
+ firstArgumentOf(info.getCalls().at(0,));
+ ```
+ */
+function firstArgumentOf(call: { readonly args: readonly unknown[]; },): unknown {
+  return call.args.at(0,);
+}
+
+/**
  The lines the pool logged about waiting, apart from anything else it logged.
 
- @param logged - every console line the pool wrote during one request
+ @param logged - every console argument the pool wrote during one request
 
  @returns the wait lines, in order
 
@@ -190,9 +206,11 @@ function askedLabels(calls: readonly MemberCall[],): string[] {
  ```
  */
 function waitLines(logged: readonly unknown[],): string[] {
-  return logged
-    .map(line => String(line,),)
-    .filter(line => line.includes('inside a provider-reported window',),);
+  /**
+   Lines this filter reads: only text can name a window.
+   */
+  const text = logged.filter((line,): line is string => (typeof line) === 'string',);
+  return text.filter(line => line.includes('inside a provider-reported window',),);
 }
 
 //endregion What one request asked
@@ -317,7 +335,7 @@ await describe({
          Wait lines this request produced.
          */
         const waits = waitLines(info.getCalls()
-          .map(call => call.args.at(0,),),);
+          .map(firstArgumentOf,),);
         // The renewed window is waited out too, and each wait is a line of its own.
         expect(waits.length,).toBeGreaterThanOrEqual(2,);
         for (const line of waits) {
@@ -361,7 +379,7 @@ await describe({
          Wait lines this request produced, which must be none.
          */
         const waits = waitLines(info.getCalls()
-          .map(call => call.args.at(0,),),);
+          .map(firstArgumentOf,),);
         expect(waits,).toEqual([],);
         // Nobody was asked a second time: the window that ends first is out of every budget here.
         expect(askedLabels(calls,),).toHaveLength(WRITER_TARGETS.length,);
@@ -404,7 +422,7 @@ await describe({
          Wait lines this request produced: the one wait its budget covered.
          */
         const waits = waitLines(info.getCalls()
-          .map(call => call.args.at(0,),),);
+          .map(firstArgumentOf,),);
         expect(waits,).toHaveLength(1,);
         expect(gaveUp.result.stopReason,).toBe('error',);
         expect(message,).toContain('There is no eligible writer-pool member:',);
@@ -473,7 +491,7 @@ await describe({
          Wait lines this request produced, which show the wait the cancellation ended was taken.
          */
         const waits = waitLines(info.getCalls()
-          .map(call => call.args.at(0,),),);
+          .map(firstArgumentOf,),);
         expect(waits,).toHaveLength(1,);
         expect(ended.result.stopReason,).toBe('aborted',);
         expect(elapsedMs,).toBeLessThan(WINDOW_SECONDS * 1_000,);
