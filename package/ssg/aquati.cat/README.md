@@ -281,7 +281,6 @@ to respect the dependency chain between assets:
     images,
     fonts,
     JS,
-    PDFs,
     favicons (no outgoing references to other hashable assets)
 2. **CSS**:
     rewrite font `url()` references with hashed names from phase 1,
@@ -299,8 +298,14 @@ HTML (entry points),
  `pagefind/` (manages its own hashing),
 `robots.txt`,
  RSS feeds,
+ PDFs,
  `manifest.webmanifest` (rewritten but not renamed,
- since PWA expects a stable URL).
+ since PWA expects a stable URL),
+and PDFs,
+ which keep one stable address,
+ because a resume or a CV is linked from a search result,
+ an email or a saved page,
+ and those keep pointing at the name they hold.
 
 **Cache headers**,
 set by the server block at [`caddy-site-block/Caddyfile`](caddy-site-block/Caddyfile):
