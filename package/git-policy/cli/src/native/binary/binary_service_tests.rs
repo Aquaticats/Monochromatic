@@ -186,7 +186,7 @@ fn start_service(
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit());
+        .stderr(super::support::the_stream_a_fixture_service_writes_to());
     if let Some(point) = fault {
         command.env(FAULT_VARIABLE, point);
     }
@@ -537,7 +537,7 @@ fn an_instance_removes_the_old_finished_batches_of_the_earlier_shared_journal() 
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit());
+        .stderr(super::support::the_stream_a_fixture_service_writes_to());
     let service: Service = Service {
         child: command.spawn().expect("the service starts"),
     };
@@ -602,7 +602,7 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
         .env("XDG_RUNTIME_DIR", runtime.as_path())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit());
+        .stderr(super::support::the_stream_a_fixture_service_writes_to());
     let mut service: Service = Service {
         child: command.spawn().expect("the service starts"),
     };
@@ -755,7 +755,7 @@ fn start_instance_service(
         .args(further)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit());
+        .stderr(super::support::the_stream_a_fixture_service_writes_to());
     return Service {
         child: command.spawn().expect("the service starts"),
     };
@@ -2299,7 +2299,7 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
             .env(FIRST_BATCH_VARIABLE, pinned.as_str())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::inherit());
+            .stderr(super::support::the_stream_a_fixture_service_writes_to());
         services.push(Service {
             child: command.spawn().expect("the service starts"),
         });

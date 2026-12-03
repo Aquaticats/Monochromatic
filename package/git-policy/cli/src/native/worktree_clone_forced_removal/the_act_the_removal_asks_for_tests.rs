@@ -1157,7 +1157,7 @@ fn a_caller_record_the_kernel_stops_answering_is_refused_with_the_state_of_the_s
         "nothing was ended",
         "Nothing was destroyed, and the clone has left its slot",
         "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
-        "cancel-worktree-removal 'fix-flaky-test'",
+        "cancel-worktree-removal -- fix-flaky-test",
     ] {
         assert!(
             refused.said.contains(part),
@@ -1351,7 +1351,7 @@ fn a_command_whose_own_group_was_not_read_is_refused_before_any_signal_after_the
         "cannot tell which of the holders it must never end",
         "Nothing was destroyed, and the clone has left its slot",
         "had already unmounted it from 'fix-flaky-test'",
-        "cancel-worktree-removal 'fix-flaky-test'",
+        "cancel-worktree-removal -- fix-flaky-test",
     ] {
         assert!(
             refused.said.contains(part),
