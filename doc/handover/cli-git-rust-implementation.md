@@ -9934,6 +9934,13 @@ and a copy that ended always leaves its record.
       The search of issue 6377 has no probe:
       the decision record now says so,
       and a probe written in Rust is owed before any reading.
+    - The round on issues 6406 and 6403 merged as `531cdf880e` at 20:16:18,
+      and the session closed both issues at 20:17 with what was shown and what was not
+      (written at 2026-12-02T20:17:42-05:00):
+      the record of a push that finds no `git-lfs` now says the push goes by itself at a later try;
+      the service's own retry after a pause was not run end to end.
+      The second run of the round on issue 6373 was ended by a model's server error after 27 turns,
+      and the resume loop restarted it at 19:59:59 as its third run.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
