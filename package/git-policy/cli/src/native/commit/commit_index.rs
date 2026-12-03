@@ -34,6 +34,9 @@ pub use crate::commit_index_bytes::copy_index_with_timestamps;
 /// The private index's presence,
 /// which a commit asks before it reads the content of what it staged.
 pub(crate) use crate::commit_index_listings::the_private_index_is_there;
+/// The question each read of that index asks at its own start,
+/// with the refusal a commit prints when the copy is gone.
+pub(crate) use crate::commit_index_listings::the_private_index_or_refuse;
 /// The tree and the two path listings of the private index,
 /// with the question of whether that index is still there,
 /// kept in a file of their own,
