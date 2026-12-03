@@ -104,6 +104,10 @@ export {
   machineClock,
 } from './the-clock-a-connection-reads.ts';
 export { watchUntilEnded, } from './watch-pi-run.ts';
+export {
+  CLAIM_NAME_START,
+  keepFailure,
+} from './an-inbox-message-pi-did-not-take.ts';
 export type { WatchRequest, } from './watch-request.ts';
 export {
   type StartWaitingRequest,

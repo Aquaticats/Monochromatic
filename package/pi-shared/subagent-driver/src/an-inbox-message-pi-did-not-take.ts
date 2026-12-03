@@ -7,7 +7,7 @@
  */
 
 import {
-  link,
+  link as linkOnDisk,
   readdir,
   rename,
   stat,
@@ -45,14 +45,18 @@ function codeOf(error: unknown,): string {
 
  @param target - the name this attempt would publish it under
 
+ @param link - the hard link a file system gives, which a test replaces to make one answer as a file system without hard links does
+
  @returns what this attempt achieved, so the caller knows whether to try another name or leave the message where it is
  */
 async function publishUnder({
   claim,
   target,
+  link,
 }: {
   readonly claim: string;
-  readonly target: string
+  readonly target: string;
+  readonly link: typeof linkOnDisk
 },): Promise<'published' | 'name-taken' | 'kept-by-rename'> {
   try {
     await link(
@@ -86,36 +90,40 @@ async function publishUnder({
  Keeps a message that did not reach Pi, so it stays readable and is never sent again. Publication never replaces an earlier
  kept failure: a link fails when its name is taken, so the next number is tried instead.
 
- @param watch - watch request
+ @param inbox - inbox folder
 
  @param name - message's name
 
  @param claim - where the message now is
 
+ @param link - the hard link a file system gives, which a test replaces to make one answer as a file system without hard links does
+
  @example
  ```ts
- await keepFailure({ watch, name: 'message.txt', claim: '/runs/a-1/inbox/.claimed-4f9a', },);
+ await keepFailure({ inbox: '/runs/a-1/inbox', name: 'message.txt', claim: '/runs/a-1/inbox/.claimed-4f9a', },);
  ```
  */
 export async function keepFailure({
-  watch,
+  inbox,
   name,
   claim,
+  link = linkOnDisk,
 }: {
-  readonly watch: WatchRequest;
+  readonly inbox: string;
   readonly name: string;
-  readonly claim: string
+  readonly claim: string;
+  readonly link?: typeof linkOnDisk
 },): Promise<void> {
   /**
    The most numbered names to try before giving up: there are always fewer kept failures than names in the inbox.
    */
-  const attempts = (await readdir(watch.inbox,)).length + 2;
+  const attempts = (await readdir(inbox,)).length + 2;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     /**
      The name this attempt would keep the failure under.
      */
     const target = join(
-      watch.inbox,
+      inbox,
       (attempt === 1) ? `.failed-${name}` : `.failed-${name}.${String(attempt,)}`,
     );
     /**
@@ -125,6 +133,7 @@ export async function keepFailure({
     const outcome = await publishUnder({
       claim,
       target,
+      link,
     },);
     if ((outcome === 'published') || (outcome === 'kept-by-rename')) {
       return;
@@ -162,7 +171,7 @@ export async function returnToInbox({
   readonly claim: string
 },): Promise<void> {
   try {
-    await link(
+    await linkOnDisk(
       claim,
       join(
         watch.inbox,

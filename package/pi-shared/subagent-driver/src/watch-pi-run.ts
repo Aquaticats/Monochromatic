@@ -152,7 +152,7 @@ async function deliverMessage({
   }
   else {
     await keepFailure({
-      watch,
+      inbox: watch.inbox,
       name,
       claim,
     },);
@@ -244,7 +244,7 @@ async function deliverOrSetAside({
         },);
       try {
         await keepFailure({
-          watch,
+          inbox: watch.inbox,
           name,
           claim,
         },);
