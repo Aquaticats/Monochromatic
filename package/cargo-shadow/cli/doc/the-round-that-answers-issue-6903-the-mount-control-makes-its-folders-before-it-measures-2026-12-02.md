@@ -252,7 +252,10 @@ This page names the label only after that read.
 
 Each on this workstation,
 in its own `systemd-run --user --scope --slice=agent-work.slice`,
-after this branch merged `origin/main` at `1a9604afbb`:
+after this branch merged `origin/main` at `1a9604afbb`,
+and each again after the branch merged `origin/main` at `1677a20e47` as `6958de9cb1`,
+with the crate byte-identical across the two,
+which `git diff --stat 6b10fe5a70..HEAD -- package/cargo-shadow package/dependency-catalog` answers with nothing:
 
 - `mise run //package/cargo-shadow/cli:lint` (`cargo check`):
   exit 0,
@@ -276,15 +279,20 @@ after this branch merged `origin/main` at `1a9604afbb`:
 
   `1455 tests run: 1455 passed, 31 skipped`,
   exit 0,
-  kept whole as `workstation-the-suite-without-the-two-mount-controls.log`.
+  kept whole as `workstation-the-suite-without-the-two-mount-controls.log`,
+  and again as `workstation-the-suite-without-the-two-mount-controls-after-the-last-merge.log`.
+  The three checks of the second round are kept together,
+  in `workstation-the-checks-after-the-last-merge.log`,
+  and the linter's second run in `workstation-the-linter-on-the-page.log`,
+  whose body is empty because the linter found nothing there.
 
-The same suite was run before that merge,
+The same suite was run before the first of those two merges,
 on the tree this branch held then,
 and answered the same:
 `1455 tests run: 1455 passed, 31 skipped`,
 exit 0.
 Only its tail of 40 lines was kept,
-as `workstation-the-suite-without-the-two-mount-controls-before-the-last-merge-tail-of-40-lines.log`.
+as `workstation-the-suite-without-the-two-mount-controls-before-the-first-merge-of-main-tail-of-40-lines.log`.
 
 The crate's own `test` task was not run as a task:
 on this workstation its program would run both mount controls here,
@@ -304,13 +312,18 @@ and each is kept under a name of its own:
   the archive lacked the one document another package's test includes,
   so the crate did not compile there,
   and the archive now carries that file.
-- the two arms whose archive lacked it are the only runs that ended on a build error,
-  and neither is counted as an arm.
+
+Neither of those two runs is counted as an arm.
 
 ## The branch
 
 The work rests on commit `f567db1f02` of `main`,
-which this branch merged before its change and merged again as `1a9604afbb` before the page.
+which this branch merged before its change,
+and `origin/main` moved twice more while the round ran,
+to `1a9604afbb`,
+merged as `6b10fe5a70`,
+and then to `1677a20e47`,
+merged as `6958de9cb1`.
 The commits of this round,
 each pushed as it was made:
 
@@ -339,5 +352,6 @@ each pushed as it was made:
 - **The suite as a whole on the machine.**
   Only the one control was run there:
   four arms of one run each,
-  because a whole suite there would have needed the `node` and `mise` the machine lacks,
+  because a whole suite there would have needed the `node` and `mise`
+  that the preparation did not install,
   and because nothing else of the crate changed.
