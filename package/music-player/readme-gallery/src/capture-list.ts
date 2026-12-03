@@ -254,8 +254,8 @@ export function renderCaptureList(
     '',
     '- The Android gallery: it is a later round, and `mise run //package/music-player/readme-gallery:capture:desktop`'
       + ' leaves `capture:android` beside it.',
-    '- The D137 template editor wording: the state is captured, and its image is committed only once the wording of'
-      + ' D135 to D139 has landed on the branch the capture runs from.',
+    '- Nothing of the owner\'s D135 to D139 round: it landed on main before this capture ran, so every image shows the'
+      + ' merged deck and Settings, including the template editor\'s "None for this track" at `desktop-template-none-two-pane-light`.',
     '- The desktop title bar, the taskbar progress and the loading indicators, which the nested compositor does not'
       + ' draw or which do not last long enough for a stable frame.',
     '',
