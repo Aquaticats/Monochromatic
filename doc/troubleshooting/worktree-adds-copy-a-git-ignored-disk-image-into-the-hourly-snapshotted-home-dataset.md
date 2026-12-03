@@ -286,7 +286,7 @@ and where a figure had been stated wrongly the old form and the rows both come f
   of which `~/Monochromatic/.claude/worktrees` 361.35 GiB;
   `~/temp` 28.19 GiB;
   the other folders of the home folder 247.80 GiB
-  (`du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` in the evidence folder);
+  (`du-whole-home-depth3-at-autosnap_2026-11-30_01-00-30_hourly.tsv` in the evidence folder);
 - `~/Monochromatic/.claude/worktrees` alone:
   90.36 GiB at 19:00,
   361.35 GiB at 20:00,
@@ -305,7 +305,7 @@ and where a figure had been stated wrongly the old form and the rows both come f
   and 33.90 GiB at 00:00
   (the `scratch-<snapshot>.tsv` files,
   which are the per-folder listings of the five hours of the window;
-  the 00:00 figure is the `temp/agent` row of `du-whole-home-depth3-at-autosnap_2026-11-30_05:00:07_hourly.tsv`).
+  the 00:00 figure is the `temp/agent` row of `du-whole-home-depth3-at-autosnap_2026-11-30_05-00-07_hourly.tsv`).
   An earlier version of this list gave 39.30 GiB at 01:00 as well;
   no file in the evidence folder holds that reading,
   so it is withdrawn rather than repeated,

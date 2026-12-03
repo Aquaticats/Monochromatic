@@ -249,6 +249,8 @@ jobs:
         install-dependencies: 'false'
     - name: Install the Rust toolchain and cargo-about pinned in toolchain.lock.json
       shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
@@ -1100,7 +1102,7 @@ jobs:
 
     # `prepare:android` is a thin alias of `toolchain:install`, which converges the toolchain to
     # toolchain.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
-    # `options.androidPackages` row: platform 37.0, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
+    # `options.androidPackages` row: platform 37.2, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
     # Not cached: the components download in about 25 seconds, and restoring a cache of them (1.0 GB compressed)
     # took 17 seconds (dry runs 2026-10-15), so it saved 8 seconds for a fifth of the repository's cache budget.
     - name: Install the repository tools
@@ -1108,6 +1110,8 @@ jobs:
       with:
         tools: mpm-shadow
     - name: Provision the toolchain and the Android SDK components
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
       run: task-run prepare:android
 
     # `toolchain:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
@@ -1119,7 +1123,7 @@ jobs:
         set -euo pipefail
         echo "$(mpm-shadow bin)" >> "$GITHUB_PATH"
 
-    # `prepare:android` installs the lock's `androidPackages` (platform 37.0, build-tools 37.0.0, NDK 29.0.13846066,
+    # `prepare:android` installs the lock's `androidPackages` (platform 37.2, build-tools 37.0.0, NDK 29.0.13846066,
     # platform-tools) into the toolchain's own SDK, and `toolchain:install` writes the tool environment file from the
     # lock's `env` blocks with each relative value made absolute. Locally mise reads that file; nothing in CI does, so
     # without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own ANDROID_HOME instead:
@@ -2736,10 +2740,10 @@ jobs:
 
         ## What has been tested
 
-        The maintainers have run the Linux x86_64 build on Wayland with PipeWire and the Android app on emulators.
+        The maintainers have run the Linux x86_64 build on Wayland with PipeWire, and the Android app on emulators and on a Pixel 6.
         Every other platform is **built by CI, not yet tested on this platform**: CI starts each desktop program with `--version` and nothing more.
-        No build has run on a real Android device, on macOS or on Windows.
-        The Alpine builds are the one exception: a separate CI workflow runs the unit tests and a headless window and sound check in Alpine containers on both architectures, but on debug builds and not on real Alpine hardware, and this release starts each Alpine program with `--version` inside an Alpine image.
+        No build has run on macOS or Windows hardware.
+        Jobs of this release workflow run the unit tests of the Alpine builds (in Alpine containers on both architectures, on debug builds, not on real Alpine hardware) and of the Windows builds, and the release is made only when they pass; this release also starts each Alpine program with `--version` inside an Alpine image.
         Expect problems and report them as issues.
 
         ## Unsigned builds and first launch
