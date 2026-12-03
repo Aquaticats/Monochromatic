@@ -114,7 +114,8 @@ reached through the Gateway Decisions route.
   or follow-ups that the agent could act on itself and stops.
    Added 2026-10-19 for the case the announce label missed.
 - **waits_on_user**:
-   blocks and routes the question through `AskUserQuestion`.
+   blocks and routes the question through `AskUserQuestion`,
+  unless a Code Mode script is still showing a question (see "Open question tool").
 - **waits_on_background_work**:
    blocks only when the Stop event reports no running background task,
   since then nothing can resume the turn;
@@ -190,6 +191,30 @@ Measurements,
 limits,
 and the retraction of the blanket background-task release are in
 [`claude-code-opus-5-premature-turn-end.md`](../../../doc/troubleshooting/claude-code-opus-5-premature-turn-end.md).
+
+## Open question tool
+
+In Code Mode a `REPL` script that awaits `AskUserQuestion` keeps running after the turn ends,
+so the question can still be on screen when this hook runs.
+The hook treats a question as open when both hold:
+
+- the `Stop` event lists a running background task of type `code`;
+- the transcript shows a script that called the question tool and has not ended:
+  its `(dispatched #N)` receipt,
+  a `data-flow-records` entry naming `AskUserQuestion` with an `inner_call_index`,
+  and no queued `repl-eval` end for that eval number after them.
+
+While a question is open,
+a `waits_on_user` verdict releases and leaves the split-verdict mass,
+and the trailing-question and choice-left-in-prose reminders are not raised.
+Every other reminder keeps firing,
+and the verdict log records `questionToolOpen`.
+
+Claude Code documents none of these records,
+so a release that changes them returns the hook to nudging.
+A question the script started without awaiting reads as closed once the script ends.
+Evidence and limits:
+[`claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md`](../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md).
 
 ## Releases
 
@@ -305,7 +330,8 @@ and resuming a session cannot lose the count.
    tell me if you,
    if you'd rather,
    if you would rather
-   (the reason tells the agent to use `AskUserQuestion`)
+   (the reason tells the agent to use `AskUserQuestion`;
+  not raised while a question tool call is open)
 
 ## Installation
 
