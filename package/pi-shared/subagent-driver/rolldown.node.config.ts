@@ -40,6 +40,20 @@ const config: NodeFlavorConfig = nodeConfig({
     'write-a-brief-for-a-review': './src/write-a-brief-for-a-review.ts',
     'start-reviews-of-finished-branches': './src/start-reviews-of-finished-branches.ts',
     'write-a-fix-brief-for-each-review': './src/write-a-fix-brief-for-each-review.ts',
+    // The tools that start, hold and wait for rounds. Each was a script of the coordinating session's scratch folder until
+    // 2026-12-02, when the day-old cleaner removed two of them under running work (issue 6893).
+    'start-held-batches-at-the-writers-pace': './src/start-held-batches-at-the-writers-pace.ts',
+    'start-batches-in-turn-and-say-which-rounds-did-not-start':
+      './src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts',
+    'say-whether-a-held-batch-may-start-this-pass': './src/say-whether-a-held-batch-may-start-this-pass.ts',
+    'name-held-batches-the-pool-refuses-past-one-pass':
+      './src/name-held-batches-the-pool-refuses-past-one-pass.ts',
+    'hold-a-batch-until-every-named-round-has-merged': './src/hold-a-batch-until-every-named-round-has-merged.ts',
+    'wait-for-the-rounds-a-session-acts-on': './src/wait-for-the-rounds-a-session-acts-on.ts',
+    'resume-one-ended-round-with-a-note-from-the-session':
+      './src/resume-one-ended-round-with-a-note-from-the-session.ts',
+    'write-a-prompt-and-its-batch-entry-from-a-frame':
+      './src/write-a-prompt-and-its-batch-entry-from-a-frame.ts',
   },
 },);
 
