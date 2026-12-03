@@ -82,7 +82,15 @@ async function findRepositoryRoot(directory: string,): Promise<string> {
     ),);
     return current;
   }
-  catch {
+  catch (cause) {
+    if (!isAbsent(cause,)) {
+      throw new HeadCommitError(
+        `cannot read ${join(
+          current,
+          '.git',
+        )} while looking for the repository root: ${String(cause,)}`,
+      );
+    }
     /**
      The directory one level up, which is the same folder at the filesystem root.
      */
@@ -94,6 +102,27 @@ async function findRepositoryRoot(directory: string,): Promise<string> {
     }
     return await findRepositoryRoot(parent,);
   }
+}
+
+/**
+ Report whether a failed read means "nothing there" rather than "could not read".
+
+ Only the operating system's own answer tells the two apart, and this walk treats
+ a folder with no `.git` as one more step up rather than as a failure.
+
+ @internal
+
+ @param cause - whatever the read threw
+
+ @returns true when the path was absent
+ */
+function isAbsent(cause: unknown,): boolean {
+  return ((typeof cause) === 'object')
+    && (cause !== null)
+    && (Reflect.get(
+      cause,
+      'code',
+    ) === 'ENOENT');
 }
 
 /**

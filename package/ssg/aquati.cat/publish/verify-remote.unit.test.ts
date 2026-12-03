@@ -24,7 +24,7 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
-import { type AddressInfo, } from 'node:net';
+import type { AddressInfo, } from 'node:net';
 import { zstdCompressSync, } from 'node:zlib';
 
 import {
@@ -134,12 +134,12 @@ const MISSING_PATH = '/en/this-page-holds-a-made-up-word';
  */
 type Fault =
   | 'none'
-  | 'other-build'
-  | 'wrong-body'
-  | 'wrong-asset-class'
-  | 'found-where-missing'
-  | 'plain-where-compressed'
-  | 'manifest-missing';
+    | 'other-build'
+    | 'wrong-body'
+    | 'wrong-asset-class'
+    | 'found-where-missing'
+    | 'plain-where-compressed'
+    | 'manifest-missing';
 
 /**
  One served base: the path prefix it answers under and the fault it carries.
@@ -235,6 +235,18 @@ function answer(
   },
 ): void {
   /**
+   The body this base answers with for a file, taking the fault into account.
+   */
+  function bodyFor(key: string,): string {
+    /**
+     The body the fixture holds for that key.
+     */
+    const body = FILES.get(key,) ?? '';
+    if (base.fault === 'wrong-body')
+      return `${body} `;
+    return body;
+  }
+  /**
    The request's path with this base's prefix removed.
    */
   const path = (request.url ?? '/').slice(base.prefix.length,) || '/';
@@ -255,18 +267,7 @@ function answer(
     response.end(text,);
     return;
   }
-  /**
-   The body this base answers with for a file, taking the fault into account.
-   */
-  const bodyFor = function bodyFor(key: string,): string {
-    /**
-     The body the fixture holds for that key.
-     */
-    const body = FILES.get(key,) ?? '';
-    if (base.fault === 'wrong-body')
-      return `${body} `;
-    return body;
-  };
+
   if (path === `/${ASSET_NAME}`) {
     response.writeHead(200, {
       'cache-control': base.fault === 'wrong-asset-class'
@@ -351,7 +352,9 @@ function answerCompressed(
     'content-type': 'text/html; charset=utf-8',
     'content-encoding': 'zstd',
   },);
-  response.end(zstdCompressSync(Buffer.from(ROOT_BODY,),),);
+  response.end(
+    zstdCompressSync(Buffer.from(ROOT_BODY,),),
+  );
   return true;
 }
 
@@ -362,10 +365,9 @@ function answerCompressed(
 
  @returns the server and the address every base is reachable at
  */
-async function startServer({ bases, }: { readonly bases: readonly Base[]; },): Promise<{
-  readonly server: Server;
-  readonly address: string;
-}> {
+async function startServer({ bases, }: { readonly bases: readonly Base[]; },): Promise<
+  { readonly address: string; readonly [Symbol.asyncDispose]: () => Promise<void>; }
+  > {
   /**
    The server, answering one base per prefix.
    */
@@ -409,10 +411,12 @@ async function startServer({ bases, }: { readonly bases: readonly Base[]; },): P
   /**
    The port the operating system chose, so two suites never collide.
    */
-  const port = (server.address() as AddressInfo).port;
+  const {port} = (server.address() as AddressInfo);
   return {
-    server,
     address: `http://127.0.0.1:${String(port,)}`,
+    async [Symbol.asyncDispose]() {
+      await stopServer(server,);
+    },
   };
 }
 
@@ -448,32 +452,27 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'none', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/origin`, `${address}/mirror`,],
-                origin: `${address}/origin`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/origin`, `${origin.address}/mirror`,],
+              origin: `${origin.address}/origin`,
+            },);
               /**
                The assertions that failed, for a failure line that says which.
                */
-              const failed = lines.filter(function isFailed(line,) {
-                return !line.ok;
-              },);
-              expect(failed.map(function toMessage(line,) {
-                return line.message;
-              },),).toStrictEqual([],);
-              assertVerifyLines(lines,);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const failed = lines.filter(function isFailed(line,) {
+              return !line.ok;
+            },);
+            expect(failed.map(function toMessage(line,) {
+              return line.message;
+            },),).toStrictEqual([],);
+            assertVerifyLines(lines,);
           },
         },),
         it({
@@ -484,30 +483,25 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'other-build', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/origin`, `${address}/mirror`,],
-                origin: `${address}/origin`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/origin`, `${origin.address}/mirror`,],
+              origin: `${origin.address}/origin`,
+            },);
               /**
                The failed lines, which must name the build that base answered.
                */
-              const failed = lines.filter(function isFailed(line,) {
-                return !line.ok;
-              },);
-              expect(failed,).toHaveLength(1,);
-              expect(failed[0]?.message,).toContain('2026.12.03.050000-000000000000',);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const failed = lines.filter(function isFailed(line,) {
+              return !line.ok;
+            },);
+            expect(failed,).toHaveLength(1,);
+            expect(failed[0]?.message,).toContain('2026.12.03.050000-000000000000',);
           },
         },),
         it({
@@ -518,30 +512,25 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'manifest-missing', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/origin`, `${address}/mirror`,],
-                origin: `${address}/origin`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/origin`, `${origin.address}/mirror`,],
+              origin: `${origin.address}/origin`,
+            },);
               /**
                The failed lines, of which the unreadable manifest is one.
                */
-              const failed = lines.filter(function isFailed(line,) {
-                return !line.ok;
-              },);
-              expect(failed,).toHaveLength(1,);
-              expect(failed[0]?.message,).toContain('404',);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const failed = lines.filter(function isFailed(line,) {
+              return !line.ok;
+            },);
+            expect(failed,).toHaveLength(1,);
+            expect(failed[0]?.message,).toContain('404',);
           },
         },),
         it({
@@ -552,30 +541,25 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'wrong-body', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/mirror`,],
-                origin: `${address}/mirror`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/mirror`,],
+              origin: `${origin.address}/mirror`,
+            },);
               /**
                The failed lines, which must be one for every route and the asset.
                */
-              const failed = lines.filter(function isFailed(line,) {
-                return !line.ok;
-              },);
-              expect(failed.length,).toBeGreaterThanOrEqual(ROUTES.size,);
-              expect(failed[0]?.message,).toContain('sha256',);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const failed = lines.filter(function isFailed(line,) {
+              return !line.ok;
+            },);
+            expect(failed.length,).toBeGreaterThanOrEqual(ROUTES.size,);
+            expect(failed[0]?.message,).toContain('sha256',);
           },
         },),
         it({
@@ -586,31 +570,26 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'wrong-asset-class', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/origin`, `${address}/mirror`,],
-                origin: `${address}/origin`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/origin`, `${origin.address}/mirror`,],
+              origin: `${origin.address}/origin`,
+            },);
               /**
                The failed lines, which must name the mirror's own asset address.
                */
-              const failed = lines.filter(function isFailed(line,) {
-                return !line.ok;
-              },);
-              expect(failed,).toHaveLength(1,);
-              expect(failed[0]?.message,).toContain(`${ASSET_NAME}`,);
-              expect(failed[0]?.message,).toContain(REVALIDATE_CACHE_CONTROL,);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const failed = lines.filter(function isFailed(line,) {
+              return !line.ok;
+            },);
+            expect(failed,).toHaveLength(1,);
+            expect(failed[0]?.message,).toContain(ASSET_NAME,);
+            expect(failed[0]?.message,).toContain(REVALIDATE_CACHE_CONTROL,);
           },
         },),
         it({
@@ -622,30 +601,25 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'none', }, { prefix: '/mirror', fault: 'found-where-missing', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/origin`, `${address}/mirror`,],
-                origin: `${address}/origin`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/origin`, `${origin.address}/mirror`,],
+              origin: `${origin.address}/origin`,
+            },);
               /**
                The failed lines, which must name the status that base answered.
                */
-              const failed = lines.filter(function isFailed(line,) {
-                return !line.ok;
-              },);
-              expect(failed,).toHaveLength(1,);
-              expect(failed[0]?.message,).toContain('status 200',);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const failed = lines.filter(function isFailed(line,) {
+              return !line.ok;
+            },);
+            expect(failed,).toHaveLength(1,);
+            expect(failed[0]?.message,).toContain('status 200',);
           },
         },),
         it({
@@ -656,31 +630,26 @@ await describe({
              */
             const bases = [{ prefix: '/origin', fault: 'plain-where-compressed', },] as const;
             /**
-             The fixture server and the address it listens at.
+             The fixture server, closed when this test ends.
              */
-            const { server, address, } = await startServer({ bases, },);
-            try {
+            await using origin = await startServer({ bases, },);
               /**
                Every assertion the check made.
                */
-              const lines = await remoteLines({
-                build: BUILD_ID,
-                bases: [`${address}/origin`,],
-                origin: `${address}/origin`,
-              },);
+            const lines = await remoteLines({
+              build: BUILD_ID,
+              bases: [`${origin.address}/origin`,],
+              origin: `${origin.address}/origin`,
+            },);
               /**
                The compressed assertion, which is the check's own positive
                control and must fail here.
                */
-              const compressed = lines.find(function isCompressed(line,) {
-                return line.message.includes('Accept-Encoding: zstd',);
-              },);
-              expect(compressed?.ok,).toBe(false,);
-              expect(compressed?.message,).toContain('zstd',);
-            }
-            finally {
-              await stopServer(server,);
-            }
+            const compressed = lines.find(function isCompressed(line,) {
+              return line.message.includes('Accept-Encoding: zstd',);
+            },);
+            expect(compressed?.ok,).toBe(false,);
+            expect(compressed?.message,).toContain('zstd',);
           },
         },),
         it({

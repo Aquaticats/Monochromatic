@@ -19,7 +19,6 @@
 import { readFile, } from 'node:fs/promises';
 
 import { readContentLanguages, } from '../src/build/content-languages.ts';
-import type { Locale, } from '../src/i18n/index.ts';
 
 //region Names
 
@@ -86,7 +85,7 @@ export class CloudFrontFunctionError extends Error {
  // "/ca", "/en", "/zh", "/" each in single quotes, comma separated
  ```
  */
-export function directoryIndexLiteral({ languages, }: { readonly languages: readonly Locale[]; },): string {
+export function directoryIndexLiteral({ languages, }: { readonly languages: readonly string[]; },): string {
   if (languages.length === 0) {
     throw new CloudFrontFunctionError(
       'the content holds no language, so the function would index the root alone and resolve no clean address',
@@ -94,12 +93,12 @@ export function directoryIndexLiteral({ languages, }: { readonly languages: read
   }
   return [
     ...[...languages,].toSorted(function byCode(
-      left: Locale,
-      right: Locale,
+      left: string,
+      right: string,
     ) {
       return (left < right) ? (-1) : 1;
     },)
-      .map(function toQuotedRoute(code: Locale,) {
+      .map(function toQuotedRoute(code: string,) {
         return `${QUOTE}/${code}${QUOTE}`;
       },),
     `${QUOTE}${ROOT_ROUTE}${QUOTE}`,
@@ -131,7 +130,7 @@ export function renderCloudFrontFunction(
     languages,
   }: {
     readonly template: string;
-    readonly languages: readonly Locale[];
+    readonly languages: readonly string[];
   },
 ): string {
   if (!template.includes(CLOUDFRONT_TEMPLATE_PLACEHOLDER,)) {

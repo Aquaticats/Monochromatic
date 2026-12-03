@@ -245,26 +245,24 @@ await describe({
 
     describe({
       name: 'the rendered handler',
-      children: [
-        ...ADDRESS_CASES.map(function addressCase({ request, expected, reason, },) {
-          return it({
-            name: `rewrites ${request} to its flat file (${reason})`,
-            fn: async () => {
+      children: ADDRESS_CASES.map(function addressCase({ request, expected, reason, },) {
+        return it({
+          name: `rewrites ${request} to its flat file (${reason})`,
+          fn: async () => {
               /**
                The function as it is checked in, which is what the distribution runs.
                */
-              const source = await readFile(
-                RENDERED_PATH,
-                'utf8',
-              );
-              expect(rewrite({
-                source,
-                request,
-              },),).toBe(expected,);
-            },
-          },);
-        },),
-      ],
+            const source = await readFile(
+              RENDERED_PATH,
+              'utf8',
+            );
+            expect(rewrite({
+              source,
+              request,
+            },),).toBe(expected,);
+          },
+        },);
+      },),
     },),
   ],
 },);

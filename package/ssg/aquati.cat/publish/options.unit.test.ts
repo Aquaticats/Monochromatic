@@ -29,7 +29,7 @@ import {
  The option spec these tests parse against: one single-value flag, one repeated
  flag, and one switch.
  */
-const SPEC = new Map([
+const SPEC = new Map<string, 'value' | 'repeat' | 'switch'>([
   ['--build', 'value',],
   ['--base', 'repeat',],
   ['--only-content', 'switch',],

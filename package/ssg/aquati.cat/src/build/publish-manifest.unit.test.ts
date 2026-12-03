@@ -155,6 +155,17 @@ async function writeFixtureDist(root: string,): Promise<string> {
 }
 
 /**
+ Report whether a character is a lowercase hexadecimal digit.
+
+ @param character - candidate character
+
+ @returns true when it is one of `0123456789abcdef`
+ */
+function isLowercaseHexDigit(character: string,): boolean {
+  return '0123456789abcdef'.includes(character,);
+}
+
+/**
  Run one operation and answer what it threw.
 
  @param operation - work expected to throw
@@ -482,7 +493,8 @@ await describe({
             expect(assetEntry,).toBeDefined();
             expect(assetEntry?.cacheControl,).toBe(IMMUTABLE_CACHE_CONTROL,);
             expect(assetEntry?.contentType,).toBe('text/css; charset=utf-8',);
-            expect(assetEntry?.sha256,).toMatch(/^[0-9a-f]{64}$/u,);
+            expect(assetEntry?.sha256,).toHaveLength(64,);
+            expect(Array.from(assetEntry?.sha256 ?? '',).every(isLowercaseHexDigit,),).toBe(true,);
           },
         },),
         it({
