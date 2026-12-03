@@ -1003,23 +1003,23 @@ Matches by kind:
   They are not secrets;
   they identify the pool's datasets.
 - Provider and service names inside folder names (scratch folders named for rounds):
-  a VPN service name and a tunnel protocol name in `scratch-00:00:00.tsv` lines 1003 to 1013,
+  a VPN service name and a tunnel protocol name in `scratch-00-00-00.tsv` lines 1003 to 1013,
   1499,
   2850 and 2851,
   with the same lines shifted in the other four scratch files,
-  and in `du-worktrees-at-autosnap_2026-11-30_00:00:00_hourly.tsv` line 23,
-  `du-worktrees-at-autosnap_2026-11-30_01:00:30_hourly.tsv` line 85,
+  and in `du-worktrees-at-autosnap_2026-11-30_00-00-00_hourly.tsv` line 23,
+  `du-worktrees-at-autosnap_2026-11-30_01-00-30_hourly.tsv` line 85,
   `names-1900.tsv` line 24 and `names-2000.tsv` line 85;
-  two hosting-provider names in `scratch-00:00:00.tsv` lines 1282 and 1283
+  two hosting-provider names in `scratch-00-00-00.tsv` lines 1282 and 1283
   (and the same two lines of the other scratch files);
-  a storage-service name in `scratch-00:00:00.tsv` lines 419 to 427
+  a storage-service name in `scratch-00-00-00.tsv` lines 419 to 427
   (and the same nine lines of the other scratch files);
   a cloud-provider command-line folder name inside the checkout in both `du-whole-home-depth3-*.tsv` files at line 32.
 - Rented-machine size labels inside folder names:
-  `du-worktrees-at-autosnap_2026-11-30_01:00:30_hourly.tsv` lines 12,
+  `du-worktrees-at-autosnap_2026-11-30_01-00-30_hourly.tsv` lines 12,
   21,
   64 and 91;
-  `du-worktrees-at-autosnap_2026-11-30_04:00:03_hourly.tsv` lines 10,
+  `du-worktrees-at-autosnap_2026-11-30_04-00-03_hourly.tsv` lines 10,
   17,
   64,
   93 and 94;
@@ -1037,9 +1037,9 @@ Matches by kind:
   56,
   57 and 58;
   `find-the-image-copies-in-the-worktrees-2026-11-30T04-12.txt` lines 9 to 11;
-  `scratch-02:00:01.tsv` lines 669 and 670,
-  `scratch-03:00:00.tsv` lines 673 and 674,
-  `scratch-04:00:03.tsv` lines 674 to 676.
+  `scratch-02-00-01.tsv` lines 669 and 670,
+  `scratch-03-00-00.tsv` lines 673 and 674,
+  `scratch-04-00-03.tsv` lines 674 to 676.
 - Words about the owner's network stack inside folder names:
   `scratch-0*.tsv` (one to six lines each) and `du-worktrees-live.tsv` line 7.
 - Identifier-shaped text:

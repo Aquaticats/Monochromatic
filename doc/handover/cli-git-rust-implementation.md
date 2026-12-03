@@ -4178,7 +4178,7 @@ the session wrote it.
 
 - **What reached the remote.**
   The round that revised the free-space record committed two listings of the whole home folder to depth three,
-  `du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` and `..._05:00:07_hourly.tsv`,
+  `du-whole-home-depth3-at-autosnap_2026-11-30_01-00-30_hourly.tsv` and `..._05:00:07_hourly.tsv`,
   in the folder beside
   `doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset.md`:
   460 and 482 lines,
