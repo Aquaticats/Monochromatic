@@ -4444,6 +4444,10 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
   Write it directly after the subcommand,
    for example `git restore --no-enforce-worktree -- <path>` or
   `git remote --no-enforce-worktree set-url origin <url>`.
+  The ignored-files transform is applied before the opt-out is read,
+  so a `git checkout` or a `git switch` under this option still carries `--no-overwrite-ignore`,
+  and Git may refuse it where the person asked the guard to step aside;
+  `--overwrite-ignore` is the spelling that gets past it.
 - `--no-enforce-worktree-branch` skips `branch-worktree-only`.
 - `--no-enforce-bulk-add` skips `add-explicit`.
 - `--no-worktree-copy` skips the ignored-state copy into a new linked worktree and the whole worktree ladder:
@@ -4529,6 +4533,28 @@ The rule is:
 - A form that only moves `HEAD` (`git checkout <branch>`,
   `git switch <branch>`) is rejected in any worktree
    only while it holds uncommitted tracked changes.
+- A `git rm`,
+  a `git mv` and a `git checkout-index` read a force by its first spelling,
+  so `git rm -f --no-force <path>` and `git checkout-index -f --no-force <path>` are refused with
+  the message below where Git refuses the command or runs it itself;
+  a `git checkout` and a `git switch` read theirs by the last spelling,
+  as Git's own option table does.
+- A forced form reads its first positional word as the tree it writes,
+  so `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` are refused where Git itself
+  refuses them without writing anything
+  (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
+  measured with Git 2.56.1);
+  the words the guard must read are `HEAD`,
+  a branch name,
+  and a revision that names a commit.
+- Every fact the guard asks Git is bounded,
+  and the two file-system reads beside it are not:
+  whether `<git dir>/index` exists (`symlink_metadata` in
+  `src/native/command/rule_worktree_dirty.rs`) and the walk of a directory a clean would delete
+  (`read_dir` and `symlink_metadata` in
+  `src/native/command/command_clean_nested_repositories.rs`).
+  A mount whose server stopped answering holds the command there until the mount answers or the
+  person ends it.
 - A `git checkout` or `git switch` that changes any file is forwarded with `--no-overwrite-ignore`,
   so Git itself refuses a switch that would replace an ignored file the target branch tracks,
   and names the file instead.
