@@ -7437,3 +7437,63 @@ after each has been checked against `main`:
 the reader's file is in the session's scratch,
 which expires,
 and gave a verdict for each of the plan's fourteen rounds.
+
+### The bar of the `cargo-shadow` cleanup does not count a mount placed inside a build tree, read at 2026-12-02T23:10:24-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+
+What was put.
+`cargo-shadow` 0.1.5-alpha.34 was published at 2026-12-02T22:57:02-05:00.
+Its release read,
+a second pass by a reader on Claude Sonnet and no independent review,
+came back with no High,
+no Medium and three Low and the verdict that the release does not meet the bar,
+by one finding the reader reasoned from source and did not run:
+a file bind-mounted over a file of a build unit is counted by the size cap,
+which can then remove older units on a figure that holds bytes it cannot free.
+What is lost is compiler output that a build makes again.
+The bar is a read that names no wrong removal needing no fault or one fault.
+It was the third read in a row whose one finding against the bar was another shape of a mount placed inside a build tree:
+below a claimed tree in the read of alpha.32,
+inside a unit's folder in the read of alpha.33,
+a file over a unit's file in this one.
+No run has met any of them,
+and the session counted no mount point below this machine's build folder that evening
+(`findmnt`,
+the targets below `~/.cargo/build`,
+which the README names as the build folder).
+The reader wrote that with such a mount ruled out its read names nothing else at no fault or one fault.
+
+The owner chose "Not counted,
+state it (Recommended)":
+
+ + wrap(O) + 
+
+The other options were "Count it,
+fix again" and "State it,
+timer stays off".
+
+What the session did not put in the question,
+and says here and to the owner:
+the read was not whole.
+The reader read the README by the hunks of the diff and by the sentences it looked up,
+did not read the page on the earlier reads,
+and did not open five source files it names.
+The session measured what the release changed in the crate's source against alpha.33
+(`git diff --stat` between the two tags):
+`lean_sizes.rs`,
+`lib.rs`,
+two test files and the package's `mise.toml`.
+No file of a removal walk is among them,
+and the read of alpha.33 read those whole.
+
+What follows,
+in this order,
+each step stopping the next when it fails:
+the README states the limit;
+alpha.34 is installed;
+`lean run --dry-run` runs on the real build folder in a unit of its own and its list is read;
+then `cargo-shadow lean service-install` turns the service on.
