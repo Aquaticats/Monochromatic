@@ -51,8 +51,6 @@
 //! - `commit_reach_trace.rs`:
 //!   what reaching the commit service cost,
 //!   as the timing record states it.
-//! - `commit_worktree_records.rs`:
-//!   the worktree completion records of selected corrections and of hook changes.
 //! - `conclusion_cleanup.rs`:
 //!   native conclusion cleanup reproduced in the owning worktree.
 //! - `conclusion_copy.rs`:
@@ -144,6 +142,9 @@
 //! - `commit_selection_staging.rs`:
 //!   the worktree paths an explicit-path commit stages,
 //!   and the two `git add` starts that stage them.
+//! - `commit_worktree_records.rs`:
+//!   the worktree completion records of selected corrections and of hook changes,
+//!   read from one listing of the settled entries and with their original blob names computed in process.
 //! - `commit_index_private_git.rs`:
 //!   the one Git start every private-index step makes,
 //!   and the empty index a repository with no index file starts from.

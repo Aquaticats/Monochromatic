@@ -9806,7 +9806,9 @@ and a copy that ended always leaves its record.
       6788,
       6791 and 6808.
       That round left one thing for the owner,
-      which the questions round at order 137 already carries:
+      which the questions round at order 152 carries
+      (the session first wrote here that the round at order 137 carried it,
+      without having read that round's prompt for it):
       two lines of the wrapper's SPEC that still say a process whose working folder cannot be read keeps its worktree,
       against the age rule.
     - The round on issue 6373 was held by the second merge owner:
@@ -9847,6 +9849,91 @@ and a copy that ended always leaves its record.
       The round on issue 6385 merged as `f9b2614c77` at 19:16:35;
       that issue stays open,
       and its list of branches is the session's to correct.
+    - Both merge owners of the wrapper's area handed over at their context bound and both have successors
+      (written at 2026-12-02T19:22:47-05:00).
+      The first lane's owner merged five rounds between 19:06:02 and 19:18:52,
+      the last of them the round on issue 6665 as `3b8d80e0e7`,
+      which closed its issue on push;
+      its successor is agent `ab5c51d2efb287191`.
+      The second lane's owner merged round C5 and the round on issue 6383 (`66d4fb8765` at 19:18:03;
+      the issue stays open,
+      three of its states built and five not),
+      and held round E1 and the round on issue 6373;
+      its successor is agent `a47a28a5cf5f2eca6`,
+      whose list is the two rounds on the Low findings,
+      the landing's stat-data round,
+      and the two resumed runs when they end.
+      A successor's start prompt is written by
+      `~/temp/agent/merge-owner-digest-2026-11-29/write-the-start-prompt-for-a-lanes-successor-2026-12-02.py`.
+    - The merge of the round on issue 6665 named a control that is red on `main` itself since 2026-11-28:
+      it asserts words a refusal no longer prints.
+      Issue 6904 is filed and a round is queued at order 147 (prefix `zg`).
+    - The round on issue 6383 left one more place where an answer and the code disagree:
+      the owner answered on 2026-11-15 that a forced clean deletes a nested repository and logs it,
+      and `main` sets a saved copy aside,
+      a move the clone route's preflight also uses.
+      Nothing is changed;
+      whether the saved copy stays is to be drafted as a question,
+      with the date the saved copy was built.
+    - The owner answered five questions in a dialog,
+      read at 2026-12-02T19:26:09-05:00,
+      each with the first option
+      (written at 2026-12-02T19:29:22-05:00;
+      the decision record's section "Five answers of 2026-12-02 in the evening" holds each option's whole text).
+      The dialog was put only after both merge lanes had fresh owners and the shadow tools had one.
+      What follows from each:
+      issue 6286,
+      a wrapper round at order 149 (prefix `zi`) that makes the proof plant one reload on one machine,
+      with the fixture writing a recorded earlier unit text;
+      issue 574,
+      a read-only round at order 150 that counts candidate word lists against this repository's own names,
+      since the policy cannot be built before a word list is picked;
+      issue 6425,
+      a driver round at order 148 for the bound of 24 hours;
+      issue 492,
+      closed by the session with its stated limit.
+      The round on issue 6901 merged as `34fef09111` at 19:24:39 and closed its issue;
+      the round on issue 6358 merged as `7cf834f9a5` at 19:27:18,
+      and that issue stays open for the measurement it asks for.
+    - After a review of the session's own setup
+      (written at 2026-12-02T19:35:47-05:00):
+      a round at order 151 (prefix `zj`) checks `main` once on a rented machine,
+      because about fifteen merges of the day reached it with no merged tree built;
+      a read-only round at order 152 drafts questions for three more places where a recorded answer and the code disagree
+      (issue 6440's folder-level answers against the unit-age removal,
+      the saved copy of a nested repository against "Delete and log",
+      and two SPEC lines against the age rule);
+      the session waits by itself on the resumed runs of round E1 and of the round on issue 6373,
+      and the second merge owner ends instead of waiting for them;
+      both merge owners now hand over at 200,000 tokens and name at once any round that had to mend a failure coming from `main`;
+      and the unit `keep-the-merge-toolkits-and-kept-evidence-from-the-day-old-cleaner-2026-12-02` touches the merge toolkits,
+      the kept survey tables and the gate review every six hours,
+      never a reference-time file.
+      The two reference-time files carry the time 11:47 of 2026-12-02 and are deleted by the sweep of 2026-12-04:
+      before then each is set by hand to a time after the newest round its owner has read.
+      The round on issue 6885 merged as `d799eb3fd4` at 19:29:54 with the first check and clippy on a tree that holds both High mends
+      (both exit 0;
+      its tests were one filter of fourteen),
+      so issues 6899 and 6900 stay open for a run of the forced-removal and lock modules on such a tree,
+      which the round at order 151 and the resumed run of round E1 both give.
+      The two rounds on the Low findings merged as `bc757c7c5c` at 19:29:33 and `fc9621ef6a` at 19:33:47.
+    - The second merge lane has no owner
+      (written at 2026-12-02T19:37:09-05:00).
+      Its second owner merged the two rounds on the Low findings and held the landing's stat-data round:
+      one conflict in the SPEC,
+      made by the lane's own merge a few minutes before,
+      and one sentence of the report that says the landing-level arms exceeded their spread where its own numbers do not.
+      The session accepts the two directly timed components as the basis for that round's gate,
+      and returned it with a note as its second run at order 153.
+      The lane's three rounds are all resumed runs still going
+      (round E1,
+      the round on issue 6373,
+      and this one);
+      the session's waits on them start a successor when one ends.
+      The first lane's owner has read every ended round and waits for the next.
+      The search of issue 6377 has no probe:
+      the decision record now says so,
+      and a probe written in Rust is owed before any reading.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9895,7 +9982,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 147;
+    The next free order is 154;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02

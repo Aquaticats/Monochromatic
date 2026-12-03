@@ -358,10 +358,28 @@ pub(crate) fn what_the_removal_has_changed(
             "Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and no destruction plan was written.",
             slot = quoted(slot)
         ),
-        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => format!(
-            "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
-            slot = quoted(slot)
-        ),
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => {
+            // What: the slot as one shell word, quoted where the clause becomes a command and nowhere earlier, after
+            //       the mark that ends `cancel-worktree-removal`'s options before it.
+            // Why:  a slot may hold a space, a quote, a `$` or a `;`, so printed bare it reaches a shell as several
+            //       words or as shell syntax, and one that begins with a dash reaches the command as an option rather
+            //       than as its slot.
+            // Gotcha: this folder may not take `crate::shell_quote` itself, because `rust/folder-uses-links` closes it
+            //       against the folder that holds the quoter, so the clause asks the delegation the crate keeps
+            //       beside it, which decides no spelling of its own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const cancelSlot = shellQuote(Path.from(slot));
+            // ```
+            let cancel_slot: String =
+                crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+            format!(
+                "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {cancel_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
+                slot = quoted(slot),
+                cancel_slot = cancel_slot
+            )
+        }
     };
 }
 
