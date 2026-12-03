@@ -53,6 +53,29 @@ const TRANSLATING_LOCALES = ['ca', 'zh'] as const;
 //endregion Fixtures
 
 /**
+ Runs a lookup that is expected to refuse and returns what it threw.
+
+ @param lookup - call expected to throw
+
+ @returns the thrown value, or `undefined` when the call returned
+
+ @example
+ ```ts
+ thrownBy(function boom() { throw new Error('x'); }); // Error
+ ```
+ */
+function thrownBy(lookup: () => void,): unknown {
+  try {
+    lookup();
+  }
+  catch (error) {
+    return error;
+  }
+
+  return undefined;
+}
+
+/**
  Catalan card carrying one tag, for the label a reader sees on it.
  */
 const CA_CARD_POST: Post = {
@@ -81,7 +104,7 @@ const CONTENT_TAGS = [...new Set((await loadContent(CONTENT_DIR,))
     return loaded.fileData
       .tags;
   },),),]
-  .sort();
+  .toSorted();
 
 await describe({
   name: 'tag names',
@@ -147,16 +170,12 @@ await describe({
         /**
          The refusal the lookup threw, captured so its type can be asserted.
          */
-        let caught: unknown;
-        try {
+        const caught = thrownBy(function namesAnUnknownTag() {
           tagName({
             lang: 'ca',
             tag: 'a-tag-no-page-carries',
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
 
         expect(caught,).toBeInstanceOf(MissingTagNameError,);
         expect((caught as MissingTagNameError).tag,).toBe('a-tag-no-page-carries',);
@@ -167,8 +186,8 @@ await describe({
       name: 'holds one column for every locale the site builds',
       fn: async function holdsEveryLocale(): Promise<void> {
         expect(Object.keys(TAG_NAMES,)
-          .sort(),).toEqual([...locales,]
-          .sort(),);
+          .toSorted(),).toEqual([...locales,]
+            .toSorted(),);
       },
     },),
     it({

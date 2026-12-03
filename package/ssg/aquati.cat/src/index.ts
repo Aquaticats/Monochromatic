@@ -362,6 +362,19 @@ export {
 } from './style/tokens.ts';
 
 /**
+ The remembered theme's storage key, attribute, value, and the head script that
+ applies them before the first paint.
+
+ @internal
+ */
+export {
+  prepaintThemeScript,
+  THEME_ATTRIBUTE,
+  THEME_INVERT_VALUE,
+  THEME_STORAGE_KEY,
+} from './lib/theme-storage.ts';
+
+/**
  The whole site stylesheet, as the build writes it.
 
  @internal

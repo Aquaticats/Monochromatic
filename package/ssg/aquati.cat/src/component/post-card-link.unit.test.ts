@@ -18,11 +18,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  type Post,
   postCardCss,
   postCardHtml,
 } from '../../dist/final/node/index.mjs';
-
-import type { Post, } from '../../dist/final/node/index.mjs';
 
 //region Fixtures
 
@@ -193,8 +192,8 @@ await describe({
          The anchors a screen reader and the tab key can reach.
          */
         const exposed = postAnchors.filter(function isExposed(openingTag,) {
-          return !openingTag.includes('tabindex="-1"',)
-            && !openingTag.includes('aria-hidden',);
+          return (!openingTag.includes('tabindex="-1"',))
+            && (!openingTag.includes('aria-hidden',));
         },);
 
         expect(postAnchors.length,).toBe(2,);

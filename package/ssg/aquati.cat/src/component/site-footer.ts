@@ -119,7 +119,8 @@ const TICKER_QUOTES = {
  Every locale's list holds this many lines; the generated keyframes and delays
  count on it, so a list that broke the rule would draw lines with no timing.
  */
-const QUOTE_COUNT = TICKER_QUOTES.en.length;
+const QUOTE_COUNT = TICKER_QUOTES.en
+  .length;
 
 /**
  Seconds each quote is held visible before scrolling.
@@ -336,28 +337,29 @@ function tickerKeyframeStops(): string[] {
  ```
  */
 function tickerDelayRules(): string[] {
-  return TICKER_QUOTES.en.map(function delayRule(
-    _quote: string,
-    index: number,
-  ): string {
-    /**
-     Seconds this quote trails the first one in the sequence.
-     */
-    const sequenceOffset = index * QUOTE_INTERVAL;
-    /**
-     Seed-independent delay placing this quote's hold at its slot in the sequence.
-     */
-    const base = sequenceOffset - CYCLE_SHIFT;
+  return TICKER_QUOTES.en
+    .map(function delayRule(
+      _quote: string,
+      index: number,
+    ): string {
+      /**
+       Seconds this quote trails the first one in the sequence.
+       */
+      const sequenceOffset = index * QUOTE_INTERVAL;
+      /**
+       Seed-independent delay placing this quote's hold at its slot in the sequence.
+       */
+      const base = sequenceOffset - CYCLE_SHIFT;
 
-    return $({
-      rule: `site-footer .ticker-stack > p:nth-child(${index + 1})`,
-      decls: {
-        'animation-delay': cssCalc(
-          `${cssS(base,)} - ${cssVar(SEED_NAME,)} * ${cssS(QUOTE_INTERVAL,)}`,
-        ),
-      },
+      return $({
+        rule: `site-footer .ticker-stack > p:nth-child(${index + 1})`,
+        decls: {
+          'animation-delay': cssCalc(
+            `${cssS(base,)} - ${cssVar(SEED_NAME,)} * ${cssS(QUOTE_INTERVAL,)}`,
+          ),
+        },
+      },);
     },);
-  },);
 }
 
 //endregion Keyframe generation
@@ -472,12 +474,13 @@ export function html(lang: Locale,): string {
           h({
             tag: 'div',
             class: 'ticker-stack',
-            children: TICKER_QUOTES[lang].map(function tickerLine(quote,) {
-              return h({
-                tag: 'p',
-                text: quote,
-              },);
-            },),
+            children: TICKER_QUOTES[lang]
+              .map(function tickerLine(quote,) {
+                return h({
+                  tag: 'p',
+                  text: quote,
+                },);
+              },),
           },),
         ],
       },),

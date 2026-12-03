@@ -34,7 +34,9 @@ export class MissingTagNameError extends Error {
   /**
    Builds the error naming the slug and locale a reader has to add.
 
-   @param params - the slug and the locale of the failed lookup
+   @param tag - the slug the lookup could not name
+
+   @param lang - the locale whose table lacks that slug
    */
   constructor(
     {
@@ -48,7 +50,7 @@ export class MissingTagNameError extends Error {
     super(
       `No display name for tag "${tag}" in locale "${lang}". Add it to src/i18n/tag-names.ts beside this table's other tags.`,
     );
-    this.name = MissingTagNameError.name;
+    this.name = 'MissingTagNameError';
     this.tag = tag;
     this.lang = lang;
   }
@@ -139,11 +141,13 @@ export const TAG_NAMES: Record<Locale, Readonly<Record<string, string>>> = {
 /**
  Names one tag for a reader of one locale.
 
- @param params - the tag's slug and the locale reading it
+ @param tag - the tag's slug, as it appears in a post's frontmatter
+
+ @param lang - the locale reading the name
 
  @returns display name the locale's readers recognise
 
- @throws {MissingTagNameError} when the locale's table has no name for the slug
+ @throws MissingTagNameError when the locale's table has no name for the slug
 
  @example
  ```ts
