@@ -1446,7 +1446,7 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `gpg`, not `gpgv`, is the check because systemd runs `gpg2` or `gpg` and never `gpgv`
     (second gate read, B2, from `src/shared/pull-common.c`; this machine's systemd 262 and the v255 source agree).
     A second check happens at the first publish, where `systemd-sysupdate`'s own run names no signature
-    failure (runbook step 15).
+    failure in the origin's journal (runbook step 16).
     **Renewal.** The key expires two years from this step, and every download then fails verification with no
     build installing. Runbook step 21 is the renewal, and it repeats the checks above.
     A GitHub issue titled for the expiry date is opened when this step runs, so the date is not a thing anyone has
@@ -1471,9 +1471,9 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     release until the first publish (second gate read, B5: a check against `aquati.cat-builds`'s `latest` would
     answer 404 and its exit would send the owner to widen the production firewall for no reason).
     Fill it in on the workstation from a release that exists:
-    `gh release view --repo systemd/systemd --json assets --jq '.assets[].url'` prints the assets' API URLs, and
-    `gh release view --repo systemd/systemd --json assets --jq '.assets[].name'` prints the names; the browser URL is
-    `https://github.com/systemd/systemd/releases/download/<tag>/<name>`.
+    `gh release view --repo systemd/systemd --json tagName --jq .tagName` prints the tag and
+    `gh release view --repo systemd/systemd --json assets --jq '.assets[].name'` prints the asset names, so the URL
+    is `https://github.com/systemd/systemd/releases/download/<tag>/<name>`.
     A name that does not exist answers 404 and proves nothing.
     Check: a version at or above 251, a `gpg` path, a `systemd-pull` file, a `200`, and a `remote_ip` inside
     `185.199.108.0/22`.
@@ -1515,8 +1515,8 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     The timer stays disabled here: step 15 enables it at the first publish, once a release exists (second gate
     read, B5), so nothing fetches an address that answers 404 yet.
 
-7.  **AWS: bucket, OAC, role, environment.**
-    Needs: the AWS console and the owner's GitHub session.
+7.  **AWS: the live bucket, its OAC and the OIDC provider.**
+    Needs: the AWS console.
     Do: one private bucket in a region the owner names,
     named `aquaticats-aquati-cat-site` (the value the workflow reads from `vars.AWS_SITE_BUCKET`),
     with the region recorded in the repository variable `AWS_SITE_REGION`.
@@ -1528,28 +1528,36 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     (second gate read, B1, from GitHub's OIDC reference):
     `"token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main"` together with
     `"token.actions.githubusercontent.com:job_workflow_ref":
-    "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"`;
-    a role policy limited to `s3:PutObject`, `s3:DeleteObject`, `s3:GetObject`, `s3:ListBucket` and
-    `s3:AbortMultipartUpload` on that bucket, because the publish reads objects back after the prune and rollback
-    reads the `builds/` copies (second gate read, B7);
-    the repository variables `AWS_SITE_ROLE_ARN`, `AWS_SITE_BUCKET` and `AWS_SITE_REGION`; and the environment
-    `site-publish` with the owner as required reviewer, and "Prevent self-review" left off, because the owner is
-    the only approver.
-    Check: `aws sts assume-role` is refused for a subject other than `main`, and the bucket's `HeadBucket`
-    answers 200. The assume itself is proven on the throwaway role of step 8, which the owner creates on that
-    step's evidence, and not here: a live role cannot be assumed before it exists, and a dry run stops before the
-    `aws` job, so the live prove rides on the first publish (second gate read, B1).
-    That order is this run's reading of B1's "proves the assume on the throwaway role before the owner creates the
-    live one", and it is reported rather than settled.
+    "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"`.
+    The live role itself is created in step 8, after an agent has proven the same trust shape on a throwaway role, so
+    the ordering is the second gate read's B1 as written: proven on a throwaway role before the live one exists.
+    Check: `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` answers with no error, and
+    `aws iam list-open-id-connect-providers` names `token.actions.githubusercontent.com`.
 
-8.  **AWS and Fastly: issue the throwaway test access.** **once**, before the first live publish.
+8.  **Roles, and the throwaway access.** **once**, before the first live publish.
     Needs: the AWS console and the Fastly panel.
-    Do: a second bucket and a second (throwaway) distribution for the agent's tests, an assume role that reaches
-    only those two, and the short-lived credentials an agent can use: the seventh round's answer is
-    "an AWS role for one test bucket and one test distribution, and a Fastly token for one test service".
-    Check: the agent's `publish:aws` assume succeeds and `aws s3 ls` lists the test bucket and nothing else;
-    a call against the live bucket is refused, and the test Fastly token reaches the test service and no other.
-    Then the agent runs Part 2 step 12's publishes against those resources, and step 12 revokes the access.
+    Do, in this order, because the live role's trust shape is proven on throwaway resources first
+    (second gate read, B1):
+
+    1.  a throwaway bucket, a throwaway distribution and a throwaway Compute service, and a role that reaches only
+        those, with the same trust policy shape step 7 describes;
+    2.  let the agent assume that throwaway role and run the throwaway publishes of steps 9 and 10, which is what
+        proves the subject and the `job_workflow_ref` of step 7 name what GitHub actually presents;
+    3.  then create the live role with that proven trust and a policy limited to `s3:PutObject`, `s3:DeleteObject`,
+        `s3:GetObject`, `s3:ListBucket` and `s3:AbortMultipartUpload` on the live bucket, because the publish reads
+        objects back after the prune and rollback reads the `builds/` copies (second gate read, B7), and record its
+        ARN in `vars.AWS_SITE_ROLE_ARN`;
+    4.  the environment `site-publish` with the owner as required reviewer and "Prevent self-review" left off,
+        because the owner is the only approver;
+    5.  a Fastly token for the throwaway service only: the seventh round's answer is "an AWS role for one test
+        bucket and one test distribution, and a Fastly token for one test service".
+
+    Check: the agent's assume succeeds on the throwaway role and `aws s3 ls` lists the throwaway bucket and nothing
+    else; a call against the live bucket from that role is refused; `aws iam get-role-policy` names the five live
+    actions; and the throwaway Fastly token reaches the throwaway service and no other.
+    The live role's own first assume is the first publish's `aws` job, because no dry run reaches it and the agent
+    holds no live credentials (second gate read, B1).
+    Then step 12 revokes the throwaway access and deletes the throwaway AWS resources.
 
 9.  **CloudFront, throwaway distribution with the live policies.**
     Needs: the AWS console, and the test bucket and distribution of step 8.
@@ -1624,7 +1632,7 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
 
 15. **Enable the origin's timer.** **the first publish only**, once the `release` job has finished and its release
     answers.
-    Needs: the server's SSH, root.
+    Needs: the server's SSH and root, and the owner's GitHub session for the release check.
     Do: confirm the release exists before enabling anything:
     `gh release view --repo Aquaticats/aquati.cat-builds --json tagName --jq .tagName` names the build id.
     Then `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
@@ -1633,7 +1641,9 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     release job rather than approving it is what keeps that state from existing for even one tick.
     Check: `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answers `enabled`, and
     `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` names its next activation.
-    The first tick after it is inside `wait-origin`'s 20-minute window.
+    If `wait-origin` gave up before this step ran, its 20 minutes are gone and no tick can rescue it: start the unit
+    by hand with `systemctl --no-ask-password start aquati.cat-sysupdate.service`, then read step 16's check from the
+    journal.
 
 16. **Watch the origin.**
     Needs: nothing while the job passes, and the server's SSH for the two commands below, which only a failure
@@ -1645,6 +1655,7 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     If it fails: the timer may be between ticks; check
     `systemctl --no-ask-password status aquati.cat-sysupdate.timer` and
     `journalctl --unit aquati.cat-sysupdate.service --since=-1h --lines=80`, and see Part 5 for the exits.
+    If step 15 started the unit by hand, this step's journal read is where the version it wrote is named.
 
 ### After the first publish only
 
@@ -1654,12 +1665,12 @@ Steps 17 to 19 close the first publish: 17 and 18 point the two mirrors at the c
 
 17. **CloudFront, live switch, with the old configuration saved.**
     Needs: the AWS console.
-    Do: `aws cloudfront get-distribution-config --id <id> > distribution-before.json` (keep the file and its `ETag`),
+    Do: wait until the publish run's `aws` job has finished; the run's `verify` job then fails on this name, which
+    is the expected failure of a first publish. Then
+    `aws cloudfront get-distribution-config --id <id> > distribution-before.json` (keep the file and its `ETag`),
     then make the same four edits on the live distribution, then wait for the deployment to reach `Deployed`.
     The bucket holds a build by now: the `aws` job of the publish that just finished wrote it, so the two AWS names
     never answer an empty bucket (second gate read, B8).
-    That the `aws` job finished is what the run's own `verify` failure tells the owner: the job fails on this name
-    because the switch had not happened yet, so a failure naming it means the bucket write is behind it.
     On later publishes the distribution is already this shape and this step does not run again.
     Check: `mise run //package/ssg/aquati.cat:publish:verify -- --build <id>
     --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat`
@@ -1671,7 +1682,8 @@ Steps 17 to 19 close the first publish: 17 and 18 point the two mirrors at the c
 
 18. **Fastly: move `fastly.aquati.cat` to the Compute service.**
     Needs: the Fastly control panel.
-    Do, in this order: save the current VCL service's active version number and the domain's configuration;
+    Do, in this order: wait until the publish run's `fastly` job has finished, so the service holds this build's
+    collection; save the current VCL service's active version number and the domain's configuration;
     then move `fastly.aquati.cat` to the Compute service of step 10 and confirm the certificate covers it.
     The service already holds a collection the publish wrote, so the name never answers empty
     (second gate read, B8), and it is no longer called throwaway once this step points the live name at it.
