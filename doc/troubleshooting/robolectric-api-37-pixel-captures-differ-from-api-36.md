@@ -306,4 +306,13 @@ a minimal reproduction repository that fails on the
 asserting step in CI,
 the trust-system search and the repository's contribution policy read on the day.
 
+## Status
+
+Unapproved and non-final.
+The round that wrote this moved the app's Android stack and measured the two arms,
+and it did not establish the root cause:
+the mechanism above is marked as untested,
+one workaround is a direction rather than a result,
+and the upstream filing decision rests on constraints 1 and 6 being open.
+
 [sdks]: https://github.com/robolectric/robolectric/blob/5e21663ebd93d360805c8007d18242166efa525a/robolectric/src/main/java/org/robolectric/plugins/DefaultSdkProvider.java#L78-L79
