@@ -31,6 +31,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoGroupNamesThisCommand,
     NoUnitNamesThisCommand,
@@ -149,6 +150,7 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
             slot: SLOT,
             holders: holders.as_slice(),
             records_root: Path::new("/proc"),
+            changed: WhatTheRemovalHasChanged::NothingYet,
         },
         &blind,
         &AStatedHolderNamespace {
@@ -200,6 +202,7 @@ fn a_holder_this_account_can_read_is_no_refusal_and_is_not_ended() {
             slot: SLOT,
             holders: holders.as_slice(),
             records_root: Path::new("/proc"),
+            changed: WhatTheRemovalHasChanged::NothingYet,
         },
         &live_read,
         &AStatedHolderNamespace {
@@ -336,6 +339,7 @@ fn a_command_whose_own_group_was_not_read_is_refused_with_the_worktree_still_mou
             slot: SLOT,
             holders: holders.as_slice(),
             records_root: root.as_path(),
+            changed: WhatTheRemovalHasChanged::NothingYet,
         },
         &blind,
         &AStatedHolderNamespace {

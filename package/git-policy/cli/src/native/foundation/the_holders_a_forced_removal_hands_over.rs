@@ -111,7 +111,7 @@ pub struct AHolderTheScanNamed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHoldersAForceAsksAbout = { slot: string; dataset: string; holders: AHolderTheScanNamed[]; ownNamespace?: string; ownMounts: AHeldMount[] };
+/// type TheHoldersAForceAsksAbout = { slot: string; dataset: string; holders: AHolderTheScanNamed[]; ownNamespace?: string; ownMounts: AHeldMount[]; changed: WhatTheRemovalChangedBeforeTheRefusal };
 /// ```
 pub struct TheHoldersAForceAsksAbout<'a> {
     /// The slot the removal is about.
@@ -136,6 +136,49 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     ///  the removal's folder and the forced folder both sit inside it,
     ///  so the field is not published with the struct.
     pub(crate) own_mounts: &'a [AHeldMount],
+    /// What this removal had already changed when it asked,
+    /// which decides what a refusal's sentence may say was changed.
+    /// Why a crate's reach rather than a published one:
+    ///  the removal's folder is the one caller that builds this question,
+    ///  and a state of one removal's own order is no vocabulary of another crate's.
+    pub(crate) changed: WhatTheRemovalChangedBeforeTheRefusal,
+}
+
+/// What:
+///  What one removal had already changed when it asked the arm to refuse a holder.
+/// Why:
+///  A refusal's sentence says what stands at the moment it is printed,
+///  and the entry that asks the arm knows the one fact the arm cannot read:
+///  whether a destruction plan an earlier run left stands,
+///  and whether this removal has already made an act of force its sentence names before the refusal.
+///  The forced folder keeps the sentence and its own richer state
+///  (`the_refusal_sentences.rs`,
+///  `WhatTheRemovalHasChanged`),
+///  and the removal's folder may not name that one,
+///  so the two meet at this shape and the arm answers with the sentence.
+///  The third state the forced folder keeps is that folder's alone:
+///  it is the state of a removal that has already unmounted the clone and written its plan,
+///  which no entry that asks this question has reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheRemovalChangedBeforeTheRefusal = 'nothing-yet' | { kind: 'the-clone-stands-at-its-slot'; anEarlierRunsPlanStands: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum WhatTheRemovalChangedBeforeTheRefusal {
+    /// Nothing was unmounted,
+    /// no plan was written and no process was ended,
+    /// and this removal made no act of force.
+    NothingYet,
+    /// The clone stands mounted at its slot and this removal wrote no destruction plan:
+    /// either one an earlier run left stands at the clone's plan file,
+    /// or this removal made the acts of force its sentence names above,
+    /// so a sentence may not claim that nothing was changed.
+    TheCloneStandsAtItsSlot {
+        /// Whether a destruction plan an earlier run left stands at the clone's plan file,
+        /// which this removal did not rewrite.
+        an_earlier_runs_plan_stands: bool,
+    },
 }
 
 /// What:
