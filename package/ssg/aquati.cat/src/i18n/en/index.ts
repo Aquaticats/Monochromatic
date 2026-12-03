@@ -10,6 +10,8 @@ const en: Record<Label, string> = {
   searchPlaceholder: 'Search keyword, topic, text',
   postNotInLang: "Post doesn't exist in specified language",
   redirectingToLangChooser: 'Choose a language for',
+  notFoundTitle: 'Page not found',
+  notFoundBody: 'That page is not on this site. It may have been renamed or removed.',
   themeToggle: 'Invert theme',
   langSwitcher: 'Switch language',
   published: 'Published',

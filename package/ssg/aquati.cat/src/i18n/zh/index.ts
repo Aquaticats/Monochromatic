@@ -10,6 +10,8 @@ const zh: Record<Label, string> = {
   searchPlaceholder: '搜索关键词，话题，或文段',
   postNotInLang: '无该语言的页面',
   redirectingToLangChooser: '的语言选择',
+  notFoundTitle: '找不到页面',
+  notFoundBody: '这个站点上没有该页面。它可能已经改名或被删除。',
   themeToggle: '反转主题',
   langSwitcher: '切换语言',
   published: '发布',
