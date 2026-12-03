@@ -252,10 +252,11 @@ This page names the label only after that read.
 
 Each on this workstation,
 in its own `systemd-run --user --scope --slice=agent-work.slice`,
-after this branch merged `origin/main` at `1a9604afbb`,
-and each again after the branch merged `origin/main` at `1677a20e47` as `6958de9cb1`,
-with the crate byte-identical across the two,
-which `git diff --stat 6b10fe5a70..HEAD -- package/cargo-shadow package/dependency-catalog` answers with nothing:
+and run again after every merge of `origin/main` this round made,
+the last of them being the merge this page is committed after.
+The crate's sources are the same at every one of those trees,
+which `git diff --stat e893a9392d..HEAD -- package/cargo-shadow/cli/src package/dependency-catalog`
+answers with nothing:
 
 - `mise run //package/cargo-shadow/cli:lint` (`cargo check`):
   exit 0,
@@ -280,13 +281,20 @@ which `git diff --stat 6b10fe5a70..HEAD -- package/cargo-shadow package/dependen
   `1455 tests run: 1455 passed, 31 skipped`,
   exit 0,
   kept whole as `workstation-the-suite-without-the-two-mount-controls.log`,
-  and again as `workstation-the-suite-without-the-two-mount-controls-after-the-last-merge.log`.
-  The three checks of the second round are kept together,
-  in `workstation-the-checks-after-the-last-merge.log`,
-  and the linter's second run in `workstation-the-linter-on-the-page.log`,
-  whose body is empty because the linter found nothing there.
+  and as `workstation-the-suite-without-the-two-mount-controls-after-the-last-merge.log`
+  and `workstation-the-suite-without-the-two-mount-controls-after-the-third-merge.log`
+  for the two merges after it.
 
-The same suite was run before the first of those two merges,
+The checks of the last merge are kept under names of their own:
+
+- `workstation-the-check-of-the-crate-after-the-third-merge.log`;
+- `workstation-the-clippy-of-the-crate-after-the-third-merge.log`;
+- `workstation-the-format-check-of-the-crate-after-the-third-merge.log`;
+- `workstation-the-linter-on-the-page.log`,
+  and `workstation-the-linter-on-the-page-after-the-third-merge.log`,
+  both empty because the linter found nothing there.
+
+The same suite was run before the first of those merges,
 on the tree this branch held then,
 and answered the same:
 `1455 tests run: 1455 passed, 31 skipped`,
@@ -319,11 +327,14 @@ Neither of those two runs is counted as an arm.
 
 The work rests on commit `f567db1f02` of `main`,
 which this branch merged before its change,
-and `origin/main` moved twice more while the round ran,
-to `1a9604afbb`,
-merged as `6b10fe5a70`,
-and then to `1677a20e47`,
-merged as `6958de9cb1`.
+and the branch merged `origin/main` again for each move of it while the round ran,
+the last of those merges being the one this page is committed after.
+The crate's own sources are the same at the change's commit and at this page's tree,
+and this command answers with nothing:
+
+```sh
+git diff --stat e893a9392d..HEAD -- package/cargo-shadow/cli/src package/dependency-catalog
+```
 The commits of this round,
 each pushed as it was made:
 
