@@ -1504,7 +1504,9 @@ The environment therefore leaves that rule off, and the workflow section states 
   own options; the build job prints `tar --version` so the first publish records which tar produced the archive.
 - **The survey's own limits**, which carry into this design's defect list: no Firefox, no keyboard or focus pass,
   no widths between 320 and 1280, no print layout, and 42 external links listed but never fetched
-  (survey, "What I could not do"). Part 2 step 12 fetches those links.
+  (survey, "What I could not do").
+  A fresh count of this worktree's `dist/` finds 40 distinct off-site links (Part 2 step 12's control),
+  so the survey's 42 counts a different set, and the sweep fetches what `dist/` holds rather than either number.
 
 ## Where this design disagrees
 
