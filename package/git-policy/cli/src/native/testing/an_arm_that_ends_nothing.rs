@@ -51,12 +51,33 @@ impl TheHoldersAForceEnds for TheArmThatEndsNothing {
     ///  A control of another subject must not be stopped before the unmount by an arm it is not about,
     ///  and a control of the order's own lines must not read an ending this arm never made;
     ///  the release's own refusals and endings are the arm its own controls state.
+    ///  Both positions answer nothing,
+    ///  so a removal a control drives meets one refusal-free arm at each.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// return { lines: [] };   // nothing refused and nothing ended
+    /// return;   // nothing refused
     /// ```
-    fn before_the_clone_leaves_its_slot(
+    fn the_read_and_its_refusals_before_the_locks_answer(
+        &self,
+        _over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        return Ok(());
+    }
+
+    /// What:
+    ///  No refusal and no ending,
+    ///  because the kinds this arm simulates are the ones a read never refuses.
+    /// Why:
+    ///  A control of another subject must not be stopped before the unmount by an arm it is not about,
+    ///  and a control of the order's own lines must not read an ending this arm never made;
+    ///  the release's own refusals and endings are the arm its own controls state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { lines: [] };   // nothing ended
+    /// ```
+    fn end_the_holders_the_read_passed(
         &self,
         _over: &TheHoldersAForceAsksAbout<'_>,
     ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {

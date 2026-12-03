@@ -109,6 +109,11 @@ which lists it in `devDependencies` only.
 - [`typography`](typography/README.md):
   prose typography with quote normalization and semantic line wrapping through the pinned lint binary.
 
+Every package with a build keeps its own `rolldown.node.config.ts` and `rolldown.coverage.config.ts`,
+each calling `familyLibraryNodeConfig` from `@monochromatic-dev/config-rolldown` and naming the family prefix itself,
+so that call and that prefix stand at 68 sites in 34 packages,
+and a change to that shape is made at all 68 rather than in one factory for the family.
+
 ## Where the docs live
 
 - This file carries the design:

@@ -294,7 +294,130 @@ Two further workarounds are reported by others on the upstream issue and were no
   Codeberg rendered normally in `agent-browser`,
   and issue #470 was read that way.
 
+## Minimal fix prototype
+
+The patch beside this doc is `doc/troubleshooting/ironfox-161-android-home-screen-glean-lateinit-crash.patch`.
+It touches two files,
+14 insertions and 57 deletions,
+and it is written to sit in IronFox's patch stack,
+either as a new file under `patches/` or folded into `fenix-liberate-glean.patch`.
+
+What it changes:
+
+- `RecentSyncedTabFeature.kt` loses the `GleanTimerId` and `RecentSyncedTabs` imports,
+  the `syncStartId` timer field,
+  the two timer calls in `dispatchLoading`,
+  and the whole `recordMetrics` function with its single call site.
+  Given up:
+  the three timings and counts the home card sent to telemetry,
+  none of which can be uploaded in this build anyway.
+- `StorageStatsMetrics.kt` loses the `StorageStats as Metrics` import,
+  the `queryStatsDuration.measure { }` wrapper,
+  and the three `accumulate` calls.
+  The query itself stays so its failure logging survives,
+  and the two KDoc paragraphs that promised Glean reporting are reworded.
+  Given up:
+  all storage-stat reporting.
+
+Verification run on 2026-12-02 against Firefox 161.0 sources
+(`mozilla-firefox/firefox@9c70d5d48c86`,
+the tag IronFox 161.0 builds):
+
+```sh
+# pristine copies of both files in a scratch repository, then:
+git apply --check --verbose doc/troubleshooting/ironfox-161-android-home-screen-glean-lateinit-crash.patch
+```
+
+Both files answered `Checking patch ...` and the command exited 0.
+
+```sh
+rg -n 'Glean|Metrics\.|RecentSyncedTabs' <the two patched files>
+```
+
+The only hit left was a KDoc sentence,
+which the patch rewords;
+no code reference to a Glean metric remains in either file.
+
+Not verified,
+ and why:
+ no behavioural run.
+A proof needs the IronFox build itself (`Containerfile` plus the patch stack,
+ a full Firefox for Android build),
+which is hours and tens of gigabytes,
+and no Kotlin toolchain is installed here (`kotlinc`,
+ `ktlint` and `ktfmt` are all absent),
+so the patched files were not even compiled.
+The failure the patch must prevent cannot be reproduced without that build.
+[`.out-of-scope/codeberg.md`](../../.out-of-scope/codeberg.md) also exempts that build while its
+only payoff would be a filing on Codeberg,
+so the run stays owed and unrun rather than pending.
+
+Scope limit found while writing it:
+`mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/toolbar/ToolbarController.kt` also
+imports `org.mozilla.fenix.GleanMetrics.Events` at 161,
+so the home path has a second metric user that this patch does not touch.
+That is the likely source of the sibling report #470,
+"crashes when trying to create new tab or altering URL",
+and it belongs in the same upstream fix.
+
+## Policy research
+
+Codeberg's own terms restrict machine-generated content,
+and this tracker is hosted there.
+The live clause is § 2 (1) 7 in
+[`Codeberg/org` `TermsOfUse.md`, line 50](https://codeberg.org/Codeberg/org/src/branch/main/TermsOfUse.md#L50),
+quoted exactly:
+
+```text
+7. You must not share projects that mostly consist of code written by "generative AI"-tools (including services such as *Claude*, *OpenAI Codex*). Such projects having an unclear copyright status (see requirements § 2 (1) 1 and § 2 (1) 3) and furthermore have little safeguards to ensure that they do not include harmful code (c.f. § 2 (1) 5).
+```
+
+The link was opened in `agent-browser` on 2026-12-02 and the quoted sentence is on the page.
+
+Scope matters here:
+the clause governs projects hosted on Codeberg,
+not comments in someone else's tracker,
+and § 2 (2) pairs it with removal of the content and a warning.
+The tracker itself now carries the platform banner "LLM-generated content is being restricted",
+read on the issue list at 2026-12-02.
+
+IronFox's own policy was checked and is silent:
+`CONTRIBUTING.md` at `967d0250`,
+the `docs/` files there (`ARCHITECTURE.md`,
+`FAQ.md`,
+`Features.md`,
+`Limitations.md`,
+`MAINTAINING.md`,
+`Network-Connections.md`,
+`NightlyVsRelease.md`,
+`README.md`,
+`Safe-Browsing.md`),
+and `ironfoxoss.org/docs/faq/` were read or searched for AI terms,
+and none states a rule about AI-assisted reports or fixes.
+The `ironfox-oss/bugs` repository holds issues only and carries no policy files.
+
+Reading of the two together:
+nothing written forbids the comment outright.
+The clause covers projects hosted on Codeberg,
+and this repository lives on GitHub,
+so it does not reach our content at all.
+What the clause does show is a host that treats machine-generated content as a problem to be restricted,
+so a maintainer here may reasonably decline a comment drafted by an agent without any rule to break.
+That is a risk to the poster,
+not a prohibition,
+and it is why constraint 4 above reads unclear rather than met.
+
 ## Upstream filing decision
+
+Out of scope by project decision:
+[`.out-of-scope/codeberg.md`](../../.out-of-scope/codeberg.md),
+added 2026-12-02,
+says this project files nothing on Codeberg,
+comments included,
+because the host restricts machine-generated content and work is moving off Codeberg-hosted projects.
+Nothing here is posted.
+The audit below is kept as the record of what a filing would have carried,
+and as the starting point if that decision is ever lifted.
 
 A duplicate exists,
 so the artifact kept here is a comment on [issue 470](https://codeberg.org/ironfox-oss/bugs/issues/470),
@@ -325,7 +448,10 @@ Checks run on 2026-12-02:
   `agent` and `assist`,
   and states no AI-assistance policy.
 - Trust or blocklist machinery:
-  none found in the mirror's workflows or policy text as of `967d0250`.
+  the first pass searched only the mirror's workflows and policy text,
+  which was too narrow.
+  Corrected below under "Policy research",
+  which finds a live platform rule.
   Re-check on the day of posting.
 
 The 6-constraint walk:
@@ -344,23 +470,27 @@ The 6-constraint walk:
    A home screen with Sync signed in is a default configuration,
    and the reporters on #470 and #471 run it.
 4. Would they welcome it:
-   probably.
+   unclear,
+   and the weakest item.
    The tracker accepts outside reports,
-   the four reporters were answered by other users rather than turned away,
-   and no ban on AI-assisted filings was found.
-   This is the weakest item,
-   because no maintainer has spoken on either issue.
+   and the four reporters were answered by other users rather than turned away,
+   but the host now restricts machine-generated content (see "Policy research"),
+   no project-level AI clause was found either way,
+   and no maintainer has spoken on either issue.
 5. Will they fix it:
    not shown either way.
    No maintainer comment yet,
    so absence of signal rather than a refusal.
 6. Minimal fix prototyped:
-   not run.
-   The fix is small in text,
-   a hunk deleting the metric calls and their now-unused imports,
-   but verifying it needs a full Firefox for Android build through the IronFox patch set,
-   which is hours and tens of gigabytes.
-   Recorded as a gap rather than offered as a speculative suggestion.
+   yes,
+   in the patch beside this doc (see "Minimal fix prototype").
+   It applies cleanly to the Firefox 161.0 sources IronFox builds,
+   and leaves no Glean metric reference in either file.
+   Its behaviour is unverified,
+   because that needs the full Firefox for Android build,
+   which was not run here.
+   A reviewer should read it as an applicability-checked proposal,
+   not a tested fix.
 
 Readiness check,
 each item with what was observed:
@@ -390,12 +520,20 @@ each item with what was observed:
    and a container cannot host it.
 
 Risk to the poster:
- posting puts the account behind a public comment on a project where four other users already reported the same crash,
-which is low risk,
-but the account is visible to everyone reading the thread,
+ posting puts the account behind a public comment on a project where four other users already reported the same crash.
+The account is visible to everyone reading the thread,
 and the comment may read as duplicative if it adds nothing.
+The host itself is now restricting machine-generated content,
+so a maintainer may read an agent-written comment as unwelcome even where no rule forbids it,
+and a project may answer that way without warning.
 Whether to post is the account owner's decision,
-and this doc makes no recommendation there because constraint 6 is unmet.
+and the project has since settled it:
+nothing is filed on Codeberg (see the exemption at the top of this section).
+Independently of that,
+ this doc would not recommend posting:
+constraint 4 is unclear rather than met,
+and constraint 6 passes only as an applicability-checked prototype,
+which is weaker than the standard a filing should carry.
 
 Additive content the thread lacks,
 kept in the draft:
@@ -411,8 +549,8 @@ kept in the draft:
   making it a latent fatal crash rather than a log line.
 
 Draft comment for #470.
-**Do not post as-is**:
- constraint 6 is unmet,
+**Do not post**:
+ `.out-of-scope/codeberg.md` rules out Codeberg filings,
 and the owner has not approved posting.
 
 ~~~md

@@ -1,0 +1,92 @@
+# The states issue 6383 leaves free, and what this round mended
+
+Written 2026-12-02 from the round on issue 6383,
+whose base was `0cbbc41348`.
+This page is the round's durable record;
+its full report,
+with every log and measurement,
+sits in the run's kept folder,
+which expires.
+
+## What was mended
+
+Three of the states the survey of 2026-12-02 marks `ROUND` were mended,
+each with one control committed red before its change.
+
+- R1,
+  an entry Git did not put there.
+  A forced form now refuses an untracked file at a path the tree it writes tracks,
+  and the path a forced `git mv` or `git checkout-index` writes that holds such an entry.
+  The tree questions come from `restore_source`,
+  `read_tree_discard` and `target_tree`;
+  the path questions from `checkout_index_written_paths` and `move_written_paths`;
+  the reading is `repository_facts_entries_in_the_way.rs`;
+  the refusal is `policy_linked_worktree_entries_in_the_way_refusal.rs`,
+  which records one audit line and names the entries and the opt-out.
+  Control:
+  `discard::a_forced_form_never_writes_over_an_entry_git_did_not_put_there`.
+- R3,
+  a clean whose dry run failed.
+  Only the one region Git refuses itself is read as Git's refusal:
+  `-x` written with `-X`,
+  which Git answers `fatal: options '-x' and '-X' cannot be used together`,
+  measured with Git 2.56.1.
+  Every other failed dry run stops the clean,
+  because a nested repository can stand behind it.
+  Control:
+  `policy::policy_checks::tests::a_clean_whose_dry_run_failed_is_refused_rather_than_run_as_git_refusal`.
+  The flag that tells the two apart is `CleanRegion::both_ignored_modes`.
+- R4,
+  a bare nested repository.
+  The walk that finds the repositories a clean would delete now also reads the three entries
+  Git's own `is_git_directory` asks about:
+  `HEAD` naming a ref or an object,
+  and `objects` and `refs` directories.
+  Control:
+  `command::command_clean_nested_repositories::tests::a_bare_repository_below_a_removed_directory_is_found`.
+
+## What stands unchanged, and where the record decides it
+
+- R8,
+  a `!` shell alias.
+  `main` still reads the one plain `git` command inside such an alias,
+  and refuses it where the direct spelling is refused.
+  The record of 2026-11-15 says "forward (Recommended)" for the discarding guard,
+  and the same reading also carries the bound-slot refusals an owner's answer of 2026-11-26 keeps.
+  The round leaves it for the owner rather than remove both.
+- R9,
+  a forced clean that takes a nested repository.
+  `main` moves the repository below the clone's lost-and-found folder,
+  where the record of 2026-11-15 says "Delete and log (Recommended)".
+  The move also serves the clone route's preflight,
+  so removing it is a wider decision than this issue.
+
+## What is open
+
+R2,
+R5,
+R6,
+R7,
+R12 and the two states above are open,
+and each one's remaining work is named in the round's report.
+No whole-library run and no container gate ran;
+the round ran the modules it touched on a rented machine,
+`1457 tests run: 1457 passed`,
+and its check and Clippy exited 0.
+
+## The six sentences
+
+The sentences the survey asks for sit where their subjects are:
+
+- a force read by its first spelling,
+  a first positional word read as a tree,
+  and the two file-system reads with no ceiling,
+  under "Discarding commands" in `README.md`;
+- the ignored-files transform running before the opt-out is read,
+  under "Wrapper-only options" in `README.md`;
+- a region no table can read going to Git unguarded,
+  in `SPEC.md`,
+  under "Command facts and classification";
+- no scan over the guard's own files,
+  in `SPEC.md`,
+  under "What never discarding a person's data means".

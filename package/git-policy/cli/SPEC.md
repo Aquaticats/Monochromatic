@@ -170,6 +170,11 @@ and no command of this release changes them:
   (the owner's answer of 2026-11-12T10:32:10-05:00,
   "Fail with a clear message").
 
+No scan of this crate reads the discarding guard's own files for a storage call with no ceiling,
+or for an argument whose bytes went through a lossy conversion:
+the guard's bounds are held by the controls that name each one and by review,
+never by a scan over its sources.
+
 ## Module seams
 
 The executable has these external seams:
@@ -631,6 +636,12 @@ or ambiguous form loads config.
 Short-circuit global version and help forms preserve real Git behavior and do not load config.
 Management dispatch occurs only when the parsed subcommand is exactly `monochromatic-git-policy-cli`.
 A pathspec named `monochromatic-git-policy-cli` does not dispatch management.
+
+`decide_guarded_word` passes a region to Git unguarded when its tables cannot read it
+(`src/native/command/rule_linked_worktree.rs`),
+so a region a Git newer than those tables accepts,
+or one a table with a mistake in it does not describe,
+is a hole in the guard until the comparison controls that hold each table to Git's own list run.
 
 ## Management grammar
 
@@ -6479,8 +6490,10 @@ and where it differs from that record
 (the issues are the project's own record of the difference,
 and `README.md`'s passage says the same in a person's words):
 
-- Two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion carries the line that names the lock it left gone,
+- Two forces read this account's holders of the clone and make every refusal that read can make,
+  and only then delete a person's lock file and run the removal,
+  so a refusal at that read leaves the lock where the person wrote it;
+  every stop after the deletion carries the line that names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
   a stop before that deletion says nothing about the lock,
   because nothing happened to it,
@@ -6903,8 +6916,10 @@ Every path that writes reads it first,
 the resumed path whose clone is already gone included:
 that path publishes the plan's own lines and destroys the origin snapshot,
 so a person's lock refuses it before either.
-Two forces delete the lock file and then run the removal,
-and every stop after that deletion names the lock it left gone,
+Two forces read this account's holders and make every refusal that read can make,
+and then delete the lock file and run the removal,
+so a refusal at that read leaves the lock where the person wrote it;
+every stop after the deletion names the lock it left gone,
 as the force section above states;
 a stop before the deletion names nothing about the lock.
 
@@ -7367,12 +7382,12 @@ and what stands in their place").
 
 The act has its caller in this release,
 and it makes endings.
-A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the forced arm twice,
-and both calls travel by `TheHoldersAForceEnds`
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the forced arm three times,
+and every call travels by `TheHoldersAForceEnds`
 (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
-`before_the_clone_leaves_its_slot` is asked first,
+`the_read_and_its_refusals_before_the_locks_answer` is asked first,
 with the holders the removal's own fresh scan named,
-by the removal's read-only steps and before the entry asks the root handler for the unmount
+by the removal's read-only steps and before the entry answers a person's lock and asks the root handler for the unmount
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
 it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
@@ -7396,12 +7411,19 @@ makes,
 with no never-end set,
 requester or plan,
 which is what lets them run before the unmount as well as after the plan.
-A two-force removal therefore reads the holders twice,
-and a sentence a read prints before the unmount says the worktree stands mounted
-at its slot with no plan written,
-while one printed after the plan says the clone has left its slot and that the
-plan stands.
-A refusal there leaves the worktree mounted at its slot,
+A two-force removal therefore reads this account's holders twice before the unmount
+and once after the plan.
+One scan of the mount namespaces answers the two positions before the unmount,
+and each of them weighs the rows it named:
+`end_the_holders_the_read_passed` is the second of the two,
+and it ends in place the holders that read passed,
+after the last refusal the removal can make from a read and before it asks for the unmount,
+weighing each holder again from its own record so that nothing a read refused by name is ended,
+and answering the lines the removal's report prints for what it ended.
+A sentence a read prints before the unmount says the worktree stands mounted at its slot with no plan written,
+while one printed after the plan says the clone has left its slot and that the plan stands.
+A refusal at the read leaves the worktree mounted at its slot,
+a person's lock standing where they wrote it,
 with no destruction plan written and no process ended,
 which is the project's answer of 2026-11-30
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -7624,13 +7646,17 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the arm in two places,
+The count reaches the arm in three places,
 and only two forces reach it at all:
-`before_the_clone_leaves_its_slot` before the unmount,
+`the_read_and_its_refusals_before_the_locks_answer`,
+before the entry answers a person's lock and asks the root handler for the unmount,
+and `end_the_holders_the_read_passed`,
+after the last refusal the removal can make from a read and before that request,
+both over the holders one fresh scan saw;
 and `before_the_removal_acts` once,
 after the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
-each with the holders one fresh scan saw.
+over the holders a second fresh scan saw.
 At one force or none the removal stops at those holders as it always did,
 after the plan,
 with the sentence that says the clone stays unmounted and names
@@ -7906,6 +7932,20 @@ the owner chose "Skip own parent chain".
 - Sent to the branch's author at 18:21:27
   (`~/temp/agent/notes-to-send/note-for-the-author-of-the-removal-that-refuses-a-busy-worktree-the-owners-decision-on-the-commands-own-parents-2026-11-14T1822.md`),
   who writes it into the guard's own doc.
+
+### A process older than the worktree, and the gap that is accepted
+
+A process of this account whose working folder cannot be read is judged by its mount table and by when it started:
+one that started before the worktree was made is taken to hold nothing in it,
+and the removal goes on.
+The rule "a process older than the worktree directory cannot be inside it" holds for the working folder a process had when the worktree was made,
+and for nothing a process does afterwards:
+a hidden process older than the worktree can open a file in it later,
+or change its working folder into it,
+and the removal does not see either,
+which is the gap the owner accepted on 2026-11-15
+(`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`,
+"Accept the gap").
 
 ### The records an add writes for itself
 
@@ -10863,8 +10903,11 @@ so the recovery refuses and its step word names the reader that answered,
 which is the whole answer the receipt a person reads carries;
 where no row names the folder,
 nothing is staged and the turn proceeds exactly as it did before.
-The wrapper creates and removes the folder;
-the handler never does.
+The wrapper creates the folder and the handler never does;
+only a cancellation removes it,
+so a removal that finishes leaves its staging folder,
+and the handler's record beside it,
+under the account's `~/.cache`.
 The record is written before the first bind of every turn,
 and on a later turn it is
 replaced under the same rule.
@@ -11254,6 +11297,11 @@ How root's finding reaches the account's wrapper is step 17's and unbuilt;
 what this section promises them is a scan that names every holder it can read,
 a nonce per scan to match an answer with its request,
 and the GUID the answer is about.
+A task whose mount-namespace identity link the kernel refuses
+is counted and listed as a read that could not be completed,
+and the scan opens no mount table for that task:
+a copy of the clone mounted in that task's namespace is named by no line,
+though this account could open that task's own `/proc/<pid>/mountinfo` and read the copy there.
 
 ### Post-commit
 
@@ -12149,12 +12197,16 @@ a refusal GitHub answers with `GH006: Protected branch update failed for <ref>`
 is the hosting service's own protected-branch rule,
 which cleared by itself three times in this repository and can also refuse every push,
 so a push answered with it is given `PROTECTED_BRANCH_TRIES` tries in all,
-which the default first pause spreads over two and a half minutes,
-and is then reported as failed (owner decision,
+which the default first pause spreads over two and a half minutes (owner decision,
 2026-11-11:
 "Make the wrapper auto retry on GH006").
-A try the push spent on a stall or an offline failure counts too,
-since the plan names a try and not a cause.
+The count is a count of tries and not of one cause:
+a try the push spent on a stall or an offline failure counts too,
+since the plan names a try and not a cause,
+and a plan that reaches the count is reported as failed
+on the first try at or past it that the server answers with `GH006`,
+so a try at the count that came back as a stall,
+an offline failure or another refusal leaves the plan on the schedule that has no count.
 One refusal of GitHub's is read as a retry instead of as a decline,
 and it takes those pauses with no count at all (owner decision,
 2026-11-29:
@@ -15692,6 +15744,12 @@ and the upstream a push follows comes from that one read.
   because those settings push a branch only to the branch it tracks;
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
+  This push is the one after a landed commit:
+  a `git merge` that moves a branch whose settings name no upstream is not handed over,
+  because the auto-push trigger above needs an upstream to decide whether the branch is ahead of it,
+  so such a merge's commits reach the remote at that branch's next landed commit,
+  and the answer above asks for that merge case too,
+  which no run has built (issue 6389).
 - The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
@@ -27005,6 +27063,13 @@ The binary tests of the package start the built wrapper against a service of the
 (its runtime directory under the agent scratch directory,
 never the person's `XDG_RUNTIME_DIR`)
 and compare each commit line with native Git field by field.
+Each of those services is handed neither road into this machine's journal:
+a standard error of its own rather than the one the run was given,
+no `$JOURNAL_STREAM`,
+and, as the name of the socket its own entries go to,
+`CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` at an abstract name nothing listens at,
+so a control's service writes into a record no other session reads,
+and a run of the suite under a unit leaves the machine's journal untouched (`binary/binary_support_fixture_service_start.rs`).
 Phases that have no hook are reached through a test-only phase marker:
 `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=<phase>:kill[:<directory>]` makes the wrapper `SIGKILL` itself at the phase,
 and `<phase>:pause:<directory>` writes `<directory>/<phase>.reached` and waits for `<directory>/<phase>.release`.
@@ -29127,10 +29192,24 @@ Before release readiness:
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
   (`mise run //package/git-policy/cli:native:test:container`),
-  with Clippy running the Rust toolchain `toolchain.lock.json` records
+  which compiles with the Rust toolchain `toolchain.lock.json` records:
+  the container image installs `.tools.rust.version` through pacman's `rustup`
+  (`native-test-base.Containerfile`),
+  `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
+  `mise run //package/git-policy/cli:test:git-image` prints the compiler's own version line,
+  and the image tag covers the name,
+  so a lock that moves the date builds a new base;
+  Clippy also runs the Rust toolchain `toolchain.lock.json` records
   (the gate refuses,
   naming the missing component,
   when that toolchain has no Clippy);
+- every workflow that builds this crate's release installs that same toolchain through
+  `.github/actions/rust-toolchain-setup`,
+  which reads `.tools.rust.version`,
+  exports `RUSTUP_TOOLCHAIN` to the job,
+  and prints the compiler it got,
+  so a release is built by the compiler the gate ran
+  (issue 6435);
 - the btrfs controls pass on this host,
   which a release that is not an alpha waits for before it dispatches
   (`mise run //package/git-policy/cli:native:release:host-controls`):
