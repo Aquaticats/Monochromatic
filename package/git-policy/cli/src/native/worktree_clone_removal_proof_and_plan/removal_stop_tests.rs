@@ -18,6 +18,10 @@
 //! ```
 
 use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
+use crate::testing::a_printed_command_and_its_words::{
+    command_of,
+    expect_words,
+};
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::plan_refusal::{
     PlanRefusal,
@@ -142,6 +146,98 @@ fn stops() -> Vec<RemovalStop> {
             history: RemovalHistory::NothingDestroyed,
         },
     ];
+}
+
+/// What:
+///  The words one slot makes in a command a person pastes,
+///  read as a shell reads them.
+/// Why:
+///  A slot may hold a space,
+///  a `$`,
+///  a `;`,
+///  a quote or a line break,
+///  and it may begin with a dash,
+///  so a command that prints it bare is read as several words,
+///  as shell syntax,
+///  or as an option.
+///  The expected list is built from the slot the stop was given,
+///  never from the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const expected = [...['git', 'monochromatic-git-policy-cli', 'cancel-worktree-removal', '--'].map(Buffer.from), Buffer.from(slot)];
+/// ```
+fn the_cancel_words_of_a_slot(slot: &str) -> Vec<Vec<u8>> {
+    let mut expected: Vec<Vec<u8>> = Vec::new();
+    for word in [
+        "git",
+        "monochromatic-git-policy-cli",
+        "cancel-worktree-removal",
+        "--",
+    ] {
+        expected.push(word.as_bytes().to_vec());
+    }
+    expected.push(slot.as_bytes().to_vec());
+    return expected;
+}
+
+/// What:
+///  Both holder stops print the cancel command so that pasting it hands the wrapper the mark and
+///  then the slot as one word,
+///  whatever the slot is called.
+/// Why:
+///  These two sentences are the ones a person reads when a fresh scan still sees the clone held,
+///  and the command they name is the way back.
+///  Quoting settles which words reach the program,
+///  and the mark settles what it does with a word that begins with a dash
+///  (`source_guard/every_printed_command_ends_its_options_first_tests.rs`,
+///  and the second-pass read of `0.6.1-alpha.60` of 2026-12-02,
+///  finding L2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const slot of ['-rf', 'a slot; id']) for (const stop of [holdersSeeTheClone(slot), forcedActEndedTheHoldersFirst(slot)]) expect(wordsOf(cancelCommandOf(stop.message()))).toEqual(theCancelWordsOfASlot(slot));
+/// ```
+#[test]
+fn each_holder_stop_prints_the_cancel_command_with_its_mark_and_its_slot_as_one_word() {
+    for slot in ["-rf", "a slot; id", "it's"] {
+        for stop in [
+            RemovalStop::HoldersSeeTheClone {
+                slot: String::from(slot),
+                holders: vec![String::from(
+                    "namespace mnt:[4026532001] holds it at /srv/holder",
+                )],
+                incomplete: 0,
+            },
+            RemovalStop::TheForcedActEndedTheHoldersFirst {
+                slot: String::from(slot),
+                holders: vec![String::from(
+                    "namespace mnt:[4026532001] holds it at /srv/holder",
+                )],
+                incomplete: 0,
+            },
+        ] {
+            // What: the one command of that sentence a person pastes, from its first word to the backtick that closes it.
+            // Why:  the sentence names a second command, and this reads the bytes of the one the finding is about.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const command = cancelCommandOf(stop.message());
+            // ```
+            let said: String = stop.message();
+            let command: String = command_of(
+                said.as_str(),
+                "git monochromatic-git-policy-cli cancel-worktree-removal",
+            );
+            expect_words(
+                command.as_str(),
+                the_cancel_words_of_a_slot(slot).as_slice(),
+            )
+            .unwrap_or_else(|error| {
+                panic!("the cancel command of the slot {slot:?}: {error}\n{said}");
+            });
+        }
+    }
 }
 
 /// The two stops a scan's holders take print the count of every refused link,

@@ -22,8 +22,21 @@
 import { dirname } from 'node:path';
 
 /**
+ The standing Git, by its own path rather than as a word a search order is asked for.
+
+ A fixture names this and never `'git'`: a search order is what a wrapper install changes, and this repository puts its
+ wrapper first on the run's `PATH` (`git --version` answers `<release>, shadowing git at /usr/bin/git`), so a fixture that
+ looked its program up would run whatever a person's install put there and, where that is the wrapper, would hand a
+ throwaway checkout's commit to a service of this account's manager.
+ */
+export const standingGitProgram = '/usr/bin/git';
+
+/**
  The directories a fixture's `git` is found in when the fixture names none: the standing Git, and never a folder that
  holds this repository's wrapper.
+
+ These are the programs Git itself starts, since the program is named by `standingGitProgram` and no lookup of the
+ fixture's own names a directory this repository installs into.
  */
 export const standingGitSearchPath = '/usr/bin:/bin';
 
