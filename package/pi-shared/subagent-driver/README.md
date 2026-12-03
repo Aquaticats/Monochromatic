@@ -653,7 +653,8 @@ each a test of its own in the file beside this one,
 - a redirect that writes a file,
   `>` and `>>` alike,
   whose target lies there;
-- the destination of `cp`, and every operand of `mv`,
+- the destination of `cp`,
+  and every operand of `mv`,
   the source among them because a move removes it where it stands,
   including the one a `-t` or `--target-directory` names;
 - every operand of `tee` and of `touch`;
