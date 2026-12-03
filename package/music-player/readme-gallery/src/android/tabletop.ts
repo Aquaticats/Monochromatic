@@ -1,9 +1,9 @@
 /**
- The one check that decides whether the tabletop views are shot: does the app under test draw the hinge band E3 adds?
+ The check the tabletop sessions run before they shoot: does the app under test draw the hinge band E3 adds?
 
- E3 is built on a branch that is not on main, so the task declares the tabletop views and shoots them only when the app
- it installed logs a hinge band. An app without E3 logs none, and the sessions are skipped rather than shot on a layout
- the app does not draw.
+ E3 keeps every row's text off the hinge band, and its own reading of the fold is what the app logs. An app that logs no
+ band is an app without E3, and a session that shot it would show a layout the README does not describe, so the check
+ fails the run instead.
 
  @example
  ```ts
@@ -17,6 +17,8 @@
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
+import { expect, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
+
 import {
   type AdbTarget,
   adbShell,
@@ -26,28 +28,29 @@ import {
   APP_ID,
   CREASE_SETTLE_MS,
   DISPLAY_SETTLE_MS,
+  LABEL_DUMPED_NODES,
   MAIN_COMPONENT,
-  TABLETOP_MARKER,
   ROTATION_CYCLE,
+  TABLETOP_MARKER,
 } from './paths.ts';
 import type { AndroidSetup, } from './setups.ts';
 
 /**
- Tells whether the app under test draws the tabletop hinge band, by starting it in the tabletop posture and reading its
- own crease line.
+ Proves the app under test draws the tabletop hinge band, by starting it in the tabletop posture and reading its own
+ crease line.
 
  @param adb - the target that reaches the emulator
 
  @param setup - the tabletop setup, which the guest is put into before the app starts
 
- @returns whether the app logged a hinge band
+ @throws CheckFailureError when the app logs no hinge band, which means the installed build has no E3
 
  @example
  ```ts
- await drawsTabletopBand({ adb, setup: SETUPS['fold-tabletop'], },);
+ await assertTabletopBand({ adb, rotations: 0, setup: SETUPS['fold-tabletop'], },);
  ```
  */
-export async function drawsTabletopBand(
+export async function assertTabletopBand(
   {
     adb,
     setup,
@@ -57,7 +60,7 @@ export async function drawsTabletopBand(
     readonly rotations: number;
     readonly setup: AndroidSetup;
   },
-): Promise<boolean> {
+): Promise<void> {
   /**
    The rotations the tabletop setup asks for, which the guest is left at afterwards.
    */
@@ -122,5 +125,14 @@ export async function drawsTabletopBand(
     ],
   },);
   await restore();
-  return log.includes(TABLETOP_MARKER,);
+  expect({
+    condition: log.includes(TABLETOP_MARKER,),
+    message: `the app logged no "${TABLETOP_MARKER}", so the installed build draws no hinge band; `
+      + `build it from a tree that holds E3. What the crease tag logged: ${
+        log.slice(
+          0,
+          LABEL_DUMPED_NODES,
+        )
+      }`,
+  },);
 }

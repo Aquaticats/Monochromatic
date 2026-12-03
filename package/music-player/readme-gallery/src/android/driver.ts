@@ -52,9 +52,14 @@ export type AdbTarget = {
 };
 
 /**
- One node of the app's accessibility tree: its text, its description, and where it sits.
+ One node of the app's accessibility tree: its text, its description, the widget class it belongs to, and where it sits.
  */
 export type UiNode = {
+  /**
+   The widget class the platform prints, such as `android.widget.EditText`, which is how a text field is told apart from
+   a row that happens to show the same string.
+   */
+  readonly className: string;
   readonly description: string;
   readonly rect: PixelRect;
   readonly text: string;
@@ -80,6 +85,12 @@ const TEXT_PATTERN = /\stext="(?<value>[^"]*)"/u;
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- one literal attribute of a node element, read in one pass.
 const DESCRIPTION_PATTERN = /\scontent-desc="(?<value>[^"]*)"/u;
+
+/**
+ The `class` attribute of a node: the widget class the platform printed for it.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one literal attribute of a node element, read in one pass.
+const CLASS_PATTERN = /\sclass="(?<value>[^"]*)"/u;
 
 /**
  The `bounds` attribute of a node: `[left,top][right,bottom]`.
@@ -274,6 +285,13 @@ export async function uiNodes({ target, }: { readonly target: AdbTarget },): Pro
       ?.value
       ?? '',);
     /**
+     The widget class the element belongs to.
+     */
+    const className = CLASS_PATTERN.exec(element[0],)
+      ?.groups
+      ?.value
+      ?? '';
+    /**
      Where the element sits.
      */
     const bounds = BOUNDS_PATTERN.exec(element[0],)
@@ -281,6 +299,7 @@ export async function uiNodes({ target, }: { readonly target: AdbTarget },): Pro
     if (((text === '') && (description === '')) || (bounds === undefined))
       continue;
     nodes.push({
+      className,
       description,
       rect: {
         bottom: Number(bounds.bottom,),

@@ -150,7 +150,7 @@ export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
     widthPx: 2_152,
     heightPx: 2_076,
     why: 'the Fold half-opened in tabletop posture (`adb emu posture 2`), where E3 keeps every row\'s text off the '
-      + 'hinge band; the views wait for E3 to land on main',
+      + 'hinge band, so the frame is E3\'s own visual check',
   },
 };
 
@@ -158,15 +158,6 @@ export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
  One of the setups.
  */
 export type AndroidSetupName = typeof ANDROID_SETUPS[number];
-
-/**
- The setups whose capture waits for another round's change to the app.
-
- E3 (the tabletop layout, `package/music-player/design/decisions.md`) is built on a branch that is not on main, so the
- task declares the tabletop views and shoots them only when the app under test already draws the band: the session is
- skipped, and its images are recorded as waiting rather than as missing.
- */
-export const SETUPS_WAITING_FOR_ANOTHER_ROUND: readonly AndroidSetupName[] = ['fold-tabletop',];
 
 /**
  The device a setup runs on.

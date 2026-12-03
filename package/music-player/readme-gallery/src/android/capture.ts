@@ -51,7 +51,6 @@ import { holdLibrary, } from './library-push.ts';
 import {
   ANDROID_PNG_DIRECTORY,
   ANDROID_SHOT_DIRECTORY,
-  TABLETOP_MARKER,
 } from './paths.ts';
 import { runOneAndroidSession, } from './session.ts';
 import {
@@ -63,9 +62,8 @@ import {
 import {
   ANDROID_DEVICES,
   SETUPS,
-  SETUPS_WAITING_FOR_ANOTHER_ROUND,
 } from './setups.ts';
-import { drawsTabletopBand, } from './tabletop.ts';
+import { assertTabletopBand, } from './tabletop.ts';
 
 /**
  Captures the Android gallery and returns the PNGs it wrote, in the order the table shot them.
@@ -198,22 +196,13 @@ export async function captureAndroidGallery(
        */
       let rotations = 0;
       for (const entry of sessions) {
-        if (SETUPS_WAITING_FOR_ANOTHER_ROUND.includes(entry.setup,)) {
-          /**
-           Whether the installed app draws E3's hinge band, which decides if this session is shot at all.
-           */
+        if (entry.setup === 'fold-tabletop') {
           // oxlint-disable-next-line eslint/no-await-in-loop -- the check starts the app once, before its sessions
-          const drawsBand = await drawsTabletopBand({
+          await assertTabletopBand({
             adb: emulator.adb,
             rotations,
             setup: SETUPS[entry.setup],
           },);
-          if (!drawsBand) {
-            rl.info(
-              `session ${entry.label}: skipped, the app logs no "${TABLETOP_MARKER}" yet, so the tabletop views wait`,
-            );
-            continue;
-          }
         }
         // oxlint-disable-next-line eslint/no-await-in-loop -- each session's state follows the one before it
         rotations = await applySetup({

@@ -71,9 +71,15 @@ import {
 } from './steps.ts';
 import type { CapturedAndroidPng, } from './capture-types.ts';
 import {
+  closeKeyboard,
   ensurePlaying,
-  findLabel,
+  longPressNode,
   refusePermissionDialog,
+  tapNode,
+  typeIntoSearch,
+} from './actions.ts';
+import {
+  findLabel,
   waitForLabel,
 } from './labels.ts';
 import { shoot, } from './shoot.ts';
@@ -255,14 +261,30 @@ async function runAndroidStep(
     },);
     return [];
   }
-  if (step.does === 'text') {
-    await adbShell({
-      target: adb,
-      args: [
-        'input',
-        'text',
-        step.text,
-      ],
+  if (step.does === 'typeIntoSearch') {
+    await typeIntoSearch({
+      adb,
+      query: step.text,
+      sessionLabel: entry.label,
+    },);
+    return [];
+  }
+  if (step.does === 'closeKeyboard') {
+    await closeKeyboard({
+      adb,
+      sessionLabel: entry.label,
+    },);
+    return [];
+  }
+  if (step.does === 'longPress') {
+    await longPressNode({
+      adb,
+      node: await findLabel({
+        adb,
+        label: step.label,
+        sessionLabel: entry.label,
+      },),
+      sessionLabel: entry.label,
     },);
     return [];
   }
@@ -299,20 +321,9 @@ async function runAndroidStep(
     sessionLabel: entry.label,
   },);
   if (step.does === 'tap') {
-    await adbShell({
-      target: adb,
-      args: [
-        'input',
-        'tap',
-        String(Math.round((node.rect
-          .left
-          + node.rect
-            .right) / 2,),),
-        String(Math.round((node.rect
-          .top
-          + node.rect
-            .bottom) / 2,),),
-      ],
+    await tapNode({
+      adb,
+      node,
     },);
     return [];
   }

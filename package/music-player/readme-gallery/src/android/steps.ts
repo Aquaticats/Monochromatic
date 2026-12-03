@@ -172,8 +172,24 @@ export type AndroidStep =
       readonly mods: readonly string[];
     }
     | {
-      readonly does: 'text';
+      /**
+       Types a query into the Search field, clearing what it held first, and proves the field reads exactly the query.
+       */
+      readonly does: 'typeIntoSearch';
       readonly text: string;
+    }
+    | {
+      /**
+       Closes the on-screen keyboard and proves the platform hid it, so no system surface sits in the frame.
+       */
+      readonly does: 'closeKeyboard';
+    }
+    | {
+      /**
+       Presses and holds one control, which is how a person opens a row's menu.
+       */
+      readonly does: 'longPress';
+      readonly label: LabelMatch;
     }
     | {
       readonly does: 'tap';
@@ -297,7 +313,7 @@ export function playSteps(): readonly AndroidStep[] {
       ms: PANEL_SETTLE_MS,
     },
     {
-      does: 'text',
+      does: 'typeIntoSearch',
       text: PLAY_TRACK_QUERY,
     },
     {
@@ -371,7 +387,7 @@ export function searchSteps(): readonly AndroidStep[] {
       ms: PANEL_SETTLE_MS,
     },
     {
-      does: 'text',
+      does: 'typeIntoSearch',
       text: SEARCH_QUERY,
     },
     {
@@ -379,8 +395,7 @@ export function searchSteps(): readonly AndroidStep[] {
       ms: TYPE_SETTLE_MS,
     },
     {
-      does: 'key',
-      key: 'KEYCODE_BACK',
+      does: 'closeKeyboard',
     },
     {
       does: 'waitFor',

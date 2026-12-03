@@ -26,6 +26,22 @@ export const LABEL_POLL_MS = 500;
 export const ROTATION_CYCLE = 4;
 
 /**
+ How often a wait asks the input method whether the keyboard is still up.
+ */
+export const IME_POLL_MS = 250;
+
+/**
+ How long the keyboard is given to slide away after Back, which the platform animates at roughly a fifth of a second.
+ */
+export const IME_HIDE_TIMEOUT_MS = 5_000;
+
+/**
+ Milliseconds a long press holds its finger on a row, which is above the platform's own 400 ms long-press threshold and
+ below the `input` program's 60 second tap.
+ */
+export const LONG_PRESS_MS = 800;
+
+/**
  How many of the app's accessibility nodes a timed-out wait quotes, so a reader can see what the app drew instead.
  */
 export const LABEL_DUMPED_NODES = 24;

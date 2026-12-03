@@ -23,7 +23,6 @@ import {
   ANDROID_SETUPS,
   deviceOf,
   SETUPS,
-  SETUPS_WAITING_FOR_ANOTHER_ROUND,
   usesCoverLayout,
 } from './setups.ts';
 import {
@@ -34,11 +33,9 @@ import {
 import { ANDROID_VIEWS, PLAY_TRACK_QUERY, } from './steps.ts';
 
 /**
- The setups the table shoots, with the one that waits for another round left out.
+ The setups the table shoots, which is every setup the gallery declares.
  */
-const CAPTURED_SETUPS = ANDROID_SETUPS.filter(function isShot(setup,): boolean {
-  return !SETUPS_WAITING_FOR_ANOTHER_ROUND.includes(setup,);
-},);
+const CAPTURED_SETUPS = ANDROID_SETUPS;
 
 await describe({
   name: '',
@@ -287,7 +284,7 @@ await describe({
                 && (step.label.value === 'Search music');
             },),).toBe(true,);
             expect(steps.some(function isQuery(step,): boolean {
-              return (step.does === 'text') && (step.text === PLAY_TRACK_QUERY);
+              return (step.does === 'typeIntoSearch') && (step.text === PLAY_TRACK_QUERY);
             },),).toBe(true,);
           },
         },),

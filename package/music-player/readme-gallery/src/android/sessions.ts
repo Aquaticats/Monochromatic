@@ -23,7 +23,6 @@ import {
   type AndroidSetupName,
   deviceOf,
   SETUPS,
-  SETUPS_WAITING_FOR_ANOTHER_ROUND,
 } from './setups.ts';
 import type {
   AndroidStep,
@@ -138,8 +137,7 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
     },);
   },),
   ...ANDROID_SETUPS.filter(function isAnOtherSetup(setup,): boolean {
-    return (setup !== MAIN_DEVICE_SETUP)
-      && (!SETUPS_WAITING_FOR_ANOTHER_ROUND.includes(setup,));
+    return setup !== MAIN_DEVICE_SETUP;
   },)
     .flatMap(function ofSetup(setup,) {
       return SCHEMES_OF_THE_GALLERY.map(function ofScheme(scheme,) {
@@ -168,17 +166,6 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
       scheme,
       library: 'none',
       steps: emptySteps(),
-    },);
-  },),
-  ...SETUPS_WAITING_FOR_ANOTHER_ROUND.flatMap(function waitingOf(setup,) {
-    return SCHEMES_OF_THE_GALLERY.map(function ofScheme(scheme,) {
-      return session({
-        label: `${setup}-${scheme}`,
-        setup,
-        scheme,
-        library: 'gallery',
-        steps: playerAndSearchSteps(),
-      },);
     },);
   },),
 ];

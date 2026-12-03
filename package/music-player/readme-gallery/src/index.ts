@@ -93,7 +93,6 @@ export {
   ANDROID_SETUPS,
   SETUPS,
   COVER_LAYOUT_MAX_WIDTH_DP,
-  SETUPS_WAITING_FOR_ANOTHER_ROUND,
   usesCoverLayout,
   type AndroidDevice,
   type AndroidSetup,
