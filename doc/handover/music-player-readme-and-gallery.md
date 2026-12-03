@@ -915,7 +915,16 @@ Written 2026-12-03T00:13-05:00 after the cross-vendor review
 scratch;
 its findings that change the design are recorded here and in D135 to D139).
 
-1.  Pi writer rounds running,
+1.  Merged on 2026-12-03 at about 02:14 -05:00:
+    the LFS rule round (`3dfe64d621`),
+    the Android stack round (`e7cf446bd8`;
+    Material3 is stable 1.5.0 because the pre-release pin's reason is gone,
+    and the unit tests render on Robolectric's API 36 jar,
+    `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`)
+    and the Android D135 to D139 round (`438bb118c7`;
+    the shared transport line untouched until the owner answers).
+    Still running:
+    Pi writer rounds,
     each in its own worktree under `.claude/worktrees/` and its own unit `pi-<name>`:
     `linter-lfs-image-url-reads-html-images-2026-12-02` (the LFS rule and autofix read `<img>` and `<source srcset>`);
     `music-player-android-build-stack-to-newest-stable-and-target-sdk-37-2026-12-02`;
