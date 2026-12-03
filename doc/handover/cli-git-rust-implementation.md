@@ -10228,6 +10228,34 @@ and a copy that ended always leaves its record.
       each is started when a round of its lane finishes,
       since an owner started early spent about 190,000 tokens waiting.
       The fourth run of the round on issue 6373 waits in the queue at order 161.
+    - State at 2026-12-02T23:21:10-05:00.
+      The wait helper of Code Mode is withdrawn:
+      rule `RPW` says to end the script and act on the notification,
+      and the helper's code is out of its troubleshooting page (`2db9dbf4ae`).
+      `cargo-shadow` 0.1.5-alpha.34 is published and installed on this workstation,
+      by a lock commit that moves its one row;
+      cargo uses the same build directory before and after.
+      Its release read does not meet the bar by one finding,
+      a file mounted over a unit's file,
+      and the owner decided that a mount placed inside a build tree is no state the bar counts
+      (decision record,
+      "The bar of the `cargo-shadow` cleanup does not count a mount placed inside a build tree").
+      The README states the size cap's two limits.
+      The cleanup's dry run on the real build folder runs as the user unit
+      `cargo-shadow-lean-dry-run-of-0-1-5-alpha-34-on-the-real-build-folder-2026-12-02`,
+      and the service goes on only when its list has been read against the tests the session's task holds.
+      The service is to be turned on with `systemctl --user enable --no-reload` and `start`,
+      never through `cargo-shadow lean service-install`,
+      which reloads the user manager;
+      the unit file that release writes is byte for byte the installed one.
+      Both wrapper merge lanes have an owner again:
+      the first lane's has the round on issue 6289,
+      the check of `main` and the driver round on issue 6425,
+      the second lane's has round E3 of the unmount plan.
+      Three briefs a brief-writing round delivered are queued at orders 162 to 164
+      (issues 6474,
+      6661 and 6615).
+      The round that writes the briefs of the commit service's rebuild waits at order 158.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -10276,7 +10304,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 162;
+    The next free order is 165;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
