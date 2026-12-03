@@ -1,0 +1,259 @@
+#!/usr/bin/env node
+/**
+ The package's command: `library`, `capture`, `capture-android` or `avif`, run through `mise run` as the package's own
+ tasks do.
+
+ @example
+ ```ts
+ // mise run //package/music-player/readme-gallery:capture:android -- --only fold-cover-light
+ ```
+
+ @packageDocumentation
+ */
+
+import { parseArgs, } from 'node:util';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
+
+import { pathExists, } from '@monochromatic-dev/music-player-desktop-e2e/ts/files.ts';
+import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
+
+import {
+  missingPrograms,
+  PROGRAMS,
+} from './programs.ts';
+import { galleryPaths, } from './gallery-paths.ts';
+import { runAvif, } from './avif-run.ts';
+import {
+  runAndroidCapture,
+  runCapture,
+  runLibrary,
+} from './gallery-run.ts';
+import {
+  missingAndroidCaptures,
+  missingCaptures,
+} from './missing.ts';
+import { PNG_DIRECTORY, } from './capture-run.ts';
+import { ANDROID_PNG_DIRECTORY, } from './android/paths.ts';
+import { join, } from 'node:path';
+
+/**
+ Exit status of a command that could not do its work.
+ */
+const FAILURE_EXIT = 1;
+
+/**
+ The commands this program runs.
+ */
+const COMMANDS = [
+  'library',
+  'capture',
+  'capture-android',
+  'avif',
+] as const;
+
+/**
+ One command of this program.
+ */
+type Command = typeof COMMANDS[number];
+
+/**
+ Tells whether a word names a command.
+
+ @param word - the first command-line word
+
+ @returns whether it is one of the commands
+
+ @example
+ ```ts
+ isCommand('library',); // true
+ ```
+ */
+function isCommand(word: string,): word is Command {
+  return (COMMANDS as readonly string[]).includes(word,);
+}
+
+/**
+ Runs one command and reports what it needs when a program is missing.
+
+ @param command - which command
+
+ @param only - a session label or image name to narrow the command to, or the empty string
+
+ @throws CheckFailureError when a program the command needs is missing
+
+ @example
+ ```ts
+ await runCommandByName({ command: 'library', only: '', },);
+ ```
+ */
+async function runCommandByName(
+  {
+    command,
+    only,
+  }: {
+    readonly command: Command;
+    readonly only: string;
+  },
+): Promise<void> {
+  /**
+   Tagged logger naming the command.
+   */
+  const rl = tagged({
+    tag: runCommandByName.name,
+    l: logger,
+  },);
+  /**
+   The programs each command runs, which are named before the command starts rather than when it fails.
+   */
+  const needed = {
+    library: [PROGRAMS.ffmpeg,],
+    capture: [PROGRAMS.magick,],
+    'capture-android': [
+      PROGRAMS.magick,
+      PROGRAMS.adb,
+    ],
+    avif: [
+      PROGRAMS.avifenc,
+      PROGRAMS.avifdec,
+      PROGRAMS.ssimulacra2,
+      PROGRAMS.magick,
+    ],
+  }[command];
+  /**
+   The programs this machine cannot start.
+   */
+  const missing = await missingPrograms(needed,);
+  if (missing.length > 0)
+    throw new CheckFailureError(
+      `this machine cannot start ${missing.join(', ',)}. ${  {
+        avif: `Install ${PROGRAMS.ssimulacra2} with "mise run toolchain:install" (it is the lock's `
+          + '"cargo:ssimulacra2_rs" row) and the encoder and decoder with the system libavif package.',
+        capture: 'Install ImageMagick with the system package manager.',
+        'capture-android': 'Install ImageMagick with the system package manager, and the Android SDK with '
+          + '"mise run prepare:android".',
+        library: 'Install ffmpeg with the system package manager.',
+      }[command]}`,
+    );
+
+  if (command === 'library')
+    {  await runLibrary();
+    return; }
+  if (command === 'capture')
+    {  await runCapture({ only, },);
+    return; }
+  if (command === 'capture-android') {
+    await runAndroidCapture({ only, },);
+    return;
+  }
+  await runAvif({ only, },);
+}
+
+/**
+ The program's entry point: reads the command and its options, runs it, and reports what is missing.
+
+ @param argv - the command-line words after the program's own name
+
+ @returns the exit status
+
+ @example
+ ```ts
+ process.exitCode = await main({ argv: ['capture', '--only', 'narrow-light'], },);
+ ```
+ */
+export async function main({ argv, }: { readonly argv: readonly string[] },): Promise<number> {
+  /**
+   Tagged logger naming the program.
+   */
+  const rl = tagged({
+    tag: main.name,
+    l: logger,
+  },);
+  try {
+    /**
+     The options the program takes.
+     */
+    const {
+      positionals,
+      values,
+    } = parseArgs({
+      allowPositionals: true,
+      args: [...argv,],
+      options: { only: { type: 'string', }, },
+    },);
+    /**
+     The command word, which every call must carry.
+     */
+    const [word,] = positionals;
+    if ((word === undefined) || (!isCommand(word,)))
+      throw new CheckFailureError(
+        `the first word must be one of ${COMMANDS.join(', ',)}; it was ${word ?? 'nothing'}`,
+      );
+    /**
+     What the command is narrowed to, which the capture and AVIF commands take.
+     */
+    const only = values.only ?? '';
+    /**
+     The paths the commands use.
+     */
+    const paths = galleryPaths();
+    /**
+     Whether the record the command reads is there.
+     */
+    const recordIsThere = await pathExists(paths.capturesRecord,);
+    if (commandNeedsCaptureRecord(word,) && (!recordIsThere))
+      throw new CheckFailureError(
+        `${paths.capturesRecord} is not there; run the capture before the AVIF search`,
+      );
+    if (word === 'avif') {
+      /**
+       The promised PNGs of each half that are missing, which make the search report a hole instead of a settings
+       answer.
+       */
+      const missing = [
+        ...await missingCaptures(join(
+          paths.buildRoot,
+          PNG_DIRECTORY,
+        ),),
+        ...await missingAndroidCaptures(join(
+          paths.buildRoot,
+          ANDROID_PNG_DIRECTORY,
+        ),),
+      ];
+      if (missing.length > 0)
+        rl.warn(`the capture is missing ${String(missing.length,)} of the promised images: ${missing.join(', ',)}`,);
+    }
+    await runCommandByName({
+      command: word,
+      only,
+    },);
+    return 0;
+  }
+  catch (error: unknown) {
+    rl.error(caughtValueText(error,),);
+    return FAILURE_EXIT;
+  }
+}
+
+/**
+ Tells whether a command reads the record the capture writes.
+
+ @param command - which command
+
+ @returns whether the command needs the capture to have run
+
+ @example
+ ```ts
+ commandNeedsCaptureRecord('avif',); // true
+ ```
+ */
+export function commandNeedsCaptureRecord(command: Command,): boolean {
+  return command === 'avif';
+}
+
+process.exitCode = await main({ argv: process.argv
+  .slice(2,), },);
