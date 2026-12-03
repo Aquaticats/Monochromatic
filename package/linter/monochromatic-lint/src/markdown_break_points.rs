@@ -1,9 +1,11 @@
 //! What:
 //!  Byte offsets of missing prose line breaks,
-//!  with token and abbreviation exclusions.
+//!  with token,
+//!  name and abbreviation exclusions.
 //! Why:
 //!  Declining ambiguous breaks preserves content;
-//!  inserted breaks must never split names or numbers.
+//!  inserted breaks must never split names or numbers,
+//!  and must never leave a closing quote on a line of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,6 +27,82 @@ const ABBREVIATIONS: &[&str] = &[
     "e.g.", "i.e.", "etc.", "vs.", "cf.", "al.", "dr.", "mr.", "mrs.", "ms.", "st.", "no.", "fig.",
     "eq.", "approx.", "a.m.", "p.m.", "u.s.", "u.k.", "ph.d.",
 ];
+
+/// The labels a name this project's prose writes ends with:
+///  domain suffixes,
+///  file-name extensions and the few site suffixes a reader reads as one word.
+///  A line break never separates one of them from the full stop before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME_LABELS: readonly string[] = ['ca', 'cat', 'com', ...];
+/// ```
+/// Nothing in a line's shape tells `MagicBread.ca` from `first. next`,
+///  so the list is the rule's own and a name outside it can still be broken:
+///  the price of a name the catalog misses is a line left unbroken,
+///  never a name the fixer splits.
+const NAME_LABELS: &[&str] = &[
+    "ai", "app", "be", "blog", "ca", "cat", "co", "com", "css", "de", "dev", "fr", "gpg", "html",
+    "info", "io", "js", "json", "lock", "md", "mdx", "me", "mjs", "net", "nix", "org", "pdf", "rs",
+    "sh", "tech", "toml", "ts", "tv", "uk", "xyz", "yaml", "yml",
+];
+
+/// What:
+///  Whether the first word after a full stop continues the name that full stop stands inside,
+///  or a closing quote ends the word the full stop ended.
+/// Why:
+///  A full stop inside a domain,
+///  a file name or a version is no sentence end,
+///  and a closing quote belongs to the word before the full stop,
+///  so a break at either writes a space no author wrote:
+///  `MagicBread.ca` reads as `MagicBread. ca` and `share."` as `share. "`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function continuesTheName(tail: string, trailing: string): boolean {
+///   const rest = tail + trailing;
+///   const trimmed = rest.replace(/^[ \t]+/, '');
+///   if (trimmed === '') return false;
+///   if (closing(trimmed[0])) return true;
+///   const label = trimmed.match(/^[a-z0-9]+/) ?? [''];
+///   return NAME_LABELS.includes(label[0]);
+/// }
+/// ```
+fn continues_the_name(
+    tail: &str,
+    trailing: &str,
+) -> bool {
+    // The text after the break point runs past this text node, so the paragraph's own source continues it.
+    let mut characters = tail.chars().chain(trailing.chars());
+    // The spacing is the separator the break would replace, and the reader reads nothing of it.
+    let Some(first): Option<char> =
+        characters.find(|character| return *character != ' ' && *character != '\t')
+    else {
+        return false;
+    };
+    // A closing quote or bracket belongs to the word the full stop ended.
+    if closing(first) {
+        return true;
+    }
+    if !first.is_ascii_lowercase() {
+        return false;
+    }
+    // The longest label the catalog holds bounds the look-ahead,
+    //  so a long word costs no more than the answer it cannot be.
+    let Some(longest): Option<usize> = NAME_LABELS.iter().map(|label| return label.len()).max()
+    else {
+        return false;
+    };
+    // The label is the lower-case run this first character opens, as a domain's last label is.
+    let mut label: String = String::from(first);
+    for character in characters.take(longest) {
+        if !(character.is_ascii_lowercase() || character.is_ascii_digit()) {
+            break;
+        }
+        label.push(character);
+    }
+    return NAME_LABELS.contains(&label.as_str());
+}
 
 /// Recognize an abbreviation ending at this period without lowercasing and shifting source offsets.
 fn abbreviation_at(
@@ -260,6 +338,11 @@ pub(crate) fn break_offsets(
                 continue;
             }
             if abbreviation_at(slice, index + 1) {
+                continue;
+            }
+            // A name the full stop stands inside, and a closing quote that belongs to the word before it,
+            //  keep their full stop on their own line: a break there writes a space no author wrote.
+            if continues_the_name(tail, trailing) {
                 continue;
             }
         }

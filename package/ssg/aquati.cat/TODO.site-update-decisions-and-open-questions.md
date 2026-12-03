@@ -216,6 +216,24 @@ the owner may veto any.
   every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Found while building
+
+- 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
+  (`package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md`, unapproved):
+  it passes at `@fastly/compute-js-static-publish` 8.1.1 with `@fastly/js-compute` 4.4.2 and `@fastly/cli` 17.2.0, with seven conditions.
+  Measured under `fastly compute serve` on the real `dist/`:
+  the publisher sends no `Cache-Control` on HTML, feeds, the search index or the manifest,
+  and `max-age=31536000` without `public` or `immutable` on static items.
+  So the fifth round's question was wrong to say the cache times "come from the publisher's own settings":
+  the Compute app the publisher scaffolds sets the header classes in a few lines of its own,
+  which the next design pass writes out.
+  The ranking against the VCL route stands, since that route needed hand-written cache rules too.
+  The design also gains from the vetting:
+  `.zst` companions excluded from the Fastly publish,
+  a cleanup of expired collections that never overlaps a publish,
+  the app deployed and the KV Store bound before the first publish,
+  and rollback by republishing to the live collection.
+
 ## Decisions of the final round, and the owner's confirmation
 
 Answered by the owner through the question tool at 2026-12-03T04:27:27-05:00.

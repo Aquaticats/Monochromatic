@@ -308,8 +308,13 @@ Visible labels are `Repeat`,
  the current
 prototype therefore says `Shuffle Camellia`.
  Cap one-row subdirectory content at the
-rendered width of `Camellia`.
- Longer subdirectory names use a middle ellipsis in the
+rendered width of `Camellia`,
+ which now decides only whether one row fits:
+ once a row is chosen the Shuffle segment takes the width the other three leave
+ (D136).
+ In the 2×2 block and the one-per-row arrangement the folder name uses the cell's whole label width
+ (D135).
+ A name wider than the room its segment has uses a middle ellipsis in the
 name only;
  the `Shuffle` prefix remains complete.
  D135 and D136 amend that cap (2026-12-02):
@@ -813,6 +818,23 @@ this behaviour is Android-only by nature.
  Splitting the screen into list-above / controls-below at the hinge
 (tabletop-a),
  and a posture-agnostic layout (tabletop-b).
+**Amended 2026-12-03 by the human.**
+Asked after a first build hid the text of the row on the hinge instead of moving the row,
+the human answered "Row hops the hinge, but only the edge of text avoids hinge",
+and chose "All text keeps off the hinge" over the track list only.
+So in tabletop posture a row hops past the hinge only when its text would touch the hinge band,
+and the clearance is measured from the text's edges:
+the row's box,
+fill,
+state layers and ring may still cross the hinge (D130).
+The same holds for every text the hinge crosses:
+the track list,
+the folder grid,
+the alphabet rail and the player deck.
+The band is the platform's fold bounds widened to D110's 7.5 mm floor (110 px on the Fold's inner display),
+because the platform reports the half-opened hinge as a line of no height:
+adopted from the first build,
+open to the human's veto.
 
 ---
 
@@ -5213,3 +5235,14 @@ the label stays:
 asked on 2026-12-02T22:52-05:00,
 the human chose "Hide only if the title then fits" over hiding it whenever the title is cut.
 Applies to desktop and Android.
+
+### D140. Audio focus after a phone call is out of scope (2026-12-03)
+
+The human, 2026-12-03,
+on the audio focus check after a phone call that the targetSdk 37 device runs had left for them:
+"not in scope, ever".
+No check,
+test,
+capture or release step covers audio focus after a call,
+on Android or desktop,
+and no brief or plan lists it as open.

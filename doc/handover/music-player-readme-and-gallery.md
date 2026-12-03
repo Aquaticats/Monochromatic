@@ -532,8 +532,11 @@ Given through the question tool in the session that recorded the note under "Sta
   The owner heard the background playback.
   Not covered:
   the next track starting by itself at a track's end in the background,
-  audio focus regained after a call,
   and the notification or lock screen buttons after the process was killed.
+  (Audio focus regained after a call was listed here too;
+  the owner ruled it out on 2026-12-03:
+  "not in scope, ever",
+  D140.)
   So `targetSdk` moves to 37 in the update,
   and those paths are run on the Pixel 6 with a debug build installed beside the release
   (`-PdebugApplicationIdSuffix=.debug`),
@@ -926,6 +929,14 @@ its findings that change the design are recorded here and in D135 to D139).
     which the owner then chose:
     "Align only on its own row",
     recorded in D136).
+    The desktop D135 to D139 round merged as `7a47d200cf` (2026-12-03T04:29-05:00;
+    1652 tests passed,
+    clippy clean,
+    e2e 122 passed with only `browse/ctrl-shift-o` failing on the nested session's dialog gap),
+    and D18 keeps the one D136 note that matches the owner's choice.
+    The prototype worktree is removed;
+    its branch `test/music-player-ui-fix-variants-prototype` stays,
+    because D135 and this record cite its commit `8a508ca0c0`.
     Still running:
     Pi writer rounds,
     each in its own worktree under `.claude/worktrees/` and its own unit `pi-<name>`:
@@ -959,23 +970,63 @@ its findings that change the design are recorded here and in D135 to D139).
     confirmed with `dumpsys device_state`,
     after E3 (tabletop-c) is built on Android:
     the owner answered "Build E3, then capture" on 2026-12-03.
+    The round on branch `feat/music-player-android-app-e3-tabletop-crease-row` (unmerged) built E3 differently:
+    rows stay put and a row touching the hinge has its text hidden
+    (in its capture "Idol Corruption" and "KillerToy" are blank),
+    with the 110 px band floor from D110 (adopted, veto open),
+    and only the track list handles the hinge
+    (the folder row "Cynic · Cytus Sound Team · Cö shu Nie" and the rail's "J" sit on it, painted).
+    Asked 2026-12-03T06:10-05:00;
+    the owner answered "Row hops the hinge, but only the edge of text avoids hinge"
+    and "All text keeps off the hinge",
+    recorded as E3's amendment.
+    A new round builds that shape on top of the first round's branch (its band reading,
+    floor and debug host stay),
+    then the tabletop capture follows.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
-5.  Blocked since 2026-12-03T02:25-05:00:
-    the Pixel 6 is not on USB (`lsusb` lists no Google device,
-    `adb devices` lists none),
-    so the scripted check (`~/temp/agent/pixel-6-target-sdk-37-background-paths-2026-12-03/check.ts`,
-    scratch) ran no step on the phone and changed nothing there.
-    It lowers media volume to 0 first and restores it,
-    adds and removes a temporary folder of three 8 s tones,
-    and installs and removes the `.debug` build beside the release.
-    The Pixel 6 runs of the paths the targetSdk check left out
-    (the next track at a track's end in the background,
-    audio focus after a call,
-    the notification buttons after the process is killed),
-    with a debug build installed beside the release (`-PdebugApplicationIdSuffix=.debug`),
-    once the stack round lands.
+5.  The Pixel 6 runs of the paths the targetSdk check left out,
+    2026-12-03T04:34-05:00 to 04:36-05:00,
+    with the `.debug` build at targetSdk 37 beside the release
+    (script `~/temp/agent/pixel-6-target-sdk-37-background-paths-2026-12-03/check2.ts`, scratch;
+    media volume lowered to 0 and restored to 11,
+    the temporary tone folder and the debug build removed,
+    the release app still installed):
+    -   the next track at a track's end with the app in the background:
+        works (`zz check 1` to `zz check 2`,
+        state PLAYING;
+        no audio hardening line for the app);
+    -   Play after the system kills the paused app:
+        fails;
+        Android restarted the process at once,
+        the restarted session held nothing (state NONE),
+        and the media Play key started nothing,
+        because the app implements no playback resumption
+        although D86 restores folder,
+        track and position at launch.
+        Fixed by `89e8c23907` (2026-12-03T06:14-05:00:
+        `onPlaybackResumption` from `SessionStore`,
+        the set-media-item command and a manifest media-button receiver,
+        both of which media3 1.11.1 requires);
+        the session repeats the run on the merged build.
+        The first repeat (2026-12-03T06:16-05:00) stopped before any step:
+        the phone was dozing behind its lock screen,
+        and nothing on it changed;
+        the combined Android check on `main` after the merge was green
+        (build,
+        1,431 unit tests,
+        lint,
+        detekt).
+    -   Audio focus after a call:
+        not checked and never to be;
+        the owner, 2026-12-03:
+        "not in scope, ever" (D140).
+    Two lessons for the script,
+    kept here because they cost runs:
+    `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
+    and `am kill` leaves a process with a foreground service alive,
+    so the kill is `run-as <package> kill -9 <pid>`.
 6.  The README rewrite (people trying the app first,
     the gallery layout of the owner's delegation,
     no repetition of component READMEs),

@@ -15,6 +15,7 @@ import {
 } from './continuation-depth.ts';
 import {
   hasRunningBackgroundTask,
+  hasRunningCodeTask,
   hasRunningSubagent,
   workedSinceLastForcedContinuation,
 } from './continuation-progress.ts';
@@ -29,6 +30,7 @@ import {
   LUNA_SWITCH_ENV,
   lunaEnabled,
 } from './luna-situation.ts';
+import { hasOpenQuestionTool, } from './open-question.ts';
 import { hasQueuedTaskNotification, } from './queued-notification.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import { questionLead, } from './reminder-lead.ts';
@@ -89,6 +91,10 @@ type StopRemindersDependencies = {
  call, and a trailing question keeps its own reason, so none of those cases
  spends a request. Any Luna failure falls back to the state-based behavior this
  handler had before Luna and says so in a `systemMessage`.
+
+ While a Code Mode script still shows a question tool call, every reminder that says to ask through
+ `AskUserQuestion` stands down, since the question is already in front of the user; see
+ `open-question.ts`.
  
  @param dependencies - ambient inputs; each defaults to the real one
  
@@ -135,12 +141,16 @@ function createStopRemindersHandler(
      */
     const enabled = autoContinueEnabled(env[AUTO_CONTINUE_ENV] ?? UNSET_SETTING,);
     /**
-     Transcript tail for depth, progress, and task replay.
+     Transcript tail for depth, progress, task replay, and an open question tool call.
      
      Claude Code does not reliably end a blocked chain, so the depth bound is the
      only termination guarantee; see `continuation-depth.ts` for the measurement.
+     A running Code Mode script also needs the tail, since only the transcript
+     shows whether that script holds a question open.
      */
-    const transcript = (enabled || event.stop_hook_active)
+    const transcript = (enabled
+      || event.stop_hook_active
+      || hasRunningCodeTask(event.background_tasks,))
       ? await readTranscriptTail(event.transcript_path,)
       : {
         lines: [],
@@ -165,6 +175,13 @@ function createStopRemindersHandler(
      the queued notification; see `queued-notification.ts`.
      */
     const notificationQueued = hasQueuedTaskNotification(transcript.lines,);
+    /**
+     Whether a Code Mode script still shows a question tool call, so the user already has the question.
+     */
+    const questionOpen = hasOpenQuestionTool({
+      transcriptLines: transcript.lines,
+      backgroundTasks: event.background_tasks ?? [],
+    },);
     /**
      Whether a background task is running or a notification for one is queued.
 
@@ -213,9 +230,11 @@ function createStopRemindersHandler(
      Whether the trailing-question detector already owns this stop.
 
      Inside a blocked chain it owns the stop only for a question it has not raised in this turn,
-     the same once-per-trigger rule the decision applies.
+     the same once-per-trigger rule the decision applies. It owns none while a question tool call
+     is open, because the decision then raises no question reminder.
      */
     const trailingQuestion = (asked !== NO_MATCH)
+      && (!questionOpen)
       && (!(event.stop_hook_active
         && alreadyRaised({
           lead: questionLead(asked.sentence,),
@@ -230,6 +249,7 @@ function createStopRemindersHandler(
         event,
         forcedContinuationAllowed: stateBased,
         transcriptLines: transcript.lines,
+        questionToolOpen: questionOpen,
       },);
     }
 
@@ -249,6 +269,7 @@ function createStopRemindersHandler(
       permissionMode: event.permission_mode,
       sessionCrons: (event.session_crons ?? []).length,
       stopHookActive: event.stop_hook_active,
+      questionToolOpen: questionOpen,
     };
     /**
      Where this stop's record is appended.
@@ -286,6 +307,7 @@ function createStopRemindersHandler(
         event,
         forcedContinuationAllowed: false,
         transcriptLines: transcript.lines,
+        questionToolOpen: questionOpen,
       },);
     }
 
@@ -319,6 +341,7 @@ function createStopRemindersHandler(
       const action = situationAction({
         verdict,
         backgroundTasks: event.background_tasks ?? [],
+        questionToolOpen: questionOpen,
       },);
       // Debug, not info: console.info writes to stdout, which a hook reserves for its JSON output.
       l.debug(`Luna verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);
@@ -338,6 +361,7 @@ function createStopRemindersHandler(
         forcedContinuationAllowed: false,
         situation: action,
         transcriptLines: transcript.lines,
+        questionToolOpen: questionOpen,
       },);
     }
     catch (error) {
@@ -355,6 +379,7 @@ function createStopRemindersHandler(
         event,
         forcedContinuationAllowed: stateBased,
         transcriptLines: transcript.lines,
+        questionToolOpen: questionOpen,
         notice: `stop-reminders: the Luna check was unavailable (${String(error,)}), `
           + 'so this stop used the state-based rules.',
       },);

@@ -255,7 +255,9 @@ async function records(logPath: string,): Promise<readonly Record<string, unknow
       .map((line,) => JSON.parse(line,) as Record<string, unknown>,);
   }
   catch (error) {
-    void error;
+    // A case whose stop wrote no verdict leaves no log file; anything else is a real failure.
+    if ((!Error.isError(error,)) || (!('code' in error)) || (error.code !== 'ENOENT'))
+      throw error;
     return [];
   }
 }
@@ -335,6 +337,46 @@ function questionFeedback(sentence: string,): string {
 const OPEN = [HUMAN, TOOL,] as const;
 
 /**
+ Eval number of the Code Mode script that asks a question in the open-question cases.
+ */
+const QUESTION_EVAL = 7;
+
+/**
+ `tool_use_id` of the `REPL` call whose script asks that question.
+ */
+const QUESTION_HOST = 'toolu_question_host';
+
+/**
+ Transcript lines of that script: its receipt, then its call to the question tool.
+ */
+const QUESTION_ASKED = [
+  JSON.stringify({
+    type: 'user',
+    message: { content: [{ type: 'tool_result', tool_use_id: QUESTION_HOST, content: `(dispatched #${String(QUESTION_EVAL,)})`, },], },
+  },),
+  JSON.stringify({
+    type: 'data-flow-records',
+    records: [{ tool_name: 'AskUserQuestion', tool_use_id: QUESTION_HOST, inner_call_index: 0, },],
+  },),
+] as const;
+
+/**
+ Transcript line delivering the end of that script.
+ */
+const QUESTION_SCRIPT_ENDED = JSON.stringify({
+  type: 'attachment',
+  attachment: {
+    type: 'poll_events',
+    envelopes: [`<event nonce="n" kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="1" status="settled">\n<result>{}</result>\n</event>`,],
+  },
+},);
+
+/**
+ `background_tasks` while that script still runs.
+ */
+const CODE_RUNNING = [{ id: 'code-1', type: 'code', status: 'running', },];
+
+/**
  Transcript of a repeated stop: an earlier stop was blocked, the agent worked, and the final message is the newest record.
  */
 const HISTORY = [
@@ -346,9 +388,9 @@ const HISTORY = [
 ] as const;
 
 /**
- Stop-event background task state both generated suites assume: no task is running.
+ Stop-event state both generated suites assume: no task is running and no question tool call is open.
  */
-const NO_RUNNING_BACKGROUND_TASK = { backgroundTasks: [], } as const;
+const NO_RUNNING_BACKGROUND_TASK = { backgroundTasks: [], questionToolOpen: false, } as const;
 
 /**
  Situations whose table entry blocks while no background task runs.
@@ -1067,6 +1109,73 @@ await describe({
 
             const { input, } = JSON.parse(h.requests[0] ?? '{}',) as { input: string };
             expect(input,).toBe('Final words.',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'open question tool',
+      children: [
+        it({
+          name: 'releases a wait on the user while a Code Mode script still shows the question',
+          fn: async () => {
+            const h = await harness({ lines: [...OPEN, ...QUESTION_ASKED,], reply: verdictReply('waits_on_user',), },);
+
+            const output = await h.run({ stop_hook_active: false, background_tasks: CODE_RUNNING, },);
+
+            expect(output.decision,).toBe(undefined,);
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('release',);
+            expect(record?.questionToolOpen,).toBe(true,);
+            expect(String(record?.detail,),).toContain('question tool call is open',);
+          },
+        },),
+        it({
+          name: 'blocks a wait on the user once the script that asked has ended',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, ...QUESTION_ASKED, QUESTION_SCRIPT_ENDED,],
+              reply: verdictReply('waits_on_user',),
+            },);
+
+            const output = await h.run({ stop_hook_active: false, background_tasks: CODE_RUNNING, },);
+
+            expect(output.decision,).toBe('block',);
+            expect(output.reason,).toContain('AskUserQuestion',);
+            const [record,] = await records(h.logPath,);
+            expect(record?.questionToolOpen,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'releases a split verdict that reaches the blocking mass only with the wait on the user',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, ...QUESTION_ASKED,],
+              reply: distributionReply({
+                announces_own_next_step: 0.04,
+                leaves_open_work: 0.37,
+                waits_on_background_work: 0.02,
+                waits_on_user: 0.54,
+                pauses_for_handoff: 0.02,
+                work_closed: 0.01,
+              },),
+            },);
+
+            const output = await h.run({ stop_hook_active: false, background_tasks: CODE_RUNNING, },);
+
+            expect(output.decision,).toBe(undefined,);
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('release',);
+          },
+        },),
+        it({
+          name: 'still blocks an announced next step while a question tool call is open',
+          fn: async () => {
+            const h = await harness({ lines: [...OPEN, ...QUESTION_ASKED,], reply: verdictReply('announces_own_next_step',), },);
+
+            const output = await h.run({ stop_hook_active: false, background_tasks: CODE_RUNNING, },);
+
+            expect(output.decision,).toBe('block',);
           },
         },),
       ],

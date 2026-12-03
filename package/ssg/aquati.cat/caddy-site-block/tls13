@@ -1,0 +1,3 @@
+tls {
+	protocols tls1.3
+}

@@ -95,3 +95,7 @@ extends = "format:oxlint"
 [tasks."test:unit"]
 extends = "test:unit"
 depends = ["build:js:node"]
+
+[tasks."test:caddy-block"]
+description = "Serve the checked-in Caddy site block over a throwaway dist/ and assert every cache class and the not-found page as a response; pass another Caddyfile path to read that one by the same assertions"
+run = "node src/build/caddy-block.integration.test.ts"
