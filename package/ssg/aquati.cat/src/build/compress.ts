@@ -30,7 +30,7 @@ import {
   workerData,
 } from 'node:worker_threads';
 
-import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core';
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
 import {
   addTallies,
