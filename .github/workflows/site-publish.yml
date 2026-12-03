@@ -29,14 +29,20 @@ name: site-publish
 #   beside the tree it sweeps. package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts
 #   reads this file and fails when a call stops giving a task an option it refuses to run without, or when a job hands
 #   another a path the task does not read.
+# - Every job that runs a task installs the programs that task runs, from toolchain.lock.json, with
+#   ./.github/actions/repo-tools-setup after the Node setup: `pagefind` for the build, and `caddy` and `agent-browser`
+#   (with the browser it drives) for the sweep. Without that, `build:postprocess` answered `spawn pagefind ENOENT` on the
+#   first dry run (2026-12-03, run 47149361226) and the sweep job would have met the same gap. A task whose program nothing
+#   in its job installs fails this file's own control, package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts.
 # - The release's three assets travel to the mirror as the workflow artifact `site-release-assets`, made by the job that
 #   made the release, because `publish:aws` copies them into the bucket's rollback prefix and refuses to run without
 #   that folder.
 # - The `sweep` job runs on the runner itself and not in ghcr.io/aquaticats/monochromatic-playwright, although the
 #   design says "ubuntu-latest in the repository's Playwright image": measured 2026-12-03 in monochromatic-playwright
 #   (the local image of playwright.Dockerfile, `command -v` under `podman run` with no network), that image carries git,
-#   node, npm, npx, tar and gpg, and carries no caddy, no podman and no agent-browser, which are the three programs
-#   test:caddy-block and test:sweep need. What the sweep drives, and how it gets a browser, is the sweep task's.
+#   node, npm, npx, tar and gpg, and carries no caddy, no podman and no agent-browser, which are the programs
+#   test:caddy-block and test:sweep need; the job installs Caddy and agent-browser from toolchain.lock.json instead.
+#   What the sweep drives, and how it gets a browser, is the sweep task's.
 
 on:
   workflow_dispatch:
@@ -133,6 +139,14 @@ jobs:
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
 
+    - name: Install the tools the build runs
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        # `build:postprocess` runs `pagefind --site dist` (src/build/postprocess.ts), and the tool comes from the repository
+        # toolchain, so the job installs it at the version toolchain.lock.json records (npm:pagefind) rather than taking
+        # whatever the runner's PATH happens to hold. Without this step the build stops with `spawn pagefind ENOENT`.
+        tools: pagefind
+
     - name: Build the site
       run: task-run //package/ssg/aquati.cat:build
 
@@ -175,6 +189,15 @@ jobs:
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
+
+    - name: Install the tools the sweep runs
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        # `test:caddy-block` and `test:sweep` serve the tree with `caddy` (src/build/caddy-block.integration.test.ts,
+        # sweep/serve-a-built-tree-with-caddy.ts) and drive it with `agent-browser` (sweep/browse-with-agent-browser.ts);
+        # `agent-browser` brings the browser it drives with it. Both come from toolchain.lock.json, so the sweep runs the
+        # versions a developer machine runs and not whatever the image holds.
+        tools: caddy agent-browser
 
     - name: Serve the checked-in Caddy block
       run: task-run //package/ssg/aquati.cat:test:caddy-block

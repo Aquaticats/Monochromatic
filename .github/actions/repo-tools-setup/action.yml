@@ -1,19 +1,24 @@
 name: repository tools setup
 description: >
   Fetches the prebuilt tools `toolchain.lock.json` names and puts each one on PATH.
-  `mpm-shadow`, `git-policy-cli` and `monochromatic-lint` come from the archive row of the `mpm-shadow` tool, of the
-  `cargo:monochromatic-git-policy-cli` tool and of the `cargo:monochromatic-lint` tool in `toolchain.lock.json` (a GitHub
-  release, never crates.io) and are checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come
+  `mpm-shadow`, `git-policy-cli`, `monochromatic-lint` and `caddy` come from the archive row of the `mpm-shadow` tool, of
+  the `cargo:monochromatic-git-policy-cli` tool, of the `cargo:monochromatic-lint` tool and of the `caddy` tool in
+  `toolchain.lock.json` (a GitHub release, never crates.io) and are checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come
   from the release of the version the lock names for `cargo:monochromatic-file-enforcer-cli` and
   `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest` has no
   archive in its own row: the step installs it with the locked `cargo-binstall` (installed from that row's archive and
-  SHA-256) at the version the lock records, and switches off the strategies that would build it from source. The work is
+  SHA-256) at the version the lock records, and switches off the strategies that would build it from source. `pagefind`
+  and `agent-browser` are npm packages whose rows hold a version and no archive: the step installs each one with
+  `npm install --global --prefix <its own folder>` at the version the lock records, and runs whatever else the tool
+  needs to be usable (for `agent-browser`, the browser it drives). The work is
   one Node command, `package/monorepo-task/core-exec/src/repo-tools-setup.ts` (tested by
   `repo-tools-setup.unit.test.ts` beside it),
   which imports only `node:` modules and so runs from source on the Node already on `PATH` (type stripping needs Node 22.18
   or later), with no dependency installed; running it never adds an external action to the repository's allow-list.
   The developer-machine counterpart, which the root `toolchain:*` tasks run, is
   `package/monorepo-task/core-exec/src/mpm-shadow.ts`: the same lock row, the same SHA-256 check.
+  A job that needs an npm-route tool (`pagefind`, `agent-browser`) runs this step after `./.github/actions/task-cli-setup`,
+  which installs the Node that carries `npm`: the step ends with a message naming that ordering when it finds no `npm`.
   A job that runs `file-enforcer` sets `FILE_ENFORCER_IDLE_SECONDS` in its own `env`, as the file-enforcer CLI README
   asks of CI: this action does not write `GITHUB_ENV`, which zizmor's `github-env` audit reports.
 
@@ -21,7 +26,7 @@ inputs:
   tools:
     description: >
       Space-separated list of the programs to install: `file-enforcer`, `mpm-shadow`, `cargo-shadow`, `git-policy-cli`,
-      `monochromatic-lint`, `nextest`, or any of them.
+      `monochromatic-lint`, `nextest`, `caddy`, `pagefind`, `agent-browser`, or any of them.
     required: false
     default: 'file-enforcer'
 

@@ -53,7 +53,7 @@ export class StepExitError extends Error {
 /**
  Exit status of a program the shell cannot find, which `bash` reports as 127.
  */
-const COMMAND_NOT_FOUND_STATUS = 127;
+export const COMMAND_NOT_FOUND_STATUS = 127;
 
 /**
  Added to a signal number to make the status a shell reports for a program a signal ended.
