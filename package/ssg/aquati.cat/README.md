@@ -312,3 +312,41 @@ before each fingerprinting run.
   "Green and red tokens (Recommended)".
   So the held branch
   `fix/ssg-aquati-cat-ready-bugs` lands as it stands.
+
+## The quiz verdict and the callout accents, built 2026-12-03
+
+Unapproved and non-final: a round built the design's step 6
+(`DESIGN.site-update-of-2026-12.md`, "Contrast and a second channel")
+and measured it; the owner has declared none of it complete.
+
+A picked quiz option names its verdict twice over:
+the theme's `--color-ok` or `--color-err` hue,
+and the locale's own word beside a Material Symbols check or close icon,
+hidden until the option is picked.
+`QuestionRadio` and `QuestionCheckbox` take the page locale the way
+`CalloutAlert` does, bound by `createMdxComponents`.
+
+Each callout kind sets a `--callout-accent` from a theme token
+and widens the leading border its prose styles already draw.
+The tip and caution callouts reuse the quiz's verdict tokens,
+so one green and one red mean the same thing site-wide,
+and note, important and warning name tokens of their own.
+
+Measured through `agent-browser` on a build served locally at 2026-12-03,
+as WCAG 2.1 contrast against the rendered surface for normal-size text:
+
+- Verdict label, light scheme: right 4.72:1, wrong 6.09:1.
+- Verdict label, dark scheme: right 11.86:1, wrong 7.47:1.
+- Callout indicator, light scheme:
+  note 6.31:1, tip 4.72:1, important 6.68:1, warning 6.67:1, caution 6.09:1.
+- Callout indicator, dark scheme:
+  note 11.46:1, tip 11.86:1, important 7.82:1, warning 12.38:1, caution 7.47:1.
+- Post card date: 3.34:1 before and 5.40:1 after in the light scheme;
+  8.90:1 before and 7.26:1 after in the dark.
+- Reference value the same probe reports for pure red on the light surface:
+  3.76:1, the figure the 2026-12-02 survey gives,
+  so the probe shows a failure as well as a pass.
+
+The post card's tag links still read `--color-subtle`
+and still measure 3.34:1 in the light scheme;
+the design does not name them, so they are left open.
