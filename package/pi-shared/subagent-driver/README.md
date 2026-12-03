@@ -570,7 +570,9 @@ The rounds of issues 6632 and 6625 left edits there on 2026-11-27 (issue 6636),
 so the driver now arms a guard in every Pi it starts.
 
 `src/main-checkout-guard-extension.ts` is loaded with `--extension` beside the masking extension
-and registers one `tool_call` handler.
+and registers one `tool_call` handler,
+which reads an `edit` or a `write` call as a path and a `bash` call as a shell command
+(the command is read in "A shell command that writes the main checkout" below).
 The driver reads the folders from the folder the run works in
 (`src/main-checkout-guard-of-a-run.ts`):
 the repository that folder belongs to,
@@ -632,45 +634,86 @@ and only then is the path walked through the file system.
 So `link/../x` is the folder above whatever `link` names,
 which `path.resolve` would have read as this folder's own `x`.
 
-#### What is not refused, and what would catch it
+#### A shell command that writes the main checkout
 
-A shell command that changes the main checkout is not refused.
-`bash` calls are not read here at all:
-a command that reads the checkout is what most briefs tell a run to do,
-and telling a read from a write needs the shell grammar read as a whole.
-So `sed --in-place <main checkout>/x.ts`,
-`cp x <main checkout>/`,
-`git -C <main checkout> commit`,
-`cd <main checkout> && mise run build`
-and `some-command > <main checkout>/y` all still land there.
+A `bash` call is read too, because the two tools left the loudest hole open:
+on 2026-11-27 a round's command wrote the main checkout's `package/git-policy/cli/README.md` without its own `cd`,
+and on 2026-11-30 another round wrote three untracked files into the checkout's root (issue 6378, both sightings in its body).
+A command that only reads the checkout stays what most briefs tell a run to do,
+so the guard reads the shell grammar with the analyzer this repository ships
+(`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`,
+`src/paths-a-shell-command-writes.ts`)
+and refuses the call before any program runs.
 
-What would catch it is a shell guard reading the same two folders:
-the analyzer this repository ships
-(`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`)
-reports every redirect's target and every command's words with the spelling the command gave them,
-so such a guard could refuse a redirect into the main checkout
-and an operand of `cp`,
-`mv`,
-`tee`,
-`sed --in-place`,
-`touch`
-and `git -C` that lies there,
-while allowing every read.
-It is not built here,
-for three reasons:
+What it refuses, each a test of its own in
+`src/refusal-of-a-shell-command-that-writes-to-the-main-checkout.unit.test.ts`:
 
-- a guard that allows every read cannot refuse a command that changes into the main checkout,
-  and that `cd` is the shape most rounds use or a shell command that writes there takes,
-  so it would close the least common form and leave the common one open;
-- the driver's own extension would need a dependency on the analyzer package,
-  and adding one regenerates the lockfile,
-  which this change did not run because `pnpm install` is forbidden in a run's worktree;
-- put in `pi-plugin/guardrail` instead,
-  such a guard would protect only the runs whose session loads that plugin,
-  and the driver never learns whether one did.
+- a redirect that writes a file, `>` and `>>` alike, whose target lies there;
+- the destination of `cp` or `mv`, including the one a `-t` or `--target-directory` names;
+- every operand of `tee` and of `touch`;
+- the files an in-place `sed` rewrites, in each spelling of the option (`--in-place`, `-i`, `-i.bak`, a cluster holding `i`);
+- the folder of a `git -C` whose subcommand changes the repository, which is the analyzer's own reading of a mutating
+  subcommand (`mutatesRepository` in its `src/git-subcommand-mutation.ts`);
+- any of those the command reaches after changing into the checkout itself,
+  as in `cd <main checkout> && printf x > written.txt`.
 
-What catches a change there today is a reader:
-the coordinating session's `git status` in the main checkout found the three files of the round of 6625.
+The folder a relative word is read from is the one the command line has reached at that word:
+the session's own folder until a `cd` inside the command changes it,
+and after that the folder the `cd` names.
+Words are read with the quotes removed,
+and each is resolved the way the `edit` and `write` guard resolves a path,
+so `../../../package/x.ts` from a worktree is refused as the checkout's copy.
+
+What it allows, each a test of its own in the same file:
+`cat`, `grep` and every other command that only reads,
+`git -C <main checkout> status`,
+`sed` without in-place,
+`cp <main checkout>/x <worktree>/y`,
+every path of some worktree of the repository,
+the run's scratch folder,
+a folder whose name merely begins with the checkout's,
+and every command of a session that is not a run started in a worktree.
+
+What it still does not refuse,
+named so a reader does not trust it further than it goes:
+
+- a word the shell computes, `> "$HOME/x"` and `> "$(cat a-path)"` alike,
+  which names no path this guard can compare;
+- a `cd` whose folder the shell computes (`cd "$WHERE" && printf x > y`)
+  or which names no folder (`cd`, `cd -`), after which every relative write is left unjudged;
+- a command the analyzer's parser rejected, or one whose syntax it names rather than walks
+  (`analyzeShellCommand(...).notUnderstoodNodeKinds`);
+- a plain `git commit` in the session's own folder,
+  and every program this reading does not name as a writer:
+  a program of the run's own, `install`, `truncate`, `dd` and the rest;
+- a command that runs a script file, whose own words the analyzer would have to open;
+- a `bash` call in a Pi the driver did not start as a run in a worktree,
+  which loads no guard at all.
+
+The refusal is one sentence, shared with the `edit` and `write` refusal
+(`src/the-words-of-a-refusal-of-a-write-to-the-main-checkout.ts`),
+so a person reads one shape and not two:
+
+```text
+this run may not change the main checkout. The path this shell command writes "<given>"
+is the main checkout's copy of that path, under <main checkout>. This run works in the
+worktree <worktree>, so the worktree's copy of the same path is <copy>: write that copy
+instead. Reading the main checkout's copy of a path stays allowed. Nothing was written.
+```
+
+An `edit` or a `write` keeps the words it answered with before this guard existed,
+which the harness of the same sentence builds from the tool's own name.
+
+It lives in this package's extension rather than in `pi-plugin/guardrail`,
+which already depends on the analyzer and runs its guards on every `bash` call of a session that loads it:
+a plugin guards only the sessions that load it,
+and the driver never learns whether one did,
+while `--extension` names this extension on every Pi the driver starts
+(`src/main-checkout-guard-in-pi.ts`).
+What that costs is one dependency and its row in the lockfile:
+`package.json` names `@monochromatic-dev/agent-harness-shared-shell-command-analyzer` as a workspace dependency,
+and `pnpm-lock.yaml` holds the importer entry `pnpm install --frozen-lockfile` reads for it,
+so a branch that adds the dependency without regenerating the lock fails every workflow on `main`.
 
 ### The system service manager a run may not ask
 
