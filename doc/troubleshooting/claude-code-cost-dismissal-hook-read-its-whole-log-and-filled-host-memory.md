@@ -236,3 +236,47 @@ so a run that started before the extension was emptied on 2026-12-02 keeps the o
 one such round had been running for more than six hours at this reading.
 At this size the old extension's reading of the log costs little.
 The file stops growing when the last such run has ended.
+
+## The watcher sees every session and the host's memory, and its positive control fired, measured at 2026-12-03T02:05:45-05:00
+
+The round that makes the watcher of `package/claude-cpu-cap/daemon` see each Claude Code session's descendants,
+a hook run that stays open,
+and the host's memory running short merged on 2026-12-03 as `f80349d61d`.
+Its limits stand in `src/paths.ts`,
+each beside the measurement that set it:
+600 descendants of one session,
+8,192 MiB summed over them,
+30 seconds for the oldest hook run,
+and 85 percent of the host's memory taken.
+It ends,
+signals and limits no watched process;
+whether it may end a stuck hook run is an open question for the owner.
+
+The coordinating session then followed `doc/runbook/claude-cpu-cap.md`.
+It stopped the user unit `claude-cpu-watch.service` at 02:04:20,
+ran one pass by hand with the limits for a hook run's age and for memory taken set to 0,
+and started the unit again at 02:05:05.
+The pass printed five `ALERT` lines within seven seconds of its start:
+one for each of the four Claude Code sessions then running,
+each with its count of descendants and their resident memory,
+and one for the host,
+`memory-taken-percent=45.9 (limit 0)`,
+which counts the ZFS cache above its minimum as room.
+It printed no `NOTIFICATION-NOT-SENT` line,
+so the one desktop notification of that episode was handed to the desktop;
+nobody has yet said they saw it.
+The restarted unit's first journal line is `WATCHER-STARTED` with the session limits in it,
+so the unit runs the merged code.
+
+Two things this showed that are not defects of the watcher.
+Each session's line says "no hook run could be told":
+at that moment no hook run was open.
+And the unit's definition on disk is newer than the one the user manager holds
+(`NeedDaemonReload=yes`,
+the file last changed on 2026-11-17),
+so the manager runs the older definition until its next reload or the next login;
+this session reloads no manager.
+
+Not established:
+an alert from ordinary work,
+since none has fired by itself yet.
