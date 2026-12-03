@@ -851,6 +851,25 @@ then jumps 169 px (the band plus its text);
 a row with a supporting line holds 175 px and jumps 213 px.
 No emulator frame of this rule existed at the merge;
 the README gallery's tabletop capture is its visual check.
+`831cb36203` (2026-12-03) carries the band to every destination
+(it had reached only the player screen)
+and applies the same rule to Search results and status,
+Settings and its template editor,
+Licenses,
+the first-run pane,
+the track menu popup and the feedback overlay;
+the top bars stay above the band and do not hop.
+Measured on the emulator's half-opened Fold,
+whole 2152 by 2076 display:
+no text pixel inside the widened band (rows 982 to 1094) in the track list,
+folder grid,
+rail,
+Search results,
+Settings,
+template editor,
+track menu and first-run frames,
+with the empty strip visible wherever a row crossed
+(`package/music-player/android-app/tabletop-hinge-band-frames-2026-12-03.md`).
 The same holds for every text the hinge crosses:
 the track list,
 the folder grid,
