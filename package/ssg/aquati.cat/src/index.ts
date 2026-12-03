@@ -31,6 +31,17 @@ export {
 } from './build/compress-lib.ts';
 
 /**
+ Web app manifest the favicon generator writes.
+
+ @internal
+ */
+export {
+  WEB_MANIFEST_BACKGROUND_COLOR,
+  type WebManifest,
+  webManifest,
+} from './build/favicon.ts';
+
+/**
  Fingerprinted-filename primitives.
 
  @internal

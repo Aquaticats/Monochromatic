@@ -16,6 +16,7 @@ import {
 
 import { fileExists, } from '../image/convert.ts';
 import type { Logger, } from '../lib/types.ts';
+import { PRIMARY_LIGHT, } from '../style/tokens.ts';
 import { createIco, } from './ico.ts';
 import {
   renderPadded,
@@ -43,6 +44,16 @@ const APPLE_CONTENT = 140;
 const MASKABLE_SAFE = 409;
 
 /**
+ Colour an installed copy paints its launch screen with.
+
+ The light scheme's page surface, measured as `rgb(255, 245, 255)` on a build of
+ main (`SURVEY.visible-defects-of-a-build-of-main-2026-12-02.md`, finding D6).
+ It is stated as a literal because a manifest takes a colour and not a custom
+ property, and `--color-bg` is computed by the browser from the brand colour.
+ */
+export const WEB_MANIFEST_BACKGROUND_COLOR = '#fff5ff';
+
+/**
  Favicon file names that must all exist in public/.
  */
 const TARGETS = [
@@ -53,6 +64,92 @@ const TARGETS = [
   'icon-mask.png',
   'manifest.webmanifest',
 ] as const;
+
+/**
+ Indentation the manifest is written with, so a reader can diff it.
+ */
+const MANIFEST_INDENT = 2;
+
+/**
+ Site name an installed copy shows on its launch screen and in a store listing.
+ */
+const MANIFEST_NAME = 'Aquaticat';
+
+/**
+ Where an installed copy opens; the language picker decides the language from there.
+ */
+const MANIFEST_START_URL = '/';
+
+/**
+ One icon entry of the web app manifest.
+ */
+type ManifestIcon = {
+  readonly src: string;
+  readonly type: string;
+  readonly sizes: string;
+  readonly purpose?: string;
+};
+
+/**
+ Web app manifest members the site's icons and identity need.
+
+ A manifest with `icons` alone meets none of a browser's installability
+ criteria: the name, the start address, the display mode and both required
+ icon sizes have to be there (issue 3494).
+ */
+export type WebManifest = {
+  readonly name: string;
+  readonly short_name: string;
+  readonly start_url: string;
+  readonly display: string;
+  readonly theme_color: string;
+  readonly background_color: string;
+  readonly icons: readonly ManifestIcon[];
+};
+
+/**
+ Builds the web app manifest the site ships at `/manifest.webmanifest`.
+
+ This is the one owner of the manifest's content: the generator writes it, and
+ the committed copy under `public/` is checked against it, so the file a visitor
+ fetches cannot drift from the code that describes it.
+
+ @returns manifest members, ready to serialise
+
+ @example
+ ```ts
+ const manifest = webManifest();
+ manifest.display; // 'standalone'
+ ```
+ */
+export function webManifest(): WebManifest {
+  return {
+    name: MANIFEST_NAME,
+    short_name: MANIFEST_NAME,
+    start_url: MANIFEST_START_URL,
+    display: 'standalone',
+    theme_color: PRIMARY_LIGHT,
+    background_color: WEB_MANIFEST_BACKGROUND_COLOR,
+    icons: [
+      {
+        src: '/icon-192.png',
+        type: 'image/png',
+        sizes: '192x192',
+      },
+      {
+        src: '/icon-512.png',
+        type: 'image/png',
+        sizes: '512x512',
+      },
+      {
+        src: '/icon-mask.png',
+        type: 'image/png',
+        sizes: '512x512',
+        purpose: 'maskable',
+      },
+    ],
+  };
+}
 
 /**
  Generates all favicon files into `public/` when any target is missing.
@@ -125,28 +222,9 @@ export async function ensureFavicons(
    Serialised web app manifest written alongside the PNG icons.
    */
   const manifest = JSON.stringify(
-    {
-      icons: [
-        {
-          src: '/icon-192.png',
-          type: 'image/png',
-          sizes: '192x192',
-        },
-        {
-          src: '/icon-512.png',
-          type: 'image/png',
-          sizes: '512x512',
-        },
-        {
-          src: '/icon-mask.png',
-          type: 'image/png',
-          sizes: '512x512',
-          purpose: 'maskable',
-        },
-      ],
-    },
+    webManifest(),
     undefined,
-    2,
+    MANIFEST_INDENT,
   );
 
   await Promise.all([
