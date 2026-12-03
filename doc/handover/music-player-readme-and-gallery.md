@@ -970,6 +970,16 @@ its findings that change the design are recorded here and in D135 to D139).
     confirmed with `dumpsys device_state`,
     after E3 (tabletop-c) is built on Android:
     the owner answered "Build E3, then capture" on 2026-12-03.
+    The round on branch `feat/music-player-android-app-e3-tabletop-crease-row` (unmerged) built E3 differently:
+    rows stay put and a row touching the hinge has its text hidden
+    (in its capture "Idol Corruption" and "KillerToy" are blank),
+    with the 110 px band floor from D110 (adopted, veto open),
+    and only the track list handles the hinge
+    (the folder row "Cynic · Cytus Sound Team · Cö shu Nie" and the rail's "J" sit on it, painted).
+    Asked 2026-12-03T06:10-05:00:
+    the shape (row hops the hinge, recommended, or as built)
+    and the reach (all text, recommended, or the track list only).
+    The tabletop capture and the pre-release wait for that answer.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
