@@ -362,6 +362,13 @@ export {
 } from './style/tokens.ts';
 
 /**
+ The whole site stylesheet, as the build writes it.
+
+ @internal
+ */
+export { generateSiteCss, } from './style/base.ts';
+
+/**
  `<head>` template the pages compose.
 
  @internal
@@ -370,3 +377,13 @@ export {
   headFragment,
   type ArticleDates,
 } from './template/head.ts';
+
+/**
+ Date rendering: the bare `<time>` element and the unbreakable run around it.
+
+ @internal
+ */
+export {
+  prettyDate,
+  prettyDateRun,
+} from './template/pretty-date.ts';

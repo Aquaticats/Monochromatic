@@ -14,7 +14,7 @@ import {
 
 import type { Post, } from '../lib/content.ts';
 import { pageLayout, } from '../template/layout.ts';
-import { prettyDate, } from '../template/pretty-date.ts';
+import { prettyDateRun, } from '../template/pretty-date.ts';
 
 /**
  One language a post exists in, with the title that language gives it.
@@ -209,21 +209,21 @@ export function postPage(
         tag: 'aside',
         class: 'date',
         children: [
-          `${i18n.label(
-            lang,
-            'published',
-          )}: `,
-          prettyDate({
+          prettyDateRun({
+            label: i18n.label(
+              lang,
+              'published',
+            ),
             date: post.data
               .published,
             lang,
           },),
           ' ',
-          `${i18n.label(
-            lang,
-            'updated',
-          )}: `,
-          prettyDate({
+          prettyDateRun({
+            label: i18n.label(
+              lang,
+              'updated',
+            ),
             date: post.data
               .updated,
             lang,

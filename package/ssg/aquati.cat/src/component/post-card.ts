@@ -22,7 +22,7 @@ import {
   FONT_SIZE_SMALL,
   GAP_SMALL,
 } from '../style/constants.ts';
-import { prettyDate, } from '../template/pretty-date.ts';
+import { prettyDateRun, } from '../template/pretty-date.ts';
 
 //region CSS
 
@@ -207,13 +207,13 @@ export function html(post: Post,): string {
                   tag: 'span',
                   class: 'date',
                   children: [
-                    prettyDate({
+                    prettyDateRun({
                       date: post.data
                         .published,
                       lang: post.lang,
                     },),
                     ' - ',
-                    prettyDate({
+                    prettyDateRun({
                       date: post.data
                         .updated,
                       lang: post.lang,

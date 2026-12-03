@@ -143,6 +143,15 @@ export function typographyStyles(): string {
       ],
     },),
     $({
+      rule: ':where(h1, h2, h3, h4, h5, h6)',
+      decls: {
+        /* A Catalan compound has no break point either; hyphenate where the engine
+           has the language's patterns, and break the word when it does not. */
+        hyphens: 'auto',
+        'overflow-wrap': 'break-word',
+      },
+    },),
+    $({
       rule: 'code',
       decls: {
         'font-family': cssCommaList([
@@ -203,6 +212,8 @@ export function interactionStyles(): string {
       decls: {
         'min-inline-size': 'revert',
         'min-block-size': 'revert',
+        /* An address has no break point, so it widened the page rather than wrap. */
+        'overflow-wrap': 'anywhere',
       },
     },),
     $({
