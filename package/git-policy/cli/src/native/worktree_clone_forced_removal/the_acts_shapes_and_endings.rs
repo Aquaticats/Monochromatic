@@ -46,7 +46,7 @@ use crate::worktree_clone_forced_removal::the_journal_entry_of_one_ending::the_l
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
-    the_line_to_run_again,
+    the_job_to_end_and_the_line_again,
     what_the_removal_has_changed,
     why_no_count_ends_it,
 };
@@ -572,13 +572,12 @@ fn the_request_it_could_not_serve(
 ///  and it enters the line through the escape for the parenthesis the sentence puts around it
 ///  (`AGENTS.md` rule `SYB`).
 ///  One half of the set owes a person the line to run again:
-///  a locked holder of the unit the command itself runs in is freed by ending
-///  that job,
-///  and the owner's answer of 2026-12-02 has the refusal name it
+///  a locked holder of the unit the command itself runs in is freed by ending it,
+///  and the owner's answer of 2026-12-02 has the refusal name the job and the line
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "A two-force removal stops and names its own shell").
+///  the section "A two-force removal stops and names its own shell").
 ///  The line is the one the refusal for the command's own shell prints,
-///  built by the same function from the same slot,
+///  and `the_job_to_end_and_the_line_again` builds it from the same slot,
 ///  so the two refusals say it one way.
 ///
 /// In TS you'd write (pseudocode):
@@ -605,46 +604,6 @@ pub(super) fn the_refusal_of_a_holder_a_half_spares(
         what_the_removal_has_changed(slot, changed),
         the_job_to_end_and_the_line_again(slot, half)
     );
-}
-
-/// What:
-///  The clause one half of the never-end set adds to its refusal:
-///  the act that frees the copy,
-///  and the command a person runs again,
-///  as one more line of the sentence,
-///  or nothing for the halves no act of a person frees.
-/// Why:
-///  A refusal is only useful if it names the very words to type,
-///  and the person's command is the removal this refusal came from.
-///  The line is the one the refusal for the command's own shell prints
-///  (`the_refusal_sentences.rs`,
-///  `the_line_to_run_again`),
-///  built from the same slot by the same function,
-///  so the two refusals say it one way.
-///  The other three halves are ended by no count at all:
-///  the command itself,
-///  the manager and every group above the unit,
-///  and the machine's first process,
-///  so a person who ran the same line again would meet the same holder,
-///  and their sentences carry no line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const again = half === 'requester-unit' ? `\nEnd the job named above, which is a task of that unit, and then run \`${theLineToRunAgain(slot)}\` again.\n` : '';
-/// ```
-fn the_job_to_end_and_the_line_again(
-    slot: &str,
-    half: SparedBy,
-) -> String {
-    return match half {
-        SparedBy::RequesterUnit => format!(
-            "\nEnd the job named above, which is a task of that unit, and then run `{}` again.\n",
-            the_line_to_run_again(slot)
-        ),
-        SparedBy::Caller | SparedBy::AboveTheRequesterUnit | SparedBy::TheFirstProcess => {
-            String::new()
-        }
-    };
 }
 
 /// What:

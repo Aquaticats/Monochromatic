@@ -905,27 +905,25 @@ fn a_locked_unit_of_the_commands_own_unit_is_refused_by_name_and_nothing_is_stop
 }
 
 /// What:
-///  A locked holder that is a task of the unit the command itself runs in is
-///  refused with the holder named and the line a person runs again,
-///  and nothing is stopped,
-///  nothing is ended and no signal reaches the holder.
+///  The refusal for a locked holder of the unit the command itself runs in,
+///  which names the holder and the line a person runs again,
+///  and stops nothing and ends nothing.
 /// Why:
-///  The owner's answer of 2026-12-02 has this refusal name the holder and the
-///  line to run again,
+///  The owner's answer of 2026-12-02 has this refusal name the holder and the line,
 ///  and the line is the one the refusal for the command's own shell prints,
 ///  built by the same function from the slot this removal was asked for,
 ///  so the two refusals say it one way
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "A two-force removal stops and names its own shell").
-///  The command path answers this refusal with the status every unfinished
-///  removal ends on (`removal_command_path.rs`,
+///  the section "A two-force removal stops and names its own shell").
+///  The command path answers this refusal with the status every unfinished removal ends on
+///  (`removal_command_path.rs`,
 ///  `the_answer_of_a_stop`),
 ///  so a command that meets the holder ends 1 with this sentence,
 ///  and the stop is never asked for that unit.
 ///  The refusal is made after the entry unmounted the clone and wrote the plan,
 ///  so the sentence names the state the removal is in and no ending.
 ///  The expected line is the act's own slot through the refusal's own code,
-///  never a second spelling of the command in this test.
+///  and never a second spelling of the command in this test.
 #[test]
 fn a_locked_unit_of_the_commands_own_unit_names_the_line_to_run_again_and_stops_nothing() {
     // What: the number and the start time this control makes up for the holder.

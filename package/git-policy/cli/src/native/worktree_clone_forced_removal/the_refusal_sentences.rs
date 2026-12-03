@@ -188,6 +188,48 @@ pub(super) fn the_line_to_run_again(slot: &str) -> String {
 }
 
 /// What:
+///  The clause one half of the never-end set adds to its refusal,
+///  which names the job a person ends,
+///  and the command that person runs again,
+///  as one more line of the sentence,
+///  or nothing for the halves no act of a person frees.
+/// Why:
+///  A refusal is only useful if it names the very words to type,
+///  and the person's command is the removal this refusal came from.
+///  It asks `the_line_to_run_again`,
+///  so the two refusals print one line one way:
+///  the one for a locked holder of the unit the command itself runs in,
+///  and the one for the command's own shell.
+///  The other three halves are ended by no count at all:
+///  the command itself,
+///  the manager and every group above the unit,
+///  and the machine's first process,
+///  so a person who ran the same line again would meet the same holder.
+///  The sentence this clause belongs to stands beside the act,
+///  in `the_acts_shapes_and_endings.rs`,
+///  which is past the linter's code-line limit,
+///  so the words stand here with the line they name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const again = half === 'requester-unit' ? `\nEnd the job named above, which is a task of that unit, and then run \`${theLineToRunAgain(slot)}\` again.\n` : '';
+/// ```
+pub(super) fn the_job_to_end_and_the_line_again(
+    slot: &str,
+    half: SparedBy,
+) -> String {
+    return match half {
+        SparedBy::RequesterUnit => format!(
+            "\nEnd the job named above, which is a task of that unit, and then run `{}` again.\n",
+            the_line_to_run_again(slot)
+        ),
+        SparedBy::Caller | SparedBy::AboveTheRequesterUnit | SparedBy::TheFirstProcess => {
+            String::new()
+        }
+    };
+}
+
+/// What:
 ///  The sentence for a holder in the never-end set that holds the clone through its working directory.
 /// Why:
 ///  It names the process and the reason the removal never ends it,
