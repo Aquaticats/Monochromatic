@@ -7152,3 +7152,113 @@ For issue 574,
 which names count as understood is not asked yet:
 a word list is named first,
 and this repository's own branch and worktree names are counted against it.
+
+### Two answers of 2026-12-02 in the late evening, read at 2026-12-02T21:56:46-05:00
+
+One dialog of two questions,
+put through the question tool by the coordinating session after the rounds had recovered from the evening's collapse.
+The time is the session's first clock read after the answers came back
+(recorded at 2026-12-02T21:58:06-05:00);
+the answer's own time is not on record.
+Both questions had been drafted by a Pi run on DeepSeek and read against `main` by a reader on Claude Sonnet,
+whose file gave each question the words it was asked in.
+Only what an option's text stated is decided.
+
+#### Issue 6381: `mpm-shadow` gets a user service of its own for its removal pass
+
+The question:
+what starts the pass that removes old tool versions when nobody types a command,
+given that the pass may not sit on the path a person waits on,
+and that nothing invokes itself recursively.
+The one build that kept the pass in `install` made an interleaved round of `install` 33.918 to 34.782 times slower than `main`,
+with a same-binary control spread of 0.187 to 1.344.
+The session ranked a step in the daily update first.
+The owner chose the second option,
+"mpm-shadow's own user service":
+
+"How it works:
+mpm-shadow gets a command that writes and enables a systemd user service or timer that runs the pass,
+as `cargo-shadow lean service-install` does for cargo-shadow after your 2026-11-11 answer.
+Changes for good:
+a unit file in `~/.config/systemd/user` on each account that installs it (cargo-shadow's carries `[Install] WantedBy=default.target`),
+one more install command and its controls;
+where no user manager runs,
+nothing cleans up (no hard dependency on systemd).
+Gives up:
+a new thing to install and keep;
+the interval is a number to choose and measure.
+Example:
+on a machine without this repository,
+a person installs the unit and the pass runs at its interval;
+for cargo-shadow a daily timer was replaced when the build volume held 6.5 MB free hours before the daily pass."
+
+The other options were "Daily update step (Recommended)",
+a `toolchain:prune` step in the daily update's plan carried by the timer this machine already runs,
+and "Keep it in install".
+The session does not judge the pick a bad one:
+it reaches a machine that does not have this repository's timer,
+which the first-ranked option gave up,
+and its costs are the ones its own text states.
+
+What the answer leaves undecided,
+because the option named it without settling it:
+whether the unit is a service or a timer,
+and the interval,
+which the option calls a number to choose and measure.
+What follows:
+the pass itself is built on `main` first,
+since a unit has nothing to run until it exists;
+then the command that writes and enables the unit,
+with its controls;
+then the interval,
+from a measurement.
+
+#### Issue 6428, entry 8: the code stands, and the specification is rewritten to say what it does
+
+The question:
+whether the code or the SPEC sentence stands for a worktree removal's own chain of parents.
+On 2026-11-14 the owner had chosen "Skip own parent chain",
+and `package/git-policy/cli/SPEC.md` records that answer as leaving out the wrapper's own process and each of its parents.
+The code reads the command's own process like every other,
+keeps a worktree the command was started in,
+and has no skip for parents;
+since 2026-11-30 it also judges a process whose folder it cannot read by its mount table and start time.
+The owner chose "Keep the code (Recommended)":
+
+"How it works:
+`SPEC.md:7959-7976` is rewritten to say what the guard does:
+it counts the command's own process and its parents,
+judges a process it cannot read by mount table and start,
+and records that this supersedes the 2026-11-14 answer and why.
+Changes for good:
+the specification only;
+the control `this_command_working_in_the_folder_keeps_it` stays.
+Gives up:
+the letter of your answer;
+a command started in a landed worktree keeps it until a person removes it.
+Example:
+`git -C ../other merge topic` run from inside a landed worktree prints that this command works there and removes nothing;
+the person removes it from elsewhere."
+
+The other options were "Skip parents,
+count command" and "Skip command and parents".
+This answer supersedes the answer of 2026-11-14 for the removal's own process and its parents.
+What follows:
+one round rewrites the passage of `SPEC.md` the option names and changes no code.
+
+#### What the session takes from the same gate read without a question
+
+For issue 6296,
+the copy-stage arm is not asked about:
+the owner's answer of 2026-11-29,
+"Delete it whole",
+covers a stage whose maker is proved gone,
+so the arm asks for that proof first and keeps the folder otherwise,
+with one control.
+For issue 6381,
+the record of 2026-11-15 for the shadow tools already answers two of its decisions:
+the control group around a launched program is built where one can be had,
+and the launcher refuses an unfinished `current` with words.
+Its fourth decision,
+`install`'s own removals,
+owes a measurement split by step and no decision.
