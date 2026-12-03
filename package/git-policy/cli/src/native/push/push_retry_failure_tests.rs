@@ -4,7 +4,22 @@
 //! and the words the person reads when it is.
 
 use super::*;
+/// The words a refusal writes when the upload plan could not be worked out,
+/// and the refusal for a program that was found and would not start,
+/// which the record must tell apart from a missing one.
+use crate::lfs_pre_push::{
+    PLAN_NOT_WORKED_OUT,
+    plan_failed_message,
+    start_failed_message,
+};
+/// The marker the commit service puts on a push it runs,
+/// which makes the refusal name the service's own list rather than a shell's.
+use crate::lfs_program_search::PUSH_FROM_SERVICE;
+/// The LFS step's refusal of a push whose `PATH` holds no program,
+/// read through the code that makes it rather than through words written here.
+use crate::lfs_push_precheck::lfs_refusal;
 use crate::push_retry::pause_before;
+use std::ffi::OsString;
 use std::time::Duration;
 
 /// Only a reported conflict needs the person;
@@ -224,6 +239,97 @@ fn a_host_key_this_machine_does_not_know_is_retried_and_the_record_says_the_serv
         unrecognised_rejection(HOST_KEY_NOT_KNOWN),
         None,
         "a refusal this release knows is not named as a reason it does not: {HOST_KEY_NOT_KNOWN}"
+    );
+}
+
+/// What:
+///  A push the LFS step refused because `git-lfs` is not in the folders it searches stays scheduled,
+///  and its record names the program and the list searched,
+///  then says the push goes by itself at a later try once it is found.
+/// Why:
+///   The session's choice of 2026-12-02 keeps the retry for this cause,
+///  which is the shape of the host key's answer of 2026-11-20,
+///  because the person clears it without making a commit;
+///  a record that named only the cause would send them to a push by hand the service is about to make.
+///  The refusal comes from `lfs_refusal`,
+///  which is what the push itself runs before anything starts,
+///  so the words are the ones a push really leaves.
+#[test]
+fn a_push_whose_lfs_step_finds_no_git_lfs_stays_scheduled_and_its_record_says_the_service_pushes_by_itself()
+ {
+    let searched: OsString = OsString::from("/nonexistent/folder-this-push-searches");
+    let environment: Vec<(OsString, OsString)> = vec![
+        (OsString::from(PUSH_FROM_SERVICE), OsString::from("1")),
+        (OsString::from("PATH"), searched.clone()),
+    ];
+    let region: Vec<OsString> = vec![OsString::from("origin"), OsString::from("main")];
+    let refusal: String = lfs_refusal(
+        &[],
+        region.as_slice(),
+        environment.as_slice(),
+        std::path::Path::new("/"),
+    )
+    .expect("a PATH without the program refuses the push");
+    assert_eq!(
+        final_failure(refusal.as_str()),
+        None,
+        "the retry stays scheduled: {refusal}"
+    );
+    assert!(
+        !needs_the_person(refusal.as_str()),
+        "nothing stops the retry for it: {refusal}"
+    );
+    let record: String = retried_failure_record(refusal.as_str());
+    for said in [
+        "`git-lfs` was not found in the folders this push searches",
+        "/nonexistent/folder-this-push-searches",
+        "searched the commit service's own `PATH`",
+        "keeps its usual retry schedule",
+        "pushes this branch by itself at a later try",
+        "no new commit is needed",
+    ] {
+        assert!(record.contains(said), "{said} in {record}");
+    }
+    assert!(
+        record.ends_with(refusal.as_str()),
+        "the refusal's own words stay below ours: {record}"
+    );
+}
+
+/// What:
+///  The promise is added to a refusal that says what was not found or could not be worked out,
+///  and to no other refusal of the LFS step.
+/// Why:
+///  A program that is there and would not start is not a missing one,
+///  so a promise to push once it is found would name a state the machine is not in,
+///  and a plan that could not be worked out is the other cause the session's choice covers.
+#[test]
+fn the_promise_is_added_only_to_a_refusal_that_says_what_was_not_there() {
+    let planned: String = plan_failed_message("git rev-parse exited with status 128");
+    assert!(
+        planned.contains(PLAN_NOT_WORKED_OUT),
+        "the refusal says the plan could not be worked out: {planned}"
+    );
+    assert_eq!(
+        final_failure(planned.as_str()),
+        None,
+        "the retry stays scheduled: {planned}"
+    );
+    let planned_record: String = retried_failure_record(planned.as_str());
+    assert!(
+        planned_record.contains("pushes this branch by itself at a later try"),
+        "{planned_record}"
+    );
+    assert!(
+        planned_record.ends_with(planned.as_str()),
+        "{planned_record}"
+    );
+    let unstartable: String =
+        start_failed_message("/opt/lfs/bin/git-lfs", "Permission denied (os error 13)");
+    assert_eq!(
+        retried_failure_record(unstartable.as_str()),
+        unstartable,
+        "a program that was found keeps its own words alone"
     );
 }
 

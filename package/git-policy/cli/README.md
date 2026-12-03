@@ -519,6 +519,11 @@ Read-only commands,
   install Git LFS,
   remove the
    LFS configuration or use `git push --no-verify`.
+  The commit service keeps its usual retry schedule for such a refusal,
+   and for an upload plan it cannot work out;
+  the record it leaves names what was missing and where the push looked when the program is the cause,
+   and says the push goes by itself at a later try once the program is found or the plan can be worked out,
+  so no new commit is needed.
   A push the commit service runs searches the list the command that asked for it gave:
   the five values it needs (`PATH`,
   `GIT_EXEC_PATH`,
@@ -3034,8 +3039,11 @@ a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
-a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers.
+A locked holder that is a service unit of this account's own user manager is no refusal there:
+its row's ending is that manager's stop,
+which the act makes after every refusal it can prove,
+and the read of the line that names the unit is what tells the two locked rows apart.
 That read stands before the removal answers a person's lock,
 so a refusal there leaves the worktree mounted at its slot,
 the person's lock standing where they wrote it,
@@ -3077,7 +3085,6 @@ refuses the whole act when a record cannot be read,
 when a namespace's tasks cannot be listed,
 when no task of a namespace that is not locked is shown to hold it,
 when a read of what a task holds is refused,
-when a locked holder is a service unit of this account's own user manager,
 or when a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
@@ -3352,8 +3359,8 @@ where a removal without that privilege is shown no such thing.
 The one read of the caller's own account is a locked holder's unit,
 which names the manager the effective user's number runs,
 so under root another account's manager is never the caller's own,
-and a locked holder that is a service unit of that manager is ended through the signal stage
-where a removal of that account refuses the act at it
+and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
+where a removal of that account makes that stop through its own manager
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`).
 No refusal here is written on the account,
@@ -3378,12 +3385,17 @@ and the copy goes when the namespace's last task has ended and no descriptor hol
 A locked namespace that holds no task the act may end still refuses `holder-locked`
 where the preflight is read,
 and its sentence names the act a person can take instead.
-The stop is built and was measured in a guest on 2026-11-27
-(`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
-`e2e/forced-act-guest.ts`),
-and the stop's fallback is built beside it
-(`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`):
-where the manager refused the stop,
+The stop is the manager's `StopUnit`, made once the act's last refusal has passed
+(`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
+over `src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
+the act reads the task's own control-group line again where it names the unit to the manager,
+stops that unit,
+and the report names the unit it stopped and the `systemctl --user start` line that starts it again,
+which the journal keeps as one `unit-stopped` entry of the same words.
+A locked holder that is a task of the unit the command itself runs in is never stopped:
+the act refuses it by name with `git worktree remove --force --force` to run from outside,
+as it does for the shell it was typed in.
+Where the manager refused the stop,
 a task is still in the unit's control group at `T_stop`,
 or the unit is active again,
 the act reads the unit's tasks from the kernel's own list for its control group,
@@ -3391,27 +3403,14 @@ ends them through the same signal stage another account's task takes,
 says which of the three it met,
 and reads the unit once after the last signal,
 so a unit that restarts and holds the next clone is reported and nothing further is
-ended for it.
+ended for it
+(`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
+These tasks are endings too, so the journal keeps one `units-tasks-ended` entry for them.
 The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
-first that a unit whose own stop ends it takes no fallback.
-Nothing arms a stop yet:
-the wait a stop is given has a value and no caller spends it,
-so this fallback is reached by no line of this release.
-A typed `git worktree remove --force --force` does reach the signal stage,
-through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
-so a holder the table ends by ending its blockers is ended by a command of this release.
-A locked holder is met by one refusal in a two-force removal,
-and the same read makes it before the unmount and after the plan:
-the act asks the kernel which user namespace owns each holder namespace's mounts,
-counts every task of a locked namespace as one that namespace's locked copy is freed by,
-whether or not a read shows it holding the clone,
-and refuses the whole act where one of those tasks is a service unit of this account's own user manager,
-because the stop through that manager is not made in this build
-(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
-`names_the_accounts_own_unit`,
-over `namespace_owner.rs`).
+first that a unit whose own stop ends it takes no fallback,
+and the phase `locked-holder-stopped-through-its-unit` watches the stop itself.
 No other lock refuses the act,
 so a locked namespace's copy goes when the act ends the tasks of its namespace.
 

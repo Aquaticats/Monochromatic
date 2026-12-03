@@ -838,6 +838,55 @@ fn said_of(error: &CallError) -> String {
     };
 }
 
+/// What:
+///  The socket this account's own session manager listens on,
+///  or nothing when this session names no runtime directory or no bus file.
+/// Why:
+///  A forced removal that stops one of this account's own units asks that
+///  manager on that bus,
+///  and the two places the socket comes from are this session's own,
+///  so they are read in the one foundation file that may read them and joined
+///  here,
+///  where the folder that already holds the account's own manager may also name
+///  the manager's own address rule.
+///  Nothing here connects and nothing here asks anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bus = theAccountsOwnSessionBus();   // undefined when this session names no bus
+/// ```
+pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
+    // What: the runtime directory this session names, or nothing.
+    // Why:  the default socket stands under it, so a session naming none names no bus.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtime = runtimeDirectory() ?? return undefined;
+    // ```
+    let runtime: std::path::PathBuf =
+        crate::session_runtime_directory_and_bus_address::runtime_directory()?;
+    // What: the address this session names, which may name the socket itself.
+    // Why:  a session whose bus is elsewhere than the runtime directory's own `bus` file is read from its address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = busAddress();
+    // ```
+    let address: Option<String> = crate::session_runtime_directory_and_bus_address::bus_address();
+    // What: the socket the two name, in the rule this crate's bus code already holds.
+    // Why:  that rule is the one the shipped service commands use, and it refuses a socket that is the machine's
+    //  system manager's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return sessionBusPath(address, runtime);
+    // ```
+    return crate::service::systemd_dbus::session_bus_path(
+        address.as_deref(),
+        Some(runtime.as_path()),
+    );
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "a_service_unit_stopped_through_the_accounts_manager_tests.rs"]

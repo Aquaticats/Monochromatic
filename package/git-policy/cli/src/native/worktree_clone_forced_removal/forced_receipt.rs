@@ -12,10 +12,13 @@
 //!  and what it leaves",
 //!  and F24).
 //!  This design adds no key,
-//!  so the words are the whole answer and the holders the act ended are the
-//!  lines of its report,
+//!  so the words are the whole answer of the receipt,
+//!  and the holders the act ended,
+//!  and the units it stopped,
+//!  are the lines of its report,
 //!  or the lines file the child files beside this receipt,
-//!  and no journal is written.
+//!  and one journal entry each as well
+//!  (`the_journal_entry_of_one_ending.rs`).
 //!  The filing is the record home's own:
 //!  a file of mode `0600` in the account's own `0700` folder,
 //!  under `forced-acts/`,

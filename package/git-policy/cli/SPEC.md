@@ -7211,22 +7211,25 @@ takes one of two routes on its kind of holder:
   and the unit is read once after the last signal,
   so a unit that restarts and holds the next clone is reported,
   and nothing further is ended for it.
-  No command reaches the fallback yet:
-  the act's caller asks the signal stage,
-  not this stop,
-  and the preflight that would read the unit answers no caller.
-  The act reads the lock all the same,
-  through `namespace_owner.rs`,
+  A typed `git worktree remove --force --force` reaches this stop
+  (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`),
+  after the act's last refusal and before it signals anything,
+  and its report names the unit it stopped and the `systemctl --user start` line
+  that starts it again,
+  which the journal keeps as one `unit-stopped` entry of the same words.
+  A locked holder that is a task of the unit the command itself runs in is refused by
+  name instead,
+  so the stop is never made for the unit the removal runs in.
+  The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
-  and a locked holder that is a service unit of this account's own user manager refuses the whole act there
+  and the read of the task's own control-group line
   (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
-  `names_the_accounts_own_unit`),
-  because the stop that should come first is not made.
+  `names_the_accounts_own_unit`) is what tells a locked holder of this account's own
+  unit from one of no unit at all.
   Every other locked holder is ended the way every other holder the scan named is:
   the act weighs the namespace's task by the account it runs as,
   counts it as a task its locked copy is freed by whether or not a read shows it holding the clone,
   and ends it through the signal stage.
-  The words below describe what the reads and the stop would do where a round wires them.
   Those two files of `process/` sit where they do because the reads ask the account's user
   manager over the session bus,
   which the `service` folder owns,
@@ -7412,8 +7415,8 @@ which names the manager whose number the effective user carries
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 so under root another account's manager is never the caller's own,
-and a locked holder that is a service unit of that manager is ended through the signal stage
-where a removal of that account refuses the act at it.
+and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
+which a removal of that account makes through its own manager.
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
 and "root and the account are not a security boundary here",
@@ -7438,7 +7441,6 @@ a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
-a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
 A read the holder scan could not finish is not one of them:
@@ -12344,6 +12346,16 @@ how to fix it,
 and that the
 service will push by itself once the key is known"),
 which the refusal's own words above carry.
+A `git-lfs` a push cannot find,
+and an upload plan it cannot work out,
+are no stop either:
+the service keeps its usual retry schedule for both,
+the refusal's own words say what was missing and where the push searched,
+and the record adds that the push goes by itself at a later try once the program is found or the plan can be worked out,
+so no new commit is needed
+(`retried_failure_record` in `src/native/push/push_retry_failure.rs`;
+the coordinating session's choice of 2026-12-02 under the owner's standing word,
+open to the owner's veto).
 No command the wrapper runs or forwards asks a person for a credential
 (owner decision,
 2026-11-19T16:58:00-05:00:
@@ -21976,6 +21988,12 @@ A path's file proves it when all of these hold:
   and a same-size rewrite whose modification time is put back inside that second leaves every field the proof compares
   unchanged,
   so such a file keeps the zero stat data and costs a refresh.
+
+A read is bounded in bytes and not in time:
+one landing reads at most `CONTENT_LIMIT` (32 MiB) in all,
+and a mount that stalls under a worktree holds that worktree's landing,
+and the commits queued behind it,
+until the client's `ANSWER_CEILING` (20 minutes) ends the wait.
 
 A path whose entry the index the commit was staged through can vouch for records that index's stat data,
 and the landing opens,
