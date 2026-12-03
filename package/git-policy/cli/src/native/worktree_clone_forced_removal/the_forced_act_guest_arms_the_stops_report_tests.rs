@@ -39,6 +39,7 @@ use super::the_forced_act_guest_fixture::{
     phase_line,
     the_table_of_the_process,
 };
+use crate::captured_child_run_to_its_end::output_of_within_bound;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount;
 use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
 use crate::worktree_clone_forced_removal::blocker_end::Blocker;
@@ -89,6 +90,12 @@ const THE_UNITS_NAME: &str = "forced-act-report";
 /// which is the harness's own and not a shipped value.
 const A_HARNESSES_STOP_WAIT: Duration = Duration::from_secs(10);
 
+/// The wait this phase gives each command it runs in the guest,
+/// which only stops a hang:
+///  the guest's own `systemctl` and `journalctl` answer at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
+
 /// The identifier every entry of the wrapper's own client carries,
 /// which `journalctl` is asked for.
 const THE_CLIENTS_IDENTIFIER: &str = "monochromatic-git-policy-cli";
@@ -131,12 +138,22 @@ fn a_session_command(
     program: &str,
     arguments: &[&str],
 ) -> (bool, String) {
-    let answer: Result<std::process::Output, std::io::Error> = std::process::Command::new(program)
+    let mut command: std::process::Command = std::process::Command::new(program);
+    command
         .args(arguments)
         .env("PATH", fixture.search_path())
         .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
-        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS)
-        .output();
+        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS);
+    // What: the manager's answer, waited for under the harness's own deadline.
+    // Why:  a manager that never answers holds the arm with no verdict, and a control waits for its child with a
+    //       bound of its own (`every_test_wait_is_bounded_tests.rs`), so the wait is the helper's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = outputOfWithinBound(command, A_HARNESSES_COMMAND_DEADLINE);
+    // ```
+    let answer: std::io::Result<std::process::Output> =
+        output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE);
     return match answer {
         Ok(output) => (
             output.status.success(),
@@ -146,7 +163,10 @@ fn a_session_command(
                 String::from_utf8_lossy(output.stderr.as_slice()).trim()
             ),
         ),
-        Err(error) => (false, format!("`{program}` could not start: {error}")),
+        Err(error) => (
+            false,
+            format!("`{program}` gave no answer within the harness's deadline: {error}"),
+        ),
     };
 }
 
@@ -216,7 +236,8 @@ fn start_the_unit(fixture: &Fixture) -> i32 {
 /// const entries = journalctlUser(['--identifier=' + IDENTIFIER, '--since', since, '--output=cat', '--no-hostname', '--lines=20']);
 /// ```
 fn the_journal_entries_since(since: &str) -> (bool, String) {
-    return std::process::Command::new("journalctl")
+    let mut command: std::process::Command = std::process::Command::new("journalctl");
+    command
         .args([
             "--user",
             format!("--identifier={THE_CLIENTS_IDENTIFIER}").as_str(),
@@ -228,8 +249,16 @@ fn the_journal_entries_since(since: &str) -> (bool, String) {
             "--no-hostname",
             "--no-pager",
         ])
-        .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
-        .output()
+        .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY);
+    // What: the journal's answer, waited for under the harness's own deadline.
+    // Why:  a journal read that never answers holds the arm with no verdict, and a control waits for its child with a
+    //       bound of its own (`every_test_wait_is_bounded_tests.rs`), so the wait is the helper's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = outputOfWithinBound(command, A_HARNESSES_COMMAND_DEADLINE);
+    // ```
+    return output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
         .map(|output| {
             return (
                 output.status.success(),
@@ -240,7 +269,12 @@ fn the_journal_entries_since(since: &str) -> (bool, String) {
                 ),
             );
         })
-        .unwrap_or_else(|error| return (false, format!("`journalctl` could not start: {error}")));
+        .unwrap_or_else(|error| {
+            return (
+                false,
+                format!("`journalctl` gave no answer within the harness's deadline: {error}"),
+            );
+        });
 }
 
 /// What:
@@ -255,21 +289,30 @@ fn the_journal_entries_since(since: &str) -> (bool, String) {
 /// const fields = journalctlUser(['--identifier=' + IDENTIFIER, '--since', since, '--output=json', '--lines=20']);
 /// ```
 fn the_journal_fields_since(since: &str) -> String {
-    let answer: Result<std::process::Output, std::io::Error> =
-        std::process::Command::new("journalctl")
-            .args([
-                "--user",
-                format!("--identifier={THE_CLIENTS_IDENTIFIER}").as_str(),
-                "--since",
-                since,
-                "--lines",
-                "20",
-                "--output=json",
-                "--no-hostname",
-                "--no-pager",
-            ])
-            .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
-            .output();
+    let mut command: std::process::Command = std::process::Command::new("journalctl");
+    command
+        .args([
+            "--user",
+            format!("--identifier={THE_CLIENTS_IDENTIFIER}").as_str(),
+            "--since",
+            since,
+            "--lines",
+            "20",
+            "--output=json",
+            "--no-hostname",
+            "--no-pager",
+        ])
+        .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY);
+    // What: the journal's answer, waited for under the harness's own deadline.
+    // Why:  a journal read that never answers holds the arm with no verdict, and a control waits for its child with a
+    //       bound of its own (`every_test_wait_is_bounded_tests.rs`), so the wait is the helper's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fields = outputOfWithinBound(command, A_HARNESSES_COMMAND_DEADLINE);
+    // ```
+    let answer: std::io::Result<std::process::Output> =
+        output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE);
     return match answer {
         Ok(output) => {
             format!(
@@ -278,7 +321,9 @@ fn the_journal_fields_since(since: &str) -> String {
                 String::from_utf8_lossy(output.stderr.as_slice())
             )
         }
-        Err(error) => format!("`journalctl` could not start: {error}"),
+        Err(error) => {
+            format!("`journalctl` gave no answer within the harness's deadline: {error}")
+        }
     };
 }
 

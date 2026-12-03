@@ -20,6 +20,7 @@ import type {
   PiRetryGaveUp,
   RunFailure,
 } from './driver-types.ts';
+import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
   assistantMessageOf,
@@ -31,7 +32,6 @@ import {
   textOf,
 } from './read-pi-fields.ts';
 import { startRunTallies, } from './run-tallies.ts';
-import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 
 /**
  The events worth a feed line of their own detail: a compaction of the session, how it ended, Pi's own automatic retry and whether
@@ -63,48 +63,6 @@ type CompactionInTheRun =
      */
       readonly sinceMilliseconds: number;
     };
-
-/**
- What one run has seen.
- */
-export type ObservedPiRun = {
-  readonly isRunning: () => boolean;
-  readonly settledCount: () => number;
-  readonly turnCount: () => number;
-  readonly lastAssistantText: () => string;
-  readonly unrecoveredModelError: () => RunFailure;
-
-  /**
-   What Pi reported of its own automatic retry when it stopped retrying the error the run stands on, or that it said nothing of
-   one.
-   */
-  readonly piRetryGaveUp: () => PiRetryGaveUp;
-
-  /**
-   What Pi reported of its own session, when that is why the run could not go on: a compaction that failed, or one still under
-   way as the run ended.
-   */
-  readonly compactionProblem: () => RunFailure;
-
-  /**
-   What Pi reported of a compaction that finished after the refusal the run's standing model error names, or that none came.
-   */
-  readonly compactionAfterTheRefusal: () => CompactionAfterARefusal;
-  readonly toolHistogram: () => Readonly<Record<string, number>>;
-  readonly toolErrors: () => readonly PiRecord[];
-  readonly dialogs: () => readonly PiRecord[];
-
-  /**
-   The calls Pi started and has not ended, oldest first, which is what a run's own naming of a call past the limit reads.
-   */
-  readonly openCalls: () => readonly OpenToolCall[];
-  readonly observe: (observation: EventObservation,) => void;
-
-  /**
-   Counts a prompt Pi handled without starting a run, for which no `agent_settled` will come.
-   */
-  readonly countPromptHandled: () => void;
-};
 
 /**
  Starts watching what Pi's events say about a run.
@@ -152,6 +110,11 @@ export function startObservingPiRun({
     lastAssistantText: string;
 
     /**
+     Whether the last assistant message said nothing, which is what a run whose agent answered with no words ends as.
+     */
+    lastAnswerWasEmpty: boolean;
+
+    /**
      The error of the last assistant message, which is a model error only if nothing after it succeeds.
      */
     pendingModelError?: string;
@@ -186,6 +149,7 @@ export function startObservingPiRun({
     settled: 0,
     turns: 0,
     lastAssistantText: '',
+    lastAnswerWasEmpty: false,
     compaction: { compacting: false, },
   };
 
@@ -205,6 +169,9 @@ export function startObservingPiRun({
     if (message.text !== '') {
       state.lastAssistantText = message.text;
     }
+    // The text kept above is the last message that held any, because a reader of the summary wants the run's last words; whether the
+    // very last message held any words is asked apart from it, and it is what tells a run that answered with nothing.
+    state.lastAnswerWasEmpty = (message.text === '');
     /**
      Whether the message ended in an error, which is a model error only when nothing after it recovers.
      */
@@ -410,6 +377,9 @@ export function startObservingPiRun({
     },
     lastAssistantText: function lastAssistantText(): string {
       return state.lastAssistantText;
+    },
+    lastAnswerWasEmpty: function lastAnswerWasEmpty(): boolean {
+      return state.lastAnswerWasEmpty;
     },
     unrecoveredModelError: function unrecoveredModelError(): RunFailure {
       return (state.unrecoveredModelError === undefined) ? NO_RUN_FAILURE : {
