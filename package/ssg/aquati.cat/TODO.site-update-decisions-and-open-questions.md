@@ -91,7 +91,8 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   the music player (`package/music-player`),
   the typeface (`package/typeface/aquaticat`)
   and the Figma to Penpot converter (`package/figma/to-penpot` with `package/figma/kiwi`).
-  The client website work is not mentioned.
+  The client website work is not mentioned
+  (superseded by the seventh round: it is listed everywhere the site lists work).
 - Engineering work the pages mention:
   the self-hosting and CDN setup (the Hetzner server with Coolify and Caddy,
   the npm registry at `pnpr.c.aquati.cat`,
@@ -102,7 +103,8 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   Translation repair is not mentioned.
   The wrapper's README calls it unfinished,
   so the pages describe it as work in progress.
-- The pages keep presenting the owner as a UI/UX designer and developer.
+- The pages keep presenting the owner as a UI/UX designer and developer
+  (superseded by the seventh round: the headline and facts follow the resume).
 - The resume PDF:
   "I'm working on it and I'll give you as soon as I have it."
   The publish at the end waits for it.
@@ -113,7 +115,9 @@ Answered by the owner through the question tool at 2026-12-02T22:29:51-05:00,
 on the research proposal `package/ssg/aquati.cat/PROPOSAL.deploy-to-the-origin-and-both-mirrors.md`
 (commit `e7ba82900d` on branch `docs/ssg-aquati.cat-deploy-and-mirror-own-copies-research-2026-12-02`, unapproved).
 
-- The origin gets each build as a GitHub release asset that a timer on the Hetzner server pulls.
+- The origin gets each build as a GitHub release asset that a timer on the Hetzner server pulls
+  (the tag-prefix mechanism below is superseded by the eighth and ninth rounds:
+  `systemd-sysupdate` reads the separate builds repository's `/releases/latest/download`).
   The session had recommended pulling from the mirror bucket,
   because this repository already publishes crate and npm releases
   and nobody has measured whether the server's outbound firewall reaches the host that serves release assets.
@@ -197,8 +201,9 @@ the owner may veto any.
   with one viewer-request function for clean URLs and the cache headers in object metadata,
   staying on the Free flat-rate plan (proposal, question 2, option 1).
 - The server's timer checks for a new site release every five minutes,
-  which keeps unauthenticated GitHub API reads well inside GitHub's hourly limit for one address
-  (to be confirmed from GitHub's documentation when the timer is built).
+  (corrected 2026-12-03T01:27-05:00: the reason first given, GitHub's hourly limit for unauthenticated API reads,
+  does not apply, since the timer fetches `github.com` download paths and not `api.github.com`;
+  the interval stays as adopted, and whether GitHub throttles repeated downloads is measured).
 - The build keeps writing `.zst` companions,
   since the origin serves them with `precompressed`;
   the mirrors compress on their own.
@@ -206,7 +211,9 @@ the owner may veto any.
   the Fastly Compute service and token,
   the server's timer and Caddy block)
   are the owner's to run from a runbook,
-  since no host, AWS, Fastly or DNS credential is shared with agents.
+  since no host, AWS, Fastly or DNS credential is shared with agents
+  (amended by the seventh round: the owner gives agents short-lived access limited to throwaway AWS and Fastly resources;
+  every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
 ## Decisions of the ninth round, on where the server reads builds
@@ -271,7 +278,9 @@ findings the later rounds made moot are named as such.
 - Issue 1540's callout accents are fixed with it.
 - The root-level fallback pages (`/about` and the rest) get a heading and `lang` that match their content.
 - The date at 320px no longer breaks inside itself.
-- The line-wrapping tool behind `72c435aedf` is named and fixed before the content is rewritten, with a test that `.ca` and `.cat` survive.
+- The line-wrapping tool, the lint rule `markdown/semantic-line-breaks` (break points at `markdown_break_points.rs:75-77`, per the consolidated design),
+  is fixed before the content is rewritten, with a test that `.ca` and `.cat` survive;
+  the content commits it broke are `f096c5f4a9` and `503a2ce20e`, not `72c435aedf`, which touched only `README.md`.
 - The visible-defect sweep runs again on the build the workflow produces, before the publish,
   and the external links on the refreshed pages are fetched.
 - If technology vetting rejects Fastly's static publisher, the question returns to the owner
@@ -293,7 +302,8 @@ Answered by the owner through the question tool at 2026-12-02T23:17:37-05:00.
   and its timer.
   We own no program on the server.
   Because `url-tar` reads every version from one address plus `/SHA256SUMS`,
-  site builds go into one GitHub release whose tag never changes (for example `site-aquati.cat`),
+  site builds go into one GitHub release whose tag never changes (for example `site-aquati.cat`)
+  (superseded by the ninth round: immutable releases forbid that here, so builds go to a separate repository, one release each),
   each build adding `aquati.cat_<version>.tar` and an updated `SHA256SUMS`;
   it is never marked the latest release.
   Whether the server has `systemd-sysupdate` is to be checked during setup.
@@ -315,7 +325,9 @@ on findings of the gate read kept at `package/ssg/aquati.cat/REVIEW.site-update-
 - A post's updated date counts only commits that changed the file's content,
   so a pure move is skipped by itself,
   and a checked-in list names mechanical commits to skip as well
-  (the bulk rename `ece5b7553f` and the line-wrapping commit `72c435aedf` among them).
+  (the bulk rename `ece5b7553f` and the line-wrapping commits among them;
+  corrected 2026-12-03T01:27-05:00: `72c435aedf` touched only `README.md` by `git show --stat`,
+  and `git blame` puts the broken lines in `f096c5f4a9` and `503a2ce20e`).
   The README's rule "Every commit touching the file bumps `updated`" changes to match.
 - The owner gives agents short-lived access limited to throwaway resources:
   an AWS role for one test bucket and one test distribution,
@@ -354,9 +366,10 @@ Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
 
 ## The resume and CV the owner supplied
 
-Given by the owner at 2026-12-02T23:05-05:00 as two paths:
-`/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
-and `/home/user/Plain/Text/Docs/Algonquin/MTM6461/cv-aquaticat.pdf` (six pages),
+Given by the owner at 2026-12-02T23:05-05:00 as two paths on this machine
+(a folder outside the repository; its name is not recorded here, because it names the college the owner chose to withhold):
+`resume-aquaticat.pdf` (one page)
+and `cv-aquaticat.pdf` (six pages),
 both made with Typst 0.15.1 and dated 2026-12-01.
 Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
 each is marked "Sanitized copy: identifying details removed. Full version on request: an@aquati.cat",

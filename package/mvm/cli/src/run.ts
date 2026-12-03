@@ -68,6 +68,7 @@ export function run(
       create,
       destroy,
       exec,
+      kind: 'libvirt',
     },
   },);
 }

@@ -9239,21 +9239,31 @@ mise run //package/git-policy/cli:test:service-manager:install -- --image <tag> 
   an upgrade,
   a downgrade,
   two releases used in turn from two worktrees and several callers at once.
-  It runs two arms on two machines:
-  the release from `main` on a fresh one,
-  and this worktree's build on one that release provisioned first.
-  Its judgement is the desktop stand-in and the reloads the manager logged,
-  and the arm from `main` has to end the stand-in while the other keeps it,
-  so `--harm-seed-wrapper <path>` names an older release,
-  which is what makes the arm from `main` meet a template that release did not write.
-  That arm needs a release from before the remedy of 2026-11-12 (`ef1bbc27b6`,
-  first released in `0.6.1-alpha.20`) to pass at all:
-  a release from `0.6.1-alpha.20` onwards never asks the manager to read every unit,
-  so no seed makes the arm reproduce the harm,
-  and a run with such a release ends in
-  `THE PROOF FAILED: the release from main asked for no reload, so this fixture would prove nothing about it`.
-  The choices for that arm are in
-  `doc/planning/git-wrapper-reload-proofs-control-arm-without-a-pre-remedy-release.md`.
+  It runs one machine,
+  and that machine is the migration:
+  the release the account installed from `main` (`--main-wrapper`) provisions it,
+  and the release built from this worktree then runs the steps on it.
+  No original code runs in it.
+  The harm is the fixture's own:
+  with the desktop stand-in up it asks the manager for one manager-wide reload,
+  requires that the stand-in and its target end,
+  starts them again,
+  and only then measures the release's steps,
+  counting the manager's reloads after that planted one.
+  Its printed step says the fixture planted that reload and no release asked for it,
+  so a reader cannot take it for something a commit did,
+  and a planted reload that did not end the stand-in fails the run,
+  which is what keeps the release's `0 time(s)` from being the reading of a blind fixture.
+  It also writes `0.6.1-alpha.14`'s service unit text into the machine before the stand-in starts
+  (`bin/service-manager-scenario.ts`),
+  so the steps meet a text no release under test wrote,
+  which is every machine that installed a release from before the remedy of 2026-11-12 (`ef1bbc27b6`).
+  That text is a copy of the release's own template with its placeholders filled,
+  recorded in `doc/planning/git-wrapper-reload-remedy.md`,
+  and no older release binary is fetched for it.
+  The choice behind the planted reload is the owner's of 2026-12-02,
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Issue 6286: the proof of the reload remedy plants one reload".
 - `test:service-manager:install` (`bin/service-manager-install-proof.ts`)
   proves that an install of one release over the one before it leaves no wrapper unit failing a start,
   and that two commits of one worktree made at once across the upgrade each land once.

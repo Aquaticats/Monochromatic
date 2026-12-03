@@ -1604,7 +1604,7 @@
     },
     "android-sdk": {
       "request": "android-sdk@latest",
-      "version": "23.0",
+      "version": "24.0",
       "route": "android-sdk",
       "bins": [
         "android",
@@ -1626,12 +1626,12 @@
         "mke2fs"
       ],
       "env": {
-        "ANDROID_HOME": "android-sdk/23.0",
-        "ANDROID_SDK_ROOT": "android-sdk/23.0"
+        "ANDROID_HOME": "android-sdk/24.0",
+        "ANDROID_SDK_ROOT": "android-sdk/24.0"
       },
       "options": {
         "androidPackages": [
-          "platforms/android-37.0",
+          "platforms/android-37.2",
           "build-tools/37.0.0",
           "ndk/29.0.13846066",
           "platform-tools"
@@ -1639,20 +1639,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip",
-          "sha256": "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8"
+          "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip",
+          "sha256": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"
         },
         "linux-arm64-musl": {
-          "url": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip",
-          "sha256": "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8"
+          "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip",
+          "sha256": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"
         },
         "linux-x64": {
-          "url": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip",
-          "sha256": "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8"
+          "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip",
+          "sha256": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"
         },
         "linux-x64-musl": {
-          "url": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip",
-          "sha256": "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8"
+          "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip",
+          "sha256": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"
         }
       }
     },
@@ -1682,5 +1682,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:b07cb37154a67067d2f31a04611e564508d098d1853bd2e4997fee9eed772a84"
+  "digest": "sha256:952cb8e916927ff85797d4210d1ed2212d3a1676f33aeb17c9227853f4c7b3d0"
 }
