@@ -22019,7 +22019,22 @@ with its five conditions,
 or the zero value where the proof cannot vouch:
 a request of a release that names no staging index,
 a restarted service whose staging index was removed with the client's tree,
-and a replay whose landed object differs.
+a replay whose landed object differs,
+and a change list too short for that read to pay for itself.
+The staging index is read only when the change list holds at least one path
+for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
+which is 128,
+because that read costs the same for one path as for a thousand
+while what a carried record spares grows by a path at a time.
+Measured on 2026-12-02 in three rounds over an index of 34,036 entries,
+that read cost 9.3 to 16.2 ms whatever the change list's length
+and one path's proof cost 88 to 130 microseconds,
+so a change list of 76 to 142 paths is where the two are equal,
+which is one path for every 239 to 448 entries;
+the figure stands below all of them and starts that read at 266 paths for an index of that size.
+The landing's own two arms cannot separate an effect that size,
+so that read's own figure is the one this rests on.
+A shorter change list keeps the proof even when the request names the index.
 A carried record is the stat data Git's own add took from the file when the commit was staged,
 which is not always the record the proof would have written:
 the proof declines a file whose bytes hold a carriage return,
@@ -27168,7 +27183,8 @@ and compare each commit line with native Git field by field.
 Each of those services is handed neither road into this machine's journal:
 a standard error of its own rather than the one the run was given,
 no `$JOURNAL_STREAM`,
-and, as the name of the socket its own entries go to,
+and,
+as the name of the socket its own entries go to,
 `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` at an abstract name nothing listens at,
 so a control's service writes into a record no other session reads,
 and a run of the suite under a unit leaves the machine's journal untouched (`binary/binary_support_fixture_service_start.rs`).
@@ -27514,6 +27530,22 @@ and in a linked worktree while `git status --porcelain=v1 --untracked-files=no` 
 The abort and skip forms are the exception,
 decided by the work they would discard wherever they run
 ("The abort and skip forms while their operation waits" below).
+A `git checkout` that overwrites is the one exception in the main worktree:
+before it is refused there the wrapper asks Git for the tree's status with untracked and ignored files listed,
+and the command runs as it was typed when that lists nothing,
+while the refusal stands with its own words as soon as it lists anything.
+The question is one `git status --porcelain=v1 --untracked-files=normal --ignored`,
+asked in the worktree the command would run in,
+which the caller's `-C` chain and `--work-tree` decide as they decide it for the refusal;
+Git names an untracked or ignored folder as one entry rather than every file below it,
+and the answer is read for one entry and not for the whole list.
+A question that fails,
+is cut short or cannot be read is never taken for "lists nothing",
+and the refusal then stands.
+That exception costs one status read before each such command in a main worktree.
+The reason is the owner's answer of 2026-12-02 ("Allow when empty"):
+a clone a tool made seconds earlier holds nobody's work,
+and a build that prepares its working copy with a forced checkout in that clone stopped there (issue 6790).
 A `clean` counts untracked files as well.
 An ignored file is not a reason to refuse a clean in a linked worktree,
 by the owner's answer of 2026-11-10 ("All four are deleted,

@@ -544,6 +544,27 @@ Given through the question tool in the session that recorded the note under "Sta
   Tool quirks:
   `doc/troubleshooting/android-17-audio-hardening-shell-commands-on-a-pixel-6.md`.
 
+- Gallery layout (2026-12-02T22:19:09-05:00):
+  the owner delegated it,
+  in the owner's words "I'm delegating the full creative options to you, and don't omit anything.",
+  answering the form `package/music-player/design/questions/readme-presentation.html`.
+  The session's picks,
+  each keeping every view and both schemes in sight:
+  the hero is the desktop window beside the Fold cover display,
+  following the reader's colour scheme through `<picture>` (form option 1A);
+  every view shows light and dark as two full-size images,
+  stacked (2C),
+  because a `<picture>` per view would hide one scheme from each reader and the owner set no length limit;
+  narrow windows and phones show light and dark side by side near true size in one image (3B);
+  and a row of three accents (#4E5E8B,
+  #2563EB,
+  #0F766E) shows the accent-derived theme (4A).
+  The hero's `<picture>` needs `markdown/lfs-image-url` and `markdown/autofix` to read HTML images.
+- Opening the form with `xdg-open` started Calibre,
+  which the owner called a defect of the browser selector;
+  its install task now makes it the default for every type its desktop entry declares (`0abc9309ea`),
+  and at 22:21:45 the form went through the selector to Helium.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit

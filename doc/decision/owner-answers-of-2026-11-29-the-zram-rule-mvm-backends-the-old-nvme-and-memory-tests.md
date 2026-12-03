@@ -7152,3 +7152,281 @@ For issue 574,
 which names count as understood is not asked yet:
 a word list is named first,
 and this repository's own branch and worktree names are counted against it.
+
+### Two answers of 2026-12-02 in the late evening, read at 2026-12-02T21:56:46-05:00
+
+One dialog of two questions,
+put through the question tool by the coordinating session after the rounds had recovered from the evening's collapse.
+The time is the session's first clock read after the answers came back
+(recorded at 2026-12-02T21:58:06-05:00);
+the answer's own time is not on record.
+Both questions had been drafted by a Pi run on DeepSeek and read against `main` by a reader on Claude Sonnet,
+whose file gave each question the words it was asked in.
+Only what an option's text stated is decided.
+
+#### Issue 6381: `mpm-shadow` gets a user service of its own for its removal pass
+
+The question:
+what starts the pass that removes old tool versions when nobody types a command,
+given that the pass may not sit on the path a person waits on,
+and that nothing invokes itself recursively.
+The one build that kept the pass in `install` made an interleaved round of `install` 33.918 to 34.782 times slower than `main`,
+with a same-binary control spread of 0.187 to 1.344.
+The session ranked a step in the daily update first.
+The owner chose the second option,
+"mpm-shadow's own user service":
+
+"How it works:
+mpm-shadow gets a command that writes and enables a systemd user service or timer that runs the pass,
+as `cargo-shadow lean service-install` does for cargo-shadow after your 2026-11-11 answer.
+Changes for good:
+a unit file in `~/.config/systemd/user` on each account that installs it (cargo-shadow's carries `[Install] WantedBy=default.target`),
+one more install command and its controls;
+where no user manager runs,
+nothing cleans up (no hard dependency on systemd).
+Gives up:
+a new thing to install and keep;
+the interval is a number to choose and measure.
+Example:
+on a machine without this repository,
+a person installs the unit and the pass runs at its interval;
+for cargo-shadow a daily timer was replaced when the build volume held 6.5 MB free hours before the daily pass."
+
+The other options were "Daily update step (Recommended)",
+a `toolchain:prune` step in the daily update's plan carried by the timer this machine already runs,
+and "Keep it in install".
+The session does not judge the pick a bad one:
+it reaches a machine that does not have this repository's timer,
+which the first-ranked option gave up,
+and its costs are the ones its own text states.
+
+What the answer leaves undecided,
+because the option named it without settling it:
+whether the unit is a service or a timer,
+and the interval,
+which the option calls a number to choose and measure.
+What follows:
+the pass itself is built on `main` first,
+since a unit has nothing to run until it exists;
+then the command that writes and enables the unit,
+with its controls;
+then the interval,
+from a measurement.
+
+#### Issue 6428, entry 8: the code stands, and the specification is rewritten to say what it does
+
+The question:
+whether the code or the SPEC sentence stands for a worktree removal's own chain of parents.
+On 2026-11-14 the owner had chosen "Skip own parent chain",
+and `package/git-policy/cli/SPEC.md` records that answer as leaving out the wrapper's own process and each of its parents.
+The code reads the command's own process like every other,
+keeps a worktree the command was started in,
+and has no skip for parents;
+since 2026-11-30 it also judges a process whose folder it cannot read by its mount table and start time.
+The owner chose "Keep the code (Recommended)":
+
+"How it works:
+`SPEC.md:7959-7976` is rewritten to say what the guard does:
+it counts the command's own process and its parents,
+judges a process it cannot read by mount table and start,
+and records that this supersedes the 2026-11-14 answer and why.
+Changes for good:
+the specification only;
+the control `this_command_working_in_the_folder_keeps_it` stays.
+Gives up:
+the letter of your answer;
+a command started in a landed worktree keeps it until a person removes it.
+Example:
+`git -C ../other merge topic` run from inside a landed worktree prints that this command works there and removes nothing;
+the person removes it from elsewhere."
+
+The other options were "Skip parents,
+count command" and "Skip command and parents".
+This answer supersedes the answer of 2026-11-14 for the removal's own process and its parents.
+What follows:
+one round rewrites the passage of `SPEC.md` the option names and changes no code.
+
+#### What the session takes from the same gate read without a question
+
+For issue 6296,
+the copy-stage arm is not asked about:
+the owner's answer of 2026-11-29,
+"Delete it whole",
+covers a stage whose maker is proved gone,
+so the arm asks for that proof first and keeps the folder otherwise,
+with one control.
+For issue 6381,
+the record of 2026-11-15 for the shadow tools already answers two of its decisions:
+the control group around a launched program is built where one can be had,
+and the launcher refuses an unfinished `current` with words.
+Its fourth decision,
+`install`'s own removals,
+owes a measurement split by step and no decision.
+
+### Two answers of 2026-12-02 on the guardrail's block of polls, recorded at 2026-12-02T22:22:42-05:00
+
+One dialog of two questions,
+put through the question tool by the coordinating session after 2026-12-02T22:16:44-05:00;
+the answer's own time is not on record.
+The owner had said to the session,
+after the host's memory filled that evening
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`):
+"Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+Neither question was read by a second reader before it was asked.
+Only what an option's text stated is decided.
+
+#### The block covers every tool
+
+The question:
+which tool calls the block covers,
+given that one session had polled through the Bash tool and another with the Read tool,
+by the account of the session that measured the incident.
+The owner chose "Every tool (Recommended)":
+
+ + wrap(O1) + 
+
+The other option was "Bash only".
+
+#### Any entry at all between the two calls lets the second one through
+
+The question:
+what counts as an event between two identical tool calls.
+The session had ranked "Calls,
+messages,
+notices" first and this option last.
+The owner chose "Any entry at all":
+
+ + wrap(O2) + 
+
+The third option was "Only your message or a notice".
+
+The sentence under "Gives up" in that option was the session's own,
+and a count made after the answer shows it to be wrong.
+In the five transcripts of this project changed since 12:00 that day,
+6,209 pairs of identical consecutive tool calls had nothing between them but the first call's own result,
+none had only the assistant's own text or thinking between them,
+and 386 had another entry between them:
+a user-side entry that is no tool result,
+or entries the harness writes by itself.
+So the owner's choice denies the polls that were measured,
+and the session withdraws its ranking of it.
+The count read entry kinds only,
+and its script and output are in the session's scratch,
+which expires.
+
+What the answer leaves to be said,
+and the session says it with the owner's veto open:
+the first call's own result stands between the two calls every time,
+so it is no event;
+without that nothing would be denied.
+
+### The block of polls and the wait helper of Code Mode: the owner's answer, recorded at 2026-12-02T22:38:08-05:00
+
+The writer of the block found that it denies a wait helper this repository documents,
+and the session asked the owner what the block does with a repeat that comes after a pause.
+The options were to let an identical call through after five seconds,
+to deny the helper too,
+and to leave calls nested in a REPL script unjudged.
+The owner chose none of them and wrote:
+
+"What wait helper?
+Why is there a wait helper?
+I believe the wait helper shouldn't be there and the problem is non-existent or can be solved better."
+
+What the helper is,
+read by the session after that answer.
+It is the rule `RPW` of `CLAUDE.md`,
+added by another session in the commit `e1d9f3f7d5` of 2026-11-29T22:06:44-05:00,
+with its page `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`,
+section "Wait inside the script on an exit marker".
+A script of a Code Mode session appends a command's exit status to the command's output file
+and then runs `cat` on that file once a second until the status is there.
+It was written because this repository clamps every Bash call of a main session to one second,
+REPL commands included
+(`doc/decision/claude-code-bash-blocking-timeout.md`,
+the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00),
+and a REPL command past that second moves to the background while the script goes on without its result.
+So the helper is a poll once a second,
+each check a tool call that starts hooks,
+which is the shape the owner asked the block to deny.
+
+What the session takes from the answer,
+with the owner's veto open:
+the block gets no exemption for a pause and none for calls nested in a REPL script,
+so it denies the helper's repeat;
+and the helper goes.
+The same page records what happens without it:
+when the turn ends,
+the harness sends a notification as the background command ends,
+and that notification starts the next turn.
+The rule `RPW` is rewritten to that when the block is merged,
+not before,
+so that no session is told to use a helper the guardrail denies.
+Not established:
+whether a Code Mode session then still calls `Poll`,
+which that page saw its own session do;
+`CLAUDE.md` now says under `RPQ` never to.
+
+One more thing the same writer raised,
+which the owner's first answer on the block already decides:
+the rows a tool call leaves by itself are part of that call and no event:
+its own call,
+its own result,
+and the records of the hooks that ran for it.
+Otherwise `cat done.txt` twice in a row,
+the example of the option the owner chose,
+would never be denied.
+
+### Issue 6386: the commit server is the one exception to the rule on a program starting itself, read at 2026-12-02T22:43:15-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+It is the one question the plan for the commit service without a service manager leaves for the owner
+(`doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`),
+in the words a reader on Claude Sonnet gave it after checking the plan,
+which a Pi run on DeepSeek wrote,
+against the records.
+
+The question set three things side by side.
+The owner's rule of 2026-11-03:
+"We should never invoke ourselves recursively.
+That's bad design.
+Audit,
+remove,
+and ban that design aggressively."
+The owner's two answers of 2026-11-12.
+The first:
+"Remove systemd as a hard dependency.
+Bazel doesn't need it."
+The second:
+"Progressively enhance."
+The record reads them to mean that the wrapper starts,
+finds,
+replaces and stops its commit service itself.
+And the owner's answer of 2026-11-23,
+"One program only,
+ever",
+by which a second program was not offered.
+The unmerged branch meets the second by having a command fork twice and run the wrapper's own file as the server,
+which would be the first time the wrapper starts its own executable.
+
+The owner chose "One exception (Recommended)":
+
+ + wrap(O) + 
+
+The other options were "Fork,
+no exec",
+where the grandchild runs the server code from its copy of the commit command,
+and "Keep today's start".
+
+What follows.
+The rule of 2026-11-03 stands for every other file,
+and the exception is this one start and nothing wider:
+the allowed list of the guard gains the one entry the option names.
+The plan's rounds are briefed with the reader's corrections,
+after each has been checked against `main`:
+the reader's file is in the session's scratch,
+which expires,
+and gave a verdict for each of the plan's fourteen rounds.
