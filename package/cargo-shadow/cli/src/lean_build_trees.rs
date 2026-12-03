@@ -13,7 +13,7 @@
 //! and a listing that failed leaves files nobody weighed
 //! (Medium 1 of the alpha.22 read).
 //! A directory below a shard of the base that holds no profile directory,
-//! no `.rustc_info.json` and no ledger is not a build tree:
+//! none of the files Cargo writes at a build directory's top and no ledger is not a build tree:
 //! the listing answers it as one the pass leaves alone,
 //! so no pass judges it and no pass removes it.
 //! A tree has a ledger file when the shadow keyed it (`lean_keyed_folder.rs`).
@@ -98,8 +98,9 @@ pub use self::profile_directories::{
 };
 /// Re-exports the question whether a directory of the base is a build tree,
 /// the answer for one that is not,
-/// and the name of the file Cargo caches rustc's version answer in.
+/// and the names of the files Cargo writes at a build directory's top.
 pub use self::what_a_build_tree_holds::{
+    CACHE_DIRECTORY_TAG_FILE,
     NotABuildTree,
     RUSTC_INFORMATION_FILE,
     not_a_build_tree,

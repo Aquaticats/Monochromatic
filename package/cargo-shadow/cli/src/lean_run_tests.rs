@@ -1342,6 +1342,14 @@ fn a_pass_over(base: &Path) -> MechanismReport {
     return run_mechanism(Mechanism::Trees, &context);
 }
 
+/// The bytes of the file Cargo writes at a build directory's top to mark it as a cache.
+/// Why:
+/// A tree whose build was cut short holds this file and nothing else,
+/// and the control of the state beside it needs one,
+/// so the file is the real one: copied from a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this
+/// round rented.
+const CARGOS_CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n# For information about cache directory tags see https://bford.info/cachedir/\n";
+
 /// The state issue 6440's fifteenth row is about:
 /// a directory of a person's under a shard of the base,
 /// holding nothing Cargo writes and nothing of this tool's,
@@ -1353,6 +1361,8 @@ fn a_pass_over(base: &Path) -> MechanismReport {
 /// each beside a real build tree of the same age:
 /// the directory stays and a line names it as one this pass leaves alone,
 /// and the tree beside it goes as it did.
+/// A third directory holding only the tag Cargo writes is the arm that still goes,
+/// so the question is about what a tree holds and not about names or emptiness.
 #[test]
 fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layouts_while_the_tree_beside_it_goes()
  {
@@ -1406,6 +1416,20 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
         age_everything(&tree, now_seconds() - 30 * DAY);
         trees.push(tree);
     }
+    // What: a tree whose build was cut short after Cargo made the directory, holding `CACHEDIR.TAG` and nothing else:
+    // the bytes of that file are the ones Cargo writes, copied from a build of a throwaway crate on the machine this round
+    // rented.
+    // Why: such a directory holds something of Cargo's and is still a build tree this pass judges and removes, which is the
+    // arm that keeps the question above from being a rule about names or about emptiness.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tagged = join(base, 'ab', '00000000000019'); mkdirSync(tagged, { recursive: true }); writeFileSync(join(tagged, 'CACHEDIR.TAG'), CARGOS_CACHEDIR_TAG); ageEverything(tagged, nowSeconds() - 30 * DAY);
+    // ```
+    let tagged: PathBuf = base.join("ab").join("00000000000019");
+    fs::create_dir_all(&tagged).expect("the tree Cargo made and wrote nothing else into");
+    fs::write(tagged.join("CACHEDIR.TAG"), CARGOS_CACHEDIR_TAG).expect("the tag Cargo writes");
+    age_everything(&tagged, now_seconds() - 30 * DAY);
     let report: MechanismReport = a_pass_over(&base);
     for (person, tree) in persons.iter().zip(trees.iter()) {
         assert!(
@@ -1429,17 +1453,22 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
         );
     }
     assert!(
-        report.lines.iter().any(|line| {
-            return line.contains("2 of 2 trees judged");
-        }),
-        "the two build trees are judged and no directory of a person's is: {:?}",
+        !tagged.exists(),
+        "a directory holding only the tag Cargo writes is still a build tree and goes: {tagged:?} {:?}",
         report.lines
     );
     assert!(
         report.lines.iter().any(|line| {
-            return line.contains("removed 2");
+            return line.contains("3 of 3 trees judged");
         }),
-        "both build trees are removed: {:?}",
+        "the three build trees are judged and no directory of a person's is: {:?}",
+        report.lines
+    );
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains("removed 3");
+        }),
+        "all three build trees are removed: {:?}",
         report.lines
     );
 }

@@ -1,7 +1,7 @@
 //! What:
 //! The question whether a directory of the host build base is a build tree:
 //! whether it holds a profile directory,
-//! the file Cargo caches rustc's own version answer in at a tree's top,
+//! one of the two files Cargo writes at a build directory's top,
 //! or the ledger this tool leaves in a folder it keys.
 //! Why:
 //! The lister takes every directory below a shard of the base for a tree,
@@ -69,14 +69,32 @@ use crate::lean_keyed_folder::LEDGER_FILE;
 /// A build that was cut short after Cargo made the directory and asked rustc who it is leaves this file and no profile
 /// directory beside it,
 /// so a tree holding only this is still a tree.
-/// `doc/decision/cargo-build-dir-host-cache.md` records the measurement it is copied from:
-/// `CARGO_BUILD_BUILD_DIR=/tmp/bd-override cargo build` wrote `/tmp/bd-override/.rustc_info.json` and `/tmp/bd-override/debug/`.
+/// It is a capture, not a guess:
+/// a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this round rented left `.rustc_info.json`,
+/// `CACHEDIR.TAG` and `debug` at the top of that build directory.
+/// `doc/decision/cargo-build-dir-host-cache.md` records the same file from a build of 2026-09-19.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const RUSTC_INFORMATION_FILE = '.rustc_info.json';
 /// ```
 pub const RUSTC_INFORMATION_FILE: &str = ".rustc_info.json";
+
+/// What:
+/// `pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG"` is the name of the file Cargo writes at the top of a build
+/// directory to mark it as a cache a person's own tools may skip.
+/// Why:
+/// A tree Cargo has made and a build has not yet written a profile directory into holds this file,
+/// so it is a tree and not a directory of a person's.
+/// It is a capture, not a guess:
+/// the same throwaway build the constant above names left this file at the top of its build directory,
+/// beside `.rustc_info.json` and `debug`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CACHE_DIRECTORY_TAG_FILE = 'CACHEDIR.TAG';
+/// ```
+pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG";
 
 /// What:
 /// `pub struct NotABuildTree` is a directory of the base this pass leaves alone:
@@ -102,9 +120,9 @@ pub struct NotABuildTree {
 /// What:
 /// `pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree>` answers the directory as one this pass leaves alone
 /// when it holds no profile directory,
-/// no `RUSTC_INFORMATION_FILE`,
+/// none of the two files Cargo writes at a build directory's top,
 /// and no ledger,
-/// and answers `None` for a directory that holds any of the three,
+/// and answers `None` for a directory that holds any of them,
 /// or whose files this pass could not read.
 /// Why:
 /// A removal is decided by what a tree is,
@@ -121,8 +139,9 @@ pub struct NotABuildTree {
 ///   if (profiles.kind !== 'read') return undefined;
 ///   if (profiles.directories.length > 0) return undefined;
 ///   if (existsSync(join(tree, RUSTC_INFORMATION_FILE))) return undefined;
+///   if (existsSync(join(tree, CACHE_DIRECTORY_TAG_FILE))) return undefined;
 ///   if (existsSync(join(tree, LEDGER_FILE))) return undefined;
-///   return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE} and no ledger ${LEDGER_FILE}, so it is not a build tree` };
+///   return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} and no ledger ${LEDGER_FILE}, so it is not a build tree` };
 /// };
 /// ```
 pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree> {
@@ -152,30 +171,35 @@ pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree> {
         // ```
         Err(_) => return None,
     }
-    // What: `tree.join(name).exists()` asks whether the directory holds one of the two files that are a tree's own marks.
-    // Why: a tree Cargo made and a build never wrote into holds `RUSTC_INFORMATION_FILE`, and a folder the shadow keyed holds the ledger before any build reaches it.
+    // What: `tree.join(name).exists()` asks whether the directory holds one of the three files that are a tree's own marks.
+    // Why: a tree Cargo made and a build never wrote into holds `RUSTC_INFORMATION_FILE` and `CACHE_DIRECTORY_TAG_FILE`,
+    // and a folder the shadow keyed holds the ledger before any build reaches it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const name of [RUSTC_INFORMATION_FILE, LEDGER_FILE]) { if (existsSync(join(tree, name))) return undefined; }
+    // for (const name of [RUSTC_INFORMATION_FILE, CACHE_DIRECTORY_TAG_FILE, LEDGER_FILE]) { if (existsSync(join(tree, name))) return undefined; }
     // ```
-    for name in [RUSTC_INFORMATION_FILE, LEDGER_FILE] {
+    for name in [
+        RUSTC_INFORMATION_FILE,
+        CACHE_DIRECTORY_TAG_FILE,
+        LEDGER_FILE,
+    ] {
         if tree.join(name).exists() {
             return None;
         }
     }
-    // What: `Some(NotABuildTree { .. })` is the directory, and the sentence that says which three marks it does not hold.
+    // What: `Some(NotABuildTree { .. })` is the directory, and the sentence that says which four marks it does not hold.
     // Why: the pass prints the sentence beside the path, and it is why the directory is neither judged nor removed.
     // Gotcha: the sentence is worded from the constants above, so a changed constant cannot leave the words naming an old file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE} and no ledger ${LEDGER_FILE}, so it is not a build tree` };
+    // return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} and no ledger ${LEDGER_FILE}, so it is not a build tree` };
     // ```
     return Some(NotABuildTree {
         folder: tree.to_path_buf(),
         why: format!(
-            "it holds no profile directory, no {RUSTC_INFORMATION_FILE} and no ledger {LEDGER_FILE}, so it is not a build tree"
+            "it holds no profile directory, no {RUSTC_INFORMATION_FILE}, no {CACHE_DIRECTORY_TAG_FILE} and no ledger {LEDGER_FILE}, so it is not a build tree"
         ),
     });
 }
