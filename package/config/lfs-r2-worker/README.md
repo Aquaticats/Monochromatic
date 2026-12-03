@@ -165,7 +165,9 @@ is `doc/runbook/lfs-r2-worker.md`.
 ## README images
 
 The `markdown/lfs-image-url` rule of `monochromatic-lint` (`package/linter/monochromatic-lint`)
-rewrites a Markdown image whose target is an LFS-tracked file to
+rewrites a Markdown image,
+or the `src` of an `<img>` and the `srcset` URL of an `<img>` or `<source>` written as HTML in Markdown,
+whose target is an LFS-tracked file to
 `https://monochromatic-lfs.aquaticat.workers.dev/<oid>/<repo-relative path>`.
 The `markdown/autofix` cli-git policy (native wrapper `package/git-policy/cli`,
 configured in the repository's settings file,
