@@ -192,6 +192,22 @@ fn say_once_if_inline<T>(started: &[Started<'_, T>]) {
     }
 }
 
+/// What:
+///  The point the background task reaches before it makes a batch of a landing's syncs,
+///  which a control holds to keep that queue from emptying;
+///  inert unless a control asks for it, and absent from the release executable.
+/// Why:
+///   A service on its way out must not wait for the syncs of the landings it answered,
+///  and a control of that promise needs a batch that is still waiting when the service is asked to retire:
+/// a sync takes the disk's time, which a control cannot state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEFORE_A_BATCHES_SYNCS = 'before-a-batches-syncs';
+/// ```
+#[cfg(test)]
+pub(crate) const BEFORE_A_BATCHES_SYNCS: &str = "before-a-batches-syncs";
+
 /// The background task:
 /// takes the jobs in order until the sender is gone,
 /// each batch as one job of the blocking pool
@@ -201,6 +217,10 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
     while let Some(job) = jobs.recv().await {
         match job {
             Job::Batch(batch) => {
+                // A control holds this point, so a batch of the landings' syncs is a state the service's exit can meet;
+                // the release executable reaches nothing here (`service_fault_hooks_test_support.rs`).
+                #[cfg(test)]
+                crate::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS).await;
                 if let Err(error) = run_blocking_job(move || {
                     sync_batch(batch);
                 })

@@ -433,6 +433,11 @@ mod own_worktree_tests;
 #[path = "service_server_beats_while_recovering_tests.rs"]
 mod beats_while_recovering_tests;
 
+/// Controls for a service on its way out stay out of the release executable.
+#[cfg(test)]
+#[path = "service_server_leaving_tests.rs"]
+mod leaving_tests;
+
 /// Controls for the greeting of a client while the journal of the after-commit work gives no answer stay out of the
 /// release executable.
 #[cfg(test)]
