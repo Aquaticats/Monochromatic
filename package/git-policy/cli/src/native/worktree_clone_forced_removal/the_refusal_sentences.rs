@@ -5,7 +5,9 @@
 //!  one for a locked holder,
 //!  one for the holders a two-force removal reaches the forced act with,
 //!  and the one a command prints when its own control-group line names no unit,
-//!  and the one it prints when that line could not be read.
+//!  and the one it prints when that line could not be read,
+//!  and the line a person runs again,
+//!  which two of them name.
 //! Why:
 //!  The design fixes each text whole,
 //!  and a person reads the sentence rather than a word,
@@ -155,6 +157,34 @@ pub fn why_no_count_ends_it(
             "that process is the first process of the machine, and no force count ends it",
         ),
     };
+}
+
+/// What:
+///  The line a person runs again to attempt the same removal,
+///  for a slot spelled as one shell word.
+/// Why:
+///  A refusal is only useful if it names the very words to type,
+///  and the person's command is the removal this refusal came from:
+///  two forces are the count those refusals are reached at,
+///  and no other does.
+///  Two refusals print it:
+///  the one for a holder the command may not end in place,
+///  which `the_sentences_of_a_stop_before_the_plan.rs` builds,
+///  and the one for a locked holder of the unit the command itself runs in
+///  (`the_acts_shapes_and_endings.rs`,
+///  `the_refusal_of_a_holder_a_half_spares`),
+///  so the function stands here,
+///  in the file both of them already use,
+///  and the two say the line one way.
+///  The slot is quoted here and nowhere earlier,
+///  because this is where the words become a command a person types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = `git worktree remove --force --force ${quoted(slot)}`;
+/// ```
+pub(super) fn the_line_to_run_again(slot: &str) -> String {
+    return format!("git worktree remove --force --force {}", quoted(slot));
 }
 
 /// What:
