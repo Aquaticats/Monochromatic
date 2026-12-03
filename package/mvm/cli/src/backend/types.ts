@@ -53,7 +53,7 @@ export type CreatedMachine = {
  
  @example
  ```ts
- const outcome: RunOutcome = { created: { sizeLine: '...' }, result: { exitCode: 0, stderr: '', stdout: 'x' } };
+ const outcome: RunOutcome = { created: { sizeLine: '...' }, machineGone: true, result: { exitCode: 0, stderr: '', stdout: 'x' } };
  ```
  */
 export type RunOutcome = {
@@ -61,6 +61,14 @@ export type RunOutcome = {
    What the ephemeral machine was made with, before it is destroyed.
    */
   readonly created: CreatedMachine;
+  /**
+   Whether this run confirmed that the machine it made is gone.
+
+   False when the destroy failed, which leaves a machine that may still stand,
+   and a rented one that still stands still bills; the run printed the sentence
+   naming that machine and the two commands that end it before it answered.
+   */
+  readonly machineGone: boolean;
   /**
    Captured stdout, stderr, and exit code of the command the guest ran.
    */

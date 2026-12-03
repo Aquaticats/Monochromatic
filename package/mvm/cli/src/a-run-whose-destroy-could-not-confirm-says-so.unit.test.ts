@@ -40,6 +40,17 @@ import {
 //region Fixtures
 
 /**
+ The status a one-shot run ends with when its destroy could not confirm the machine
+ gone, as the package's README names it and `src/machine-may-still-stand.ts` gives
+ it.
+
+ Spelled here rather than read from the package entry, which stands at its line
+ limit: the status a caller reads, and what it has to be told apart from, is what
+ this file is about.
+ */
+const MACHINE_MAY_STILL_STAND = 3;
+
+/**
  What the command run in the throwaway machine prints, which a case reads back
  from standard output: the machine it ran in is gone or it is not, and its own
  work is untouched either way.
@@ -50,6 +61,21 @@ const GUEST_COMMAND = 'echo the-guest-command-ran';
  What {@link GUEST_COMMAND} prints, on standard output beside the lines mvm logs.
  */
 const GUEST_OUTPUT = 'the-guest-command-ran';
+
+/**
+ The status the command of a case fails with, when the case asks it to fail.
+
+ A number no other status of a one-shot run is, so a case can tell the command's
+ own status from the run's own.
+ */
+const GUEST_FAILURE_STATUS = 7;
+
+/**
+ A command that fails with {@link GUEST_FAILURE_STATUS} after printing what
+ {@link GUEST_COMMAND} prints, which is a guest command whose own status is the
+ one the run has to keep.
+ */
+const FAILING_GUEST_COMMAND = `${GUEST_COMMAND}; exit ${String(GUEST_FAILURE_STATUS,)}`;
 
 /**
  What the stand-in answers when libvirt will not undefine the machine.
@@ -259,13 +285,59 @@ await describe({
         expect(result.stderr,).toContain(destroyCommand({ name, },),);
         // The sentence is not on standard output, which a caller may be piping.
         expect(result.stdout,).not.toContain(COULD_NOT_CONFIRM,);
-        // The run does not end with the success of the command it ran, and not
-        // with the status mvm reports a failure of its own with either.
-        expect(result.exitCode,).toBeGreaterThan(1,);
+        // The run does not end with the success of the command it ran: it ends with
+        // the status this package gives a run whose machine may still stand.
+        expect(result.exitCode,).toBe(MACHINE_MAY_STILL_STAND,);
+        // Which is neither 0 nor the status mvm reports a failure of its own with,
+        // so a caller cannot read it as either of those.
+        expect(MACHINE_MAY_STILL_STAND,).toBeGreaterThan(1,);
       },
     },),
 
     //endregion The destroy that cannot confirm
+
+    //region The destroy that cannot confirm, beside a command that failed
+
+    it({
+      name: 'keeps the command\'s own status when the command failed too, and says so anyway',
+      fn: async () => {
+        await using sandbox = await createSandbox({
+          listFailure: LIST_REFUSED,
+          undefineFailure: UNDEFINE_REFUSED,
+          virtiofsd: true,
+        },);
+        await prepareRun({ sandbox, },);
+        /**
+         What the run printed and the status it ended with.
+         */
+        const result = await runCli({
+          args: [
+            'run',
+            '--',
+            FAILING_GUEST_COMMAND,
+          ],
+          env: fakeVirshEnv(sandbox,),
+          sandbox,
+        },);
+        /**
+         The machine the run made, as the stand-in recorded it.
+         */
+        const { label, name, } = await machineOfTheRun({ sandbox, },);
+        // The command's own work still reached standard output, and its own status
+        // is what the run keeps: a caller that reads statuses of a program's own
+        // work is not lied to by a machine the destroy could not confirm gone.
+        expect(result.stdout,).toContain(GUEST_OUTPUT,);
+        expect(result.exitCode,).toBe(GUEST_FAILURE_STATUS,);
+        // The sentence is printed beside it, so what stands is never silent, and it
+        // names the same two commands a person acts with.
+        expect(result.stderr,).toContain(COULD_NOT_CONFIRM,);
+        expect(result.stderr,).toContain(label,);
+        expect(result.stderr,).toContain(listCommand(),);
+        expect(result.stderr,).toContain(destroyCommand({ name, },),);
+      },
+    },),
+
+    //endregion The destroy that cannot confirm, beside a command that failed
 
     //region The destroy that confirms, which must not move
 
