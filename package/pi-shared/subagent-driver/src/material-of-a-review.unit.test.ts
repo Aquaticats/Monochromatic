@@ -125,6 +125,74 @@ function aNotePath(): string {
 }
 
 /**
+ The path of a code file whose name holds a byte outside ASCII, exactly as the file system names it and as the reviewed commit
+ holds it.
+
+ @returns the path, from the top of the checkout
+
+ @example
+ ```ts
+ const path = aPathWithAByteOutsideAscii();
+ ```
+ */
+function aPathWithAByteOutsideAscii(): string {
+  return `${aSourceFolder()}/café.ts`;
+}
+
+/**
+ What this machine's git answers when it is asked for that path without `-z`: the whole path inside quotes, with the byte outside
+ ASCII written as an octal escape. It is a real capture, not a made-up string: git 2.56.1 in a throwaway repository answered
+ `"package/a/src/caf\\303\\251.ts"`, which `keep/logs/git-quoting-capture-2026-12-02.txt` holds byte for byte.
+
+ @returns the name git prints for that path when it quotes it
+
+ @example
+ ```ts
+ const shown = theQuotedFormOfThatPath();
+ ```
+ */
+function theQuotedFormOfThatPath(): string {
+  return '"package/a/src/caf\\303\\251.ts"';
+}
+
+/**
+ A stand-in git that answers about a code file whose name holds a byte outside ASCII the way this machine's real git does: the
+ quoted name when the question carries no `-z`, and the name exactly as the file system holds it, ended by a zero byte, when it
+ does. The two answers are the captures in `keep/logs/git-quoting-capture-2026-12-02.txt`, so a reading that takes a quoted name
+ for a path fails here as it would against a real repository.
+
+ @returns a git that answers the three questions one reading asks
+
+ @example
+ ```ts
+ const git = gitAnsweringAboutAPathGitQuotes();
+ ```
+ */
+function gitAnsweringAboutAPathGitQuotes(): (
+  request: { readonly words: readonly string[] },
+) => Promise<CommandOutput> {
+  return async function git({ words, }: { readonly words: readonly string[] },): Promise<CommandOutput> {
+    /**
+     Whether the question asks for names, which are the answers a path is read from.
+     */
+    const asksForNames = (words[0] === 'ls-tree') || (words[1] === '--name-only');
+    if (!asksForNames) {
+      return answered('a diff of that file',);
+    }
+    /**
+     Whether the question asks for the names unquoted, which is what `-z` makes git answer.
+     */
+    const unquoted = words.includes('-z',);
+    // The plain file beside it, so the reading filters a change's files from the commit's own list rather than reading one entry.
+    return answered((words[0] === 'ls-tree')
+      ? (unquoted
+        ? `${aPathWithAByteOutsideAscii()}\0${aSourceFolder()}/plain.ts\0`
+        : `${theQuotedFormOfThatPath()}\n${aSourceFolder()}/plain.ts\n`)
+      : (unquoted ? `${aPathWithAByteOutsideAscii()}\0` : `${theQuotedFormOfThatPath()}\n`));
+  };
+}
+
+/**
  A stand-in git whose change touches exactly the paths given, which the reviewed commit still holds.
 
  @param paths - the paths the change touched, each from the top of the checkout
@@ -453,6 +521,24 @@ await describe({
               files: [`${aSourceFolder()}/gate.rs`,],
               tests: [`${aSourceFolder()}/gate_tests.rs`,],
             },);
+          },
+        },),
+        it({
+          name: 'lists a changed code file whose name holds a byte outside ASCII exactly as the file system names it, rather than the quoted name git prints without -z',
+          fn: async () => {
+            /**
+             What the reading answered about a change to that one file.
+             */
+            const material = await materialOfAReview({
+              git: gitAnsweringAboutAPathGitQuotes(),
+              checkoutFolder: '/repo',
+              ranges: [`${anIntegrationBranch()}...${aBranch()}`,],
+              source: aSourceFolder(),
+              commit: aCommit(),
+            },);
+            // The brief a review is given names this list, so a name no file has is a file the reviewer is never told to read.
+            expect(material.files,).toEqual([aPathWithAByteOutsideAscii(),],);
+            expect(material.files,).not.toContain(theQuotedFormOfThatPath(),);
           },
         },),
         it({
