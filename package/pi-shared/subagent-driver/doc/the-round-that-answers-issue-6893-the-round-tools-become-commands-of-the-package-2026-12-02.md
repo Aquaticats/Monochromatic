@@ -1059,12 +1059,15 @@ at commit `086c175b32`,
 and once before the end,
 at commit `53e9c44544`,
 whose own commit time is `2026-12-02T20:12:35-05:00`,
-and again whenever `main` moved while the last checks ran,
-which it did four more times,
-the last of them at merge commit `efc7cd141f`,
-whose own commit time is `2026-12-02T20:33:08-05:00`.
-Other rounds merge into `main` all the while,
+and again for every move of `main` it saw while the last checks ran,
+the last of them at merge commit `e3bedb34ec`
+(`2026-12-02T20:42:44-05:00`);
+other rounds merge into `main` all the while,
 and none of their files is one this round touched.
+As of the last merge this resume took,
+the work rests on `main`'s `4cb0ee75f9`,
+which is the merge base of this branch and `origin/main` at that moment
+(`git merge-base HEAD origin/main`).
 After the last merge,
 `mise run //package/pi-shared/subagent-driver:lint:types` exits 0 with no `error TS` line,
 `lint:oxlint` answers `Found 0 warnings and 0 errors.`,
