@@ -730,6 +730,29 @@ await describe({
           },
         },),
         it({
+          name: 'a call whose event names no transcript path at all, which is judged by nothing',
+          fn: async () => {
+            /**
+             Thread making a call whose event carries no transcript path.
+             */
+            const thread = await freshThread();
+            using capture = stderrCapture();
+            /**
+             The event, with the transcript path a hook from another harness may leave out.
+             */
+            const event = { ...eventOf({ thread, tool: 'Bash', input: { command: 'cat done.txt', }, id: 'only', },), transcript_path: undefined, } as unknown as PreToolUseInput;
+            /**
+             What the handler answered to that call.
+             */
+            const output = await guardrailHandler(event,);
+            expect(isDenied(output,),).toBe(false,);
+            // Other tests of this suite write to the same stream while they run, so only this thread's lines are counted.
+            expect(capture.lines.filter(function namesThisThread(line: string,): boolean {
+              return line.includes(thread.sessionId,);
+            },).length,).toBe(0,);
+          },
+        },),
+        it({
           name: 'a subagent call whose ids cannot name a transcript path, with one line on standard error',
           fn: async () => {
             /**
@@ -740,8 +763,8 @@ await describe({
             expect(
               isDenied(await hook({ thread, tool: 'Bash', input: { command: 'cat done.txt', }, id: 'only', },),),
             ).toBe(false,);
-            expect(capture.lines.filter(function namesSkippedCheck(line: string,): boolean {
-              return line.includes('poll check skipped',);
+            expect(capture.lines.filter(function namesTheUnsafeId(line: string,): boolean {
+              return line.includes('cannot name a transcript path',);
             },).length,).toBe(1,);
           },
         },),

@@ -61,10 +61,14 @@ const POLL_BLOCKED_REASON: string = [
   'poll blocked: this call names the same tool with the same whole input as the previous tool call of this thread,',
   'and the transcript holds no entry between the two, so asking again cannot show anything new.',
   'What to do instead depends on what you are waiting for.',
-  'A command that outlives the call: start it and end your turn, and act on the notification the harness sends when it ends; that notification starts the next turn.',
-  'In a Code Mode session every command moves to the background after a second, so nothing inside your script can wait for it: end the script too, and the same notification carries its result.',
-  'A file or a state an outside process writes: run one command that ends when it has happened, such as `until test -e <path>; do sleep 5; done`, and let that command\'s end tell you.',
-  'If something did happen between the two calls, the harness had not written it to the transcript yet: change the input (another `description`, for example) and the call goes through.',
+  'A command or a state that outlives one call: start one command that ends when it has happened',
+  '(for example `until test -e <path>; do sleep 5; done`) and end your turn,',
+  'and the notification the harness sends when that command ends starts your next turn with its result.',
+  'In a Code Mode session a command moves to the background after a second and the script goes on without it,',
+  'so end the script as well; the same notification then carries the command\'s result to the next turn.',
+  'An agent you are waiting on notifies you when it finishes.',
+  'If something did happen between the two calls, the harness had not written it to the transcript yet:',
+  'change the input (another `description`, for example) and the call goes through.',
 ].join(' ',);
 
 //endregion Constants
@@ -152,6 +156,16 @@ function transcriptOfThread({
  ```
  */
 async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise<boolean> {
+  /**
+   Path of the transcript named by the hook input,
+   read defensively because an event of another harness may name none,
+   and a call with no transcript is judged by nothing.
+   */
+  const transcriptPath: unknown = event.transcript_path;
+  if (((typeof transcriptPath) !== 'string') || (transcriptPath.length === 0)) {
+    loggerForPoll.debug('no transcript path in this event, so the call is not judged',);
+    return false;
+  }
   try {
     /**
      Transcript this thread writes its rows to.
@@ -159,7 +173,7 @@ async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise
     const transcript = transcriptOfThread({
       agentId: event.agent_id ?? NO_RECORD,
       sessionId: event.session_id,
-      transcriptPath: event.transcript_path,
+      transcriptPath,
     },);
     /**
      Transcript size when this call's hook runs, before its own row is written.

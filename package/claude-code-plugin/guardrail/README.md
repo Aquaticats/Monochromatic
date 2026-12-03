@@ -2,7 +2,8 @@
 
 PreToolUse hook that guards Agent,
 Bash,
-and file-editing tool calls with five checks:
+and file-editing tool calls with six checks:
+poll blocking,
 resume polling prevention,
 `bun test` blocking,
 process-name wait loop blocking,
@@ -29,22 +30,39 @@ General-purpose Agent calls are no longer blocked here.
 the Claude Code UI let a human observe and message subagent sessions directly;
 see `doc/decision/general-purpose-subagent-ban.md`.
 
+A session that polls spends a full model turn on a question it already asked,
+and every one of those turns starts every hook of every plugin.
+On 2026-12-02 four sessions polled this way while one hook read a large log at every event,
+and the machine's memory filled
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+So a call that repeats its thread's previous call with nothing written between the two is denied,
+and the section below says what counts as nothing.
+
 ## Solution
 
-The handler implements denial responses for five cases:
+The handler implements denial responses for six cases:
 
-1. **Resume blocking**:
+1. **Poll blocking**:
+    when a tool call names the same tool with the same whole input as the previous call of its thread,
+   and the transcript gained no entry between the two,
+   it is denied with a message beginning `poll blocked`
+   whose remedies hold in a plain session,
+   a Code Mode session,
+   and a subagent.
+   See "Polls and the rows that belong to a call".
+
+2. **Resume blocking**:
     when an Agent call includes a `resume` parameter,
    it is denied with a message explaining that background agents notify
    automatically.
 
-2. **`bun test` blocking**:
+3. **`bun test` blocking**:
     when a Bash call invokes `bun test`,
     it is denied
    with a message directing the caller to `mise run //package/<path>:test:unit`
    (or `node <file>` for ad-hoc single-file runs).
 
-3. **Process-name wait loop blocking**:
+4. **Process-name wait loop blocking**:
    when a Bash call runs `pgrep` or `pidof` inside a `while` or `until` loop,
    including inside a `bash -c` script string,
    it is denied
@@ -54,7 +72,7 @@ The handler implements denial responses for five cases:
    Straight-line `pgrep` calls and `kill -0 "$pid"` loops stay allowed.
    `ps | grep` loops are not detected.
 
-4. **Mutating real-Git path blocking**:
+5. **Mutating real-Git path blocking**:
     when a Bash call runs a mutating Git subcommand outside the repository's `git` wrapper
    (as in `/usr/bin/git commit`,
    `PATH=/usr/bin:$PATH git commit`,
@@ -67,7 +85,7 @@ The handler implements denial responses for five cases:
    and pushes after a commit;
    each of those forms starts the real binary and skips all of them.
 
-5. **Literal deletion path blocking**:
+6. **Literal deletion path blocking**:
     when a Bash call would run a deletion whose target is written through a variable,
    a substitution,
    or an arithmetic expression,
@@ -81,6 +99,116 @@ The handler implements denial responses for five cases:
    `Edit`,
    or `MultiEdit` call is denied when the file it would leave on disk holds such
    a deletion the file does not hold now.
+
+## Polls and the rows that belong to a call
+
+The owner asked for this on 2026-12-02:
+"Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+Two answers of the same evening decide it
+([the record][the-poll-record]):
+the block covers every tool,
+and any entry at all between the two calls lets the second one through,
+the assistant's own text included.
+A third answer,
+recorded the same evening,
+decides what is not an entry:
+the rows a tool call leaves by itself belong to that call.
+
+### What is part of a call
+
+A call's own rows are the three the owner named,
+and a survey of this machine's transcripts on 2026-12-02 found no others that belong to it:
+
+- its own call,
+  the `tool_use` row carrying its `tool_use_id`,
+- its own result,
+  the `tool_result` row naming that id,
+  real or virtual as a Code Mode script's nested calls write them,
+- the records of the hooks that ran for it,
+  an `attachment` whose `hookEvent` is `PreToolUse` or `PostToolUse`
+  and whose `toolUseID` is that id.
+
+The harness also writes one row per model request,
+`api-request`,
+`api-request-shape` and `api-request-blob`.
+The first two hold request parameters and digests and no message at all,
+and the request they record is the one that carried this call,
+so they are read as part of the call.
+Without that,
+an ordinary repeat would never be denied:
+of 420 pairs of identical consecutive calls in this machine's 46 transcripts of that day,
+255 had such a row between them,
+205 of them with nothing else but the first call's own rows.
+An `api-request-blob` row holds one message,
+so it is read as part of the call only when every block in it is that call or its result;
+one carrying the assistant's text or its thinking is an entry like any other.
+
+### What an event is
+
+Every other row written between the two calls is an entry and lets the second call through:
+a message of the user,
+a task notification,
+a queued command,
+another tool call or its result,
+a sentence or a thinking block of the assistant,
+a record of a hook that ran for something other than the call,
+and every harness row that is none of the three kinds above.
+
+Two identical calls made at the same moment,
+in one assistant message,
+are allowed:
+the one row between them carries both calls,
+so it names another call and is an entry.
+A `Bash` call that differs only in its `description` is another call as well,
+because the owner's "same input" is the whole input.
+
+### Where the records live, and when they go
+
+Between two calls nested in one Code Mode script the transcript does not change at all,
+so the check cannot read the transcript's end alone.
+It keeps one small record per thread,
+about 140 bytes,
+in `~/.local/state/monochromatic/guardrail-poll/`:
+a digest of the previous call's tool and whole input,
+its `tool_use_id`,
+and the transcript's size when its hook ran.
+The file name is a digest of the session id and the subagent id,
+so no id can carry a path.
+Each write replaces the whole file by an atomic rename.
+A subagent has a record of its own and is judged on its own transcript,
+`<dir of transcript_path>/<session_id>/subagents/agent-<agent_id>.jsonl`.
+
+Only the bytes added since the previous call are read,
+never more than 262,144,
+which is the next power of two above the largest gap measured between a call's own rows,
+177,291 bytes over 6,049 such pairs of that day's transcripts.
+A transcript that shrank,
+or one that grew past that bound,
+lets the call through.
+
+A record untouched for 24 hours is treated as absent and removed when a thread writes its first record.
+That age is what the folder costs:
+50 threads were written to in the day before 2026-12-02T23:28:19-05:00,
+so a day of records is about 7 KB,
+and an older record would only be read to judge a thread that has been quiet for a day.
+
+### What lets a call through, by design
+
+- A transcript the hook cannot read:
+  the call goes through with one line on standard error.
+- A transcript whose added bytes are not JSON,
+  which happens when the previous call's hook read the size in the middle of a write:
+  the call goes through.
+- A call denied for any reason is still recorded,
+  so the identical call after it is denied too.
+
+The sharp edge is the harness's own timing,
+which Claude Code's hooks reference states in one line:
+the transcript file is written asynchronously and may lag.
+A call that did follow something new can therefore be denied once,
+and the denial says what to do about it.
+
+[the-poll-record]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#two-answers-of-2026-12-02-on-the-guardrails-block-of-polls-recorded-at-2026-12-02t222242-0500
 
 ## Literal deletion paths
 
