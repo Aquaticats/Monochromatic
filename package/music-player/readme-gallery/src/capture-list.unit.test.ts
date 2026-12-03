@@ -150,7 +150,7 @@ await describe({
       fn: async () => {
         const markdown = renderCaptureList({ images: [COLUMN_IMAGE,], summary: SUMMARY, },);
         expect(markdown,).toContain('Android gallery',);
-        expect(markdown,).toContain('D137',);
+        expect(markdown,).toContain('D135 to D139',);
       },
     },),
   ],
