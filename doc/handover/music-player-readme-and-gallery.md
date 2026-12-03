@@ -511,6 +511,39 @@ Given through the question tool in the session that recorded the note under "Sta
   `targetSdk`:
   the owner answered "My Pixel 6 is connected, check if targetSdk can be bumped."
 
+- Pixel 6 check of `targetSdk` 37 (2026-12-02T21:15:32 to 21:17-05:00,
+  on the owner's phone,
+  Android 17,
+  API 37,
+  with the installed music player 0.1.13,
+  `targetSdk=36`):
+  with `cmd audio set-hardening enable`,
+  which applies the API 37 background-audio rules to every app whatever its target,
+  playback started by a media key while the app was visible kept advancing for 20 s on the home screen,
+  paused from the background,
+  and resumed from the background on a media key after 20 s paused;
+  the app held a `mediaPlayback` foreground service (media3),
+  and `dumpsys audio` logged no `AudioHardening` line for the app
+  (its section did log lines for the shell's volume calls,
+  so the probe can show a block).
+  The owner heard the background playback.
+  Not covered:
+  the next track starting by itself at a track's end in the background,
+  audio focus regained after a call,
+  and the notification or lock screen buttons after the process was killed.
+  So `targetSdk` moves to 37 in the update,
+  and those paths are run on the Pixel 6 with a debug build installed beside the release
+  (`-PdebugApplicationIdSuffix=.debug`),
+  never over it:
+  the installed build looks release-signed (not debuggable,
+  installed when v0.1.13 was published).
+  Phone restored:
+  playback paused,
+  hardening override cleared (`mHardeningOverride=0`),
+  media volume 10.
+  Tool quirks:
+  `doc/troubleshooting/android-17-audio-hardening-shell-commands-on-a-pixel-6.md`.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
