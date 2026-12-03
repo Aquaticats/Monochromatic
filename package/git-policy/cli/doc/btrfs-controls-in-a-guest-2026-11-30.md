@@ -287,6 +287,9 @@ because `native:test:host:btrfs` runs `--all-targets`
 and a guest that ran the library-only archive ran a narrower population than that host task.
 `bin/native-rented-machine-command.unit.test.ts` holds the two target selections together,
 so the archive cannot narrow again without a red control.
+The source the archive was built from is `b4758ed449`,
+the branch's tip when the machine was given the tree,
+and it holds that change.
 
 ### The guest and its two roots
 
