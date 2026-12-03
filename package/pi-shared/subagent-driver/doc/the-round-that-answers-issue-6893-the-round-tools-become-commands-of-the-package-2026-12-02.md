@@ -691,13 +691,18 @@ Two of the failures are this round's own tests reaching their 120-second bound o
 at 121.8 s,
 and `a pass that finds a held file gone after it listed the queue says so and starts nothing for it`,
 at 122.3 s.
-Each of the two passed in 0.6 s when its file ran alone,
-so the cause measured here is the host's contention while another session ran eighteen rounds (a load average of 5.46 on two processors at 11:44:41,
-read with `uptime`),
-not an ordering defect or a shared fixture in the test.
+This report first put those two down to the host's contention,
+on a reading of 0.6 s for each when the file ran alone.
+That reading did not reproduce,
+and the sentence was wrong:
+it came from a file-alone run taken at 08:39:49-05:00,
+before commit `4eede954a0` (2026-12-02T11:36:43-05:00) changed the loop's shape,
+and the file was never run alone again after that change.
+The cause is the command's own sleep,
+and it is mended in this round:
+see "The resume that answers the note on two tests of the pass file".
 The other twelve are other modules' tests of `mise` and of a watched run,
-failing at their own 120-second bounds,
-which is the same contention.
+failing at their own 120-second bounds in that same whole run.
 Each new test's suite and test names are read from that output:
 `heldBatchesOf`,
 `heldBatchesIn`,
@@ -916,3 +921,162 @@ No process,
 unit,
 container or guest of this round is left:
 `ps` and `systemctl --user list-units` are read at the end and their answers are in `keep/nothing-of-this-round-is-left-2026-12-02.txt`.
+
+## The resume that answers the note on two tests of the pass file
+
+This round was resumed with one note from the coordinating session:
+the test file of `start-held-batches-at-the-writers-pace` shows two tests failing when the file runs alone,
+each at 120.1 s,
+and this report's sentence that they passed alone did not reproduce.
+Everything else of the round met its bar and nothing else was reworked.
+
+### The cause, confirmed on the branch first
+
+`mise run //package/pi-shared/subagent-driver:test:unit -- package/pi-shared/subagent-driver/src/start-held-batches-at-the-writers-pace.unit.test.ts`,
+run alone on the branch before any edit,
+is kept at `keep/start-held-batches-file-alone-red-before-the-mend-2026-12-02.log`.
+It holds the two failures at 120.1 s each:
+
+- `a pass that finds a held file gone after it listed the queue says so and starts nothing for it`;
+- `a gate that cannot answer holds the queue and says what the gate did, never reading it as yes`.
+
+The cause is the command's own shape,
+which the note read at lines 553 to 556:
+after every pass,
+the last one a caller had asked for included,
+the loop did `if (Date.now() >= deadline) break; await wait(passSeconds * 1000)`,
+so a run asked for one pass slept the shipped 300 seconds and started nothing,
+and a test that bounds the child at 120 seconds ended it.
+
+### The mend is the command's, not the test's
+
+`a-pass-of-held-batches.ts` gains `millisecondsBeforeTheNextPass`,
+which answers the milliseconds to wait before the next pass,
+or nothing when the run has ended,
+and the command asks it after every pass.
+A run the caller counted with `--passes` ends when its last pass has ended and waits for nothing after it.
+A run that names no count is the unit's own,
+and it is unchanged:
+it makes a pass every `--pass-seconds` and ends at `--deadline-seconds`,
+which is what the shipped five-minute timetable and 86,400-second deadline still say.
+The README's paragraph on `--passes` says the same,
+and the command's own module doc says it too.
+
+### The control, red before the change
+
+`a run asked for one pass ends at its own exit, far inside the interval between two passes`,
+in the same test file:
+it runs the command with `--passes=1` and no `--pass-seconds`,
+bounds its child at 30 seconds,
+which is far below the 300-second interval,
+and reads the command's own exit,
+not a wall-clock figure of mine.
+Red,
+with the pre-mend loop planted back into the command,
+at 30.1 s:
+`expected true to equal false`,
+where the true is `killedByTheBound`;
+`keep/control-the-counted-run-ends-red-before-the-mend-2026-12-02.log` holds it,
+and the same run shows the two tests the note names failing again at 120.1 s,
+which is a third reading of the one cause.
+Green after the mend:
+`keep/start-held-batches-file-alone-green-after-the-mend-2026-12-02.log`,
+`Found 0 warnings and 0 errors.` from `lint:oxlint`,
+and the file alone in 12.37 s with no `[FAIL]` line,
+holding the suites `millisecondsBeforeTheNextPass` and `start-held-batches-at-the-writers-pace`.
+
+The module's own test,
+`ends a counted run with its last pass, waits the whole interval between two passes of the unit's own run, and ends at the deadline either way`,
+holds both halves of the decision beside each other:
+a counted run waits for nothing,
+the unit's run waits the whole interval,
+and either ends at the deadline.
+
+### The whole suite once after the mend, and each red file alone
+
+`mise run //package/pi-shared/subagent-driver:test:unit`,
+once,
+on the mended tree,
+is kept at `keep/unit-suite-whole-run-after-the-mend-2026-12-02.log`:
+372 `[PASS]` lines and 29 `[FAIL]` lines,
+and the task ends non-zero.
+The file the note names is green in it,
+with both tests it named and the new control passing.
+The red ones are eight `a task of this package` tests of `mise` (`list-launchers-whose-unit-has-ended`,
+`list-processes-whose-command-line-holds-text`,
+`list-running-units-whose-worktree-is-gone`,
+`retry-pi-run-start-until-a-pool-has-room`,
+`start-pi-run-in-a-worktree`,
+`start-pi-runs-from-a-batch-list`,
+`write-a-brief-for-a-review`,
+`write-a-fix-brief-for-each-review`,
+each `hands --help to its command, which prints its usage line and exits zero`),
+two of `drive-pi-subagent` (`a final reply that settled on a model error still ends on that failure with a zero idle window`,
+`ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for`),
+one of `endReasonOfRun` (`waits for the state, the commands and the first prompt under the bound a starting Pi gets, not the one an answer owed mid-run gets`),
+two of `runNotificationProcess` (`keeps the standard error of an executable that refused, and its status`,
+`reports the exit status and no standard error of an executable that exited zero`),
+one of `the entry an old link points at` (`lets through a systemctl that names --user and reads a unit of the run's own manager, which is the incident's call`,
+at 67.9 s) and one of `the guard of a run` (`puts --no-ask-password in front of a call that only reads the system manager`,
+at 87.6 s).
+Each of those files was then run alone,
+each in its own scope,
+and every one is green alone:
+
+- `tasks-hand-every-word-to-their-command.unit.test.ts`:
+0 `[FAIL]`,
+74.20 s (`keep/alone-tasks-hand-every-word-to-their-command-2026-12-02.log`);
+- `drive-pi-subagent.unit.test.ts`:
+0 `[FAIL]`,
+123.69 s (`keep/alone-drive-pi-subagent-2026-12-02.log`);
+- `end-reasons.unit.test.ts`:
+0 `[FAIL]`,
+9.83 s (`keep/alone-end-reasons-2026-12-02.log`);
+- `take-the-first-prompt.unit.test.ts`:
+0 `[FAIL]`,
+11.38 s (`keep/alone-take-the-first-prompt-2026-12-02.log`);
+- `notification-of-a-named-call.unit.test.ts`:
+0 `[FAIL]`,
+11.48 s (`keep/alone-notification-of-a-named-call-2026-12-02.log`);
+- `the-old-stand-in-entry-answers-as-main-does.unit.test.ts`:
+0 `[FAIL]`,
+10.03 s (`keep/alone-the-old-stand-in-entry-answers-as-main-does-2026-12-02.log`);
+- `system-manager-guard-of-a-run.unit.test.ts`:
+0 `[FAIL]`,
+11.11 s (`keep/alone-system-manager-guard-of-a-run-2026-12-02.log`).
+
+So all of them are red only in the whole run,
+where their own `mise`,
+`node` and process work waits behind the rest of the suite;
+none is red alone,
+and none of them is a file this round wrote.
+
+### What this resume added and removed outside test files
+
+72 lines added and 2 removed outside test files,
+by `git diff --numstat` over the resume's commit:
+
+- `package/pi-shared/subagent-driver/README.md`:
+4 added and none removed,
+the paragraph on `--passes`;
+- `src/a-pass-of-held-batches.ts`:
+48 added and none removed,
+`millisecondsBeforeTheNextPass` with its doc;
+- `src/index-of-the-round-tools.ts`:
+1 added and none removed,
+the export;
+- `src/start-held-batches-at-the-writers-pace.ts`:
+19 added and 2 removed,
+the call and the module doc.
+
+The test file gains 131 lines and removes none.
+
+### What this resume did not verify
+
+- The unit's own run was not started:
+no unit of this account is this round's to start,
+so "the unit's run is unchanged" rests on the code shape (a run whose count is `0` still takes the interval and still ends at its deadline) and on the module test that holds that half of the decision.
+A real pass of the unit was not watched.
+- Why the seven other files are slower in the whole suite than alone was not measured:
+what is shown is that each is green alone and red in the whole run,
+which names them as contention and not as this round's.
