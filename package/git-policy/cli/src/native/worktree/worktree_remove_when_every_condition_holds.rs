@@ -502,11 +502,13 @@ pub fn remove_with(
     }
     // Nothing this program does not own stands in the registration it is about to empty
     // (`worktree_removal_goes_around_a_foreign_volume.rs`).
-    if let Err(report) = crate::worktree_removal_goes_around_a_foreign_volume::a_volume_it_cannot_take(
-        target,
-        &registration,
-        &held,
-    ) {
+    if let Err(report) =
+        crate::worktree_removal_goes_around_a_foreign_volume::a_volume_it_cannot_take(
+            target,
+            &registration,
+            &held,
+        )
+    {
         warn(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }

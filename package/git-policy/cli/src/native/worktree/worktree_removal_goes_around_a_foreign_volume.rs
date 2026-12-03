@@ -52,11 +52,11 @@ use crate::subvolume_remove_walk::{
     find_boundary_below_except,
 };
 use crate::worktree_removal_clears_the_ahead_pool::data_folders;
-use crate::worktree_removal_holds_the_worktree::Held;
 use crate::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,
     items,
 };
+use crate::worktree_removal_holds_the_worktree::Held;
 use crate::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
 use crate::worktree_remove_registry::Registration;
 use crate::worktree_remove_reports::{
