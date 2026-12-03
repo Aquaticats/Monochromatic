@@ -77,6 +77,18 @@ fn the_query_names_the_scope_after_the_global_options() {
             "--untracked-files=normal"
         ])
     );
+    // The widest reading adds the one flag that lists ignored files, and keeps untracked ones listed,
+    //  because `--ignored` alone would hide an untracked file.
+    assert_eq!(
+        dirty_query_arguments(&[], DirtyScope::TrackedUntrackedAndIgnored),
+        os_arguments(&[
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=normal",
+            "--ignored"
+        ])
+    );
 }
 
 /// Output means dirty,
@@ -104,8 +116,8 @@ fn output_means_dirty_and_failure_is_an_error() {
 /// Real Git:
 /// a tracked edit counts in both scopes,
 /// an untracked file only in the wider one,
-/// and an ignored file in neither,
-/// because a clean in a linked worktree may delete it.
+/// and an ignored file in neither of those two,
+/// because a clean in a linked worktree may delete it and another reading asks whether the tree holds anything.
 #[test]
 fn each_scope_counts_the_state_it_can_destroy() {
     let root = fixture("dirty-scope");
@@ -117,12 +129,20 @@ fn each_scope_counts_the_state_it_can_destroy() {
     for scope in [DirtyScope::Tracked, DirtyScope::TrackedAndUntracked] {
         assert!(!ask(repo.as_path(), scope), "{scope:?} clean");
     }
+    assert!(
+        !ask(repo.as_path(), DirtyScope::TrackedUntrackedAndIgnored),
+        "the tree holds nothing at all"
+    );
     std::fs::write(repo.join("new.txt"), "x\n").expect("untracked file");
     assert!(
         !ask(repo.as_path(), DirtyScope::Tracked),
         "an untracked file is not tracked work"
     );
     assert!(ask(repo.as_path(), DirtyScope::TrackedAndUntracked));
+    assert!(
+        ask(repo.as_path(), DirtyScope::TrackedUntrackedAndIgnored),
+        "an untracked file is something the tree holds"
+    );
     git(repo.as_path(), &["add", "--", "new.txt"]);
     assert!(ask(repo.as_path(), DirtyScope::Tracked));
     git(
@@ -137,6 +157,11 @@ fn each_scope_counts_the_state_it_can_destroy() {
     assert!(
         !ask(repo.as_path(), DirtyScope::TrackedAndUntracked),
         "an ignored file is not untracked, and a clean may delete it in a linked worktree"
+    );
+    // The widest reading is the one that sees an ignored file, which is where a person keeps their environment.
+    assert!(
+        ask(repo.as_path(), DirtyScope::TrackedUntrackedAndIgnored),
+        "an ignored file is one the tree holds"
     );
     remove(root.as_path());
 }

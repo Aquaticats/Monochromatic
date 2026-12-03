@@ -27524,6 +27524,22 @@ and in a linked worktree while `git status --porcelain=v1 --untracked-files=no` 
 The abort and skip forms are the exception,
 decided by the work they would discard wherever they run
 ("The abort and skip forms while their operation waits" below).
+A `git checkout` that overwrites is the one exception in the main worktree:
+before it is refused there the wrapper asks Git for the tree's status with untracked and ignored files listed,
+and the command runs as it was typed when that lists nothing,
+while the refusal stands with its own words as soon as it lists anything.
+The question is one `git status --porcelain=v1 --untracked-files=normal --ignored`,
+asked in the worktree the command would run in,
+which the caller's `-C` chain and `--work-tree` decide as they decide it for the refusal;
+Git names an untracked or ignored folder as one entry rather than every file below it,
+and the answer is read for one entry and not for the whole list.
+A question that fails,
+is cut short or cannot be read is never taken for "lists nothing",
+and the refusal then stands.
+That exception costs one status read before each such command in a main worktree.
+The reason is the owner's answer of 2026-12-02 ("Allow when empty"):
+a clone a tool made seconds earlier holds nobody's work,
+and a build that prepares its working copy with a forced checkout in that clone stopped there (issue 6790).
 A `clean` counts untracked files as well.
 An ignored file is not a reason to refuse a clean in a linked worktree,
 by the owner's answer of 2026-11-10 ("All four are deleted,

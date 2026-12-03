@@ -413,3 +413,8 @@ export * from './index-of-the-pi-plugins-rebuild-unit.ts';
  The library surface of the review commands, kept in a file of its own for the same reason.
  */
 export * from './index-of-reviewing-a-change.ts';
+
+/**
+ The library surface of the tools that start, hold and wait for rounds, kept in a file of its own for the same reason.
+ */
+export * from './index-of-the-round-tools.ts';
