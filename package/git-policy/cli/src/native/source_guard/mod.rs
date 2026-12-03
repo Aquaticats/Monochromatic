@@ -138,6 +138,12 @@ mod lists_are_slices_tests;
 #[path = "no_control_takes_the_production_runner_tests.rs"]
 mod no_control_takes_the_production_runner_tests;
 
+/// The ban on a test-only source handing a child the streams the run was given:
+/// a control's service that is given them writes into this machine's journal where the run's stream is the journal.
+#[cfg(test)]
+#[path = "no_test_service_is_handed_the_runs_streams_tests.rs"]
+mod no_test_service_is_handed_the_runs_streams_tests;
+
 /// The ban on a fake service manager answering from a value the whole process shares:
 /// a control writes the word it wants into the folder its own watch names.
 #[cfg(test)]

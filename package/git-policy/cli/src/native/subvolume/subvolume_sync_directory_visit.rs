@@ -183,7 +183,12 @@ impl Pass<'_> {
             self.shown(relative).join(&directory.temporary).as_path(),
         )?;
         if self.options.delete && !self.options.update_only {
-            self.delete_extras(&directory, relative, &names)?;
+            self.handle_extras(&directory, relative, &names, true)?;
+        } else if self.options.update_only {
+            // A pass that only adds counts the destination's extras instead of removing them: those are the entries the
+            //  tree that is kept holds and the source does not, which a rollback says aloud rather than putting back
+            //  without a word.
+            self.handle_extras(&directory, relative, &names, false)?;
         }
         for (name, metadata) in children {
             self.stats.entries += 1;
@@ -194,12 +199,26 @@ impl Pass<'_> {
         return Ok(());
     }
 
-    /// Delete destination entries that the source (including its excluded names) no longer has.
-    fn delete_extras(
+    /// What:
+    ///  Take or count the destination entries that the source (including its excluded names) does not have.
+    /// Why:
+    ///   A pass that deletes takes them away,
+    /// and a pass that only adds leaves them and counts them,
+    /// so the two kinds of pass share one listing and one rule about what belongs to another command.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// for (const name of listDirectory(destination)) {
+    ///   if (sourceNames.has(name)) continue;
+    ///   remove ? unlink(destination, name) : counted.push(name);
+    /// }
+    /// ```
+    fn handle_extras(
         &mut self,
         directory: &Directory,
         relative: &Path,
         names: &HashSet<OsString>,
+        remove: bool,
     ) -> Result<(), MigrateError> {
         let Ok(listing) = std::fs::read_dir(directory.anchor.path()) else {
             return Ok(());
@@ -224,6 +243,12 @@ impl Pass<'_> {
                     .as_os_str()
                     .as_encoded_bytes(),
             ) {
+                continue;
+            }
+            if !remove {
+                self.stats
+                    .destination_only
+                    .push(relative.join(item.file_name()));
                 continue;
             }
             remove_entry(

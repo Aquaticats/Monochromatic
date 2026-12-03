@@ -88,6 +88,7 @@ use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
 use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
+    THE_CHILD_STOPPED_STEP,
     TheDetachedChild,
     close,
     end_now,
@@ -163,6 +164,34 @@ pub(crate) const THE_CLAIM_STEP: &str = "claim";
 /// ```
 pub(crate) const THE_NOTHING_SAID_STEP: &str =
     "the wait for the line the child says its session in";
+
+/// What:
+///  Why `detach` answered no session,
+///  and what that leaves of the act.
+/// Why:
+///  A caller must tell a refusal after which no act follows from one after which the act may be running,
+///  because the first says nothing was ended and leaves the slot's claim to the command,
+///  and the second may not say that and must leave the claim to the child
+///  (issue 6899):
+///  the difference is made here,
+///  where the position of the refusal (before the fork or after it) is known,
+///  and never read back from the words of a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheDetachRefused = { kind: 'no-act-follows'; refusal: ChildRefusal } | { kind: 'the-act-may-be-running'; refusal: ChildRefusal };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum TheDetachRefused {
+    /// No child was made,
+    /// or the child said that a call stopped it before it acted:
+    /// nothing was ended and the command's claim on the slot stands as its own.
+    NoActFollows(ChildRefusal),
+    /// A child was made,
+    /// and what it said (or did not say) does not prove that it did not go on:
+    /// the act may be running and the slot's claim is left to the child.
+    TheActMayBeRunning(ChildRefusal),
+}
 
 /// What:
 ///  The plan the removal wrote before it forked,
@@ -342,15 +371,17 @@ fn the_line_can_be_read_within(
 
 // What:
 //  The hold a control plants where a held allocator lock or a slow flush to disk would stop the child
-//  from taking the slot's claim over:
+//  before it says which session it started:
 //  the file the held child writes its own process number into,
 //  the descriptor it waits on for bytes that have not come,
 //  the writing end it closes so that the control's close is what ends its hold,
-//  and the longest it waits;
+//  the longest it waits,
+//  and whether it waits before the child takes the slot's claim over or after;
 //  a release build holds none of it.
 // Why:
 //  The defect the parent's own bound answers is a child that says nothing because the claim's
 //  takeover is stuck,
+//  and a child that has taken the claim over and is slow to say so (issue 6899) is the same bound met a step later,
 //  and a held allocator lock or a slow flush cannot be produced on demand on this machine,
 //  so a control plants the wait that fault would cost and names where the child writes the number
 //  the control ends it by.
@@ -393,22 +424,23 @@ thread_local! {
 }
 
 /// What:
-///  One planted hold carries four facts.
+///  One planted hold carries five facts.
 ///  The child reads the file it writes its own process number into first,
 ///  then the descriptor it waits on,
 ///  then the writing end it closes,
-///  and last the longest it waits.
+///  then the longest it waits,
+///  and last whether it waits after it has taken the slot's claim over (`true`) or before (`false`).
 /// Why:
 ///  One name is what the child destructures.
-///  The four facts cannot drift apart between the control that plants them
+///  The five facts cannot drift apart between the control that plants them
 ///  and the child that waits on them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type APlantedHold = [numberFile: string, heldOn: number, release: number, span: number];
+/// type APlantedHold = [numberFile: string, heldOn: number, release: number, span: number, afterTheClaim: boolean];
 /// ```
 #[cfg(test)]
-type APlantedHold = (PathBuf, RawFd, RawFd, Duration);
+type APlantedHold = (PathBuf, RawFd, RawFd, Duration, bool);
 
 /// What:
 ///  The hold a control planted for the child this thread forks,
@@ -421,7 +453,7 @@ type APlantedHold = (PathBuf, RawFd, RawFd, Duration);
 /// ```ts
 /// function theHoldAControlPlanted(): APlantedHold | undefined
 /// ```
-fn the_hold_a_control_planted() -> Option<(PathBuf, RawFd, RawFd, Duration)> {
+fn the_hold_a_control_planted() -> Option<(PathBuf, RawFd, RawFd, Duration, bool)> {
     #[cfg(test)]
     return THE_HOLD_A_CONTROL_PLANTS.with(|planted| return planted.borrow().clone());
     // A build that is not a test has no hold to read, and the child begins the act at once.
@@ -440,50 +472,61 @@ fn the_hold_a_control_planted() -> Option<(PathBuf, RawFd, RawFd, Duration)> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const planted = plantHold([numberFile, heldOn, release, span]); try { runTheControl() } finally { planted.restore() }
+/// const planted = plantHold([numberFile, heldOn, release, span, afterTheClaim]); try { runTheControl() } finally { planted.restore() }
 /// ```
 #[cfg(test)]
-pub(crate) struct AChildHeldBeforeItsClaim {
+pub(crate) struct AChildHeld {
     /// What the thread's hold was before this control planted one.
-    before: Option<(PathBuf, RawFd, RawFd, Duration)>,
+    before: Option<APlantedHold>,
 }
 
 /// What:
 ///  Hold this thread's next child until bytes reach `held_on` or `span` passes,
-///  before it takes the slot's claim over,
+///  before it takes the slot's claim over (`after_the_claim` false)
+///  or after it has taken it and before it says which session it started (`after_the_claim` true),
 ///  and have it write its own process number into `number_file` first.
 /// Why:
 ///  A control of the parent's bound needs a child that says nothing for longer than that bound,
 ///  and it must own that child before it makes any assertion;
 ///  closing `release` is what lets the child go on,
 ///  so a control spends its own bound and never the span it planted.
+///  A claim file that names the child while the command's bound runs out is the state issue 6899 is about,
+///  and a control reaches it only by a child that has made the rename and then stands still:
+///  the number file's existence is the news that the rename was made,
+///  so a control reads the claim only once it holds that number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aChildHeldBeforeItsClaim(span: number, numberFile: string, heldOn: number, release: number): void;
+/// function aChildHeld(span: number, numberFile: string, heldOn: number, release: number, afterTheClaim: boolean): AChildHeld;
 /// ```
 #[cfg(test)]
-pub(crate) fn a_child_held_before_its_claim(
+pub(crate) fn a_child_held(
     span: Duration,
     number_file: &Path,
     held_on: RawFd,
     release: RawFd,
-) -> AChildHeldBeforeItsClaim {
-    return AChildHeldBeforeItsClaim {
+    after_the_claim: bool,
+) -> AChildHeld {
+    return AChildHeld {
         before: THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
-            return planted.replace(Some((number_file.to_path_buf(), held_on, release, span)));
+            return planted.replace(Some((
+                number_file.to_path_buf(),
+                held_on,
+                release,
+                span,
+                after_the_claim,
+            )));
         }),
     };
 }
 
 #[cfg(test)]
-impl Drop for AChildHeldBeforeItsClaim {
+impl Drop for AChildHeld {
     /// Put the thread's hold back,
     /// which is the only thing this value does.
     fn drop(&mut self) {
         THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
-            let _put_back: Option<(PathBuf, RawFd, RawFd, Duration)> =
-                planted.replace(self.before.clone());
+            let _put_back: Option<APlantedHold> = planted.replace(self.before.clone());
         });
     }
 }
@@ -667,15 +710,20 @@ fn write_the_threads_at_the_fork() {
 ///  and files the receipt a person reads once the shell is gone.
 ///
 /// # Errors
-/// The pipe or the fork was refused,
+/// `TheDetachRefused::NoActFollows`:
+/// the bounds were unset,
+/// the pipe or the fork was refused,
 /// or the child said that a call stopped it before it had a request to answer;
 /// those are answers no act follows.
-/// Three more answers do not prove that no act was made,
+/// `TheDetachRefused::TheActMayBeRunning`:
+/// every other answer,
+/// which a child exists for and which does not prove that no act was made,
 /// and a caller must read them as "the act may be running":
 /// the child wrote a line this build cannot read as the session it started,
 /// the child ended before it said which session it started,
-/// and the child said nothing within the bound the read runs under.
-/// All three are answered after the child has already gone on,
+/// the child said nothing within the bound the read runs under,
+/// and the wait itself failed.
+/// All of them are answered after the child has already gone on,
 /// because the line is said before the act and a write nobody reads is dropped,
 /// so a caller settles the slot by the receipt and the plan and never by this answer.
 ///
@@ -687,7 +735,7 @@ pub(crate) fn detach<Plan, Reread, Act>(
     handed: &TheHandedRequest<'_>,
     reread: Reread,
     act: Act,
-) -> Result<TheDetachedChild, ChildRefusal>
+) -> Result<TheDetachedChild, TheDetachRefused>
 where
     Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
     Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
@@ -704,22 +752,22 @@ where
     let window: TimeoutWindow = match TimeoutWindow::of_the_constants() {
         Ok(window) => window,
         Err(refusal) => {
-            return Err(ChildRefusal {
+            return Err(TheDetachRefused::NoActFollows(ChildRefusal {
                 calling: "TimeoutWindow::of_the_constants",
                 errno: None,
                 said: refusal.to_string(),
-            });
+            }));
         }
     };
     let mut ends: [libc::c_int; 2] = [0; 2];
     // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
     let piped: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
     if piped != 0 {
-        return Err(ChildRefusal {
+        return Err(TheDetachRefused::NoActFollows(ChildRefusal {
             calling: "pipe2",
             errno: std::io::Error::last_os_error().raw_os_error(),
             said: String::from("the pipe the child says which session it started through"),
-        });
+        }));
     }
     let read_end: RawFd = ends[0];
     let write_end: RawFd = ends[1];
@@ -738,11 +786,11 @@ where
     if child < 0 {
         close(read_end);
         close(write_end);
-        return Err(ChildRefusal {
+        return Err(TheDetachRefused::NoActFollows(ChildRefusal {
             calling: "fork",
             errno: std::io::Error::last_os_error().raw_os_error(),
             said: String::from("one child whose own session the act runs in"),
-        });
+        }));
     }
     if child == 0 {
         close(read_end);
@@ -770,39 +818,130 @@ where
         Ok(true) => {}
         Ok(false) => {
             close(read_end);
-            return Err(ChildRefusal {
+            return Err(TheDetachRefused::TheActMayBeRunning(ChildRefusal {
                 calling: THE_NOTHING_SAID_STEP,
                 errno: None,
                 said: format!(
-                    "the child did not say which session it started within {} ms, so the act may be running: the receipt and the lines it files are the record of what it ended",
+                    "the child did not say which session it started within {} ms",
                     window.give_up().as_millis()
                 ),
-            });
+            }));
         }
         Err(error) => {
             close(read_end);
-            return Err(ChildRefusal {
+            return Err(TheDetachRefused::TheActMayBeRunning(ChildRefusal {
                 calling: "poll",
                 errno: error.raw_os_error(),
                 said: String::from(
                     "the wait for the line the child says which session it started in",
                 ),
-            });
+            }));
         }
     }
     let said: Vec<u8> = read_one_line(read_end);
     close(read_end);
-    let line: &str = match std::str::from_utf8(said.as_slice()) {
+    return the_session_the_line_names(child, said.as_slice());
+}
+
+/// What:
+///  Read the bytes the child wrote as the one line it says its session in,
+///  and answer the session it names,
+///  or the refusal and what that refusal leaves of the act.
+/// Why:
+///  Every answer here comes once a child exists,
+///  so each leaves the act possibly running except the one the child itself wrote:
+///  a line that says a call stopped it before it acted.
+///  An empty line is a child that ended before it said anything,
+///  and a line that is not text or not one this build reads is a child that said something else,
+///  and neither proves that the child did not go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSessionTheLineNames(child: number, said: Uint8Array): TheDetachedChild;   // throws TheDetachRefused
+/// ```
+fn the_session_the_line_names(
+    child: libc::pid_t,
+    said: &[u8],
+) -> Result<TheDetachedChild, TheDetachRefused> {
+    let line: &str = match std::str::from_utf8(said) {
         Ok(line) => line,
         Err(_error) => {
-            return Err(ChildRefusal {
+            return Err(TheDetachRefused::TheActMayBeRunning(ChildRefusal {
                 calling: "read",
                 errno: None,
                 said: String::from("the line the child wrote is not text"),
-            });
+            }));
         }
     };
-    return read_the_session_line(child, line);
+    // What: the refusal of a line this build reads, sorted by whether the child said that it stopped before it acted.
+    // Why:  that is the one line after which no act follows, and its step's name is the one the line is read into.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return readTheSessionLine(child, line); } catch (refusal) { throw refusal.calling === THE_CHILD_STOPPED_STEP ? noActFollows(refusal) : theActMayBeRunning(refusal); }
+    // ```
+    return read_the_session_line(child, line).map_err(|refusal| {
+        if refusal.calling == THE_CHILD_STOPPED_STEP {
+            return TheDetachRefused::NoActFollows(refusal);
+        }
+        return TheDetachRefused::TheActMayBeRunning(refusal);
+    });
+}
+
+/// What:
+///  Hold this child where a control planted a hold for the place the child is at,
+///  and do nothing where it planted none or planted it for the other place.
+/// Why:
+///  A control of the parent's bound needs a child that says nothing for longer than that bound,
+///  and the child is the only process that can say which one it is once the parent has given up on it:
+///  it writes its own process number into the file the control named,
+///  then waits until the control closes the writing end of the descriptor it planted,
+///  or the span passes.
+///  A release build plants no hold,
+///  so the child goes on at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdTheChildIfAControlPlantedAHoldHere(afterTheClaim: boolean): void {
+///   const planted = theHoldAControlPlanted();
+///   if (planted === undefined || planted[4] !== afterTheClaim) return;
+///   write(planted[0], String(getpid()));
+///   close(planted[2]);
+///   waitForBytes(planted[1], planted[3]);
+/// }
+/// ```
+fn hold_the_child_if_a_control_planted_a_hold_here(after_the_claim: bool) {
+    // What: the planted hold taken apart into its five facts, or an early return where nothing was planted.
+    // Why:  `let Some(..) = .. else { return }` is the early return for a missing value that this file already uses
+    //  (`write_the_threads_at_the_fork`), and a release build always answers `None`, so it returns here at once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const planted = theHoldAControlPlanted(); if (planted === undefined) return;
+    // const [numberFile, heldOn, release, span, plantedAfterTheClaim] = planted;
+    // ```
+    let Some((number_file, held_on, release, span, planted_after_the_claim)) =
+        the_hold_a_control_planted()
+    else {
+        return;
+    };
+    // The hold stands at the other place, so this place goes on without it.
+    if planted_after_the_claim != after_the_claim {
+        return;
+    }
+    let _written: std::io::Result<()> =
+        std::fs::write(number_file.as_path(), format!("{}\n", std::process::id()));
+    // What: this child's own copy of the writing end, closed so that the control's close is the
+    //       only one left and its own wait ends then.
+    // Why:  a fork copies the whole descriptor table, so a copy left here keeps the pipe readable-for-writing and
+    //  the child would wait out the whole span instead of the bound the control spent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // close(release);
+    // ```
+    close(release);
+    let _held: std::io::Result<bool> = the_line_can_be_read_within(held_on, span);
 }
 
 /// What:
@@ -861,36 +1000,14 @@ where
     }
     // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
     let _ignored: libc::sighandler_t = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
-    // What: the hold a control plants where the claim's takeover would be stuck, and the number the held child
-    //       writes before it is held.
-    // Why:  a control of the parent's bound needs a child that says nothing for longer than that bound, and the child
-    //  is the only process that can say which one it is once the parent has given up on it;
-    //  the hold ends when the control closes the writing end of the descriptor it planted.
+    // What: the place before the claim's takeover, where a control may have planted a hold.
+    // Why:  a control of the parent's bound needs a child that says nothing for longer than that bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const planted = theHoldAControlPlanted();
-    // if (planted !== undefined) {
-    //   write(planted[0], String(getpid()));
-    //   close(planted[2]);
-    //   waitForBytes(planted[1], planted[3]);
-    // }
+    // holdTheChildIfAControlPlantedAHoldHere({ afterTheClaim: false });
     // ```
-    if let Some((number_file, held_on, release, span)) = the_hold_a_control_planted() {
-        let _written: std::io::Result<()> =
-            std::fs::write(number_file.as_path(), format!("{}\n", std::process::id()));
-        // What: this child's own copy of the writing end, closed so that the control's close is the
-        //       only one left and its own wait ends then.
-        // Why:  a fork copies the whole descriptor table, so a copy left here keeps the pipe readable-for-writing and
-        //  the child would wait out the whole span instead of the bound the control spent.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // close(release);
-        // ```
-        close(release);
-        let _held: std::io::Result<bool> = the_line_can_be_read_within(held_on, span);
-    }
+    hold_the_child_if_a_control_planted_a_hold_here(false);
     // What: the slot's claim taken over from the command that forked this child, before the act and
     //       before the parent is told anything.
     // Why:  the command ends before the act does, so a claim naming it would say the slot is free
@@ -912,6 +1029,15 @@ where
         says_what_stopped_it(report, THE_CLAIM_STEP, None);
         end_now(1);
     }
+    // What: the place after the claim's takeover and before the line, where a control may have planted a hold.
+    // Why:  a child that has renamed its own record over the claim and is slow to say so is the state the parent's
+    //  bound must leave the claim to (issue 6899), and only a hold at this place makes a control reach it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // holdTheChildIfAControlPlantedAHoldHere({ afterTheClaim: true });
+    // ```
+    hold_the_child_if_a_control_planted_a_hold_here(true);
     writes_the_session_it_started(report);
     close(report);
     let (answer, lines): (TheActsAnswer, Vec<String>) = makes_the_act(handed, reread, act);

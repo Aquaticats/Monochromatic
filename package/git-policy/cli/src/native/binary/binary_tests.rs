@@ -116,9 +116,15 @@ mod support_a_full_standard_error;
 
 /// The executable,
 /// words and runtime directory a fixture's service starts with,
+/// the two roads to this machine's journal it is kept off,
 /// and the manager's restart.
 #[path = "binary_support_fixture_service_start.rs"]
 mod support_fixture_service_start;
+
+/// The control that a fixture's service reaches neither road to this machine's journal,
+/// and that the service still says its words where a control reads them.
+#[path = "binary_support_fixture_service_start_tests.rs"]
+mod support_fixture_service_start_guard;
 
 /// Holding a wrapped commit between its preparation and its landing,
 /// and landing another session's commit in that window.

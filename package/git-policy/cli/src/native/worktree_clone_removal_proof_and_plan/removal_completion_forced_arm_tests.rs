@@ -35,6 +35,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheHoldersAForceEnds,
 };
+use crate::single_owner_claim::{
+    BusyOwner,
+    live_owner_of,
+};
 /// What:
 ///  The status every removal that did not finish answers with,
 ///  which the detach's line states and this command's answer carries.
@@ -47,8 +51,13 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::testing::test_process_owner::own_group_of_number;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::worktree_clone_binding_record::registration_home::{
+    claim_prefix,
+    home_folder,
+};
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
@@ -72,6 +81,10 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 /// import { readProcessRecord } from '.../process_session_record';
 /// ```
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    AChildHeld,
+    a_child_held,
+};
 /// What:
 ///  The live answer to one namespace's tasks,
 ///  which a control of this file hands the weighing when
@@ -262,13 +275,39 @@ impl AWholeRemovalForTheArm {
         arm: &dyn TheHoldersAForceEnds,
         unmount: &dyn RemovalUnmount,
     ) -> Result<TheRemovalDone, RemovalStop> {
+        return self.completed_over(
+            &AStagingFolderAControlAnswers::making_nothing(),
+            unmount,
+            force,
+            arm,
+        );
+    }
+
+    /// What:
+    ///  The whole removal of this fixture at `force`,
+    ///  answered by `arm`,
+    ///  over the staging folder and the unmount answer a control states.
+    /// Why:
+    ///  A control of where the removal stands when it refuses reads the staging folder's own count,
+    ///  and the folder is the handler's before the unmount and after every refusal,
+    ///  so its number is what tells a refusal before the unmount from one after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const done = whole.completedOver(staging, unmount, RemovalForce.ofCount(2), arm);
+    /// ```
+    fn completed_over(
+        &self,
+        staging: &dyn crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder,
+        unmount: &dyn RemovalUnmount,
+        force: RemovalForce,
+        arm: &dyn TheHoldersAForceEnds,
+    ) -> Result<TheRemovalDone, RemovalStop> {
         let probe: EpochProbe = EpochProbe {
             pool: the_checks_pool(),
             hidden: Rc::clone(&self.hidden),
         };
         let settle: ScriptedSettle = ScriptedSettle::succeeding();
-        let staging: AStagingFolderAControlAnswers =
-            AStagingFolderAControlAnswers::making_nothing();
         return complete_with_the_arm(
             &TheCompletion {
                 fixture: &self.fixture,
@@ -283,7 +322,7 @@ impl AWholeRemovalForTheArm {
                 budget: the_budget(),
             },
             NOW,
-            &staging,
+            staging,
             unmount,
             force,
             arm,
@@ -1596,6 +1635,295 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
 }
 
 /// What:
+///  How many of the crate's own give-up windows the planted hold lasts at most.
+/// Why:
+///  The hold is the control's backstop and never its clock:
+///  the control closes the pipe the held child waits on as soon as the command has returned and its claim is read,
+///  so the span only ends a hold the control never got to end,
+///  and it is a multiple of the bound the code owes so that no number is typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS = 3;
+/// ```
+const A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS: u32 = 3;
+
+/// Where the planted hold stands for this control:
+/// after the child has renamed its own record over the claim and before it says which session it started.
+const A_HOLD_AFTER_THE_CLAIM: bool = true;
+
+/// The words the sentence a command prints must hold when its child may be running.
+/// Why:
+///  Each is a fact a person acts on:
+///  that the act may be running,
+///  where the record of what the child ended is,
+///  and that a cancel waits until the child has ended.
+const THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING: &str = "so the act may be running";
+/// The words that say where the record of what the child ended is.
+const THE_SENTENCE_NAMES_THE_RECORD: &str = "are the record of what it ended and destroyed";
+/// The words that tell a person to run no cancel until the child has ended.
+const THE_SENTENCE_HOLDS_THE_CANCEL_BACK: &str =
+    "Run no `git monochromatic-git-policy-cli cancel-worktree-removal";
+/// The two claims the first sentence of this state made that are false of a child that may be running.
+const THE_SENTENCES_THAT_ARE_FALSE_OF_A_RUNNING_CHILD: &[&str] =
+    &["so nothing was ended", "Nothing was destroyed"];
+
+/// What:
+///  The pipe a held child waits on and the one end of it a control writes,
+///  both closed when this value goes.
+/// Why:
+///  The held child waits until the control closes the writing end,
+///  so a control that fails an assertion must still close it or the child waits out its whole span,
+///  and the pipe is made after the control's own holder started so that holder never inherits the writing end.
+///  The pipe closes on `exec`,
+///  so a program another test of this process starts in the meantime does not keep the hold either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AHoldTheControlEnds { heldOn: number; release: number | undefined; letTheChildGo() { close(this.release); this.release = undefined; } }
+/// ```
+struct AHoldTheControlEnds {
+    /// The end the held child waits on for bytes that never come.
+    held_on: std::os::fd::RawFd,
+    /// The end only this control writes,
+    /// or nothing once it has been closed.
+    release: Cell<Option<std::os::fd::RawFd>>,
+}
+
+impl AHoldTheControlEnds {
+    /// One pipe whose two ends close on `exec`.
+    fn made() -> AHoldTheControlEnds {
+        let mut ends: [libc::c_int; 2] = [0; 2];
+        // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
+        let made: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
+        assert_eq!(made, 0, "a pipe for the control's own held child");
+        return AHoldTheControlEnds {
+            held_on: ends[0],
+            release: Cell::new(Some(ends[1])),
+        };
+    }
+
+    /// The writing end the planted hold closes its own copy of,
+    /// which is open until the control lets the child go.
+    fn the_writing_end(&self) -> std::os::fd::RawFd {
+        return self.release.get().expect("the writing end is still open");
+    }
+
+    /// Close the writing end,
+    /// which is what lets the held child go on.
+    fn let_the_child_go(&self) {
+        if let Some(release) = self.release.take() {
+            // SAFETY: the descriptor is this control's own and is closed exactly once, because `take` emptied the cell.
+            let _closed: libc::c_int = unsafe { libc::close(release) };
+        }
+    }
+}
+
+impl Drop for AHoldTheControlEnds {
+    /// Let the child go if the control did not,
+    /// and close the end the child waited on.
+    fn drop(&mut self) {
+        self.let_the_child_go();
+        // SAFETY: the descriptor is this control's own and is closed exactly once, here.
+        let _closed: libc::c_int = unsafe { libc::close(self.held_on) };
+    }
+}
+
+/// What:
+///  Every claim file of one slot,
+///  each with its name and its text,
+///  for a failure's message to quote.
+/// Why:
+///  The state this control is about is a file's text:
+///  whether it names the child or says `released`,
+///  so the message prints the file and not only the answer a read drew from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shown = readdirSync(home).filter((name) => name.startsWith(prefix)).sort().map((name) => `${name}: ${readFileSync(join(home, name), 'utf8')}`).join('\n');
+/// ```
+fn the_claim_files_of_a_slot(
+    home: &Path,
+    prefix: &std::ffi::OsStr,
+) -> String {
+    let mut files: Vec<PathBuf> = match std::fs::read_dir(home) {
+        Ok(listing) => listing
+            .flatten()
+            .map(|entry| return entry.path())
+            .filter(|path| {
+                return path.file_name().is_some_and(|name| {
+                    return name
+                        .as_encoded_bytes()
+                        .starts_with(prefix.as_encoded_bytes());
+                });
+            })
+            .collect(),
+        Err(error) => {
+            return format!(
+                "the record folder {} cannot be listed: {error}",
+                home.display()
+            );
+        }
+    };
+    files.sort();
+    let mut shown: String = String::new();
+    for path in files {
+        let text: String = std::fs::read_to_string(path.as_path())
+            .unwrap_or_else(|error| return format!("(unreadable: {error})"));
+        shown.push_str(format!("{}: {}\n", path.display(), text.trim_end()).as_str());
+    }
+    return shown;
+}
+
+/// What:
+///  A two-force removal whose detached child has already renamed its own record over the slot's claim
+///  and is slow to say which session it started leaves that claim to the child,
+///  and its sentence says the act may be running.
+/// Why:
+///  The command waits a bounded time for the child's first line and refuses when the wait runs out,
+///  and a refusal that gave the claim back as it returned wrote `released` over the child's own record
+///  while the child went on to end holders and destroy the clone,
+///  so a cancel,
+///  an add or a second removal met no owner,
+///  and the person was told nothing was ended (issue 6899).
+///  The stall is the planted hold after the child's rename and before its line,
+///  the child writes its own process number when it reaches it,
+///  and that file's existence is the news that the rename was made:
+///  the control reads the claim only once it holds that number,
+///  and owns the child's group before it asserts anything.
+///  Nothing here is a clock:
+///  the command returns when the code's own bound runs out,
+///  and the control lets the child go once it has read the claim and the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = aChildHeld(span, numberFile, heldOn, release, /* afterTheClaim */ true);
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);   // returns at the bound, the child still held
+/// const number = Number(readFileSync(numberFile));
+/// expect(liveOwnerOf(home, prefix)).toMatchObject({ pid: number, forcedActSince: expect.anything() });
+/// expect(stop.message()).toContain('so the act may be running');
+/// release.close(); expect(waitFor(number)).toBe(0);
+/// ```
+#[test]
+fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_child() {
+    let name: &str = "forced-act-a-child-slow-after-its-claim";
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone(name);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut holder: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        name,
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+    );
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
+    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    let window: TimeoutWindow =
+        TimeoutWindow::of_the_constants().expect("this build's three waits are set");
+    // What: the pipe the held child waits on, made after the holder started.
+    // Why:  a holder started after the pipe would inherit its writing end and keep the hold for the whole span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hold = AHoldTheControlEnds.made();
+    // ```
+    let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
+    let planted: AChildHeld = a_child_held(
+        window.give_up() * A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS,
+        number_file.as_path(),
+        hold.held_on,
+        hold.the_writing_end(),
+        A_HOLD_AFTER_THE_CLAIM,
+    );
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a child that says nothing within the bound stops the removal");
+    drop(planted);
+    // What: the number the held child wrote when it reached its hold, which is after its rename over the claim.
+    // Why:  it is the one record of which process the control must end,
+    //  and a number that is not there means the child had not reached the state this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(readTextOrEmpty(numberFile).trim()) || 0;
+    // ```
+    let written: String = std::fs::read_to_string(number_file.as_path()).unwrap_or_default();
+    let number: i32 = written.trim().parse().unwrap_or(0);
+    if number > 0 {
+        own_group_of_number(u32::try_from(number).expect("a positive process number"));
+    }
+    assert!(
+        number > 0,
+        "the held child wrote its own process number at {} once it had taken the claim over, and the command had returned before it did: {written:?}",
+        number_file.display()
+    );
+    let sentence: String = stop.message();
+    let home: PathBuf = home_folder(whole.fixture.common());
+    let prefix: std::ffi::OsString = claim_prefix(SLOT);
+    let claim_files: String = the_claim_files_of_a_slot(home.as_path(), prefix.as_os_str());
+    let owner: Option<BusyOwner> = live_owner_of(home.as_path(), prefix.as_os_str())
+        .expect("the claim answers as a second command on the slot reads it");
+    // What: the birth identity the kernel gives the held child now, which a claim that names it must carry.
+    // Why:  a second command judges the claim's owner alive only where the record's birth equals this reading,
+    //  so the message prints the reading beside the file's own `birth=` line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const birthNow = processBirthIdentity(number);
+    // ```
+    let birth_now: String = format!(
+        "{:?}",
+        crate::process_identity::process_birth_identity(i64::from(number))
+    );
+    assert!(
+        matches!(&owner, Some(busy) if busy.pid == i64::from(number) && busy.forced_act_since.is_some()),
+        "after the command returned, the slot's claim names the child {number} that took it over and still works, and a second command is refused with its process: the owner read is {owner:?}, and the kernel's birth identity of that child now is {birth_now}\nthe claim files:\n{claim_files}\nthe command printed:\n{sentence}"
+    );
+    assert!(
+        sentence.contains(THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING)
+            && sentence.contains(THE_SENTENCE_NAMES_THE_RECORD)
+            && sentence.contains(THE_SENTENCE_HOLDS_THE_CANCEL_BACK),
+        "the sentence says the act may be running, that the child's receipt and lines are the record of what it ended, and that no cancel is to be run until it has ended:\n{sentence}\nthe claim files:\n{claim_files}"
+    );
+    for false_words in THE_SENTENCES_THAT_ARE_FALSE_OF_A_RUNNING_CHILD {
+        assert!(
+            !sentence.contains(false_words),
+            "the sentence says {false_words:?} of a child that may be running:\n{sentence}"
+        );
+    }
+    // What: the child let go, and what it did once it was.
+    // Why:  the bound took nothing from it, so it ends the holder, makes the rest of the removal,
+    //  and files the lines the sentence sends a person to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hold.letTheChildGo(); expect(waitFor(number)).toBe(0); expect(holder.exited()).toBe(true);
+    // ```
+    hold.let_the_child_go();
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(
+        status, 0,
+        "the child the command gave up on went on and finished"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_some(),
+        "the child the command gave up on ended the holder that held the clone"
+    );
+    let filed_where: PathBuf = ForcedActTraces::home(whole.fixture.common()).lines_path(clone_guid);
+    let filed: String =
+        std::fs::read_to_string(filed_where.as_path()).expect("the child filed its lines");
+    assert!(
+        filed.contains("ended process"),
+        "the lines the sentence sends a person to hold the act's own ending line: {filed}"
+    );
+    assert!(
+        live_owner_of(home.as_path(), prefix.as_os_str())
+            .expect("the claim answers")
+            .is_none(),
+        "once the child has ended, its claim names no process that still runs, so the next command takes the slot"
+    );
+}
+
+/// What:
 ///  A removal that finished in the command prints the same report of the same destruction,
 ///  with the bookmark and the blocked origin cleanup the detached one filed.
 /// Why:
@@ -1906,8 +2234,75 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_act() {
 }
 
 /// What:
-///  The last refusal a removal can make from a read comes before the arm that ends holders in place,
-///  so a removal whose preparation refuses leaves the holder alive and asks the arm nothing.
+///  The numbers of the children this thread started,
+///  as the kernel lists them.
+/// Why:
+///  A removal that ends nothing forks nothing,
+///  and a fork of this process would be one of them,
+///  so the list before and after a call is the observation that nothing was started;
+///  a list of the whole process would count another test thread's children too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const children = readFileSync(`/proc/self/task/${gettid()}/children`, 'utf8').trim();
+/// ```
+fn the_children_of_this_thread() -> String {
+    // SAFETY: `gettid` takes no argument and reads one number.
+    let thread: i32 = unsafe { libc::gettid() };
+    return std::fs::read_to_string(format!("/proc/self/task/{thread}/children"))
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+}
+
+/// What:
+///  What a removal that ended nothing must leave behind,
+///  read from the holder's own state and from this thread's own children:
+///  the holder still runs,
+///  no signal reached it,
+///  no child was started,
+///  and the sentence names no ending.
+/// Why:
+///  A `sleep` at its default dispositions dies on `SIGTERM`,
+///  which is the first signal the stage sends,
+///  so a holder still standing after the call is the observation that nothing was sent to it;
+///  the holder's own state and the kernel's list of this thread's children are read,
+///  never a log the removal wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(holder.tryWait()).toBeNull(); expect(childrenOfThisThread()).toBe(before);
+/// expect(said).not.toContain('this removal ended process');
+/// ```
+fn assert_that_nothing_was_ended(
+    name: &str,
+    holder: &mut Child,
+    children_before_the_call: &str,
+    stop: &RemovalStop,
+) {
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "{name}: the holder the read passed still runs, so no signal reached it"
+    );
+    assert_eq!(
+        the_children_of_this_thread(),
+        children_before_the_call,
+        "{name}: the removal started no child"
+    );
+    assert!(
+        !stop
+            .message()
+            .contains("two forces were given, so this removal ended process"),
+        "{name}: the sentence names no ending: {}",
+        stop.message()
+    );
+}
+
+/// What:
+///  A removal whose read passes and whose preparation then refuses ends nothing:
+///  the holder stands,
+///  no signal reached it,
+///  and the position that ends the holders was never asked.
 /// Why:
 ///  The owner's order of 2026-11-30 puts every refusal a read can make before every ending:
 ///  "Before the removal asks for the unmount it makes the refusals it can make from reads,
@@ -1915,18 +2310,22 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_act() {
 ///  no plan and no process ended"
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 ///  "The order of a two-force removal (issue 6793)").
-///  The endings this arm makes before the plan sit at the entry's own call,
-///  and the entry's preparation holds refusals that come after it in the source but before it in this order,
-///  which is what this control pins:
-///  a clone whose history the snapshot rule refuses at two forces stops the removal before the arm is asked,
-///  so no process is ended for a removal that changes nothing,
+///  The fresh entry asks the arm at two positions,
+///  and the refusals of its preparation stand between them:
+///  the read is asked before a person's lock is answered,
+///  and the endings only after the preparation returned.
+///  So a clone whose history the snapshot rule refuses at two forces is a removal that read its holders,
+///  refused at its own proof,
+///  and ended nothing,
 ///  and the stop's sentence names no ending.
-///  Red first:
-///  with the entry's call to the arm placed before `prepare_the_removal_over_a_plan`,
-///  the arm is asked once and this control fails on that count.
+///  Red first,
+///  against the tree that asks the position that ends the holders at the read's own site:
+///  that tree ends the holder before the snapshot rule refuses,
+///  so this control fails on the count of asks and on the holder's own state.
 #[test]
-fn the_read_before_the_unmount_is_asked_only_after_the_last_refusal_a_read_can_make() {
+fn the_position_that_ends_the_holders_is_asked_only_after_the_last_refusal_a_read_can_make() {
     let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-refusal-before-the-endings",
         ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
@@ -1948,21 +2347,215 @@ fn the_read_before_the_unmount_is_asked_only_after_the_last_refusal_a_read_can_m
         "the inherited history is the refusal, not {stop:?}"
     );
     assert_eq!(
+        arm.times_asked_to_end_the_holders(),
+        0,
+        "the position that ends the holders is not asked before the last refusal a read can make"
+    );
+    assert_that_nothing_was_ended(
+        "a removal whose preparation refused",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+}
+
+/// What:
+///  A person's lock on the registration stands when the read before it refuses.
+/// Why:
+///  The session's placement of the owner's "Refuse first" puts the read of this account's holders before the
+///  deletion of a lock a person put on the worktree,
+///  so a refusal at that read leaves the lock where the person wrote it:
+///  a stop after the deletion tells a person nothing was changed while their lock is gone,
+///  which is finding M1 of the second-pass read of `0.6.1-alpha.60`.
+///  Red first,
+///  against the tree that answers the lock before it reads:
+///  that tree deletes the lock and this control fails on the file's own state.
+#[test]
+fn a_persons_lock_stands_when_the_read_before_it_refuses() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-lock-before-the-read",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let lock: PathBuf = whole.fixture.registration.join("locked");
+    std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
+    let said: String =
+        String::from("the read before the lock refused, and this sentence is the arm's own");
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a read that refuses stops the removal");
+    assert!(
+        lock.exists(),
+        "the person's lock stands, because the read refused before the removal answered it"
+    );
+    assert_eq!(
+        stop.message(),
+        said,
+        "the stop carries the arm's own sentence and no line of an act of force"
+    );
+    assert_that_nothing_was_ended(
+        "a removal whose read refused",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+}
+
+/// What:
+///  A removal that nothing holds pays the read and reaches the staging folder afterwards.
+/// Why:
+///  A scan that saw no holder asks the arm nothing,
+///  and the removal goes on to make the folder the handler opens and to ask for the unmount,
+///  so a removal with nothing to end pays the read and one unmount at most.
+#[test]
+fn a_removal_that_nothing_holds_pays_the_read_and_reaches_the_staging_folder() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-nothing-holds",
+        ScriptedHolders::always(a_clear_scan()),
+    );
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    whole
+        .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
+        .expect("a removal that nothing holds removes the clone");
+    // What: the whole removal asks the scan several times, at the two positions before the unmount and again before
+    //       each destroy, so the number this control reads is that the read was paid at all.
+    // Why:  the count before the unmount belongs to the arm's own controls; a whole removal's number is every scan its
+    //  order makes, and no control of the staging folder should pin that number.
+    assert!(
+        whole.holders.calls.get() >= 1,
+        "the removal paid the read of its holders"
+    );
+    assert_eq!(
+        staging.asked.get(),
+        1,
+        "the removal reached the staging folder the handler opens after the read"
+    );
+    assert_eq!(unmount.asked.get(), 1, "the removal asked for the unmount");
+    assert_eq!(
         arm.times_asked_before_the_unmount(),
         0,
-        "the arm that ends holders in place is not asked before the last refusal a read can make"
+        "a scan that saw no holder asks the arm at neither position"
     );
+}
+
+/// What:
+///  A refusal at the read leaves no staging folder and no destruction plan.
+/// Why:
+///  The staging folder is what the handler binds before it unmounts,
+///  and a plan names an unmount that happened,
+///  so a removal whose read refused must have made neither:
+///  that is the state the owner's "Refuse first" chose,
+///  with a person's lock standing and every process alive.
+///  Red first,
+///  against the tree that reads after the folder is made:
+///  that tree makes the folder and this control fails on its count.
+#[test]
+fn a_refusal_at_the_read_leaves_no_staging_folder_and_no_plan() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-refusal-leaves-no-folder",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let said: String = String::from("the read refused, and this sentence is the arm's own");
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
+    let stop: RemovalStop = whole
+        .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
+        .expect_err("a read that refuses stops the removal");
+    assert_eq!(
+        staging.asked.get(),
+        0,
+        "no staging folder was made for a removal that refused at its read"
+    );
+    assert_eq!(
+        whole.fixture.the_plan_folder_holds(),
+        0,
+        "no destruction plan was written"
+    );
+    assert_eq!(unmount.asked.get(), 0, "the unmount was never asked");
+    assert_eq!(stop.message(), said, "the stop is the arm's own sentence");
+    assert_that_nothing_was_ended(
+        "a removal that refused at its read",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+}
+
+/// What:
+///  A removal whose read passes and whose endings run reaches the unmount,
+///  writes the plan,
+///  and prints one line for each process it ended.
+/// Why:
+///  The endings happen after the last refusal and before the unmount,
+///  so the clone still leaves its slot and the plan still stands afterwards;
+///  and the lines the position that ends answers are the lines the removal's report prints,
+///  which is what round C4's merge left to this round,
+///  a holder ended with no line in the report.
+///  The two lines are the shape the act builds for one ending,
+///  the sentence and the record's `blocker-ended` line,
+///  and the arm this control answers with states them,
+///  so the control's subject is the order that carries them and not their words:
+///  the words are held by the arm's own controls
+///  (`worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan_tests.rs`).
+#[test]
+fn the_endings_lines_reach_the_report_and_the_removal_writes_its_plan() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-endings-in-the-report",
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(PathBuf::from("/proc/4242")),
+            a_clear_scan(),
+        ]),
+    );
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let sentence: String = String::from(
+        "two forces were given, so this removal ended process 4242 (sleep) in mount namespace mnt:[4026532001], which held the clone at /srv/holder through working-directory (exited-after-the-ask)",
+    );
+    let record: String = String::from(
+        "forced-removal blocker-ended nonce='00112233445566778899aabbccddeeff' namespace='mnt:[4026532001]' mount=41 pid=4242 found-by='working-directory' signals='TERM' result=exited-after-the-ask",
+    );
+    let arm: ScriptedForcedArm =
+        ScriptedForcedArm::ending_with(vec![sentence.clone(), record.clone()]);
+    let done: TheRemovalDone = whole
+        .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
+        .expect("a removal whose read passed removes the clone");
+    assert_eq!(
+        arm.times_asked_to_end_the_holders(),
+        1,
+        "the position that ends the holders was asked once"
+    );
+    assert_eq!(unmount.asked.get(), 1, "the removal asked for the unmount");
+    // What: the plan this removal wrote and then removed with the rest of its records, which is what a finished
+    //       removal leaves of it.
+    // Why:  the plan folder holds nothing at the end of a removal that destroyed its clone, and a plan that was never
+    //  written could not be reported as removed.
     assert!(
-        holder.try_wait().expect("the holder answers").is_none(),
-        "nothing signalled the holder of a removal that refused"
+        done.records.plan_removed,
+        "the removal wrote its destruction plan and removed it with its records"
     );
-    assert!(
-        !stop
-            .message()
-            .contains("two forces were given, so this removal ended process"),
-        "the stop names no ending: {}",
-        stop.message()
-    );
+    for line in [sentence.as_str(), record.as_str()] {
+        assert!(
+            done.text().contains(&format!("  {line}")),
+            "the report prints one line for each ending: {line}\n{}",
+            done.text()
+        );
+    }
 }
 
 /// What:
@@ -2257,7 +2850,7 @@ fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
         },
         WhatTheRemovalHasChanged::NothingYet,
     );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let (whole, unmount, mut holder, answered) =
         a_removal_whose_first_scan_sees_one_holder("before-unmount-unit-guard", &arm);
     the_refusal_left_the_clone_at_its_slot(
@@ -2351,7 +2944,7 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
         said.contains("could not be read"),
         "the sentence names the read that failed: {said}"
     );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let (whole, unmount, mut holder, answered) =
         a_removal_whose_first_scan_sees_one_holder("before-unmount-unreadable-record", &arm);
     the_refusal_left_the_clone_at_its_slot(
@@ -2414,7 +3007,7 @@ fn a_holder_of_a_kind_this_build_cannot_end_refuses_before_the_unmount() {
         said.contains("taskless-namespace"),
         "the sentence names the kind the table cannot end: {said}"
     );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let (whole, unmount, mut holder, answered) =
         a_removal_whose_first_scan_sees_one_holder("before-unmount-unendable-kind", &arm);
     the_refusal_left_the_clone_at_its_slot(

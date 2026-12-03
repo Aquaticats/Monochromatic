@@ -16,6 +16,7 @@
 
 use super::super::held_mounts::HeldMount;
 use super::super::holder_scan::HolderScan;
+use super::super::holder_scan_parse::parse_holder_scan;
 use super::super::incomplete_reads::IncompleteRead;
 use super::super::namespace_holder::NamespaceHolder;
 use super::{
@@ -30,7 +31,12 @@ use super::{
 };
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use std::path::PathBuf;
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The time every fixture result carries.
 const TIME: &str = "2026-11-22T16:00:00-05:00";
@@ -128,6 +134,99 @@ fn a_result_fits_the_bound_its_reader_checks() {
             .ends_with(format!("{TIME_KEY} {TIME}").as_str()),
         "{text}"
     );
+}
+
+/// What:
+///  One scan whose only holder keeps the clone at `mount_point`,
+///  and the text it writes.
+/// Why:
+///  Each control below differs from the others in one path,
+///  so the scan's other fields are the same in every one of them,
+///  and the text each reads back can only differ through that path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = scanWithOneMountAt(mountPoint).text();
+/// ```
+fn text_of_a_scan_holding_the_clone_at(mount_point: &Path) -> String {
+    let mut scan: HolderScan = one_scan();
+    scan.holders[0].mounts[0].mount_point = mount_point.to_path_buf();
+    return scan.text();
+}
+
+/// A mount point with a character outside ASCII is written as that character,
+/// and the scan's own reader gives the very path back:
+/// the one spelling the line about a program that is not this install writes
+/// since issue 6807,
+/// so a person copies the path and a reader of either line decodes it alike.
+#[test]
+fn a_mount_point_with_a_character_outside_ascii_is_written_as_that_character() {
+    // The letters the folder is named with, one of two bytes and two of three.
+    let awkward: PathBuf = PathBuf::from("/srv/caf\u{e9}/\u{65e5}\u{672c}");
+    let text: String = text_of_a_scan_holding_the_clone_at(awkward.as_path());
+    assert!(
+        text.contains("/srv/caf\u{e9}/\u{65e5}\u{672c}"),
+        "the path lands with the characters the folder is named with: {text}"
+    );
+    let read: HolderScan =
+        parse_holder_scan(text.as_str()).expect("the text this route wrote reads back");
+    assert_eq!(read.holders[0].mounts[0].mount_point, awkward);
+}
+
+/// A mount point with a control character outside ASCII,
+/// and with a line separator,
+/// keeps one field and one line:
+/// each is written as the three octal digits of each byte it is written with,
+/// and the reader gives the same path back.
+#[test]
+fn a_mount_point_with_a_character_that_moves_the_line_is_written_escaped() {
+    // A next-line control from the C1 block and a Unicode line separator:
+    // neither has a printable form a person may copy, and one starts a line in a renderer that reads it.
+    let awkward: PathBuf = PathBuf::from("/srv/one\u{85}two\u{2028}three");
+    let text: String = text_of_a_scan_holding_the_clone_at(awkward.as_path());
+    assert!(text.contains("\\302\\205"), "{text}");
+    assert!(text.contains("\\342\\200\\250"), "{text}");
+    assert!(
+        !text.contains('\u{85}') && !text.contains('\u{2028}'),
+        "no such character reaches the line: {text:?}"
+    );
+    let read: HolderScan =
+        parse_holder_scan(text.as_str()).expect("the text this route wrote reads back");
+    assert_eq!(read.holders[0].mounts[0].mount_point, awkward);
+}
+
+/// What:
+///  A mount point whose bytes are not text is carried as the replacement character,
+///  one for the bytes that do not form a character,
+///  so the field stays one field and the line stays one line,
+///  and the reader gives back the path as that lossy spelling,
+///  rather than a byte the writer invented.
+/// Why:
+///  This is the one seam where the text crosses a syntax boundary,
+///  with bytes a grammar cannot carry:
+///  a byte that is not UTF-8 must not split a field or forge a line,
+///  and must not come back as something it was not,
+///  and the module doc states the loss as the limit of this spelling.
+#[test]
+fn a_mount_point_that_is_not_text_is_carried_as_the_replacement_character() {
+    // One byte no UTF-8 sequence holds, a space and a line break after it.
+    let awkward: PathBuf = PathBuf::from(OsStr::from_bytes(b"/srv/one\xff two\nwords"));
+    let text: String = text_of_a_scan_holding_the_clone_at(awkward.as_path());
+    let holder_line: &str = text
+        .lines()
+        .find(|line| return line.starts_with("holder "))
+        .expect("one holder line is written");
+    // The key, the namespace and the task, then one mount's three fields: the path's own space and line break are escapes, so they open no field here.
+    assert_eq!(
+        holder_line.split(' ').count(),
+        3 + 3,
+        "the space of the path is escaped, so it separates no field: {holder_line}"
+    );
+    assert!(holder_line.contains('\u{fffd}'), "{holder_line}");
+    let lossy: PathBuf = PathBuf::from(OsStr::from_bytes(b"/srv/one\xef\xbf\xbd two\nwords"));
+    let read: HolderScan =
+        parse_holder_scan(text.as_str()).expect("the text this route wrote reads back");
+    assert_eq!(read.holders[0].mounts[0].mount_point, lossy);
 }
 
 /// A tab and a newline in a mount point are escaped,

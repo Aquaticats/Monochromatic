@@ -1324,13 +1324,13 @@ command::rule_linked_worktree const LINKED_WORKTREE_REQUIRED_CODE
 command::rule_linked_worktree enum AuditedCommand
 command::rule_linked_worktree enum DirtyQuestion
 command::rule_linked_worktree enum LinkedWorktreeDecision
-command::rule_linked_worktree field TargetTree::revision
+command::rule_linked_worktree_target_tree field TargetTree::revision
 command::rule_linked_worktree fn decide_guarded_word
 command::rule_linked_worktree fn decide_linked_worktree
 command::rule_linked_worktree fn dirty_question
 command::rule_linked_worktree fn resolve_linked_worktree
-command::rule_linked_worktree fn target_tree
-command::rule_linked_worktree struct TargetTree
+command::rule_linked_worktree_target_tree fn target_tree
+command::rule_linked_worktree_target_tree struct TargetTree
 command::rule_linked_worktree_messages fn conflicted_files_message
 command::rule_linked_worktree_messages fn exemption_notice
 command::rule_linked_worktree_messages fn ignored_file_message
@@ -8568,6 +8568,7 @@ subvolume::subvolume_preflight_paths const METADATA_BYTES_PER_ENTRY
 subvolume::subvolume_preflight_paths const METADATA_COPIES
 subvolume::subvolume_preflight_paths field Layout::claim_prefix
 subvolume::subvolume_preflight_paths field Layout::journal_path
+subvolume::subvolume_preflight_paths field Layout::kept_path
 subvolume::subvolume_preflight_paths field Layout::left_out_path
 subvolume::subvolume_preflight_paths field Layout::new_path
 subvolume::subvolume_preflight_paths field Layout::old_path
@@ -8655,6 +8656,7 @@ subvolume::subvolume_sync_pass_state_and_checks field SyncOptions::update_only
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::cloned
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::conflicts
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::copied_sample
+subvolume::subvolume_sync_pass_state_and_checks field SyncStats::destination_only
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::deleted
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::directories
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::entries

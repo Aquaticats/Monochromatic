@@ -172,6 +172,12 @@ pub(crate) fn delete_subvolume_of_with(
 /// A worktree that stays is named in the repository's kept-worktree notices,
 /// which the next command of any worktree shows,
 /// so nothing is kept in silence.
+/// A worktree whose registration cannot be read is named that way too,
+/// with the reading that failed as its reason and no branch,
+/// because the registration is what says which branch the worktree holds
+/// (issue 6355).
+/// A record that names no absolute path is the one that no notice names,
+/// because no notice could name the worktree such a record means.
 ///
 /// `proc_root` is the process table the holder scan reads:
 /// the release hands in this machine's `/proc`,
@@ -212,8 +218,12 @@ pub(crate) fn remove_the_worktree_of(
         match registered_worktree(item.git_dir.as_path(), target.as_path()) {
             Ok(found) => found,
             // A directory the repository does not register under that path is no worktree this record may remove, and Git
-            // would refuse to remove it too.
-            Err(reason) => return Verdict::Failed(format!("nothing was removed: {reason}")),
+            // would refuse to remove it too. The directory stands, so the person reads why on their next command as they read
+            // it for every other worktree this service keeps, and the registration that would say which branch it held is
+            // the reading that failed.
+            Err(reason) => {
+                return keep_the_worktree(item, target.as_path(), None, reason.as_str(), &[]);
+            }
         };
     // A path names whatever stands there when this service runs, so the worktree in front of this removal has to be the
     // one the proof was made for: the hand-over wrote that worktree's identity beside the registration, and a worktree a
@@ -242,7 +252,7 @@ pub(crate) fn remove_the_worktree_of(
         return keep_the_worktree(
             item,
             target.as_path(),
-            registration.admin.as_path(),
+            Some(registration.admin.as_path()),
             kept.refused.join("\n").as_str(),
             kept.said.as_slice(),
         );
@@ -251,7 +261,7 @@ pub(crate) fn remove_the_worktree_of(
         return keep_the_worktree(
             item,
             target.as_path(),
-            registration.admin.as_path(),
+            Some(registration.admin.as_path()),
             "nothing records that this program made it, so the files Git ignores in it may be yours",
             kept.said.as_slice(),
         );
@@ -268,7 +278,7 @@ pub(crate) fn remove_the_worktree_of(
         return keep_the_worktree(
             item,
             target.as_path(),
-            registration.admin.as_path(),
+            Some(registration.admin.as_path()),
             why.as_str(),
             kept.said.as_slice(),
         );
@@ -304,7 +314,7 @@ pub(crate) fn remove_the_worktree_of(
             return keep_the_worktree(
                 item,
                 target.as_path(),
-                registration.admin.as_path(),
+                Some(registration.admin.as_path()),
                 "a removal of another worktree at this path began and was cut short, so nothing here is this record's to finish",
                 kept.said.as_slice(),
             );
@@ -317,7 +327,7 @@ pub(crate) fn remove_the_worktree_of(
             return keep_the_worktree(
                 item,
                 target.as_path(),
-                registration.admin.as_path(),
+                Some(registration.admin.as_path()),
                 "a removal of this worktree began and a kill cut it short, and this worktree now holds a file Git would keep, so the removal is not finished over it",
                 kept.said.as_slice(),
             );
@@ -375,7 +385,7 @@ pub(crate) fn remove_the_worktree_of(
         return keep_the_worktree(
             item,
             target.as_path(),
-            registration.admin.as_path(),
+            Some(registration.admin.as_path()),
             format!("Git refused to remove it: {words}").as_str(),
             kept.said.as_slice(),
         );

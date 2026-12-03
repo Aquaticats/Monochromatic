@@ -1,5 +1,6 @@
 import {
   mkdir,
+  readFile,
   readdir,
   realpath,
   writeFile,
@@ -15,7 +16,7 @@ import {
 import { readGateCheckAnswers, } from './native-check-answers-reading.ts';
 import { recordedCheckTasks, } from './native-check-answers.ts';
 import { isMissingPathError } from './native-gate-paths.ts';
-import { fixtureGitEnvironment } from './fixture-git-environment-for-tests.ts';
+import { fixtureGitEnvironment, standingGitProgram } from './fixture-git-environment-for-tests.ts';
 import {
   type GateCommandOutcome,
   runGateCommand,
@@ -108,7 +109,9 @@ export type ThrowawayCheckout = {
 
  @param args - arguments after the program name
 
- @param leadingSearchDirectories - directories to look in before the standing Git's, such as a stand-in program's own
+ @param program - the git this command runs, which is the standing Git by its own path unless a control names a stand-in
+
+ @param leadingSearchDirectories - directories the child finds the programs Git itself starts in, such as a stand-in's
 
  @returns what git printed on standard output
  */
@@ -116,15 +119,17 @@ async function git({
   directory,
   runtimeDirectory,
   args,
+  program = standingGitProgram,
   leadingSearchDirectories = [],
 }: {
   readonly directory: string;
   readonly runtimeDirectory: string;
   readonly args: readonly string[];
+  readonly program?: string;
   readonly leadingSearchDirectories?: readonly string[];
 }): Promise<string> {
   return (await runGateCommandOrThrow({
-    program: 'git',
+    program,
     args: [
       '-C',
       directory,
@@ -143,7 +148,10 @@ async function git({
 
  @param parent - directory to make the checkout in
 
- @param leadingGitSearchDirectories - directories to look in before the standing Git's, such as a stand-in program's own
+ @param gitProgram - the git every command of this fixture runs, which is the standing Git by its own path unless a
+ control names a stand-in; it is never a word a search order answers, because a wrapper install is what moves one
+
+ @param leadingGitSearchDirectories - directories the child finds the programs Git itself starts in, such as a stand-in's
 
  @returns the checkout, its gate worktree, the two commits and the runtime directory its git is given
 
@@ -154,9 +162,11 @@ async function git({
  */
 export async function createThrowawayCheckout({
   parent,
+  gitProgram = standingGitProgram,
   leadingGitSearchDirectories = [],
 }: {
   readonly parent: string;
+  readonly gitProgram?: string;
   readonly leadingGitSearchDirectories?: readonly string[];
 }): Promise<ThrowawayCheckout> {
   /**
@@ -200,6 +210,7 @@ export async function createThrowawayCheckout({
       directory,
       runtimeDirectory,
       args,
+      program: gitProgram,
       leadingSearchDirectories: leadingGitSearchDirectories,
     });
   }
@@ -691,6 +702,9 @@ await describe({
          */
         const checkout = await createThrowawayCheckout({
           parent: scratch.path,
+          // The stand-in, by its own path: this control reads what a fixture's git is handed, and the fixture's own
+          //  program is the standing Git by a path.
+          gitProgram: join(recording.searchDirectory, 'git'),
           leadingGitSearchDirectories: [recording.searchDirectory,],
         });
         /**
@@ -814,5 +828,82 @@ await describe({
         expect(answers.end,).toEqual({ kind: 'running', },);
       },
     }),
+    it({
+      name: 'builds its throwaway checkout with the standing Git, by a path and never by a lookup a wrapper install moves',
+      fn: async () => {
+        /**
+         The fixture modules that start the Git of a throwaway checkout: the environment they hand it, and the two
+         readers of a checkout a test asks questions of.
+         */
+        const fixtures = [
+          'fixture-git-environment-for-tests.ts',
+          'native-gate-main-tip.unit.test.ts',
+          'install-fixture-checkout-reads-for-tests.ts',
+        ];
+        /**
+         Every `program` field those modules write, with the file and the line each stands on and the value it names.
+         */
+        const named: { file: string; line: number; words: string; }[] = [];
+        for (const name of fixtures) {
+          /**
+           The module's text, read because a fixture's own program is not something another check keeps.
+           */
+          const text = await readFile(join(import.meta.dirname, name), 'utf8');
+          text.split('\n').forEach(function programOf(line, at) {
+            /**
+             The value a `program` field names, when the field stands alone on its line.
+
+             The field of this reader's own record is called `words`, so this control reads no line of itself.
+             */
+            const found = /^\s*program: (.*),$/u.exec(line);
+            if (found === null)
+              return;
+            named.push({
+              file: name,
+              line: at + 1,
+              words: found[1] ?? '',
+            },);
+          },);
+        }
+        // A program named by a bare word is a lookup, and a lookup is what a wrapper install moves: a fixture names the
+        // standing Git by its path or by the constant that holds it, and this package's own command by `process.execPath`.
+        expect(named.length,).toBeGreaterThan(0,);
+        expect(named.filter(function isALookup(one) {
+          if ((one.words === 'standingGitProgram') || (one.words === 'gitProgram'))
+            return false;
+          if (one.words === 'process.execPath')
+            return false;
+          // A quoted value is a program only when it is a path: `'git'` is a word a search order answers.
+          return !one.words.startsWith('\'/');
+        }),).toEqual([],);
+        // And the program it names is real: the standing Git answers with its own version line and no wrapper's.
+        expect(standingGitProgram.startsWith('/'),).toBe(true,);
+        /**
+         What the standing Git says of itself.
+         */
+        const version = await fixtureGitVersion();
+        expect(version,).toContain('git version',);
+        expect(version,).not.toContain('monochromatic-git-policy-cli',);
+      },
+    }),
   ],
 });
+
+/**
+ Asks the standing Git a fixture is built with what it is.
+
+ @returns its version line
+
+ @example
+ ```ts
+ expect(await fixtureGitVersion()).toContain('git version');
+ ```
+ */
+async function fixtureGitVersion(): Promise<string> {
+  return (await runGateCommandOrThrow({
+    program: standingGitProgram,
+    args: ['--version',],
+    deadlineMilliseconds: testDeadlineMilliseconds,
+    environment: fixtureGitEnvironment(),
+  })).stdout;
+}
