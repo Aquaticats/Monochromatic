@@ -56,6 +56,12 @@ catalog:
   '@earendil-works/pi-coding-agent': '>=1.7.0'
   '@earendil-works/pi-tui': '>=1.7.0'
   '@electron/packager': '>=20.3.1'
+  # The Fastly mirror's three packages, pinned exactly rather than with a caret: the technology vetting approved exactly
+  # these versions and the design's step 11 control compares them to what pnpm installs
+  # (package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md, "Recommendation", condition 1).
+  '@fastly/cli': '17.2.0'
+  '@fastly/compute-js-static-publish': '8.1.1'
+  '@fastly/js-compute': '4.4.2'
   '@homebridge/dbus-native': '>=0.7.9'
   '@inquirer/checkbox': '>=5.3.1'
   '@inquirer/input': '>=5.2.1'
@@ -248,6 +254,10 @@ minimumReleaseAgeExclude:
   # typescript release above (same 7.1.0-beta stamp), so the whole scope is
   # trusted the same way as the Pi scope (user-approved 2026-10-20).
   - '@typescript/*'
+  # @fastly/js-compute 4.4.2 published 2026-12-02T20:06Z, inside the 24h cutoff; the Fastly mirror is built and served
+  # with exactly that release, which the vetting approved
+  # (package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md, "Recommendation").
+  - '@fastly/js-compute@4.4.2'
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 nodeLinker: isolated
@@ -554,6 +564,10 @@ packageExtensions:
 packageImportMethod: clone-or-copy
 packages:
   - 'package/*/*'
+  # The Fastly Compute app is its own npm project inside the site package. It is a workspace member so that the three
+  # versions it uses come from the catalog above, which is the only place this repository writes a version, and so that
+  # CI installs it with the one frozen install the publish then calls the publisher's CLI out of.
+  - 'package/ssg/aquati.cat/fastly-serve'
 peerDependencyRules:
   allowedVersions:
     # rolldown-plugin-dts 0.28.8 declares `typescript: ~7.0.0`, but it only

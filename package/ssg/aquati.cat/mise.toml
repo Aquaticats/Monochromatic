@@ -96,6 +96,86 @@ extends = "format:oxlint"
 extends = "test:unit"
 depends = ["build:js:node"]
 
+# The Fastly mirror's publish, in three steps that run one after another and never overlap.
+#
+# `publish-content` writes a new collection named for the build, with an expiry, so `live` keeps serving the previous
+# build until the promotion lands and the previous collection stays as the rollback.
+# `collections promote` copies that collection's content and settings onto `live`, never expiring, and purges the
+# service's cached responses for it.
+# `clean --delete-expired-collections` then deletes the collections whose expiry passed and the stored files no kept
+# collection references. The tool's own help says not to run it while a publish can run against the same storage, so it
+# is the same task's last step and the workflow's concurrency group holds one publish at a time
+# (package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md, condition 4).
+#
+# The app is its own npm project inside this package (`fastly-serve/`), so the publisher's CLI is that project's
+# dependency and every call takes `--project-dir=fastly-serve`, which is what makes its `rootDir` of `../dist` this
+# package's build. The token travels in FASTLY_API_TOKEN and never as --fastly-api-token, which would put it in `ps`
+# (VETTING, condition 6).
+[tasks."publish:fastly"]
+description = "Publish dist/ to the Fastly KV Store as the build's own collection, promote it to live, then delete the collections that expired"
+usage = """
+flag "--build <id>" help="The build id dist/site-build.json carries; the new collection is named for it"
+flag "--service <id>" help="Fastly service to purge (default: the FASTLY_SERVICE repository variable)"
+flag "--local" help="Write the simulated store under fastly-serve/compute-js instead of the KV Store, for a rehearsal"
+"""
+shell = "node --input-type=module-typescript -e"
+run = """
+const { spawnSync } = await import('node:child_process')
+const { existsSync, readFileSync } = await import('node:fs')
+const { join } = await import('node:path')
+
+// The Compute app, whose package.json carries the publisher as a dependency.
+const APP_DIRECTORY = 'fastly-serve'
+const CLI = join(APP_DIRECTORY, 'node_modules', '.bin', 'compute-js-static-publish')
+// What a collection that is not `live` lives for: the rollback window after a publish. Every build is also in the
+// builds repository for ever, so a rollback from after this needs a republish rather than a promotion (design, Part 3,
+// "Rollback, name by name").
+const COLLECTION_LIFETIME = '30d'
+const LIVE_COLLECTION = 'live'
+// The build id the `version` job stamps: date fields, then twelve hex digits.
+const BUILD_PATTERN = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/
+
+const build = (process.env.usage_build ?? '').trim()
+const service = (process.env.usage_service ?? process.env.FASTLY_SERVICE ?? '').trim()
+const local = (process.env.usage_local ?? '').trim() === 'true'
+
+if (!BUILD_PATTERN.test(build)) {
+  throw new Error(`publish:fastly needs --build with the id the version job stamped, and '${build}' is not that shape. Nothing was published.`)
+}
+const manifest = (() => {
+  if (!existsSync('dist/site-build.json')) {
+    throw new Error('dist/site-build.json is not there, so nothing names what this publish would carry. Run the manifest task over a build first: mise run //package/ssg/aquati.cat:publish:manifest -- --build ' + build + '. Nothing was published.')
+  }
+  return JSON.parse(readFileSync('dist/site-build.json', 'utf8'))
+})()
+if (manifest.build !== build) {
+  throw new Error(`dist/site-build.json names build ${String(manifest.build)} and this run was asked for ${build}. Nothing was published: the mirror would serve a tree that answers another build.`)
+}
+// A collection name is lowercase a-z, 0-9 and '-', from 1 to 63 characters, with no '-' at either end, so the build
+// id's dots become dashes and the name stays a name a person can read back in `collections list`.
+const collection = build.replaceAll('.', '-')
+const localArguments = local ? ['--local'] : []
+const serviceArguments = service === '' || local ? [] : [`--fastly-service-id=${service}`]
+
+console.log(`Publishing build ${build} as collection ${collection}${local ? ' (local store)' : ''}`)
+for (const arguments_ of [
+  ['publish-content', `--project-dir=${APP_DIRECTORY}`, `--collection-name=${collection}`, `--expires-in=${COLLECTION_LIFETIME}`, '--non-interactive', ...localArguments, ...serviceArguments],
+  ['collections', 'promote', `--project-dir=${APP_DIRECTORY}`, `--collection-name=${collection}`, `--to=${LIVE_COLLECTION}`, '--expires-never', '--non-interactive', ...localArguments, ...serviceArguments],
+  // Last, and never beside a publish: it deletes the stored files no kept collection references.
+  ['clean', `--project-dir=${APP_DIRECTORY}`, '--delete-expired-collections', '--non-interactive', ...localArguments],
+]) {
+  console.log(`Running publish:fastly step: ${arguments_[0]}`)
+  const answer = spawnSync(CLI, arguments_, { stdio: 'inherit' })
+  if (answer.error !== undefined) {
+    throw new Error(`publish:fastly could not run ${CLI}: ${String(answer.error)}. Run \\`mise exec -- pnpm install --frozen-lockfile\\` from the repository root, which installs the app's own dependencies.`)
+  }
+  if (answer.status !== 0) {
+    throw new Error(`publish:fastly step '${arguments_[0]}' answered ${String(answer.status)}. Nothing after it ran, so live still serves the previous collection unless the step that failed was the clean.`)
+  }
+}
+console.log(`Fastly serves build ${build} from collection ${LIVE_COLLECTION}; the collection ${collection} is kept for ${COLLECTION_LIFETIME} as the rollback.`)
+"""
+
 [tasks."test:caddy-block"]
 description = "Serve the checked-in Caddy site block over a throwaway dist/ and assert every cache class and the not-found page as a response; pass another Caddyfile path to read that one by the same assertions"
 run = "node src/build/caddy-block.integration.test.ts"
