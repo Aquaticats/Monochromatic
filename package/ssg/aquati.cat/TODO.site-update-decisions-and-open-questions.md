@@ -251,6 +251,19 @@ both go when weval 0.5.2 or later resolves
 Not checked: the workflow on a runner, the release step's real `gpg` (an AppArmor denial, since widened, stopped the run that wrote it),
 and anything on AWS, Fastly or the server.
 
+- 2026-12-03T09:40-05:00, choices the round that made the workflow agree with its tasks made,
+  none of them recorded by a decision and each open to the owner's veto:
+  the release's three assets reach the `aws` job as the `site-release-assets` workflow artifact
+  rather than a download of the builds repository's release, so the mirror job needs no token beyond its AWS role;
+  `package/ssg/aquati.cat/task.ts` is added, because `task-run` loads a package's tasks from it and from no `mise.toml`
+  (`doc/decision/mise-free-ci.md`), which is what makes every task the workflow calls startable;
+  `publish:fastly` becomes `publish/fastly-task.ts`, one program running its three steps,
+  because `task.ts` cannot hold a mise `usage` body and the publisher's help forbids a cleanup beside a publish;
+  and the workflow's artifact paths are `package/ssg/aquati.cat/dist` and `package/ssg/aquati.cat/sweep-report`,
+  which are the folders the tasks themselves read and write.
+  The control is `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`.
+  No workflow was dispatched and no live call was made.
+
 - 2026-12-03T07:38:12-05:00, answered by the owner through the question tool:
   the five tooling choices stand ("Accept, drop exemption later (Recommended)"),
   and the `minimumReleaseAgeExclude` entry for `@fastly/js-compute` 4.4.2 is removed once that release is more than a day old
