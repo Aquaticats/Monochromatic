@@ -93,6 +93,24 @@ sealed interface SearchActivation {
     data object StayInSearch : SearchActivation
 }
 
+// What:     `data class TemplatePreviewTrack(...)` is one example track the template editor previews.
+// Why:      The preview and the field list need the track's row, its place in its own folder and that folder's track
+//           count, and the row alone does not carry the two counts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TemplatePreviewTrack = { entry: PageEntry; placeInFolder: number; tracksInFolder: number };
+// ```
+/** One example track of a library: its page row, its place in that page, and how many rows the page holds. */
+data class TemplatePreviewTrack(
+    /** Row the track has on its page. */
+    val entry: PageEntry,
+    /** One-based place of the track inside its page, which the previewed `place` field reads. */
+    val placeInFolder: Int,
+    /** Number of tracks in the page, which the previewed `total` field reads. */
+    val tracksInFolder: Int,
+)
+
 // What:     `object PlayerHostModel` groups the pure rules the player host applies.
 // Why:      One named object keeps the rules out of the top-level namespace and lets tests call them by name.
 //
@@ -266,26 +284,28 @@ object PlayerHostModel {
     fun restoredEditor(stored: Map<TemplateKind, String>): TemplateEditorState =
         TemplateEditorState.initial(emptyList()).copy(drafts = stored, lastValid = stored)
 
-    // What:     `fun editorWithPreview(...)` sets the editor's preview to the first track rows of the selected page.
-    // Why:      The editor previews the user's own tracks, and it shows stand-in values only while the page is empty.
+    // What:     `fun editorWithPreview(...)` sets the editor's preview to the example tracks of the library.
+    // Why:      The editor previews the user's own tracks, and D138 makes the examples the first tracks inside a
+    //           folder, so a library with loose files at its root still fills every field; stand-in values are shown
+    //           only while no example track is known or none of them has a measure yet.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function editorWithPreview(editor, page): EditorState { /* first two rows, or stand-ins */ }
+    // function editorWithPreview(editor, examples): EditorState { /* two rows, or stand-ins */ }
     // ```
     /**
-     * Sets the editor preview to the first track rows of the selected page, with each row's measured duration and peak.
+     * Sets the editor preview to the given example tracks, with each row's measured duration and peak.
      *
-     * Stand-in values replace the rows when the page is empty, and when none of the previewed rows has a measure yet,
-     * so the Settings lines never come out blank for a template that has text.
+     * Stand-in values replace the rows when no example track is known, and when none of the examples has a measure
+     * yet, so the Settings lines never come out blank for a template that has text.
      */
     fun editorWithPreview(
         editor: TemplateEditorState,
-        pageItems: List<PageEntry>,
+        examples: List<TemplatePreviewTrack>,
         measuresByIndex: Map<Int, TrackMeasure> = emptyMap(),
     ): TemplateEditorState {
-        /** Index-ordered preview rows of the page, the ones the editor's preview and Settings lines read. */
-        val previewRows: List<PageEntry> = pageItems.take(TEMPLATE_PREVIEW_ROW_COUNT)
+        /** Preview rows of the library, the ones the editor's preview and Settings lines read. */
+        val previewRows: List<TemplatePreviewTrack> = examples.take(TEMPLATE_PREVIEW_ROW_COUNT)
         if (previewRows.isEmpty()) {
             return editor.copy(
                 previewTracks = TEMPLATE_SAMPLE_TRACKS,
@@ -293,26 +313,92 @@ object PlayerHostModel {
                 sampleNote = TEMPLATE_SAMPLE_NOTE,
             )
         }
-        if (previewRows.none { entry -> measuresByIndex.containsKey(entry.index) }) {
+        if (previewRows.none { example -> measuresByIndex.containsKey(example.entry.index) }) {
             return editor.copy(
                 previewTracks = TEMPLATE_SAMPLE_TRACKS,
                 usesSampleValues = true,
                 sampleNote = TEMPLATE_UNREAD_NOTE,
             )
         }
-        /** Preview fields of the first page rows, each with its place, measured duration, and peak. */
-        val fields: List<PlayingTrackFields> = previewRows.mapIndexed { index, entry ->
-            /** Measure of this preview row, or null while the row's track has not been read. */
-            val measure: TrackMeasure? = measuresByIndex[entry.index]
+        /** Preview fields of the example rows, each with its place in its folder, measured duration, and peak. */
+        val fields: List<PlayingTrackFields> = previewRows.map { example ->
+            /** Measure of this example track, or null while the track has not been read. */
+            val measure: TrackMeasure? = measuresByIndex[example.entry.index]
             playingFieldsOf(
-                displayPath = entry.name,
-                placeInFolder = index + 1,
-                tracksInFolder = pageItems.size,
+                displayPath = example.entry.name,
+                placeInFolder = example.placeInFolder,
+                tracksInFolder = example.tracksInFolder,
                 lengthSec = measure?.durationSec,
                 measure = measure,
             )
         }
         return editor.copy(previewTracks = fields, usesSampleValues = false, sampleNote = TEMPLATE_SAMPLE_NOTE)
+    }
+
+    // What:     `fun templatePreviewTracksFor(pages): List<TemplatePreviewTrack>` picks the Settings examples.
+    // Why:      D138 wants the first two library tracks that sit in a folder, so that a library holding loose files
+    //           at its root still shows a value for every field, and it keeps the first two tracks when fewer than two
+    //           sit in a folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function templatePreviewTracksFor(pages: Page[]): TemplatePreviewTrack[] {
+    //   const inFolder = pages.flatMap(page => tracksOf(page, true)).slice(0, 2);
+    //   return inFolder.length === 2 ? inFolder : pages.flatMap(page => tracksOf(page, false)).slice(0, 2);
+    // }
+    // ```
+    /** Returns the first library tracks that sit in a folder, or the first library tracks when fewer than two do. */
+    fun templatePreviewTracksFor(pages: List<Page>): List<TemplatePreviewTrack> {
+        /** Example tracks whose display path names a folder they sit in. */
+        val inFolder: List<TemplatePreviewTrack> = previewTracksTaking(pages = pages, inFolderOnly = true)
+        if (inFolder.size == TEMPLATE_PREVIEW_ROW_COUNT) {
+            return inFolder
+        }
+        return previewTracksTaking(pages = pages, inFolderOnly = false)
+    }
+
+    // What:     `private fun previewTracksTaking(pages, inFolderOnly)` collects up to the preview row count.
+    // Why:      The scan stops at the count instead of mapping the whole library, so a large library costs no more
+    //           than the pages it had to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function previewTracksTaking(pages, inFolderOnly) {
+    //   const taken = [];
+    //   for (const page of pages) for (const [i, entry] of page.entries.entries()) {
+    //     if (inFolderOnly && !entry.name.includes("/")) continue;
+    //     taken.push({ entry, placeInFolder: i + 1, tracksInFolder: page.entries.length });
+    //     if (taken.length === 2) return taken;
+    //   }
+    //   return taken;
+    // }
+    // ```
+    /** Returns up to the preview row count of the library's tracks, from tracks inside a folder only when asked. */
+    private fun previewTracksTaking(pages: List<Page>, inFolderOnly: Boolean): List<TemplatePreviewTrack> {
+        /** Example tracks found so far, in library order. */
+        val taken: MutableList<TemplatePreviewTrack> = mutableListOf()
+        for (page in pages) {
+            for (position in page.entries.indices) {
+                /** Row at this position of the page. */
+                val entry: PageEntry = page.entries[position]
+                /** True when this track's display path names the folder it sits in. */
+                val sitsInFolder: Boolean = entry.name.contains(PATH_SEPARATOR)
+                if (inFolderOnly && !sitsInFolder) {
+                    continue
+                }
+                taken.add(
+                    TemplatePreviewTrack(
+                        entry = entry,
+                        placeInFolder = position + 1,
+                        tracksInFolder = page.entries.size,
+                    ),
+                )
+                if (taken.size == TEMPLATE_PREVIEW_ROW_COUNT) {
+                    return taken
+                }
+            }
+        }
+        return taken
     }
 
     // What:     `fun playingFieldsOf(...)` builds the playing-track fields of one track.

@@ -1,12 +1,17 @@
 //! What:
 //!  `markdown/lfs-image-url`,
-//!  object URLs for Markdown images whose target is LFS-tracked.
+//!  object URLs for images whose target is LFS-tracked.
 //! Why:
 //!  GitHub renders a relative link to an LFS-tracked image from its pointer,
 //!  as a broken image.
 //! The rule rewrites such destinations to `<objectBase>/<oid>/<repo path>`,
 //!  refreshes a stale oid,
-//! and returns an object URL to a relative link when its target leaves LFS.
+//!  and returns an object URL to a relative link when its target leaves LFS.
+//! It reads every form a reader sees as an image in a Markdown file:
+//!  a Markdown image,
+//!  a definition an image reference resolves to,
+//!  and the `src` of an `img` element or
+//!  the `srcset` URLs of an `img` or `source` element written as HTML.
 //! Edits replace only the written destination;
 //!  byte offsets are used directly,
 //!  with no
@@ -14,22 +19,27 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // for (image or image-used definition) classify url, compare with resolved target, report with a localized fix
+//! // for (const written of imageUrls(document)) classify(written.url) and report with a localized fix
 //! ```
 
 /// Import the shared finding model and a single localized replacement.
-/// Import the common node-anchored finding builder and the parsed document.
-/// Import the shared ECMAScript trim predicate for whitespace after a destination marker.
+/// Import the common finding builder and the parsed document.
+/// Import the one list of written image destinations.
 use crate::{
     diagnostic::{
         Diagnostic,
         Severity,
+        Span,
     },
     edits::Edit,
-    markdown_finding::finding,
+    markdown_finding::finding_at,
     markdown_lfs_context::{
         LfsImageContext,
         LfsImageTarget,
+    },
+    markdown_lfs_destinations::{
+        WrittenImageUrl,
+        image_urls,
     },
     markdown_lfs_target::{
         ObjectUrlParts,
@@ -39,24 +49,11 @@ use crate::{
         relative_target_path,
     },
     markdown_source::MarkdownSource,
-    markdown_trim_space::trim_space,
 };
-/// Import typed payload decoders;
-///  identifiers are already normalized by the parser.
-use satteri_ast::mdast::{
-    DefinitionData,
-    MdastNodeType,
-    decode_definition_data,
-    decode_image_data,
-    decode_reference_data,
-};
-/// Import an ordered set of owned identifiers.
-use std::{
-    collections::BTreeSet,
-    path::{
-        Path,
-        PathBuf,
-    },
+/// Import the owned path types of a repository target.
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// What:
@@ -71,91 +68,53 @@ use std::{
 const ID: &str = "markdown/lfs-image-url";
 
 /// What:
-///  Locate the written destination inside a node's source,
-///  as absolute byte offsets.
+///  Build a finding at one written destination,
+///  with the fix its replacement names,
+///  or without a fix when no replacement is asked for.
 /// Why:
-///  The fix replaces only those bytes.
-///  The destination follows `](` in an image (searched from
-/// the end,
-///  because alt text may contain `](`) or `]:` in a definition,
-///  bare or in angle brackets.
-/// `None` means the written form differs from the parsed URL (an escaped or entity-encoded
-/// destination),
-///  and the finding is then reported without a fix.
+///  A finding points at the image or the HTML tag a reader can see,
+///  while its fix replaces the destination's own bytes,
+///  and a destination this rule cannot find byte-exactly is left for a person to edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function urlSpanOf({ node, source }): { start: number; end: number } | undefined;
+/// function imageFinding({ context, written, severity, message, replacement }): Diagnostic;
 /// ```
-fn url_span(
+fn image_finding(
     context: &MarkdownSource,
-    id: u32,
-    image: bool,
-    url: &str,
-) -> Option<(usize, usize)> {
-    let (start, _): (usize, usize) = context.offsets(id);
-    let written: &str = context.slice(id);
-    let marker_at: usize = if image {
-        written.rfind("](")?
-    } else {
-        written.find("]:")?
-    };
-    let after_marker: &str = &written[marker_at + 2..];
-    let padding: usize = after_marker.len() - after_marker.trim_start_matches(trim_space).len();
-    let url_start: usize = marker_at + 2 + padding;
-    let rest: &str = &written[url_start..];
-    if rest.starts_with(url) {
-        return Some((start + url_start, start + url_start + url.len()));
-    }
-    if let Some(inner) = rest.strip_prefix('<')
-        && let Some(after_url) = inner.strip_prefix(url)
-        && after_url.starts_with('>')
-    {
-        return Some((start + url_start + 1, start + url_start + 1 + url.len()));
-    }
-    return None;
-}
-
-/// What:
-///  Build a finding whose fix replaces the written destination,
-///  or a report-only finding when
-/// the destination cannot be located.
-/// Why:
-///  A destination this rule cannot find byte-exactly is left for a person to edit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rewriteDiagnostic({ node, source, message, replacement }): Diagnostic;
-/// ```
-fn rewrite_finding(
-    context: &MarkdownSource,
-    id: u32,
-    image: bool,
-    url: &str,
+    written: &WrittenImageUrl,
     severity: Severity,
     message: String,
-    replacement: String,
+    replacement: Option<String>,
 ) -> Diagnostic {
-    let Some((start, end)): Option<(usize, usize)> = url_span(context, id, image, url) else {
-        return finding(
+    // What: the span a reader sees the finding at, which is the image or the tag.
+    // Why: the anchor is a byte range, and a span also carries the line and column a report prints.
+    let anchor: Span = context.span(written.anchor.0, written.anchor.1 - written.anchor.0);
+    // What: the replacement to write, or the report-only finding a caller without one gets.
+    // Why: a missing file is reported without a fix, and every other outcome rewrites the destination's bytes.
+    let Some(written_replacement) = replacement else {
+        return finding_at(context, anchor, ID, severity, message, None);
+    };
+    let Some((start, end)): Option<(usize, usize)> = written.edit_span else {
+        return finding_at(
             context,
-            id,
+            anchor,
             ID,
             severity,
             format!("{message} (written URL not located; edit by hand)"),
             None,
         );
     };
-    return finding(
+    return finding_at(
         context,
-        id,
+        anchor,
         ID,
         severity,
         message,
         Some(Edit {
             start,
             end,
-            replacement,
+            replacement: written_replacement,
         }),
     );
 }
@@ -170,24 +129,21 @@ fn rewrite_finding(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkObjectUrl({ node, source, lfs }): Diagnostic[];
+/// function checkObjectUrl({ context, written, lfs }): Diagnostic | undefined;
 /// ```
 fn check_object_url(
     context: &MarkdownSource,
-    id: u32,
-    image: bool,
-    url: &str,
+    written: &WrittenImageUrl,
     severity: Severity,
     lfs: &LfsImageContext,
 ) -> Option<Diagnostic> {
-    let parts: ObjectUrlParts = object_url_parts(url, lfs.object_base.as_str())?;
+    let parts: ObjectUrlParts = object_url_parts(written.url.as_str(), lfs.object_base.as_str())?;
     let path: &str = parts.repo_relative_path.as_str();
     match lfs.resolve_target(path) {
         LfsImageTarget::Missing => {
-            return Some(finding(
+            return Some(image_finding(
                 context,
-                id,
-                ID,
+                written,
                 severity,
                 format!("Object URL names {path}, which no longer exists in the repository."),
                 None,
@@ -196,16 +152,14 @@ fn check_object_url(
         LfsImageTarget::Plain => {
             let directory: &Path = lfs.file_path.parent()?;
             let target: PathBuf = apply_segments(&lfs.repo_root, path);
-            return Some(rewrite_finding(
+            return Some(image_finding(
                 context,
-                id,
-                image,
-                url,
+                written,
                 severity,
                 format!(
                     "Object URL names {path}, which is no longer LFS-tracked; link it relatively."
                 ),
-                relative_link(directory, &target),
+                Some(relative_link(directory, &target)),
             ));
         }
         LfsImageTarget::Lfs {
@@ -214,14 +168,12 @@ fn check_object_url(
             if oid == parts.oid {
                 return None;
             }
-            return Some(rewrite_finding(
+            return Some(image_finding(
                 context,
-                id,
-                image,
-                url,
+                written,
                 severity,
                 format!("Object URL oid is stale for {path}; update it to the file's current oid."),
-                format!("{}/{oid}/{path}", lfs.object_base),
+                Some(format!("{}/{oid}/{path}", lfs.object_base)),
             ));
         }
     }
@@ -235,42 +187,38 @@ fn check_object_url(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkRelativeUrl({ node, source, lfs }): Diagnostic[];
+/// function checkRelativeUrl({ context, written, lfs }): Diagnostic | undefined;
 /// ```
 fn check_relative_url(
     context: &MarkdownSource,
-    id: u32,
-    image: bool,
-    url: &str,
+    written: &WrittenImageUrl,
     severity: Severity,
     lfs: &LfsImageContext,
 ) -> Option<Diagnostic> {
-    let path: String = relative_target_path(url, &lfs.file_path, &lfs.repo_root)?;
+    let path: String = relative_target_path(written.url.as_str(), &lfs.file_path, &lfs.repo_root)?;
     let LfsImageTarget::Lfs {
         oid,
     } = lfs.resolve_target(path.as_str())
     else {
         return None;
     };
-    return Some(rewrite_finding(
+    return Some(image_finding(
         context,
-        id,
-        image,
-        url,
+        written,
         severity,
         String::from(
             "Image targets an LFS-tracked file, which GitHub renders from the pointer as broken; use the object URL.",
         ),
-        format!("{}/{oid}/{path}", lfs.object_base),
+        Some(format!("{}/{oid}/{path}", lfs.object_base)),
     ));
 }
 
 /// What:
-///  Report every image and image-used definition whose destination needs a change.
+///  Report every image destination whose written URL needs a change.
 /// Why:
-///  A definition used only by links keeps its target;
-///  only definitions some image reference
-/// resolves to are rewritten.
+///  A relative LFS target and a stale object URL are rewritten,
+///  an object URL whose file is gone is reported without a fix,
+///  and everything else is left to other rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,34 +229,15 @@ pub fn lfs_image_url(
     severity: Severity,
     lfs: &LfsImageContext,
 ) -> Vec<Diagnostic> {
-    let mut image_identifiers: BTreeSet<String> = BTreeSet::<String>::new();
-    for id in context.visible_nodes() {
-        if context.kind(*id) == MdastNodeType::ImageReference {
-            let identifier: &str =
-                context.text(decode_reference_data(context.data(*id)).identifier);
-            image_identifiers.insert(String::from(identifier));
-        }
-    }
+    // What: the prefix every object URL of this repository starts with.
+    // Why: a destination under it is checked for its oid, and any other one is checked as a relative path.
     let object_prefix: String = format!("{}/", lfs.object_base);
     let mut findings: Vec<Diagnostic> = Vec::<Diagnostic>::new();
-    for id in context.visible_nodes() {
-        let kind: MdastNodeType = context.kind(*id);
-        let image: bool = kind == MdastNodeType::Image;
-        let url: &str = if image {
-            context.text(decode_image_data(context.data(*id)).url)
-        } else if kind == MdastNodeType::Definition {
-            let data: DefinitionData = decode_definition_data(context.data(*id));
-            if !image_identifiers.contains(context.text(data.identifier)) {
-                continue;
-            }
-            context.text(data.url)
+    for written in image_urls(context) {
+        let checked: Option<Diagnostic> = if written.url.starts_with(object_prefix.as_str()) {
+            check_object_url(context, &written, severity, lfs)
         } else {
-            continue;
-        };
-        let checked: Option<Diagnostic> = if url.starts_with(object_prefix.as_str()) {
-            check_object_url(context, *id, image, url, severity, lfs)
-        } else {
-            check_relative_url(context, *id, image, url, severity, lfs)
+            check_relative_url(context, &written, severity, lfs)
         };
         if let Some(diagnostic) = checked {
             findings.push(diagnostic);

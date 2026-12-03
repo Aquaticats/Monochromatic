@@ -1556,6 +1556,11 @@ It takes these options:
   the run folder's number.
   Without it the next number no folder of that name holds is taken,
   so a restart never writes over an earlier run's summary.
+  The folder's name is a claim,
+  not a read:
+  it is made by a directory creation that fails when the name is there,
+  so two starts of one name at the same instant each get a folder of their own,
+  the one that loses the number taking the next one.
   A number whose folder already holds anything refuses the launch,
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
@@ -3449,6 +3454,11 @@ before it makes anything
   A message Pi refused stays as `.failed-<name>`,
   and a later message of the same name that is also refused gets `.failed-<name>.<n>`,
   so no kept message replaces another.
+  A runs folder on a file system that keeps no hard links holds the same promise:
+  the kept name is made by a copy written into a name this pass creates exclusively,
+  so a taken name sends the next message to the next number rather than over the earlier message.
+  A pass ended between that create and its write leaves a kept name holding nothing,
+  and the inbox's next look removes it.
   Pi's answer that its agent is already processing is busy,
   never a refusal,
   and so is its answer that a manual compaction or a branch summary is running,
@@ -3769,6 +3779,7 @@ or in the provider's own store.
 
 `endReason` in the summary says how.
 `idle` and `stop-file` exit 0.
+`empty-answer`,
 `prompt-rejected`,
 `compaction-failed`,
 `pi-exited`,
@@ -3777,6 +3788,13 @@ or in the provider's own store.
 `wall-clock`,
 `driver-failed`,
 `model-error` and `pi-not-stopped` exit non-zero after writing the summary.
+
+`empty-answer` is that same turn with a last assistant message that held no words:
+a model that answers with no text,
+as a turn cut by the provider leaves it,
+has said nothing about its task,
+so the run is no run that came back,
+and a coordinator that acts on the summary is told so rather than told `idle`.
 
 `idle` means the agent ended its turn with nothing of its own still running.
 An agent that ends its turn while a build it started still compiles has not finished its task,

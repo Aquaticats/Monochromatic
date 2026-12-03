@@ -17,10 +17,6 @@
  */
 
 import { spawn, } from 'node:child_process';
-import {
-  mkdir,
-  readdir,
-} from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
   argv,
@@ -39,7 +35,10 @@ import { gitRunnerOf, } from './git-command.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
 import { poolPlacementOfAWorktreeLaunch, } from './pool-placement-of-a-worktree-launch.ts';
 import { refuseUnlessTheWrapperAnswersGit, } from './git-wrapper-preflight.ts';
-import { nextRunNumber, } from './next-run-number.ts';
+import {
+  makeTheRunFolderOfAStart,
+  theRunFolderOfTheNumberAStartReads,
+} from './make-the-run-folder-of-a-start.ts';
 import {
   NO_WORKTREE_BRANCH,
   WORKTREE_LAUNCHER_USAGE,
@@ -183,20 +182,14 @@ const worktree = readOnlyInMain
   },);
 
 /**
- The number the run's folder takes: the one the caller named, or the next number no folder of this name holds.
+ The folder this start's number would put its run in, which the checks before the worktree are asked about: the number is no claim,
+ and the folder itself is claimed once every check has passed.
  */
-const runNumber = options.runNumber ?? nextRunNumber({
+const runFolderOfTheNumberRead = await theRunFolderOfTheNumberAStartReads({
+  runsFolder: options.runsFolder,
   runName: options.name,
-  entries: await readdir(options.runsFolder,),
+  ...((options.runNumber === undefined) ? {} : { runNumber: options.runNumber }),
 },);
-
-/**
- Where the driver writes this run.
- */
-const runFolder = join(
-  options.runsFolder,
-  `${options.name}-${String(runNumber,)}`,
-);
 
 /**
  Waits between two looks at the unit's state, which is what keeps this command up while the run works.
@@ -297,7 +290,7 @@ const {
   base: options.base,
   run: runCommandWithChildProcess,
   runName: options.name,
-  runFolder,
+  runFolder: runFolderOfTheNumberRead,
   agentScratchFolder,
   sessionPath,
   home: env.HOME ?? '',
@@ -349,10 +342,15 @@ if (!readOnlyInMain) {
   console.log('dependencies: the worktree add copies node_modules and relinks it; this launcher installs nothing (issue 6339)',);
 }
 
-await mkdir(
-  runFolder,
-  { recursive: true, },
-);
+/**
+ The folder this start claimed, which is where the run writes: a number another start of this name took in the same instant is no
+ number this run can use, and the claim below takes the next one instead.
+ */
+const { runFolder, } = await makeTheRunFolderOfAStart({
+  runsFolder: options.runsFolder,
+  runName: options.name,
+  ...((options.runNumber === undefined) ? {} : { runNumber: options.runNumber }),
+},);
 
 // The refresh's lines are kept beside the run as well as printed, so a start whose output is only tailed still leaves them where a
 // reader of the run finds them, even when the run it started never writes a summary.

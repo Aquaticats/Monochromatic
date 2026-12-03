@@ -239,6 +239,7 @@ export function hetznerRun(
       create: hetznerCreate,
       destroy: hetznerDestroy,
       exec: hetznerExec,
+      kind: 'hetzner',
     },
   },);
 }
