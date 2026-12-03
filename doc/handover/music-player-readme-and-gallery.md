@@ -926,6 +926,14 @@ its findings that change the design are recorded here and in D135 to D139).
     which the owner then chose:
     "Align only on its own row",
     recorded in D136).
+    The desktop D135 to D139 round merged as `7a47d200cf` (2026-12-03T04:29-05:00;
+    1652 tests passed,
+    clippy clean,
+    e2e 122 passed with only `browse/ctrl-shift-o` failing on the nested session's dialog gap),
+    and D18 keeps the one D136 note that matches the owner's choice.
+    The prototype worktree is removed;
+    its branch `test/music-player-ui-fix-variants-prototype` stays,
+    because D135 and this record cite its commit `8a508ca0c0`.
     Still running:
     Pi writer rounds,
     each in its own worktree under `.claude/worktrees/` and its own unit `pi-<name>`:
