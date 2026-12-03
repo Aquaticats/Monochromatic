@@ -558,7 +558,7 @@ export component TemplateEditor inherits Rectangle {
                     y: 34px;
                     width: parent.width - 32px - insert-text.preferred-width - 16px;
                     height: 20px;
-                    text: field.value == "" ? "No value yet" : field.value;
+                    text: field.value == "" ? (Theme.proto-empty-wording == 1 ? "None" : (Theme.proto-empty-wording == 2 ? "None for this track" : "No value yet")) : field.value;
                     font-size: Theme.body-medium;
                     color: Theme.on-surface-variant;
                     overflow: elide;

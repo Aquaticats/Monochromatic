@@ -990,6 +990,25 @@ export component TransportDeck inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
+    // PROTOTYPE: a cap twice the reference name, and the generic label.
+    m-shuffle-cap-wide := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: "Shuffle CamelliaCamellia";
+        font-size: root.font-label;
+        font-family: root.font-family;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    m-shuffle-generic := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: "Shuffle folder";
+        font-size: root.font-label;
+        font-family: root.font-family;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
     // Shuffle label with the real folder name, before the cap.
     m-shuffle-folder := Text {
         opacity: 0;
@@ -1006,9 +1025,10 @@ export component TransportDeck inherits Rectangle {
     // row, and a width that followed the name moved the transport, the seek bar and the mode control every time the user
     // browsed to a folder with a longer or shorter name. D1 caps the name's width at the rendered "Camellia"; it never asked
     // for a shorter segment for a shorter name.
-    property <length> shuffle-w: m-shuffle-cap.preferred-width;
+    property <length> proto-cap-w: Theme.proto-shuffle-cap == 1 ? m-shuffle-cap-wide.preferred-width : (Theme.proto-shuffle-cap == 2 ? m-shuffle-generic.preferred-width : m-shuffle-cap.preferred-width);
+    property <length> shuffle-w: root.proto-cap-w;
     // True when the whole name is wider than the cap, so the segment shows the head, an ellipsis and the tail.
-    property <bool> shuffle-truncated: m-shuffle-folder.preferred-width > m-shuffle-cap.preferred-width;
+    property <bool> shuffle-truncated: Theme.proto-shuffle-cap != 2 && m-shuffle-folder.preferred-width > root.proto-cap-w;
     // Label widths per segment, in mode order, each rounded up to a whole pixel so segment and content positions stay on pixels.
     property <length> text-w-0: root.round-up-px(m-repeat.preferred-width);
     // Label width of the in-order segment.
@@ -1150,10 +1170,13 @@ export component TransportDeck inherits Rectangle {
             selected: root.mode == 2;
             badge: Keys.badges.mode-shuffle-folder;
             tip: "Shuffle the folder (" + Keys.texts.mode-shuffle-folder + ")";
-            label: "Shuffle " + (root.shuffle-truncated ? root.shuffle-folder-head : root.shuffle-folder-label);
-            label-tail: root.shuffle-truncated ? root.shuffle-folder-tail : "";
+            property <length> proto-avail: self.width - 2 * root.content-pad - root.check-slot;
+            property <bool> proto-full: root.rows != 1 && Theme.proto-stacked-full && Theme.proto-shuffle-cap != 2;
+            property <bool> proto-trunc: self.proto-full ? m-shuffle-folder.preferred-width > self.proto-avail : root.shuffle-truncated;
+            label: Theme.proto-shuffle-cap == 2 ? "Shuffle folder" : ("Shuffle " + (self.proto-trunc ? root.shuffle-folder-head : root.shuffle-folder-label));
+            label-tail: Theme.proto-shuffle-cap == 2 ? "" : (self.proto-trunc ? root.shuffle-folder-tail : "");
             center-label: true;
-            label-width: root.text-w-2;
+            label-width: self.proto-full ? self.proto-avail : root.text-w-2;
             label-size: root.font-label;
             check-slot: root.check-slot;
             content-pad: root.content-pad;

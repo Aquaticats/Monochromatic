@@ -59,6 +59,10 @@ export global Theme {
     // Replaces the system accent as the theme root when its alpha is above 0; transparent follows the system.
     // Previews, screenshots and tests set it (the Rust side derives the roles from it).
     in property <color> accent-override: transparent;
+    // PROTOTYPE ONLY (branch test/music-player-ui-fix-variants-prototype, never merged): variant switches for the UI fix form.
+    in property <int> proto-shuffle-cap: 0;
+    in property <bool> proto-stacked-full: false;
+    in property <int> proto-empty-wording: 0;
     // The theme root: the override when set, else the system accent that Slint reports (SlintInternal needs the
     // experimental-features switch the package already sets in `mise.toml`). Alpha 0 means no accent is available and
     // the Rust side then uses the baseline root.

@@ -120,11 +120,20 @@ impl TemplateEditorState {
         let preview_tracks = if uses_sample_values {
             template_sample_tracks()
         } else {
-            library
-                .iter()
-                .take(TEMPLATE_PREVIEW_ROW_COUNT)
-                .cloned()
-                .collect()
+            {
+                // PROTOTYPE ONLY (never merged): prefer tracks inside a folder for the examples.
+                let folder_first = std::env::var("MUSIC_PLAYER_PROTO_PREVIEW_FOLDER_FIRST").as_deref() == Ok("1");
+                let in_folder: Vec<PlayingTrackFields> = library.iter().filter(|t| !t.track.folder.is_empty()).take(TEMPLATE_PREVIEW_ROW_COUNT).cloned().collect();
+                if folder_first && in_folder.len() == TEMPLATE_PREVIEW_ROW_COUNT {
+                    in_folder
+                } else {
+                    library
+                        .iter()
+                        .take(TEMPLATE_PREVIEW_ROW_COUNT)
+                        .cloned()
+                        .collect()
+                }
+            }
         };
         let defaults = TemplateTexts::defaults();
         let end = utf16_length(TemplateKind::TrackRows.default_template());

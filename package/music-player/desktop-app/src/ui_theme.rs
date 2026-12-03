@@ -164,6 +164,11 @@ pub(crate) fn apply_palette(
 /// catch (error) { warn(error); }
 /// ```
 pub(crate) fn apply_accent_override_from_env(app: &AppWindow) {
+    // PROTOTYPE ONLY (never merged): the UI fix form's variant switches.
+    let proto_int = |name: &str| -> i32 { std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(0) };
+    app.global::<Theme>().set_proto_shuffle_cap(proto_int("MUSIC_PLAYER_PROTO_SHUFFLE_CAP"));
+    app.global::<Theme>().set_proto_stacked_full(proto_int("MUSIC_PLAYER_PROTO_STACKED_FULL") == 1);
+    app.global::<Theme>().set_proto_empty_wording(proto_int("MUSIC_PLAYER_PROTO_EMPTY_WORDING"));
     let value: Option<String> = std::env::var(ACCENT_ENV).ok();
     match accent_override(value.as_deref()) {
         Ok(Some(accent)) => {
