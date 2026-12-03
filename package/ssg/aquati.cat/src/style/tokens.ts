@@ -11,6 +11,11 @@
  declared per theme rather than mixed from one hue: mixing a green toward this
  palette's lavender foreground swings it about 50 degrees into teal, measured in
  Chromium, so each theme names its own hue.
+ 
+ `--color-callout-note`, `--color-callout-important` and `--color-callout-warning`
+ carry the callout accents those alert kinds lack a verdict token for; the tip
+ and caution callouts take `--color-ok` and `--color-err`, so one hue means the
+ same thing across the site.
  */
 import {
   cssCalc,
@@ -67,6 +72,10 @@ function lightTokenDecls(): CssDeclarations {
     /* Verdict hues dark enough to read on the lavender surface. */
     '--color-ok': '#15803d',
     '--color-err': '#b91c1c',
+    /* Callout accents, one hue per alert kind, dark enough for the lavender surface. */
+    '--color-callout-note': '#1d4ed8',
+    '--color-callout-important': '#6d28d9',
+    '--color-callout-warning': '#92400e',
     '--hl-keyword': '#a626a4',
     '--hl-string': '#50a14f',
     '--hl-comment': '#a0a1a7',
@@ -118,6 +127,10 @@ function darkTokenDecls(): CssDeclarations {
     /* Lighter verdict hues, because the surface they sit on is near black. */
     '--color-ok': '#4ade80',
     '--color-err': '#f87171',
+    /* Lighter callout accents, because the surface they sit on is near black. */
+    '--color-callout-note': '#93c5fd',
+    '--color-callout-important': '#c084fc',
+    '--color-callout-warning': '#fbbf24',
     '--hl-keyword': '#c678dd',
     '--hl-string': '#98c379',
     '--hl-comment': '#5c6370',

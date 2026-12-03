@@ -7,6 +7,10 @@
  user can change their answer at any time. No JavaScript; all state
  lives in the `:checked` attribute of the native radio inputs.
  
+ A picked option names its verdict twice over: a hue from the site's
+ `--color-ok` and `--color-err` tokens, and a word beside a check or
+ close icon, so colour is never the only channel.
+ 
  Designed to be reusable across quizzes: variable option count, no
  hardcoded A to E letter scheme. Labels and explanations accept full
  MDX/JSX fragments.
@@ -32,6 +36,11 @@ import {
 
 import { fingerprint32, } from 'farmhashjs';
 
+import {
+  i18n,
+  type Locale,
+} from '../i18n/index.ts';
+import { icon, } from '../lib/icon/icon.ts';
 import {
   jsx,
   type SafeHtml,
@@ -77,6 +86,11 @@ type QuestionProps = {
    Answer choices; must contain at least two entries with exactly one marked correct.
    */
   readonly options: readonly QuestionOption[];
+
+  /**
+   Locale the question renders in; the label table supplying the verdict words.
+   */
+  readonly lang: Locale;
 };
 
 //endregion Types
@@ -189,6 +203,68 @@ function validate(props: QuestionProps,): void {
 //region Render
 
 /**
+ Material Symbols codepoints marking a right and a wrong answer.
+ 
+ Kept as a table of `icon('name')` literals so the font subsetter's source
+ scan keeps both glyphs; a call whose argument is an expression would be
+ invisible to it.
+ */
+const VERDICT_ICONS = {
+  correct: icon('check',),
+  wrong: icon('close',),
+} as const;
+
+/**
+ Renders the word and icon that name a picked option's verdict.
+ 
+ Colour alone cannot carry the verdict (`AGENTS.md` rule `CXD`), so the label
+ gains a check or close icon beside the locale's own word. The stylesheet keeps
+ it hidden until the option is picked, so an unanswered option names no verdict
+ and a screen reader hears one only after the answer is chosen.
+ 
+ @param lang - locale supplying the verdict word
+ 
+ @param verdict - whether the option is marked correct
+ 
+ @returns `<span class="verdict">` holding the icon and the word
+ */
+function renderVerdict(
+  {
+    lang,
+    verdict,
+  }: {
+    readonly lang: Locale;
+    readonly verdict: 'correct' | 'wrong';
+  },
+): SafeHtml {
+  return jsx(
+    'span',
+    {
+      className: 'verdict',
+      children: [
+        jsx(
+          'span',
+          {
+            className: 'material-symbols-outlined',
+            'aria-hidden': 'true',
+            children: VERDICT_ICONS[verdict],
+          },
+        ),
+        jsx(
+          'span',
+          {
+            children: i18n.label(
+              lang,
+              verdict === 'correct' ? 'verdictCorrect' : 'verdictWrong',
+            ),
+          },
+        ),
+      ],
+    },
+  );
+}
+
+/**
  Renders one option as a radio input + label + hidden explanation.
  
  @param qId - parent question's derived ID (shared `name` across siblings)
@@ -197,6 +273,8 @@ function validate(props: QuestionProps,): void {
  
  @param opt - option data
  
+ @param lang - locale supplying the verdict word shown once the option is picked
+ 
  @returns rendered option fragment
  */
 function renderOption(
@@ -204,10 +282,12 @@ function renderOption(
     qId,
     idx,
     opt,
+    lang,
   }: {
     readonly qId: string;
     readonly idx: number;
     readonly opt: QuestionOption;
+    readonly lang: Locale;
   },
 ): SafeHtml {
   /**
@@ -238,7 +318,14 @@ function renderOption(
           'label',
           {
             htmlFor: inputId,
-            children: opt.label,
+            children: [
+              opt.label,
+              renderVerdict({
+                lang,
+                verdict: opt.correct
+                  === true ? 'correct' : 'wrong',
+              },),
+            ],
           },
         ),
         jsx(
@@ -274,6 +361,7 @@ function renderOption(
      { label: 'A', explanation: 'because' },
      { label: 'B', correct: true, explanation: 'yes' },
    ],
+   lang: 'en',
  });
  ```
  */
@@ -313,6 +401,7 @@ export function QuestionRadio(props: QuestionProps,): SafeHtml {
                   qId,
                   idx,
                   opt,
+                  lang: props.lang,
                 },);
               },),
           },
@@ -337,13 +426,20 @@ const EXPLANATION_FONT_SIZE_EM = 0.95;
 const FULL_ROW = 100;
 
 /**
+ Gap between a label's own text and its verdict badge, in rem.
+ */
+const VERDICT_GAP = GAP_SMALL / 2;
+
+/**
  Structural and state-reveal styles for the quiz question component.
  
  Scoped entirely under `question-radio`. Uses `:has()` and adjacent-sibling
  selectors to show and color explanations based on radio `:checked` state
  without any JavaScript. Correct and wrong hues come from the site's
  `--color-ok` and `--color-err` tokens, which every theme declares, so the
- verdict follows the site's dark-mode toggle.
+ verdict follows the site's dark-mode toggle. A picked option also reveals a
+ check or close icon and the locale's verdict word, so the hue is one channel
+ of two rather than the only one.
  
  @returns CSS string for the quiz component
  
@@ -381,9 +477,24 @@ export function css(): string {
             rule: 'input',
             decls: { 'flex-shrink': 0, },
           },),
-          $({
+          $({ 
             rule: 'label',
-            decls: { cursor: 'pointer', },
+            decls: {
+              cursor: 'pointer',
+              display: 'inline-flex',
+              'align-items': 'center',
+              'flex-wrap': 'wrap',
+              gap: cssRem(VERDICT_GAP,),
+            },
+          },),
+          $({ 
+            rule: '.verdict',
+            decls: {
+              display: 'none',
+              'align-items': 'center',
+              gap: cssRem(VERDICT_GAP,),
+              'white-space': 'nowrap',
+            },
           },),
           $({
             rule: '.explanation',
@@ -395,9 +506,13 @@ export function css(): string {
               'font-size': cssEm(EXPLANATION_FONT_SIZE_EM,),
             },
           },),
-          $({
+          $({ 
             rule: '&:has(input:checked) .explanation',
             decls: { display: 'block', },
+          },),
+          $({ 
+            rule: '&:has(input:checked) .verdict',
+            decls: { display: 'inline-flex', },
           },),
         ],
       },),

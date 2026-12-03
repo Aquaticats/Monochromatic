@@ -30,4 +30,6 @@ export type Label =
     | 'alertImportant'
     | 'alertNote'
     | 'alertTip'
-    | 'alertWarning';
+    | 'alertWarning'
+    | 'verdictCorrect'
+    | 'verdictWrong';

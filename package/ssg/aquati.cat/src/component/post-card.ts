@@ -83,11 +83,11 @@ export function css(): string {
             'flex-wrap': 'wrap',
           },
         },),
-        $({
+        $({ 
           rule: '& .date',
           decls: {
             'font-size': cssRem(FONT_SIZE_SMALL,),
-            color: cssVar('color-subtle',),
+            color: cssVar('color-muted',),
           },
         },),
       ],
