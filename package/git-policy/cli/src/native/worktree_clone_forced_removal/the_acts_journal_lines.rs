@@ -15,13 +15,22 @@
 //!  "The act's mechanism",
 //!  and "The record of who a forced removal ended,
 //!  and the questions left").
-//!  This build's act runs in the wrapper's own process and writes no journal,
+//!  This build's act runs in the wrapper's own process,
 //!  so the lines here are what the act puts among the lines of its report,
 //!  which the removal prints where the act stays in the command,
-//!  and which the detached child files in its lines file where the act went to the child:
-//!  that is where the record stands.
-//!  No journal is written for any of them,
-//!  which the alpha.59 second-pass read's finding M7 records.
+//!  and which the detached child files in its lines file where the act went to the child.
+//!  Each ending is also one entry of the account's journal,
+//!  filed through the wrapper's own client by
+//!  `the_journal_entry_of_one_ending.rs`:
+//!  the `blocker-ended` line of a task this removal ended,
+//!  the `unit-stopped` line of a unit it stopped,
+//!  and the `units-tasks-ended` line of a unit whose tasks it ended where a stop
+//!  did not,
+//!  which is what the project's choice of the journal as the record of who a forced
+//!  removal ended asks for
+//!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110`).
+//!  A line and its entry are built from one value,
+//!  so the two cannot name different endings.
 //!  One line carries one event with every field the design lists,
 //!  and each value is quoted so a path or a command word with a space cannot
 //!  split a line,

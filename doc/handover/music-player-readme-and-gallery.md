@@ -365,6 +365,41 @@ Given through the question tool in the session that recorded the note under "Sta
   The capture tasks are run again when someone notices the gallery is out of date;
   the session had recommended a recapture check before each release.
 
+- Detailed behaviour (answered 2026-12-02T20:33:28-05:00,
+  in the owner's words "The README has no length limits, but we shouldn't duplicate stuff either."):
+  it stays in the README after the gallery,
+  and nothing in it repeats what a component README holds;
+  product behaviour lives in the package README,
+  exhaustive commands and implementation detail in the component READMEs,
+  linked rather than repeated.
+- Gallery coverage (same time, "No length limits."):
+  every user-visible state has an image in the README,
+  with the strongest views first;
+  no separate gallery page.
+- Release (same time):
+  one pre-release of the music player after the dependency update,
+  the two UI fixes and the new gallery have landed and been verified.
+- Mid-session additions by the owner:
+  "It might also be broken on the current deps/stack. Update the app itself too."
+  and "I also see some current screenshots looking pixelated or blurry."
+
+- Library names (owner, 2026-12-02T20:34-05:00):
+  "The generated library should have CJK, extra short names, and extra long names."
+- Sharpness, measured 2026-12-02T20:34-05:00 on the README's GitHub page (logged out, `agent-browser`, window 1280 CSS px
+  wide at device pixel ratio 1):
+  the 1000 px desktop images display at 861 CSS px,
+  the 443 px narrow ones at 443,
+  the 1080 px cover images at 861 (about 1790 tall),
+  and the 2076 px inner-display images at 861;
+  at 1920 CSS px the desktop images display at 1000.
+  So on a display of ratio 2 the desktop images are stretched about 1.7 to 2 times and the cover images about 1.6 times,
+  and even at ratio 1 the desktop text is resampled to 0.861 of its size.
+  Every new image is to hold at least two of its pixels for each CSS pixel it is displayed at:
+  desktop captures at scale 2 (`SLINT_SCALE_FACTOR`,
+  read by `i-slint-backend-winit` 1.19.1 in `winitwindowadapter.rs`),
+  and Android images displayed smaller than their panel width,
+  by a means the visual round decides.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit

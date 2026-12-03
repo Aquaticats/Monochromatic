@@ -145,7 +145,7 @@ fn a_protected_working_directory_sentence_names_the_process_and_the_one_way_out(
     assert!(text.starts_with("the clone at '/home/user/work/.claude/worktrees/a slot' is held by the processes a removal never ends"), "the slot is one shell word, and it reads {text}");
     assert!(text.contains("process 4321 (zsh) holds it in its working directory, and "));
     assert!(
-        text.contains("which runs the removal and whose tasks a removal never ends"),
+        text.contains("this command may not end the job that asked it"),
         "the reason names the unit's tasks, and it reads {text}"
     );
     assert!(text.contains("Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were, and the folder is still mounted."));
