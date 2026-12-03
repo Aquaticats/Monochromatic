@@ -403,6 +403,54 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
 }
 
 /// What:
+///  A worktree holding another worktree on a detached `HEAD` inside it stays as well,
+///  and the reason names the nested one.
+/// Why:
+///  A worktree Git registers with no branch is a state Git makes itself,
+///  and the files it holds exist nowhere else:
+///  an edit to a tracked file there,
+///  and a commit only its own `HEAD` names.
+///  A registration reader that keeps only branch-bearing registrations cannot see it,
+///  so a removal of the outer worktree takes those files and that record with it.
+#[test]
+fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-nested-detached", ".claude/\n");
+    let inside: PathBuf = fixture.worktree.join(".claude/worktrees/detached");
+    git(
+        fixture.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            inside.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    std::fs::write(inside.join("README.md"), b"# an edit that exists nowhere else\n")
+        .expect("an edit in the nested worktree");
+    let context: crate::transaction_git::GitContext = git_context();
+    let empty: PathBuf = fixture.root.join("proc");
+    std::fs::create_dir(empty.as_path()).expect("an empty process table");
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: empty.as_path(),
+        source: Some(fixture.main.as_path()),
+    };
+    let why: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    let said: String = why.expect("a worktree holding a detached worktree stays");
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "{said}"
+    );
+    assert!(
+        said.contains(inside.display().to_string().as_str()),
+        "the reason names the nested worktree: {said}"
+    );
+}
+
+/// What:
 ///  A process this account cannot look into,
 ///  started at `started`,
 ///  and a process table that holds it.
