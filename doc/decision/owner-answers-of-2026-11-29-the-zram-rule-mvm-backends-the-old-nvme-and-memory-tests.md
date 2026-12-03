@@ -6976,7 +6976,9 @@ it counts twenty-four states,
 twelve of which `main` does not meet.
 So the branch is not merged:
 its states are rebuilt on `main` by rounds,
-laid out first on a plan page that a reader of another model family reads before any round starts.
+laid out first on a plan page,
+written by a Pi run on DeepSeek,
+that a reader on Claude Sonnet reads before any round starts.
 The branch stays where it is.
 What this gives up:
 the branch's own commits and its review history do not reach `main`.
@@ -6989,6 +6991,14 @@ and the hold that delayed it ended with the owner's answer of 2026-12-02.
 No question is owed.
 What is owed is the measurement:
 a reading of the write-and-sync probe at each level real work reaches.
+The probe itself is owed first
+(added at 2026-12-02T19:37:09-05:00):
+the last one exited at its first reading on 2026-11-18,
+and the owner asked the same evening whether it should not be a Rust program timed by hyperfine
+(`doc/handover/agents-at-once-on-this-machine.md`,
+the section "Level 20 again").
+No probe runs today,
+so nothing has been read at any level since.
 
 #### Issue 6359: the pause on the wrapper's mutation campaigns stays
 
@@ -7003,8 +7013,12 @@ Five questions through the question tool,
 in two calls.
 The time in the heading is the session's first clock read after the second call came back.
 Each chosen option is quoted whole.
-Three of the questions were read before they were asked by a reader of another model family,
-whose file names the corrections it made to each.
+Three of the questions were drafted by a Pi run on DeepSeek and read before they were asked by a reader on Claude Sonnet,
+whose file names the corrections it made to each;
+the session,
+which is a Claude model too,
+reworded them after that read,
+so the reader is another model family than the drafts' writer and not than the session.
 
 #### Issue 6286: the proof of the reload remedy plants one reload
 

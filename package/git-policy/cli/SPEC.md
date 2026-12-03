@@ -7210,22 +7210,25 @@ takes one of two routes on its kind of holder:
   and the unit is read once after the last signal,
   so a unit that restarts and holds the next clone is reported,
   and nothing further is ended for it.
-  No command reaches the fallback yet:
-  the act's caller asks the signal stage,
-  not this stop,
-  and the preflight that would read the unit answers no caller.
-  The act reads the lock all the same,
-  through `namespace_owner.rs`,
+  A typed `git worktree remove --force --force` reaches this stop
+  (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`),
+  after the act's last refusal and before it signals anything,
+  and its report names the unit it stopped and the `systemctl --user start` line
+  that starts it again,
+  which the journal keeps as one `unit-stopped` entry of the same words.
+  A locked holder that is a task of the unit the command itself runs in is refused by
+  name instead,
+  so the stop is never made for the unit the removal runs in.
+  The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
-  and a locked holder that is a service unit of this account's own user manager refuses the whole act there
+  and the read of the task's own control-group line
   (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
-  `names_the_accounts_own_unit`),
-  because the stop that should come first is not made.
+  `names_the_accounts_own_unit`) is what tells a locked holder of this account's own
+  unit from one of no unit at all.
   Every other locked holder is ended the way every other holder the scan named is:
   the act weighs the namespace's task by the account it runs as,
   counts it as a task its locked copy is freed by whether or not a read shows it holding the clone,
   and ends it through the signal stage.
-  The words below describe what the reads and the stop would do where a round wires them.
   Those two files of `process/` sit where they do because the reads ask the account's user
   manager over the session bus,
   which the `service` folder owns,
@@ -7411,8 +7414,8 @@ which names the manager whose number the effective user carries
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 so under root another account's manager is never the caller's own,
-and a locked holder that is a service unit of that manager is ended through the signal stage
-where a removal of that account refuses the act at it.
+and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
+which a removal of that account makes through its own manager.
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
 and "root and the account are not a security boundary here",
@@ -7437,7 +7440,6 @@ a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
-a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
 A read the holder scan could not finish is not one of them:
@@ -8518,7 +8520,7 @@ ends the wrapper the same way:
 the hold retry that runs the command again while the service holds the index,
 its fallback when no place for the kept output could be made,
 and `from_forwarded` keep the signal,
-and `run_coordinated_action` ends by it through `end_as_git_ended`.
+and `the_end_of_the_run` ends by it through `end_as_git_ended`.
 A signal this process blocks is unblocked before it is raised,
 in the calling thread,
 which is the thread `raise` signals:
@@ -12334,6 +12336,16 @@ how to fix it,
 and that the
 service will push by itself once the key is known"),
 which the refusal's own words above carry.
+A `git-lfs` a push cannot find,
+and an upload plan it cannot work out,
+are no stop either:
+the service keeps its usual retry schedule for both,
+the refusal's own words say what was missing and where the push searched,
+and the record adds that the push goes by itself at a later try once the program is found or the plan can be worked out,
+so no new commit is needed
+(`retried_failure_record` in `src/native/push/push_retry_failure.rs`;
+the coordinating session's choice of 2026-12-02 under the owner's standing word,
+open to the owner's veto).
 No command the wrapper runs or forwards asks a person for a credential
 (owner decision,
 2026-11-19T16:58:00-05:00:
@@ -15583,13 +15595,19 @@ and
   and the commit pays one read and one rename.
   Two structural consequences are part of the rule:
   a unit can no longer name a program an upgrade removed,
-  because every provisioning points the link
-  before anything starts,
-  and `in_place` counts an installation only while the link names the
-  executable the commit runs.
+  because every provisioning points the link,
+  and the link the releases before this one named,
+  before anything starts;
+  and `in_place` reads none of either link,
+  so `provision` points the link before it asks,
+  and what `in_place` answers about is the unit texts,
+  the record of the texts the manager was told,
+  the earlier releases' units left behind,
+  and the socket.
   The manager is asked nothing at all when the texts,
   the record,
-  the link and the socket agree and
+  the link the command has just pointed,
+  and the socket agree and
   no earlier socket of the worktree listens,
   which is what keeps a commit off a manager that is
   reading its units for another worktree.
@@ -15604,10 +15622,10 @@ and
   (`src/native/service/service_provision_slow_manager_notice.rs` says the same after a moment of a
   wait that has not ended).
   Tests:
-  `two_releases_write_one_unit_text_naming_the_link`,
-  `a_release_change_moves_the_link_and_asks_the_manager_nothing`,
-  `an_installation_whose_link_names_another_program_is_not_in_place`,
-  `a_link_naming_a_removed_program_is_pointed_at_this_program`,
+  `a_release_change_of_every_kind_changes_no_unit_text`,
+  `a_moved_program_moves_only_the_link`,
+  `units_are_in_place_only_when_they_match_and_the_socket_exists`,
+  `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload`,
   `a_replacement_that_stops_before_its_rename_leaves_the_old_link`,
   `a_provisioning_of_an_installation_that_is_in_place_asks_the_manager_nothing`,
   `a_manager_that_does_not_answer_never_fails_the_commit`,
@@ -16090,7 +16108,7 @@ and the upstream a push follows comes from that one read.
   so a kill in that write leaves one of the two records rather than none.
 - The reconcile is one loop,
   and it is awaited
-  (`integrate_and_push_awaiting` in `src/native/push/auto_push_reconcile_awaiting.rs`);
+  (`reconcile_divergent_push_awaiting` in `src/native/push/auto_push_reconcile_awaiting.rs`);
   the plan it integrates and every word of its report are read once
   (`src/native/push/auto_push_reconcile_plan.rs`).
   A command that is not a task of the runtime reaches that one loop by running it on the runtime
@@ -21961,6 +21979,12 @@ A path's file proves it when all of these hold:
   unchanged,
   so such a file keeps the zero stat data and costs a refresh.
 
+A read is bounded in bytes and not in time:
+one landing reads at most `CONTENT_LIMIT` (32 MiB) in all,
+and a mount that stalls under a worktree holds that worktree's landing,
+and the commits queued behind it,
+until the client's `ANSWER_CEILING` (20 minutes) ends the wait.
+
 A path whose entry the index the commit was staged through can vouch for records that index's stat data,
 and the landing opens,
 reads and hashes no file for it.
@@ -21996,8 +22020,13 @@ or the zero value where the proof cannot vouch:
 a request of a release that names no staging index,
 a restarted service whose staging index was removed with the client's tree,
 and a replay whose landed object differs.
-A carried record is the record the proof would have written for the same file,
-so nothing a person sees changes:
+A carried record is the stat data Git's own add took from the file when the commit was staged,
+which is not always the record the proof would have written:
+the proof declines a file whose bytes hold a carriage return,
+whose attributes may convert them,
+or that does not fit what is left of `CONTENT_LIMIT`,
+and the staging index holds stat data for those too.
+Nothing a person sees changes:
 the entry is clean to this wrapper's staleness question and to Git,
 and the next `git status` hashes the landed files whether the entry was carried or proved.
 
@@ -25027,7 +25056,26 @@ Before the capture reads the index it checks that the file is there:
 which would rebuild the commit as a deletion of every file and report a conflict naming paths it never changed.
 The preparation a commit makes before it hands that change over reads its private index the same way,
 and refuses the commit when the file went while the command waited,
-with the same sentence a person reads for a capture that is gone.
+with a sentence of the same shape as the one a person reads for a capture that is gone,
+and not the same sentence
+(`{}` is the index's path in both):
+the preparation says "The change this commit was prepared from cannot be read:
+the private index of this attempt,
+{},
+is not there,
+so this commit was not made.
+Run the commit again.";
+the capture says "The change this commit captured cannot be read back:
+the private index of the attempt that captured it,
+{},
+is not there,
+so this commit was not made.
+Run the commit again.";
+and each ends with the closing sentence its own failure gives a person,
+"Your staged changes and your working files are as they were."
+for the preparation,
+and "Nothing in the repository changed."
+for the capture.
 Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,

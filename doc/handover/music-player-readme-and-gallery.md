@@ -13,6 +13,34 @@ This record keeps the names of its time.
 
 ## Status
 
+Note 2026-12-02T20:23:26-05:00:
+the gallery is no longer current.
+After the 2026-10-14 retakes,
+desktop titles went from 22 px to 20 px and folder names and track titles from 16 px to 14 px
+(`574de143f6`,
+`1b078497b9`,
+`9783adb90d`,
+2026-10-22),
+which every desktop image shows;
+Settings gained the Licenses row on both apps (`3d28f6d4e2`,
+`3523a92d1b`,
+2026-10-18)
+and the Text size group on desktop (`ac4285511f`,
+2026-10-22);
+Auto-play on select is on by default (D133,
+`ad48e433e7`),
+while the four Settings images and their alt text show it off;
+the phone deck gained a side gutter and a gap above the mode control (`c1353556da`).
+The desktop Settings images show both loose tracks at -26.0 dBTP,
+not the -1.0 and -7.0 dBTP this record gives for them.
+The README names version `0.1.0`,
+while the newest release tag is `music-player-v0.1.13` (2026-10-23),
+and its Install link names `Aquaticat/Monochromatic`,
+which GitHub redirects to `Aquaticats/Monochromatic`.
+On 2026-12-02 the owner asked to update the screenshots and present the app better;
+the retake method and the README presentation are being settled with the owner,
+and nothing about them is decided until this record says so.
+
 The desktop gallery in `package/music-player/asset/readme/` is current.
 It was retaken on 2026-10-13 from a release binary built at the repository head,
 hosted in the nested Wayland compositor through the session helpers of the `desktop-e2e` package.
@@ -288,6 +316,239 @@ in a logged-out browser was not done.
 
 Last updated:
 2026-10-15.
+
+## Owner answers of 2026-12-02T20:26:37-05:00
+
+Given through the question tool in the session that recorded the note under "Status" of the same evening.
+
+- Scope:
+  retake every image,
+  rework how the README presents the app,
+  and fix in the app the weak spots the screenshots expose.
+  The option named two:
+  the mode button whose label is cut to `Shuffle Ast…ale`,
+  and the Settings preview that picks a loose track whose Folder field reads `No value yet`.
+  Any other weak spot is not covered by this answer and gets its own decision.
+  The session had recommended leaving app changes out,
+  because each is a design decision of its own.
+- Capture:
+  a committed task for each platform builds the invented library,
+  drives the app,
+  captures,
+  crops,
+  strips metadata and writes the PNGs into `package/music-player/asset/readme/`;
+  desktop reuses the `desktop-e2e` session helpers,
+  Android drives a private headful copy of the emulator over adb,
+  and every image is still viewed before it is committed.
+- Library:
+  a richer invented library of generated tones with invented names:
+  more artist folders spread across the alphabet,
+  varied durations and true peaks,
+  nested albums,
+  and loose tracks at ordinary levels.
+- Platforms:
+  Linux desktop and Android only,
+  as before;
+  no macOS or Windows captures.
+
+- README audience (answered 2026-12-02T20:28:53-05:00):
+  people deciding whether to try the app come first.
+  The first screen holds a short pitch,
+  a hero image,
+  a few highlights and a link to the downloads;
+  the gallery follows,
+  then the detailed behaviour,
+  with build,
+  architecture and contributing last.
+- Staleness check (same time):
+  none.
+  The capture tasks are run again when someone notices the gallery is out of date;
+  the session had recommended a recapture check before each release.
+
+- Detailed behaviour (answered 2026-12-02T20:33:28-05:00,
+  in the owner's words "The README has no length limits, but we shouldn't duplicate stuff either."):
+  it stays in the README after the gallery,
+  and nothing in it repeats what a component README holds;
+  product behaviour lives in the package README,
+  exhaustive commands and implementation detail in the component READMEs,
+  linked rather than repeated.
+- Gallery coverage (same time, "No length limits."):
+  every user-visible state has an image in the README,
+  with the strongest views first;
+  no separate gallery page.
+- Release (same time):
+  one pre-release of the music player after the dependency update,
+  the two UI fixes and the new gallery have landed and been verified.
+- Mid-session additions by the owner:
+  "It might also be broken on the current deps/stack. Update the app itself too."
+  and "I also see some current screenshots looking pixelated or blurry."
+
+- Library names (owner, 2026-12-02T20:34-05:00):
+  "The generated library should have CJK, extra short names, and extra long names."
+- Sharpness, measured 2026-12-02T20:34-05:00 on the README's GitHub page (logged out, `agent-browser`, window 1280 CSS px
+  wide at device pixel ratio 1):
+  the 1000 px desktop images display at 861 CSS px,
+  the 443 px narrow ones at 443,
+  the 1080 px cover images at 861 (about 1790 tall),
+  and the 2076 px inner-display images at 861;
+  at 1920 CSS px the desktop images display at 1000.
+  So on a display of ratio 2 the desktop images are stretched about 1.7 to 2 times and the cover images about 1.6 times,
+  and even at ratio 1 the desktop text is resampled to 0.861 of its size.
+  Every new image is to hold at least two of its pixels for each CSS pixel it is displayed at:
+  desktop captures at scale 2 (`SLINT_SCALE_FACTOR`,
+  read by `i-slint-backend-winit` 1.19.1 in `winitwindowadapter.rs`),
+  and Android images displayed smaller than their panel width,
+  by a means the visual round decides.
+
+- Image format (owner, 2026-12-02T20:37:56-05:00, answering the sharpness question):
+  "3px per displayed px, and we're supposed to convert them to avif and find the best settings."
+  Each image holds at least three of its pixels for each CSS pixel it is displayed at,
+  so a capture's scale follows from its displayed width
+  (a 1000 px wide desktop window at scale 3,
+  an ultrawide window at scale 1).
+  github.com displays an AVIF served by the LFS worker:
+  on 2026-12-02T20:41:54-05:00 a throwaway branch (`test/music-player-avif-readme-render-probe`,
+  deleted afterwards) showed an AVIF from the worker through GitHub's image proxy at its natural width of 1000,
+  beside a PNG control that also loaded,
+  and the worker answered `content-type: image/avif`.
+  The same 1000 by 800 image measured 21,819 bytes as AVIF (avifenc,
+  quality 80,
+  4:4:4) against 90,138 bytes as PNG.
+- AVIF settings (2026-12-02T20:48:41-05:00):
+  SSIMULACRA 2 (`ssimulacra2_rs`,
+  added to the toolchain lock as a cargo tool) scores each candidate against the PNG capture,
+  and the settings kept are those of the smallest file scoring at least 90.
+  The encoder is `avifenc` of the system `libavif` package,
+  as the desktop runner already depends on the system ImageMagick.
+- Devices and windows (owner, 2026-12-02T20:39-05:00:
+  "The screenshots should also demonstrate how it works on foldables, ultrawides, small Androids, and the like.";
+  picks at 2026-12-02T20:48:41-05:00):
+  desktop in the standard two-pane window,
+  the narrow window,
+  an ultrawide window (3440 by 1440),
+  a portrait monitor (1440 by 2560) and the smallest window the app allows;
+  Android on the Fold's cover display,
+  its inner display,
+  the Fold half-opened in tabletop posture,
+  a 360 dp phone,
+  and a phone in landscape.
+  No tablet and no Android desktop windowing.
+- Dependencies (owner, 2026-12-02T20:29-05:00:
+  "It might also be broken on the current deps/stack. Update the app itself too."):
+  Rust crates are already current,
+  because `rust-catalog.toml` gives each a `>=` floor and the daily update moves the locks;
+  the Android stack is pinned and is bumped to the newest stable releases,
+  as `f1ed74dafc` did before
+  (on 2026-12-02 AGP 9.4.1 against 9.5.3,
+  Kotlin 2.4.21 against 2.5.0,
+  Gradle 9.8.1 against 9.9.3,
+  Compose BOM 2026.09.00 against 2026.12.00);
+  `targetSdk` stays 36 for the reason `app/build.gradle.kts` gives.
+  On the current locks the desktop release build,
+  unit tests and clippy passed,
+  and the Android debug build,
+  unit tests and lint passed.
+  The desktop end-to-end runner cannot find the compositor:
+  `package/music-player/desktop-e2e/src/compositor-path.ts` asks `mise where`,
+  while tools are now installed by `mpm-shadow` under `~/.local/share/monochromatic-dev/toolchain/`
+  and linked from `.cache/toolchain-bin/`,
+  so the runner and its README's install text need updating.
+
+- Measured on 2026-12-02 for the visual round (each probe ran on a throwaway setup and was removed):
+  - GitHub's README column is at most 1012 CSS px wide (window 1440 to 2560 CSS px wide,
+    blob and tree views alike) and 861 at 1280;
+    a Markdown image displays at the smaller of its natural width and the column,
+    so a scale-3 capture of a narrow window,
+    the 360 px smallest window,
+    the portrait monitor,
+    a phone or the cover display would display stretched to the column;
+    only an explicit HTML width or a composite canvas keeps three image pixels per displayed pixel for those.
+  - On github.com (throwaway branch `test/music-player-readme-html-image-probe`,
+    deleted afterwards) `<img width="400">` displayed at 400 CSS px,
+    and a `<picture>` with `prefers-color-scheme` sources showed the dark AVIF to a dark-scheme browser and the light
+    one to a light-scheme browser,
+    both through GitHub's image proxy.
+  - `lint:monochromatic-lint` reports no finding for `<img>` or `<picture>`,
+    and its `markdown/lfs-image-url` rule and the `markdown/autofix` policy read Markdown images only:
+    a relative `<img src>` naming an LFS file was neither reported nor rewritten (control:
+    a relative Markdown image on the same page was reported and rewritten).
+    HTML images therefore need that rule extended.
+    The task's Dylint warm step fails to compile `dylint_linting` 6.4.0 on nightly-2026-11-30
+    (`ErrorOutputType` is private), and the task goes on without it.
+  - The nested compositor 0.6.3 renders at an output scale (`--scale`, 0.5 to 3) and serves a private appearance
+    portal (`--color-scheme`, `--accent-color`);
+    `--size 1000x800 --scale 3` gave a 3000 by 2400 capture of the release build,
+    with CJK names drawn by Noto CJK.
+  - The desktop window's smallest width is 360 px (`desktop-app/ui/app_window.slint`,
+    `min-width`),
+    with no smallest height.
+  - The desktop end-to-end suite with `E2E_COMPOSITOR` naming the installed compositor:
+    120 passed,
+    3 failed,
+    1 not injectable;
+    each of the three failed again when run alone (`E2E_ONLY`):
+    `row/ctrl-shift-c` (the nested clipboard stayed empty),
+    `browse/ctrl-shift-o` (no folder dialog window appeared,
+    with `zenity` and the portal both found),
+    and `click-through/toast-wide` (timed out).
+    The suite's default library generator is `~/temp/agent/agent-scale/make-scale-library.ts`
+    (`desktop-e2e/src/config.ts`),
+    a scratch path that expires;
+    the suite then falls back to its built-in library.
+
+- Coverage (2026-12-02T21:13:15-05:00):
+  every user-visible state once on its main device (desktop standard or narrow window;
+  Android cover or inner display),
+  plus the player and Search on each other window shape and Android setup;
+  about 45 images per colour scheme.
+- Review route (same time):
+  Pi on DeepSeek only re-reviews the design before the owner confirms it;
+  no Sonnet gate read.
+- Adoptions kept (same time):
+  the Android stack bump to newest stable,
+  `avifenc` from the system package,
+  the caption tone and the window sizes.
+  `targetSdk`:
+  the owner answered "My Pixel 6 is connected, check if targetSdk can be bumped."
+
+- Pixel 6 check of `targetSdk` 37 (2026-12-02T21:15:32 to 21:17-05:00,
+  on the owner's phone,
+  Android 17,
+  API 37,
+  with the installed music player 0.1.13,
+  `targetSdk=36`):
+  with `cmd audio set-hardening enable`,
+  which applies the API 37 background-audio rules to every app whatever its target,
+  playback started by a media key while the app was visible kept advancing for 20 s on the home screen,
+  paused from the background,
+  and resumed from the background on a media key after 20 s paused;
+  the app held a `mediaPlayback` foreground service (media3),
+  and `dumpsys audio` logged no `AudioHardening` line for the app
+  (its section did log lines for the shell's volume calls,
+  so the probe can show a block).
+  The owner heard the background playback.
+  Not covered:
+  the next track starting by itself at a track's end in the background,
+  audio focus regained after a call,
+  and the notification or lock screen buttons after the process was killed.
+  So `targetSdk` moves to 37 in the update,
+  and those paths are run on the Pixel 6 with a debug build installed beside the release
+  (`-PdebugApplicationIdSuffix=.debug`),
+  never over it:
+  the installed build looks release-signed (not debuggable,
+  installed when v0.1.13 was published).
+  Phone restored:
+  playback paused,
+  hardening override cleared (`mHardeningOverride=0`),
+  media volume 10.
+  Tool quirks:
+  `doc/troubleshooting/android-17-audio-hardening-shell-commands-on-a-pixel-6.md`.
+
+Adopted without a question,
+because the facts decide them:
+every image is retaken from one commit
+(all twenty are stale for the reasons under "Status"),
+and the README's version and Install link are corrected.
 
 ## Goal
 

@@ -125,6 +125,10 @@ export function armScript({
     `export CLI_GIT_ZFS_FORCED_ACT_POOL=${POOL}`,
     `export CLI_GIT_ZFS_FORCED_ACT_PREFIX=${OPENZFS_PREFIX}`,
     `export CLI_GIT_ZFS_FORCED_ACT_ROOT=${FIXTURE_ROOT}`,
+    // The phase that stops a unit of the account's own manager reads its own line back from the guest's journal, and a
+    // build made for tests files an entry only where a control names where it goes: this names the guest's own journal
+    // socket, which is the machine's whole point in this arm and never a person's machine.
+    'export CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket',
     // A run that was killed leaves its pool and the checkout mount this arm's phase makes in the guest's root
     // namespace, and a pool that exists refuses the next run's own.
     `nsenter --target 1 --mount -- umount ${FIXTURE_ROOT}/checkout 2>/dev/null || true`,
@@ -182,6 +186,7 @@ export function releaseArmScript({
     `export CLI_GIT_ZFS_FORCED_ACT_POOL=${POOL}`,
     `export CLI_GIT_ZFS_FORCED_ACT_PREFIX=${OPENZFS_PREFIX}`,
     `export CLI_GIT_ZFS_FORCED_ACT_ROOT=${FIXTURE_ROOT}`,
+    'export CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket',
     `nsenter --target 1 --mount -- umount ${FIXTURE_ROOT}/checkout 2>/dev/null || true`,
     `zpool destroy -f ${POOL} 2>/dev/null || true`,
     `cd ${CRATE_DIR}/package/git-policy/cli`,
