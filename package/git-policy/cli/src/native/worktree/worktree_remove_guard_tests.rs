@@ -2260,6 +2260,19 @@ fn a_removal_names_each_ignored_entry_it_takes() {
         b"a file of the person's\n",
     )
     .expect("the file inside it");
+    // The fixture is what a merge's sweep meets: a worktree whose proof of cleanliness holds, so the removal is served and
+    //  not handed to Git. The refusal's own words say which state the fixture is in when it does not.
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let proof: Result<(), crate::worktree_clean_stat_verdicts::CleanRefusal> =
+        check_clean_for_a_removal(
+            &git_context(),
+            &TheWorktreeToProve {
+                root: worktree.as_path(),
+                git_dir: admin_of(repo.as_path(), "wt").as_path(),
+                common_dir: common_dir.as_path(),
+            },
+        );
+    assert!(proof.is_ok(), "the fixture's worktree is clean: {proof:?}");
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let outcome: RemoveOutcome = run(
         &stand,
@@ -2267,7 +2280,6 @@ fn a_removal_names_each_ignored_entry_it_takes() {
         &plan_named(worktree.as_path(), "../wt"),
     );
     assert!(removed_here(&outcome), "the worktree went: {outcome:?}");
-    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let log: PathBuf = common_dir.join("monochromatic-git-policy-cli-worktree-deletions.jsonl");
     let written: String = std::fs::read_to_string(log.as_path())
         .expect("the record names what the removal took");
