@@ -109,13 +109,14 @@ fn note_content_read(taken: u64) {
 ///  The object name of `data` read as a blob.
 /// Why:
 ///   An entry's object name is the hash of the blob header and the bytes,
-/// so comparing with it proves the bytes are the committed ones.
+/// so comparing with it proves the bytes are the committed ones,
+///  and every reader that names bytes without asking Git uses this one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const name = hash(`blob ${data.length}\0`, data); // sha1 or sha256
 /// ```
-pub(super) fn blob_name(
+pub(crate) fn blob_name(
     data: &[u8],
     format: ObjectFormat,
 ) -> Vec<u8> {

@@ -26,11 +26,16 @@ use super::{
     caller_holds_in_its_working_directory,
     the_callers_namespace_holds,
     the_refusal_text,
+    what_the_removal_has_changed,
     why_no_count_ends_it,
 };
 use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
+};
+use crate::testing::a_printed_command_and_its_words::{
+    command_of,
+    expect_words,
 };
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
@@ -140,7 +145,7 @@ fn a_protected_working_directory_sentence_names_the_process_and_the_one_way_out(
     assert!(text.starts_with("the clone at '/home/user/work/.claude/worktrees/a slot' is held by the processes a removal never ends"), "the slot is one shell word, and it reads {text}");
     assert!(text.contains("process 4321 (zsh) holds it in its working directory, and "));
     assert!(
-        text.contains("which runs the removal and whose tasks a removal never ends"),
+        text.contains("this command may not end the job that asked it"),
         "the reason names the unit's tasks, and it reads {text}"
     );
     assert!(text.contains("Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were, and the folder is still mounted."));
@@ -367,6 +372,68 @@ fn an_unendable_sentence_carries_the_reason_and_what_was_left() {
         text.ends_with("Nothing was destroyed after that point.\n"),
         "and it reads {text}"
     );
+}
+
+/// What:
+///  The clause a removal that has already unmounted the clone prints names the cancel command so that
+///  pasting it hands the wrapper the mark and then the slot as one word,
+///  whatever the slot is called.
+/// Why:
+///  This clause is read at every stop after the plan,
+///  and a slot may hold a space,
+///  a `$`,
+///  a `;` or a quote,
+///  and it may begin with a dash.
+///  Quoting settles which words reach the program,
+///  and the mark settles what the program does with a word that begins with a dash
+///  (`source_guard/every_printed_command_ends_its_options_first_tests.rs`,
+///  and the second-pass read of `0.6.1-alpha.60` of 2026-12-02,
+///  finding L2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const slot of ['-rf', 'a slot; id']) expect(wordsOf(cancelCommandOf(whatTheRemovalHasChanged(slot, TheCloneLeftItsSlotAndAPlanStands)))).toEqual(theCancelWordsOfASlot(slot));
+/// ```
+#[test]
+fn the_clause_after_the_plan_prints_the_cancel_command_with_its_mark_and_its_slot_as_one_word() {
+    for slot in ["-rf", "a slot; id", "it's"] {
+        let clause: String = what_the_removal_has_changed(
+            slot,
+            WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+        );
+        // What: the one command of that clause a person pastes, from its first word to the backtick that closes it.
+        // Why:  the clause names no other command, and this reads the bytes of the one the finding is about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = cancelCommandOf(clause);
+        // ```
+        let command: String = command_of(
+            clause.as_str(),
+            "git monochromatic-git-policy-cli cancel-worktree-removal",
+        );
+        // What: the words a shell gives the wrapper for that command, compared with the mark and the slot's own bytes.
+        // Why:  a slot that begins with a dash is an option without the mark, and one with a space is several words
+        //       without the quoting, so both halves the sentence needs are asserted at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(wordsAre(command, ['git', 'monochromatic-git-policy-cli', 'cancel-worktree-removal', '--', slot])).toBeUndefined();
+        // ```
+        let mut expected: Vec<Vec<u8>> = Vec::new();
+        for word in [
+            "git",
+            "monochromatic-git-policy-cli",
+            "cancel-worktree-removal",
+            "--",
+        ] {
+            expected.push(word.as_bytes().to_vec());
+        }
+        expected.push(slot.as_bytes().to_vec());
+        expect_words(command.as_str(), expected.as_slice()).unwrap_or_else(|error| {
+            panic!("the cancel command of the slot {slot:?}: {error}\n{clause}");
+        });
+    }
 }
 
 /// What:

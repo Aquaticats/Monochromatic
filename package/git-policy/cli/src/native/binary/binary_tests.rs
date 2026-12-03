@@ -459,6 +459,7 @@ mod conflict_side;
 /// rejected,
 /// allowed in a clean linked worktree,
 /// or hatched.
+/// A `git checkout` that overwrites is the one form a main worktree runs while its status lists nothing.
 #[path = "binary_discard_tests.rs"]
 mod discard;
 
@@ -627,6 +628,12 @@ mod commit;
 /// each refused with Git's own status and words.
 #[path = "binary_commit_form_refusal_tests.rs"]
 mod commit_form_refusal;
+
+/// A commit whose policies correct many files at once:
+/// one blob write and one entry write for the pass,
+/// and the corrected tree in both the commit and the worktree.
+#[path = "binary_correction_pass_tests.rs"]
+mod correction_pass;
 
 /// The Git version text a commit records in the user's cache directory,
 /// and when it trusts it.

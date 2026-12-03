@@ -11,6 +11,10 @@ use crate::service_messages::{
     render,
 };
 use crate::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::testing::a_printed_command_and_its_words::{
+    commands_a_line_prints,
+    expect_words,
+};
 
 /// A program's path is in the words a person reads.
 const PROGRAM: &str = "/usr/local/bin/monochromatic-git-policy-cli";
@@ -117,4 +121,63 @@ fn the_words_say_what_became_of_the_commit_and_never_call_the_manager_absent() {
         !said.contains("This account has no user service manager"),
         "the account's manager is not called absent, because this command did not establish that: {said}"
     );
+}
+
+/// What:
+///  The command that asks the program for its version is one a shell reads back as the program's path and one option,
+///  even when the path holds a space.
+/// Why:
+///   A person pastes the command,
+///  so a path printed bare reaches the program as two words,
+///  and the second of them is read as an option
+///  (finding L4 of the second-pass read of `0.6.1-alpha.60`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = noServiceAndNoManager('/opt/two words/git'); expect(theWords(theVersionCommand(said))).toEqual([thePath, '--version']);
+/// ```
+#[test]
+fn a_program_path_with_a_space_is_one_word_of_the_printed_command() {
+    // What: a program's path as an install folder a person named may spell it, with a space in it.
+    // Why:  the space is what a shell splits on, so this is the value the command has to survive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = '/opt/two words/monochromatic-git-policy-cli';
+    // ```
+    let path: &str = "/opt/two words/monochromatic-git-policy-cli";
+    // What: the words the person reads for this failure, with that path as the program.
+    // Why:  the control reads the line the program printed rather than a command it composed itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = render({ kind: 'NoServiceAndNoManager', program: path });
+    // ```
+    let said: String = render(&ClientFailure::NoServiceAndNoManager {
+        program: String::from(path),
+    });
+    // What: the one backticked command of that line which ends with the version option.
+    // Why:  the line prints other commands, and this is the one that runs the program's own path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandsALinePrints(said).find((printed) => printed.trimEnd().endsWith('--version'));
+    // ```
+    let command: String = commands_a_line_prints(said.as_str())
+        .into_iter()
+        .find(|printed| return printed.trim_end().ends_with("--version"))
+        .expect("the line prints the command that asks the program for its version");
+    // What: the two words a shell must give the program: the path itself, and the option.
+    // Why:  a shell that split the path would hand the program a word that begins `words/monochromatic-`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = [Buffer.from(path), Buffer.from('--version')];
+    // ```
+    let expected: Vec<Vec<u8>> = vec![
+        Vec::from(path.as_bytes()),
+        Vec::from("--version".as_bytes()),
+    ];
+    expect_words(command.as_str(), expected.as_slice())
+        .expect("the printed command reads back as the program's path and its option");
 }

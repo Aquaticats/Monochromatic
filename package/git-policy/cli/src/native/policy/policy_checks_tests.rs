@@ -769,6 +769,10 @@ fn content_policies_follow_the_lifecycle_content() {
 ///  a form that overwrites is rejected in the main worktree without asking for the status,
 /// and in a linked worktree
 ///  only when the status shows uncommitted state.
+///  The one exception is a `git checkout` that overwrites,
+///  which asks the widest status first,
+///  and has its own control
+///  (`a_checkout_that_overwrites_runs_in_a_main_worktree_that_lists_nothing`).
 #[test]
 fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
     for (values, command, scope, tree) in [
@@ -777,12 +781,6 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
             GuardedCommand::RestoreStaged,
             Some("Tracked"),
             None,
-        ),
-        (
-            vec!["checkout", "--", "a.txt"],
-            GuardedCommand::CheckoutPaths,
-            Some("Tracked"),
-            Some("HEAD"),
         ),
         (
             vec!["switch", "--discard-changes", "topic"],
@@ -903,6 +901,100 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
                 asked(&["location", scope_asked.as_str()])
             ),
             "{values:?} linked dirty"
+        );
+    }
+}
+
+/// linked-worktree-only:
+///  a `git checkout` that overwrites runs in the main worktree while the tree's status lists nothing,
+///  and the refusal stands there with today's words as soon as that status lists anything:
+///  a tracked change,
+///  an untracked file or an ignored file
+///  (`binary_discard_tests` measures the three with real Git).
+/// Why:
+///  The owner decided on 2026-12-02 that a forced or path checkout in a main worktree asks Git for the tree's
+///  status with untracked and ignored files listed,
+///  and runs when that lists nothing (issue 6790).
+/// What it asks:
+///  where the worktree is,
+///  and that one question:
+///  a tree that lists nothing is let through on that answer alone,
+///  and no tracked-only status and no tree reading is asked after it.
+#[test]
+fn a_checkout_that_overwrites_runs_in_a_main_worktree_that_lists_nothing() {
+    let command: GuardedCommand = GuardedCommand::CheckoutPaths;
+    let whole_status: &str = "dirty:TrackedUntrackedAndIgnored";
+    for values in [
+        vec!["checkout", "--", "a.txt"],
+        vec!["checkout", "--force", "tracks"],
+        vec!["checkout", "--patch"],
+        vec!["checkout", "--ours", "--", "a.txt"],
+        vec!["checkout", "--theirs", "--", "a.txt"],
+    ] {
+        assert_eq!(
+            pre_forward(
+                PolicyId::LinkedWorktreeOnly,
+                values.as_slice(),
+                dirty_in(main_worktree("/r", ""), false)
+            ),
+            (clean(), asked(&["location", whole_status])),
+            "{values:?} in a main worktree that lists nothing"
+        );
+        assert_eq!(
+            pre_forward(
+                PolicyId::LinkedWorktreeOnly,
+                values.as_slice(),
+                dirty_in(main_worktree("/r", ""), true)
+            ),
+            (
+                one("linked-worktree-required", &main_worktree_message(command)),
+                asked(&["location", whole_status])
+            ),
+            "{values:?} in a main worktree that lists something"
+        );
+    }
+    // A question Git never answered stops the command: `dirty_from_output` reads a failed status as an error,
+    //  and an error is never "lists nothing".
+    let mut unreadable: ScriptedFacts = located(main_worktree("/r", ""));
+    unreadable.dirty = Err(String::from("Git could not read the worktree status: x"));
+    assert_eq!(
+        pre_forward(
+            PolicyId::LinkedWorktreeOnly,
+            &["checkout", "--force", "tracks"],
+            unreadable
+        ),
+        (
+            PolicyOutcome::Failed {
+                code: EngineFailureCode::ContentUnavailable,
+                message: String::from("Git could not read the worktree status: x"),
+                path: None,
+            },
+            asked(&["location", whole_status])
+        )
+    );
+    // Every other form that overwrites keeps the refusal the main worktree always gave, and asks nothing.
+    for (values, other) in [
+        (
+            vec!["switch", "--discard-changes", "tracks"],
+            GuardedCommand::SwitchForce,
+        ),
+        (vec!["reset", "--hard"], GuardedCommand::ResetHard),
+        (
+            vec!["restore", "--", "a.txt"],
+            GuardedCommand::RestoreWorktree,
+        ),
+    ] {
+        assert_eq!(
+            pre_forward(
+                PolicyId::LinkedWorktreeOnly,
+                values.as_slice(),
+                dirty_in(main_worktree("/r", ""), false)
+            ),
+            (
+                one("linked-worktree-required", &main_worktree_message(other)),
+                location_only()
+            ),
+            "{values:?} keeps the refusal without a question"
         );
     }
 }
