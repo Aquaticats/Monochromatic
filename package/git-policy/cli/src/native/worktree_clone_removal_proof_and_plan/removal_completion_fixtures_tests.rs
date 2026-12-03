@@ -854,15 +854,24 @@ pub struct ScriptedForcedArm {
     /// in order.
     pub requests: std::cell::RefCell<Vec<TheHoldersAForceAsksAboutOwned>>,
     /// Every ask the removal made before the unmount,
-    /// in order.
+    /// in order,
+    /// which the two positions both record,
+    /// because each of them reads the holders before the unmount.
     pub early_asks: std::cell::RefCell<Vec<TheHoldersAskedBeforeTheUnmount>>,
+    /// How many times the position that ends the holders was asked,
+    /// which is what tells the second position from the first.
+    pub endings_asks: std::cell::Cell<usize>,
     /// The refusal every call answers,
     /// when a control plants one.
     pub refuses: Option<String>,
     /// The refusal the read before the unmount answers,
     /// when a control plants one,
     /// which is a sentence the forced folder builds and this arm only carries.
-    pub refuses_before_the_unmount: Option<String>,
+    pub refuses_at_the_read: Option<String>,
+    /// What the arm answers when its read passes and its endings run,
+    /// in the lines the removal's report prints,
+    /// which a control states and the release's own arm builds from its endings.
+    pub ends_with: Vec<String>,
     /// The wait the removal's destroy may be asked again under,
     /// and the pause between two asks,
     /// which a control that plants a refusal sizes to its own subject.
@@ -883,12 +892,30 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             early_asks: std::cell::RefCell::new(Vec::new()),
+            endings_asks: std::cell::Cell::new(0),
             refuses: None,
-            refuses_before_the_unmount: None,
+            refuses_at_the_read: None,
+            ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
             detaches: false,
         };
+    }
+
+    /// What:
+    ///  An arm whose read passes and whose endings answer the lines a control states.
+    /// Why:
+    ///  A control that proves the endings' lines reach the removal's report states the lines itself,
+    ///  because the release's own arm builds them from a holder and a signal stage a control must not run here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const arm = ScriptedForcedArm.endingWith(['one line', 'another line']);
+    /// ```
+    pub fn ending_with(lines: Vec<String>) -> ScriptedForcedArm {
+        let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+        arm.ends_with = lines;
+        return arm;
     }
 
     /// An arm that refuses with one sentence.
@@ -896,8 +923,10 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             early_asks: std::cell::RefCell::new(Vec::new()),
+            endings_asks: std::cell::Cell::new(0),
             refuses: Some(said),
-            refuses_before_the_unmount: None,
+            refuses_at_the_read: None,
+            ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
             detaches: false,
@@ -910,8 +939,10 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             early_asks: std::cell::RefCell::new(Vec::new()),
+            endings_asks: std::cell::Cell::new(0),
             refuses: None,
-            refuses_before_the_unmount: None,
+            refuses_at_the_read: None,
+            ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
             detaches: true,
@@ -925,23 +956,39 @@ impl ScriptedForcedArm {
     /// An arm that refuses before the unmount with one sentence,
     /// and answers the act after the plan with no ending,
     /// which is the shape a control of the order's first refusals states.
-    pub fn refusing_before_the_unmount(said: String) -> ScriptedForcedArm {
+    pub fn refusing_at_the_read(said: String) -> ScriptedForcedArm {
         let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
-        arm.refuses_before_the_unmount = Some(said);
+        arm.refuses_at_the_read = Some(said);
         return arm;
     }
 
-    /// How many times the removal asked before the unmount.
+    /// How many times the removal asked before the unmount,
+    /// at either of the two positions it asks at.
     pub fn times_asked_before_the_unmount(&self) -> usize {
         return self.early_asks.borrow().len();
     }
-}
 
-impl TheHoldersAForceEnds for ScriptedForcedArm {
-    fn before_the_clone_leaves_its_slot(
+    /// How many times the removal asked the position that ends the holders,
+    /// which is one when a removal's read passed and its endings ran.
+    pub fn times_asked_to_end_the_holders(&self) -> usize {
+        return self.endings_asks.get();
+    }
+
+    /// What:
+    ///  Record one ask before the unmount,
+    ///  with the rows the removal handed it.
+    /// Why:
+    ///  The two positions are handed the same rows of one scan,
+    ///  and a control that asserted either ask alone could not tell which position read them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// this.earlyAsks.push({ slot, dataset, holders });
+    /// ```
+    fn record_the_ask(
         &self,
         over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+    ) {
         let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(over.holders.len());
         for holder in over.holders {
             kept.push(AHoldersAnswer {
@@ -956,11 +1003,36 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
                 dataset: String::from(over.dataset),
                 holders: kept,
             });
-        return match &self.refuses_before_the_unmount {
+    }
+}
+
+impl TheHoldersAForceEnds for ScriptedForcedArm {
+    fn the_read_and_its_refusals_before_the_locks_answer(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        self.record_the_ask(over);
+        return match &self.refuses_at_the_read {
             Some(said) => Err(AHolderItCannotEnd {
                 said: said.clone(),
             }),
-            None => Ok(TheEndingsItMade::default()),
+            None => Ok(()),
+        };
+    }
+
+    fn end_the_holders_the_read_passed(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        self.record_the_ask(over);
+        self.endings_asks.set(self.endings_asks.get() + 1);
+        return match &self.refuses_at_the_read {
+            Some(said) => Err(AHolderItCannotEnd {
+                said: said.clone(),
+            }),
+            None => Ok(TheEndingsItMade {
+                lines: self.ends_with.clone(),
+            }),
         };
     }
 

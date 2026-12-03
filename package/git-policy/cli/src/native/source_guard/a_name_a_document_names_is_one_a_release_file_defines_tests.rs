@@ -1,5 +1,5 @@
 //! What:
-//!  The names `SPEC.md` and `README.md` send a reader to,
+//!  The names a list the two release documents point a reader at holds,
 //!  each held to the release file that defines it,
 //!  and the names the two documents no longer say,
 //!  which no release file defines.
@@ -14,6 +14,11 @@
 //!  finding L7 of the second-pass read of `0.6.1-alpha.59`).
 //!  A name a document gives is a promise that the file it names beside the name answers it,
 //!  and no scan of the sources reads a promise the sources broke.
+//!  The first list is a list and not every name the two documents write:
+//!  the documents name some 380 names of three or more words,
+//!  28 of which a search of 2026-12-02 found in no release file,
+//!  so the control is named for the list it holds,
+//!  and the names it must answer are the ones a round read.
 //!  What a file would have to look like to be missed:
 //!  this control reads the two release documents and this crate's release sources,
 //!  so a name a module's own doc gives is no finding here,
@@ -40,7 +45,7 @@ use super::source_scan_tests;
 const THE_RELEASE_DOCUMENTS: &[&str] = &["README.md", "SPEC.md"];
 
 /// What:
-///  `AWordADocumentPointsAt` is one name a release document sends a reader to,
+///  `AWordADocumentPointsAt` is one name a list of names the release documents write holds,
 ///  with the document that writes it
 ///  and the release file whose `fn` line defines it.
 /// Why:
@@ -118,7 +123,8 @@ const THE_WORDS_THE_DOCUMENTS_POINT_AT: &[AWordADocumentPointsAt] = &[
 
 /// What:
 ///  The names the two documents no longer say,
-///  and the name that stands instead.
+///  the name or the control that stands where each did,
+///  and what would put the retired one back.
 /// Why:
 ///  This is the ban the mend put in place,
 ///  and a name that comes back into a document or into the sources is the finding again.
@@ -139,6 +145,36 @@ const THE_NAMES_NO_RELEASE_FILE_DEFINES: &[ANameNoReleaseFileDefines] = &[
         retired: "the_failed_acts_line_of_the_live_slot",
         stands_instead: "the_failed_acts_line_of_a_slot",
         why: "039e1da3ad added this wrapper for the two words' read and 0b1f8f0121 dissolved it back into the function it called, so a name put back sends a reader to a function nothing defines",
+    },
+    ANameNoReleaseFileDefines {
+        retired: "integrate_and_push_awaiting",
+        stands_instead: "reconcile_divergent_push_awaiting",
+        why: "the awaited reconcile is `reconcile_divergent_push_awaiting` in `push/auto_push_reconcile_awaiting.rs`, and `integrate_and_push` in `push/auto_push_reconcile.rs` is the route a command takes onto the runtime, so a name put back sends a reader to a function nothing defines",
+    },
+    ANameNoReleaseFileDefines {
+        retired: "run_coordinated_action",
+        stands_instead: "the_end_of_the_run",
+        why: "the status of a coordinated run is answered by `the_end_of_the_run` in `lock/index_writer_forward_after_the_run.rs`, which raises Git's own signal through `end_as_git_ended`, so a name put back sends a reader to a function nothing defines",
+    },
+    ANameNoReleaseFileDefines {
+        retired: "two_releases_write_one_unit_text_naming_the_link",
+        stands_instead: "a_release_change_of_every_kind_changes_no_unit_text",
+        why: "the control of the four ways a release changes is `a_release_change_of_every_kind_changes_no_unit_text` in `service/service_provision_tests.rs`, so a name put back sends a reader to a control no file bears",
+    },
+    ANameNoReleaseFileDefines {
+        retired: "a_release_change_moves_the_link_and_asks_the_manager_nothing",
+        stands_instead: "a_moved_program_moves_only_the_link",
+        why: "the control that moves the link of an upgrade and leaves the installation one the manager read is `a_moved_program_moves_only_the_link` in `service/service_provision_tests.rs`, so a name put back sends a reader to a control no file bears",
+    },
+    ANameNoReleaseFileDefines {
+        retired: "an_installation_whose_link_names_another_program_is_not_in_place",
+        stands_instead: "units_are_in_place_only_when_they_match_and_the_socket_exists",
+        why: "`in_place` reads no link, so no control could bear that name: it answers about the unit texts, the record of what the manager was told, the earlier releases' units and the socket, and `units_are_in_place_only_when_they_match_and_the_socket_exists` pins those",
+    },
+    ANameNoReleaseFileDefines {
+        retired: "a_link_naming_a_removed_program_is_pointed_at_this_program",
+        stands_instead: "a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload",
+        why: "the pointer the earlier releases named is written by `point_earlier_releases_pointer` and read back by `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload` in `service/service_provision_tests.rs`, so a name put back sends a reader to a control no file bears",
     },
 ];
 
@@ -271,9 +307,9 @@ fn the_release_code_lines_naming(names: &[&str]) -> Vec<(String, String)> {
     return found;
 }
 
-/// Every name a document points a reader at is written by the document and defined by the file beside it.
+/// Every word of the list the documents point a reader at is written by the document and defined by the file beside it.
 #[test]
-fn every_word_a_document_points_a_reader_at_is_one_a_release_file_defines() {
+fn every_word_of_the_list_the_documents_point_a_reader_at_is_one_a_release_file_defines() {
     let mut findings: Vec<String> = Vec::new();
     for entry in THE_WORDS_THE_DOCUMENTS_POINT_AT {
         // What: the name as the document writes it, which is the word between backticks.

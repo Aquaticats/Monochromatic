@@ -187,6 +187,14 @@ pub(crate) mod fixture_repository_copy_tests;
 #[cfg(unix)]
 pub(crate) mod recording_git;
 
+/// The object name the host's own Git gives a byte string,
+///  read through one bounded query,
+///  for a control whose subject writes those names in process;
+///  never part of the release executable.
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod a_blob_name_the_host_git_gives;
+
 /// A test body run in a child process under a chosen umask;
 /// never part of the release executable.
 #[cfg(test)]

@@ -547,3 +547,76 @@ as two of the 26 MB tree's sixteen do.
 - A second Btrfs configuration (compression,
   a subvolume layout other than the default,
   a file system on a real device) if the owner wants the edge pinned tighter than one guest's.
+
+## The deciding comparison measured again, 2026-12-02
+
+Recorded 2026-12-02T07:40:00-05:00.
+Every ratio on this page is the clone's time over **plain Git**,
+with no wrapper and no option of the wrapper's,
+and this page's verdict,
+"Was the clone no slower than Git's own checkout on Btrfs?",
+rests on that arm.
+The project's owner decided on 2026-12-02 that a limit is judged by the ratio to the checkout a declined add runs
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The run a clone limit is judged against").
+The round of issue 6885 measured that on btrfs too,
+on the rented preparation's own 16 GiB image
+(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
+and what it found is that on btrfs the two arms are nearly the same one:
+the wrapper's `-c checkout.workers=0` bought 1.026 at 26 MB,
+0.983 at 80 MB and 0.574 on this repository's tree,
+so a declined add's checkout on btrfs is plain Git's checkout on the small shapes.
+
+Against that deciding comparison the clone read (median,
+range,
+counted rounds at or below 1.0):
+
+- 26 MB with three changed paths:
+  **1.296** (1.162 to 1.347),
+  0 of 8;
+- 260 MB with three changed paths:
+  **1.148** (0.702 to 1.319),
+  3 of 8;
+- the clean 26 MB tree:
+  **1.169** (1.058 to 1.382),
+  0 of 8;
+- a clean 80 MB tree:
+  **1.073** (0.986 to 1.325),
+  2 of 8;
+- a clean 260 MB tree:
+  **1.137** (0.768 to 1.330),
+  3 of 8;
+- this repository's tree,
+  33,994 paths and 878,333,266 bytes,
+  with three changed paths:
+  **0.882** (0.825 to 0.976),
+  8 of 8;
+- the same tree with 4,249 changed paths:
+  **1.219** (1.110 to 1.315),
+  0 of 8.
+
+So this page and that round disagree on the small shapes and agree on this repository's tree.
+This page measured the clone at 0.73 of plain Git on the 26 MB shape,
+661 ms against 889 ms;
+the 2026-12-02 round measured 1.296 of the deciding comparison with plain Git at 581.8 ms for the same 10,002 files.
+Two rounds of the same comparison part by about 1.8 on the plain arm's own time,
+and nothing here isolated why:
+a four-vCPU guest against eight,
+a 12 GiB image against 16,
+or the fixtures' content are the candidates.
+Nothing moved on btrfs:
+the two exemptions stay,
+and the disagreement is named on that page as what it does not show.
+What did move is the changed-path cut,
+which applies on every filesystem:
+btrfs's own reading at 4,249 changed paths of this repository's tree,
+an eighth of it,
+took **1.219** of the deciding
+checkout (0 of 8 counted rounds at or below 1.0),
+where ZFS at the same count took 0.936,
+so btrfs takes the hundredth and the floor of 500 that XFS's measurement puts the copy under,
+and ZFS keeps the quarter it stood at before the round,
+which the round measured only up to that same eighth of the tree,
+leaving the span from 4,250 to 8,498 changed paths unmeasured.
+What this page can add is that the exemptions' ground is unaffected by the owner's change of arm,
+because on btrfs the deciding checkout is plain Git's on exactly the shapes the exemptions were decided on.

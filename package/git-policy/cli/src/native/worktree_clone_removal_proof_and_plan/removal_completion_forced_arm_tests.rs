@@ -275,13 +275,39 @@ impl AWholeRemovalForTheArm {
         arm: &dyn TheHoldersAForceEnds,
         unmount: &dyn RemovalUnmount,
     ) -> Result<TheRemovalDone, RemovalStop> {
+        return self.completed_over(
+            &AStagingFolderAControlAnswers::making_nothing(),
+            unmount,
+            force,
+            arm,
+        );
+    }
+
+    /// What:
+    ///  The whole removal of this fixture at `force`,
+    ///  answered by `arm`,
+    ///  over the staging folder and the unmount answer a control states.
+    /// Why:
+    ///  A control of where the removal stands when it refuses reads the staging folder's own count,
+    ///  and the folder is the handler's before the unmount and after every refusal,
+    ///  so its number is what tells a refusal before the unmount from one after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const done = whole.completedOver(staging, unmount, RemovalForce.ofCount(2), arm);
+    /// ```
+    fn completed_over(
+        &self,
+        staging: &dyn crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder,
+        unmount: &dyn RemovalUnmount,
+        force: RemovalForce,
+        arm: &dyn TheHoldersAForceEnds,
+    ) -> Result<TheRemovalDone, RemovalStop> {
         let probe: EpochProbe = EpochProbe {
             pool: the_checks_pool(),
             hidden: Rc::clone(&self.hidden),
         };
         let settle: ScriptedSettle = ScriptedSettle::succeeding();
-        let staging: AStagingFolderAControlAnswers =
-            AStagingFolderAControlAnswers::making_nothing();
         return complete_with_the_arm(
             &TheCompletion {
                 fixture: &self.fixture,
@@ -296,7 +322,7 @@ impl AWholeRemovalForTheArm {
                 budget: the_budget(),
             },
             NOW,
-            &staging,
+            staging,
             unmount,
             force,
             arm,
@@ -2208,8 +2234,75 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_act() {
 }
 
 /// What:
-///  The last refusal a removal can make from a read comes before the arm that ends holders in place,
-///  so a removal whose preparation refuses leaves the holder alive and asks the arm nothing.
+///  The numbers of the children this thread started,
+///  as the kernel lists them.
+/// Why:
+///  A removal that ends nothing forks nothing,
+///  and a fork of this process would be one of them,
+///  so the list before and after a call is the observation that nothing was started;
+///  a list of the whole process would count another test thread's children too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const children = readFileSync(`/proc/self/task/${gettid()}/children`, 'utf8').trim();
+/// ```
+fn the_children_of_this_thread() -> String {
+    // SAFETY: `gettid` takes no argument and reads one number.
+    let thread: i32 = unsafe { libc::gettid() };
+    return std::fs::read_to_string(format!("/proc/self/task/{thread}/children"))
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+}
+
+/// What:
+///  What a removal that ended nothing must leave behind,
+///  read from the holder's own state and from this thread's own children:
+///  the holder still runs,
+///  no signal reached it,
+///  no child was started,
+///  and the sentence names no ending.
+/// Why:
+///  A `sleep` at its default dispositions dies on `SIGTERM`,
+///  which is the first signal the stage sends,
+///  so a holder still standing after the call is the observation that nothing was sent to it;
+///  the holder's own state and the kernel's list of this thread's children are read,
+///  never a log the removal wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(holder.tryWait()).toBeNull(); expect(childrenOfThisThread()).toBe(before);
+/// expect(said).not.toContain('this removal ended process');
+/// ```
+fn assert_that_nothing_was_ended(
+    name: &str,
+    holder: &mut Child,
+    children_before_the_call: &str,
+    stop: &RemovalStop,
+) {
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "{name}: the holder the read passed still runs, so no signal reached it"
+    );
+    assert_eq!(
+        the_children_of_this_thread(),
+        children_before_the_call,
+        "{name}: the removal started no child"
+    );
+    assert!(
+        !stop
+            .message()
+            .contains("two forces were given, so this removal ended process"),
+        "{name}: the sentence names no ending: {}",
+        stop.message()
+    );
+}
+
+/// What:
+///  A removal whose read passes and whose preparation then refuses ends nothing:
+///  the holder stands,
+///  no signal reached it,
+///  and the position that ends the holders was never asked.
 /// Why:
 ///  The owner's order of 2026-11-30 puts every refusal a read can make before every ending:
 ///  "Before the removal asks for the unmount it makes the refusals it can make from reads,
@@ -2217,18 +2310,22 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_act() {
 ///  no plan and no process ended"
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 ///  "The order of a two-force removal (issue 6793)").
-///  The endings this arm makes before the plan sit at the entry's own call,
-///  and the entry's preparation holds refusals that come after it in the source but before it in this order,
-///  which is what this control pins:
-///  a clone whose history the snapshot rule refuses at two forces stops the removal before the arm is asked,
-///  so no process is ended for a removal that changes nothing,
+///  The fresh entry asks the arm at two positions,
+///  and the refusals of its preparation stand between them:
+///  the read is asked before a person's lock is answered,
+///  and the endings only after the preparation returned.
+///  So a clone whose history the snapshot rule refuses at two forces is a removal that read its holders,
+///  refused at its own proof,
+///  and ended nothing,
 ///  and the stop's sentence names no ending.
-///  Red first:
-///  with the entry's call to the arm placed before `prepare_the_removal_over_a_plan`,
-///  the arm is asked once and this control fails on that count.
+///  Red first,
+///  against the tree that asks the position that ends the holders at the read's own site:
+///  that tree ends the holder before the snapshot rule refuses,
+///  so this control fails on the count of asks and on the holder's own state.
 #[test]
-fn the_read_before_the_unmount_is_asked_only_after_the_last_refusal_a_read_can_make() {
+fn the_position_that_ends_the_holders_is_asked_only_after_the_last_refusal_a_read_can_make() {
     let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-refusal-before-the-endings",
         ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
@@ -2250,21 +2347,215 @@ fn the_read_before_the_unmount_is_asked_only_after_the_last_refusal_a_read_can_m
         "the inherited history is the refusal, not {stop:?}"
     );
     assert_eq!(
+        arm.times_asked_to_end_the_holders(),
+        0,
+        "the position that ends the holders is not asked before the last refusal a read can make"
+    );
+    assert_that_nothing_was_ended(
+        "a removal whose preparation refused",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+}
+
+/// What:
+///  A person's lock on the registration stands when the read before it refuses.
+/// Why:
+///  The session's placement of the owner's "Refuse first" puts the read of this account's holders before the
+///  deletion of a lock a person put on the worktree,
+///  so a refusal at that read leaves the lock where the person wrote it:
+///  a stop after the deletion tells a person nothing was changed while their lock is gone,
+///  which is finding M1 of the second-pass read of `0.6.1-alpha.60`.
+///  Red first,
+///  against the tree that answers the lock before it reads:
+///  that tree deletes the lock and this control fails on the file's own state.
+#[test]
+fn a_persons_lock_stands_when_the_read_before_it_refuses() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-lock-before-the-read",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let lock: PathBuf = whole.fixture.registration.join("locked");
+    std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
+    let said: String =
+        String::from("the read before the lock refused, and this sentence is the arm's own");
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a read that refuses stops the removal");
+    assert!(
+        lock.exists(),
+        "the person's lock stands, because the read refused before the removal answered it"
+    );
+    assert_eq!(
+        stop.message(),
+        said,
+        "the stop carries the arm's own sentence and no line of an act of force"
+    );
+    assert_that_nothing_was_ended(
+        "a removal whose read refused",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+}
+
+/// What:
+///  A removal that nothing holds pays the read and reaches the staging folder afterwards.
+/// Why:
+///  A scan that saw no holder asks the arm nothing,
+///  and the removal goes on to make the folder the handler opens and to ask for the unmount,
+///  so a removal with nothing to end pays the read and one unmount at most.
+#[test]
+fn a_removal_that_nothing_holds_pays_the_read_and_reaches_the_staging_folder() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-nothing-holds",
+        ScriptedHolders::always(a_clear_scan()),
+    );
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    whole
+        .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
+        .expect("a removal that nothing holds removes the clone");
+    // What: the whole removal asks the scan several times, at the two positions before the unmount and again before
+    //       each destroy, so the number this control reads is that the read was paid at all.
+    // Why:  the count before the unmount belongs to the arm's own controls; a whole removal's number is every scan its
+    //  order makes, and no control of the staging folder should pin that number.
+    assert!(
+        whole.holders.calls.get() >= 1,
+        "the removal paid the read of its holders"
+    );
+    assert_eq!(
+        staging.asked.get(),
+        1,
+        "the removal reached the staging folder the handler opens after the read"
+    );
+    assert_eq!(unmount.asked.get(), 1, "the removal asked for the unmount");
+    assert_eq!(
         arm.times_asked_before_the_unmount(),
         0,
-        "the arm that ends holders in place is not asked before the last refusal a read can make"
+        "a scan that saw no holder asks the arm at neither position"
     );
+}
+
+/// What:
+///  A refusal at the read leaves no staging folder and no destruction plan.
+/// Why:
+///  The staging folder is what the handler binds before it unmounts,
+///  and a plan names an unmount that happened,
+///  so a removal whose read refused must have made neither:
+///  that is the state the owner's "Refuse first" chose,
+///  with a person's lock standing and every process alive.
+///  Red first,
+///  against the tree that reads after the folder is made:
+///  that tree makes the folder and this control fails on its count.
+#[test]
+fn a_refusal_at_the_read_leaves_no_staging_folder_and_no_plan() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-refusal-leaves-no-folder",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let said: String = String::from("the read refused, and this sentence is the arm's own");
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
+    let stop: RemovalStop = whole
+        .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
+        .expect_err("a read that refuses stops the removal");
+    assert_eq!(
+        staging.asked.get(),
+        0,
+        "no staging folder was made for a removal that refused at its read"
+    );
+    assert_eq!(
+        whole.fixture.the_plan_folder_holds(),
+        0,
+        "no destruction plan was written"
+    );
+    assert_eq!(unmount.asked.get(), 0, "the unmount was never asked");
+    assert_eq!(stop.message(), said, "the stop is the arm's own sentence");
+    assert_that_nothing_was_ended(
+        "a removal that refused at its read",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+}
+
+/// What:
+///  A removal whose read passes and whose endings run reaches the unmount,
+///  writes the plan,
+///  and prints one line for each process it ended.
+/// Why:
+///  The endings happen after the last refusal and before the unmount,
+///  so the clone still leaves its slot and the plan still stands afterwards;
+///  and the lines the position that ends answers are the lines the removal's report prints,
+///  which is what round C4's merge left to this round,
+///  a holder ended with no line in the report.
+///  The two lines are the shape the act builds for one ending,
+///  the sentence and the record's `blocker-ended` line,
+///  and the arm this control answers with states them,
+///  so the control's subject is the order that carries them and not their words:
+///  the words are held by the arm's own controls
+///  (`worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan_tests.rs`).
+#[test]
+fn the_endings_lines_reach_the_report_and_the_removal_writes_its_plan() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-endings-in-the-report",
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(PathBuf::from("/proc/4242")),
+            a_clear_scan(),
+        ]),
+    );
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let sentence: String = String::from(
+        "two forces were given, so this removal ended process 4242 (sleep) in mount namespace mnt:[4026532001], which held the clone at /srv/holder through working-directory (exited-after-the-ask)",
+    );
+    let record: String = String::from(
+        "forced-removal blocker-ended nonce='00112233445566778899aabbccddeeff' namespace='mnt:[4026532001]' mount=41 pid=4242 found-by='working-directory' signals='TERM' result=exited-after-the-ask",
+    );
+    let arm: ScriptedForcedArm =
+        ScriptedForcedArm::ending_with(vec![sentence.clone(), record.clone()]);
+    let done: TheRemovalDone = whole
+        .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
+        .expect("a removal whose read passed removes the clone");
+    assert_eq!(
+        arm.times_asked_to_end_the_holders(),
+        1,
+        "the position that ends the holders was asked once"
+    );
+    assert_eq!(unmount.asked.get(), 1, "the removal asked for the unmount");
+    // What: the plan this removal wrote and then removed with the rest of its records, which is what a finished
+    //       removal leaves of it.
+    // Why:  the plan folder holds nothing at the end of a removal that destroyed its clone, and a plan that was never
+    //  written could not be reported as removed.
     assert!(
-        holder.try_wait().expect("the holder answers").is_none(),
-        "nothing signalled the holder of a removal that refused"
+        done.records.plan_removed,
+        "the removal wrote its destruction plan and removed it with its records"
     );
-    assert!(
-        !stop
-            .message()
-            .contains("two forces were given, so this removal ended process"),
-        "the stop names no ending: {}",
-        stop.message()
-    );
+    for line in [sentence.as_str(), record.as_str()] {
+        assert!(
+            done.text().contains(&format!("  {line}")),
+            "the report prints one line for each ending: {line}\n{}",
+            done.text()
+        );
+    }
 }
 
 /// What:
@@ -2559,7 +2850,7 @@ fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
         },
         WhatTheRemovalHasChanged::NothingYet,
     );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let (whole, unmount, mut holder, answered) =
         a_removal_whose_first_scan_sees_one_holder("before-unmount-unit-guard", &arm);
     the_refusal_left_the_clone_at_its_slot(
@@ -2653,7 +2944,7 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
         said.contains("could not be read"),
         "the sentence names the read that failed: {said}"
     );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let (whole, unmount, mut holder, answered) =
         a_removal_whose_first_scan_sees_one_holder("before-unmount-unreadable-record", &arm);
     the_refusal_left_the_clone_at_its_slot(
@@ -2716,7 +3007,7 @@ fn a_holder_of_a_kind_this_build_cannot_end_refuses_before_the_unmount() {
         said.contains("taskless-namespace"),
         "the sentence names the kind the table cannot end: {said}"
     );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let (whole, unmount, mut holder, answered) =
         a_removal_whose_first_scan_sees_one_holder("before-unmount-unendable-kind", &arm);
     the_refusal_left_the_clone_at_its_slot(

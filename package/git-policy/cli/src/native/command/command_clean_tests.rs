@@ -527,3 +527,35 @@ fn the_dry_run_sees_the_exclusion_the_status_cannot() {
     assert!(root.join("notes.txt").exists());
     remove(directory.as_path());
 }
+
+/// What:
+///  The one clean region Git refuses itself,
+///  `-x` written with `-X`,
+///  in every spelling Git accepts,
+///  and neither of the two alone.
+/// Why:
+///   A failed dry run of any other region is a reading that answered nothing,
+///  and the guard must not read it as Git's own refusal of the clean
+///  (measured with Git 2.56.1: `git clean -n -f -f -d -x -X` prints
+///  `fatal: options '-x' and '-X' cannot be used together` and exits 128,
+///  while `git clean -n -f -f -d -X` exits 0).
+#[test]
+fn reports_the_one_region_git_refuses_itself() {
+    for (values, expected) in [
+        (vec!["-f", "-x", "-X"], true),
+        (vec!["-f", "-X", "-x"], true),
+        (vec!["-fdxX"], true),
+        (vec!["-f", "-X"], false),
+        (vec!["-f", "-x"], false),
+        (vec!["-X", "-e", "-x"], false),
+        // `-x` inside the value of `-e` is a pattern, never the flag.
+        (vec!["-X", "-e", "-x"], false),
+        (vec!["-X", "--", "-x"], false),
+    ] {
+        assert_eq!(
+            region(values.as_slice()).both_ignored_modes,
+            expected,
+            "{values:?}"
+        );
+    }
+}
