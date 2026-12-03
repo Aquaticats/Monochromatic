@@ -12,10 +12,15 @@
  @packageDocumentation
  */
 
+import { LIBRARY_ROOT_NAME, } from './library-spec.data.ts';
+
 /**
  Directory that holds the gallery library below the run's output root.
+
+ It is the folder the app opens as its library, and the desktop app shows that folder's name in its header, so it is
+ the name the library spec gives its root rather than a word chosen here.
  */
-export const LIBRARY_DIRECTORY = 'library';
+export const LIBRARY_DIRECTORY: string = LIBRARY_ROOT_NAME;
 
 /**
  Directory of the loose-only library below the run's output root.

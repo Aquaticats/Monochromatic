@@ -26,6 +26,14 @@ extends = "test:unit"
 description = "Write the invented gallery library (FLAC tones, invented names) into target/gallery/library"
 run = "node src/cli.ts library"
 
+[tasks."capture:android"]
+description = "Capture every Android gallery view from the debug build on the emulator into target/gallery/android-png (headful on the host GPU, a private AVD copy, the invented library pushed into the guest)"
+# The Android half of the owner's answer ("a committed task for each platform builds the invented library, drives the
+# app, captures, crops, strips metadata and writes the PNGs"). It starts one emulator per device from a private copy of
+# the owned AVD (and a 360 dp phone AVD made from the installed system image), pushes the library, drives the app over
+# adb by its accessibility labels, and crops the status bar, cutout and navigation bar away.
+run = "node src/cli.ts capture-android"
+
 [tasks."capture:desktop"]
 description = "Capture every desktop gallery view from the release build in the nested compositor into target/gallery/png (headless render, private accent portal, private PipeWire null sink)"
 # The release binary is the app itself, so the task refuses to run without one and names the build task instead of
@@ -39,9 +47,10 @@ description = "Search avifenc settings per captured PNG and write the smallest A
 run = "node src/cli.ts avif"
 
 [tasks.gallery]
-description = "Build the invented library, capture the desktop gallery, and write its AVIFs into ../asset/readme"
+description = "Build the invented library, capture both galleries, and write their AVIFs into ../asset/readme"
 run = [
   "library",
   "capture:desktop",
+  "capture:android",
   "avif",
 ]

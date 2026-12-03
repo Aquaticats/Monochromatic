@@ -45,6 +45,15 @@ export const APP_DIRECTORY: string = join(
 );
 
 /**
+ The Android app's folder, which holds its debug APK.
+ */
+export const ANDROID_APP_DIRECTORY: string = join(
+  PACKAGE_ROOT,
+  '..',
+  'android-app',
+);
+
+/**
  Where every artifact of a gallery run goes: the library, the sessions, the PNG captures and the two records.
  */
 export const BUILD_ROOT: string = join(
@@ -94,6 +103,14 @@ export const CAPTURES_RECORD: string = join(
 );
 
 /**
+ The record of the Android PNG captures, written by the Android capture command and read by the AVIF command.
+ */
+export const ANDROID_CAPTURES_RECORD: string = join(
+  BUILD_ROOT,
+  'android-captures.json',
+);
+
+/**
  The record of every AVIF candidate measured, written by the AVIF command.
  */
 export const AVIF_RECORD: string = join(
@@ -113,6 +130,8 @@ export const AVIF_RECORD: string = join(
  ```
  */
 export function galleryPaths(): {
+  readonly androidAppDirectory: string;
+  readonly androidCapturesRecord: string;
   readonly appDirectory: string;
   readonly assetDirectory: string;
   readonly avifRecord: string;
@@ -123,6 +142,8 @@ export function galleryPaths(): {
   readonly scratchRoot: string;
 } {
   return {
+    androidAppDirectory: ANDROID_APP_DIRECTORY,
+    androidCapturesRecord: ANDROID_CAPTURES_RECORD,
     appDirectory: APP_DIRECTORY,
     assetDirectory: ASSET_DIRECTORY,
     avifRecord: AVIF_RECORD,
