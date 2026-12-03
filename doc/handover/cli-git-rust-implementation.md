@@ -10002,6 +10002,16 @@ and a copy that ended always leaves its record.
       ("the command names the holder and the line to run again");
       and the preflight for a locked unit that the stop replaced is dead code to cut.
       The merged tree's whole `source_guard` module was not run by that round.
+    - Round E1 merged as `906984403c` at 20:38:47
+      (written at 2026-12-02T20:42:11-05:00),
+      1,734 lines added and 81 removed outside test files by its report.
+      The round for the refusal sentence it left short is queued at order 160 (prefix `zk`):
+      it also runs the whole `source_guard` module on `main`'s tree before its change,
+      which round E1 did not after its last merges.
+      The cut of the dead preflight waits for that round's merge.
+      The second lane's owner ended after this one merge;
+      its other two rounds still run,
+      and a successor starts when one ends.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -10050,7 +10060,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 160;
+    The next free order is 161;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
