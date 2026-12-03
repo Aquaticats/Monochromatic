@@ -146,8 +146,12 @@ finished <the clock's own time> names-work|nothing-to-do
 ## 3. The line
 
 One sentence,
-printed from one place (`the_record_of_a_handed_on_removal.rs::the_line_of_a_removal_that_left_work`),
-and quoted here from `a_finished_removal_whose_report_names_work_is_a_line_naming_the_lines_file`:
+printed from one place (`the_record_of_a_handed_on_removal.rs::the_line_of_a_removal_that_left_work`).
+The words below are the source's `format!` with the control's own slot and GUID in it;
+the control,
+`a_finished_removal_whose_report_names_work_is_a_line_naming_the_lines_file`,
+asserts the sentence and the file's path,
+which stands here as `<forced-acts folder>`:
 
 ```text
 the removal of the slot `a-slot-a-hand-over-left`, which went on in a new program, finished, and its report names something still to do: read <forced-acts folder>/7828944690444299989.forced-act-lines, the file that program kept the removal's report in. Nothing was written, moved or rewritten to say this line.
@@ -169,9 +173,11 @@ and a file that stands and could not be read.
 The third says so with the reader's own reason,
 which names the file,
 and the sentence no longer says the act filed none.
-Quoted from `the_failed_acts_receipt_line_tests.rs::a_lines_file_that_cannot_be_read_is_named_with_the_readers_reason`'s own assertions:
-the line holds `could not be read` and the lines file's path,
-and it does not hold `filed no lines of its own`.
+The words are the sentence's own,
+from `the_failed_acts_receipt_sentence.rs`'s `format!`:
+`The act's lines file could not be read, and this line cannot say which holders it ended: <the reader's refusal>.` `the_failed_acts_receipt_line_tests.rs::a_lines_file_that_cannot_be_read_is_named_with_the_readers_reason` asserts that the line holds `could not be read` and the lines file's path,
+which the refusal names,
+and that it does not hold `filed no lines of its own`.
 
 ## 5. Controls
 
