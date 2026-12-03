@@ -153,22 +153,48 @@ function displayValuesIn(styles: string,): string[] {
 }
 
 /**
- The PUA codepoints an HTML fragment renders through the icon font.
+ Opening tag of the span a verdict badge renders its icon in.
+ */
+const ICON_SPAN_OPEN = '<span class="material-symbols-outlined" aria-hidden="true">';
+
+/**
+ The icon glyphs an HTML fragment renders through the icon font.
  
  @param html - rendered question markup
  
- @returns codepoints in source order
+ @returns one glyph per icon span, in source order
  
  @example
  ```ts
- iconCodepointsIn('<span class="material-symbols-outlined">\ue5ca</span>');
- // ['\ue5ca']
+ iconGlyphsIn('<span class="material-symbols-outlined" aria-hidden="true">x</span>');
+ // ['x']
  ```
  */
-function iconCodepointsIn(html: string,): string[] {
-  return [...html,].filter(function isPrivateUse(char,) {
-    return char >= '\ue000' && char <= '\uf8ff';
-  },);
+function iconGlyphsIn(html: string,): string[] {
+  /**
+   Glyphs collected in source order.
+   */
+  const glyphs: string[] = [];
+  /**
+   Offset of the next icon span, or -1 once none is left.
+   */
+  let offset = html.indexOf(ICON_SPAN_OPEN,);
+
+  while (offset !== (-1)) {
+    /**
+     Offset where the icon span's glyph starts.
+     */
+    const glyphStart = offset + ICON_SPAN_OPEN.length;
+    /**
+     Offset where the glyph stops, or -1 when the fragment ends first.
+     */
+    const glyphEnd = html.indexOf('<', glyphStart,);
+
+    glyphs.push(html.slice(glyphStart, glyphEnd === (-1) ? html.length : glyphEnd,),);
+    offset = html.indexOf(ICON_SPAN_OPEN, glyphEnd === (-1) ? html.length : glyphEnd,);
+  }
+
+  return glyphs;
 }
 
 //endregion Helpers
@@ -223,12 +249,12 @@ await describe({
         name: `marks the two verdicts with two different icons in ${component.name}`,
         fn: async function marksTwoVerdictsWithTwoIcons(): Promise<void> {
           /**
-           Icon codepoints the rendered question holds, one per option.
+           Icon glyphs the rendered question holds, one per option.
            */
-          const codepoints = iconCodepointsIn(component.html('en',),);
+          const glyphs = iconGlyphsIn(component.html('en',),);
 
-          expect(codepoints,).toHaveLength(OPTIONS.length,);
-          expect(new Set(codepoints,).size,).toBe(codepoints.length,);
+          expect(glyphs,).toHaveLength(OPTIONS.length,);
+          expect(new Set(glyphs,).size,).toBe(glyphs.length,);
         },
       },);
     },),

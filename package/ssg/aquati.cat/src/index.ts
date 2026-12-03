@@ -92,7 +92,10 @@ export { css as langSwitcherStyles, } from './component/lang-switcher.ts';
 
  @internal
  */
-export { html as postCardHtml, } from './component/post-card.ts';
+export {
+  css as postCardCss,
+  html as postCardHtml,
+} from './component/post-card.ts';
 
 /**
  Post grid markup.
