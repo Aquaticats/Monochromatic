@@ -1058,11 +1058,14 @@ once before the first edit,
 at commit `086c175b32`,
 and once before the end,
 at commit `53e9c44544`,
-whose own commit time is `2026-12-02T20:12:35-05:00`.
+whose own commit time is `2026-12-02T20:12:35-05:00`,
+and once more when `main` moved again during the last checks,
+at merge commit `a3f35fbaf8` (`2026-12-02T20:23:08-05:00`).
 After the last merge,
 `mise run //package/pi-shared/subagent-driver:lint:types` exits 0 with no `error TS` line,
 `lint:oxlint` answers `Found 0 warnings and 0 errors.`,
-and the pass file alone is green again in 11.73 s with no `[FAIL]` line
+and the pass file alone is green again in 11.73 s and in 17.03 s after the last of those merges,
+with no `[FAIL]` line
 (`keep/start-held-batches-file-alone-after-the-last-merge-2026-12-02.log`).
 
 ### What this resume added and removed outside test files
