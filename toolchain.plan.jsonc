@@ -260,6 +260,21 @@
         "cargo-about"
       ]
     },
+    // The README gallery picks each image's AVIF settings by SSIMULACRA 2 (owner, 2026-12-02;
+    // doc/handover/music-player-readme-and-gallery.md), and rust-av's scorer is the reference
+    // implementation of that metric. No prebuilt archive exists for it, so this route compiles the
+    // crate, and its default `video` feature links VapourSynth API symbols this machine's R81 no longer
+    // exports: `cargoNoDefaultFeatures` builds it without them, and a lossless pair then scored 100.00.
+    "cargo:ssimulacra2_rs": {
+      "request": "cargo:ssimulacra2_rs@latest",
+      "route": "cargo-binstall",
+      "bins": [
+        "ssimulacra2_rs"
+      ],
+      "options": {
+        "cargoNoDefaultFeatures": true
+      }
+    },
     // The seven repository-published tools install from the GitHub release archive of this repository, the way
     // `mpm-shadow` does, since 2026-11-07 (owner: "Right after the release"; doc/planning/crates-io-footprint.md): later
     // releases carry `-alpha.N` and skip crates.io, so a `cargo:` request could not see them. `tagPrefix` picks one
