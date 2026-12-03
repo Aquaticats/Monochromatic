@@ -15,6 +15,9 @@ class ReportingAudioEngine : AudioEngine {
     /** Every load call in order, as pairs of the URI and the play flag it asked for. */
     val loads: MutableList<Pair<String, Boolean>> = mutableListOf()
 
+    /** Every seek position the controller asked for, in seconds and in order, which a resume case reads. */
+    val seeks: MutableList<Double> = mutableListOf()
+
     /** Number of times the controller asked the engine to pause. */
     var pauseCount: Int = 0
 
@@ -60,8 +63,9 @@ class ReportingAudioEngine : AudioEngine {
         setPlaying(false)
     }
 
-    /** Ignores seeks, which no row test reads. */
+    /** Records the seek position, which no row test reads and a resume case does. */
     override fun seekTo(positionSec: Double) {
+        seeks += positionSec
     }
 
     /** Ignores the volume, which no row test reads. */
