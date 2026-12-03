@@ -46,8 +46,9 @@ then the monorepo root, and the first folder that holds it wins
 The others, each with its default:
 
 - `--out <dir>`,
-  where `summary.json`, `report.md` and one
-  `page-measurements-width-<n>-scheme-<scheme>.jsonl` per arm go;
+  where `summary.json`, `report.md`, one
+  `page-measurements-width-<n>-scheme-<scheme>.jsonl` per arm,
+  and `served-by-caddy/` (the wrapper Caddyfile and Caddy's own state) go;
   default is `sweep-report/` beside the swept tree,
   which is git-ignored;
 - `--widths 320,1280` and `--schemes light,dark`,
@@ -84,6 +85,30 @@ never a silent hole in the numbers.
 - The duplicate-name list approximates the accessibility tree's names
   from `aria-label`, `aria-labelledby`, `alt` and text;
   it does not run the browser's accessibility name computation.
+
+## What a sweep of this branch's own build measured on 2026-12-03
+
+A snapshot, not a claim about any later build:
+the numbers change with the content,
+and the report beside each run is what a publish is judged on.
+A fresh build of this branch (`build:site` reporting "generated 120 pages")
+was swept by the four arms above, 480 loads:
+
+- every load measured, none left unmeasured by the deadline;
+- nothing fatal except **overflow**,
+  which two pages carry at 320px in both schemes:
+  `/en/magicbread` and `/ca/magicbread` run 253px past a 320px viewport
+  (a Figma link 573px wide, the survey's D5),
+  and `/ca/web-resources` runs 28px past it with no element's box past the viewport (D8);
+- no contrast finding: every text run cleared the ratio its size needs,
+  where the survey measured the post-card dates at 3.34:1
+  (`src/style/tokens.ts` now gives the light scheme's `--color-muted` as `#666`);
+- 488 duplicate accessible names, reported and not fatal,
+  from navigation and language links a page repeats, and from a post card's
+  link and its heading carrying the same title.
+
+The control above is what makes those numbers worth reading:
+the planted tree fails on exactly the two kinds it plants.
 
 ## The files, in the order each depends on the one before
 
