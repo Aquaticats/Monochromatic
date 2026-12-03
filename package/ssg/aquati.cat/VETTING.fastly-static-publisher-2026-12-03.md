@@ -154,25 +154,39 @@ nothing here cites a scratch path as evidence for a lasting claim.
   release 4.4.2),
   the same commit the `@fastly/js-compute@4.4.2` attestation names.
 
-## The thing being vetted, and the name the design uses
+## The thing being vetted, and where its name comes from
 
-The design,
-the decisions file and the compilation report all say
-`@fastly/compute-js-static-publisher`.
-That package does not exist:
+The name this vetting was given,
+`@fastly/compute-js-static-publisher`,
+does not exist:
 
 - `https://registry.npmjs.org/@fastly%2Fcompute-js-static-publisher` answers `{"error":"Not found"}`
   (measured,
   `npm-registry-metadata-compute-js-static-publisher.json`).
 - `https://api.github.com/repos/fastly/compute-js-static-publisher` answers 404 (measured).
 
-The package is `@fastly/compute-js-static-publish` 8.1.1,
+The design never writes the package's name:
+it says "Fastly's static publisher" and names the app folder
+`package/ssg/aquati.cat/fastly-serve/` (design,
+"The Fastly side",
+and Part 2 step 10,
+which lists `fastly-serve/package.json`).
+`rg 'compute-js' package/ssg/aquati.cat/` finds the string in exactly one file,
+this one.
+So the wrong name is not the design's:
+it arrives with the briefing,
+and the same wrong form stands in the package's own `MIGRATING.md` ("If you're using
+`compute-js-static-publisher` out-of-the-box"),
+which is the likeliest seed of it.
+The name that exists is `@fastly/compute-js-static-publish` 8.1.1,
 MIT,
 published 2026-11-27,
 repository `fastly/compute-js-static-publish` (measured,
 registry metadata).
-Its own docs use the wrong word in places ("compute-js-static-publisher" in `MIGRATING.md`),
-which is the likeliest seed of the error.
+Because the design names no dependency,
+its step 11 control ("the pinned dependency in
+`package/ssg/aquati.cat/fastly-serve/package.json` matches it") has nothing to compare until the name below is
+written into the design.
 
 The second component is the runtime the app is compiled with:
 `@fastly/js-compute` 4.4.2,
@@ -1427,13 +1441,17 @@ Each is reported,
 not changed here;
 the design and the decisions file are not this run's to edit.
 
-1.  **The package name.**
-    Design Part 3,
-    the decisions file's sixth round and the gate read all name `@fastly/compute-js-static-publisher`,
-    which does not exist.
-    The package is `@fastly/compute-js-static-publish`.
-    The design's control sentence ("the pinned dependency in
-    `package/ssg/aquati.cat/fastly-serve/package.json` matches it") cannot be satisfied against the old name.
+1.  **The dependency has no name in the design,
+    and the name in circulation does not exist.**
+    Design Part 3 and the decisions file's sixth round say "Fastly's static publisher";
+    Part 2 step 10 names only the folder `package/ssg/aquati.cat/fastly-serve/`.
+    The one name in circulation,
+    `@fastly/compute-js-static-publisher`,
+    answers 404 on npm and on GitHub,
+    and the package's own `MIGRATING.md` repeats that wrong form.
+    The dependency is `@fastly/compute-js-static-publish`,
+    so the design needs the name before its control ("the pinned dependency in
+    `package/ssg/aquati.cat/fastly-serve/package.json` matches it") can be checked by anyone.
 2.  **The cache headers cannot come from the publisher's configuration.**
     The design says the mirrors carry their cache policy "in the publisher's configuration for Fastly" (design,
     "The cache headers the README promises").
