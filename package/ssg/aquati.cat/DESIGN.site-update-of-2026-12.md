@@ -3,7 +3,7 @@
 **Unapproved and non-final.** The owner has declared nothing here complete.
 Its source is the owner's own decisions,
 `package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md`
-(nine rounds on 2026-12-02, plus what the session adopted without a question
+(nine rounds on 2026-12-02, its final round on 2026-12-03, plus what the session adopted without a question
 and every finding of the two design reviews it took in).
 Each decision there is the project's own requirement;
 where a later round changed an earlier one, the later one holds,
@@ -43,7 +43,6 @@ That read found H1 to H3, M1 to M11 and L1 to L10 against the version written on
 every one is mended here, and the mending run's own probes are named where they decide a sentence.
 The read's own control, `test:caddy-block`, is the durable one:
 the probe files it cites expire a day after their last change.
-
 
 ## Corrections from the second gate read
 
@@ -730,13 +729,18 @@ Before any live switch, an agent runs the three publish tasks against throwaway 
 which is the seventh round's decision (agents get short-lived access limited to throwaway AWS and Fastly
 resources, and the owner makes every live switch):
 
-- `mise run //package/ssg/aquati.cat:publish:aws -- --build <id>` against the test bucket behind the test
-distribution's OAC, so the per-file metadata, the prune and the rollback copy are exercised on real S3;
-- `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` against the test Compute service,
-  writing a named collection and pointing `live` at it;
+- `mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <test bucket> --region <test region>`
+  against the test bucket behind the test distribution's OAC, so the per-file metadata, the prune and the rollback
+  copy are exercised on real S3;
+- `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <test service>` against the test
+  Compute service, writing a named collection and pointing `live` at it;
 - `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://<test-domain>`
   and `--base https://<test-service>.edgecompute.app`, which is where each mirror's class and error headers are
   read, and where the S3 `Host` question of Part 5 item 3 is answered.
+
+The two overrides are what make a throwaway run possible: without them the tasks read `vars.AWS_SITE_BUCKET` and
+`vars.AWS_SITE_REGION` and the live service, so a test run would write the bucket and collection a visitor is
+served (second gate read, A1's demand that the tests run against throwaway resources).
 
 The owner issues that access and revokes it (runbook steps 8 and 12), and no live name is touched.
 
@@ -982,6 +986,7 @@ which:
   so `s3://$BUCKET/...` addressed `s3:///...` and the first upload failed),
   and the region from `vars.AWS_SITE_REGION`, which `configure-aws-credentials` needs and which the runbook step
   names, because CloudFront's own "global" is not a region any S3 call accepts (second gate read, B7);
+  `--bucket` and `--region` override both, which is how Part 2 step 12 points the task at a test bucket;
   reads `site-build.json`, and for each file it names issues
   `aws s3 cp --cache-control <class> --content-type <type>` to `s3://aquaticats-aquati-cat-site/<path>`
   (a mirror gets no `.zst` companion, because it compresses on its own);
@@ -1001,7 +1006,8 @@ which:
 
 **`fastly`.** Runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`,
 which publishes a new named collection through the static publisher and then points the service's
-`live` collection at it. The publisher's exact CLI and flags are **not checked**:
+`live` collection at it; `--service` names another service, which is how Part 2 step 12 points it at the test one.
+The publisher's exact CLI and flags are **not checked**:
 they are read from the package after the vetting of Part 2 step 11.
 
 **`verify`.** Runs `mise run //package/ssg/aquati.cat:publish:verify -- --build "${{ needs.version.outputs.build }}"
@@ -1027,6 +1033,9 @@ they are read from the package after the vetting of Part 2 step 11.
   would fail on a correct build (consolidated-design read, M11).
 
 The job polls with a deadline, so a slow origin fails the run instead of passing early.
+On the first publish this job fails on the three mirror names, because the live CloudFront switch and the Fastly
+move happen in runbook steps 17 and 18, after the bucket and the collection hold a build (second gate read, B8).
+That one failure is expected, and the owner's own `publish:verify` in step 19 is the check that closes it.
 
 ### The build release, and why it is not in this repository
 
@@ -1206,6 +1215,9 @@ and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming 
     This is the reverse of the proposal's order and closes the cross-vendor read's finding M6:
     a failed first publish leaves the mirrors serving whatever they served before, not a build the origin lacks.
 6.  `verify` asks all four names, so "the same build in four places" is a measurement and not an intention.
+    The first publish is the one exception: its `verify` fails on the two AWS names and the Fastly name, because
+    their live pointers move in runbook steps 17 and 18, and step 19's manual `publish:verify` is what then shows
+    one build in four places.
 
 ### The hand-kept Caddy block, and what the owner does with it
 
@@ -1636,9 +1648,14 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
 
 19. **Read the check.**
     Needs: nothing.
-    Do: read the `verify` job's output, one line per assertion, after steps 17 and 18 have moved both mirrors.
-    Check: four names, one build id, six routes, both header classes on the first two classes, one 404,
-    and `no-store` on the origin alone.
+    Do: read the `verify` job's output, one line per assertion, and then run
+    `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://aquati.cat
+    --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat`
+    once steps 17 and 18 have moved both mirrors.
+    That second run is the first publish's real four-name check: the job of step 14 ran while the two mirrors still
+    answered from their old origins, so it failed on those names by design (second gate read, B8).
+    Check: four names, one build id, six routes, the two content header classes, one 404, and `no-store` on the
+    origin alone.
     If one name differs: roll it back by Part 3's rollback for that name, then re-dispatch for the previous commit.
 
 20. **After the first publish only: retire the seed and the old tree.**
