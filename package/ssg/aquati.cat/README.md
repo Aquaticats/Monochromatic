@@ -82,14 +82,12 @@ hand-authored metadata during migrations.
 Both queries use `--follow` so renames preserve the original publication date.
 A commit bumps `updated` only when it changed the file's content:
 `--diff-filter=AM` drops the commits that only moved the file,
-and `src/lib/updated-date-skips.ts` names the mechanical commits
-that rewrapped or re-added every content file at once,
-so neither dates a post nobody rewrote.
-The list holds full commit hashes,
-each with a comment naming the commit it stands for;
-adding an entry is the whole opt-out.
-One limit comes from git: a commit that both moved the file and changed it
-scores as a rename, so the query drops it and its date never reaches `updated`.
+and `src/lib/updated-date-skips.ts` lists the mechanical commits to drop too,
+each with a comment naming the commit it stands for.
+Adding an entry is the whole opt-out.
+One limit comes from git:
+a commit that both moved the file and changed it scores as a rename,
+so the query drops it and its date never reaches `updated`.
 
 ### Fallbacks
 
