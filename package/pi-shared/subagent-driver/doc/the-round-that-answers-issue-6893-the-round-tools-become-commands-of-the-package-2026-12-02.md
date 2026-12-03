@@ -1059,8 +1059,9 @@ at commit `086c175b32`,
 and once before the end,
 at commit `53e9c44544`,
 whose own commit time is `2026-12-02T20:12:35-05:00`,
-and once more when `main` moved again during the last checks,
-at merge commit `a3f35fbaf8` (`2026-12-02T20:23:08-05:00`).
+and again whenever `main` moved while the last checks ran,
+the last of them at merge commit `738f2988f0`,
+whose own commit time is `2026-12-02T20:28:28-05:00`.
 After the last merge,
 `mise run //package/pi-shared/subagent-driver:lint:types` exits 0 with no `error TS` line,
 `lint:oxlint` answers `Found 0 warnings and 0 errors.`,
