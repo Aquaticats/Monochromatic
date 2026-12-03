@@ -108,7 +108,7 @@ Two answers of the same evening decide it
 ([the record][the-poll-record]):
 the block covers every tool,
 and any entry at all between the two calls lets the second one through,
-the assistant's own text included.
+which includes the assistant's own text.
 A third answer,
 recorded the same evening,
 decides what is not an entry:
@@ -160,7 +160,8 @@ are allowed:
 the one row between them carries both calls,
 so it names another call and is an entry.
 A `Bash` call that differs only in its `description` is another call as well,
-because the owner's "same input" is the whole input.
+because this block names a call by its tool and its whole input,
+and the description is part of that input.
 
 ### Where the records live, and when they go
 
@@ -204,7 +205,7 @@ and an older record would only be read to judge a thread that has been quiet for
 
 The sharp edge is the harness's own timing,
 which Claude Code's hooks reference states in one line:
-the transcript file is written asynchronously and may lag.
+"The transcript file is written asynchronously and may lag the in-memory conversation".
 A call that did follow something new can therefore be denied once,
 and the denial says what to do about it.
 
