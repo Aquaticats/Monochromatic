@@ -8,11 +8,9 @@
  @module
  */
 
-import {
-  SITE_BUILD_MANIFEST_FILE,
-  parseSiteBuildManifest,
-  type SiteBuildManifest,
-} from '../src/build/publish-manifest.ts';
+import { SITE_BUILD_MANIFEST_FILE, } from '../src/build/site-build-walk.ts';
+import { parseSiteBuildManifest, } from '../src/build/site-build-manifest-read.ts';
+import type { SiteBuildManifest, } from '../src/build/publish-manifest.ts';
 
 import {
   httpGet,

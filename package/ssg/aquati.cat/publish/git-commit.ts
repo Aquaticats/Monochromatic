@@ -13,7 +13,7 @@
  @module
  */
 
-import spawn from 'nano-spawn';
+import spawn, { type Result, } from 'nano-spawn';
 
 //region Names
 
@@ -54,7 +54,7 @@ export class HeadCommitError extends Error {
 
  @throws HeadCommitError when `git` fails
  */
-async function spawnGitHead({ cwd, }: { readonly cwd: string; },) {
+async function spawnGitHead({ cwd, }: { readonly cwd: string; },): Promise<Result> {
   try {
     return await spawn(
       'git',

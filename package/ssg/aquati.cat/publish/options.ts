@@ -281,6 +281,9 @@ export function requireOption(
       `${flag} is required, and this command line did not give it`,
     );
   }
+  /**
+   The last value recorded, which a single-value option has exactly one of.
+   */
   const [last,] = recorded.slice(-1,);
   return last ?? '';
 }

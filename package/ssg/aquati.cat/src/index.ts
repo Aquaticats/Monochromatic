@@ -431,14 +431,23 @@ export {
   cacheControlForKind,
   contentTypeForFileName,
   isFingerprintedFileName,
-  parseSiteBuildManifest,
-  readSiteBuildManifest,
   servedFileKind,
   writeSiteBuildManifest,
   type ServedFileKind,
   type SiteBuildFileEntry,
   type SiteBuildManifest,
 } from './build/publish-manifest.ts';
+
+/**
+ Reading a build manifest back, and the shape checks every reader shares.
+
+ @internal
+ */
+export {
+  isSiteBuildManifest,
+  parseSiteBuildManifest,
+  readSiteBuildManifest,
+} from './build/site-build-manifest-read.ts';
 
 /**
  Which files under `dist/` a visitor is served, and the manifest's own file name.

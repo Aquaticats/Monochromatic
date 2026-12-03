@@ -33,10 +33,10 @@ import {
 import {
   contentTypeForFileName,
   REVALIDATE_CACHE_CONTROL,
-  SITE_BUILD_MANIFEST_FILE,
-  readSiteBuildManifest,
   type SiteBuildManifest,
 } from '../src/build/publish-manifest.ts';
+import { readSiteBuildManifest, } from '../src/build/site-build-manifest-read.ts';
+import { SITE_BUILD_MANIFEST_FILE, } from '../src/build/site-build-walk.ts';
 
 import {
   deleteArguments,
