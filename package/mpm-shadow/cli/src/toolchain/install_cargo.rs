@@ -1,6 +1,7 @@
 //! What:
 //! The two cargo routes:
-//! `cargo-binstall` (`cargo binstall --no-confirm --root <version directory> --version <locked> <crate>`) and
+//! `cargo-binstall` (`cargo binstall --no-confirm --root <version directory> --version <locked> <crate>`,
+//!           with `--features` and `--no-default-features` when the row names them) and
 //!           `cargo-git` (`cargo install --git <url> --rev <rev> --root <install dir> <package>`).
 //! Why:
 //! The version always comes from the lock,
@@ -139,6 +140,18 @@ pub fn install_cargo_binstall(
         .unwrap_or_default()
     {
         args.push(format!("--features={feature}"));
+    }
+    // What: pass cargo's own switch to `cargo binstall` when the row sets `cargoNoDefaultFeatures`.
+    // Why: a crate whose default features link a library this machine lacks is built only with them off,
+    //  and `cargo binstall` hands the switch to the `cargo install` it falls back to
+    //  (its own help lists `--no-default-features` beside `--features`, both taking effect only on that fallback).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (tool.declaration.options.cargoNoDefaultFeatures) args.push('--no-default-features');
+    // ```
+    if tool.declaration.options.cargo_no_default_features {
+        args.push("--no-default-features".to_string());
     }
     args.push(crate_name.clone());
     let mut env = ctx.path_env();
