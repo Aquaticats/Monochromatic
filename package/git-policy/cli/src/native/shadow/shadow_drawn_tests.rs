@@ -13,6 +13,9 @@ use crate::capture_invocation::{
     capture_invocation_layout,
 };
 use crate::commit_build_part_durations::BuildPartClock;
+/// The one rename that publishes a reading whole,
+/// which a control writes a renewal reading through.
+use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
 use crate::service_protocol::{
@@ -437,6 +440,14 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     assert!(
         swept.is_empty(),
         "a tree a live command holds is kept whatever the wall clock reads: {swept:?}"
+    );
+    // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
+    let a_century: Duration = crate::scratch_location::SCRATCH_STALE_AFTER * (365 * 100);
+    let swept_again: Vec<PathBuf> =
+        sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
+    assert!(
+        swept_again.is_empty(),
+        "no step of the wall clock takes a tree a live command holds: {swept_again:?}"
     );
     assert!(
         held.exists(),

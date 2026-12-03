@@ -39,9 +39,7 @@ use crate::random_id::random_uuid;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
 use crate::scratch_location::renew;
-/// The renewal that keeps a tree a command holds from aging out,
-/// and the age it is written against.
-use crate::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
+/// The renewal that keeps a tree a command holds from aging out.
 use crate::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
 use crate::shadow_create_template::ShadowTemplate;
