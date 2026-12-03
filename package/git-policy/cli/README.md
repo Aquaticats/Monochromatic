@@ -1346,6 +1346,12 @@ Read-only commands,
    before it makes any directory there and again before every workspace it fills,
      and settles as skipped when it is not,
      so a worktree a removal took between the queue and the drain does not get its folder put back.
+     A removal that lands inside one workspace's filling is seen only by the next proof,
+     so that workspace's folder can be made and then taken with the worktree;
+     closing that window needs the worktree held open the way the relink holds it
+     (issue 6298;
+     no run has met it,
+     and nothing is lost when one does).
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
