@@ -108,7 +108,7 @@ await describe({
       fn: async ({ expect, }) => {
         const { compositor, message, } = await preconditionMessage({ versionOutput: 'monochromatic-nested-wayland-session 0.3.0', },);
         expect(message,).toContain(`the compositor ${compositor} is 0.3.0`,);
-        expect(message,).toContain('mise upgrade cargo:monochromatic-nested-wayland-session',);
+        expect(message,).toContain('mise run toolchain:update -- cargo:monochromatic-nested-wayland-session',);
         expect(message,).toContain('E2E_COMPOSITOR',);
       },
     },),
