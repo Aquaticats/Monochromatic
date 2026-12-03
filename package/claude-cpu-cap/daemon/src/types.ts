@@ -189,3 +189,82 @@ export type WatchState = Readonly<{
    */
   sampleDay: string;
 }>;
+
+/**
+ Limits of the session watch, each bad at or above its value, so a limit of 0 is the positive control that makes it fire.
+ */
+export type SessionLimits = Readonly<{
+  /**
+   Descendant processes of one Claude Code process.
+   */
+  processes: number;
+  /**
+   Summed resident memory of one Claude Code process's descendants, in MiB.
+   */
+  residentMib: number;
+  /**
+   Age in seconds of the oldest hook run of one Claude Code process.
+   */
+  hookRunAgeSeconds: number;
+  /**
+   Percent of the host's memory that is not available, counting the ZFS ARC above its minimum as available.
+   */
+  memoryTakenPercent: number;
+}>;
+
+/**
+ What one pass saw of one Claude Code process: how many descendants it holds, how much they hold, and its oldest hook run.
+ */
+export type SessionReading = Readonly<{
+  /**
+   Process id of the Claude Code process.
+   */
+  pid: number;
+  /**
+   Start time of the Claude Code process in clock ticks since boot; with the pid it tells one session from a later one that
+   reuses the pid.
+   */
+  startTicks: number;
+  /**
+   Descendant processes, of every depth.
+   */
+  processes: number;
+  /**
+   Summed resident memory of the descendants in MiB.
+   */
+  residentMib: number;
+  /**
+   The oldest hook run among the descendants, or `undefined` when none is old enough to tell or none can be told from a tool command.
+   */
+  oldestHookRun: Readonly<{
+    pid: number;
+    program: string;
+    ageSeconds: number;
+  }> | undefined;
+}>;
+
+/**
+ What one pass saw of the host's memory.
+ */
+export type MemoryReading = Readonly<{
+  /**
+   Percent of `MemTotal` that is not available.
+   */
+  takenPercent: number;
+  /**
+   Available memory in MiB, with the ZFS ARC above its minimum counted as available.
+   */
+  roomMib: number;
+  /**
+   `MemTotal` in MiB.
+   */
+  totalMib: number;
+}>;
+
+/**
+ Delivers one desktop notification; the pass never waits for it and never fails by it.
+ */
+export type NotifyDesktop = (notification: Readonly<{
+  title: string;
+  body: string;
+}>) => void;
