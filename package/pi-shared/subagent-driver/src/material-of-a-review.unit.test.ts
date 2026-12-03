@@ -142,7 +142,7 @@ function aPathWithAByteOutsideAscii(): string {
 /**
  What this machine's git answers when it is asked for that path without `-z`: the whole path inside quotes, with the byte outside
  ASCII written as an octal escape. It is a real capture, not a made-up string: git 2.56.1 in a throwaway repository answered
- `"package/a/src/caf\\303\\251.ts"`, which `keep/logs/git-quoting-capture-2026-12-02.txt` holds byte for byte.
+ `"package/a/src/caf\303\251.ts"`, which `keep/logs/git-quoting-capture-2026-12-02.txt` holds byte for byte.
 
  @returns the name git prints for that path when it quotes it
 
@@ -152,7 +152,7 @@ function aPathWithAByteOutsideAscii(): string {
  ```
  */
 function theQuotedFormOfThatPath(): string {
-  return '"package/a/src/caf\\303\\251.ts"';
+  return String.raw`"package/a/src/caf\303\251.ts"`;
 }
 
 /**
@@ -186,10 +186,28 @@ function gitAnsweringAboutAPathGitQuotes(): (
     // The plain file beside it, so the reading filters a change's files from the commit's own list rather than reading one entry.
     return answered((words[0] === 'ls-tree')
       ? (unquoted
-        ? `${aPathWithAByteOutsideAscii()}\0${aSourceFolder()}/plain.ts\0`
+        ? namesAsGitAnswersWithZ({ paths: [aPathWithAByteOutsideAscii(), `${aSourceFolder()}/plain.ts`], },)
         : `${theQuotedFormOfThatPath()}\n${aSourceFolder()}/plain.ts\n`)
-      : (unquoted ? `${aPathWithAByteOutsideAscii()}\0` : `${theQuotedFormOfThatPath()}\n`));
+      : (unquoted ? namesAsGitAnswersWithZ({ paths: [aPathWithAByteOutsideAscii(),], },) : `${theQuotedFormOfThatPath()}\n`));
   };
+}
+
+/**
+ The answer a stand-in git gives a name-only question, in the shape this machine's git gives with `-z`: each name ended by a zero
+ byte, so a name holding a line feed or a quote is one name too. `keep/logs/git-quoting-capture-2026-12-02.txt` holds that shape
+ as git 2.56.1 printed it.
+
+ @param paths - the paths git would name, each from the top of the checkout
+
+ @returns the answer's text
+
+ @example
+ ```ts
+ const shown = namesAsGitAnswersWithZ({ paths: ['package/a/src/gate.rs'], },);
+ ```
+ */
+function namesAsGitAnswersWithZ({ paths, }: { readonly paths: readonly string[] },): string {
+  return `${paths.join('\0',)}\0`;
 }
 
 /**
@@ -209,9 +227,9 @@ function gitTouching({ paths, }: { readonly paths: readonly string[] },): (
 ) => Promise<CommandOutput> {
   return async function git({ words, }: { readonly words: readonly string[] },): Promise<CommandOutput> {
     /**
-     The paths as git prints them, one to a line.
+     The paths as git answers a name-only question with `-z`: each ended by a zero byte.
      */
-    const listed = `${paths.join('\n',)}\n`;
+    const listed = namesAsGitAnswersWithZ({ paths, },);
     return answered((words[0] === 'ls-tree') ? listed : ((words[1] === '--name-only') ? listed : 'a diff of them'),);
   };
 }
@@ -362,7 +380,7 @@ await describe({
              */
             const answers = new Map<string, string>([
               ['diff', `diff --git a/${aSourceFolder()}/gate.rs b/${aSourceFolder()}/gate.rs`],
-              ['ls-tree', `${aSourceFolder()}/gate.rs`],
+              ['ls-tree', namesAsGitAnswersWithZ({ paths: [`${aSourceFolder()}/gate.rs`,], },)],
             ],);
             /**
              A git that answers the reading's questions.
@@ -373,7 +391,11 @@ await describe({
                 return answered(answers.get('ls-tree') ?? '',);
               }
               return answered((words[1] === '--name-only')
-                ? `${aSourceFolder()}/gate.rs\n${aSourceFolder()}/gate_tests.rs\n${aSourceFolder()}/gone.rs`
+                ? namesAsGitAnswersWithZ({ paths: [
+                  `${aSourceFolder()}/gate.rs`,
+                  `${aSourceFolder()}/gate_tests.rs`,
+                  `${aSourceFolder()}/gone.rs`,
+                ], },)
                 : (answers.get('diff') ?? ''),);
             }
             /**
@@ -402,6 +424,7 @@ await describe({
               'diff',
               '--name-only',
               '--diff-filter=AM',
+              '-z',
               ranges[0],
               '--',
               aSourceFolder(),
@@ -410,6 +433,7 @@ await describe({
               'ls-tree',
               '--name-only',
               '-r',
+              '-z',
               aCommit(),
               '--',
               aSourceFolder(),
@@ -453,10 +477,14 @@ await describe({
              A git whose change is one test file.
              */
             async function git({ words, }: { readonly words: readonly string[] }): Promise<CommandOutput> {
+              /**
+               The one name this change touched.
+               */
+              const listed = namesAsGitAnswersWithZ({ paths: [`${aSourceFolder()}/gate_tests.rs`,], },);
               return answered((words[0] === 'ls-tree')
-                ? `${aSourceFolder()}/gate_tests.rs`
+                ? listed
                 : (words[1] === '--name-only')
-                  ? `${aSourceFolder()}/gate_tests.rs`
+                  ? listed
                   : 'a diff of a test');
             }
             expect(await materialOfAReview({
@@ -549,9 +577,9 @@ await describe({
              */
             async function git({ words, }: { readonly words: readonly string[] }): Promise<CommandOutput> {
               return answered((words[0] === 'ls-tree')
-                ? `${aSourceFolder()}/gate_tests.rs`
+                ? namesAsGitAnswersWithZ({ paths: [`${aSourceFolder()}/gate_tests.rs`,], },)
                 : (words[1] === '--name-only')
-                  ? `${aSourceFolder()}/gate_tests.rs\n${aSourceFolder()}/gone_tests.rs`
+                  ? namesAsGitAnswersWithZ({ paths: [`${aSourceFolder()}/gate_tests.rs`, `${aSourceFolder()}/gone_tests.rs`], },)
                   : 'a diff of two tests');
             }
             expect((await materialOfAReview({
