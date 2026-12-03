@@ -123,6 +123,20 @@ or the current user knowing why the procedure matters.
 If the runbook omits context because "the user already knows",
 it fails.
 
+## Presenting a runbook to its reader
+
+A canonical runbook may be as long as completeness needs.
+What you put in front of the reader is short enough to read at once:
+only the steps they run,
+in order,
+each with its one expected line,
+fitted to the access they said they have
+(a virtual terminal means typed commands and files fetched with `curl`,
+never pasting or copying over SSH),
+and pointing to the full steps for the detail.
+Put it at the top of the runbook,
+and in the question tool when handing it over.
+
 ## Required sections
 
 Every runbook has these four sections in this order.
