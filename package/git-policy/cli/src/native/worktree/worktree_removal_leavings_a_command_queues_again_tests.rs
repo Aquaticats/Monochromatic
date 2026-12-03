@@ -428,7 +428,8 @@ const COMMANDS_AT_ONCE: usize = 8;
 ///  and it is read and written as two steps:
 ///  two commands that read the same count both queue the delete and both write the same next count,
 ///  so one attempt is spent two to five times over and the service runs destroys the budget said it
-///  would not (issue 6428's finding 15, measured on 300 rounds of eight commands).
+///  would not (issue 6428's finding 15,
+///  measured on 300 rounds of eight commands).
 ///  This control is the eight commands.
 ///  They are threads of this control,
 ///  which starts each one and waits for all of them,

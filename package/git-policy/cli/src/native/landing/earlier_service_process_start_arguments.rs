@@ -108,7 +108,8 @@ fn hold_of_journal_at(index: usize) -> Hold {
 ///   A program started with a relative journal word keeps that word,
 ///  and the folder it names is the one in the working folder that program was started in,
 ///  not in the folder this command runs in.
-///  The kernel follows the link, so a link the program was started through is answered here too.
+///  The kernel follows the link,
+///  so a link the program was started through is answered here too.
 ///  A working folder that cannot be read (the program hid it,
 ///  or ended while it was looked at) settles nothing about the folder the word names,
 ///  so it comes back with what the kernel answered rather than as a word whose folder is gone:

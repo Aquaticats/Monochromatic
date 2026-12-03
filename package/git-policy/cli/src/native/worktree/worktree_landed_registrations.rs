@@ -80,7 +80,8 @@ pub(crate) struct RegisteredWorktree {
 ///  and the question whether a worktree stands inside another needs the registration itself,
 ///  whose `HEAD` may name no branch at all.
 ///  A reader that kept only branch-bearing registrations made a worktree on a detached `HEAD`
-///  invisible, and a removal of the worktree around it took that worktree's edit and its own
+///  invisible,
+///  and a removal of the worktree around it took that worktree's edit and its own
 ///  record with it (issue 6428's finding 3).
 ///
 /// In TS you'd write (pseudocode):

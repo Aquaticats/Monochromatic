@@ -267,7 +267,8 @@ mod text_without_the_paths_a_fixture_chose;
 pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
 
 /// What:
-///  The paths one fixture chose, which a control takes out of the text it judges.
+///  The paths one fixture chose,
+///  which a control takes out of the text it judges.
 /// Why:
 ///   The folder the fixture's tree stands in,
 ///  and every folder its sockets stand in,

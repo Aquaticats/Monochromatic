@@ -130,8 +130,11 @@ pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
 ///  A person can read a subvolume's id and name a directory after it,
 ///  which is why the name alone proves nothing:
 ///  a walk that took it for proof renamed their subvolume into the registration's own folder,
-///  where the commit service destroys it, and a destroy cannot be undone (issue 6428's finding 10).
-///  A name whose digits are not a number, or a directory whose id cannot be read, proves nothing either,
+///  where the commit service destroys it,
+///  and a destroy cannot be undone (issue 6428's finding 10).
+///  A name whose digits are not a number,
+///  or a directory whose id cannot be read,
+///  proves nothing either,
 ///  and the directory is then somebody's.
 ///
 /// In TS you'd write (pseudocode):

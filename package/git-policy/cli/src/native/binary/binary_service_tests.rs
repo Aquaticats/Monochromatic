@@ -1107,7 +1107,8 @@ fn unrelated_journal_program(
 }
 
 /// What:
-///  The same program, started in the working folder the control names,
+///  The same program,
+///  started in the working folder the control names,
 ///  with the `--journal` word it hands it.
 /// Why:
 ///   A program started with a relative word keeps that word,
@@ -1212,7 +1213,8 @@ fn the_settle_command_is_not_held_by_an_unrelated_program_whose_journal_folder_i
     remove_settled(&fixture);
 }
 
-/// Review of the class the absolute-word control above states, for a word that is relative:
+/// Review of the class the absolute-word control above states,
+/// for a word that is relative:
 /// a program of this account alive with a relative `--journal` whose folder went holds nothing.
 /// Why:
 ///   The look resolved a relative word in the working folder of the program that carries it,
@@ -1220,7 +1222,8 @@ fn the_settle_command_is_not_held_by_an_unrelated_program_whose_journal_folder_i
 ///  a relative word whose folder was gone answered "unsure",
 ///  which the settle command reads as a service that may be running,
 ///  so `git … settle` refused and changed nothing for as long as that program lived
-///  (four `service::the_settle_command_*` controls failed once that way, issue 6428's finding 19).
+///  (four `service::the_settle_command_*` controls failed once that way,
+///  issue 6428's finding 19).
 ///  A folder that is not there holds no batch of this worktree,
 ///  whichever way its word was spelled.
 #[test]

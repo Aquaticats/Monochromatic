@@ -472,7 +472,8 @@ pub fn queue_the_delete_again(
 ///  so two commands at once no longer spend one attempt twice over (issue 6428's finding 15).
 ///  The limit this leaves is one sentence:
 ///  a service that claims the record between two commands' queueings lets the second write the count from
-///  the reading it took, so that one costs the budget nothing while it spends an attempt.
+///  the reading it took,
+///  so that one costs the budget nothing while it spends an attempt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

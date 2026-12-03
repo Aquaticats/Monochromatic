@@ -45,37 +45,26 @@ use crate::diagnostic_log::{
 // import { handlePath } from '../fs_beneath';
 // ```
 use crate::fs_beneath::handle_path;
-// What:     `use crate::subvolume_remove_walk::{Boundary, find_boundary_below_except};`
-//           imports the record of one subvolume or mount point found below a
-//           directory, and the walk that finds the first one and skips the folders it
-//           is told to skip.
+// What:     `use crate::subvolume_remove_walk::Boundary;` imports the record of one
+//           subvolume or mount point found below a directory.
 // Why:      A volume this program did not make below the worktree decides whether the
-//           removal goes around it, and a volume inside the registration stops the
-//           removal before anything is destroyed.
+//           removal goes around it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { findBoundaryBelowExcept, type Boundary } from '../subvolume_remove_walk';
+// import { type Boundary } from '../subvolume_remove_walk';
 // ```
-use crate::subvolume_remove_walk::{
-    Boundary,
-    find_boundary_below_except,
-};
-// What:     `use crate::worktree_removal_clears_the_ahead_pool::{clear_the_pools_ahead_of_a_worktree, data_folders};`
-//           imports the clear of the snapshots one add made ahead of another, and the
-//           two folders of the registration that hold them.
+use crate::subvolume_remove_walk::Boundary;
+// What:     `use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
+//           imports the clear of the snapshots one add made ahead of another.
 // Why:      Those pools stand in the registration this removal empties after the
-//           destroy, so they go first, and the proof of nested volumes leaves the two
-//           folders of this program out.
+//           destroy, so they go first.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { clearThePoolsAheadOfAWorktree, dataFolders } from './worktree_removal_clears_the_ahead_pool';
+// import { clearThePoolsAheadOfAWorktree } from './worktree_removal_clears_the_ahead_pool';
 // ```
-use crate::worktree_removal_clears_the_ahead_pool::{
-    clear_the_pools_ahead_of_a_worktree,
-    data_folders,
-};
+use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
 // What:     `use crate::worktree_removal_goes_around_a_foreign_volume::volumes_below;`
 //           imports the walk for the volumes below a worktree that this program did
 //           not make.
@@ -204,6 +193,16 @@ use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_r
 // import { theEndingOfAFinishedRemoval } from './worktree_removal_the_folder_a_removal_left';
 // ```
 use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;
+// What:     `use crate::worktree_remove_process_report::a_process_working_in_the_worktree_report;`
+//           imports the words a removal refused for a working process says.
+// Why:      The refusal a process keeps the worktree by is read by the person who asked for the
+//           removal, and its sentence lives beside its own reason.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { aProcessWorkingInTheWorktreeReport } from './worktree_remove_process_report';
+// ```
+use crate::worktree_remove_process_report::a_process_working_in_the_worktree_report;
 // What:     `use crate::worktree_remove_reports::{...};` imports the words a removal
 //           ends with: one report for a leftover conversion stage and its state, one for
 //           a volume the registration holds, one for the snapshots ahead of an add, one
@@ -217,14 +216,11 @@ use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_
 // import { aSubmoduleRepositoryReport, leftoverStageReport, pendingDeletionReport, registrationVolumeReport, snapshotsAheadReport, stageState, unwalkableRegistrationReport } from './worktree_remove_reports';
 // ```
 use crate::worktree_remove_reports::{
-    a_process_working_in_the_worktree_report,
     a_submodule_repository_report,
     leftover_stage_report,
     pending_deletion_report,
-    registration_volume_report,
     snapshots_ahead_report,
     stage_state,
-    unwalkable_registration_report,
 };
 // What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
@@ -484,32 +480,15 @@ pub fn remove_with(
         warn(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }
-    // The registration is emptied after the destroy, and that emptying refuses a nested subvolume, so a volume this
-    // program does not own inside it would leave the files gone and the registration stuck, with a notice on every later
-    // command. It is proved now, while the worktree and every file of it are still there, so the person reads what stands in
-    // the way instead of a removal that cannot finish.
-    // This program's own folders there are left out of the proof: the clear above emptied their pools, a fill that made a
-    // pool of its own in the moments since is this program's as well, and it is taken before the destroy rather than
-    // refused.
-    let own: [PathBuf; 2] = data_folders(registration.admin.as_path());
-    let except: [&Path; 2] = [own[0].as_path(), own[1].as_path()];
-    match find_boundary_below_except(&held.admin, registration.admin.as_path(), &except) {
-        Ok(None) => {}
-        Ok(Some(found)) => {
-            let report: String =
-                registration_volume_report(target, registration.admin.as_path(), &found);
-            warn(TAG, report.as_str());
-            return RemoveOutcome::Refused(report);
-        }
-        Err(error) => {
-            let report: String = unwalkable_registration_report(
-                target,
-                registration.admin.as_path(),
-                error.to_string().as_str(),
-            );
-            warn(TAG, report.as_str());
-            return RemoveOutcome::Refused(report);
-        }
+    // Nothing this program does not own stands in the registration it is about to empty
+    // (`worktree_removal_goes_around_a_foreign_volume.rs`).
+    if let Err(report) = crate::worktree_removal_goes_around_a_foreign_volume::a_volume_it_cannot_take(
+        target,
+        &registration,
+        &held,
+    ) {
+        warn(TAG, report.as_str());
+        return RemoveOutcome::Refused(report);
     }
     // The walk and the clear above took time, and the destroy names the held subvolume, so the names and the lock are looked
     // at once more: what the first look proved is what this destroy answers for, and a lock or a swap since it is Git's.

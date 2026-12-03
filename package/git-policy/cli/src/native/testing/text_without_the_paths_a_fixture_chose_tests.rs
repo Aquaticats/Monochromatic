@@ -13,7 +13,8 @@ use super::without_the_paths;
 use std::path::Path;
 
 /// What:
-///  A path in the middle of a sentence goes, and the words on both sides of it stay.
+///  A path in the middle of a sentence goes,
+///  and the words on both sides of it stay.
 /// Why:
 ///  The wrapper writes its sentence around the path it acted on,
 ///  and both halves of that sentence are what a control judges.
@@ -43,7 +44,8 @@ fn a_word_only_a_folder_supplied_is_not_judged() {
 }
 
 /// What:
-///  A word the wrapper wrote beside a path stays, so forbidding it still fails the control.
+///  A word the wrapper wrote beside a path stays,
+///  so forbidding it still fails the control.
 /// Why:
 ///  The cut exists to stop a folder's name from deciding a control,
 ///  not to stop the wrapper's own words from deciding one:

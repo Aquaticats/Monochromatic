@@ -6,7 +6,8 @@
 //!  and a wrapper's sentence names the repository,
 //!  the lock and the worktree it acted on.
 //!  Those paths begin with a folder the run names and the control does not:
-//!  `CARGO_TARGET_TMPDIR`, `CLI_GIT_TEST_ROOT`, and the name of the worktree the run was started in.
+//!  `CARGO_TARGET_TMPDIR`,
+//`CLI_GIT_TEST_ROOT`, and the name of the worktree the run was started in.
 //!  A word inside such a folder used to decide a control:
 //!  on 2026-11-14 a control that forbids `refus` in the words for a held commit failed only because
 //!  that run's scratch folder was named `...-removal-refuses-a-worktree-a-process-works-in-...`,
