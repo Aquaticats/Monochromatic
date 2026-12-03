@@ -246,6 +246,14 @@ the workflow's `sweep` job runs on `ubuntu-latest`, because the repository's Pla
 Not checked: the workflow on a runner, the release step's real `gpg` (this machine's confinement refused `gpg-agent` to the run that wrote it),
 and anything on AWS, Fastly or the server.
 
+- 2026-12-03T07:38:12-05:00, answered by the owner through the question tool:
+  the five tooling choices stand ("Accept, drop exemption later (Recommended)"),
+  and the `minimumReleaseAgeExclude` entry for `@fastly/js-compute` 4.4.2 is removed once that release is more than a day old
+  (published 2026-12-02T20:06Z, so after 2026-12-03T20:06Z).
+  Asked to start the one-time setup from the design's Part 4, the owner answered:
+  "You're supposed to givbe me a dedicated runbook."
+  A runbook is being written as `package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
