@@ -197,8 +197,9 @@ the owner may veto any.
   with one viewer-request function for clean URLs and the cache headers in object metadata,
   staying on the Free flat-rate plan (proposal, question 2, option 1).
 - The server's timer checks for a new site release every five minutes,
-  which keeps unauthenticated GitHub API reads well inside GitHub's hourly limit for one address
-  (to be confirmed from GitHub's documentation when the timer is built).
+  (corrected 2026-12-03T01:27-05:00: the reason first given, GitHub's hourly limit for unauthenticated API reads,
+  does not apply, since the timer fetches `github.com` download paths and not `api.github.com`;
+  the interval stays as adopted, and whether GitHub throttles repeated downloads is measured).
 - The build keeps writing `.zst` companions,
   since the origin serves them with `precompressed`;
   the mirrors compress on their own.
@@ -271,7 +272,9 @@ findings the later rounds made moot are named as such.
 - Issue 1540's callout accents are fixed with it.
 - The root-level fallback pages (`/about` and the rest) get a heading and `lang` that match their content.
 - The date at 320px no longer breaks inside itself.
-- The line-wrapping tool behind `72c435aedf` is named and fixed before the content is rewritten, with a test that `.ca` and `.cat` survive.
+- The line-wrapping tool, the lint rule `markdown/semantic-line-breaks` (break points at `markdown_break_points.rs:75-77`, per the consolidated design),
+  is fixed before the content is rewritten, with a test that `.ca` and `.cat` survive;
+  the content commits it broke are `f096c5f4a9` and `503a2ce20e`, not `72c435aedf`, which touched only `README.md`.
 - The visible-defect sweep runs again on the build the workflow produces, before the publish,
   and the external links on the refreshed pages are fetched.
 - If technology vetting rejects Fastly's static publisher, the question returns to the owner
@@ -315,7 +318,9 @@ on findings of the gate read kept at `package/ssg/aquati.cat/REVIEW.site-update-
 - A post's updated date counts only commits that changed the file's content,
   so a pure move is skipped by itself,
   and a checked-in list names mechanical commits to skip as well
-  (the bulk rename `ece5b7553f` and the line-wrapping commit `72c435aedf` among them).
+  (the bulk rename `ece5b7553f` and the line-wrapping commits among them;
+  corrected 2026-12-03T01:27-05:00: `72c435aedf` touched only `README.md` by `git show --stat`,
+  and `git blame` puts the broken lines in `f096c5f4a9` and `503a2ce20e`).
   The README's rule "Every commit touching the file bumps `updated`" changes to match.
 - The owner gives agents short-lived access limited to throwaway resources:
   an AWS role for one test bucket and one test distribution,

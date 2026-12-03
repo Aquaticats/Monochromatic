@@ -207,3 +207,65 @@ export const SAMPLE_HEADER: string =
     + 'gpu_edge_c,gpu_w,igpu_edge_c,igpu_w,'
     + 'cpu_fan_rpm,pump_fan_rpm,sys_fan1_rpm,sys_fan2_rpm,sys_fan3_rpm,sys_fan4_rpm,sys_fan5_rpm,sys_fan6_rpm,'
     + 'mb_system_c,mb_vrm_c,mb_pch_c\n';
+
+/**
+ Clock ticks in one second, the unit `<procRoot>/<pid>/stat` counts a process's start time in (the kernel's `USER_HZ`).
+ `getconf CLK_TCK` read 100 on this host at 2026-12-02T23:44:00-05:00; every architecture this package runs on uses 100.
+ */
+export const CLOCK_TICKS_PER_SECOND = 100;
+
+/**
+ KiB in one MiB, for turning `VmRSS` into the summed resident memory a limit is set in.
+ */
+export const KIB_PER_MIB = 1_024;
+
+/**
+ MiB in one GiB, for the room the memory alert line reports.
+ */
+export const MIB_PER_GIB = 1_024;
+
+/**
+ Program name the kernel reports for a Claude Code session process (`comm`), which is how a pass finds the sessions.
+ Measured on this host at 2026-12-02T23:44:57-05:00: four sessions, every one of them `comm` `claude`.
+ */
+export const CLAUDE_PROGRAM_NAME = 'claude';
+
+/**
+ Seconds after its own session started before a direct child outside the tool cgroup is judged a hook run.
+ The two standing servers a session starts appear 0.5 to 2.8 s after it (measured 2026-12-02T22:59 over
+ 464 samples of four sessions, column `oldest_outside_tool_start_offset_s`), and hook runs appear at tool calls,
+ which are minutes later.
+ */
+export const HOOK_RUN_START_OFFSET_SECONDS = 60;
+
+/**
+ Executable implementing the Freedesktop desktop-notification boundary, the one `package/pi-shared/subagent-driver` and
+ `package/pi-plugin/agent-settled-notification` use.
+ */
+export const NOTIFICATION_COMMAND = 'notify-send';
+
+/**
+ Application name the desktop attributes a watcher notification to, so it is told from Pi's and Claude Code's own.
+ */
+export const NOTIFICATION_APP_NAME = 'Claude Code watch';
+
+/**
+ Milliseconds after which one notification attempt is killed.
+
+ The driver's bound for one `notify-send` (`NAMED_CALL_NOTIFICATION_ATTEMPT_MILLISECONDS` in
+ `package/pi-shared/subagent-driver/src/notification-of-a-named-call.ts`), which it sized from twenty real notifications taking
+ 20 ms to 3 060 ms on this host at load average 81 to 96: about twice the worst of them, and far below the 25 s GLib
+ method-call default such a call would otherwise wait.
+ */
+export const NOTIFICATION_ATTEMPT_MILLISECONDS = 6_000;
+
+/**
+ Bytes of a notification attempt's standard error kept for a diagnostic, the driver's own capture limit: Plasma's refusal is
+ about 200 bytes.
+ */
+export const NOTIFICATION_CAPTURE_LIMIT_BYTES = 4_096;
+
+/**
+ Text appended to a captured standard error that reached its limit, so a reader knows the executable said more than is quoted.
+ */
+export const STDERR_TRUNCATION_MARKER = ' [stderr truncated]';
