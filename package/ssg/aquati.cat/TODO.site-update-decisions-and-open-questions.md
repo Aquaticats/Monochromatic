@@ -33,6 +33,36 @@ Each was answered by the owner through the question tool at 2026-12-02T20:36:55-
   in the owner's words:
   "Right now I'm doing github releases then running some commands on my Hetzner server."
 
+## Decisions of the second round
+
+Each was answered by the owner through the question tool at 2026-12-02T20:46:51-05:00.
+
+- Today's deploy steps:
+  "I don't remember, you come up with your own ideas."
+  So the deploy route is designed afresh,
+  and the design is put to the owner.
+- Publish once at the end,
+  after the content refresh and the defect fixes,
+  not now and again later.
+  The session had recommended publishing main first,
+  because the live site is about seven months behind and a first publish would test the route early;
+  the owner's choice saves one round of server steps,
+  and the route is first exercised at the end.
+- The owner has graduated and is looking for work.
+  The about page,
+  the resume and contact page and the portfolio intro are rewritten from that.
+- The public todo page is removed (English and Catalan, and its tag page).
+- Every English page this update changes gets its Catalan copy translated in the same change.
+- Triage covers only the issues whose effect a visitor can see:
+  those get fixed,
+  and every other issue stays open and untouched.
+- Infrastructure in scope:
+  a repeatable deploy,
+  a check after each publish that the mirrors serve the same build as the origin,
+  and, in the owner's words,
+  "And make CloudFront and Fastly serve their own static copies."
+  The certificate watch of issue 675 is not in scope.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -78,12 +108,22 @@ Each was answered by the owner through the question tool at 2026-12-02T20:36:55-
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- The exact release and server commands of today's deploy.
-- Whether to publish main as it stands first,
-  or once at the end.
-- The owner's current study and work status, for the about and resume pages.
-- Whether the public todo page stays.
-- Whether changed English pages get Catalan translations in the same change.
-- What triage may do to an issue (close, fix, label).
-- Which infrastructure items are in scope.
-- Which visible defects to fix: waits on a survey of a local build of main.
+- What the mirrors' own copies are for (serving at their own names when the origin is down,
+  or also taking over `aquati.cat` itself).
+- Where the resume PDF's source lives,
+  since `public/resume-no-pii.pdf` also says "student" and the repository holds only the PDF.
+- How new work since April shows,
+  given that new pages are out of scope.
+- The graduation date and honours to state.
+- The deploy and mirror design:
+  waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
+- Which visible defects to fix:
+  waits on a survey run of a local build of main
+  (`pi-ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02`).
+
+## Stated without a question
+
+- Links to `github.com/Aquaticat/Monochromatic` in the content name the repository's old place;
+  it is now `github.com/Aquaticats/Monochromatic`,
+  so the refresh points them there.
+- A removed page answers with the site's own not-found page.
