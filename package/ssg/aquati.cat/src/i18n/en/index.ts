@@ -20,6 +20,8 @@ const en: Record<Label, string> = {
   alertNote: 'Note',
   alertTip: 'Tip',
   alertWarning: 'Warning',
+  verdictCorrect: 'Correct',
+  verdictWrong: 'Not this one',
 };
 
 export default en;

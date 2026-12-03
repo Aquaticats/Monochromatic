@@ -4,8 +4,9 @@
  Renders a single question with one or more correct answers, using
  CSS-only state reveal. Each option is an independent checkbox; the
  user can toggle any combination. When an option is checked, its
- explanation appears and the label turns green if the option is
- correct or red if it is wrong. No JavaScript; all state lives in
+ explanation appears, the label takes the theme's verdict hue, and a
+ check or close icon beside the locale's own word names the verdict,
+ so colour is never the only channel. No JavaScript; all state lives in
  the `:checked` attribute of the native checkbox inputs.
  
  Use this variant when the lesson is "pick every option that applies"
@@ -34,6 +35,11 @@ import {
 
 import { fingerprint32, } from 'farmhashjs';
 
+import {
+  i18n,
+  type Locale,
+} from '../i18n/index.ts';
+import { icon, } from '../lib/icon/icon.ts';
 import {
   jsx,
   type SafeHtml,
@@ -79,6 +85,11 @@ type QuestionProps = {
    Answer choices; must contain at least two entries with at least one marked correct.
    */
   readonly options: readonly QuestionOption[];
+
+  /**
+   Locale the question renders in; the label table supplying the verdict words.
+   */
+  readonly lang: Locale;
 };
 
 //endregion Types
@@ -191,6 +202,68 @@ function validate(props: QuestionProps,): void {
 //region Render
 
 /**
+ Material Symbols codepoints marking a right and a wrong answer.
+ 
+ Kept as a table of `icon('name')` literals so the font subsetter's source
+ scan keeps both glyphs; a call whose argument is an expression would be
+ invisible to it.
+ */
+const VERDICT_ICONS = {
+  correct: icon('check',),
+  wrong: icon('close',),
+} as const;
+
+/**
+ Renders the word and icon that name a picked option's verdict.
+ 
+ Colour alone cannot carry the verdict (`AGENTS.md` rule `CXD`), so the label
+ gains a check or close icon beside the locale's own word. The stylesheet keeps
+ it hidden until the option is picked, so an unselected option names no verdict
+ and a screen reader hears one only after the option is chosen.
+ 
+ @param lang - locale supplying the verdict word
+ 
+ @param verdict - whether the option is marked correct
+ 
+ @returns `<span class="verdict">` holding the icon and the word
+ */
+function renderVerdict(
+  {
+    lang,
+    verdict,
+  }: {
+    readonly lang: Locale;
+    readonly verdict: 'correct' | 'wrong';
+  },
+): SafeHtml {
+  return jsx(
+    'span',
+    {
+      className: 'verdict',
+      children: [
+        jsx(
+          'span',
+          {
+            className: 'material-symbols-outlined',
+            'aria-hidden': 'true',
+            children: VERDICT_ICONS[verdict],
+          },
+        ),
+        jsx(
+          'span',
+          {
+            children: i18n.label(
+              lang,
+              verdict === 'correct' ? 'verdictCorrect' : 'verdictWrong',
+            ),
+          },
+        ),
+      ],
+    },
+  );
+}
+
+/**
  Renders one option as a checkbox input + label + hidden explanation.
  
  @param qId - parent question's derived ID (shared `name` across siblings)
@@ -199,6 +272,8 @@ function validate(props: QuestionProps,): void {
  
  @param opt - option data
  
+ @param lang - locale supplying the verdict word shown once the option is picked
+ 
  @returns rendered option fragment
  */
 function renderOption(
@@ -206,10 +281,12 @@ function renderOption(
     qId,
     idx,
     opt,
+    lang,
   }: {
     readonly qId: string;
     readonly idx: number;
     readonly opt: QuestionOption;
+    readonly lang: Locale;
   },
 ): SafeHtml {
   /**
@@ -240,7 +317,14 @@ function renderOption(
           'label',
           {
             htmlFor: inputId,
-            children: opt.label,
+            children: [
+              opt.label,
+              renderVerdict({
+                lang,
+                verdict: opt.correct
+                  === true ? 'correct' : 'wrong',
+              },),
+            ],
           },
         ),
         jsx(
@@ -277,6 +361,7 @@ function renderOption(
      { label: 'B', correct: true, explanation: 'also yes' },
      { label: 'C', explanation: 'no' },
    ],
+   lang: 'en',
  });
  ```
  */
@@ -316,6 +401,7 @@ export function QuestionCheckbox(props: QuestionProps,): SafeHtml {
                   qId,
                   idx,
                   opt,
+                  lang: props.lang,
                 },);
               },),
           },
@@ -340,13 +426,20 @@ const EXPLANATION_FONT_SIZE_EM = 0.95;
 const FULL_ROW = 100;
 
 /**
+ Gap between a label's own text and its verdict badge, in rem.
+ */
+const VERDICT_GAP = GAP_SMALL / 2;
+
+/**
  Structural and state-reveal styles for the multi-correct question component.
  
  Scoped entirely under `question-checkbox`. Uses `:has()` and adjacent-sibling
  selectors to show and color explanations based on checkbox `:checked` state
  without any JavaScript. Takes its correct and wrong hues from the same
  `--color-ok` and `--color-err` tokens as {@link QuestionRadio}, so the two
- variants agree on what an answer's verdict looks like in either theme.
+ variants agree on what an answer's verdict looks like in either theme, and
+ reveals the same check or close icon and locale's verdict word, so the hue is
+ one channel of two rather than the only one.
  
  @returns CSS string for the multi-correct component
  
@@ -384,9 +477,24 @@ export function css(): string {
             rule: 'input',
             decls: { 'flex-shrink': 0, },
           },),
-          $({
+          $({ 
             rule: 'label',
-            decls: { cursor: 'pointer', },
+            decls: {
+              cursor: 'pointer',
+              display: 'inline-flex',
+              'align-items': 'center',
+              'flex-wrap': 'wrap',
+              gap: cssRem(VERDICT_GAP,),
+            },
+          },),
+          $({ 
+            rule: '.verdict',
+            decls: {
+              display: 'none',
+              'align-items': 'center',
+              gap: cssRem(VERDICT_GAP,),
+              'white-space': 'nowrap',
+            },
           },),
           $({
             rule: '.explanation',
@@ -398,9 +506,13 @@ export function css(): string {
               'font-size': cssEm(EXPLANATION_FONT_SIZE_EM,),
             },
           },),
-          $({
+          $({ 
             rule: '&:has(input:checked) .explanation',
             decls: { display: 'block', },
+          },),
+          $({ 
+            rule: '&:has(input:checked) .verdict',
+            decls: { display: 'inline-flex', },
           },),
         ],
       },),

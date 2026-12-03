@@ -42,6 +42,8 @@ const LABEL_KEYS = [
   'alertNote',
   'alertTip',
   'alertWarning',
+  'verdictCorrect',
+  'verdictWrong',
 ] as const;
 
 await describe({

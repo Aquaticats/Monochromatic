@@ -20,6 +20,8 @@ const zh: Record<Label, string> = {
   alertNote: '说明',
   alertTip: '提示',
   alertWarning: '警告',
+  verdictCorrect: '正确',
+  verdictWrong: '不是这个',
 };
 
 export default zh;

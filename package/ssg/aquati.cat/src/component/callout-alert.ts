@@ -11,6 +11,7 @@
  */
 import {
   cssRem,
+  cssVar,
   hCss as $,
 } from '@monochromatic-dev/hyperscript-core/ts';
 
@@ -61,6 +62,33 @@ const ALERT_LABEL_KEYS: Record<AlertType, Label> = {
   tip: 'alertTip',
   warning: 'alertWarning',
 };
+
+/**
+ Accent hue per alert type, in the order the stylesheet emits their rules.
+ 
+ A callout's kind is already carried by its icon and its localized word; the hue
+ is a third channel, so the kinds stop looking alike (issue 1540). Tip and
+ caution share the quiz's verdict tokens so the site uses one green and one red,
+ and the other three name tokens of their own.
+ */
+const ALERT_ACCENTS: Record<AlertType, string> = {
+  caution: cssVar('color-err',),
+  important: cssVar('color-callout-important',),
+  note: cssVar('color-callout-note',),
+  tip: cssVar('color-ok',),
+  warning: cssVar('color-callout-warning',),
+};
+
+/**
+ Alert kinds in the order the stylesheet emits their accent rules.
+ */
+const ALERT_TYPES: readonly AlertType[] = [
+  'caution',
+  'important',
+  'note',
+  'tip',
+  'warning',
+];
 
 /**
  Renders an alert callout as a semantic blockquote.
@@ -144,12 +172,19 @@ export function CalloutAlert(props: CalloutAlertProps,): SafeHtml {
 //region CSS
 
 /**
- Structural styles for the alert component.
+ Border thickness for the alert's leading edge, in rem.
+ */
+const ALERT_BORDER_REM = 0.25;
+
+/**
+ Structural and per-type styles for the alert component.
  
- Scopes its rule under the `<alert-indicator>` wrapper emitted by
- {@link CalloutAlert}, so unrelated `<blockquote>` elements in MDX content are
- untouched. Colour is left to the page's own text and link tokens; the callout's
- kind is carried by the indicator icon and its localized label.
+ Scopes its rules under the `<alert-indicator>` wrapper emitted by
+ {@link CalloutAlert} and under `blockquote[data-type]`, so unrelated
+ `<blockquote>` elements in MDX content are untouched. Each alert kind sets its
+ accent on a custom property the indicator reads, and widens the leading border
+ the sentence's prose styles already draw, so the icon, the localized word and
+ the hue together name the kind.
  
  @returns CSS string for the alert component
  
@@ -160,13 +195,25 @@ export function CalloutAlert(props: CalloutAlertProps,): SafeHtml {
  */
 export function css(): string {
   return [
-    $({
+    $({ 
       rule: 'alert-indicator',
       decls: {
         display: 'flex',
         'align-items': 'center',
         gap: cssRem(GAP_SMALL,),
+        color: cssVar('callout-accent',),
       },
+    },),
+    ...ALERT_TYPES.map(function accentRule(type,) {
+      return $({ 
+        rule: `blockquote[data-type='${type}']`,
+        decls: {
+          '--callout-accent': ALERT_ACCENTS[type],
+          'border-inline-start-color': cssVar('callout-accent',),
+          'border-inline-start-style': 'solid',
+          'border-inline-start-width': cssRem(ALERT_BORDER_REM,),
+        },
+      },);
     },),
   ]
     .join('\n',);

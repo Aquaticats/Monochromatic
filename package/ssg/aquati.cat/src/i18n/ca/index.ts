@@ -20,6 +20,8 @@ const ca: Record<Label, string> = {
   alertNote: 'Nota',
   alertTip: 'Consell',
   alertWarning: 'Avís',
+  verdictCorrect: 'Correcte',
+  verdictWrong: 'Aquesta no',
 };
 
 export default ca;
