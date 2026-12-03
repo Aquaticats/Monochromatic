@@ -310,7 +310,29 @@ What the round did not run there is the crate's whole library,
 because this change reaches one module,
 and the module's controls are the ones it can move.
 
+## The merges of `main` these figures rest on
+
+The branch was made from `main` at `04c18d982a`,
+and three merges of `main` landed under it while the round ran:
+
+- `7a41d479fd`,
+  which brought crate sources,
+  the `rate-limit-fallback` plugin's files and an `ssg` design page,
+  and touched none of this page's or the arm's files;
+- `bde7e41693`,
+  which brought the driver round of issue 6425's second run,
+  20 files all under `package/pi-shared/subagent-driver/` and `package/ssg/aquati.cat/`;
+- `89425c2e56`,
+  which brought the `claude-cpu-cap` watcher round,
+  under `package/claude-cpu-cap/`,
+  with two runbook pages.
+
+`git diff 057761818a HEAD -- package/git-policy/ doc/planning/` prints nothing,
+so the tree the guest's checks ran on and the tree this page describes hold the same crate,
+and the same planning pages.
+
 ## The commands, and where the lines were read from
+
 
 Typed from the repository's top level,
 each in its own capped scope,
