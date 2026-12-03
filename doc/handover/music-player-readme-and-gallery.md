@@ -959,7 +959,15 @@ its findings that change the design are recorded here and in D135 to D139).
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
-5.  The Pixel 6 runs of the paths the targetSdk check left out
+5.  Blocked since 2026-12-03T02:25-05:00:
+    the Pixel 6 is not on USB (`lsusb` lists no Google device,
+    `adb devices` lists none),
+    so the scripted check (`~/temp/agent/pixel-6-target-sdk-37-background-paths-2026-12-03/check.ts`,
+    scratch) ran no step on the phone and changed nothing there.
+    It lowers media volume to 0 first and restores it,
+    adds and removes a temporary folder of three 8 s tones,
+    and installs and removes the `.debug` build beside the release.
+    The Pixel 6 runs of the paths the targetSdk check left out
     (the next track at a track's end in the background,
     audio focus after a call,
     the notification buttons after the process is killed),
