@@ -954,6 +954,10 @@ fn a_locked_unit_of_the_commands_own_unit_names_the_line_to_run_again_and_stops_
         &stops,
     )
     .expect_err("a holder of the unit the command runs in refuses the act");
+    println!(
+        "the refusal of a locked holder of the command's own unit:\n{}",
+        refused.said
+    );
     // What: the line this refusal owes a person, from the act's own slot through the function the refusal uses.
     // Why:  a line typed a second time in the test would agree with a second spelling and not with what the refusal prints.
     //
