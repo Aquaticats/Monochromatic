@@ -308,8 +308,13 @@ Visible labels are `Repeat`,
  the current
 prototype therefore says `Shuffle Camellia`.
  Cap one-row subdirectory content at the
-rendered width of `Camellia`.
- Longer subdirectory names use a middle ellipsis in the
+rendered width of `Camellia`,
+ which now decides only whether one row fits:
+ once a row is chosen the Shuffle segment takes the width the other three leave
+ (D136).
+ In the 2×2 block and the one-per-row arrangement the folder name uses the cell's whole label width
+ (D135).
+ A name wider than the room its segment has uses a middle ellipsis in the
 name only;
  the `Shuffle` prefix remains complete.
  D135 and D136 amend that cap (2026-12-02):
@@ -656,7 +661,9 @@ slider row with elapsed and duration anchors;
  and next are centred
 Material icon buttons with the recommended 8dp target spacing.
  The one-row mode control hugs its
-content instead of stretching edge to edge.
+content instead of stretching edge to edge
+ (amended by D136: the mode control now spans the seek row's outer edges,
+ and the one-row Shuffle segment takes the width the other segments leave).
  D136 amends that (2026-12-02):
  where the mode control has a row of its own,
  the control spans the seek row and its outer edges line up with the elapsed and total time labels,

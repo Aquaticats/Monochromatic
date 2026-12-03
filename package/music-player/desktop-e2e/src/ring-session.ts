@@ -100,10 +100,15 @@ const PILL_AREA: Box = {
 
 /**
  Where the Play circle and its ring are, in pixels of the wide window.
+
+ The deck sits at the bottom of the left pane and its height follows the mode control's rows. At the 500 px pane of this
+ window D136 makes the mode control take the 2x2 block, because every segment reserves the room for its check mark, so the
+ transport row sits higher than it did before D136. The box below is measured from the ring this window draws: the ring
+ spans x 229 to 270 and y 636 to 677 (measured on 2026-12-03 with this package's own ring session).
  */
 const PLAY_AREA: Box = {
   x: 210,
-  y: 670,
+  y: 620,
   width: 80,
   height: 70,
 };

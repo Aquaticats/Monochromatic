@@ -28,7 +28,6 @@ mod shown_values;
 /// Why:
 ///  The state builds its previews and edits from them.
 use crate::template_editor::{
-    TEMPLATE_PREVIEW_ROW_COUNT,
     TemplateEditorEdit,
     TemplateEditorStateError,
     TemplateTexts,
@@ -36,6 +35,7 @@ use crate::template_editor::{
     evaluate_for,
     inside_formula,
     splice_text,
+    template_preview_tracks,
     template_sample_tracks,
 };
 /// What:
@@ -120,11 +120,15 @@ impl TemplateEditorState {
         let preview_tracks = if uses_sample_values {
             template_sample_tracks()
         } else {
-            library
-                .iter()
-                .take(TEMPLATE_PREVIEW_ROW_COUNT)
-                .cloned()
-                .collect()
+            // What: `template_preview_tracks(library)` picks the two tracks the preview and the field list read: the
+            // first two that sit in a folder, or the first two tracks when there are fewer (D138).
+            // Why: a library with loose files at its root would otherwise show an empty Folder field.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const previewTracks = templatePreviewTracks(library);
+            // ```
+            template_preview_tracks(library)
         };
         let defaults = TemplateTexts::defaults();
         let end = utf16_length(TemplateKind::TrackRows.default_template());

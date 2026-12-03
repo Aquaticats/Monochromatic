@@ -15,7 +15,7 @@ export struct EditorFieldRow {
     label: string,
     // Call shown at the trailing edge and inserted by a tap, such as mi(title).
     insert: string,
-    // Value for the first preview track; an empty value is drawn as No value yet.
+    // Value for the first preview track; an empty value is drawn as "None for this track" (D137).
     value: string,
 }
 
@@ -558,7 +558,8 @@ export component TemplateEditor inherits Rectangle {
                     y: 34px;
                     width: parent.width - 32px - insert-text.preferred-width - 16px;
                     height: 20px;
-                    text: field.value == "" ? "No value yet" : field.value;
+                    // An empty value says the track has none, not that one is still loading (D137).
+                    text: field.value == "" ? "None for this track" : field.value;
                     font-size: Theme.body-medium;
                     color: Theme.on-surface-variant;
                     overflow: elide;
