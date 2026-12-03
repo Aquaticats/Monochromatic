@@ -1140,7 +1140,19 @@ its findings that change the design are recorded here and in D135 to D139).
     kill it,
     press Play,
     read logcat for `ForegroundServiceDidNotStartInTimeException`).
-    The second dry run runs on `2df097b89b`.
+    The second dry run (47217363381) passed Android,
+    macOS,
+    Linux,
+    Alpine and the notices;
+    Windows still failed at checkout on paths past 260 characters,
+    fixed by setting `core.longpaths` before checkout (`fix(ci)` on main).
+    The third dry run (47223211915) built every target,
+    Windows included (so the `windows` crate 0.101 compiles),
+    and failed only two desktop deck tests on Windows,
+    whose fixed window widths assume Linux font metrics;
+    round `music-player-desktop-deck-tests-measure-their-arrangement-widths-2026-12-03` makes them measure.
+    Then a fourth dry run,
+    and the merge that publishes.
 5d. State at 2026-12-03T14:24-05:00:
     the gallery package (desktop and Android capture tasks,
     root folder `Music`) merged as `a065c5a1c7`,
