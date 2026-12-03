@@ -10032,6 +10032,162 @@ and a copy that ended always leaves its record.
       the rounds on issues 6289,
       6790 and 6904,
       and round C6.
+    - The questions round at order 137 ended at 21:10:12
+      (written at 2026-12-02T21:12:04-05:00).
+      Of its six subjects it says three need a question
+      (issue 6381's first decision,
+      what carries the removal pass of `mpm-shadow` when nobody asks;
+      issue 6296,
+      whether the copy-stage arm gets the intended-record design;
+      and entry 8 of issue 6428,
+      the guard's sentence on its own parent chain against the code),
+      two are answered by the record of 2026-11-15 for the shadow tools,
+      and one owes a measurement and no decision.
+      A reader on Claude Sonnet,
+      bounded at 200,000 tokens,
+      checks the draft against `main` and writes each question in the form a dialog takes;
+      nothing is asked before its file is read.
+      The second merge lane has its next owner,
+      agent `a2f95c40b024058f8`,
+      started on the third run of the round on issue 6373,
+      which ended at 21:05:23.
+      The cargo-shadow round on issue 6903 was cut by the pool at 21:05:11 and restarts.
+    - The rounds collapsed from twenty-five to four between 2026-12-02T21:14:31-05:00 and 2026-12-02T21:17:28-05:00
+      (written at 2026-12-02T21:23:30-05:00),
+      and the entry of 21:00 that said nothing is changed for the pool no longer holds.
+      The cause is measured and stands in the troubleshooting record on every member held
+      (its section "What a day of rounds showed on 2026-12-02"):
+      one member carries every round,
+      one refusal holds it for two minutes,
+      and the plugin ends every request that meets a hold longer than a minute.
+      Changed the same hour,
+      in the session's scratch tools:
+      the resume loop starts none in the five minutes after a cut,
+      then up to six a pass,
+      and neither it nor the starter of held batches goes past twenty rounds running
+      (`how-many-cut-rounds-to-resume-this-pass.py` and `whether-a-held-batch-may-start-this-pass.py`).
+      Decided with the owner's veto open,
+      in `doc/handover/questions-for-the-owner.md`:
+      a plugin round builds the longer wait.
+      Every wait of the session that fired between 21:14 and 21:18 fired on a cut and not on a finished round:
+      the three brief-writing rounds,
+      the survey of issue 574,
+      the plan round for the commit service,
+      the round on three more questions and the check of `main` all restart.
+      The round on issue 6373 was held by the second lane's owner for a suite its filters missed:
+      one of the 35 tests of the served removal's own suite ran.
+      It returns with a note as its fourth run at order 161.
+      The gate read of the drafted questions is done and its file is to be read before anything is asked:
+      two questions stand,
+      on issue 6381's carrier and on entry 8 of issue 6428;
+      issue 6296 is not asked.
+    - Two questions are ready for the owner and are not yet asked
+      (written at 2026-12-02T21:26:59-05:00):
+      what starts the removal pass of `mpm-shadow` when nobody types a command (issue 6381),
+      and whether the code or the SPEC sentence stands for a removal's own chain of parents (entry 8 of issue 6428).
+      Their words as the gate reader left them are in the session's scratch,
+      `owner-dialog-three-2026-12-02/questions-as-they-are-to-be-asked.json`;
+      each question's last sentence is moved behind its ranking when it is asked,
+      so that it ends on the question.
+      They wait on one test,
+      which a command of the session watches:
+      at least fifteen rounds run and the pool has cut none for ten minutes,
+      because a dialog holds the session and the restart pace of 21:22 has not yet carried one recovery.
+      Before the dialog both merge lanes get a fresh owner with the word to go on while the session is silent.
+      The first lane's owner handed over at 21:27 after its one merge,
+      the driver round on issue 6893 as `45152af77e`;
+      the start prompt of the fourteenth is written,
+      and carries the bar of the plugin round that mends the collapse.
+      That owner starts when the first round finishes,
+      which a second command of the session watches,
+      or with the dialog.
+      The plugin round is first in the queue of held batches.
+    - The owner answered the two questions,
+      read at 2026-12-02T21:56:46-05:00
+      (written at 2026-12-02T21:58:47-05:00;
+      the decision record's section "Two answers of 2026-12-02 in the late evening" holds each chosen option's whole text).
+      For issue 6381 the owner chose `mpm-shadow`'s own user service,
+      where the session had ranked a step in the daily update first:
+      the pass is built on `main` first,
+      then the command that writes and enables the unit,
+      then the interval from a measurement;
+      service or timer is not decided.
+      For entry 8 of issue 6428 the owner chose to keep the code:
+      one round rewrites the SPEC passage and changes no code.
+      No round is briefed for either yet.
+      Before the dialog the rounds had recovered to sixteen with no cut for ten minutes,
+      and both merge lanes got an owner with the word to go on while the session is silent:
+      `aa9ac356a9ab2fa9c` for the first lane and `aa0a40804b3fbf341` for the second,
+      which waits for its two rounds.
+      During the dialog another session relayed the owner's words on host memory and on hook processes that do not exit:
+      at 21:56:46 this session had none standing and stopped none,
+      and it sent its account to the session that owns the fix.
+      This session watches no host memory and none of its own child processes,
+      which is the gap that account names.
+    - The owner gave the host memory incident of 2026-12-02 to this session
+      (written at 2026-12-02T22:15:35-05:00;
+      the record is `doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+      The owner's words,
+      in order:
+      "For now turn off cost-dismissal entirely.
+      In the long term we'll fix it.";
+      "And you gotta do the automatic monitoring for every session part too.";
+      "Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+      Done:
+      the hook is off in three places
+      (the Claude Code plugin's manifest and entry,
+      the three `cccd` entries of the project's local settings,
+      and the Pi extension of the same name,
+      which every Pi round had loaded).
+      Running:
+      two writers on Claude Sonnet,
+      because the Pi pool is at the ceiling the session set after the evening's collapse,
+      each in a worktree of its own with its task file under the session's scratch folder
+      `briefs-for-two-sonnet-writers-after-the-memory-incident-2026-12-02`:
+      agent `ae9698224a970c516` builds the guardrail's denial of an identical tool call as a poll,
+      and agent `a1791b4b2689ec2de` extends `claude-cpu-watch` to see a session's runaway children and memory running short.
+      Neither merges;
+      the session reads each report,
+      and for the guardrail proves the denial in a live session after the merge,
+      since its bundle in the main checkout runs before every tool call of every session.
+      Claude Code restarted at about 22:10 when the terminal was ended from outside:
+      the session's units and the rounds went on,
+      both merge owners were resumed by a message to their ids,
+      and every background wait of the session was lost and is started again.
+    - Three tests of `source_guard` are red on `main`
+      (written at 2026-12-02T22:26:11-05:00),
+      in files the merge of round E1,
+      `906984403c`,
+      brought:
+      two printed commands without the end-of-options mark,
+      a blocking sleep on the runtime,
+      and three test waits with no deadline.
+      The round on issue 6790,
+      merged as `a11a98677c` at 22:22:55 and closing its issue,
+      was the first whose logs ran the whole module on such a tree;
+      nobody has run `main` bare.
+      The session had given the word to merge round E1 knowing that run was missing.
+      A round that mends the three in the code the guards name is first in the queue,
+      and the refusal-line round,
+      which changes files of the same folder,
+      is held by the unit `hold-the-refusal-line-round-until-the-three-red-guards-are-mended-2026-12-02` until that mend is merged.
+      Until then every round's whole `source_guard` run shows the three,
+      and no round is held for them.
+      The plan for the commit service's rebuild,
+      which is issue 6386,
+      finished at 22:22:45 and is committed as an unapproved proposal,
+      `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`;
+      a reader on Claude Sonnet,
+      agent `a56071b8dd5f7f8b5`,
+      checks it round by round before any round of it starts.
+      The owner decided the block of polls:
+      every tool,
+      and any entry at all between two identical calls lets the second one through
+      (the decision record's section "Two answers of 2026-12-02 on the guardrail's block of polls",
+      which also holds the count that made the session withdraw its ranking).
+      The writer for the watcher passed 363,000 tokens against its limit of 200,000 and was told to commit,
+      report and end;
+      a fresh writer goes on from its branch and report.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -10080,7 +10236,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 161;
+    The next free order is 162;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
