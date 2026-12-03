@@ -1108,6 +1108,16 @@ its findings that change the design are recorded here and in D135 to D139).
     then the row merges and `mise run toolchain:install` runs.
     Until then the gallery's AVIFs come from the package's own search with a scorer built by that same flagged command,
     and the gallery branch merges with its own `ssimulacra2_rs` row left out of the plan and lock.
+5c. The Android capture task (branch `feat/music-player-readme-gallery-android-captures`, built on 5b,
+    2026-12-03T12:23-05:00):
+    `capture:android` exists and starts its adb server with `--one-device`;
+    14 frames of the cover and inner displays,
+    two of them unusable (keyboard up,
+    an appended query);
+    the tabletop,
+    360 dp phone,
+    landscape and first-run frames are not captured yet;
+    a pass to fix those is running.
 5b. The gallery tooling (branch `feat/music-player-readme-gallery-tooling`, unmerged at 2026-12-03T07:01-05:00):
     package `package/music-player/readme-gallery`,
     34 desktop views captured from the merged D135 to D139 build,
