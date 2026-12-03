@@ -95,3 +95,11 @@ extends = "format:oxlint"
 [tasks."test:unit"]
 extends = "test:unit"
 depends = ["build:js:node"]
+
+[tasks."test:sweep"]
+description = "Serve a built tree on loopback and sweep every page at 320px and 1280px in both colour schemes, writing a report; fails on any finding the publish blocks on"
+run = "node sweep/run-the-sweep-over-a-build.ts"
+
+[tasks."test:sweep:control"]
+description = "Prove the sweep can fail and pass: red on a tree with two planted defects (a 900px box and a 2.85:1 date), green on a clean one"
+run = "node sweep/run-the-control-of-the-sweep.ts"

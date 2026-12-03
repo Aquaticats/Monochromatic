@@ -1,0 +1,103 @@
+# The sweep of a built site
+
+Unapproved and non-final.
+Written 2026-12-03 by a Pi run on DeepSeek for the design's Part 2,
+step 10 item 4 and step 12
+(`DESIGN.site-update-of-2026-12.md`).
+The owner has declared nothing here complete.
+
+The sweep loads every page of a built tree in a real browser,
+at two viewport widths and in two colour schemes,
+and writes what each load measured.
+It is the measurement the design's
+"every defect a visitor can see is fixed" rests on:
+the publish workflow runs it on the artifact that will ship,
+and it blocks the publish on anything it finds.
+
+It measures four things a visitor can see:
+
+- **overflow:** how far a page runs past the viewport, and which elements cause it;
+- **contrast:** every text run's computed colour beside the background painted behind it,
+  with the ratio it reaches and the ratio its font size needs;
+- **errors and failed requests:**
+  console calls at `error`,
+  uncaught page errors,
+  and requests to the swept build that answered neither 2xx nor 3xx;
+- **reported, not fatal:**
+  accessible names that more than one element carries,
+  and the colour custom properties the document declares.
+
+## Running it
+
+```sh
+# the whole sweep of a build: 120 pages at 320px and 1280px, light and dark, 480 loads
+mise run //package/ssg/aquati.cat:test:sweep -- --dist ../../dist
+
+# the control: red on a tree with two planted defects, green on a clean one
+mise run //package/ssg/aquati.cat:test:sweep:control
+```
+
+`--dist` is the only required word.
+The others, each with its default:
+
+- `--out <dir>`,
+  where `summary.json`, `report.md` and one
+  `page-measurements-width-<n>-scheme-<scheme>.jsonl` per arm go;
+  default is `sweep-report/` beside the swept tree,
+  which is git-ignored;
+- `--widths 320,1280` and `--schemes light,dark`,
+  one arm per pair;
+- `--session <name>`, the browser session the arms share,
+  closed when the sweep ends;
+- `--settle-ms 250`, how long each page settles before the probe measures it;
+- `--command-timeout-ms 90000`, how long one `agent-browser` call may take;
+- `--deadline-ms 900000`, when the whole sweep stops opening pages.
+
+The sweep writes the report before it fails,
+so a red run leaves its evidence behind.
+A page the deadline left unmeasured is a finding of its own,
+never a silent hole in the numbers.
+
+## What it needs, and what it does not prove
+
+- `agent-browser` (0.45.0 on this machine, driving Chrome 158 headless) and
+  `caddy` (2.11.9 from the toolchain lock) must be on `PATH`.
+  Nothing is installed by the sweep.
+- The tree is served on a loopback port the sweep picks,
+  with `try_files` for clean URLs and `file_server { precompressed }`,
+  which is the request shape the checked-in site block gives.
+  `test:caddy-block` will own that serving when it lands;
+  on this branch it does not exist,
+  so `serve-a-built-tree-with-caddy.ts` carries a wrapper of its own and loses the claim
+  that the sweep exercises the checked-in block itself.
+- It measures what a load shows.
+  A control a visitor has to click (the search box growing at 320px,
+  a quiz marking an answer) is outside it.
+- `agent-browser console` reports what a page calls `console`,
+  not what the browser itself reports,
+  so a font parse error or a content-security warning is not counted.
+- The duplicate-name list approximates the accessibility tree's names
+  from `aria-label`, `aria-labelledby`, `alt` and text;
+  it does not run the browser's accessibility name computation.
+
+## The files, in the order each depends on the one before
+
+- `page-metrics.ts`, the in-page probe,
+  sent to the browser as source text because a page cannot load a module;
+- `sweep.ts`, one arm: `agent-browser` plumbing, one page's measurement,
+  `runSweepArm`;
+- `serve-a-built-tree-with-caddy.ts`, the loopback server and its teardown;
+- `read-the-page-list-of-a-build.ts`, the page paths a tree serves;
+- `summarize-the-sweep.ts`, findings, summary and report text;
+- `run-the-sweep-over-a-build.ts`, the task's program;
+- `run-the-control-of-the-sweep.ts`, the control, and its two fixtures.
+
+`fixtures-of-a-build-with-two-planted-defects` holds a box 900px wide,
+which runs past a 320px viewport and not a 1280px one,
+and a date at 2.85:1 on white,
+which fails in the light scheme and passes in the dark one.
+`fixtures-of-a-clean-build` holds nothing planted.
+The control requires the sweep to fail on the first,
+naming overflow and contrast in the arms where each is planted,
+and to pass on the second,
+which is what keeps a sweep that fails everything from passing for a sweep that works.
