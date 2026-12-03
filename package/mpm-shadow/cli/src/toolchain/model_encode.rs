@@ -48,6 +48,17 @@ fn options_value(options: &Options) -> Value {
     if let Some(list) = &options.cargo_features {
         map.insert("cargoFeatures".to_string(), text_array(list));
     }
+    // What: write the `cargoNoDefaultFeatures` switch when the row sets it.
+    // Why: the lock records what the row asked for,
+    //  so a lock check sees the switch and an install in CI reads it from here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (options.cargoNoDefaultFeatures) map.cargoNoDefaultFeatures = true;
+    // ```
+    if options.cargo_no_default_features {
+        map.insert("cargoNoDefaultFeatures".to_string(), Value::Bool(true));
+    }
     if let Some(pattern) = &options.asset {
         map.insert("asset".to_string(), Value::String(pattern.clone()));
     }

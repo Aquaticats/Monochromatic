@@ -1,6 +1,7 @@
 // A session is the platform-independent value restored before Android scans its
 // library. Android persists the library grant separately, so this record stores only
-// selected-track identity, resume state, volume, and one playback mode.
+// selected-track identity and the name the app showed for it, resume state, volume,
+// and one playback mode.
 
 // What:     `package ...core` places this pure value beside Queue and PlaybackMode.
 // Why:      Host JVM tests can exercise the model without Android framework classes.
@@ -21,6 +22,7 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // type Session = {
 //   readonly selected: string | null;
+//   readonly selectedDisplay: string | null;
 //   readonly positionSecs: number;
 //   readonly volume: number;
 //   readonly playbackMode: PlaybackMode;
@@ -37,6 +39,20 @@ data class Session(
     // ```
     /** Stable content URI text for the selected track, or null. */
     val selected: String? = null,
+
+    // What:     `String?` is nullable text, so `selectedDisplay` holds the display path the library showed for the
+    //           selected track, or null when nothing is selected or the store predates this field.
+    // Why:      A Play request reaches a restarted service before any scan has delivered the library, and the media
+    //           notification has to name the track it resumes; this is the name the app already showed for it.
+    // Gotcha:   `selected` is the identity the resume opens the file by; this is only a label, and the scan's own
+    //           display path replaces it as soon as the library holds the track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly selectedDisplay: string | null;
+    // ```
+    /** Display path of the selected track as the library showed it, or null when the store does not hold one. */
+    val selectedDisplay: String? = null,
 
     // What:     `Double` is Kotlin's 64-bit floating type; `Float` is its 32-bit
     //           sibling.

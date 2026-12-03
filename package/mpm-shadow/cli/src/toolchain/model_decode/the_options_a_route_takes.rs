@@ -1,7 +1,7 @@
 //! What:
 //! The `options` object of a plan or lock entry:
 //! the Rust components and targets,
-//! the `cargo` features,
+//! the `cargo` features and whether the default ones are off,
 //! the release asset pattern and its tag prefix,
 //! the builds npm may run,
 //! the Android packages,
@@ -29,6 +29,7 @@ use super::super::model::{
 /// Imports the decoding checks this file shares with its siblings.
 use super::super::model_decode_support::{
     DecodeResult,
+    as_bool,
     as_nonempty_text,
     as_object,
     as_text,
@@ -60,6 +61,7 @@ pub(super) fn decode_options(
             "rustComponents",
             "rustTargets",
             "cargoFeatures",
+            "cargoNoDefaultFeatures",
             "asset",
             "tagPrefix",
             "allowBuilds",
@@ -79,6 +81,18 @@ pub(super) fn decode_options(
     }
     if let Some(list) = map.get("cargoFeatures") {
         options.cargo_features = Some(as_text_list(list, &format!("{path}.cargoFeatures"))?);
+    }
+    // What: read the `cargoNoDefaultFeatures` switch when the row writes it.
+    // Why: a `cargo-binstall` row that sets it is compiled with its default features off,
+    //  and a row that leaves it out reads the same as one that writes `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ('cargoNoDefaultFeatures' in map) options.cargoNoDefaultFeatures = asBoolean(map.cargoNoDefaultFeatures, `${path}.cargoNoDefaultFeatures`);
+    // ```
+    if let Some(flag) = map.get("cargoNoDefaultFeatures") {
+        options.cargo_no_default_features =
+            as_bool(flag, &format!("{path}.cargoNoDefaultFeatures"))?;
     }
     if let Some(pattern) = map.get("asset") {
         options.asset = Some(as_nonempty_text(pattern, &format!("{path}.asset"))?);

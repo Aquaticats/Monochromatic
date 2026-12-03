@@ -81,6 +81,52 @@ pub(super) fn as_nonempty_text(
     return Ok(text);
 }
 
+/// What:
+/// `value` as a boolean,
+/// or a message naming `path`.
+/// Why:
+/// A switch such as `cargoNoDefaultFeatures` takes `true` or `false` and no other JSON kind,
+/// so a text `"true"` is refused where it is written rather than read as a switch nobody set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function asBoolean(value: unknown, path: string): boolean
+/// ```
+pub(super) fn as_bool(
+    value: &Value,
+    path: &str,
+) -> DecodeResult<bool> {
+    // What: `as_bool` answers the `true` or `false` a JSON boolean holds, and nothing for another kind.
+    // Why: the caller turns `None` into the refusal below, which names the path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const flag = typeof value === 'boolean' ? value : undefined;
+    // ```
+    if let Some(flag) = value.as_bool() {
+        // What: `Ok(flag)` wraps the boolean as the success variant of `Result`.
+        // Why: the caller needs the value and no message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return flag;
+        // ```
+        return Ok(flag);
+    }
+    // What: `Err(format!(...))` builds the failure variant of `Result`,
+    //  holding a message that names the path and the kind found.
+    // Why: a person who wrote `"true"` reads that the field wants a boolean.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // throw new Error(`${path} must be a boolean, found ${kindName(value)}`);
+    // ```
+    return Err(format!(
+        "{path} must be a boolean, found {}",
+        kind_name(value)
+    ));
+}
+
 /// `value` as a list of texts,
 /// or a message naming `path` and the index of the first wrong element.
 pub(super) fn as_text_list(

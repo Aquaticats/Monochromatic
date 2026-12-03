@@ -83,6 +83,51 @@ class PlayerControllerResumeTest {
         assertEquals(listOf(42.5), engine.seeks)
     }
 
+    /**
+     * The device sequence of 2026-12-03: the media Play key resumes the saved track while a scan runs, and the next
+     * scan batch does not hold that track. The batch must neither drop it nor hide it from the media session, and the
+     * batch that lists it must adopt it.
+     */
+    @Test
+    fun aScanBatchThatDoesNotHoldTheResumedTrackKeepsItPlaying() {
+        controller.beginLoad()
+        controller.resumeTrack(uri = savedUri, positionSecs = 5.461)
+        controller.setPlayWhenReady(play = true)
+        assertTrue("the play request starts the saved track", engine.playing)
+        controller.reconcileLibrary(listOf(Track(uri = "content://invented/alpha/1", displayPath = "Alpha/One.mp3")))
+        assertEquals("the batch keeps the resumed track loaded", savedUri, controller.loadedUriSnapshot())
+        assertTrue("the resumed track keeps playing", engine.playing)
+        assertEquals(
+            "the session still holds the resumed track",
+            listOf(savedUri),
+            controller.snapshot().items.map { item -> item.uri },
+        )
+        assertNull("the library names no current track yet", controller.uiState.currentIndex)
+        controller.reconcileLibrary(twoFolders)
+        assertEquals("the batch that lists it makes it current", 2, controller.uiState.currentIndex)
+        assertEquals("the scan loads nothing again", 1, engine.loads.size)
+        assertTrue("it plays on", engine.playing)
+    }
+
+    /** A resumed track the library does not list yet is shown under the display path the session saved for it. */
+    @Test
+    fun aResumedTrackOutsideTheLibraryIsShownUnderItsSavedName() {
+        controller.beginLoad()
+        controller.resumeTrack(uri = savedUri, positionSecs = 5.461, displayPath = "Beta/Three.mp3")
+        val row = controller.snapshot().items.single()
+        assertEquals("the row is the saved track", savedUri, row.uri)
+        assertEquals("the row is named as the library names that file", "Three", row.title)
+        assertEquals("the row is the current one", 0, controller.snapshot().currentIndex)
+    }
+
+    /** A saved session from before the name was stored shows the file's URI segment until the scan names the track. */
+    @Test
+    fun aResumedTrackWithNoSavedNameShowsItsUriSegment() {
+        controller.beginLoad()
+        controller.resumeTrack(uri = savedUri, positionSecs = 5.461)
+        assertEquals("the row falls back to the last segment of the URI", "3", controller.snapshot().items.single().title)
+    }
+
     /** A track resumed before the scan delivers anything still plays, and the scan that lands later adopts it. */
     @Test
     fun aResumeBeforeTheScanPlaysAndTheScanAdoptsTheTrack() {

@@ -216,6 +216,134 @@ the owner may veto any.
   every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Where the build stands, 2026-12-03T07:35:00-05:00
+
+Every code and content step of the design's Part 2 is on main, each built by a Pi run on DeepSeek in its own worktree
+and merged by the session (unapproved and non-final):
+the held quiz-colour branch, the line-wrapping rule and the lines it broke, the updated-date rule,
+the not-found page and the tested Caddy block, search, the quiz's second channel and callout accents,
+the smaller visible fixes, the type-check fix, the content pass, the build manifest and publish tasks,
+the publish workflow and the Fastly app, the sweep, and the design's two correction passes.
+Checked on main at 2026-12-03T07:35-05:00:
+`build:js:node`, `lint:types`, `test:unit` (no failure), `test:caddy-block`, `test:cloudfront-function`,
+`test:sweep:control` and `publish:verify -- --only-content` all exit 0;
+`test:sweep` over a fresh build of main measured 114 pages at 320 and 1280 in both schemes (456 loads)
+and found nothing fatal, only 540 duplicate accessible names it reports without failing.
+Nothing live has changed.
+
+Open, in order:
+
+- The owner's one-time setup (design Part 4, "Once"), which the owner chose to start once the tooling was merged.
+- The agents' throwaway publishes on the short-lived AWS and Fastly access the owner issues (design Part 4, step 8 onward).
+- The publish itself, started by the owner, then the live switches of the two mirrors.
+
+Choices the tooling rounds made that no decision records, open to the owner's veto:
+the Fastly app is a pnpm workspace member, which adds a 256-entry tree to the lock;
+a Fastly collection other than `live` expires after 30 days;
+the Fastly mirror serves the `.mdx` sources as `text/markdown`;
+`@fastly/js-compute` 4.4.2 is in `minimumReleaseAgeExclude` because it was published less than a day before the vetting approved it;
+the workflow's `sweep` job runs on `ubuntu-latest`, because the repository's Playwright image has no Caddy or agent-browser;
+`@bytecodealliance/weval`'s `tar` is overridden to `8.0.5`,
+and that one weval call is patched,
+which is what clears the 19 node-tar advisories on the Fastly app's build;
+both go when weval 0.5.2 or later resolves
+(`doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md`).
+Not checked: the workflow on a runner, the release step's real `gpg` (an AppArmor denial, since widened, stopped the run that wrote it),
+and anything on AWS, Fastly or the server.
+
+- 2026-12-03T07:38:12-05:00, answered by the owner through the question tool:
+  the five tooling choices stand ("Accept, drop exemption later (Recommended)"),
+  and the `minimumReleaseAgeExclude` entry for `@fastly/js-compute` 4.4.2 is removed once that release is more than a day old
+  (published 2026-12-02T20:06Z, so after 2026-12-03T20:06Z).
+  Asked to start the one-time setup from the design's Part 4, the owner answered:
+  "You're supposed to givbe me a dedicated runbook."
+  A runbook is being written as `package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`.
+
+- 2026-12-03T07:40:08-05:00, the owner answered the proposed rule for owed runbooks:
+  "Improve the description of the runbook skill instead."
+  The skill's description now says it fires whenever the owner must act by hand and that the steps go over as a dedicated runbook
+  (`.agents/skills/runbook/SKILL.md`, mirrored by `file-enforcer`).
+- 2026-12-03T07:41-05:00: merging the Fastly app added `tar@7.5.24` to the lock through `@bytecodealliance/weval@0.5.1`
+  (from `@fastly/js-compute` 4.4.2), and Dependabot opened alerts 87 to 105 on it at 12:26Z (18 high, 1 medium; patched in 8.0.0 and 8.0.2).
+  A fix round is clearing them; no alert is dismissed.
+
+- 2026-12-03T08:18:47-05:00, the owner, on the runbook handed over through the question tool:
+  "I just looked through it, and I believe you can do a lot of it yourself."
+  Then, in plain text at 2026-12-03T08:19-05:00: "I'm granting you permission to do everything you wrote."
+  This reverses two earlier decisions of this file: that agents hold no AWS, Fastly or server access,
+  and that the owner makes every live switch from a runbook. The session now runs the runbook's steps,
+  keeping the design's order (throwaway publishes before anything live),
+  and leaves each publish's one approval in GitHub to the owner, because approving with the owner's own account would empty that check.
+- 2026-12-03T08:21-05:00, the owner, in plain text: "Not agent confinement. Widen apparmor instead for gpg."
+  The earlier reading that "this machine's confinement refused `gpg-agent`" was wrong.
+  Measured: the AppArmor `gpg` profile denied `mknod` of gpg's dotlock in a throwaway `GNUPGHOME` under `~/temp/agent`,
+  then reading files there; the `gpg-agent` profile denied `mkdir` of `private-keys-v1.d/` in such a home.
+  Both profiles' `local/` files now allow the scratch tree, recorded in
+  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`; key generation, export, signing and verification then ran with no denial.
+- 2026-12-03T08:36:22-05:00, the owner's answers on access:
+  AWS "I just signed in to AWS." (an `aws login` console session);
+  Fastly "I just logged in to fastly." (a stored CLI token);
+  the server: "I keep the server steps" (steps 4 to 6, 15, 16 and 20 stay the owner's);
+  the publishing token of step 2: "Done." (`SITE_BUILDS_TOKEN` set at 2026-12-03T13:36:12Z).
+- 2026-12-03T08:20-05:00, done by the session before the grant arrived, on "you can do a lot of it yourself":
+  step 1 (`Aquaticats/aquati.cat-builds` created public with a README, release immutability on, `{"enabled":true}`)
+  and step 8's environment (`site-publish`, one required reviewer, the owner).
+- Found while checking step 3: the runbook installed the armored public key as `/etc/systemd/import-pubring.{pgp,gpg}`,
+  and `systemd-pull` copies that file and passes it to `gpg --keyring=` (systemd `src/import/pull-common.c`, `verify_gpg`),
+  which reads no armored file: measured, `--keyring <armored>` answers `Can't check signature: No public key`
+  and `--keyring <binary export>` answers `Good signature`. The server's keyring is the binary export (`gpg --export`, no `--armor`).
+
+- 2026-12-03T08:37 to 08:55-05:00, the session ran runbook steps 3, 7, 8, 9 and 10 on the owner's sessions:
+  the signing key (fingerprint `890E1591DEC6CCAE41F1C301D636EEEFA98CEAD6`, expiring 2028-12-02, two secrets set);
+  the live bucket `aquaticats-aquati-cat-site` in `us-east-1` with public access blocked and a policy for distribution `EYK5GXXEGWEYZ`,
+  the OAC `aquaticats-aquati-cat-site-oac`, the GitHub OIDC provider, the role `aquaticats-aquati-cat-site-publisher`
+  and the variables `AWS_SITE_BUCKET`, `AWS_SITE_REGION`, `AWS_SITE_ROLE_ARN`;
+  the CloudFront function `aquaticats-aquati-cat-site-clean-url` (LIVE);
+  the Fastly Compute service "aquati.cat static mirror" (`FASTLY_SERVICE`) and the KV Store `site-content`.
+  Step 8's throwaway role and throwaway Fastly token were not made: they gave an agent narrow access, and the session held the owner's sessions instead.
+  The throwaway bucket, distribution and Compute service were made for steps 9 and 10, then deleted.
+- Found in step 9, the open risk the design named: with the live distribution's policies
+  (`UseOriginCacheControlHeaders-QueryStrings` and `Managed-AllViewer`), the private S3 origin answered every path
+  `<Code>NotFound</Code>` from `server: AmazonS3`. Both "UseOriginCacheControlHeaders" cache policies put `host` in the cache key,
+  which CloudFront also forwards to the origin whatever the origin request policy says (`aws cloudfront get-cache-policy`, read 2026-12-03),
+  so switching only the origin request policy could not help. With the managed `Managed-CachingOptimized` (no header in the key;
+  TTL 1 s minimum, 1 day default, 1 year maximum, honouring the origin's `Cache-Control`) and the managed `Managed-AllViewerExceptHostHeader`,
+  every mirror assertion of `publish:verify` passed: the build id, every digest, the routes, `immutable` on the fingerprinted asset,
+  `no-cache` on HTML and the not-found body with 404. Step 17 sets those two managed policies on the live distribution.
+- Found in step 10: the Fastly account had neither Compute nor KV Store; the owner added both ("Done.", 08:44 and 08:50).
+  `fastly.toml`'s `[setup]` runs only when `fastly compute publish` creates the service, so a service made first gets no store:
+  the store was created with `fastly kv-store create --name site-content` and linked with `fastly service resource-link create --name site-content`.
+  For about a minute after the first content publish the service answered 500 with an empty body, then 200;
+  the cause is unmeasured (the log tail caught no line), and the vetting records KV Store as eventually consistent.
+  The throwaway publish then passed every mirror assertion, the not-found page with `no-store` included.
+- Found in steps 9 and 10, a defect of `publish:verify`: `--origin` must be one of the `--base` values, so a run against one mirror
+  asserts the origin-only classes on it (`no-store` on the not-found page, and the zstd control), which a mirror does not serve.
+  The runbook's steps 9 and 10 expected every line `ok` from such a run.
+- Found while installing the app: `pnpm install` reports `ERR_PNPM_IGNORED_BUILDS` for `@fastly/js-compute@4.4.2`,
+  which `allowBuilds` in `pnpm-workspace.yaml` does not name.
+- The Fastly automation token for `FASTLY_API_TOKEN` is the owner's to create: Fastly's API reference says only a superuser in sudo mode
+  creates one, and an account with MFA cannot create one through the API.
+
+- 2026-12-03T08:58:49-05:00, the owner's answers on the server handover:
+  on the runbook, "You're supposed to trim the runbook to only what I need to read.";
+  on keeping a copy of the signing key, "How about regnerating it in two years?".
+  So `HANDOVER.first-publish-setup-and-publish.md` now holds only the owner's steps (the server steps of 3 to 6, 15, 20 and 21, and the one approval of 14),
+  and the whole runbook as written moved to `HANDOVER.first-publish-session-steps.md` for the session.
+  No copy of the secret key is kept: the session deleted the keyring, the exported secret key and the passphrase at 08:59,
+  and the renewal makes a new key. That works because the server only ever verifies the newest release,
+  and a rollback republishes as a new release signed by the key of its day;
+  until the first release signed by a new key exists, each timer tick fails to verify the old release and installs nothing,
+  so the session publishes once right after a renewal.
+
+- 2026-12-03T09:12:32-05:00, the owner on the trimmed runbook: "Assume I only have access to a virtual terminal."
+  and on the proposed skill sentence: "Canonical runbooks are fine to be infinitely long. It's only that when you present things to me that you gotta give me something reasonable for a human to read."
+  So `HANDOVER.first-publish-setup-and-publish.md` is again the one canonical runbook with every step,
+  opening with "Your steps, in short": the owner's commands only, typed in a virtual terminal,
+  with every long file fetched by `curl` from `server-files-for-sysupdate/` (new: the transfer file, the service, the timer,
+  the binary public key and a signed check set) and `caddy-site-block/`.
+  The server's Caddyfile now imports the block from `/etc/caddy/aquati.cat.caddy` instead of holding a pasted copy.
+  The runbook skill gained "Presenting a runbook to its reader".
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
@@ -233,6 +361,13 @@ the owner may veto any.
   a cleanup of expired collections that never overlaps a publish,
   the app deployed and the KV Store bound before the first publish,
   and rollback by republishing to the live collection.
+
+- 2026-12-03T06:51:36-05:00, answered by the owner through the question tool:
+  the rewritten content (about, resume and contact, the four portfolio pages and their Catalan copies, both PDFs),
+  read on a local preview of main after two slips were fixed (the GitHub profile link and the diploma line, commit of 2026-12-03T06:49-05:00),
+  "They look right";
+  and the owner's one-time setup steps (design Part 4, "Once") start after the workflow, the Fastly app and the publish tasks are merged,
+  when the session tells the owner.
 
 ## Decisions of the final round, and the owner's confirmation
 

@@ -199,17 +199,25 @@ class SavedSessionResume(
                     "play request resumes uri=${resumption.uri} position=${resumption.positionSecs} " +
                         "playback=$startPlayback",
                 )
-                // What:     `if (startPlayback) { controller.resumeTrack(...) }` loads the saved track only when the
-                //           controller asked for playback, with the URI and second passed by name.
+                // What:     `if (startPlayback) { controller.resumeTrack(uri = ..., positionSecs = ..., displayPath =
+                //           session.selectedDisplay) }` loads the saved track only when the controller asked for
+                //           playback, with the URI, second and saved name passed by name.
                 // Why:      A metadata-only ask describes the item; starting audio then would be the opposite of what
-                //           was requested.
+                //           was requested. The name is what the media session shows while the library scan has not
+                //           listed the track yet.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (startPlayback) this.controller.resumeTrack(resumption.uri, resumption.positionSecs);
+                // if (startPlayback) {
+                //   this.controller.resumeTrack(resumption.uri, resumption.positionSecs, session.selectedDisplay);
+                // }
                 // ```
                 if (startPlayback) {
-                    controller.resumeTrack(uri = resumption.uri, positionSecs = resumption.positionSecs)
+                    controller.resumeTrack(
+                        uri = resumption.uri,
+                        positionSecs = resumption.positionSecs,
+                        displayPath = session.selectedDisplay,
+                    )
                 }
             }
             // What:     `Resumption.NothingSaved -> Log.i(...)` is the arm for a store that names no selected track:

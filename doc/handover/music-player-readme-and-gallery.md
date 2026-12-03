@@ -1010,6 +1010,62 @@ its findings that change the design are recorded here and in D135 to D139).
         the set-media-item command and a manifest media-button receiver,
         both of which media3 1.11.1 requires);
         the session repeats the run on the merged build.
+        On the device the merged fix still plays nothing (2026-12-03T06:23-05:00):
+        the media key reaches the app and the saved track loads paused in the engine,
+        but the player media3 sees reports no rows,
+        so media3's play acts on an empty queue;
+        the same writer round fixes that from the app's own log.
+        Fixed by `a517c1c38d` (2026-12-03T08:06-05:00):
+        the empty player reported idle,
+        and the streaming scan's first batch unloaded the resumed track;
+        now the resumed track stays loaded and the player shows it while the scan runs.
+        The device repeat at 2026-12-03T08:12-05:00 (through the Android capture round's adb server,
+        which had claimed the phone;
+        `doc/troubleshooting/adb-server-of-an-emulator-run-claims-the-owners-usb-phone.md`):
+        the restarted session showed the saved track "zz check 2",
+        and the media key played it from the saved second to its last frame
+        (`dumpsys media_session`: `state=PAUSED`, `position=8019`, the track's whole length;
+        the log holds `track ended; advancing` 2.6 s after the key).
+        Nothing could play after that:
+        the queue names no current track while the scan has not listed the saved one,
+        so `stopAtScopeEnd` readied nothing,
+        and the engine keeps its ended state until a load or a seek,
+        so every later Play opened its gate into an empty ring, silently.
+        The same writer round read that log:
+        the play was honoured
+        (the resumed 8 s tone played from 5.45 s to its end before the check looked),
+        and the defect was every later Play into an ended engine;
+        fixed by `b007c1b257`
+        (the combined Android check after it is green:
+        build,
+        1,441 unit tests,
+        lint,
+        detekt).
+        Verified on the Pixel 6 at 2026-12-03T08:53-05:00 (debug build of `main` at targetSdk 37,
+        a 60 s second track):
+        track 1 advanced to track 2 in the background,
+        and after a pause and `kill -9` of the process the media Play key resumed "zz check 2",
+        state PLAYING,
+        in the restarted process;
+        no audio hardening line for the app;
+        the phone restored (volume 11,
+        test folder and debug build removed,
+        release app installed).
+        A run before it through another round's adb server lost the phone mid-run when that server ended
+        and left the volume at 0 with the test folder and debug build on the phone;
+        the session restored all three at 08:50,
+        and the script now stops before changing anything when its first read fails.
+        `a517c1c38d` had already made the player show the resumed track:
+        the snapshot reports it as its one item while the queue names no current track,
+        named by the display path the session saves beside the track's URI,
+        and a scan batch that does not hold it no longer unloads it.
+        On branch `fix/music-player-android-app-playback-resumption-on-the-device`
+        (unapproved and non-final),
+        `stopAtScopeEnd` seeks the ended resumed track back to its start when the queue has nothing to ready,
+        and the one play of the deck and the media session seeks to the start first when the playhead sits at the end.
+        The repeat should hear the saved track from the saved second,
+        see `dumpsys media_session` report `state=PLAYING` with the track's title,
+        and, after the track's end, find it readied at 0:00 where the next Play starts it.
         The first repeat (2026-12-03T06:16-05:00) stopped before any step:
         the phone was dozing behind its lock screen,
         and nothing on it changed;
@@ -1027,6 +1083,43 @@ its findings that change the design are recorded here and in D135 to D139).
     `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
     and `am kill` leaves a process with a foreground service alive,
     so the kill is `run-as <package> kill -9 <pid>`.
+5a. The toolchain round for `ssimulacra2_rs` (2026-12-03T08:05-05:00):
+    its decoder half merged as `99faab99d3`
+    (a cargo row may set `cargoNoDefaultFeatures`,
+    honoured by mpm-shadow's `cargo-binstall` route and CI's cargo installs);
+    a scratch install with the flag built `ssimulacra2_rs` 0.5.2 and scored a lossless pair 100.00.
+    The row itself (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`) waits for an `mpm-shadow` release
+    whose tag contains `99faab99d3`:
+    the installed 0.2.7-alpha.32 refuses the unknown field,
+    so merging the row first makes every `toolchain:*` task exit 2
+    (the round's report;
+    `doc/troubleshooting/mpm-shadow-0-2-0-rejects-the-tagprefix-plan-field-in-an-existing-checkout.md`, the 2026-12-03 section).
+    The session does not release `mpm-shadow` itself:
+    `main` carries 192 commits of other sessions' `mpm-shadow` work since alpha.32,
+    which go out after their own release reads.
+    Unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` checks the tags every 30 minutes for 24 hours
+    and writes the tag to `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`;
+    then the row merges and `mise run toolchain:install` runs.
+    Until then the gallery's AVIFs come from the package's own search with a scorer built by that same flagged command,
+    and the gallery branch merges with its own `ssimulacra2_rs` row left out of the plan and lock.
+5b. The gallery tooling (branch `feat/music-player-readme-gallery-tooling`, unmerged at 2026-12-03T07:01-05:00):
+    package `package/music-player/readme-gallery`,
+    34 desktop views captured from the merged D135 to D139 build,
+    the menu views opened on the playing track by Ctrl+G (D102),
+    and AVIFs chosen by the package's own search with a scorer the round compiled itself.
+    The owner's rule (the smallest file scoring at least 90 against the PNG capture) gives lossless for every light view
+    and quality 70 to 80 for dark ones,
+    7.0 MB in all;
+    the rule stays as written,
+    because scoring at display size would discard the detail the 3 px capture exists for.
+    It merges after the toolchain round
+    `toolchain-cargo-rows-install-without-default-features-2026-12-03` lands:
+    its own `cargo:ssimulacra2_rs` row builds with default features,
+    which the gallery round saw fail to link against this machine's VapourSynth R81,
+    so merging it first would make `mise run toolchain:install` try that build.
+    Before the final run of `mise run //package/music-player/readme-gallery:gallery`,
+    the generated library's root folder is renamed from `library` to `Music`,
+    because the library pane's title shows that name.
 6.  The README rewrite (people trying the app first,
     the gallery layout of the owner's delegation,
     no repetition of component READMEs),
