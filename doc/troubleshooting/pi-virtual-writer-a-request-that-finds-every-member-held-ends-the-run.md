@@ -288,3 +288,77 @@ with the owner's veto open
 the entry on writer rounds when every member is held at once):
 a round builds a wait that outlasts Pi's cap for windows of these lengths and waits again when a window is renewed,
 while a request whose nearest window is hours or days off still ends at once.
+
+## What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again
+
+The round that read the day above changed the rule under its heading,
+in commit `afcd6680dc` of
+`fix/pi-plugin-rate-limit-fallback-a-request-that-meets-a-short-window-on-every-member-waits-it-out-and-waits-again-when-renewed`,
+and this section replaces what the earlier one left open.
+Unapproved and non-final:
+the owner declares this done.
+
+What bounds a request's waiting is now the time Pi's own retry would have spent on that same request:
+`retry.maxRetries` tries of up to `retry.maxAgentDelayMs` each.
+Both are read from Pi's effective settings each time a wait is decided,
+through the host's `getSettings`,
+as the one ceiling was read before.
+A host whose settings name no count of tries gets the count Pi's own settings manager resolves from its defaults,
+`SettingsManager.inMemory().getRetrySettings()`,
+read at run time.
+No number of this package is in the bound.
+Pi's own loop takes `policy.maxRetries` as its count of attempts,
+in `retryAssistantCall` of `@earendil-works/pi-ai` 1.7.0 `dist/utils/retry.js`,
+so the pool reads the same count as its count of waits.
+On this machine's settings,
+read from the file Pi reads for them,
+that is eight tries of up to 60,000 ms each,
+so 480,000 ms for one request.
+On Pi's own defaults it is three tries of the same cap,
+so 180,000 ms.
+A request may take one wait for each of those tries,
+and may spend that many delays in all.
+
+Three states end the waiting:
+the count of waits is spent;
+the window that ends first outlasts the time those waits left;
+or the window that ends first has already ended.
+A request that meets one of them hands back the refusal it met,
+exactly as it arrived,
+when that refusal named no window,
+so Pi's own retry keeps seeing the status that caused it.
+Otherwise it ends in the failure this page's symptom quotes,
+which now says how far off the window that ends first is,
+and how long this request waited in all when it waited at all.
+
+What that does with the 41 runs of 2026-12-02,
+read from their own `summary.json` by a script over the two keys `endReason` and `modelError`:
+
+- The 23 whose nearest window was two minutes off are inside the 480,000 ms of this machine's policy.
+  Each of those requests would have waited out its window,
+  and asked the one member that carries the work once it had ended,
+  instead of ending the run there.
+- The 18 that met the same member held again had a window under a second off.
+  Each would have waited that second out too:
+  the renewed window is a wait like any other while the budget covers it,
+  and the one-wait rule that stopped them no longer exists.
+
+What is still open:
+no run on this machine has yet been seen waiting out a window this way.
+The built plugin's own checks cover the waiting against stand-in members
+(`src/provider-window-budget.unit.test.ts`).
+The package's real-`pi` check hands each refusal to a later member that answers inside the same round,
+so no wait is decided there,
+and only a real refusal naming a window,
+or a stand-in that holds every member,
+can show one.
+The first real sighting of a run waiting out a provider's window belongs here,
+written by whoever sees it,
+with the member,
+how far off its window was,
+and whether waiting answered the request.
+Whether a run should ever wait longer than Pi's own retry would have is the owner's call.
+It is not this round's.
+The budget it uses is Pi's,
+read at the moment the wait is decided,
+and the veto in `doc/handover/questions-for-the-owner.md` still stands.

@@ -12,6 +12,10 @@
 //! a removal is decided by the leads every file of a tree was read for,
 //! and a listing that failed leaves files nobody weighed
 //! (Medium 1 of the alpha.22 read).
+//! A directory below a shard of the base that holds no profile directory,
+//! none of the files Cargo writes at a build directory's top and no ledger is not a build tree:
+//! the listing answers it as one the pass leaves alone,
+//! so no pass judges it and no pass removes it.
 //! A tree has a ledger file when the shadow keyed it (`lean_keyed_folder.rs`).
 //! A tree from before that has none,
 //! so a lead is read from the prerequisites the rules of its dependency-information files list
@@ -66,6 +70,9 @@ mod profile_directories;
 mod source_scopes;
 /// The tokens one prerequisite is written as and the ways its bytes can be read.
 mod token_readings;
+/// The question whether a directory of the base is a build tree,
+/// and the answer for one that is not.
+mod what_a_build_tree_holds;
 
 /// Re-exports the directory listing,
 /// the listing that answers a folder it could not list,
@@ -88,6 +95,15 @@ pub use self::profile_directories::{
     profile_dirs_of,
     profile_dirs_read,
     profile_without_a_lock_file,
+};
+/// Re-exports the question whether a directory of the base is a build tree,
+/// the answer for one that is not,
+/// and the names of the files Cargo writes at a build directory's top.
+pub use self::what_a_build_tree_holds::{
+    CACHE_DIRECTORY_TAG_FILE,
+    NotABuildTree,
+    RUSTC_INFORMATION_FILE,
+    not_a_build_tree,
 };
 
 /// Re-exports the size of the read a lead is taken from.

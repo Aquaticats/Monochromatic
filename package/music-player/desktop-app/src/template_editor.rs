@@ -137,6 +137,105 @@ pub fn template_sample_tracks() -> Vec<PlayingTrackFields> {
 }
 
 /// What:
+///  `pub fn template_preview_tracks(library: &[PlayingTrackFields]) -> Vec<PlayingTrackFields>`
+///  picks the tracks the preview rows and the field list read from an open library.
+/// Why:
+///  D138 makes the examples the first two tracks that sit in a folder,
+///  so every field has a value even when the library root holds loose files;
+///  with fewer than two such tracks the first two tracks stand in,
+///  as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function templatePreviewTracks(library: PlayingTrackFields[]): PlayingTrackFields[] {
+///   const inFolder = library.filter((track) => track.track.folder !== '').slice(0, TEMPLATE_PREVIEW_ROW_COUNT);
+///   return inFolder.length === TEMPLATE_PREVIEW_ROW_COUNT ? inFolder : library.slice(0, TEMPLATE_PREVIEW_ROW_COUNT);
+/// }
+/// ```
+pub fn template_preview_tracks(library: &[PlayingTrackFields]) -> Vec<PlayingTrackFields> {
+    // What:     `Vec::new()` builds an empty growable array that this function owns. Its siblings are the fixed-size
+    //           array `[T; N]` and the borrowed slice `&[T]`, which owns nothing.
+    // Why:      The folder tracks are collected here until there are enough of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inFolder: PlayingTrackFields[] = [];
+    // ```
+    let mut in_folder: Vec<PlayingTrackFields> = Vec::new();
+    // What:     `for track in library` walks the borrowed slice in library order, lending one track per turn. `library`
+    //           is `&[PlayingTrackFields]`, a borrowed slice; its siblings are `Vec<PlayingTrackFields>` (owning) and
+    //           `[PlayingTrackFields; N]` (fixed size).
+    // Why:      The first two tracks that sit in a folder decide the examples, so the walk stops as soon as it has them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const track of library) { ... }
+    // ```
+    for track in library {
+        // What:     `if !track.track.folder.is_empty()` is a real branch on the value, not a truthiness test: `folder` is
+        //           a `String` and `is_empty()` asks whether it holds no character. A track at the library root has an
+        //           empty folder name.
+        // Why:      The examples must have a Folder value, so only tracks inside a folder are taken.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (track.track.folder !== '') { ... }
+        // ```
+        if !track.track.folder.is_empty() {
+            // What:     `track.clone()` builds a fresh owned `PlayingTrackFields` from the borrowed one. The sibling
+            //           `track` alone is `&PlayingTrackFields`, which borrows from the caller's library.
+            // Why:      The state stores the tracks past this call, so each has to own its values.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // inFolder.push({ ...track });
+            // ```
+            in_folder.push(track.clone());
+            // What:     `in_folder.len()` is the count of collected tracks, a `usize` (the unsigned integer wide enough
+            //           to address memory; siblings `u32` and `u64` fix their width).
+            // Why:      Two tracks fill the preview, so the walk can stop there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (inFolder.length === TEMPLATE_PREVIEW_ROW_COUNT) break;
+            // ```
+            if in_folder.len() == TEMPLATE_PREVIEW_ROW_COUNT {
+                break;
+            }
+        }
+    }
+    // What:     `if in_folder.len() == TEMPLATE_PREVIEW_ROW_COUNT` asks whether the walk found a full set of examples.
+    // Why:      A library with fewer than two folder tracks falls back to its first two tracks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inFolder.length === TEMPLATE_PREVIEW_ROW_COUNT) return inFolder;
+    // ```
+    if in_folder.len() == TEMPLATE_PREVIEW_ROW_COUNT {
+        return in_folder;
+    }
+    // What:     `library.len().min(TEMPLATE_PREVIEW_ROW_COUNT)` is the shorter of the library and the row count, so the
+    //           range below never runs past the slice.
+    // Why:      A library of one track yields one preview row rather than an out-of-range index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const end = Math.min(library.length, TEMPLATE_PREVIEW_ROW_COUNT);
+    // ```
+    let end = library.len().min(TEMPLATE_PREVIEW_ROW_COUNT);
+    // What:     `library[..end].to_vec()` takes the first `end` tracks as a borrowed slice and copies them into a fresh
+    //           owned `Vec<PlayingTrackFields>`. A range index like `..end` has no TS equivalent; `.to_vec()` is the copy.
+    // Why:      The fallback keeps the old behaviour: the first two tracks of the library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first: PlayingTrackFields[] = library.slice(0, end).map((track) => ({ ...track }));
+    // ```
+    let first: Vec<PlayingTrackFields> = library[..end].to_vec();
+    return first;
+}
+
+/// What:
 ///  `fn stand_in(title: &str, peak: Option<&str>, place: usize) -> PlayingTrackFields` builds one stand-in track in the sample folder.
 /// Why:
 ///  Both stand-ins share the file,

@@ -214,21 +214,47 @@ which `isRetryableAssistantError` decides in `@earendil-works/pi-ai` `dist/utils
 and none of a hold's wording matches its patterns.
 So the pool does not raise one over that state:
 it waits for the window that ends first and then asks that member,
-and it says so in one line with the member it waits for.
+and it says so in one line with the member it waits for and how far off its window was.
 The wait is Pi's own,
 `sleep` from `@earendil-works/pi-ai/utils/sleep`,
-so the request's cancellation ends it at once.
+so the request's cancellation ends the wait it is in at once.
 Its length is not a number of this package:
-it is the window the provider named,
-taken only while that window ends within the cap Pi's own retry applies.
-That cap is `retry.maxAgentDelayMs` of Pi's effective settings,
-the value Pi's own `retryDelayMs` holds one delay under,
+it is the window the provider named.
+
+What bounds the waiting is the time Pi's own retry would have spent on the same request,
+read from Pi's effective settings each time a wait is decided:
+`retry.maxRetries` tries of up to `retry.maxAgentDelayMs` each.
+Those values are the ones `retryDelayMs` holds one delay under
+(`@earendil-works/pi-ai` `dist/utils/retry.js`),
 defaulting to `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
-which Pi exports.
-One request waits once.
-A member whose window ends later is not waited for.
-When the earliest window outlasts that cap,
-the request ends with the failure described under "When no member answers".
+which Pi exports,
+and to the count Pi's own settings manager resolves from its defaults,
+`SettingsManager.inMemory().getRetrySettings()` from `@earendil-works/pi-coding-agent`,
+read at run time when the host's settings name no count of tries,
+so no number of this package stands in for it.
+A host that turns retry down shortens the pool's waiting with it,
+and a request whose host names no retries waits for nothing.
+One request may take one wait for each try Pi's retry makes,
+and those waits may spend that many delays together:
+it waits again for a window renewed while it waited,
+and the waits never last longer than Pi would have lasted.
+A member whose window ends later is not waited for in the same wait;
+the window that ends first is measured again once it has ended.
+When no wait can be afforded any more,
+because the count of them is spent,
+the window that ends first outlasts the time they left,
+or that window has already ended,
+the request ends with the failure described under "When no member answers",
+which names every member and the time this request spent waiting in all,
+unless a refusal it met named no window:
+that refusal is handed back as it arrived,
+so Pi's own retry keeps seeing the status that caused it.
+
+Pi's own waiting and the pool's are the same budget spent two ways:
+a refusal that names no window is handed back as it arrived,
+so Pi's retry sees the status that caused it,
+while a window the provider named is waited out here,
+where the request keeps its place in the pool's order.
 
 A member's server error before any output moves the request on the same way,
 and the member that answered it is then asked last for a while.
@@ -503,7 +529,8 @@ A member that answered a spent balance is named whether or not another member wa
 so a request every member answered that way reads as one failure naming each of them.
 When a provider's window is among those states,
 the failure also says how far off the window that ends first is,
-why the wait of "Order and refusal policy" was not taken,
+how long this request waited in all when it waited at all,
+why no further wait of "Order and refusal policy" was taken,
 and that the work may be asked for again once that window has ended:
 a person reads when to act,
 which is the one thing that failure can offer.
@@ -514,7 +541,7 @@ backoff cannot be aligned to a local slot freeing,
 a provider reset,
 or a plan change.
 A provider-reported window is the exception on the pool's side alone:
-the pool waits for it where it ends within Pi's own cap,
+the pool waits it out for as long as Pi's own retry would have waited on the request,
 and hands nothing to Pi's retry in that case.
 Each member
 attempt runs with provider-level retries off,
@@ -1170,6 +1197,28 @@ a member's own non-size error still ends the turn at that member either way.
   removed,
   and the measurement that Pi's output limit is derived from the same window, so adding it to the
   comparison would exclude nothing.
+- `src/provider-window-budget.unit.test.ts` holds what one request may spend waiting.
+  It plays the same stand-in members,
+  and covers:
+  a window longer than Pi's longest retry delay,
+  waited out and then answered;
+  a window renewed while the request waited,
+  waited again and then answered;
+  one logged line for each wait,
+  naming the member and how far off its window is;
+  every member held for hours or days,
+  ending the request at once with no wait;
+  a budget spent by renewed windows,
+  ending it in one failure naming every member and the time waited;
+  and a cancellation during a wait,
+  ending that wait at once.
+  `src/pi-retry-default.unit.test.ts` holds the count of tries and the delay cap the pool's budget rests on.
+  It reads both from the installed release as Pi resolves them at run time,
+  and fails when the pool's numbers and Pi's own part company.
+  `src/provider-window-wait.unit.test.ts` holds the rest of that rule:
+  the window that ends first;
+  what the pool reports when its budget cannot reach it;
+  and that Pi's own defaults are read when the settings name no retry policy.
 - `mise run //package/pi-plugin/rate-limit-fallback:verify:extension` runs two
   verifiers in one disposable,
   offline home.

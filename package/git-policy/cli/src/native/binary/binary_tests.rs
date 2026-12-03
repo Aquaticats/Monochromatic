@@ -741,6 +741,12 @@ mod worktree_add_source_proof;
 #[path = "binary_worktree_removal_around_a_volume_tests.rs"]
 mod worktree_removal_around_a_volume;
 
+/// A typed `git worktree remove` keeps Git work a destroy would leave named by nothing,
+/// through the copy run and through the skip that sends the command straight to real Git,
+/// while real Git's own forced removal goes through.
+#[path = "binary_worktree_removal_git_work_tests.rs"]
+mod worktree_removal_git_work;
+
 /// Rung 1 of the cheap-worktree ladder:
 /// a snapshot of a clean subvolume worktree equals Git's own checkout.
 #[path = "binary_worktree_snapshot_tests.rs"]
@@ -1325,6 +1331,12 @@ mod service_stop_ends_its_gits;
 /// then a refusal that says what stands of it and names it.
 #[path = "binary_refused_commit_tells_what_stands_tests.rs"]
 mod refused_commit_tells_what_stands;
+
+/// A commit the service refused because the record it writes before it lands one could not be written:
+/// the folder and the operating system's own answer a person reads,
+/// and the index and worktree left as they were.
+#[path = "binary_a_commit_whose_record_cannot_be_written_tests.rs"]
+mod a_commit_whose_record_cannot_be_written;
 
 /// The package-manager repair of a new worktree:
 /// pnpm,

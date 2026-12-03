@@ -308,10 +308,20 @@ Visible labels are `Repeat`,
  the current
 prototype therefore says `Shuffle Camellia`.
  Cap one-row subdirectory content at the
-rendered width of `Camellia`.
- Longer subdirectory names use a middle ellipsis in the
+rendered width of `Camellia`,
+ which now decides only whether one row fits:
+ once a row is chosen the Shuffle segment takes the width the other three leave
+ (D136).
+ In the 2×2 block and the one-per-row arrangement the folder name uses the cell's whole label width
+ (D135).
+ A name wider than the room its segment has uses a middle ellipsis in the
 name only;
  the `Shuffle` prefix remains complete.
+ D135 and D136 amend that cap (2026-12-02):
+ in the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
+ and in a one-row control that has a row of its own the label takes the width the other three segments leave,
+ while one row is still chosen only when that label holds the `Camellia` width.
+ The shared transport line keeps the cap as written here.
  Accessibility descriptions retain the full
 subdirectory name and expand only where that adds meaning:
  `Repeat track`,
@@ -652,6 +662,12 @@ slider row with elapsed and duration anchors;
 Material icon buttons with the recommended 8dp target spacing.
  The one-row mode control hugs its
 content instead of stretching edge to edge.
+ D136 amends that (2026-12-02):
+ where the mode control has a row of its own,
+ the control spans the seek row and its outer edges line up with the elapsed and total time labels,
+ and only its Shuffle segment takes the width left.
+ The control keeps hugging its content where it shares a line with the transport buttons,
+ because the edge alignment cannot hold on a line that also holds those buttons.
  The earlier left-hugging version was
 called "un-balanced."
  The earlier 24dp button gaps and full-width segmented control
@@ -5119,6 +5135,11 @@ This amends D1 for the 2×2 and the one-per-row arrangements only:
 there the Shuffle segment already spans its cell,
 so the folder name may use the cell's whole label width,
 and only a name wider than that gets D1's middle ellipsis on the name.
+The label width always leaves room for the check mark,
+whether Shuffle is selected or not,
+so the name neither cuts earlier than it must nor moves when the mode changes
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
 The cell width follows the window,
 never the name,
 so the deck still does not re-lay itself out while the person browses (D18).
@@ -5137,19 +5158,32 @@ In order and Shuffle all segments keep their natural widths,
 and the Shuffle segment takes all the width they leave,
 showing the folder name whole when it fits and D1's middle ellipsis on the name when it does not.
 That width follows the window,
-never the name (D18).
+never the name (D18),
+and never the selection:
+every segment reserves room for the check mark,
+so the Shuffle label keeps one width whichever mode is selected
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
 Amends D1's cap at the rendered width of "Camellia" for one row.
 
 Confirmed by the human on 2026-12-02T22:52-05:00 ("Same switch as today"):
 the control still chooses one row only when the four segments fit with the Shuffle label at D1's "Camellia" width,
 and otherwise falls back to 2×2 and then one per row as D1 orders;
 the extra width is given to the Shuffle segment only after one row is chosen.
+The human answered on 2026-12-03 (asked through the question tool after the cross-vendor review found the conflict):
+"Align only on its own row".
+So in very wide windows,
+where the transport buttons and the mode control share one line,
+that line stays as it was (the one-row control hugs its content beside the transport, D18),
+and the edge alignment applies whenever the mode control has a row of its own.
 Applies to desktop and Android.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.
-In the Settings field list and in the template editor,
+In the template editor's field list
+(on desktop `ui/template_editor.slint`,
+on Android `TemplateEditor.kt`),
 a field whose value is empty for the example track shows "None for this track" instead of "No value yet",
 which read as a value still loading.
 Applies to desktop and Android.
@@ -5175,6 +5209,10 @@ and showing the "Open folder" button with its icon only would give the title eno
 the button shows its icon only,
 keeping its tooltip and its spoken name "Open folder"
 and its 48 px target (ATS).
+On Android the action reads "Open" and has no tooltip;
+there it keeps that spoken name and its 48 dp target
+(adopted 2026-12-03 from the cross-vendor review,
+open to the human's veto).
 When the title would stay cut even with the label hidden,
 the label stays:
 asked on 2026-12-02T22:52-05:00,

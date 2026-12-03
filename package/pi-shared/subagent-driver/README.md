@@ -1513,6 +1513,11 @@ It takes these options:
   the run folder's number.
   Without it the next number no folder of that name holds is taken,
   so a restart never writes over an earlier run's summary.
+  The folder's name is a claim,
+  not a read:
+  it is made by a directory creation that fails when the name is there,
+  so two starts of one name at the same instant each get a folder of their own,
+  the one that loses the number taking the next one.
   A number whose folder already holds anything refuses the launch,
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
@@ -2894,12 +2899,73 @@ before 2026-11-11 this step ran `cargo clean` in,
 and removed,
 the worktree of a run that had ended idle while a build or a reproduction that run started was still working there,
 so the wake had nothing to return to.
-Nothing is ever removed by force,
-and every branch is kept.
+Every branch is kept.
 
 A run's scratch folder is not this command's to remove or to make:
 the launcher makes it before the run starts and clears it when the run ends,
 as the section "The scratch folder of a run" says.
+
+### A worktree no run folder claims
+
+One worktree of a run's name is not a finished run's:
+a start killed between its `git worktree add` and the making of its run folder leaves `<checkout>/.claude/worktrees/pi-<name>`
+with no `<runs folder>/<name>-<number>` at all,
+so no summary can say its run ended and the conditions above skip it for ever.
+The owner's direction was "Remove after a bound"
+(`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md`),
+and the owner chose the bound on 2026-12-02,
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Issue 6425:
+a worktree no run claims is removed 24 hours after it is first seen".
+
+A worktree no run folder claims is one git lists as a worktree while the runs folder holds no entry of its name:
+`<checkout>/.claude/worktrees/pi-<name>` stands,
+and `<runs folder>` holds no `<name>-<number>`.
+The pass writes when it first saw it,
+in one record per such worktree,
+`<checkout>/.claude/unclaimed-worktree-sightings/<name>.json`,
+which holds `{"firstSeenAtMilliseconds": <the instant>}`.
+The record is written whole into a name of that pass's own and renamed onto the record's name,
+so a pass ended at any instant leaves either the record that stood or the new one.
+It outlives the pass and a restart of the machine,
+and it goes when the worktree goes:
+a pass drops it once a run folder of that name claims the worktree,
+or once no worktree of that name stands.
+
+Twenty-four hours after that first sighting the pass removes the worktree with `git worktree remove --force`,
+and its line names the run name,
+the instant of the first sighting,
+and that no run folder of that name claimed it.
+The force is the one difference from a finished run's removal:
+a start killed while git filled its worktree left a checkout that never finished,
+and git refuses to remove that by its own rule,
+while the conditions a finished run's worktree must meet include that it holds nothing uncommitted.
+The branch is kept,
+as it is for every removal here.
+Uncommitted entries are lost:
+the pass reads no `git status` before this removal,
+so a changed file and an untracked file go with the folder.
+The owner decided that on 2026-12-02,
+after a count that evening found uncommitted entries in 6 of the 23 worktrees that no run folder claimed
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Issue 6425:
+the removal of a worktree no run claims is forced,
+and uncommitted entries go with it").
+Two states are left for a later pass and said in the line:
+
+- a process whose working folder is inside the worktree,
+  which is left alone rather than removed under it;
+- a record the pass cannot read,
+  which keeps its worktree,
+  because a bound counted from a time nobody can read is no bound.
+
+A folder at a run's name that git does not list as a worktree at all is not this command's to read:
+git knows no worktree there,
+so the pass never sees it,
+and the removal above never names it.
+
+The bound is `UNCLAIMED_WORKTREE_BOUND_MILLISECONDS` in `src/driver-constants.ts`,
+with the owner's answer cited beside it.
 
 ## Reading what is going on
 
@@ -3345,6 +3411,11 @@ before it makes anything
   A message Pi refused stays as `.failed-<name>`,
   and a later message of the same name that is also refused gets `.failed-<name>.<n>`,
   so no kept message replaces another.
+  A runs folder on a file system that keeps no hard links holds the same promise:
+  the kept name is made by a copy written into a name this pass creates exclusively,
+  so a taken name sends the next message to the next number rather than over the earlier message.
+  A pass ended between that create and its write leaves a kept name holding nothing,
+  and the inbox's next look removes it.
   Pi's answer that its agent is already processing is busy,
   never a refusal,
   and so is its answer that a manual compaction or a branch summary is running,
@@ -3665,6 +3736,7 @@ or in the provider's own store.
 
 `endReason` in the summary says how.
 `idle` and `stop-file` exit 0.
+`empty-answer`,
 `prompt-rejected`,
 `compaction-failed`,
 `pi-exited`,
@@ -3673,6 +3745,13 @@ or in the provider's own store.
 `wall-clock`,
 `driver-failed`,
 `model-error` and `pi-not-stopped` exit non-zero after writing the summary.
+
+`empty-answer` is that same turn with a last assistant message that held no words:
+a model that answers with no text,
+as a turn cut by the provider leaves it,
+has said nothing about its task,
+so the run is no run that came back,
+and a coordinator that acts on the summary is told so rather than told `idle`.
 
 `idle` means the agent ended its turn with nothing of its own still running.
 An agent that ends its turn while a build it started still compiles has not finished its task,

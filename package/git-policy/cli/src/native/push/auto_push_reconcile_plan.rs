@@ -155,8 +155,29 @@ pub(crate) fn wording_of(plan: &Reconcile) -> Wording {
             remote = plan.destination.remote
         )
     };
+    // What: what the merge's body says happened to the branch, from the kind of push alone.
+    // Why:   a typed push has no commit of the person's that landed,
+    // so "advanced after the commit landed" would be false of a merge that stands on the remote for good.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const because = plan.explicit
+    //   ? `because ${remote}/${short} had commits ${mergedInto} did not have`
+    //   : `because ${remote}/${short} advanced after the commit landed`;
+    // ```
+    let because: String = if plan.explicit {
+        format!(
+            "because {remote}/{short} had commits {merged_into} did not have",
+            remote = plan.destination.remote
+        )
+    } else {
+        format!(
+            "because {remote}/{short} advanced after the commit landed",
+            remote = plan.destination.remote
+        )
+    };
     let message: String = format!(
-        "Merge {remote}/{short} into {merged_into}\n\nCreated by monochromatic-git-policy-cli {label} because {remote}/{short} advanced after the commit landed.{published}",
+        "Merge {remote}/{short} into {merged_into}\n\nCreated by monochromatic-git-policy-cli {label} {because}.{published}",
         remote = plan.destination.remote
     );
     return Wording {

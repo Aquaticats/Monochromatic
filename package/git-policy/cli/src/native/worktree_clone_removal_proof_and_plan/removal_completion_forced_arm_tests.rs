@@ -34,7 +34,9 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
     TheHoldersAForceEnds,
+    WhatTheRemovalChangedBeforeTheRefusal,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::single_owner_claim::{
     BusyOwner,
     live_owner_of,
@@ -124,6 +126,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::t
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
+    AnArmThatRefusesOverTheStateItWasHanded,
     ClearingDevice,
     EpochProbe,
     LivePool,
@@ -341,6 +344,19 @@ const A_BOOKMARK_NOTHING_EXPLAINS: &str = "from-a-gone-snapshot";
 const A_BOOKMARK_GUID: u64 = 42;
 /// The transaction group that bookmark carries.
 const A_BOOKMARK_CREATETXG: u64 = 19;
+/// What:
+///  How long a control waits for a child of its own it has just ended.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and a wait with a ceiling of its own is what keeps a control that the kernel delays from holding the
+///  run open with nothing to report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// How many clones the pool says pin the origin snapshot,
 /// which is what leaves the origin cleanup blocked:
 /// one clone,
@@ -1923,6 +1939,420 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     );
 }
 
+//region What force did before a hand-over, in both sentences a person reads
+
+/// What:
+///  The words a lock this add did not write holds,
+///  which is the whole of what makes a lock a person's own.
+/// Why:
+///  The lock's answer deletes a lock whose words are not this add's and refuses every other,
+///  so a control that writes these words plants a person's lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PERSONS_LOCK_WORDS = Buffer.from('ZFS test underlay\n');
+/// ```
+const A_PERSONS_LOCK_WORDS: &[u8] = b"ZFS test underlay\n";
+
+/// What:
+///  The sentence this round puts ahead of a hand-over's line,
+///  as its opening words,
+///  which the act's own lines follow.
+/// Why:
+///  A control that matched the whole sentence would break on a rewording of one act's line,
+///  and what a person's reading rests on is that the sentence comes first and says the removal went on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID = 'what force did before this removal was handed on, in the order it did it:';
+/// ```
+const THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID: &str =
+    "what force did before this removal was handed on, in the order it did it:";
+
+/// What:
+///  The words a stop about the same acts says,
+///  which a hand-over must not say.
+/// Why:
+///  A hand-over is no stop of the removal:
+///  the child makes the rest of it,
+///  so a person told the removal stopped would believe the clone was left as it stood.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_WORDS_OF_A_STOP_ABOUT_THE_ACTS = 'then this removal stopped:';
+/// ```
+const THE_WORDS_OF_A_STOP_ABOUT_THE_ACTS: &str = "then this removal stopped:";
+
+/// What:
+///  A two-force removal whose act goes to a child of its own session after the entry deleted a
+///  person's lock names that lock ahead of the hand-over's line.
+/// Why:
+///  The hand-over's line is the whole of what a person's command ends with,
+///  and the report that names the lock is written only by a removal that finishes,
+///  so the lock's deletion was lost from that line until round E3 of
+///  `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`.
+///  The acts get a sentence of their own because the removal goes on in the child,
+///  and the sentence is the one a stop already writes about the same acts,
+///  with the words of a hand-over rather than the words of a stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = whole.completedWith(twoForces, ScriptedForcedArm.detaching());
+/// expect(stop.message().startsWith(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID)).toBe(true);
+/// expect(stop.message()).toContain(locked);
+/// ```
+#[test]
+fn a_hand_over_after_two_forces_deleted_a_persons_lock_names_the_lock() {
+    // The holder this control started, which the act's ask needs and which the command itself must leave alive.
+    let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
+    // What: the removal whose two fresh scans see that holder, and whose third sees the clone free.
+    // Why:  the act is asked only where a scan named a holder, so a removal that saw none never reaches a hand-over.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whole = AWholeRemovalForTheArm.over(name, ScriptedHolders.inOrder([oneHolder(task), oneHolder(task), clear()]));
+    // ```
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-hand-over-names-the-lock",
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(task.clone()),
+            a_scan_of_one_holder(task),
+            a_clear_scan(),
+        ]),
+    );
+    // What: the file two forces delete before they unmount the clone, holding a person's own words.
+    // Why:  it is the one act of force this removal makes before it hands the rest on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const locked = join(whole.fixture.registration, 'locked'); writeFileSync(locked, A_PERSONS_LOCK_WORDS);
+    // ```
+    let locked: PathBuf = whole.fixture.registration.join("locked");
+    std::fs::write(locked.as_path(), A_PERSONS_LOCK_WORDS).expect("the person's lock");
+    // What: the arm that answers the order with a child of its own session.
+    // Why:  the answer is the same one a real detach gives, and no control may fork a child it cannot own,
+    //  so the words below are the arm's stand-in line and the sentence ahead of it is the release's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arm = ScriptedForcedArm.detaching();
+    // ```
+    let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a detach stops the command");
+    // What: the act's own line, which the sentence this round adds stands ahead of.
+    // Why:  the two are one line a person reads, so a control that read only the prefix would pass on a line that
+    //  lost the child's own words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { said } = stop as { said: string };
+    // ```
+    let RemovalStop::TheActWentToAChildOfItsOwnSession {
+        said,
+    } = &stop
+    else {
+        panic!("a child of the command's own session is the stop, not {stop:?}");
+    };
+    assert!(
+        !locked.exists(),
+        "two forces deleted the lock the person wrote, and the control says so"
+    );
+    let sentence: String = stop.message();
+    assert!(
+        sentence.starts_with(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID),
+        "the line opens with the sentence naming what force did: {sentence}"
+    );
+    assert!(
+        sentence.contains(locked.display().to_string().as_str()),
+        "the sentence names the lock two forces deleted, by its path: {sentence}"
+    );
+    assert!(
+        sentence.contains(said.as_str()),
+        "the hand-over's own line follows the acts, unchanged: {sentence}"
+    );
+    assert!(
+        !sentence.contains(THE_WORDS_OF_A_STOP_ABOUT_THE_ACTS),
+        "a hand-over is no stop of the removal, and the line says so: {sentence}"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder: the rest of the removal went to a child"
+    );
+}
+
+/// What:
+///  A two-force removal that hands the rest to a child of its own session after no act of force
+///  gains no sentence about force.
+/// Why:
+///  A sentence promising an act this removal did not make sends a person looking for a lock or a plan file
+///  that still stands,
+///  and the words of a hand-over after no act are the words it had before this round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = whole.completedWith(twoForces, ScriptedForcedArm.detaching());
+/// expect(stop.message()).toBe(said);
+/// ```
+#[test]
+fn a_hand_over_after_no_act_of_force_names_none() {
+    let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-hand-over-names-nothing",
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(task.clone()),
+            a_scan_of_one_holder(task),
+            a_clear_scan(),
+        ]),
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a detach stops the command");
+    let RemovalStop::TheActWentToAChildOfItsOwnSession {
+        said,
+    } = &stop
+    else {
+        panic!("a child of the command's own session is the stop, not {stop:?}");
+    };
+    let sentence: String = stop.message();
+    assert_eq!(
+        &sentence, said,
+        "a removal that made no act gains no sentence, so the line is the hand-over's own"
+    );
+    assert!(
+        !sentence.contains(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID),
+        "the line gains no sentence about what force did: {sentence}"
+    );
+    assert!(
+        !sentence.contains(whole.fixture.registration.display().to_string().as_str()),
+        "and names no lock of this slot's registration: {sentence}"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder: the rest of the removal went to a child"
+    );
+}
+
+/// What:
+///  The sentence that says the act may be running names the lock two forces deleted before the hand-over.
+/// Why:
+///  That sentence replaced the one a hand-over prints,
+///  and the acts of force are the same facts in both,
+///  so a person who reads it learns what force had already done
+///  (issue 6899,
+///  and round E3 of the unmount build plan).
+///  The child is a real one of this build's own arm,
+///  held after it took the slot's claim over,
+///  so the command spends its own bound waiting for a line that does not come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);   // his child held past the bound
+/// expect(stop.message().startsWith(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID)).toBe(true);
+/// expect(stop.message()).toContain(locked);
+/// ```
+#[test]
+fn a_sentence_that_says_the_act_may_be_running_names_the_lock_two_forces_deleted() {
+    // What: the one holder this control states, in a mount namespace of its own.
+    // Why:  the act's own weighing reads every task of the namespace a scan names,
+    //  so a holder standing where this machine stands made the verdict depend on tasks the control did not start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = aHolderHoldingTheClone(name); const holder = held.child;
+    // ```
+    let name: &str = "forced-act-may-be-running-names-the-lock";
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone(name);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut holder: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        name,
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+    );
+    let locked: PathBuf = whole.fixture.registration.join("locked");
+    std::fs::write(locked.as_path(), A_PERSONS_LOCK_WORDS).expect("the person's lock");
+    // What: the file the held child writes its own process number into once it has taken the claim over.
+    // Why:  it is the one record of which process this control must end,
+    //  and the sentence that says the act may be running names no number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const numberFile = join(fixture(name), 'the-held-childs-number');
+    // ```
+    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    // What: the three waits this build ships, whose give-up window the planted hold is a multiple of.
+    // Why:  a hold sized from a number here would stop holding when the code's own bound moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const window = TimeoutWindow.ofTheConstants();
+    // ```
+    let window: TimeoutWindow =
+        TimeoutWindow::of_the_constants().expect("this build's three waits are set");
+    // What: the pipe and the two ends the held child waits on.
+    // Why:  a hold the control ends is what keeps this control's window off the span it planted,
+    //  and the pipe's writing end must be made after the holder started, or the holder inherits it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hold = AHoldTheControlEnds.made();
+    // ```
+    let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
+    let planted: AChildHeld = a_child_held(
+        window.give_up() * A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS,
+        number_file.as_path(),
+        hold.held_on,
+        hold.the_writing_end(),
+        A_HOLD_AFTER_THE_CLAIM,
+    );
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a child that says nothing within the bound stops the removal");
+    drop(planted);
+    // What: the number the held child wrote when it reached its hold, which is after its rename over the claim.
+    // Why:  a number that is not there means the child had not reached the state this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = readFileTextOrEmpty(numberFile); const number = Number(written.trim()) || 0;
+    // ```
+    let written: String = std::fs::read_to_string(number_file.as_path()).unwrap_or_default();
+    let number: i32 = written.trim().parse().unwrap_or(0);
+    if number > 0 {
+        // What: this thread's owner of the child's group, so a failing assertion still ends it.
+        // Why:  the child leads its own session, so its group's number is its own process number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ownGroupOfNumber(number);
+        // ```
+        own_group_of_number(u32::try_from(number).expect("a positive process number"));
+    }
+    assert!(
+        number > 0,
+        "the held child wrote its own process number at {} once it had taken the claim over, and the command had returned before it did: {written:?}",
+        number_file.display()
+    );
+    assert!(
+        !locked.exists(),
+        "two forces deleted the lock the person wrote, and the control says so"
+    );
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains(THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING),
+        "the sentence is the one that says the act may be running: {sentence}"
+    );
+    assert!(
+        sentence.starts_with(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID),
+        "the line opens with the sentence naming what force did: {sentence}"
+    );
+    assert!(
+        sentence.contains(locked.display().to_string().as_str()),
+        "the sentence names the lock two forces deleted, by its path: {sentence}"
+    );
+    assert!(
+        !sentence.contains(THE_WORDS_OF_A_STOP_ABOUT_THE_ACTS),
+        "a hand-over is no stop of the removal, and the line says so: {sentence}"
+    );
+    // What: the child let go, and what it did once it was.
+    // Why:  the bound took nothing from it, so it ends the holder, makes the rest of the removal, and ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hold.letTheChildGo(); expect(waitFor(number)).toBe(0); expect(holder.exited()).toBe(true);
+    // ```
+    hold.let_the_child_go();
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(
+        status, 0,
+        "the child the command gave up on went on and finished"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder that held the clone"
+    );
+}
+
+/// What:
+///  The sentence that says the act may be running,
+///  for a removal that made no act of force,
+///  gains no sentence about force.
+/// Why:
+///  The two sentences a hand-over prints are one shape,
+///  so the sentence issue 6899 added takes the rule of the one beside it:
+///  what force did is said where it did anything and nowhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);   // his child held past the bound
+/// expect(stop.message()).not.toContain(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID);
+/// ```
+#[test]
+fn a_sentence_that_says_the_act_may_be_running_after_no_act_of_force_names_none() {
+    let name: &str = "forced-act-may-be-running-names-nothing";
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone(name);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut holder: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        name,
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+    );
+    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    let window: TimeoutWindow =
+        TimeoutWindow::of_the_constants().expect("this build's three waits are set");
+    let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
+    let planted: AChildHeld = a_child_held(
+        window.give_up() * A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS,
+        number_file.as_path(),
+        hold.held_on,
+        hold.the_writing_end(),
+        A_HOLD_AFTER_THE_CLAIM,
+    );
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a child that says nothing within the bound stops the removal");
+    drop(planted);
+    let written: String = std::fs::read_to_string(number_file.as_path()).unwrap_or_default();
+    let number: i32 = written.trim().parse().unwrap_or(0);
+    if number > 0 {
+        own_group_of_number(u32::try_from(number).expect("a positive process number"));
+    }
+    assert!(
+        number > 0,
+        "the held child wrote its own process number at {} once it had taken the claim over, and the command had returned before it did: {written:?}",
+        number_file.display()
+    );
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains(THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING),
+        "the sentence is the one that says the act may be running: {sentence}"
+    );
+    assert!(
+        !sentence.contains(THE_SENTENCE_THAT_NAMES_WHAT_FORCE_DID),
+        "the line gains no sentence about what force did: {sentence}"
+    );
+    assert!(
+        !sentence.contains(whole.fixture.registration.display().to_string().as_str()),
+        "and names no lock of this slot's registration: {sentence}"
+    );
+    hold.let_the_child_go();
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(
+        status, 0,
+        "the child the command gave up on went on and finished"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder that held the clone"
+    );
+}
+
+//endregion
+
 /// What:
 ///  A removal that finished in the command prints the same report of the same destruction,
 ///  with the bookmark and the blocked origin cleanup the detached one filed.
@@ -2938,6 +3368,7 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
             AnEmptyNamespace::IsNoRefusalYet,
         )
         .expect_err("a record the kernel refuses refuses the removal"),
+        WhatTheRemovalHasChanged::NothingYet,
     )
     .said;
     assert!(
@@ -3601,3 +4032,80 @@ fn the_threads_at_the_hand_over_fork() {
 }
 
 //endregion
+
+/// What:
+///  A removal that two forces deleted a person's lock for,
+///  refused at the position that ends the holders,
+///  prints the lock it deleted in front of its own sentence and does not say that nothing was changed.
+/// Why:
+///  The endings stand after the lock's answer on the order's own placement,
+///  so the refusal that position makes comes after an act of force the person has to know about:
+///  a sentence that said nothing was changed while their lock was gone is what round C5 left named
+///  and round C6 mends from the list the removal already keeps
+///  (`a_stops_first_act.rs`,
+///  `the_stop_naming_what_force_did`).
+///  The arm builds its clause from the state the removal hands it,
+///  so the second half of this control reads the release's own decision about that state,
+///  and the first half reads the line the deletion built.
+#[test]
+fn a_removal_refused_after_a_persons_lock_was_deleted_names_that_lock() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-lock-deleted-before-the-endings",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let lock: PathBuf = whole.fixture.registration.join("locked");
+    std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
+    let refusal: String = String::from("the stage could not prove the holder's own pin");
+    let arm: AnArmThatRefusesOverTheStateItWasHanded =
+        AnArmThatRefusesOverTheStateItWasHanded::at_the_endings(refusal.clone());
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a refusal at the endings stops the removal");
+    let said: String = stop.message();
+    let deleted: String = format!(
+        "two forces were given, so this removal deleted the lock at {} that this add did not write",
+        lock.display()
+    );
+    assert!(
+        !lock.exists(),
+        "two forces deleted the person's lock before the position that refused"
+    );
+    assert!(
+        said.contains(deleted.as_str()),
+        "the sentence names the lock this removal deleted: {said}"
+    );
+    assert!(
+        said.contains(refusal.as_str()),
+        "the sentence carries the read that refused: {said}"
+    );
+    assert!(
+        !said.contains("Nothing was changed"),
+        "the sentence does not say nothing was changed while the person's lock is gone: {said}"
+    );
+    assert!(
+        said.contains("no destruction plan was written"),
+        "the sentence says the state this removal is in, with the plan it never wrote: {said}"
+    );
+    assert_eq!(
+        arm.changes.borrow().as_slice(),
+        &[
+            // The first position stands before the lock's answer, so nothing was changed there yet.
+            WhatTheRemovalChangedBeforeTheRefusal::NothingYet,
+            WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+                an_earlier_runs_plan_stands: false,
+            },
+        ],
+        "the read was asked before the lock and the endings after it, with no plan written at either"
+    );
+    assert_that_nothing_was_ended(
+        "a removal refused at the endings after a deleted lock",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+    let _ended: std::io::Result<()> = holder.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(holder, THE_CEILING_OF_A_CONTROLS_WAIT);
+}

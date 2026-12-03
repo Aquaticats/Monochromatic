@@ -1865,7 +1865,7 @@ rather than a failure of its own.
 
 ```text
 # package/mvm/cli/README.md
-# What an interrupted run prints, on standard error. The last line is the
+# What an interrupted run prints, on standard output. The last line is the
 # terminal's own echo of the key, not mvm's.
 [info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-a8b127a6 (fresh)
 [info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] received SIGINT, cleaning up...
@@ -1878,12 +1878,56 @@ which the cases in `src/backend/ephemeral-run.unit.test.ts` start,
 with stand-in operations in place of a backend's,
 from `src/backend/fixture.ephemeral-run-interrupted-child.ts`;
 the machine's name and the clock are that run's own.
+The log's own lines go through the logger's console sink,
+which writes `info` to standard output unless `MONOCHROMATIC_LOG_CONSOLE` is `stderr`;
+the sentence the next section is about is written to standard error instead.
 
 A second Ctrl+C ends the process at once,
 instead of waiting for the destroy already asked for,
 which is what asking twice means;
 a destroy still in flight can then miss the provider,
 and `mvm list` followed by `mvm destroy <name>` removes a machine left behind.
+
+### A run whose destroy could not confirm the machine gone says so and ends nonzero
+
+`mvm run` destroys its machine again before it answers,
+and a destroy returns only once it has seen the machine gone.
+When the destroy fails,
+the machine may still stand,
+and a rented machine that stands still bills,
+so the run says so on standard error and does not end with the success of the command it ran.
+
+```text
+# package/mvm/cli/README.md
+# What a run whose destroy could not confirm prints on standard error, the wording
+# of the sentence in src/machine-may-still-stand.ts, with the label and the
+# backend of the example the OVHcloud section runs.
+mvm: the destroy of mvm-ephemeral-example did not confirm it gone, so the machine may still stand, and still bill if it was rented; run `mvm --backend ovh list` to see the machines this backend holds, and `mvm --backend ovh destroy ephemeral-example` to end it
+```
+
+The sentence names the machine's label as the provider knows it,
+the command that lists the machines the backend holds,
+and the command that ends this one,
+because those three are what a person acts with.
+What the destroy itself answered stays in the log record the run writes when the destroy fails,
+which goes to standard output with every other log record.
+
+A run whose destroy could not confirm the machine gone ends with `3` when the command it ran succeeded.
+No other status of a one-shot run means that:
+`0` is a run whose machine is gone,
+`1` is `mvm` reporting a failure of its own,
+`130` for `SIGINT` and `143` for `SIGTERM` are a run a signal ended,
+and every other status is the command's own.
+So a script can tell a machine that may still stand from both success and mvm's own failure,
+and can act on it with the two commands the sentence names.
+
+When the command itself failed,
+the run keeps the command's own status and prints the sentence anyway.
+A caller reads that status as the work it asked for failing,
+and the sentence on standard error is what says a machine may stand beside it.
+A command that itself exits `3` therefore ends its run the same way a machine that may still stand does,
+so the status alone does not settle which of the two a run met:
+the sentence on standard error is what does.
 
 ## Available images
 

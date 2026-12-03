@@ -89,13 +89,14 @@ export { headerReset, } from './rate-limit-evidence.ts';
 export { FAILED_REQUEST_HOLD_MS, } from './rate-limit-evidence.ts';
 
 /**
- Pi's longest wait between two tries of one request, exported so the suites derive their fixtures from
- the shipped reading rather than a copy of it.
+ Pi's own retry timing, exported so the suites derive their fixtures from the shipped reading rather
+ than a copy of it.
 
  @internal
  */
 export {
   longestRetryWaitMs,
+  requestWaitBudget,
   retryWaitsOf,
   waitDuration,
 } from './provider-window-wait.ts';

@@ -770,3 +770,315 @@ fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
         "nothing proves the ignored files are not the person's: {why:?}"
     );
 }
+
+/// What:
+///  A commit only the worktree's own state names keeps the worktree,
+///  and the same state loses it once nothing asks the question.
+/// Why:
+///  A removal deletes the worktree's own Git directory,
+///  and with it the detached `HEAD` and the reflog that name a commit made there:
+///  Git's own removal answers 0 and takes the commit,
+///  and one collection then removes it for good.
+///  The first arm is the state the question is about,
+///  and the second is what a removal that asks nothing does with
+///  it,
+///  so the control says both what is kept and what the loss is.
+#[test]
+fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-stranded-commit", ".claude/\n");
+    let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "kept");
+    let context: crate::transaction_git::GitContext = git_context();
+    // The process table is bound here, because the look lends its path and a temporary would be freed at the end of the
+    // statement that built the look.
+    let table: PathBuf = crate::test_support::an_empty_process_table(fixture.root.as_path());
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: table.as_path(),
+        source: Some(fixture.main.as_path()),
+    };
+    let why: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    let said: String = why.expect("a commit only this worktree's own state names keeps it");
+    assert!(
+        said.contains(&commit[..12]),
+        "the reason names the commit: {said}"
+    );
+    assert!(
+        said.contains("detached HEAD") || said.contains("reflog") || said.contains("ORIG_HEAD"),
+        "the reason names what holds the commit: {said}"
+    );
+    assert!(
+        said.contains("branch"),
+        "the reason gives the command that names the commit: {said}"
+    );
+}
+
+/// What:
+///  The loss the question above prevents:
+///  a removal that asks nothing takes the commit,
+///  and one collection removes it.
+/// Why:
+///   A control of a guard is worth what the state it keeps loses without it,
+///  so this arm runs real Git's own removal and the collection on the same state.
+#[test]
+fn a_commit_only_its_detached_head_names_is_gone_once_a_removal_asks_nothing() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-stranded-commit-taken", ".claude/\n");
+    let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "taken");
+    git(
+        fixture.main.as_path(),
+        &[
+            "worktree",
+            "remove",
+            fixture.worktree.to_str().expect("a UTF-8 path"),
+        ],
+    );
+    git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
+    let answered: std::process::Output = crate::test_support::git_output(
+        fixture.main.as_path(),
+        &["cat-file", "-e", commit.as_str()],
+    );
+    assert!(
+        !answered.status.success(),
+        "the collection took the commit nothing else names: {commit}"
+    );
+}
+
+/// What:
+///  A linked worktree of the fixture's repository,
+///  detached onto a commit of its own.
+/// Why:
+///  The state the two controls above are about is one commit the worktree's own records alone name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = aCommitOnADetachedHead(worktree, 'kept'); // the full object name
+/// ```
+fn a_commit_on_a_detached_head(
+    worktree: &Path,
+    written: &str,
+) -> String {
+    git(worktree, &["checkout", "--quiet", "--detach"]);
+    let tracked: PathBuf = worktree.join("README.md");
+    std::fs::write(
+        tracked.as_path(),
+        format!("# fixture, edited on a detached head: {written}\n").into_bytes(),
+    )
+    .expect("an edit to a tracked file");
+    age(tracked.as_path());
+    git(
+        worktree,
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--message=a commit only this worktree's own state names",
+        ],
+    );
+    let shown: Vec<u8> = git(worktree, &["rev-parse", "HEAD"]).stdout;
+    return String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+}
+
+/// What:
+///  An edit an `assume-unchanged` mark hides keeps the worktree,
+///  and the reason names the file.
+/// Why:
+///  The mark tells every command of Git to believe the index entry rather than the file,
+///  so `git status` calls the worktree clean,
+///  Git's own removal deletes it without a word,
+///  and the wrapper's proof of cleanliness hands the removal to Git.
+///  An edit to a tracked file is Git work no removal destroys,
+///  however it is hidden.
+#[test]
+fn an_edit_behind_assume_unchanged_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-assume-unchanged", ".claude/\n");
+    let tracked: PathBuf = fixture.worktree.join("README.md");
+    git(
+        fixture.worktree.as_path(),
+        &["update-index", "--assume-unchanged", "--", "README.md"],
+    );
+    std::fs::write(tracked.as_path(), b"# fixture, edited behind a mark\n")
+        .expect("an edit to a tracked file");
+    let said: String =
+        the_second_look_names(&fixture).expect("an edit assume-unchanged hides keeps the worktree");
+    assert!(
+        said.contains("README.md"),
+        "the reason names the file: {said}"
+    );
+    assert!(
+        said.contains("assume-unchanged"),
+        "the reason names the mark: {said}"
+    );
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the bytes of the edit"),
+        b"# fixture, edited behind a mark\n"
+    );
+}
+
+/// What:
+///  An edit a `skip-worktree` mark hides keeps the worktree,
+///  and the reason names the file.
+/// Why:
+///  `git sparse-checkout` writes that mark by itself,
+///  so the state is one a person reaches without ever typing a flag,
+///  and the removal then deletes bytes no command of Git has seen.
+#[test]
+fn an_edit_behind_skip_worktree_keeps_the_worktree() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-skip-worktree", ".claude/\n");
+    let tracked: PathBuf = fixture.worktree.join("README.md");
+    git(
+        fixture.worktree.as_path(),
+        &["update-index", "--skip-worktree", "--", "README.md"],
+    );
+    std::fs::write(
+        tracked.as_path(),
+        b"# fixture, edited behind a sparse mark\n",
+    )
+    .expect("an edit to a tracked file");
+    let said: String =
+        the_second_look_names(&fixture).expect("an edit skip-worktree hides keeps the worktree");
+    assert!(
+        said.contains("README.md"),
+        "the reason names the file: {said}"
+    );
+    assert!(
+        said.contains("skip-worktree"),
+        "the reason names the mark: {said}"
+    );
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the bytes of the edit"),
+        b"# fixture, edited behind a sparse mark\n"
+    );
+}
+
+/// What:
+///  The loss the two controls above prevent:
+///  a removal that asks nothing deletes the bytes a mark hides.
+/// Why:
+///  Git's own refusal reads what the index says,
+///  and the mark is what keeps it from looking.
+#[test]
+fn an_edit_behind_a_mark_is_gone_once_a_removal_asks_nothing() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-hidden-edit-taken", ".claude/\n");
+    let tracked: PathBuf = fixture.worktree.join("README.md");
+    git(
+        fixture.worktree.as_path(),
+        &["update-index", "--assume-unchanged", "--", "README.md"],
+    );
+    std::fs::write(tracked.as_path(), b"# fixture, edited behind a mark\n")
+        .expect("an edit to a tracked file");
+    git(
+        fixture.main.as_path(),
+        &[
+            "worktree",
+            "remove",
+            fixture.worktree.to_str().expect("a UTF-8 path"),
+        ],
+    );
+    assert!(
+        !tracked.exists(),
+        "the removal took the bytes no command of Git saw: {}",
+        tracked.display()
+    );
+}
+
+/// What:
+///  The answer of the proof a removal makes again,
+///  read with an empty process table.
+/// Why:
+///  Every control above asks one question of one fixture,
+///  and the proof reads a process table the caller names,
+///  so the empty table is what keeps this machine's programs out of the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const why = theSecondLookNames(fixture); // string | undefined
+/// ```
+fn the_second_look_names(fixture: &Fixture) -> Option<String> {
+    let context: crate::transaction_git::GitContext = git_context();
+    let table: PathBuf = crate::test_support::an_empty_process_table(fixture.root.as_path());
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: table.as_path(),
+        source: Some(fixture.main.as_path()),
+    };
+    return why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+}
+
+/// What:
+///  A worktree registered inside the one being removed keeps it when that worktree's `HEAD` names no branch.
+/// Why:
+///  A detached `HEAD` is a state a worktree has,
+///  and the registration reader the sweep uses keeps only registrations that name a branch.
+///  The nested worktree's files and its own record go with the outer one,
+///  so a reading that drops it destroys Git work no other reading noticed.
+#[test]
+fn a_nested_worktree_whose_head_names_no_branch_keeps_the_outer_one() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-nested-detached", ".claude/\n");
+    let inside: PathBuf = fixture.worktree.join(".claude/worktrees/b");
+    git(
+        fixture.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            inside.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let said: String = the_second_look_names(&fixture)
+        .expect("a nested worktree with a detached HEAD keeps the outer one");
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "{said}"
+    );
+    assert!(
+        said.contains(inside.display().to_string().as_str()),
+        "the reason names the nested worktree: {said}"
+    );
+    assert!(
+        said.contains("no branch"),
+        "the reason says the nested worktree's HEAD names no branch: {said}"
+    );
+}
+
+/// What:
+///  A registration this program cannot read keeps the outer worktree.
+/// Why:
+///  A `gitdir` record that is not UTF-8 may name a worktree inside the one being removed,
+///  and a reading that passes it over answers "nothing inside" for a tree that holds a worktree.
+#[test]
+fn a_registration_that_cannot_be_read_keeps_the_outer_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-unreadable-registration", ".claude/\n");
+    let inside: PathBuf = fixture.worktree.join(".claude/worktrees/b");
+    git(
+        fixture.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "sub",
+            inside.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let admin: PathBuf = fixture.common.join("worktrees/b");
+    std::fs::write(admin.join("gitdir").as_path(), b"\xff\xfe not text\n")
+        .expect("a record no program can read");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a registration that cannot be read keeps the outer worktree");
+    assert!(
+        said.contains("nothing proves no other worktree lies inside this one"),
+        "{said}"
+    );
+}

@@ -173,15 +173,88 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
   the metric stayed at or above its limit for 3 samples (6 seconds).
 - `CLEAR <metric>`:
   it stayed below for 5 samples.
+- `ALERT session <pid> <metric>=<value> (limit <n>), ...`:
+  one Claude Code session's descendants passed a limit in number,
+  in summed resident memory or in the age of a hook run.
+  The same line names the descendant count,
+  the summed resident memory,
+  how many descendants are outside the `claude-code-bash` cgroup (which is where the memory limit over tool commands sits)
+  and the oldest hook run with the program it is,
+  so the line is enough to act on.
+- `ALERT memory-taken-percent=<value> (limit 85)`:
+  the host's memory is short,
+  with the room left,
+  `MemAvailable` and the ZFS ARC above its `c_min` in the same line.
+- `CLEAR session <pid> ended while alerting`:
+  the session ended with an alert standing;
+  its streaks are dropped and a restarted session is a new episode.
+- `SESSION-WATCH-CANNOT-TELL`:
+  this host has no `claude-code-bash` cgroup,
+  so no hook run is judged by its age;
+  said once,
+  not every pass.
+- `SESSION-WATCH-FAILED`:
+  a pass could not read the process table or `/proc/meminfo`.
+  The cap,
+  the IO weight,
+  the other alerts and the sample row of that pass still happen.
+- `NOTIFICATION-NOT-SENT`:
+  the alert lines are in the journal but the desktop did not take the notification,
+  with what the executable reported.
 - `CAP-APPLIED`:
   the quota was rewritten (the cgroup is new,
   or the file changed).
 - `WATCHER-STOPPED` or a systemd stop line:
   nothing is watching until the unit restarts.
 
+### Telling the owner on the desktop
+
+Each episode of a session or host-memory alert is one desktop notification,
+not one per pass:
+it goes out when a kind newly passes its limit,
+its body is every line that newly alerted in that pass,
+and nothing more is sent while the alert stands.
+A clear and then a new alert is a new episode and sends one more.
+The notification is one `notify-send --app-name=Claude Code watch` with one attempt,
+killed at 6 seconds,
+started and never awaited,
+the way `package/pi-shared/subagent-driver` tells the desktop about a tool call that stayed open too long.
+On a machine with no desktop session the executable fails,
+the pass is not delayed,
+and `NOTIFICATION-NOT-SENT` says why;
+everything else in the journal stands.
+
+The unit is not restarted by a change to the package.
+After a merge that changes the watcher,
+restart it once:
+
+```bash
+systemctl --user restart claude-cpu-watch.service
+```
+
+To plant the positive control once,
+stop the unit and start one pass with a limit of 0,
+so every session and the host's memory fire:
+
+```bash
+systemctl --user stop claude-cpu-watch.service
+CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S=0 CPU_WATCH_LIMIT_MEMORY_TAKEN_PERCENT=0 \
+  node package/claude-cpu-cap/daemon/src/cpu-watch.ts
+# Ctrl-C after the first ALERT lines; then start the unit again.
+systemctl --user start claude-cpu-watch.service
+```
+
 Limits:
 CPU pressure `some avg10` 40,
 memory pressure `some avg10` 10,
+`session-processes` 600 descendants of one session,
+`session-resident-mib` 8192 MiB summed over one session's descendants,
+`session-hook-run-age-s` 30 seconds for the oldest hook run of one session,
+`memory-taken-percent` 85 percent of the host's memory not available,
+each overridable by a `CPU_WATCH_LIMIT_*` variable
+(`src/paths.ts` holds each value beside the measurement or the record that set it),
+and any of them at 0 is the positive control that makes it fire,
+
 a thermal throttle shortfall of 300 MHz (the user chose a throttling alert on 2026-10-13,
 then asked for a better value:
 Tctl at or above 95 degrees Celsius AND the average clock at least 300 MHz below the boost-off clock of 4490 MHz;
@@ -269,6 +342,18 @@ it only records what the machine does under real work (user decision,
 
 ## Known gaps
 
+- The session watch ends no process and signals none:
+  it reads,
+  logs and tells.
+  A hook run is told from a standing server by a test with a known false positive (a server that starts 60 seconds or more
+  after its session reads as a hook run),
+  so nothing is ended on it.
+- A session whose process name (`comm`) is not `claude` is not seen by the session watch.
+  Every session on this host is `claude` (measured 2026-12-02T23:44:57-05:00).
+- The session watch counts a process that a tool command started through `systemd-run --scope` as outside the
+  `claude-code-bash` cgroup,
+  which it is:
+  such a scope sits beside it and no memory limit of Claude Code's stands over it.
 - Units started with `systemd-run --user` (`ide7-gate*`,
   `tr-gate-*`) get their own cgroup in `app.slice`
   and are outside the cap.

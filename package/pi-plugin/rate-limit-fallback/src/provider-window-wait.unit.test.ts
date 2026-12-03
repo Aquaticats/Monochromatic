@@ -1,20 +1,22 @@
 /**
  A request whose every able member is inside a provider-reported retry window waits for the window that
  ends first, then asks that member, instead of ending the run on a failure Pi never repeats.
+
+ Every case that waits installs its own clock and moves it (`caseClock`), so no case waits a window out on
+ the wall clock and no case compares a span it measured against a bound: what each case holds is the
+ instant, on the clock the pool itself reads, that the member whose window ended was asked at.
  @module
  */
 
 import { setImmediate, } from 'node:timers/promises';
 import {
-  lazyStream,
   normalizeContext,
   type Api,
-  type AssistantMessageEventStream,
   type Model,
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
-import extension, { FAILED_REQUEST_HOLD_MS, longestRetryWaitMs, } from '../dist/final/node/index.mjs';
+import extension, { FAILED_REQUEST_HOLD_MS, requestWaitBudget, waitDuration, } from '../dist/final/node/index.mjs';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   memberLimitsOf,
@@ -22,13 +24,16 @@ import {
   paddingBelowWindow,
 } from './member-limits-fixture.ts';
 import {
+  askInstantsOf,
+  caseClock,
+  holding,
+  recordingAsks,
+} from './provider-window-fixture.ts';
+import {
   collect,
   fixture,
   immediate,
   poolModel,
-  rateLimitRefusal,
-  type MemberCall,
-  RATE_LIMIT_STATUS,
 } from './stand-in-pi-fixture.ts';
 import { REFUSED_CONNECTION, } from './transport-failure-fixture.ts';
 
@@ -130,6 +135,15 @@ const TOO_LARGE_REQUEST = requestCarrying(paddingAboveWindow(LAST_LIMITS.context
 const FAR_WINDOW_SECONDS = 18 * 24 * 60 * 60;
 
 /**
+ Seconds a window stands off when the case needs it to outlast Pi's own default budget of a request's
+ waits, which is several minutes.
+
+ Stand-in: no capture names this refusal; the number exists to put every member out of reach of the
+ default budget.
+ */
+const HOURS_WINDOW_SECONDS = 5 * 60 * 60;
+
+/**
  Seconds a window stands off when the case needs it to outlast every ceiling here.
 
  Stand-in: no capture names this refusal; the number exists to hold a member past a minute.
@@ -159,100 +173,38 @@ const NO_WAIT_CEILING_MS = 0;
 
 //endregion The windows and ceilings these cases use
 
-//region Stand-in members that refuse with a window
-
-/**
- One member's 429 carrying the retry window it names.
-
- Stand-in shape: the `onResponse` call is made here because no installed adapter exposes a failed
- response (`@earendil-works/pi-ai` dist/api/openai-completions.js calls the hook on a successful
- response alone), so this covers the header path rather than a real refusal. The refusal text is the
- installed Completions adapter's own formatting (`rateLimitRefusal`).
- */
-function heldRefusal({
-  call,
-  seconds,
-}: {
-  readonly call: MemberCall;
-  readonly seconds: number
-},): AssistantMessageEventStream {
-  return lazyStream(call.model, async function refused() {
-    await call.options?.onResponse?.({
-      status: RATE_LIMIT_STATUS,
-      headers: { 'Retry-After': String(seconds,), },
-    }, call.model,);
-    return immediate({
-      model: call.model,
-      errorMessage: rateLimitRefusal({ model: call.model, },),
-    },);
-  },);
-}
-
-/**
- Hold the named members inside the window each names, once, and answer every later request.
-
- A member names its window on the request that teaches the pool the window, and answers once the pool
- asks it again after that window has ended, which is what tells a case that the wait really ended and
- that its member was really asked.
-
- @param windows - seconds of window per member label
-
- @returns member behaviour a fixture can play
-
- @example
- ```ts
- const play = holding({ [labelOf(HEAD)]: 60 });
- ```
- */
-function holding(windows: Readonly<Record<string, number>>,): (call: MemberCall,) => AssistantMessageEventStream {
-  /**
-   Members that have already named their window in this case.
-   */
-  const named = new Set<string>();
-  return function play(call: MemberCall,): AssistantMessageEventStream {
-    /**
-     Label of the member this call reached.
-     */
-    const label = labelOf(call.model,);
-    /**
-     Seconds of window the member names, or undefined when it names none here.
-     */
-    const seconds = windows[label];
-    const refuses = (seconds !== undefined) && (!named.has(label,));
-    if (!refuses)
-      return immediate({ model: call.model, },);
-    named.add(label,);
-    return heldRefusal({
-      call,
-      seconds,
-    },);
-  };
-}
-
-//endregion Stand-in members that refuse with a window
 
 await describe({
   name: 'a request whose able members are all inside a provider-reported window',
-  // One case stubs `Date.now` to freeze the pool's own minute, and the clock is the process's: a case
-  // that measured a real wait beside it would read the frozen time instead. `AGENTS.md` rule `SUF`
-  // and `.agents/skills/testing-practices/SKILL.md` put every reader and writer of shared state under
-  // one sequential ancestor.
+  // Each case that waits installs a fake clock, so every case that reads or moves the process's time sits
+  // under one sequential ancestor (`AGENTS.md` rule `SUF`,
+  // `.agents/skills/testing-practices/SKILL.md`).
   concurrency: 1,
   children: [
     //region The sighting, asked again
 
     it({
       name: 'is asked again and answered by the member whose window ends first',
-      fn: async function sighting() {
+      fn: async function sighting(ctx,) {
+        const clock = caseClock(ctx,);
+        /**
+         The play the stand-in members answer with, shared by both requests so each member names its
+         window once.
+         */
+        const play = holding({
+          [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
+          [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
+          [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
+        },);
+        /**
+         Member behaviour, and the instant of each request on the clock the pool itself reads.
+         */
+        const recording = recordingAsks({ clock, play, },);
         const { provider, calls, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
           settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
-          play: holding({
-            [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
-            [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
-          },),
+          play: recording.play,
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         // The request that taught the pool each window, which is also the request the sighting met:
@@ -266,14 +218,15 @@ await describe({
           labelOf(LAST,),
         ],);
         /**
-         Time the second request took, which the window that ends first sets.
+         Instant the last member named the window that ends first at.
          */
-        const startedAt = performance.now();
-        const asked = await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
-        /**
-         Wait this request took, measured on the case's own clock rather than assumed.
-         */
-        const elapsedMs = performance.now() - startedAt;
+        const learnedAt = askInstantsOf({ asks: recording.asks, label: labelOf(LAST,), },).at(0,) ?? 0;
+        const pending = collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        // Move this case's clock to the instant that window ends, counted from the instant the stand-in
+        // learned it: the wait ends there, so the member is asked there.
+        await clock.settle();
+        await clock.advance((learnedAt + (NEAR_WINDOW_SECONDS * 1_000)) - clock.now(),);
+        const answered = await pending;
         // Nobody was asked until the window that ends first had ended, and then only that member was.
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
@@ -281,32 +234,49 @@ await describe({
           labelOf(LAST,),
           labelOf(LAST,),
         ],);
-        expect(asked.result.stopReason,).toBe('stop',);
-        expect(asked.result.provider,).toBe(LAST.provider,);
-        // The member was asked once its window had ended, and the case measures the wait rather than
-        // trusting a log line for it.
-        expect(elapsedMs,).toBeGreaterThanOrEqual((NEAR_WINDOW_SECONDS * 1_000) - 100,);
-        expect(elapsedMs,).toBeLessThan(HELD_WINDOW_SECONDS * 1_000,);
+        expect(answered.result.stopReason,).toBe('stop',);
+        expect(answered.result.provider,).toBe(LAST.provider,);
+        /**
+         Instants the last member was asked at: the request that taught it its window, and the request
+         that waited it out.
+         */
+        const lastAt = askInstantsOf({ asks: recording.asks, label: labelOf(LAST,), },);
+        // The member was asked at the instant its window ended and not a moment earlier: counted from
+        // when the window was learned, which is the only reading that does not move with the gap
+        // between the two requests.
+        expect(lastAt.at(1,),).toBe(learnedAt + (NEAR_WINDOW_SECONDS * 1_000),);
+        // The later member's longer window was not waited for: only that one member was asked again.
+        expect(lastAt,).toHaveLength(2,);
       },
       timeout: 30_000,
     },),
     it({
       name: 'says in one line that it waits, and for which member',
       fn: async function waitLine(ctx,) {
+        const clock = caseClock(ctx,);
         const info = ctx.sinon.stub(console, 'info',);
+        /**
+         The play the stand-in members answer with, shared by both requests so each member names its
+         window once.
+         */
+        const play = holding({
+          [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
+          [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
+          [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
+        },);
         const { provider, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
           settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
-          play: holding({
-            [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
-            [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
-          },),
+          play,
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
-        await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        const pending = collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        // The wait is moved by this case's clock, and the line it logged is read once the request ends.
+        await clock.settle();
+        await clock.advance(NEAR_WINDOW_SECONDS * 1_000,);
+        await pending;
         // The console sink emits on a later turn than the request resolves.
         await setImmediate();
         /**
@@ -329,20 +299,29 @@ await describe({
     },),
     it({
       name: 'answers from the head when its own window is the one that ends first',
-      fn: async function headFirst() {
+      fn: async function headFirst(ctx,) {
+        const clock = caseClock(ctx,);
+        /**
+         The play the stand-in members answer with, shared by both requests so each member names its
+         window once.
+         */
+        const play = holding({
+          [labelOf(HEAD,)]: NEAR_WINDOW_SECONDS,
+          [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
+          [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
+        },);
         const { provider, calls, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
           settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
-          play: holding({
-            [labelOf(HEAD,)]: NEAR_WINDOW_SECONDS,
-            [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
-          },),
+          play,
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
-        const asked = await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        const pending = collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        await clock.settle();
+        await clock.advance(NEAR_WINDOW_SECONDS * 1_000,);
+        const answered = await pending;
         // The head's window ends before the later members', so the head is the member asked, and the
         // pool does not go on to ask a later member.
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
@@ -351,8 +330,8 @@ await describe({
           labelOf(LAST,),
           labelOf(HEAD,),
         ],);
-        expect(asked.result.provider,).toBe(HEAD.provider,);
-        expect(asked.result.stopReason,).toBe('stop',);
+        expect(answered.result.provider,).toBe(HEAD.provider,);
+        expect(answered.result.stopReason,).toBe('stop',);
       },
       timeout: 30_000,
     },),
@@ -363,11 +342,16 @@ await describe({
 
     it({
       name: 'tells the run how far off the window that ends first is, and why it stopped rather than wait',
-      fn: async function farOff() {
+      fn: async function farOff(ctx,) {
+        const clock = caseClock(ctx,);
         /**
          Ceiling below this case's windows, so every able member is out of the pool's reach.
          */
         const ceilingMs = (HELD_WINDOW_SECONDS * 1_000) / 4;
+        /**
+         What Pi's own retry would spend on this request, which the window must outlast.
+         */
+        const budget = requestWaitBudget({ retry: { maxAgentDelayMs: ceilingMs, }, },);
         const { provider, calls, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
@@ -380,11 +364,19 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
-        const gaveUp = await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        /**
+         Instant this case's clock read when the second request started.
+         */
+        const startedAt = clock.now();
+        const pending = collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        await clock.settle();
+        const gaveUp = await pending;
         /**
          Message the run is left with, which a person reads instead of the code.
          */
         const message = gaveUp.result.errorMessage ?? '';
+        // The request ended with this case's clock where it stood: no wait of any length was taken.
+        expect(clock.now(),).toBe(startedAt,);
         // Nobody was asked: the window that ends first outlasts the ceiling, so there is no second
         // round of attempts.
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
@@ -398,10 +390,12 @@ await describe({
         expect(message,).toContain(`${labelOf(THIRD,)} is held until`,);
         expect(message,).toContain(`${labelOf(LAST,)} is held until`,);
         expect(message,).toContain(`${labelOf(SECOND,)} was not asked: its window is ${String(SECOND_LIMITS.contextWindow,)} tokens`,);
-        // The window that ends first is named with how far off it is, the ceiling it is measured
+        // This case's own control: the window that ends first outlasts the whole budget.
+        expect(budget.totalMs,).toBeLessThan(HELD_WINDOW_SECONDS * 1_000,);
+        // The window that ends first is named with how far off it is, the budget it is measured
         // against, and what a person can do next.
         expect(message,).toContain(`The window that ends first is ${labelOf(THIRD,)}'s, ending in 2.0 minutes`,);
-        expect(message,).toContain(`the ${String(ceilingMs,)} ms Pi's own retry waits between two tries of one request`,);
+        expect(message,).toContain(`the ${waitDuration(budget.totalMs,)} Pi's own retry would spend on one request`,);
         expect(message,).toContain('Ask for this work again once that window has ended.',);
       },
       timeout: 30_000,
@@ -427,39 +421,40 @@ await describe({
           labelOf(THIRD,),
           labelOf(LAST,),
         ],);
-        expect(gaveUp.result.errorMessage,).toContain(`the ${String(NO_WAIT_CEILING_MS,)} ms Pi's own retry waits`,);
+        expect(gaveUp.result.errorMessage,).toContain(`the ${waitDuration(requestWaitBudget({ retry: { maxAgentDelayMs: NO_WAIT_CEILING_MS, }, },).totalMs,)} Pi's own retry would spend on one request`,);
         // The short window is named too: the pool reports the wait it did not take.
         expect(gaveUp.result.errorMessage,).toContain(`The window that ends first is ${labelOf(LAST,)}'s`,);
       },
       timeout: 30_000,
     },),
     it({
-      name: 'reads Pi’s own default ceiling when the settings name no retry policy',
+      name: 'reads Pi’s own default budget when the settings name no retry policy',
       fn: async function defaultCeiling() {
         const { provider, calls, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
           play: holding({
             [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
-            [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
+            [labelOf(THIRD,)]: HOURS_WINDOW_SECONDS,
+            [labelOf(LAST,)]: HOURS_WINDOW_SECONDS,
           },),
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
         const gaveUp = await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
         /**
-         Ceiling the pool used, which is the default Pi exports rather than a number of this package.
+         Budget the pool used, whose ceiling is the default Pi exports rather than a number of this
+         package.
          */
-        const ceiling = longestRetryWaitMs({},);
+        const budget = requestWaitBudget({},);
         // The case's own control: the windows it holds are beyond that default, so the pool stops.
-        expect(ceiling,).toBeLessThan(HELD_WINDOW_SECONDS * 1_000,);
+        expect(budget.totalMs,).toBeLessThan(HOURS_WINDOW_SECONDS * 1_000,);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
           labelOf(LAST,),
         ],);
-        expect(gaveUp.result.errorMessage,).toContain(`the ${String(ceiling,)} ms Pi's own retry waits`,);
+        expect(gaveUp.result.errorMessage,).toContain(`the ${waitDuration(budget.totalMs,)} Pi's own retry would spend on one request`,);
       },
       timeout: 30_000,
     },),
@@ -470,16 +465,22 @@ await describe({
 
     it({
       name: 'ends its wait at once when the request is cancelled',
-      fn: async function cancelled() {
+      fn: async function cancelled(ctx,) {
+        const clock = caseClock(ctx,);
+        /**
+         The play the stand-in members answer with, shared by both requests so each member names its
+         window once.
+         */
+        const play = holding({
+          [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
+          [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
+          [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
+        },);
         const { provider, calls, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
           settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
-          play: holding({
-            [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
-            [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
-          },),
+          play,
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
@@ -488,9 +489,9 @@ await describe({
          */
         const cancellation = new AbortController();
         /**
-         Time the cancelled request took, measured on this case's own clock.
+         Instant this case's clock read when it cancelled the request.
          */
-        const startedAt = performance.now();
+        const cancelledAt = clock.now();
         /**
          Request waiting on the window that ends first, which is two minutes off, so only the
          cancellation can end it inside this case's timeout.
@@ -499,17 +500,13 @@ await describe({
           ...options,
           signal: cancellation.signal,
         },),);
-        await new Promise(function settle(resolve,) {
-          setTimeout(resolve, 100,);
-        },);
+        // Let the request reach its wait on this clock, then cancel without moving the clock: the window
+        // is two minutes off, so no tick of this case's clock can have ended the wait.
+        await clock.settle();
         cancellation.abort();
         const ended = await waiting;
-        /**
-         Wait the cancelled request took before it ended.
-         */
-        const elapsedMs = performance.now() - startedAt;
         expect(ended.result.stopReason,).toBe('aborted',);
-        expect(elapsedMs,).toBeLessThan(HELD_WINDOW_SECONDS * 1_000,);
+        expect(clock.now(),).toBe(cancelledAt,);
         // The cancelled member was never asked: the cancellation ended the wait, not the window.
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
@@ -581,25 +578,29 @@ await describe({
     it({
       name: 'still asks a member that failed its last request, before any window is waited for',
       fn: async function failedMemberFirst(ctx,) {
-        const clock = { now: Date.now(), };
-        ctx.sinon.stub(Date, 'now',).callsFake(() => clock.now,);
+        const clock = caseClock(ctx,);
+        /**
+         The play the stand-in members answer with, shared by both requests so each member names its
+         window once.
+         */
+        const play = holding({
+          [labelOf(SECOND,)]: FAR_WINDOW_SECONDS,
+          [labelOf(THIRD,)]: FAR_WINDOW_SECONDS,
+          [labelOf(LAST,)]: FAR_WINDOW_SECONDS,
+        },);
         const { provider, calls, options, } = await fixture({
           extension,
           models: MEMBER_MODELS,
           settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
           play(call,) {
             // The head's request never reaches it, which holds the head for the pool's own minute; the
-            // two later members name a window on the same request.
+            // three later members name a window on the same request, each far beyond any budget here.
             return labelOf(call.model,) === labelOf(HEAD,)
               ? immediate({
                 model: call.model,
                 errorMessage: REFUSED_CONNECTION.text,
               },)
-              : holding({
-                [labelOf(SECOND,)]: HELD_WINDOW_SECONDS,
-                [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-                [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
-              },)(call,);
+              : play(call,);
           },
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
@@ -613,18 +614,17 @@ await describe({
         ],);
         // The next request arrives inside the pool's hold on the head, which is asked before any
         // provider's window is waited for.
-        clock.now += FAILED_REQUEST_HOLD_MS / 2;
+        clock.skip(FAILED_REQUEST_HOLD_MS / 2,);
         /**
-         Time the second request took, which a wait for the last member's window would show.
+         Instant this case's clock read when the second request started.
          */
-        const startedAt = performance.now();
-        await collect(provider.streamSimple(model, SMALL_REQUEST, options,),);
-        /**
-         Wait the second request took, which a regression into waiting would spend on a window here.
-         */
-        const elapsedMs = performance.now() - startedAt;
-        // Generous for one member asked and one answer, and far below any window this case holds.
-        expect(elapsedMs,).toBeLessThan(1_000,);
+        const startedAt = clock.now();
+        const pending = collect(provider.streamSimple(model, SMALL_REQUEST, options,),);
+        await clock.settle();
+        await pending;
+        // The request ended with this case's clock where it stood: no wait was taken, though every later
+        // member's window is far beyond any budget here.
+        expect(clock.now(),).toBe(startedAt,);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(SECOND,),

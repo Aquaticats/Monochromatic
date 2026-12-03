@@ -25,10 +25,12 @@
 //!  Nothing here chooses an ending:
 //!  every signal travels through the stage's own pin,
 //!  the set's two halves decide what may be ended,
-//!  and a holder this removal may not end stops the act with the act's own sentence and the state the removal is still in,
+//!  and a holder this removal may not end stops the act with the act's own sentence and the state the removal is in at that position,
 //!  before anything is signalled:
 //!  the worktree stands mounted at its slot,
-//!  with no plan written and no process ended.
+//!  with no plan this removal wrote and no process ended,
+//!  and the acts of force that sentence names above
+//!  where the position came after a person's lock was answered.
 //!  One answer leaves a holder alone without a word:
 //!  a process that has ended,
 //!  which is churn and holds nothing.
@@ -189,6 +191,9 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
     ///  The two halves of the processes a removal spares,
     ///  read from the command's own record and unit.
     pub(super) set: &'a TheNeverEndSet,
+    ///  What the removal had already changed when it asked this position,
+    ///  which every refusal it makes names.
+    pub(super) changed: WhatTheRemovalHasChanged,
 }
 
 /// What:
@@ -618,18 +623,13 @@ fn the_one_holder_weighed(
                 request.slot,
                 &one,
                 kind,
-                WhatTheRemovalHasChanged::NothingYet,
+                request.changed,
             ),
         });
     }
     if let Some(half) = one.spared {
         return Err(AHolderItCannotEnd {
-            said: the_refusal_of_a_holder_a_half_spares(
-                request.slot,
-                &one,
-                half,
-                WhatTheRemovalHasChanged::NothingYet,
-            ),
+            said: the_refusal_of_a_holder_a_half_spares(request.slot, &one, half, request.changed),
         });
     }
     return Ok(TheWeighingOfOneHolder::EndsTheHolder(one));

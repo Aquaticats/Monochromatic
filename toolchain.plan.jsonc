@@ -795,7 +795,7 @@
       ],
       "options": {
         "androidPackages": [
-          "platforms/android-37.0",
+          "platforms/android-37.2",
           "build-tools/37.0.0",
           "ndk/29.0.13846066",
           "platform-tools"

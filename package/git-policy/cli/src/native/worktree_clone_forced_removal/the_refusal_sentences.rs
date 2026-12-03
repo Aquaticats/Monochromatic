@@ -319,9 +319,14 @@ pub fn a_locked_holder(
 ///  a sentence built for one state is false in the other,
 ///  and a person's next act depends on which state they are in.
 ///
+///  A third state stands beside them:
+///  a resumed removal meets a destruction plan an earlier run left,
+///  with the clone still mounted at its slot,
+///  so its sentences may say neither that no plan was written nor that the clone has left.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhatTheRemovalHasChanged = 'nothing-yet' | 'the-clone-left-its-slot-and-a-plan-stands';
+/// type WhatTheRemovalHasChanged = 'nothing-yet' | 'the-clone-left-its-slot-and-a-plan-stands' | { kind: 'the-clone-stands-at-its-slot'; anEarlierRunsPlanStands: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WhatTheRemovalHasChanged {
@@ -333,6 +338,17 @@ pub enum WhatTheRemovalHasChanged {
     /// which stands,
     /// and nothing was destroyed.
     TheCloneLeftItsSlotAndAPlanStands,
+    /// The clone stands mounted at its slot,
+    /// no process was ended and nothing was destroyed,
+    /// and this removal did not write a destruction plan:
+    /// either one an earlier run left stands at the clone's plan file,
+    /// or this removal has made the acts of force its sentence names above,
+    /// so the clause says what stands and claims no change it did not make.
+    TheCloneStandsAtItsSlot {
+        /// Whether a destruction plan an earlier run left stands at the clone's plan file,
+        /// which this removal did not rewrite.
+        an_earlier_runs_plan_stands: bool,
+    },
 }
 
 /// What:
@@ -378,6 +394,27 @@ pub(crate) fn what_the_removal_has_changed(
                 "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {cancel_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
                 slot = quoted(slot),
                 cancel_slot = cancel_slot
+            )
+        }
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands,
+        } => {
+            // What: what stands about the plan, which is the one fact that tells this state's two shapes apart.
+            // Why:  a resumed removal met a plan an earlier run wrote and left it as it was, while a fresh one wrote
+            //  none, and a person's next act differs between an entry that resumes a plan and one that starts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const plan = anEarlierRunsPlanStands ? 'the destruction plan an earlier run left stands, and this removal did not rewrite it' : 'no destruction plan was written';
+            // ```
+            let plan: &str = if an_earlier_runs_plan_stands {
+                "the destruction plan an earlier run left stands, and this removal did not rewrite it"
+            } else {
+                "no destruction plan was written"
+            };
+            format!(
+                "Nothing was destroyed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
+                slot = quoted(slot)
             )
         }
     };

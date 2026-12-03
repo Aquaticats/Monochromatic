@@ -69,6 +69,7 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespac
     APathHolderTheCommandsNamespaceHas,
     AReadThatShowsAPathHolder,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
@@ -460,6 +461,7 @@ fn a_request<'a>(
         namespaces,
         chain,
         set,
+        changed: WhatTheRemovalHasChanged::NothingYet,
     };
 }
 

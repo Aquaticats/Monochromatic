@@ -449,6 +449,9 @@ rows from 150% through 200%.
 padding.
  The `Shuffle` cell caps longer subdirectory names at rendered `Camellia`
 width with a middle ellipsis while retaining the full accessibility name.
+ Since D135 the 2×2 block and the one-per-row arrangement give the name its whole cell,
+ and since D136 a one-row `Shuffle` cell takes the width the other three segments leave,
+ so the `Camellia` cap now decides only whether one row fits.
 
 Each round embeds its visual evidence,
  option assessments,
