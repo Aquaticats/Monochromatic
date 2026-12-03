@@ -1010,6 +1010,14 @@ its findings that change the design are recorded here and in D135 to D139).
         the set-media-item command and a manifest media-button receiver,
         both of which media3 1.11.1 requires);
         the session repeats the run on the merged build.
+        The first repeat (2026-12-03T06:16-05:00) stopped before any step:
+        the phone was dozing behind its lock screen,
+        and nothing on it changed;
+        the combined Android check on `main` after the merge was green
+        (build,
+        1,431 unit tests,
+        lint,
+        detekt).
     -   Audio focus after a call:
         not checked and never to be;
         the owner, 2026-12-03:
