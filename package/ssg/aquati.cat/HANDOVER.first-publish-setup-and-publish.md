@@ -249,12 +249,12 @@ TODO | DONE
     select **Generate token**,
     and copy the value that appears once.
     Expected:
-    a token beginning `github_pat_`.
+    the value is shown once and cannot be read again.
 5.  Store it as the repository secret:
     `gh secret set SITE_BUILDS_TOKEN --repo Aquaticats/Monochromatic`,
     then paste the token at the prompt.
     Expected:
-    a line ending `✓ Set Actions secret SITE_BUILDS_TOKEN for Aquaticats/Monochromatic`.
+    a line beginning with a check mark and naming `SITE_BUILDS_TOKEN`.
 6.  Check what the token cannot do,
     by pointing one call at this repository:
     `GH_TOKEN=<the token you copied> gh api repos/Aquaticats/Monochromatic`.
@@ -314,7 +314,7 @@ it fails with
     ```
     Expected:
     two lines,
-    each ending `✓ Set Actions secret ... for Aquaticats/Monochromatic`;
+    each beginning with a check mark and naming the secret you set;
     the second reads the passphrase from the prompt,
     so nothing of it reaches your shell history.
 5.  Keep one copy of `site-builds-secret.asc` where you can reach it in two years,
@@ -420,7 +420,7 @@ Repeat this step after any OS upgrade.
     ```
     Expected:
     a path,
-    then a line beginning `systemd 255` or higher,
+    then a line beginning `systemd 251` or higher,
     with `+CURL` among its features.
     Some distributions keep the binary at `/usr/lib/systemd/systemd-sysupdate` and not on `PATH`.
     Write the path you saw into your values file as `<sysupdate path>`.
@@ -545,9 +545,8 @@ with `<sysupdate path>` in `ExecStart`.
     start the service once by hand with `sudo systemctl --no-ask-password start aquati.cat-sysupdate.service`,
     then read `sudo journalctl --unit aquati.cat-sysupdate.service --since=-5min --lines=40`.
     Expected while no release exists:
-    it ends nonzero with a journal line shaped
-    `HTTP request to https://github.com/Aquaticats/aquati.cat-builds/releases/latest/download/SHA256SUMS failed with
-    code 404.` and `Failed to retrieve image file. (Wrong URL?)`,
+    it ends nonzero with a journal line beginning `HTTP request to` and ending `failed with code 404.`,
+    beside the line `Failed to retrieve image file. (Wrong URL?)`,
     and nothing installs.
     Measured on this machine on 2026-12-03 against the same transfer file and address.
 7.  Do not enable the timer.
@@ -685,7 +684,8 @@ after an agent has proven the same trust shape on a throwaway one.
     gh variable set AWS_SITE_REGION --repo Aquaticats/Monochromatic --body <bucket region>
     ```
     Expected:
-    two lines ending `✓ Created variable ...`.
+    two lines,
+    each beginning with a check mark and naming the variable you set.
     A region is required:
     CloudFront's own "global" is not a region any S3 call accepts.
 3.  In CloudFront,
@@ -870,7 +870,7 @@ Nothing live is published in this step.
     as `<role ARN>`:
     `gh variable set AWS_SITE_ROLE_ARN --repo Aquaticats/Monochromatic --body <role ARN>`.
     Expected:
-    a line ending `✓ Created variable AWS_SITE_ROLE_ARN`,
+    a line beginning with a check mark and naming `AWS_SITE_ROLE_ARN`,
     and `aws iam get-role-policy` names the five actions.
     The two reads are in the policy because the publish reads objects back after the prune and a rollback
     reads the `builds/` copies.
@@ -1004,7 +1004,7 @@ The agent runs the two publishes.
     not the name:
     `gh variable set FASTLY_SERVICE --repo Aquaticats/Monochromatic --body <service id>`.
     Expected:
-    a line ending `✓ Created variable FASTLY_SERVICE`.
+    a line beginning with a check mark and naming `FASTLY_SERVICE`.
     The value must be the id,
     because the publish task passes it straight to the publisher's `--fastly-service-id`.
 3.  Give the agent its part,
@@ -1048,7 +1048,7 @@ The secret is stored through `gh`.
     `gh secret set FASTLY_API_TOKEN --repo Aquaticats/Monochromatic`,
     and paste it at the prompt.
     Expected:
-    a line ending `✓ Set Actions secret FASTLY_API_TOKEN for Aquaticats/Monochromatic`.
+    a line beginning with a check mark and naming `FASTLY_API_TOKEN`.
 3.  Deploy the app to the live service once.
     This is one deploy of the Wasm module and not one per publish,
     and it creates and binds the KV Store the app names,
@@ -1212,8 +1212,7 @@ Do this once the `release` job has finished and its release answers.
     enable and start the timer:
     `sudo systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
     Expected:
-    two lines,
-    one creating the symlink under `/etc/systemd/system/timers.target.wants/`,
+    at least one line reading `Created symlink` and naming `/etc/systemd/system/timers.target.wants/`,
     and no error.
 3.  Check it:
     `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` and
@@ -1679,6 +1678,7 @@ Do them in any order except where an item says otherwise.
   which is recorded in step 17's first item and in the report of the run that wrote this file.
   Until the workflow passes it,
   steps 17 to 19 cannot be proven.
-- **The Fastly certificate's carry-over** and the exact status a deployed Compute service returns for `Settings not
-  found` are unmeasured,
-  and steps 11 and 18 read them.
+- **The Fastly certificate's carry-over.**
+  Whether the certificate covers the name after the move is unmeasured,
+  and so is the exact status a deployed Compute service returns for its `Settings not found` error.
+  Steps 11 and 18 read both.
