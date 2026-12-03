@@ -2608,8 +2608,10 @@ What this tree does today,
 count by count,
 and where it differs from that record:
 
-- two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion names the lock it left gone,
+- two forces read this account's holders of the clone and make every refusal that read can make,
+  and only then delete a person's lock file and run the removal,
+  so a refusal at that read leaves the lock where the person wrote it;
+  every stop after the deletion names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
   a stop before that deletion says nothing about the lock,
   which stands where the person wrote it;
@@ -3001,9 +3003,10 @@ which are the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
-the removal's order asks the forced arm twice.
-Before it asks the root handler for the unmount it makes the refusals a read can make
-(`before_the_clone_leaves_its_slot`,
+the removal's order asks the forced arm three times,
+twice before it asks the root handler for the unmount and once after the plan.
+The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
+(`the_read_and_its_refusals_before_the_locks_answer`,
 over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
 a command whose own control-group line could not be read,
@@ -3012,15 +3015,25 @@ a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers.
-A refusal there leaves the worktree mounted at its slot,
-with no plan written and no process ended
+That read stands before the removal answers a person's lock,
+so a refusal there leaves the worktree mounted at its slot,
+the person's lock standing where they wrote it,
+no plan written and no process ended
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
 no never-end set,
-no requester and no plan,
-so the removal reads the holders twice for two forces,
-once before the unmount and once after the plan.
+no requester and no plan.
+The second position is the endings in place
+(`end_the_holders_the_read_passed`),
+which stand after the last refusal the removal can make from a read and before the unmount,
+because a shell standing in the clone keeps that unmount refused:
+it weighs the rows the first position read again from each holder's own record,
+so it never ends a holder the first position refused by name,
+and the lines of what it ended are printed in the removal's report beside the line of a lock two forces deleted.
+One scan of the mount namespaces answers both positions,
+and the act after the plan makes a fresh one,
+so a two-force removal reads this account's holders twice before the unmount and once after the plan.
 A holder the removal may not end is not handed to a program of its own:
 the command names that process by its number and its command word,
 says which of the four kinds it is,
