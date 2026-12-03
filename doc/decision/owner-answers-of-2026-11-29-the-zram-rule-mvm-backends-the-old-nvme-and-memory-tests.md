@@ -7359,9 +7359,16 @@ The same page records what happens without it:
 when the turn ends,
 the harness sends a notification as the background command ends,
 and that notification starts the next turn.
-The rule `RPW` is rewritten to that when the block is merged,
-not before,
-so that no session is told to use a helper the guardrail denies.
+The session first meant to rewrite the rule `RPW` only when the block is merged.
+It rewrote it at 2026-12-02T22:53:42-05:00 instead,
+after the owner asked what was going on with the helper,
+because the helper had worked against a decision already made:
+the record of the clamp,
+`doc/decision/claude-code-bash-blocking-timeout.md`,
+says under the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00 that the result arrives with the task notification.
+The second sentence of the rule `RPQ`,
+which named the helper's loop on a done-file,
+now says never to wait by repeating a tool call.
 Not established:
 whether a Code Mode session then still calls `Poll`,
 which that page saw its own session do;
