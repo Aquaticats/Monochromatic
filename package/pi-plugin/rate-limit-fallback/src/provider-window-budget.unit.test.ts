@@ -65,6 +65,16 @@ const CEILING_MS = 1_000;
 const ONE_WINDOW_TRIES = 3;
 
 /**
+ Gap one case plants between the request that teaches the pool its windows and the request that waits
+ one out, standing for the pause a loaded host takes between two requests.
+
+The old control allowed 100 ms of it and went red on a host loaded enough to take longer; this case
+plants a gap well over that allowance so the control that reads the wait from the learned instant is
+shown to hold where the one that measured a span does not.
+ */
+const TEACHING_GAP_MS = 500;
+
+/**
  Tries Pi's retry policy reports where the budget must cover a window renewed while the request waited.
  */
 const RENEWED_TRIES = 5;
@@ -244,6 +254,11 @@ await describe({
         const taught = await collect(provider.streamSimple(model, REQUEST, options,),);
         expect(taught.result.stopReason,).toBe('error',);
         expect(askedLabels(calls,),).toEqual(WRITER_TARGETS.map(target => labelOf(target,),),);
+        // The gap a loaded host takes between the request that teaches the window and the request that
+        // waits it out: the window the stand-in named is already running when the second request starts.
+        await new Promise(function waitOutTheGap(resolve,) {
+          setTimeout(resolve, TEACHING_GAP_MS,);
+        },);
         policy.retry.maxRetries = ONE_WINDOW_TRIES;
         /**
          Time the second request took, which the window that ends first sets.
