@@ -9847,6 +9847,32 @@ and a copy that ended always leaves its record.
       The round on issue 6385 merged as `f9b2614c77` at 19:16:35;
       that issue stays open,
       and its list of branches is the session's to correct.
+    - Both merge owners of the wrapper's area handed over at their context bound and both have successors
+      (written at 2026-12-02T19:22:47-05:00).
+      The first lane's owner merged five rounds between 19:06:02 and 19:18:52,
+      the last of them the round on issue 6665 as `3b8d80e0e7`,
+      which closed its issue on push;
+      its successor is agent `ab5c51d2efb287191`.
+      The second lane's owner merged round C5 and the round on issue 6383 (`66d4fb8765` at 19:18:03;
+      the issue stays open,
+      three of its states built and five not),
+      and held round E1 and the round on issue 6373;
+      its successor is agent `a47a28a5cf5f2eca6`,
+      whose list is the two rounds on the Low findings,
+      the landing's stat-data round,
+      and the two resumed runs when they end.
+      A successor's start prompt is written by
+      `~/temp/agent/merge-owner-digest-2026-11-29/write-the-start-prompt-for-a-lanes-successor-2026-12-02.py`.
+    - The merge of the round on issue 6665 named a control that is red on `main` itself since 2026-11-28:
+      it asserts words a refusal no longer prints.
+      Issue 6904 is filed and a round is queued at order 147 (prefix `zg`).
+    - The round on issue 6383 left one more place where an answer and the code disagree:
+      the owner answered on 2026-11-15 that a forced clean deletes a nested repository and logs it,
+      and `main` sets a saved copy aside,
+      a move the clone route's preflight also uses.
+      Nothing is changed;
+      whether the saved copy stays is to be drafted as a question,
+      with the date the saved copy was built.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9895,7 +9921,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 147;
+    The next free order is 148;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
