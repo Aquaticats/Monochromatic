@@ -130,24 +130,56 @@ so a warning anywhere in the targets it reads would have failed it.
 
 ## What each later merge of `main` brought
 
-`origin/main` moved from the commit measured to `a272d9b9fb096d072f86ab711a442830e69ae188`
-(`2026-12-02T20:55:31-05:00`) before this page was merged with it,
-and two of the merges in between are rounds of this crate:
+Four rounds merged into `main` after the commit measured,
+and three `git merge origin/main` calls carried them and the commits beside them into this branch,
+each ending 0:
 
-- `531cdf880e` (`2026-12-02T20:16:18-05:00`),
-  the round on issues 6406 and 6403:
-  seven files,
-  the crate's `README.md` and `SPEC.md`,
-  and under `src/native` the `lfs` and `push` modules and one file of the executable's target tests.
-- `906984403c` (`2026-12-02T20:38:47-05:00`),
-  round E1 of the unmount build plan:
-  26 files,
-  most of them under `src/native/worktree_clone_forced_removal`,
+- `b2d3620cad` (`2026-12-02T21:00:19-05:00`),
+  36 files,
+  33 of them in this crate.
+  `531cdf880e` (`2026-12-02T20:16:18-05:00`),
+  the round on issues 6406 and 6403,
+  brought `README.md`,
+  `SPEC.md`,
+  the `lfs` and `push` modules and one file of the executable's target tests.
+  `906984403c` (`2026-12-02T20:38:47-05:00`),
+  round E1 of the unmount build plan,
+  brought 26 files,
+  most under `src/native/worktree_clone_forced_removal`,
   among them `the_stops_the_act_makes.rs` and a test file of 1,076 lines beside it.
+- `2b230c876d` (`2026-12-02T21:11:02-05:00`),
+  39 files,
+  none of this crate:
+  `45152af77e` (`2026-12-02T21:10:52-05:00`),
+  the subagent driver's round on issue 6893,
+  and three documentation commits.
+- `f5ca238436` (`2026-12-02T22:36:24-05:00`),
+  45 files,
+  ten of this crate:
+  `a11a98677c` (`2026-12-02T22:22:55-05:00`),
+  the round on issue 6790,
+  changed `README.md`,
+  `SPEC.md`,
+  the two `binary` test files and the `command` and `policy` modules;
+  the rest is documentation,
+  a plugin and image files.
 
-The `git merge origin/main` that carried them into this branch changed 36 files and ended 0.
 So the counts above are of `1677a20e47`,
-and the forced-removal module this page measured has since grown by that round's files,
-which no run here covers.
+and the crate in the tree this page is committed on is not the crate they were measured on.
 Nothing was re-run:
 the measurement is one run of each command on the commit it names.
+
+One record on `main` bears on that gap.
+`doc/handover/cli-git-rust-implementation.md` says this in `54b3434c1c` (`2026-12-02T22:26:24-05:00`):
+
+> Three tests of `source_guard` are red on `main`
+
+and it names `906984403c` as the merge that brought them:
+two printed commands without the end-of-options mark,
+a blocking sleep on the runtime,
+and three test waits with no deadline.
+This page's `source_guard` run is on `1677a20e47`,
+which is before `906984403c`,
+so its 271 of 271 passing says nothing about those three.
+No run here repeats it:
+the measurement is one run of each command.
