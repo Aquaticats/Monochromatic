@@ -354,7 +354,7 @@ pub(crate) fn remove_the_worktree_of(
         return keep_the_worktree(
             item,
             target.as_path(),
-            registration.admin.as_path(),
+            Some(registration.admin.as_path()),
             why.as_str(),
             kept.said.as_slice(),
         );
