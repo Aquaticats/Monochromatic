@@ -5,6 +5,10 @@
  guaranteeing teardown on SIGINT/SIGTERM and scope exit. Parameterised over a
  backend's create/clone/destroy/exec so both the libvirt `run` and the
  Hetzner backend share one teardown-correct implementation.
+
+ A teardown that cannot confirm the machine gone says so on standard error, in a
+ sentence naming the machine and the two commands that end it, and its caller is
+ told the machine may still stand rather than a status that reads as success.
  
  @module
  */
@@ -13,10 +17,12 @@ import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { machineMayStillStandSentence, } from '../machine-may-still-stand.ts';
 import type {
+  Backend,
+  BackendKind,
   CreatedMachine,
   RunOutcome,
-  Backend
 } from './types.ts';
 import {
   describeSizeRequest,
@@ -46,19 +52,26 @@ const l = tagged({ tag: 'mvm', },);
 const NAME_RANDOM_BYTES = 4;
 
 /**
- Subset of {@link Backend} operations an ephemeral run needs.
+ Subset of {@link Backend} operations an ephemeral run needs, together with the
+ kind of backend they reach.
  Passing only these avoids a circular import between `run.ts` and the libvirt
  backend object that aggregates `run` itself.
  
  @example
  ```ts
- const ops: EphemeralOps = { clone, create, destroy, exec };
+ const ops: EphemeralOps = { kind: 'libvirt', clone, create, destroy, exec };
  ```
  */
 export type EphemeralOps = Pick<
   Backend,
   'clone' | 'create' | 'destroy' | 'exec'
-  >;
+  > & {
+    /**
+     Backend the operations reach, which a sentence naming a command a person can
+     type needs: `mvm` refuses a command that names no backend.
+     */
+    readonly kind: BackendKind;
+  };
 
 /**
  Clones the source machine and answers with no size line, because a clone keeps
@@ -160,11 +173,12 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
 
  @param words - words the caller gave, which become the line the guest's shell reads
  
- @returns captured stdout, stderr, and exit code from the command
- 
+ @returns captured stdout, stderr, and exit code from the command, and whether the
+ machine it ran in is confirmed gone
+
  @throws Error when a floor is asked beside a source machine to clone, which
  boots its source's size, when no network device is asked beside one, or when VM
- creation, command execution, or cleanup fails
+ creation or the command's execution fails
  
  @example
  ```ts
@@ -229,7 +243,26 @@ export async function ephemeralRun(
   );
 
   /**
-   Destroys the ephemeral VM, logging but not re-throwing errors.
+   The one teardown of this run, kept in an object so the guard, the signal
+   handler and the run's own answer reach the same promise, and so that answer can
+   say whether the machine is confirmed gone. `started` is absent until a caller
+   asks, and `failure` is absent until a destroy failed.
+   */
+  const teardown: {
+    started?: Promise<void>;
+    failure?: unknown;
+  } = {};
+
+  /**
+   Destroys the ephemeral VM, saying on standard error when it could not confirm
+   the machine gone, and never re-throwing.
+
+   The machine may still stand after a destroy that failed, and a rented one that
+   stands still bills, so the sentence names the label the provider knows and the
+   two commands that end the machine. It goes to standard error rather than to the
+   log, because a caller may be reading the guest's own output on standard output,
+   and the guard's teardown, the signal handler's teardown and the run's own one
+   all reach this same call.
    */
   async function cleanup(): Promise<void> {
     rl.info(`destroying ephemeral VM ${name}`,);
@@ -242,14 +275,18 @@ export async function ephemeralRun(
           caughtValueText(err,)
         }`,
       );
+      // Exact terminal output: a machine that may still stand is what a person has
+      // to act on, and the exit status below is what a script reads.
+      process.stderr
+        .write(`${
+          machineMayStillStandSentence({
+            kind: ops.kind,
+            name,
+          },)
+        }\n`,);
+      teardown.failure = err;
     }
   }
-
-  /**
-   The one teardown of this run, kept in an object so the guard and the signal
-   handler reach the same promise. The field is absent until a caller asks.
-   */
-  const teardown: { started?: Promise<void>; } = {};
 
   /**
    Starts this run's one teardown, or answers the one already running.
@@ -339,8 +376,13 @@ export async function ephemeralRun(
     name,
     words,
   },);
+  // The teardown runs here rather than only at scope exit, so this answer can say
+  // whether the machine is confirmed gone. The guard's disposal answers the same
+  // promise, so the machine is destroyed once and the sentence is said once.
+  await teardownOnce();
   return {
     created,
+    machineGone: teardown.failure === undefined,
     result,
   };
 }
