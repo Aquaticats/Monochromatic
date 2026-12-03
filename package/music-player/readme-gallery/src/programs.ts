@@ -51,10 +51,6 @@ export const PROGRAMS = {
    Sends every Android capture command to the emulator the run started.
    */
   adb: 'adb',
-  /**
-   Boots the emulator the Android capture drives.
-   */
-  emulator: 'emulator',
 } as const;
 
 /**

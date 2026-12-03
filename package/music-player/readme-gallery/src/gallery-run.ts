@@ -34,6 +34,7 @@ import { installedCompositorPath, } from '@monochromatic-dev/music-player-deskto
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
 import { emulatorSdkRoot, } from './android/avd.ts';
+import { writeCaptureList, } from './avif-run.ts';
 import { captureAndroidGallery, } from './android/capture.ts';
 import type { CapturedAndroidPng, } from './android/capture-types.ts';
 import {
@@ -256,6 +257,7 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
       2,
     )}\n`,
   );
+  await writeCaptureList();
   rl.info(`wrote ${String(images.length,)} images and ${paths.capturesRecord}`,);
 }
 
@@ -350,6 +352,7 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
       2,
     )}\n`,
   );
+  await writeCaptureList();
   rl.info(`wrote ${String(images.length,)} Android images and ${paths.androidCapturesRecord}`,);
 }
 

@@ -116,7 +116,6 @@ async function runCommandByName(
     'capture-android': [
       PROGRAMS.magick,
       PROGRAMS.adb,
-      PROGRAMS.emulator,
     ],
     avif: [
       PROGRAMS.avifenc,
