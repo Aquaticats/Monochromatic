@@ -12083,11 +12083,20 @@ No lock and no third look is added for the window,
 because a kill alone cannot reach it and a process cannot be kept from switching branches between two of this
 command's steps;
 a worktree that shows such a staged deletion puts the file back with `git restore -- <path>`.
+Two states of that window are stated here and covered by no control.
+A checkout made of the branch while its files are being brought to the merge sits at the old tip,
+and its next commit is a sibling of the merge the remote then refuses as a non-fast-forward.
+A reset that lands between the status read and the move leaves the index and the worktree disagreeing with the branch,
+and the next `git commit --all` there carries the merge's bytes onto another branch.
+Neither is mended and neither has a control:
+both need a second process inside one window of a few instructions.
 A push the service stopped or that failed is tried again by the service on its own,
 with doubling pauses from
 `CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
 until it lands or the person must act (`src/native/push/push_retry.rs`,
 and what a failure's own words mean in `src/native/push/push_retry_failure.rs`).
+A push cut off by a retiring service is tried again after the pause its plan holds,
+which the person learns from the line the push prints.
 A host key this machine does not know is tried on that same schedule,
 with the record saying how to add it and that the service pushes the branch by itself once it is known.
 One cause is tried a fixed number of times instead of until it passes:
@@ -13703,6 +13712,16 @@ so:
   (`restored_within`,
   `PushRetries::restore_came_to_nothing`).
 
+Three states of this tree are known and are neither bounded nor covered by a control.
+A slow job whose own read outlasted its caller's ceiling runs on with no slow place,
+so the lane offers one job more than its places,
+bounded by the process's own places.
+A held record that is a pipe or on a stopped mount holds the round that reads it with no bound,
+and the push it was deciding waits with it.
+No source guard follows a stop's own writes,
+so a new unbounded wait on that path is found by a review rather than by a run.
+Each of the three loses nothing a run has met;
+they are stated here because a reader of this section is the one who would add the fourth.
 
 The owner,
 said in the session at about 2026-11-03T12:37-05:00 (quoted):
@@ -16199,6 +16218,8 @@ and the upstream a push follows comes from that one read.
   which the run reads from its destination only when a stop needs it:
   a destination written as a URL answers with its own host,
   and a remote name with one bounded `git remote get-url --push` query.
+  The server a stopped push waited for is named by one query of its own after the stop,
+  which can add its bound to the stop's measured time,
   The upload is the exception,
   because its server is not the push's destination:
   a stop of an upload names the LFS endpoint git-lfs itself picks for a push
@@ -17867,6 +17888,12 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   or one that left the process group the signal reached,
   then leaves its locks to that judgement instead of leaving a task waking every ten milliseconds for the life of the
   service.
+  A process the stopped step started with `setsid` is outside the tree this stop reads,
+  so its locks wait for the stale-lock judgement rather than the sweep.
+  The sweep is one job of the blocking pool,
+  so a pool that is wholly held makes a stop answer after that job's wait.
+  The stop's own path adds an escalation past the grace to a ceiling for the child and a ceiling for its tree,
+  so one stop can answer after about three ceilings.
 - A plain forwarded `git fetch` or `git push` replaces the wrapper process with Git,
   so there is no "after" to look at:
   the
@@ -20623,6 +20650,13 @@ What makes an intent unreadable is therefore not a kill:
 it is a release whose format this build does not read,
 a write whose tail a file system lost after the flush that promised it,
 or a person's edit.
+
+The records of a landing that published a commit are flushed by a background task of the service,
+and a batch it answered back because no task takes it is never retried:
+the landing's bytes then reach the disk only by the operating system's write-back,
+which a machine crash loses as it loses any write the page cache held.
+That is the same trade a service's own way out makes,
+and the record a lost flush would have made is one the next landing or restart reads again.
 
 Recovery never removes an open intent it cannot read.
 It names it once per pass,
