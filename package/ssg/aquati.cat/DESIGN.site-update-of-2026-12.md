@@ -733,8 +733,8 @@ resources, and the owner makes every live switch):
 - `mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <test bucket> --region <test region>`
   against the test bucket behind the test distribution's OAC, so the per-file metadata, the prune and the rollback
   copy are exercised on real S3;
-- `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <test service>` against the test
-  Compute service, writing a named collection and pointing `live` at it;
+- `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <throwaway service>` against the
+  throwaway Compute service, writing a named collection and pointing `live` at it;
 - `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://<test-domain>`
   and `--base https://<test-service>.edgecompute.app`, which is where each mirror's class and error headers are
   read, and where the S3 `Host` question of Part 5 item 3 is answered.
@@ -1539,8 +1539,10 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     Do, in this order, because the live role's trust shape is proven on throwaway resources first
     (second gate read, B1):
 
-    1.  a throwaway bucket, a throwaway distribution and a throwaway Compute service, and a role that reaches only
-        those, with the same trust policy shape step 7 describes;
+    1.  a throwaway bucket, a throwaway distribution and a throwaway Compute service, a role that reaches only the
+        two AWS ones, with the same trust policy shape step 7 describes, and a Fastly token for that throwaway
+        service only: the seventh round's answer is "an AWS role for one test bucket and one test distribution, and a
+        Fastly token for one test service";
     2.  let the agent assume that throwaway role and run the throwaway publishes of steps 9 and 10, which is what
         proves the subject and the `job_workflow_ref` of step 7 name what GitHub actually presents;
     3.  then create the live role with that proven trust and a policy limited to `s3:PutObject`, `s3:DeleteObject`,
@@ -1548,9 +1550,7 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
         objects back after the prune and rollback reads the `builds/` copies (second gate read, B7), and record its
         ARN in `vars.AWS_SITE_ROLE_ARN`;
     4.  the environment `site-publish` with the owner as required reviewer and "Prevent self-review" left off,
-        because the owner is the only approver;
-    5.  a Fastly token for the throwaway service only: the seventh round's answer is "an AWS role for one test
-        bucket and one test distribution, and a Fastly token for one test service".
+        because the owner is the only approver.
 
     Check: the agent's assume succeeds on the throwaway role and `aws s3 ls` lists the throwaway bucket and nothing
     else; a call against the live bucket from that role is refused; `aws iam get-role-policy` names the five live
@@ -1576,17 +1576,18 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     withholds `Host` (`AllViewerExceptHostHeader` is the candidate), re-run the check, and if that still fails,
     stop and return to the owner, because a custom policy is not in the Free plan.
 
-10. **Fastly, throwaway service on its own default domain.**
+10. **Fastly: the live Compute service, and the agent's throwaway publish.**
     Needs: the Fastly control panel, and the throwaway service and token of step 8.
-    Do: create the Compute service and let it keep its `*.edgecompute.app` default domain;
+    Do: create the Compute service that will serve `fastly.aquati.cat`, a different service from the throwaway one of
+    step 8, and let it keep its `*.edgecompute.app` default domain;
     record its name in the repository variable `vars.FASTLY_SERVICE`, because the `fastly` job reads it and step 18
     makes this same service the live one;
     then the agent runs
-    `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <test service>` with the test
-    token, and
-    `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-service>.edgecompute.app --build <id>`.
-    The `--service` override is load bearing: without it the task points the live service's collection (Part 2
-    step 12).
+    `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <throwaway service>` with the
+    throwaway token of step 8, and
+    `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<throwaway-service domain> --build <id>`.
+    The `--service` override is load bearing: without it the task points the live service's collection, which holds
+    nothing yet (Part 2 step 12).
     Check: one build id on the default domain, both header classes on content, and the error header that name
     sends, recorded for `verify`'s origin-only assertion (second gate read, B9; Part 5 item 6 answers what it sends
     for a request that does not accept HTML).
@@ -1641,9 +1642,12 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     release job rather than approving it is what keeps that state from existing for even one tick.
     Check: `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answers `enabled`, and
     `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` names its next activation.
-    If `wait-origin` gave up before this step ran, its 20 minutes are gone and no tick can rescue it: start the unit
-    by hand with `systemctl --no-ask-password start aquati.cat-sysupdate.service`, then read step 16's check from the
-    journal.
+    If `wait-origin` gave up before this step ran, its 20 minutes are gone and no tick can rescue that run: start the
+    unit by hand with `systemctl --no-ask-password start aquati.cat-sysupdate.service`, then re-dispatch the publish
+    for the same commit, whose `wait-origin` then finds the build already installed and whose `aws` and `fastly` jobs
+    write the mirrors steps 17 and 18 have been waiting for.
+    Re-dispatching is a fresh run and writes the same build a second time, which is harmless: every key it writes
+    already holds that build's bytes.
 
 16. **Watch the origin.**
     Needs: nothing while the job passes, and the server's SSH for the two commands below, which only a failure
