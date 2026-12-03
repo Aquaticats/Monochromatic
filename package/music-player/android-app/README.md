@@ -428,6 +428,12 @@ and the nearer side);
 each keeps every glyph off the band and each hops once by the band plus the text's height,
 and the nearer side covers the least of a neighbour,
 which is why it is the rule.
+A text hops inside the container that holds it,
+so the container's own edge still clips a hop that would leave it;
+on the Fold the band lies at the window's middle
+(`y = 1038` of 2076),
+which leaves both lists the whole hop of room,
+and no container the app draws puts its edge that close to the fold.
 Drawing no text while a row is on the band was the first build's rule and is replaced:
 it left a row's box empty on the hinge instead of moving the row.
 A gap of the band's height before that row was rejected:
