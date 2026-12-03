@@ -1,0 +1,11 @@
+# /etc/systemd/system/aquati.cat-sysupdate.service
+# ExecStart names the path most distributions install systemd-sysupdate at;
+# the runbook's step 4 prints the server's own path, and a different one is set with one sed line.
+[Unit]
+Description=Install the newest aquati.cat site build
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/systemd/systemd-sysupdate update

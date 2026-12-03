@@ -335,6 +335,15 @@ and anything on AWS, Fastly or the server.
   until the first release signed by a new key exists, each timer tick fails to verify the old release and installs nothing,
   so the session publishes once right after a renewal.
 
+- 2026-12-03T09:12:32-05:00, the owner on the trimmed runbook: "Assume I only have access to a virtual terminal."
+  and on the proposed skill sentence: "Canonical runbooks are fine to be infinitely long. It's only that when you present things to me that you gotta give me something reasonable for a human to read."
+  So `HANDOVER.first-publish-setup-and-publish.md` is again the one canonical runbook with every step,
+  opening with "Your steps, in short": the owner's commands only, typed in a virtual terminal,
+  with every long file fetched by `curl` from `server-files-for-sysupdate/` (new: the transfer file, the service, the timer,
+  the binary public key and a signed check set) and `caddy-site-block/`.
+  The server's Caddyfile now imports the block from `/etc/caddy/aquati.cat.caddy` instead of holding a pasted copy.
+  The runbook skill gained "Presenting a runbook to its reader".
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
