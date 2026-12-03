@@ -90,14 +90,12 @@ export { FAILED_REQUEST_HOLD_MS, } from './rate-limit-evidence.ts';
 
 /**
  Pi's own retry timing, exported so the suites derive their fixtures from the shipped reading rather
- than a copy of it, with the count of tries Pi's own default names so a suite can hold it to the
- installed release.
+ than a copy of it.
 
  @internal
  */
 export {
   longestRetryWaitMs,
-  PI_DEFAULT_RETRY_MAX_RETRIES,
   requestWaitBudget,
   retryWaitsOf,
   waitDuration,
