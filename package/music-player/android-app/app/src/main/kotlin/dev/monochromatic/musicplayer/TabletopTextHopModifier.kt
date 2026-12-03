@@ -85,16 +85,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 // ```
 import kotlin.math.roundToInt
 
-// What:     `import ...core.TabletopBand`, `TabletopTextEdges` and `tabletopTextHopPx` bring the rule and its inputs.
+// What:     `import ...core.TabletopBand` and `tabletopTextHopOf` bring in the rule and its answer.
 // Why:      The modifier decides nothing itself: the pure rule owns the answer, so the JVM tests own the behaviour.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { tabletopTextHopPx } from "core/TabletopTextHop";
+// import { tabletopTextHopOf } from "core/TabletopTextHop";
 // ```
 import dev.monochromatic.musicplayer.core.TabletopBand
-import dev.monochromatic.musicplayer.core.TabletopTextEdges
-import dev.monochromatic.musicplayer.core.tabletopTextHopPx
+import dev.monochromatic.musicplayer.core.tabletopTextHopOf
 
 // What:     `private class TabletopTextPlacement` holds one text's last placed window edges.
 // Why:      The placement phase writes them and the draw phase reads them in the same frame, so the text leaves the
@@ -150,12 +149,9 @@ internal fun Modifier.tabletopTextHop(): Modifier {
             placement.bottomPx = bounds.bottom.roundToInt()
         }
         .drawWithContent {
-            /** Distance this text is drawn away from its place, which is zero unless the band touches it. */
-            val hopPx: Int = tabletopTextHopPx(
-                edges = TabletopTextEdges(topPx = placement.topPx, bottomPx = placement.bottomPx),
-                band = band,
-            )
-            translate(top = hopPx.toFloat()) {
+            /** Where the rule draws this text: its own edges, and the distance they move, which is zero when clear. */
+            val hop = tabletopTextHopOf(topPx = placement.topPx, bottomPx = placement.bottomPx, band = band)
+            translate(top = hop.hopPx.toFloat()) {
                 this@drawWithContent.drawContent()
             }
         }

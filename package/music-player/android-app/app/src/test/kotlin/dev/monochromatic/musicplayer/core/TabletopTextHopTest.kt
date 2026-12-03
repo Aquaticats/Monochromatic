@@ -123,10 +123,7 @@ class TabletopTextHopTest {
     // ```
     /** Top edge of a text block as the reader sees it, from the layout's top edge and the rule's hop. */
     private fun drawnTop(layoutTopPx: Int, heightPx: Int, band: TabletopBand?): Int =
-        layoutTopPx + tabletopTextHopPx(
-            edges = TabletopTextEdges(topPx = layoutTopPx, bottomPx = layoutTopPx + heightPx),
-            band = band,
-        )
+        tabletopTextHopOf(topPx = layoutTopPx, bottomPx = layoutTopPx + heightPx, band = band).drawnTopPx
 
     // What:     `private fun overlapsBand(topPx, heightPx, band)` says whether a painted block reaches the band.
     // Why:      "No text on the hinge" is this one test, repeated over every block of every frame of a scroll.
@@ -146,13 +143,11 @@ class TabletopTextHopTest {
             assertEquals(
                 "text at $layoutTopPx px moved without a band",
                 0,
-                tabletopTextHopPx(
-                    edges = TabletopTextEdges(
-                        topPx = layoutTopPx,
-                        bottomPx = layoutTopPx + ROW_TEXT_HEIGHT_PX,
-                    ),
+                tabletopTextHopOf(
+                    topPx = layoutTopPx,
+                    bottomPx = layoutTopPx + ROW_TEXT_HEIGHT_PX,
                     band = null,
-                ),
+                ).hopPx,
             )
         }
     }
@@ -166,13 +161,11 @@ class TabletopTextHopTest {
             assertEquals(
                 "text at $layoutTopPx px hopped although it is above the band",
                 0,
-                tabletopTextHopPx(
-                    edges = TabletopTextEdges(
-                        topPx = layoutTopPx,
-                        bottomPx = layoutTopPx + ROW_TEXT_HEIGHT_PX,
-                    ),
+                tabletopTextHopOf(
+                    topPx = layoutTopPx,
+                    bottomPx = layoutTopPx + ROW_TEXT_HEIGHT_PX,
                     band = BAND,
-                ),
+                ).hopPx,
             )
         }
     }
@@ -186,13 +179,11 @@ class TabletopTextHopTest {
             assertEquals(
                 "text at $layoutTopPx px hopped although it is below the band",
                 0,
-                tabletopTextHopPx(
-                    edges = TabletopTextEdges(
-                        topPx = layoutTopPx,
-                        bottomPx = layoutTopPx + ROW_TEXT_HEIGHT_PX,
-                    ),
+                tabletopTextHopOf(
+                    topPx = layoutTopPx,
+                    bottomPx = layoutTopPx + ROW_TEXT_HEIGHT_PX,
                     band = BAND,
-                ),
+                ).hopPx,
             )
         }
     }
@@ -276,10 +267,7 @@ class TabletopTextHopTest {
         assertEquals(
             "an empty block inside the band hopped",
             0,
-            tabletopTextHopPx(
-                edges = TabletopTextEdges(topPx = BAND_TOP_PX, bottomPx = BAND_TOP_PX),
-                band = BAND,
-            ),
+            tabletopTextHopOf(topPx = BAND_TOP_PX, bottomPx = BAND_TOP_PX, band = BAND).hopPx,
         )
     }
 
@@ -312,22 +300,21 @@ class TabletopTextHopTest {
         assertEquals(
             "padding that reaches the band moved the text",
             0,
-            tabletopTextHopPx(
-                edges = TabletopTextEdges(topPx = textTopPx, bottomPx = textTopPx + ROW_TEXT_HEIGHT_PX),
+            tabletopTextHopOf(
+                topPx = textTopPx,
+                bottomPx = textTopPx + ROW_TEXT_HEIGHT_PX,
                 band = BAND,
-            ),
+            ).hopPx,
         )
         /** Text that does reach the band by the same padding, whose hop must not be zero. */
         val reachingTopPx: Int = BAND_TOP_PX - 1
         assertTrue(
             "control: a text one pixel into the band hops",
-            tabletopTextHopPx(
-                edges = TabletopTextEdges(
-                    topPx = reachingTopPx,
-                    bottomPx = reachingTopPx + ROW_TEXT_HEIGHT_PX,
-                ),
+            tabletopTextHopOf(
+                topPx = reachingTopPx,
+                bottomPx = reachingTopPx + ROW_TEXT_HEIGHT_PX,
                 band = BAND,
-            ) != 0,
+            ).hopPx != 0,
         )
     }
 

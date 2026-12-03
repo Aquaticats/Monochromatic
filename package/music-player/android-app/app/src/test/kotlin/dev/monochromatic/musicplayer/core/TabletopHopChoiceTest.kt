@@ -2,7 +2,7 @@
 // band in the Fold's own pixels, with what a reader would see of each. All three keep every glyph off the band, hold
 // the text still for the same distance and hop it by the same distance; they differ only in how far the hop carries
 // the text into a neighbouring text's place, and the nearest-edge placement carries it least. That is the whole reason
-// `tabletopTextHopPx` moves a text to the band's nearer side.
+// `tabletopTextHopOf` moves a text to the band's nearer side.
 
 // What:     `package dev.monochromatic.musicplayer.core` places the measurement beside the rule it chose.
 // Why:      The candidates are written out here, beside the chosen rule, so a reader can rerun the comparison.
@@ -129,10 +129,7 @@ private fun candidateHopPx(candidate: HopCandidate, topPx: Int, heightPx: Int): 
     /** The band every candidate is measured against. */
     val band: TabletopBand = TabletopBand(topPx = BAND_TOP_PX, bottomPx = BAND_TOP_PX + BAND_HEIGHT_PX)
     /** Whether this text reaches the band, which is when any candidate moves it at all. */
-    val touches: Boolean = textTouchesBand(
-        edges = TabletopTextEdges(topPx = topPx, bottomPx = topPx + heightPx),
-        band = band,
-    )
+    val touches: Boolean = textTouchesBand(topPx = topPx, bottomPx = topPx + heightPx, band = band)
     if (!touches) {
         return 0
     }
