@@ -10081,6 +10081,27 @@ and a copy that ended always leaves its record.
       two questions stand,
       on issue 6381's carrier and on entry 8 of issue 6428;
       issue 6296 is not asked.
+    - Two questions are ready for the owner and are not yet asked
+      (written at 2026-12-02T21:26:59-05:00):
+      what starts the removal pass of `mpm-shadow` when nobody types a command (issue 6381),
+      and whether the code or the SPEC sentence stands for a removal's own chain of parents (entry 8 of issue 6428).
+      Their words as the gate reader left them are in the session's scratch,
+      `owner-dialog-three-2026-12-02/questions-as-they-are-to-be-asked.json`;
+      each question's last sentence is moved behind its ranking when it is asked,
+      so that it ends on the question.
+      They wait on one test,
+      which a command of the session watches:
+      at least fifteen rounds run and the pool has cut none for ten minutes,
+      because a dialog holds the session and the restart pace of 21:22 has not yet carried one recovery.
+      Before the dialog both merge lanes get a fresh owner with the word to go on while the session is silent.
+      The first lane's owner handed over at 21:27 after its one merge,
+      the driver round on issue 6893 as `45152af77e`;
+      the start prompt of the fourteenth is written,
+      and carries the bar of the plugin round that mends the collapse.
+      That owner starts when the first round finishes,
+      which a second command of the session watches,
+      or with the dialog.
+      The plugin round is first in the queue of held batches.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
