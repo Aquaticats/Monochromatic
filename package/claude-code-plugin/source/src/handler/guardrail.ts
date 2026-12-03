@@ -25,6 +25,11 @@ import {
 } from './guardrail-file-change.ts';
 
 import {
+  isPollOfItsThread,
+  POLL_BLOCKED_REASON,
+} from './guardrail-poll-verdict.ts';
+
+import {
   makeHookInputParser,
   makeJsonWriter,
   type Parser,
@@ -60,6 +65,17 @@ const PROCESS_NAME_WAIT_DENY_OUTPUT: GuardrailOutput = {
     hookEventName: 'PreToolUse',
     permissionDecision: 'deny',
     permissionDecisionReason: PROCESS_NAME_WAIT_BAN_REASON,
+  },
+};
+
+/**
+ Deny response for a tool call that repeats its thread's previous call with nothing between.
+ */
+const POLL_DENY_OUTPUT: GuardrailOutput = {
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'deny',
+    permissionDecisionReason: POLL_BLOCKED_REASON,
   },
 };
 
@@ -186,6 +202,9 @@ function agentResumeDenyOutput(resume: string,): GuardrailOutput {
 async function guardrailHandler(
   event: ReadonlyDeep<PreToolUseInput>,
 ): Promise<GuardrailOutput> {
+  if (await isPollOfItsThread(event,))
+    return POLL_DENY_OUTPUT;
+
   if (event.tool_name === 'Bash') {
     /**
      Bash command string extracted defensively; `undefined` when field is absent.
