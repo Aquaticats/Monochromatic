@@ -2226,6 +2226,10 @@ Assumptions, not verified by a run:
 - That a `Cache-Control` value set on the response the publisher returns is the header the service sends,
   and that leaving the publisher's response cache off keeps it so,
   which no run has checked and which `test:fastly-serve` settles.
+- That the first deploy creates and binds the KV Store the app's `[setup.kv_stores]` section names,
+  which is what the publisher's scaffolder writes into `fastly.toml`,
+  and which no run has done.
+  Runbook step 11's 500 check is what proves it.
 - That Caddy 2.11 follows a symlinked `root`.
 - That `systemd-sysupdate`'s `update` verb and our unit names are what `systemd-sysupdate(8)` says.
 - That the runner has `podman`, which Part 2 step 8's `test:caddy-block` needs to serve the block at its own root
