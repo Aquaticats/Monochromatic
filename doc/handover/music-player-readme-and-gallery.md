@@ -1041,8 +1041,20 @@ its findings that change the design are recorded here and in D135 to D139).
         1,441 unit tests,
         lint,
         detekt).
-        The device repeat now uses a 60 s second track,
-        and waits for the phone to be on USB again (none at 2026-12-03T08:47-05:00).
+        Verified on the Pixel 6 at 2026-12-03T08:53-05:00 (debug build of `main` at targetSdk 37,
+        a 60 s second track):
+        track 1 advanced to track 2 in the background,
+        and after a pause and `kill -9` of the process the media Play key resumed "zz check 2",
+        state PLAYING,
+        in the restarted process;
+        no audio hardening line for the app;
+        the phone restored (volume 11,
+        test folder and debug build removed,
+        release app installed).
+        A run before it through another round's adb server lost the phone mid-run when that server ended
+        and left the volume at 0 with the test folder and debug build on the phone;
+        the session restored all three at 08:50,
+        and the script now stops before changing anything when its first read fails.
         `a517c1c38d` had already made the player show the resumed track:
         the snapshot reports it as its one item while the queue names no current track,
         named by the display path the session saves beside the track's URI,
