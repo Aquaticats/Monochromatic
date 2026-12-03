@@ -293,6 +293,37 @@ and anything on AWS, Fastly or the server.
   which reads no armored file: measured, `--keyring <armored>` answers `Can't check signature: No public key`
   and `--keyring <binary export>` answers `Good signature`. The server's keyring is the binary export (`gpg --export`, no `--armor`).
 
+- 2026-12-03T08:37 to 08:55-05:00, the session ran runbook steps 3, 7, 8, 9 and 10 on the owner's sessions:
+  the signing key (fingerprint `890E1591DEC6CCAE41F1C301D636EEEFA98CEAD6`, expiring 2028-12-02, two secrets set);
+  the live bucket `aquaticats-aquati-cat-site` in `us-east-1` with public access blocked and a policy for distribution `EYK5GXXEGWEYZ`,
+  the OAC `aquaticats-aquati-cat-site-oac`, the GitHub OIDC provider, the role `aquaticats-aquati-cat-site-publisher`
+  and the variables `AWS_SITE_BUCKET`, `AWS_SITE_REGION`, `AWS_SITE_ROLE_ARN`;
+  the CloudFront function `aquaticats-aquati-cat-site-clean-url` (LIVE);
+  the Fastly Compute service "aquati.cat static mirror" (`FASTLY_SERVICE`) and the KV Store `site-content`.
+  Step 8's throwaway role and throwaway Fastly token were not made: they gave an agent narrow access, and the session held the owner's sessions instead.
+  The throwaway bucket, distribution and Compute service were made for steps 9 and 10, then deleted.
+- Found in step 9, the open risk the design named: with the live distribution's policies
+  (`UseOriginCacheControlHeaders-QueryStrings` and `Managed-AllViewer`), the private S3 origin answered every path
+  `<Code>NotFound</Code>` from `server: AmazonS3`. Both "UseOriginCacheControlHeaders" cache policies put `host` in the cache key,
+  which CloudFront also forwards to the origin whatever the origin request policy says (`aws cloudfront get-cache-policy`, read 2026-12-03),
+  so switching only the origin request policy could not help. With the managed `Managed-CachingOptimized` (no header in the key;
+  TTL 1 s minimum, 1 day default, 1 year maximum, honouring the origin's `Cache-Control`) and the managed `Managed-AllViewerExceptHostHeader`,
+  every mirror assertion of `publish:verify` passed: the build id, every digest, the routes, `immutable` on the fingerprinted asset,
+  `no-cache` on HTML and the not-found body with 404. Step 17 sets those two managed policies on the live distribution.
+- Found in step 10: the Fastly account had neither Compute nor KV Store; the owner added both ("Done.", 08:44 and 08:50).
+  `fastly.toml`'s `[setup]` runs only when `fastly compute publish` creates the service, so a service made first gets no store:
+  the store was created with `fastly kv-store create --name site-content` and linked with `fastly service resource-link create --name site-content`.
+  For about a minute after the first content publish the service answered 500 with an empty body, then 200;
+  the cause is unmeasured (the log tail caught no line), and the vetting records KV Store as eventually consistent.
+  The throwaway publish then passed every mirror assertion, the not-found page with `no-store` included.
+- Found in steps 9 and 10, a defect of `publish:verify`: `--origin` must be one of the `--base` values, so a run against one mirror
+  asserts the origin-only classes on it (`no-store` on the not-found page, and the zstd control), which a mirror does not serve.
+  The runbook's steps 9 and 10 expected every line `ok` from such a run.
+- Found while installing the app: `pnpm install` reports `ERR_PNPM_IGNORED_BUILDS` for `@fastly/js-compute@4.4.2`,
+  which `allowBuilds` in `pnpm-workspace.yaml` does not name.
+- The Fastly automation token for `FASTLY_API_TOKEN` is the owner's to create: Fastly's API reference says only a superuser in sudo mode
+  creates one, and an account with MFA cannot create one through the API.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
