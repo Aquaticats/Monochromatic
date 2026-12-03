@@ -907,7 +907,10 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     };
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    let files: usize = 40;
+    // The cut has a floor of changed paths on every filesystem but ZFS, so this tree holds more paths than the floor.
+    let kind: crate::fs_kind::FilesystemKind = crate::fs_kind::filesystem_kind(root.as_path())
+        .unwrap_or(crate::fs_kind::FilesystemKind::Other);
+    let files: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
     for index in 0..files {
         tracked(repo.as_path(), format!("plain-{index}.txt").as_str(), KEPT);
     }
@@ -915,10 +918,11 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     // A file nobody tracks makes the source one with changes, so the partial clone is the rung the ladder chose.
     std::fs::write(repo.join("untracked.txt"), b"nobody tracks this\n")
         .expect("the untracked file");
-    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(files);
+    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(files, kind);
     // Every file but a few gets new times and the same bytes; the index is not refreshed, so Git's status names none of
     // them and only the split's own comparison does.
-    let stale: usize = cut * 3 + 6;
+    // One path more than the cut, which is the shape the split's own refusal answers.
+    let stale: usize = cut + 1;
     let now: std::time::SystemTime = std::time::SystemTime::now();
     for index in 0..stale {
         let path: PathBuf = repo.join(format!("plain-{index}.txt").as_str());

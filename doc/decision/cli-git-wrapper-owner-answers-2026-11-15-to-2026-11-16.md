@@ -472,6 +472,12 @@ whose author had ended at 11:00:13 with `2f3e2785ed`.
   forward (Recommended)".
   This guard also passes every `!` alias to real Git as it is,
   and the SPEC states the hole once for both guards.
+  Narrowed on 2026-12-02:
+  the owner answered "Keep judging plain !git (Recommended)",
+  so an alias whose value is a plain `!git <words>` is read and judged as the direct spelling is,
+  and this answer stands for every other shell alias
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "A plain `!git` alias stays judged").
 - **A forced `git clean` that would delete a nested repository**:
   "Delete and log (Recommended)".
   The clean deletes it as real Git does and the wrapper logs the command and what went;

@@ -832,9 +832,14 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
         let dirty_scope: Option<String> = scope.map(|name| {
             return format!("dirty:{name}");
         });
-        // A form that writes a tree asks which tree once the tracked state is clean, and asks nothing while it is dirty.
+        // A form that writes a tree asks which tree once the tracked state is clean, and asks nothing while it is dirty;
+        //  it then asks whether an entry Git did not put there stands at one of that tree's paths.
         let tree_question = match tree {
             Some(revision) => format!("ignored-and-tracked:{revision}"),
+            None => String::new(),
+        };
+        let entries_question = match tree {
+            Some(revision) => format!("untracked-at-the-tree:{revision}"),
             None => String::new(),
         };
         for dirty in [false, true] {
@@ -869,6 +874,9 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
         let mut clean_questions: Vec<&str> = vec!["location", scope_asked.as_str()];
         if !tree_question.is_empty() {
             clean_questions.push(tree_question.as_str());
+        }
+        if !entries_question.is_empty() {
+            clean_questions.push(entries_question.as_str());
         }
         assert_eq!(
             pre_forward(
@@ -1233,13 +1241,20 @@ fn a_tree_that_tracks_an_ignored_path_is_rejected_in_a_clean_linked_worktree() {
             clean(),
             "{values:?} nothing shared"
         );
-        // A form that writes no tree asks nothing about one.
+        // A form that writes no tree asks nothing about one: a forced `rm` deletes paths its own command line
+        //  names and never writes a tree's content into the worktree.
         let mut unasked: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
         unasked.ignored_and_tracked = Err(String::from("this form writes no tree"));
+        unasked.untracked_at_the_tree = Err(String::from("this form writes no tree"));
         assert_eq!(
-            pre_forward(PolicyId::LinkedWorktreeOnly, &["restore", "a.txt"], unasked).0,
+            pre_forward(
+                PolicyId::LinkedWorktreeOnly,
+                &["rm", "--force", "a.txt"],
+                unasked
+            )
+            .0,
             clean(),
-            "a restore asks nothing about a tree"
+            "a forced rm asks nothing about a tree"
         );
     }
 }
@@ -1353,13 +1368,19 @@ fn a_clean_with_an_exclusion_asks_git_what_it_would_delete() {
 #[test]
 fn a_clean_with_a_second_force_asks_what_git_would_delete() {
     let two_forces: Vec<&str> = vec!["clean", "-f", "-f", "-d", "-X"];
-    // Git refuses the clean itself, so it deletes nothing and Git's own refusal is the answer the person gets.
+    // Git refuses one region itself and nothing else, so only that region's failure is Git's own answer to the
+    //  person. Measured with Git 2.56.1 in a throwaway repository: `git clean -n -f -f -d -x -X` prints
+    //  `fatal: options '-x' and '-X' cannot be used together` and exits 128, while `git clean -n -f -f -d -X` exits 0.
+    let refused_region: Vec<&str> = vec!["clean", "-f", "-f", "-d", "-x", "-X"];
     let mut refused: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
     refused.clean_deletes = Err(format!(
         "{UNREADABLE_CLEAN_DELETION} fatal: options '-x' and '-X' cannot be used together"
     ));
-    let (refused_outcome, refused_questions): (PolicyOutcome, Vec<String>) =
-        pre_forward(PolicyId::LinkedWorktreeOnly, two_forces.as_slice(), refused);
+    let (refused_outcome, refused_questions): (PolicyOutcome, Vec<String>) = pre_forward(
+        PolicyId::LinkedWorktreeOnly,
+        refused_region.as_slice(),
+        refused,
+    );
     assert_eq!(refused_outcome, clean(), "{refused_questions:?}");
     // A reading that never answered is not a refusal: the clean stops rather than deleting a repository it could not see.
     let unanswered_text: &str = "Git never answered what the clean would delete: the read ended without an exit status, so the clean was not judged";
@@ -1548,4 +1569,33 @@ fn linked_worktree_refuses_the_shared_remote_settings_only_in_a_linked_worktree(
             "{values:?}"
         );
     }
+}
+
+/// What:
+///  linked-worktree-only:
+///  a clean with a second force whose own dry run failed for a reason that is not Git's refusal of that
+///  region stops, and is never run as though Git had refused the clean.
+/// Why:
+///   Git refuses exactly one clean region itself, `-x` written with `-X`
+///  (measured with Git 2.56.1: `fatal: options '-x' and '-X' cannot be used together`, exit 128),
+///  and every other failed dry run is a read that answered nothing:
+///  a nested repository can stand behind it, and Git then deletes that repository whole.
+///  `git clean -n -f -f -d -X` on the same machine exits 0 and names what it would remove,
+///  which is the region this control fails the reading of.
+#[test]
+fn a_clean_whose_dry_run_failed_is_refused_rather_than_run_as_git_refusal() {
+    let failed_text: String =
+        format!("{UNREADABLE_CLEAN_DELETION} fatal: unable to read current working directory");
+    let mut failed: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
+    failed.clean_deletes = Err(failed_text.clone());
+    let (outcome, questions): (PolicyOutcome, Vec<String>) = pre_forward(
+        PolicyId::LinkedWorktreeOnly,
+        &["clean", "-f", "-f", "-d", "-X"],
+        failed,
+    );
+    assert_eq!(
+        outcome,
+        one("linked-worktree-required", &failed_text),
+        "{questions:?}"
+    );
 }

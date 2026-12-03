@@ -925,8 +925,10 @@ fn a_source_above_the_changed_file_cut_gets_gits_own_checkout_and_its_bytes() {
     }
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    // Five tracked files, together just above the size limit, so the cut is the limit this shape reaches.
-    let files: usize = 5;
+    // Tracked files, together just above the size limit, so the cut is the limit this shape reaches.
+    // The cut has a floor of changed paths on every filesystem but ZFS, so the tree holds more paths than that floor.
+    let kind: FilesystemKind = filesystem_kind(root.as_path()).unwrap_or(FilesystemKind::Other);
+    let files: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
     let per_file: u64 =
         crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             / files as u64
@@ -939,7 +941,7 @@ fn a_source_above_the_changed_file_cut_gets_gits_own_checkout_and_its_bytes() {
         );
     }
     commit_all(repo.as_path(), "a tree above the size limit");
-    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(files);
+    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(files, kind);
     // One path more than the cut takes, and the cut is the share of the tracked paths the fence declines at.
     for index in 0..=cut {
         let path: PathBuf = repo.join(format!("bulk/{index}.bin").as_str());

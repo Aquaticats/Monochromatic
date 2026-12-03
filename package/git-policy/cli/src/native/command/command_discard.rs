@@ -41,6 +41,11 @@ use crate::command_checkout_table::{
     STAGE,
     SWITCH_TABLE,
 };
+use crate::command_discard_written_paths::argument_from;
+pub(crate) use crate::command_discard_written_paths::{
+    checkout_index_written_paths,
+    move_written_paths,
+};
 use crate::command_options::parse_options;
 use crate::command_options_query::{
     is_enabled,
@@ -349,6 +354,48 @@ pub fn restores_index_only(region: &[OsString]) -> bool {
         }
     }
     return staged && !worktree;
+}
+
+/// What:
+///  The revision a `git restore` region restores from,
+///  or nothing when it names none and restores `HEAD`'s content.
+///  `Option<OsString>` is "the revision or nothing".
+/// Why:
+///   `restore --source=<tree>` writes that tree into the worktree,
+///  so which entries stand in the way depends on it;
+///  `--source` and `-s` take the next token as their value whatever it looks like,
+///  and `-s<tree>` writes the value on the flag itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoreSource(region: string[]): string | undefined;
+/// ```
+pub(crate) fn restore_source(region: &[OsString]) -> Option<OsString> {
+    let mut at: usize = 0;
+    while at < region.len() {
+        let token: &[u8] = region[at].as_encoded_bytes();
+        at += 1;
+        if token == b"--" {
+            return None;
+        }
+        let Some(value) = token.strip_prefix(b"--source=") else {
+            if token == b"--source" && at < region.len() {
+                return Some(region[at].clone());
+            }
+            let Some(value) = token.strip_prefix(b"-s") else {
+                continue;
+            };
+            if value.is_empty() {
+                if at < region.len() {
+                    return Some(region[at].clone());
+                }
+                continue;
+            }
+            return Some(argument_from(value));
+        };
+        return Some(argument_from(value));
+    }
+    return None;
 }
 
 /// What:

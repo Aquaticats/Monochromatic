@@ -6799,8 +6799,9 @@ Ranks first:
 it follows your later orders and frees four issues with one answer."
 The other options were "Over,
 except the search" and "Hold stands".
-The four labels were removed at about 18:10 the same day,
-each with a comment that quotes this answer.
+The four labels were removed the same day,
+each with a comment that quotes this answer;
+the comments' own times run from 18:06:55-05:00 to 18:07:04-05:00.
 
 #### A forced checkout in a main worktree runs when the tree holds nothing
 
@@ -6915,3 +6916,239 @@ and each stays open to the owner's veto.
   which `package/git-policy/cli/SPEC.md` quotes where it describes that refusal;
   a missing program is likewise a cause the person clears without making a commit.
   The state was found by reading the code and no run has met it.
+
+### A plain `!git` alias stays judged: the owner's answer, read at 2026-12-02T18:26:09-05:00
+
+One question through the question tool.
+The time in the heading is the session's first clock read after the answer came back.
+The question set two things beside each other.
+On 2026-11-15 the owner answered,
+for a `!` shell alias in the guard against commands that discard work,
+"Same answer:
+forward (Recommended)" (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+"Answers on waking,
+third round").
+Since 2026-11-27 `main` reads one form,
+an alias whose value is a plain `!git <words>`,
+and judges it as the direct spelling is judged
+(`356fd67456`,
+`c578ff0c80`),
+built after a release read found that an alias spelling reset a dirty main checkout while the direct spelling was refused.
+The owner chose:
+
+> Keep judging plain !git (Recommended)
+
+whose text read:
+"How it works:
+`main` stays as it is.
+An alias whose value is a plain `!git <words>` is read and refused wherever the direct spelling would be refused;
+every other shell alias is forwarded unguarded,
+and the specification says so.
+Changes for good:
+one line in the decision record,
+saying your 2026-11-15 answer is narrowed by this one form;
+the held round drops its change for this state.
+Gives up:
+one alias form is refused where your 2026-11-15 answer said every `!` alias is forwarded.
+Example:
+from a clean linked worktree,
+`git -c alias.x='!git' x -C ../main reset --hard` against a dirty main checkout is refused,
+as `git -C ../main reset --hard` is."
+The other option was to forward every `!` alias.
+So the answer of 2026-11-15 on shell aliases is narrowed by this one form and stands for every other shell alias.
+
+### Three more issues the session settled without a question, written at 2026-12-02T18:56:28-05:00
+
+Each is the coordinating session's own choice,
+made under the owner's word that the session picks the options that destroy nothing and that the owner would likely pick.
+Each stays open to the owner's veto.
+
+#### Issue 6386: the commit service that needs no service manager is rebuilt on `main` in rounds
+
+The decision itself is the owner's and older:
+"Remove systemd as a hard dependency."
+(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
+What the session chose is the route.
+A read-only survey of 2026-12-02 found the unmerged branch 116 commits ahead of `main`,
+with 121 conflicted paths against it,
+and seven of its states already on `main` under other names;
+it counts twenty-four states,
+twelve of which `main` does not meet.
+So the branch is not merged:
+its states are rebuilt on `main` by rounds,
+laid out first on a plan page,
+written by a Pi run on DeepSeek,
+that a reader on Claude Sonnet reads before any round starts.
+The branch stays where it is.
+What this gives up:
+the branch's own commits and its review history do not reach `main`.
+
+#### Issue 6377: the search for how many agents the new drive carries starts, and needs no further answer
+
+The owner's instruction stands,
+"Bisect up.",
+and the hold that delayed it ended with the owner's answer of 2026-12-02.
+No question is owed.
+What is owed is the measurement:
+a reading of the write-and-sync probe at each level real work reaches.
+The probe itself is owed first
+(added at 2026-12-02T19:37:09-05:00):
+the last one exited at its first reading on 2026-11-18,
+and the owner asked the same evening whether it should not be a Rust program timed by hyperfine
+(`doc/handover/agents-at-once-on-this-machine.md`,
+the section "Level 20 again").
+No probe runs today,
+so nothing has been read at any level since.
+
+#### Issue 6359: the pause on the wrapper's mutation campaigns stays
+
+Nothing records that the condition the owner set for lifting it is met,
+the pause costs knowledge only,
+and no merge or release waits for a campaign.
+The issue stays open.
+
+### Five answers of 2026-12-02 in the evening, read at 2026-12-02T19:26:09-05:00
+
+Five questions through the question tool,
+in two calls.
+The time in the heading is the session's first clock read after the second call came back.
+Each chosen option is quoted whole.
+Three of the questions were drafted by a Pi run on DeepSeek and read before they were asked by a reader on Claude Sonnet,
+whose file names the corrections it made to each;
+the session,
+which is a Claude model too,
+reworded them after that read,
+so the reader is another model family than the drafts' writer and not than the session.
+
+#### Issue 6286: the proof of the reload remedy plants one reload
+
+How the control arm of the task `test:service-manager` gets its harm,
+now that no release this machine holds asks the user service manager for a reload.
+The owner chose:
+
+> Plant one reload (Recommended)
+
+whose text read:
+"How it works:
+the proof runs one machine instead of two;
+after the desktop stand-in is up,
+the proof itself asks the manager for one manager-wide reload,
+requires that the stand-in and its target end,
+starts them again,
+then measures the release's steps as now,
+counting reloads after the planted one.
+Changes for good:
+the proof script,
+its task description and the README section on the two proofs;
+the option `--harm-seed-wrapper` goes;
+about half the task's time and memory goes with the second machine.
+Gives up:
+no original code runs,
+so the issue's words "a positive failure control for the original behavior" are met by the fixture and not by a release.
+Example:
+the run prints a step for the planted reload and the stand-in ending,
+then that the manager was asked to re-read its units 0 times during the release's steps."
+The options not taken were "Fetch two old releases" and "Stand-in asks manager".
+
+#### Issue 574: the name check is a wrapper policy and nothing else
+
+Where the check against branch and worktree names that hold an abbreviation nobody can expand runs.
+The owner chose:
+
+> Wrapper policy only (Recommended)
+
+whose text read:
+"How it works:
+a new policy of the Git wrapper (Rust) checks the name segments of `git worktree add` and `git worktree move`,
+and of the branch-creating commands,
+so every caller of Git that goes through the wrapper is covered,
+Claude Code and Pi alike.
+Changes for good:
+one policy with its allowlist,
+in one package.
+Gives up:
+a name made without Git is not checked,
+and neither is Git run around the wrapper.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` in a Pi agent is flagged at `ccc`."
+The options not taken were "Wrapper policy plus hook" and "Claude Code hook only".
+
+#### Issue 574: the name policy is an error where a repository lists it
+
+With which severity the new policy ships,
+and whether a repository that does not list it gets it.
+The owner chose:
+
+> Error,
+> where listed (Recommended)
+
+whose text read:
+"How it works:
+the policy is optional,
+off unless a repository lists it,
+like the optional policies this repository already lists;
+this repository's settings file lists it at `error`.
+Changes for good:
+one registry row and one line in this repository's settings file.
+Gives up:
+a repository that does not list it gets no check.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` here exits 1 with a finding naming `ccc`;
+the same command in a repository that does not list the policy runs."
+The options not taken were "Error everywhere" and "Warn only".
+
+#### Issue 6425: a worktree no run claims is removed 24 hours after it is first seen
+
+How long the bound of the earlier answer "Remove after a bound" is.
+The owner chose:
+
+> 24 hours (Recommended)
+
+whose text read:
+"How it works:
+the driver stores when it first sees a worktree at a run's name with no proof of its maker,
+and removes it when 24 hours have passed since.
+Changes for good:
+one stored first sighting per such worktree,
+and the 24 hours in the driver with this answer cited beside it.
+Gives up:
+a run name stays taken for a day after a start that failed without a proof.
+Example:
+`.claude/worktrees/pi-foo` is first seen with no proof at 09:00 on Tuesday;
+it is removed at 09:00 on Wednesday,
+and a start of `pi-foo` before then finds the name taken."
+The options not taken were "Three days" and "Six hours".
+
+#### Issue 492: closed as a stated limit
+
+What becomes of the proposal for a stage of the wrapper that checks README images after a push has landed.
+The owner chose:
+
+> Close as a stated limit (Recommended)
+
+whose text read:
+"How it works:
+nothing is built;
+the check stays a task that a person or a release step runs;
+issue 492 is closed with a comment that names the command and where the runbook says it.
+Changes for good:
+the issue's state and one comment.
+Gives up:
+nothing runs the check unattended,
+so a README image that stops answering is seen when someone looks or runs the task.
+Example:
+after a push that adds a README image,
+a run of the task `check:markdown-urls` says whether each image answers with the right size."
+The options not taken were "Keep it open,
+deferred" and "Build the stage".
+
+#### What the session takes beside these answers, with the owner's veto open
+
+For issue 6286,
+the second gap of the same proof is closed by the cheapest safe change:
+the fixture writes a recorded earlier unit text,
+and no older release is fetched for it.
+For issue 574,
+which names count as understood is not asked yet:
+a word list is named first,
+and this repository's own branch and worktree names are counted against it.

@@ -17,6 +17,9 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
+/// The abort and skip carve-out,
+///  which answers before any status of the worktree is read.
+use crate::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
 /// The record of every decision.
 use crate::discard_audit::{
     AuditOutcome,
@@ -44,9 +47,6 @@ use crate::guarded_forwarded_command::GuardedForwarded;
 use crate::policy_audited::record_audited;
 /// The engine's findings and outcomes.
 use crate::policy_engine::PolicyOutcome;
-/// The abort and skip carve-out,
-///  which answers before any status of the worktree is read.
-use crate::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
 /// The refusal of a checkout or a restore that would replace a conflict's resolution,
 ///  asked of every command before the worktree's state is measured.
 use crate::policy_linked_worktree_conflicted_file_refusal::{
@@ -55,6 +55,10 @@ use crate::policy_linked_worktree_conflicted_file_refusal::{
 };
 /// The one place a form is let through,
 /// which keeps a clean's nested repositories first.
+use crate::policy_linked_worktree_entries_in_the_way_refusal::{
+    EntriesInTheWay,
+    refuse_entries_a_form_would_write_over,
+};
 use crate::policy_linked_worktree_nested_repositories::{
     AllowedForm,
     allow_a_discarding_form,
@@ -81,7 +85,6 @@ use crate::rule_linked_worktree::{
     TargetTree,
     dirty_question,
     exemption_notice,
-    ignored_file_message,
     repository_stash_message,
     resolve_linked_worktree,
     target_tree,
@@ -199,7 +202,9 @@ pub(crate) fn check_linked_worktree(
         //  edits that tree could not hold (issue 6790; the owner's answer of 2026-12-02, "Allow when empty").
         if command == GuardedCommand::CheckoutPaths && target == EffectiveTarget::MainWorktree {
             match facts.worktree_dirty(DirtyScope::TrackedUntrackedAndIgnored) {
-                // Nothing listed is nothing a person made, so the form runs as typed and the line says what was measured.
+                // Nothing listed is nothing a person made: no tracked change, no untracked file and no ignored file
+                //  stands anywhere, so no entry Git did not put there waits at a path this form writes either, and the
+                //  form runs as typed with the line that says what was measured.
                 Ok(false) => {
                     return allow_a_discarding_form(AllowedForm {
                         facts,
@@ -277,8 +282,11 @@ pub(crate) fn check_linked_worktree(
         );
         return clean();
     }
-    // The tokens after the subcommand, read once above: which tree a forced form writes and which question a clean
-    //  asks both come from them.
+    // The tokens after the subcommand are read once above, and the form's own grammar is read from another list.
+    // What: the tokens after the word the guard decided about, which is the form's own grammar.
+    // Why: behind a `!` alias the caller's words stand after the alias name, so a table read of them sees global
+    //  options the form has no row for; the questions about the paths a form writes read this region instead.
+    let decided_region: &[OsString] = forwarded.decided_region.as_slice();
     // Which question this form asks, and the tree a forced form writes, both come from the tokens after it.
     let asked: Option<DirtyQuestion> = dirty_question(command, region);
     // A form that loses nothing this policy protects leaves its one line and runs: an ignored file is not a reason
@@ -343,36 +351,18 @@ pub(crate) fn check_linked_worktree(
             return rejected(LINKED_WORKTREE_REQUIRED_CODE, rejection);
         }
         Ok(false) => {
-            // The tracked state being clean says nothing about an ignored file the target tree tracks: a forced
-            //  form overwrites that file whatever `--no-overwrite-ignore` says, and the ignored file is where a person
-            //  keeps their environment and their local secrets. The rejected form is not confirmed clean: a tree that
-            //  cannot be read leaves the command unread, never allowed.
-            if let Some(written) = tree.as_ref() {
-                let shared: Vec<String> =
-                    match facts.ignored_files_the_tree_tracks(written.revision.as_deref()) {
-                        Ok(found) => found,
-                        Err(message) => return fact_unavailable(message),
-                    };
-                if !shared.is_empty() {
-                    let why: Vec<AuditFact> =
-                        vec![AuditFact::Text("ignoredAndTracked", shared.join(" "))];
-                    record_audit_with_facts(
-                        &location.identity,
-                        command,
-                        AuditOutcome::Rejected,
-                        seen,
-                        Some(false),
-                        why.as_slice(),
-                    );
-                    return rejected(
-                        LINKED_WORKTREE_REQUIRED_CODE,
-                        ignored_file_message(
-                            command,
-                            written.revision.as_deref(),
-                            shared.as_slice(),
-                        ),
-                    );
-                }
+            // The tracked state being clean says nothing about the entries the form would replace: an ignored file
+            //  the target tree tracks, an untracked file at one of its paths, and the path a forced `mv` or
+            //  `checkout-index` writes are all lost without a copy, so each is asked before the form runs.
+            if let Some(outcome) = refuse_entries_a_form_would_write_over(EntriesInTheWay {
+                facts,
+                command,
+                tree: tree.as_ref(),
+                region: decided_region,
+                location: &location,
+                seen,
+            }) {
+                return outcome;
             }
             return allow_a_discarding_form(AllowedForm {
                 facts,

@@ -1,6 +1,7 @@
 //! What:
 //!  The executable a fixture's resident service is started from,
 //!  its words and its runtime directory,
+//!  the two roads to this machine's journal it is kept off,
 //!  the thread that starts it so the process's parent-death signal is the one meant,
 //!  and the restart the user manager would make when a service has ended.
 //! Why:
@@ -26,6 +27,7 @@ use std::path::PathBuf;
 use std::process::{
     Child,
     Command,
+    Stdio,
 };
 
 /// The executable Cargo built for this test run,
@@ -51,18 +53,73 @@ pub const SERVICE_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-c
 /// (`doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md`).
 /// A control that needs a bus or a runtime directory gives its own after this call,
 /// so nothing a control starts can find one by inheritance.
+///  The two roads to this machine's journal are closed here as well,
+///  because a service that takes either writes into a record every session of this machine shares
+///  (issue 6385;
+///  `doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`):
+///  its standard error is a stream of its own,
+///  so `$JOURNAL_STREAM` cannot make the run's stream the journal for it,
+///  the trigger itself is taken away,
+///  and the socket its own entries go to is a name nothing listens at,
+///  so the native road reaches no journal either.
 pub fn service_command() -> Command {
     let mut command: Command = Command::new(SERVICE_PROGRAM);
     command
         .args(git_policy_cli::service_main::SERVICE_WORDS)
         .env_remove("XDG_RUNTIME_DIR")
-        .env_remove("DBUS_SESSION_BUS_ADDRESS");
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .env_remove(git_policy_cli::journald_native::STREAM_VARIABLE)
+        .env(
+            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            journal_nobody_listens_at(),
+        )
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(the_stream_a_fixture_service_writes_to());
     return command;
 }
 
 /// The path of the executable that runs as the service when started with the service mode words.
 pub const fn service_executable() -> &'static str {
     return SERVICE_PROGRAM;
+}
+
+/// What:
+///  The stream a fixture's service writes its standard error to,
+///  which is a stream of the service's own and never the one the run was given.
+/// Why:
+///   A service's standard error decides two things at once
+///  (`journald_native_the_sink.rs`):
+///  whether its lines are written as plain text,
+///  and whether it sends them as datagrams to the journal's native socket.
+///  A child that inherits the run's stream inherits both,
+///  and a run of the suite under a unit has the journal there:
+///  on 2026-11-14 this machine's user journal held twelve lines of services saying their release at start,
+///  written by debug builds in two agents' worktrees, in those agents' transient scopes.
+///  A disposable `HOME` and `XDG_RUNTIME_DIR` move neither,
+///  so the stream itself is what a control's service may not be given.
+///  The null device is the answer the crate's guide gives a child whose streams nothing reads
+///  (`doc/how-to-write-this-packages-code-and-tests.md`,
+///  "Own every child, end it on every path").
+pub fn the_stream_a_fixture_service_writes_to() -> Stdio {
+    return Stdio::null();
+}
+
+/// What:
+///  The journal socket a fixture's service is pointed at:
+///  an abstract name of this test process that nothing listens at.
+/// Why:
+///   The service sends an entry of its own to the journal's native socket even when its standard error is not the journal
+///  (`client_journal.rs`,
+///  `record_entry_as`),
+///  and that path is the machine's and not the fixture's.
+///  An address nothing listens at makes the send fail,
+///  which is the drop-and-count road the service already takes for a journal that is restarting,
+///  so nothing of a control's report reaches a record every session shares.
+///  The name carries this process's number,
+///  so two runs of the suite at once cannot read each other's attempts.
+pub fn journal_nobody_listens_at() -> String {
+    return format!("@cli-git-test-journal-nobody-{}", std::process::id());
 }
 
 /// Numbers the runtime directories of one test process.

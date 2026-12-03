@@ -116,6 +116,8 @@
 //! - `policy_linked_worktree_abort_carve_out.rs`:
 //!   the abort and skip forms,
 //!   decided by the work they would discard before any status is read.
+//! - `policy_linked_worktree_entries_in_the_way_refusal.rs`:
+//!   the refusal of a forced form whose paths hold entries no repository holds.
 //! - `policy_linked_worktree.rs`:
 //!   the linked-worktree check,
 //!   in its own file so the registry of shipped policies stays readable.
@@ -216,6 +218,9 @@ pub mod policy_linked_worktree;
 /// Keeping the nested Git repositories a clean would delete,
 ///  and the one place a form is let through.
 pub mod policy_linked_worktree_nested_repositories;
+
+/// The refusal of a forced form whose paths hold entries no repository holds.
+pub mod policy_linked_worktree_entries_in_the_way_refusal;
 
 /// What a lifecycle offers content policies,
 ///  and its candidates once prepared.

@@ -44,6 +44,10 @@ and the doc beside it says which of the two limits is which:
 - a file past the bound is refused rather than shortened,
   and a refused read leaves the process with no name at all.
 
+No workload measurement and no owner's decision stand beside this value,
+because the kernel's own `TASK_COMM_LEN` makes the file 16 bytes at most,
+so no read of it reaches the bound it sets.
+
 Nothing the tool refuses,
 ends,
 destroys,

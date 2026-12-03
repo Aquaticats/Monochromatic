@@ -59,6 +59,8 @@
 //!   facts about the arguments after `git commit`.
 //! - `command_config.rs`:
 //!   the form and file scope of a `git config` region.
+//! - `command_discard_written_paths.rs`:
+//!   the paths a forced `git checkout-index` and a forced `git mv` write.
 //! - `command_discard.rs`:
 //!   the commands that can overwrite or delete uncommitted state,
 //!   read as Git reads them.
@@ -110,9 +112,13 @@
 //!   and the list of all of them that a control walks.
 //! - `rule_linked_worktree_messages.rs`:
 //!   the rejection texts of the linked-worktree-only policy.
+//! - `rule_linked_worktree_entry_messages.rs`:
+//!   the texts for a forced form whose paths hold entries Git did not put there.
 //! - `rule_linked_worktree_dirty_refusal.rs`:
 //!   the state a dirty refusal names,
 //!   and that refusal's text.
+//! - `rule_linked_worktree_target_tree.rs`:
+//!   the tree a guarded form writes into the worktree.
 //! - `rule_linked_worktree.rs`:
 //!   pure decision of the linked-worktree-only policy.
 //! - `rule_abort_operation.rs`:
@@ -216,6 +222,9 @@ pub mod command_reset;
 /// `git stash` subcommand dispatch and wrapper-flag positions.
 pub mod command_stash;
 
+/// The paths a forced `git checkout-index` and a forced `git mv` write.
+pub mod command_discard_written_paths;
+
 /// The commands that can overwrite or delete uncommitted state,
 /// read as Git reads them.
 pub mod command_discard;
@@ -269,10 +278,15 @@ pub mod branch_delete_audit;
 pub(crate) mod the_guarded_commands;
 
 /// Pure decision of the linked-worktree-only policy.
+pub mod rule_linked_worktree_target_tree;
+
 pub mod rule_linked_worktree;
 
 /// The rejection texts of the linked-worktree-only policy.
 pub mod rule_linked_worktree_messages;
+
+/// The texts for a forced form whose paths hold entries Git did not put there.
+pub mod rule_linked_worktree_entry_messages;
 
 /// The state a dirty refusal names,
 /// and that refusal's text.
