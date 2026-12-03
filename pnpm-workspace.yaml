@@ -258,10 +258,6 @@ minimumReleaseAgeExclude:
   # typescript release above (same 7.1.0-beta stamp), so the whole scope is
   # trusted the same way as the Pi scope (user-approved 2026-10-20).
   - '@typescript/*'
-  # @fastly/js-compute 4.4.2 published 2026-12-02T20:06Z, inside the 24h cutoff; the Fastly mirror is built and served
-  # with exactly that release, which the vetting approved
-  # (package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md, "Recommendation").
-  - '@fastly/js-compute@4.4.2'
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 nodeLinker: isolated
