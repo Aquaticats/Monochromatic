@@ -60,12 +60,19 @@ if (!hasReleaseSigning && providers.environmentVariable("MUSIC_PLAYER_REQUIRE_RE
 
 android {
     namespace = "dev.monochromatic.musicplayer"
-    // compileSdk 37: the current androidx (core-ktx 1.19.1, Compose 1.12.1 from the BOM, Material3 1.5.0-beta01)
-    // is compiled against API 37 and AGP rejects compiling against anything lower (checkDebugAarMetadata
-    // reports 15 dependencies needing 37 when this is 36). 37.0 is the newest stable platform installed.
-    // targetSdk stays 36 (the owner's Pixel 6 API level, the behavior the app opts into): API 37 adds
-    // background audio hardening that a music player must be checked against on a device first.
+    // compileSdk 37.2: the current androidx (core-ktx 1.19.1, Compose 1.13.1 from the BOM, Material3 1.5.0)
+    // is compiled against API 37.1 or later, and AGP rejects compiling against anything lower
+    // (checkDebugAarMetadata names six 1.13.1 artifacts needing 37.1 when the compileSdk is 37.0). 37.2 is the newest
+    // stable platform installed, and AGP 9.5.3's own ToolsRevisionUtils.MAX_RECOMMENDED_COMPILE_SDK_VERSION is 37.2.
+    // targetSdk 37 (the owner's Pixel 6 API level, the behavior the app opts into): API 37 adds background
+    // audio hardening, and the owner's Pixel 6 (Android 17, API 37) was checked on 2026-12-02 with
+    // `cmd audio set-hardening enable`, which applies those rules to every app whatever its target: playback
+    // started by a media key while the app was visible kept advancing for 20 s on the home screen, paused, and
+    // resumed from the background on a media key after 20 s paused, with a media3 `mediaPlayback` foreground
+    // service held and no `AudioHardening` line for the app in `dumpsys audio` (the entry on the Pixel 6 in
+    // doc/handover/music-player-readme-and-gallery.md).
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "dev.monochromatic.musicplayer"
@@ -78,7 +85,7 @@ android {
         // at all levels), so 26 holds. The native .so is built at --platform 26 to match (see mise
         // build:native), so the artifact itself loads on the floor.
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = productVersionCode
         versionName = productVersionName
         // On-device instrumented tests (the offline true-peak decoder needs a real MediaCodec).
@@ -188,8 +195,8 @@ tasks.withType<Test>().configureEach {
 // itself at test time, outside Gradle, into ~/.m2, which needs the network on every fresh home and bypasses Gradle's
 // dependency cache. This configuration lets Gradle resolve the jar like any other dependency (so an offline run works
 // from a warm Gradle cache), a Sync task copies it under its Maven file name, and the tests read it from there
-// through `robolectric.dependency.dir` (see `LegacyDependencyResolver` at tag robolectric-4.17).
-val robolectricRuntime: Configuration by configurations.creating {
+// through `robolectric.dependency.dir` (see `LegacyDependencyResolver` at tag robolectric-4.18.1).
+val robolectricRuntime: Configuration = configurations.create("robolectricRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true
 }
@@ -198,7 +205,7 @@ val robolectricRuntime: Configuration by configurations.creating {
 val robolectricRuntimeDir: Provider<Directory> = layout.buildDirectory.dir("robolectric-runtime")
 
 /** Copies the resolved Robolectric framework jar into [robolectricRuntimeDir]. */
-val syncRobolectricRuntime by tasks.registering(Sync::class) {
+val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobolectricRuntime") {
     from(robolectricRuntime)
     into(robolectricRuntimeDir)
 }
@@ -224,22 +231,22 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
 
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    // Explicit pre-release is required because the Material standard ButtonGroup API first
-    // appears in the 1.5.0 line (absent from 1.4.0); the 2026.09.00 stable BOM still resolves
-    // Material3 1.4.0. Keep the rest of Compose on the BOM while this one component has no
-    // stable release.
-    implementation("androidx.compose.material3:material3:1.5.0-beta01")
+    // Material3 comes from the BOM. It was pinned to 1.5.0-beta01 while the Material standard ButtonGroup API
+    // existed only in the pre-release 1.5.0 line; the 2026.12.00 stable BOM resolves 1.5.0, whose ButtonGroup the
+    // app uses, so the pre-release pin and its reason are gone.
+    implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core-ktx:1.19.1")
     // Jetpack WindowManager reports the window's FoldingFeature (a vertical fold or hinge, its bounds and occlusion),
-    // which D110 names as the crease source. The Compose BOM does not manage it. 1.5.0 is the version Compose UI
-    // already resolves transitively (see `:app:dependencies --configuration debugRuntimeClasspath`), so this
-    // declaration adds no new artifact, and it lets the app call the API without relying on the transitive edge.
-    implementation("androidx.window:window:1.5.0")
+    // which D110 names as the crease source. The Compose BOM does not manage it. 1.5.1 is the newest stable release of
+    // the 1.5.0 line Compose UI already resolves transitively (see `:app:dependencies --configuration
+    // debugRuntimeClasspath`), so this declaration adds no new artifact, and it lets the app call the API without
+    // relying on the transitive edge.
+    implementation("androidx.window:window:1.5.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Host JVM unit tests for the pure-logic `core` package (ported from the
@@ -248,15 +255,19 @@ dependencies {
 
     // Host JVM Compose wiring tests (src/test/.../wiring): the real track list pane and player host rendered
     // under Robolectric with the Compose test rule, so the Compose-boundary wiring that no pure function can
-    // reach is tested without an emulator. Robolectric is pinned to 4.17, the newest release, because its
-    // `DefaultSdkProvider.java` (tag robolectric-4.17) maps API 36, the app's targetSdk, to the runtime jar
-    // android-all-instrumented 16-robolectric-13921718-i7 (JDK 21 or newer) and API 37, the compileSdk, to its sibling.
+    // reach is tested without an emulator. Robolectric is pinned to 4.18.1, the newest release. Its
+    // `DefaultSdkProvider.java` (robolectric-4.18.1-sources.jar) maps API 36 to the runtime jar
+    // android-all-instrumented 16-robolectric-13921718-2-i7 and API 37 to 17-robolectric-16653203-i7, both for
+    // JDK 21 or newer. The tests render at API 36 rather than at the app's targetSdk 37: under the API 37 jar the
+    // pixel captures they compare drift, and 10 of the 1,385 tests failed in a full run with `sdk=37` in
+    // robolectric.properties (see that file and
+    // doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md).
     // The Compose test artifacts take their version from the BOM above; ui-test-manifest is debug-only because it
     // adds a test activity to the manifest that the release APK must not carry.
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     // The API 36 framework jar of that release, with the exact version string it derives (Android version,
     // Robolectric build, preinstrumented version 7); resolved through Gradle for the offline-capable run above.
-    "robolectricRuntime"("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
+    "robolectricRuntime"("org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 

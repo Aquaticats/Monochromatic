@@ -61,6 +61,9 @@ use crate::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
+/// The way forward the unreadable record's sentence prints,
+///  which this file's control asserts rather than spelling its words again.
+use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
 use crate::worktree_identity::WorktreeIdentity;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     MountHoldingAPath,
@@ -600,6 +603,10 @@ fn every_spelling_of_a_bound_slots_removal_is_refused() {
 ///  the record is the whole question,
 ///  so the answer comes before any mount or pool read
 ///  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
+///  The repair is asserted in the sentence's own words,
+///  read from the constant that sentence prints,
+///  because the record's own refusal is quoted inside that sentence too
+///  (issue 6904).
 #[test]
 fn a_record_that_cannot_be_read_refuses_the_removal() {
     let bound: RegisteredSlot = bound_slot("removal-of-an-unreadable-record");
@@ -635,8 +642,10 @@ fn a_record_that_cannot_be_read_refuses_the_removal() {
         refusal.stderr
     );
     assert!(
-        refusal.stderr.contains("restore it from a copy"),
-        "the refusal names the repair: {}",
+        refusal
+            .stderr
+            .contains(THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ),
+        "the refusal names the repair, in the sentence's own words: {}",
         refusal.stderr
     );
     remove(bound.root.as_path());

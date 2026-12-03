@@ -37,6 +37,15 @@ import dev.monochromatic.musicplayer.core.PlaybackMode
 // ```
 import dev.monochromatic.musicplayer.core.TrackMeasure
 
+// What:     This import brings the example-track record into scope.
+// Why:      The Settings examples reach the host as rows with their place in their own folder (D138).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TemplatePreviewTrack } from "./core/PlayerHostModel";
+// ```
+import dev.monochromatic.musicplayer.core.TemplatePreviewTrack
+
 // What:     `data class` generates structural equality and `copy`; each `val` is
 //           read-only. `List<T>` is a read-only view, unlike `MutableList<T>`.
 // Why:      Compose replaces whole snapshots, allowing a mode change to repaint
@@ -70,6 +79,14 @@ data class PlayerUiState(
 
     /** Every row of the page that holds the current track, which is the folder the deck's title and count read. */
     val playingItems: List<PageEntry> = emptyList(),
+
+    /**
+     * Example tracks the template editor previews and the Settings field list reads (D138).
+     *
+     * They are the first two library tracks that sit in a folder, or the first two library tracks when fewer than two
+     * do, so every field has a value in a library whose root holds loose files.
+     */
+    val exampleTracks: List<TemplatePreviewTrack> = emptyList(),
 
     /** Whether audio is currently advancing. */
     val playing: Boolean = false,

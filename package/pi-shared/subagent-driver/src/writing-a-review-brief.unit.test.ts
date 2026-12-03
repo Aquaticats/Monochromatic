@@ -231,9 +231,10 @@ function aStandInGit({ paths, }: { readonly paths: readonly string[] },): (
 ) => Promise<CommandOutput> {
   return async function git({ words, }: { readonly words: readonly string[] },): Promise<CommandOutput> {
     /**
-     The paths as git prints them, one to a line.
+     The paths as git answers a name-only question with `-z`: each name ended by a zero byte, which is the shape the reading splits
+     on, as `keep/logs/git-quoting-capture-2026-12-02.txt` records it from git 2.56.1.
      */
-    const listed = `${paths.join('\n',)}\n`;
+    const listed = `${paths.join('\0',)}\0`;
     return {
       status: 0,
       stdout: (words[0] === 'ls-tree') ? listed : ((words[1] === '--name-only') ? listed : 'a diff of them'),
