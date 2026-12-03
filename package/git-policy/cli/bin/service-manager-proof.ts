@@ -53,12 +53,17 @@ const defaultProbeDeadline = '250ms';
 
 /**
  How many transient units the manager holds before the steps begin.
- Measured: a disposable manager took 346 to 358 ms to reload while holding 1,059 loaded transient services and 194 to 297 ms
- while holding 559, so this machine's reload outlives the stand-in's deadline; the four-thousand-unit machine of the
- measurement in `doc/planning/git-wrapper-reload-remedy.md` spends most of its life waiting for the container runtime on a
- loaded host.
+
+ What it has to buy: a manager-wide reload longer than the stand-in's start deadline, so the planted reload ends the
+ stand-in on every run and not on some.
+
+ Measured on this round's rented machine on 2026-12-03, in the gate's own container: at 1,550 units one planted reload
+ ended the stand-in and another run's did not, so that count is not the reliable one; at 4,000 units the manager held
+ 4,050, the planted reload took 1,294 ms against the stand-in's 250 ms deadline, and the stand-in ended. The older table in
+ `doc/planning/git-wrapper-reload-remedy.md` puts 1,059 units at 346 to 358 ms and 2,059 at 610 to 646 ms, which is the
+ same trade one machine at a time.
  */
-const defaultUnitCount = 1_500;
+const defaultUnitCount = 4_000;
 
 /**
  The arguments one option takes: its own name and the value after it.

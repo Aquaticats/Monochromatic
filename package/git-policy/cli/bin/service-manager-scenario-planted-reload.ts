@@ -14,6 +14,7 @@ import {
   describe,
   desktop,
   isAlive,
+  reloadDuration,
   reloads,
 } from './service-manager-desktop.ts';
 import {
@@ -126,9 +127,17 @@ export async function plantedReload({
     script: 'systemctl --user daemon-reload',
   });
   /**
+   Every reload record the manager's log holds, of which the planted request is the one after the count this call was given.
+   */
+  const records = await reloads({ machine, });
+  /**
    How many reload records the planted request added to the manager's log.
    */
-  const recorded = (await reloads({ machine, })).length - countedFrom;
+  const recorded = records.length - countedFrom;
+  /**
+   The planted reload as the manager recorded it, so the report says how long a re-read this machine's manager took.
+   */
+  const plantedRecord = records[countedFrom] ?? 'the manager recorded no reload for it';
   /**
    The stand-in's state, read until it ends or the reads are spent.
    */
@@ -137,7 +146,7 @@ export async function plantedReload({
     attempt: 0,
   });
   steps
-    .push(`the fixture's own planted reload: the manager recorded ${String(recorded)} re-read of every unit it holds, and the desktop stand-in after it read ${describe({ state: read, })}; the fixture planted this reload and no release asked for it`);
+    .push(`the fixture's own planted reload: the manager recorded ${String(recorded)} re-read of every unit it holds (${reloadDuration({ line: plantedRecord, })}), and the desktop stand-in after it read ${describe({ state: read, })}; the fixture planted this reload and no release asked for it`);
   return {
     recorded,
     endedTheDesktop: !isAlive(read,),
