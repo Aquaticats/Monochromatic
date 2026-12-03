@@ -55,8 +55,12 @@ use crate::index_reset_tree::{
 /// Where a new entry's stat data comes from,
 /// and the proof that answers with the worktree's.
 use crate::index_reset_worktree_stat::LandingStat;
-/// The stat data the index the commit was staged through can vouch for.
-use crate::index_reset_worktree_stat_carried::CarriedStat;
+/// The stat data the index the commit was staged through can vouch for,
+/// and the fewest paths a change list holds before reading that index is worth its cost.
+use crate::index_reset_worktree_stat_carried::{
+    CarriedStat,
+    INDEX_ENTRIES_PER_PROVEN_PATH,
+};
 use crate::index_reset_worktree_stat_source::WorktreeStat;
 /// The object hash the file is written in.
 use crate::repo_read_layout::ObjectFormat;
@@ -154,9 +158,27 @@ fn reset_file(
     // ```ts
     // const source = new CarriedStat({ root: worktreeRoot, staging, format, stamp, proof });
     // ```
+    // What:
+    //  The index the commit was staged through,
+    //  named only when the change list is long enough for its whole read to pay for itself.
+    // Why:
+    //  That read costs the same for one path as for a thousand,
+    //  and what a carried record spares grows by a path at a time,
+    //  so it starts at one path for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of this index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carriedFrom = names.length * INDEX_ENTRIES_PER_PROVEN_PATH >= index.entries.length ? staging : undefined;
+    // ```
+    let carried_from: Option<&Path> =
+        if names.len().saturating_mul(INDEX_ENTRIES_PER_PROVEN_PATH) >= index.entries.len() {
+            staging
+        } else {
+            None
+        };
     let source: CarriedStat<'_> = CarriedStat::new(
         around.layout.worktree_root.as_path(),
-        staging,
+        carried_from,
         around.layout.object_format,
         stamp,
         &proof,

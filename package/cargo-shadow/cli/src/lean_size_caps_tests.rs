@@ -178,6 +178,7 @@ const MEGABYTE: u64 = 1024 * 1024;
 /// on a machine where a mount may be made:
 /// a profile directory with an older unit past its grace period and a newer unit that holds a bind mount of a folder and a
 /// tmpfs below it,
+/// the two folders those mounts go on made before either unit is measured,
 /// and a cap the units' own files stay under,
 /// and requires the pass to remove nothing.
 /// Why:
@@ -217,10 +218,28 @@ fn a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure() {
     let profile: PathBuf = make_profile(root.path(), "debug");
     let older: Vec<PathBuf> = add_old_unit(&profile, "a", "00000000000000a1", 7, NOW - 30 * DAY);
     let newer: Vec<PathBuf> = add_old_unit(&profile, "b", "00000000000000b2", 7, NOW - HOUR);
+    // What: `unit_folder` is the build directory the fixture wrote for the newer unit, `profile/build/<package>-<hash>`, and
+    // `mount_point` and `tmpfs_folder` are the two folders below it that the mounts go on.
+    // Why: both folders are made before either unit is measured, because a directory's size follows its entries on ZFS and on
+    // btrfs, so a figure taken before they exist is smaller than the unit the pass then measures, and the cap below would sit
+    // between those two figures and remove the older unit on that difference alone (issue 6903).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // The unit's own folder is the build directory the fixture wrote, `profile/build/<pkg>-<hash>`.
+    // const unitFolder = newer[1];
+    // const mountPoint = join(unitFolder, 'bound-below-the-unit'); mkdirSync(mountPoint);
+    // const tmpfsFolder = join(unitFolder, 'a-tmpfs-below-the-unit'); mkdirSync(tmpfsFolder);
+    // ```
+    let unit_folder: &Path = newer.get(1).expect("the unit's build folder").as_path();
+    let mount_point: PathBuf = unit_folder.join("bound-below-the-unit");
+    fs::create_dir_all(&mount_point).expect("the folder the bind mount goes on");
+    let tmpfs_folder: PathBuf = unit_folder.join("a-tmpfs-below-the-unit");
+    fs::create_dir_all(&tmpfs_folder).expect("the folder the tmpfs goes on");
     // What: `own_bytes` is every byte of both units as the walk counts them with no mount anywhere below the profile directory,
-    // and the cap is one byte over it.
-    // Why: the cap has to fit the units' own files and nothing else, and it is measured before a mount exists so the figure it
-    // rests on is the same whichever walk counts it.
+    // the two folders the mounts go on included, and the cap is one byte over it.
+    // Why: the cap has to fit the units' own files and nothing else, so it is measured once the fixture is the shape the pass will
+    // meet and before either mount exists: a figure taken on a shape the pass never sees is the figure of nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -232,28 +251,22 @@ fn a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure() {
     for path in older.iter().chain(newer.iter()) {
         own_bytes += tree_bytes(path, &deadline, length_bytes).bytes;
     }
-    // What: `bound` is a folder of this file system holding a byte for every one of `MEGABYTE`, and `tmpfs_folder` is one folder
-    // that a tmpfs is mounted at inside the unit.
+    // What: `bound` is a folder of this file system holding a byte for every one of `MEGABYTE`, it is bound on `mount_point`,
+    // and a tmpfs is mounted on `tmpfs_folder`, both of them inside the newer unit.
     // Why: the bind mount is the state the finding is about, and the tmpfs is an entry of another device number, which is the arm
     // the device comparison finds.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const bound = join(root, 'bound'); mkdirSync(bound); writeFileSync(join(bound, 'a-large-file'), Buffer.alloc(MEGABYTE));
-    // const mountPoint = join(newer[1], 'bound-below-the-unit'); mkdirSync(mountPoint); mountBind(bound, mountPoint);
+    // mountBind(bound, mountPoint);
     // ```
     let bound: PathBuf = root.path().join("bound");
     fs::create_dir_all(&bound).expect("the bound folder");
     fs::write(bound.join("a-large-file"), vec![3_u8; MEGABYTE as usize])
         .expect("the bound folder's file");
-    // The unit's own folder is the build directory the fixture wrote, `profile/build/<package>-<hash>`.
-    let unit_folder: &Path = newer.get(1).expect("the unit's build folder").as_path();
-    let mount_point: PathBuf = unit_folder.join("bound-below-the-unit");
-    fs::create_dir_all(&mount_point).expect("the folder the bind mount goes on");
     rustix::mount::mount_bind(&bound, &mount_point)
         .expect("a folder of this file system is bound below the unit");
-    let tmpfs_folder: PathBuf = unit_folder.join("a-tmpfs-below-the-unit");
-    fs::create_dir_all(&tmpfs_folder).expect("the folder the tmpfs goes on");
     mount_a_tmpfs(&tmpfs_folder);
     fs::write(
         tmpfs_folder.join("a-large-file"),

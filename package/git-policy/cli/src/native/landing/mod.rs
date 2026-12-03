@@ -236,6 +236,9 @@
 //! - `service_messages_of_an_interrupted_commit.rs`:
 //!   the words for a commit the person interrupted,
 //!   which the service either gave up or left unsettled.
+//! - `service_messages_of_a_record_that_could_not_be_written.rs`:
+//!   the words for a commit whose record the service could not write,
+//!   which name the folder and the operating system's own answer there.
 //! - `service_messages.rs`:
 //!   what the user is told when the commit service cannot land a commit.
 //! - `service_commit_tree_ownership.rs`:
@@ -929,6 +932,10 @@ pub mod service_claim_watch_note_within_a_ceiling;
 
 /// Whether a Git directory is the repository of the instance whose journal a note is written into.
 pub mod service_claim_watch_whose_repository_it_is;
+
+/// The words for a commit whose record the service could not write,
+/// which name the folder and the operating system's own answer there.
+pub mod service_messages_of_a_record_that_could_not_be_written;
 
 /// What the user is told when the commit service cannot land a commit.
 pub mod service_messages;
