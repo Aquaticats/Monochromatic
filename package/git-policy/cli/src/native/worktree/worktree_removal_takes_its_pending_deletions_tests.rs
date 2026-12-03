@@ -18,8 +18,14 @@ use crate::fs_btrfs_ioctl::{
 };
 use crate::fs_btrfs_test_support::btrfs_fixture;
 use crate::test_support::remove;
-use crate::worktree_removal_holds_the_worktree::hold;
+use crate::worktree_removal_holds_the_worktree::{
+    Held,
+    hold,
+};
+use crate::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name;
 use crate::worktree_remove_registry::Registration;
+use std::fs::File;
+use std::path::PathBuf;
 
 /// What:
 ///  A name this program makes is recognized,
