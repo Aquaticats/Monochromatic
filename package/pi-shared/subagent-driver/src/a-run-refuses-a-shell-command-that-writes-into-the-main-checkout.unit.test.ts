@@ -28,7 +28,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { type RunSummary, } from '../dist/final/node/index.mjs';
+import type { RunSummary, } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 import {
   A_FILE_NAME,

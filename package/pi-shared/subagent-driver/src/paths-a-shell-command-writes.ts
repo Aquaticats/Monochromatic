@@ -12,9 +12,9 @@
  it is left unjudged rather than read from a folder this module would have to guess.
 
  The analyzer reports one record for each simple command, with the words the command spelled, in the order the shell would reach
- them, including the commands inside a command substitution, a subshell and a loop body. A command the parser rejected, a subtree the
- analyzer names rather than walks, a word the shell computes, and a folder a program other than `cd` changes are not read, and
- `README.md` names each of them as what the shell guard still does not refuse.
+ them, including the commands inside a command substitution, a subshell and a loop body. A command the parser rejected, a word the
+ shell computes, and a folder a program other than `cd` changes are not read, and `README.md` names each of them as what the shell
+ guard still does not refuse.
 
  @module
  */
@@ -27,7 +27,31 @@ import {
 import { mutatesRepository, } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts/git-subcommand-mutation.ts';
 import { absolutePathOfAPiToolPath, } from './refusal-of-a-write-to-the-main-checkout.ts';
 
+//region Sentinels
+
+/**
+ The folder a command line has reached when a change the guard cannot read has run: a symbol, because this repository models absence
+ with one rather than with a nullish union.
+
+ Every relative path after such a change is left unjudged, which is what `README.md` names as what the shell guard still does not
+ refuse.
+ */
+const FOLDER_UNKNOWN: unique symbol = Symbol('pi-shared-subagent-driver/a-shell-command-folder-the-guard-cannot-read',);
+
+/**
+ What an option that carries no value answers: a symbol, so that a word a command spelled as the empty text is still a value.
+ */
+const NO_OPTION_VALUE: unique symbol = Symbol('pi-shared-subagent-driver/a-shell-command-option-carrying-no-value',);
+
+//endregion Sentinels
+
 //region Constants
+
+/**
+ What `indexOf` and `lastIndexOf` answer for a value a word does not hold, named because a bare `-1` nests a unary minus inside a
+ comparison (the same constant `src/copying-a-runs-own-guard.ts` keeps for the same reason).
+ */
+const NOT_FOUND = -1;
 
 /**
  The word that ends a program's options, after which every word is an operand.
@@ -74,12 +98,9 @@ const PROGRAMS_THAT_WRITE_ONE_DESTINATION: ReadonlySet<string> = new Set([
 ]);
 
 /**
- The option words that mean `sed` rewrites its file operands in place, short of the clustered and suffixed forms the check below
- reads.
+ The option word that means `sed` rewrites its file operands in place, short of the forms the check below reads beside it.
  */
-const IN_PLACE_OPTION_WORDS: ReadonlySet<string> = new Set([
-  '--in-place',
-]);
+const IN_PLACE_OPTION_WORD = '--in-place';
 
 /**
  The prefix of the long in-place option when it carries its own value, as in `--in-place=.bak`.
@@ -120,6 +141,11 @@ const GIT_PROGRAM = 'git';
 //endregion Constants
 
 //region Types
+
+/**
+ The folder every later command of one command line runs in: the folder the line has reached, or {@link FOLDER_UNKNOWN}.
+ */
+type AFolderTheCommandLineReached = string | typeof FOLDER_UNKNOWN;
 
 /**
  One path a shell command writes, as the shell reads the word and where the shell would put it.
@@ -182,12 +208,14 @@ function operandsOf(words: readonly string[],): readonly string[] {
    */
   let optionsEnded = false;
   for (const word of words) {
-    if (!optionsEnded && (word === OPTIONS_END)) {
-      optionsEnded = true;
-      continue;
-    }
-    if (!optionsEnded && isAnOptionWord(word,)) {
-      continue;
+    if (!optionsEnded) {
+      if (word === OPTIONS_END) {
+        optionsEnded = true;
+        continue;
+      }
+      if (isAnOptionWord(word,)) {
+        continue;
+      }
     }
     operands.push(word,);
   }
@@ -202,7 +230,7 @@ function operandsOf(words: readonly string[],): readonly string[] {
 
  @param names - the options whose value is asked for, short and long
 
- @returns the value, or nothing when the command gives that option no value
+ @returns the value, or {@link NO_OPTION_VALUE} when the command gives that option no value
 
  @example
  ```ts
@@ -215,21 +243,27 @@ function valueOfAnOption({
 }: {
   readonly words: readonly string[];
   readonly names: readonly string[];
-},): string | undefined {
+},): string | typeof NO_OPTION_VALUE {
   for (const [index, word,] of words.entries()) {
     for (const name of names) {
       if (word === name) {
-        return words[index + 1];
+        return words[index + 1] ?? NO_OPTION_VALUE;
       }
       if (word.startsWith(`${name}=`,)) {
         return word.slice(name.length + 1,);
       }
-      if ((!name.startsWith('--',)) && word.startsWith(name,) && (word.length > name.length)) {
+      /**
+       Whether the word joins a short option to its value with nothing between them, as `-t/repo/out` does.
+       */
+      const joinedShortOption = (!name.startsWith('--',))
+        && word.startsWith(name,)
+        && (word.length > name.length);
+      if (joinedShortOption) {
         return word.slice(name.length,);
       }
     }
   }
-  return undefined;
+  return NO_OPTION_VALUE;
 }
 
 /**
@@ -246,10 +280,21 @@ function valueOfAnOption({
  */
 function programOf({ info, }: { readonly info: ShellCommandInfo },): string {
   /**
-   Where the last folder separator of the program's word sits.
+   The word the command spelled its program with, which may carry the folders it was reached by.
    */
-  const separatorAt = info.name.lastIndexOf('/',);
-  return (separatorAt === -1) ? info.name : info.name.slice(separatorAt + 1,);
+  const spelled = info.name;
+  /**
+   Where the last folder separator of that word sits, or where the word carries none.
+   */
+  const separatorAt = spelled.lastIndexOf('/',);
+  if (separatorAt === NOT_FOUND) {
+    return spelled;
+  }
+  /**
+   The word's own name, after the last folder separator.
+   */
+  const nameAt = separatorAt + 1;
+  return spelled.slice(nameAt,);
 }
 
 /**
@@ -267,7 +312,7 @@ function programOf({ info, }: { readonly info: ShellCommandInfo },): string {
  */
 function sedWritesInPlace(words: readonly string[],): boolean {
   return words.some(function isTheInPlaceOption(word,) {
-    if (IN_PLACE_OPTION_WORDS.has(word,)) {
+    if (word === IN_PLACE_OPTION_WORD) {
       return true;
     }
     if (word.startsWith(IN_PLACE_OPTION_PREFIX,)) {
@@ -277,19 +322,32 @@ function sedWritesInPlace(words: readonly string[],): boolean {
       return false;
     }
     /**
-     The option's letters, with any backup suffix the word carries dropped.
+     The option's letters, before any backup suffix the word carries.
      */
-    const letters = word.slice(1,)
-      .split(IN_PLACE_SUFFIX_SEPARATOR,)[0] ?? '';
+    const optionLetters = word.slice(1,);
+    /**
+     Where a backup suffix begins, or where the word carries none.
+     */
+    const suffixAt = optionLetters.indexOf(IN_PLACE_SUFFIX_SEPARATOR,);
+    if (suffixAt === NOT_FOUND) {
+      return optionLetters.includes(IN_PLACE_LETTER,);
+    }
+    /**
+     The option's letters without the suffix.
+     */
+    const letters = optionLetters.slice(
+      0,
+      suffixAt,
+    );
     return letters.includes(IN_PLACE_LETTER,);
   },);
 }
 
 /**
- Reads the paths a `sed` that rewrites its files in place writes.
+ Reads the files a `sed` that rewrites in place writes.
 
- The script is the first operand unless the command gave it with `-e`, `--expression`, `-f` or `--file`, so a word that carries an
- `=` or a `/` of its own before the files is the script and not a file.
+ The script is the first operand unless the command gave it with `-e`, `--expression`, `-f` or `--file`, so the word before the files
+ is the script and not one of them.
 
  @param words - the words after the program's name
 
@@ -320,7 +378,7 @@ function sedWrites(words: readonly string[],): readonly string[] {
 }
 
 /**
- Reads the path `cp`, `mv`, `tee` or `touch` writes, each program with the words its own spelling gives it.
+ Reads the paths `cp`, `mv`, `tee` or `touch` writes, each program with the words its own spelling gives it.
 
  @param info - one command of the analyzer's reading
 
@@ -341,13 +399,13 @@ function writesOfAWriter({ info, }: { readonly info: ShellCommandInfo },): reado
   }
   if (PROGRAMS_THAT_WRITE_ONE_DESTINATION.has(program,)) {
     /**
-     The folder the command was told to write into, which replaces the last operand it would otherwise write.
+     The folder the command was told to write into, which is what it writes instead of its last operand.
      */
     const targetFolder = valueOfAnOption({
       words: info.args,
       names: TARGET_FOLDER_OPTIONS,
     },);
-    if (targetFolder !== undefined) {
+    if (targetFolder !== NO_OPTION_VALUE) {
       return [targetFolder,];
     }
     /**
@@ -366,8 +424,8 @@ function writesOfAWriter({ info, }: { readonly info: ShellCommandInfo },): reado
  Reads the folder a `git -C` names, when the same command would change the repository there.
 
  A `git -C <folder> status`, a `git -C <folder> log` and a `git -C <folder> diff` read that repository and are taken as reads; every
- subcommand the analyzer cannot prove reads only is taken as a write, which is the analyzer's own answer for it
- (`mutatesRepository` in `src/git-subcommand-mutation.ts`).
+ subcommand the analyzer cannot prove reads only is taken as a write, which is the analyzer's own answer for it (`mutatesRepository`
+ in its `src/git-subcommand-mutation.ts`).
 
  @param info - one command of the analyzer's reading
 
@@ -375,7 +433,7 @@ function writesOfAWriter({ info, }: { readonly info: ShellCommandInfo },): reado
 
  @example
  ```ts
- const folder = gitWrites(['-C', '/repo', 'commit', '-m', 'x',],);
+ const folder = gitWrites({ info, }); // ['/repo'] for the command `git -C /repo commit -m x`
  ```
  */
 function gitWrites({ info, }: { readonly info: ShellCommandInfo },): readonly string[] {
@@ -392,7 +450,7 @@ function gitWrites({ info, }: { readonly info: ShellCommandInfo },): readonly st
     words: info.args,
     names: GIT_FOLDER_OPTIONS,
   },);
-  return (folder === undefined) ? [] : [folder,];
+  return (folder === NO_OPTION_VALUE) ? [] : [folder,];
 }
 
 //endregion Reading one command's words
@@ -408,13 +466,15 @@ function gitWrites({ info, }: { readonly info: ShellCommandInfo },): readonly st
 
  @param info - one command of the analyzer's reading
 
- @param folder - the folder the command line has reached, or nothing when it is unknown
+ @param folder - the folder the command line has reached, or {@link FOLDER_UNKNOWN} when it is unknown
+
+ @param home - the home folder a `~` path names
 
  @returns the folder after this command
 
  @example
  ```ts
- const after = folderAfterAChangeInto({ info, folder: '/repo/pi-a', });
+ const after = folderAfterAChangeInto({ info, folder: '/repo/pi-a', home: '/home/a', });
  ```
  */
 function folderAfterAChangeInto({
@@ -423,9 +483,9 @@ function folderAfterAChangeInto({
   home,
 }: {
   readonly info: ShellCommandInfo;
-  readonly folder: string | undefined;
+  readonly folder: AFolderTheCommandLineReached;
   readonly home: string;
-},): string | undefined {
+},): AFolderTheCommandLineReached {
   if (programOf({ info, },) !== CHANGE_FOLDER_PROGRAM) {
     return folder;
   }
@@ -438,13 +498,13 @@ function folderAfterAChangeInto({
    */
   const [into,] = operands;
   if ((operands.length !== 1) || (into === undefined)) {
-    return undefined;
+    return FOLDER_UNKNOWN;
   }
   if ((into === PREVIOUS_FOLDER_WORD) || shellWordCarriesExpansion(into,)) {
-    return undefined;
+    return FOLDER_UNKNOWN;
   }
-  if (folder === undefined) {
-    return undefined;
+  if (folder === FOLDER_UNKNOWN) {
+    return FOLDER_UNKNOWN;
   }
   return absolutePathOfAPiToolPath({
     given: into,
@@ -459,7 +519,7 @@ function folderAfterAChangeInto({
 
  @param word - the word the command wrote
 
- @param folder - the folder the command is in at that word, or nothing when it is unknown
+ @param folder - the folder the command is in at that word, or {@link FOLDER_UNKNOWN} when it is unknown
 
  @param home - the home folder a `~` path names
 
@@ -476,21 +536,52 @@ function absolutePathWritten({
   home,
 }: {
   readonly word: string;
-  readonly folder: string | undefined;
+  readonly folder: AFolderTheCommandLineReached;
   readonly home: string;
-},): string | undefined {
+},): string | typeof FOLDER_UNKNOWN {
   // A word the shell computes at run time names no path a guard can compare, which the analyzer's own `carriesExpansion` check says.
   if (shellWordCarriesExpansion(word,)) {
-    return undefined;
+    return FOLDER_UNKNOWN;
   }
-  if (folder === undefined) {
-    return undefined;
+  if (folder === FOLDER_UNKNOWN) {
+    return FOLDER_UNKNOWN;
   }
   return absolutePathOfAPiToolPath({
     given: word,
     cwd: folder,
     home,
   },);
+}
+
+/**
+ Reads the targets of the redirects that write a file, in the order the command attached them.
+
+ A redirect that only reads a file, as `<` does, and a here-document's body are no path this command writes.
+
+ @param info - one command of the analyzer's reading
+
+ @returns the targets of the file-writing redirects
+
+ @example
+ ```ts
+ const targets = writtenByARedirect({ info, }); // ['/repo/x.ts'] for `printf x > /repo/x.ts 2>/dev/null`
+ ```
+ */
+function writtenByARedirect({ info, }: { readonly info: ShellCommandInfo },): readonly string[] {
+  /**
+   The targets read so far.
+   */
+  const targets: string[] = [];
+  for (const redirect of info.redirects) {
+    if (!redirect.writesFile) {
+      continue;
+    }
+    if (redirect.target === undefined) {
+      continue;
+    }
+    targets.push(redirect.target,);
+  }
+  return targets;
 }
 
 /**
@@ -528,9 +619,9 @@ export function pathsAShellCommandWrites({
     return [];
   }
   /**
-   The folder the command line has reached: the session's own, or nothing once a change the guard cannot read has run.
+   The folder the command line has reached: the session's own, or {@link FOLDER_UNKNOWN} once a change the guard cannot read has run.
    */
-  let folder: string | undefined = cwd;
+  let folder: AFolderTheCommandLineReached = cwd;
   /**
    Every path read so far, in the order the shell would reach each word.
    */
@@ -540,22 +631,20 @@ export function pathsAShellCommandWrites({
      The words this command writes, before the folder it is in is built onto them.
      */
     const words: readonly string[] = [
-      ...info.redirects.flatMap(function targetOf(redirect,) {
-        return (redirect.writesFile && (redirect.target !== undefined)) ? [redirect.target,] : [];
-      },),
+      ...writtenByARedirect({ info, },),
       ...writesOfAWriter({ info, },),
       ...gitWrites({ info, },),
     ];
     for (const word of words) {
       /**
-       The path this word writes, or nothing when it is left unjudged.
+       The path this word writes, or {@link FOLDER_UNKNOWN} when it is left unjudged.
        */
       const absolute = absolutePathWritten({
         word,
         folder,
         home,
       },);
-      if (absolute !== undefined) {
+      if (absolute !== FOLDER_UNKNOWN) {
         writes.push({
           given: word,
           absolute,

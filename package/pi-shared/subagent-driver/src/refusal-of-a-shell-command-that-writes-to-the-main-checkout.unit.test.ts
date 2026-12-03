@@ -378,7 +378,7 @@ const ALLOWED_COMMANDS: readonly ACommandCase[] = [
   {
     name: 'allows a write whose path the shell computes, which no guard can read',
     command: function aComputedPath(_folders,) {
-      return 'printf \'x\\n\' > "$HOME/a-file.ts"';
+      return String.raw`printf 'x\n' > "$HOME/a-file.ts"`;
     },
     names: function theWord(_folders,) {
       return '$HOME/a-file.ts';

@@ -37,6 +37,16 @@ import {
 } from './refusal-of-a-write-to-the-main-checkout.ts';
 import { refusalWordsForAShellCommand, } from './the-words-of-a-refusal-of-a-write-to-the-main-checkout.ts';
 
+//region Sentinels
+
+/**
+ What one path a shell command writes comes to when the guard refuses nothing of it: a symbol, because this repository models absence
+ with one rather than with a nullish union.
+ */
+const NO_WRITE_TO_REFUSE: unique symbol = Symbol('pi-shared-subagent-driver/a-shell-command-write-outside-the-main-checkout',);
+
+//endregion Sentinels
+
 //region Types
 
 /**
@@ -98,7 +108,7 @@ function isTheMainCheckoutItselfOrInside({
 
  @param guard - the folders this run may not change
 
- @returns where that write stands, or nothing when the guard refuses nothing of it
+ @returns where that write stands, or {@link NO_WRITE_TO_REFUSE} when the guard refuses nothing of it
 
  @example
  ```ts
@@ -111,7 +121,7 @@ async function aWriteOfTheMainCheckout({
 }: {
   readonly written: APathAShellCommandWrites;
   readonly guard: Extract<MainCheckoutGuard, { readonly armed: true }>;
-},): Promise<AWriteOfTheMainCheckout | undefined> {
+},): Promise<AWriteOfTheMainCheckout | typeof NO_WRITE_TO_REFUSE> {
   /**
    Where the path points once every `..` segment and every symbolic link is applied.
    */
@@ -131,7 +141,7 @@ async function aWriteOfTheMainCheckout({
     path: resolved,
   },);
   if ((!inTheMainCheckout) || inAWorktree) {
-    return undefined;
+    return NO_WRITE_TO_REFUSE;
   }
   return {
     given: written.given,
@@ -210,7 +220,7 @@ export async function refusalOfAShellCommand({
    The first write of the command that the guard refuses, which is the one the refusal names.
    */
   const refused = judged.find(function isRefused(one,) {
-    return one !== undefined;
+    return one !== NO_WRITE_TO_REFUSE;
   },);
   if (refused === undefined) {
     return NOT_REFUSED;

@@ -42,7 +42,16 @@ const TOOL_CALL_ID = 'call-1';
  Specialized promisified `execFile`, typed through Node's own adapter contract.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ The same `execFile`, awaited: what this play runs the command with.
+ */
 const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ The status a command that failed reports when the value it failed with carries none.
+ */
+const STATUS_A_FAILED_COMMAND_REPORTS_WITHOUT_ONE = 1;
 
 /**
  Reads the command this play's `bash` call runs.
@@ -63,6 +72,67 @@ function commandToRun(): string {
 }
 
 /**
+ What the value an awaited `execFile` rejected with carries of the command's own end.
+ */
+type TheEndOfAFailedCommand = {
+  /**
+   The status the shell left, which is a number whenever the shell itself ran.
+   */
+  readonly code?: unknown;
+
+  /**
+   What the command printed before it failed.
+   */
+  readonly stdout?: unknown;
+};
+
+/**
+ Says whether a value is one an awaited `execFile` rejected with, which carries the failed command's own fields.
+
+ @param value - what the await rejected with
+
+ @returns whether its fields can be read
+
+ @example
+ ```ts
+ const usable = isTheEndOfAFailedCommand(rejection,);
+ ```
+ */
+function isTheEndOfAFailedCommand(value: unknown,): value is TheEndOfAFailedCommand {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
+ Reads the status and the output a command that failed left, when the value the call failed with carries them.
+
+ @param error - what awaiting the shell rejected with
+
+ @returns the status and the output, each read only when it is of the type the shell puts there
+ */
+function outcomeOfAFailedCommand({ error, }: { readonly error: unknown },): {
+  readonly status: number;
+  readonly output: string;
+} {
+  if (!isTheEndOfAFailedCommand(error,)) {
+    return {
+      status: STATUS_A_FAILED_COMMAND_REPORTS_WITHOUT_ONE,
+      output: '',
+    };
+  }
+  /**
+   The fields the failed command left, whose types the ternaries below read before either is used as a status or as output.
+   */
+  const {
+    code,
+    stdout,
+  } = error;
+  return {
+    status: ((typeof code) === 'number') ? code : STATUS_A_FAILED_COMMAND_REPORTS_WITHOUT_ONE,
+    output: ((typeof stdout) === 'string') ? stdout : '',
+  };
+}
+
+/**
  Runs one command the guard allowed, in the folder this session works in.
 
  @param command - the shell command
@@ -77,21 +147,20 @@ async function runTheCommand(command: string,): Promise<{
     /**
      What the command printed, which a landed call leaves in the record.
      */
-    const ended = await execFileAsync(SHELL_PATH, ['-c', command,],);
+    const ended = await execFileAsync(
+      SHELL_PATH,
+      [
+        '-c',
+        command,
+      ],
+    );
     return {
       status: 0,
       output: ended.stdout,
     };
   }
   catch (error) {
-    /**
-     The status and output the shell left, when the value the call failed with carries them.
-     */
-    const { code, stdout, } = error as { readonly code?: unknown; readonly stdout?: unknown };
-    return {
-      status: ((typeof code) === 'number') ? code : 1,
-      output: ((typeof stdout) === 'string') ? stdout : '',
-    };
+    return outcomeOfAFailedCommand({ error, },);
   }
 }
 
