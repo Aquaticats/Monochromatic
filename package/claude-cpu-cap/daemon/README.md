@@ -2,8 +2,9 @@
 
 Caps the CPU use of Claude Code tool commands,
 lowers their disk I/O weight so the desktop wins under contention,
-and records CPU temperature,
-power and fan samples on this host.
+records CPU temperature,
+power and fan samples on this host,
+and watches every Claude Code session's descendants and the host's memory.
 The operating notes (what the limits mean,
 how to tone the cap down or up) are in
 `doc/runbook/claude-cpu-cap.md`;
@@ -20,6 +21,7 @@ the evidence behind the settings is in
   power,
   pressure,
   thermal,
+  the session watch,
   burst mode,
   sample row).
 - `src/cap.ts`,
@@ -40,6 +42,23 @@ the evidence behind the settings is in
 - `src/paths.ts`:
   every location and limit,
   each overridable by environment variable.
+- `src/process-table.ts`:
+  one walk of the process table under the watcher's own `/proc` root,
+  in two parts:
+  one `stat` read per process,
+  then the memory,
+  cgroup and executable of the descendants of a session only.
+- `src/memory-taken.ts`:
+  how much of the host's memory is in use,
+  counted as the repository counts it (`MemAvailable` plus the ZFS ARC above its `c_min`).
+- `src/session-watch.ts`:
+  the limits one Claude Code session's descendants and the host's memory are judged by,
+  the alert lines and the one notification an episode sends.
+- `src/desktop-notification.ts`:
+  one `notify-send`,
+  one attempt,
+  bounded and never awaited,
+  the shape `package/pi-shared/subagent-driver` uses.
 - `src/summarize-samples.ts`:
   Tctl per package-power bucket from the sample log.
 - `src/analyze-episode.ts`:
@@ -58,7 +77,11 @@ the evidence behind the settings is in
 `_LAG`,
 `_TEMP`,
 `_BOOST_OFF_MHZ` and `_BURST_STEP_W`
-(all prefixed `CPU_WATCH_LIMIT_`) change the limits.
+(all prefixed `CPU_WATCH_LIMIT_`) change the limits,
+and so do `_SESSION_PROCESSES`,
+`_SESSION_RESIDENT_MIB`,
+`_SESSION_HOOK_RUN_AGE_S` and `_MEMORY_TAKEN_PERCENT`
+for the session watch.
 `CPU_WATCH_CAP_FILE`,
 `_CGROUP_FILE`,
 `_IO_WEIGHT_FILE`,
@@ -70,6 +93,170 @@ which is how the tests run it on a disposable host.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
 is the positive control that makes an alert fire.
+
+## The session watch
+
+Every pass reads the process table and judges each Claude Code session,
+and the host's memory,
+against four limits.
+Nothing has to remember it and no process is started per tool call:
+the same user unit that applies the cap does this every 2 seconds.
+
+The incident it answers is
+`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`:
+164 runs of one hook stood under four Claude Code sessions on 2026-12-02 and held 101 GiB of memory and swap between them,
+every run of them outside the `claude-code-bash` cgroup that Claude Code caps a session's tool commands in,
+and the only watcher that noticed logged one line into a journal nobody was reading.
+
+### What a pass samples
+
+- The process table under `<procRoot>`,
+  which is `/proc` unless `CPU_WATCH_PROC_ROOT` points it at a fixture:
+  one `stat` read per process gives the parent,
+  the program name the kernel holds and the start time.
+- The memory,
+  cgroup and executable of the descendants of every session only,
+  which are a handful:
+  measuring one pass on this host at 2026-12-03T05:09:32Z took 29.3 ms at the median against a control arm of one read per
+  process at 19.7 ms,
+  which is 1.46 percent of the 2 second interval
+  (the first shape,
+  four reads for every one of 1 069 processes,
+  took 172.6 ms a pass,
+  which is why it is split).
+- `<procRoot>/meminfo`,
+  `<procRoot>/spl/kstat/zfs/arcstats` and,
+  for the alert text,
+  nothing else.
+  Room is `MemAvailable` plus the ZFS ARC above its `c_min`,
+  because `MemAvailable` leaves the ARC out
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`).
+- No command line and no environment is read,
+  so nothing a pass keeps can hold a credential.
+
+### What a hook run is, and what a pass does when it cannot tell
+
+A session's descendants are of three kinds,
+measured on this host on 2026-12-02 between 22:59:15 and 23:08:16 -05:00,
+by 464 samples of four sessions one second apart and by 2 106 polls of their direct children 50 ms apart
+(the round's report names both tables):
+
+- two standing servers per session,
+  direct children that appear 0.5 to 2.8 seconds after the session and live as long as it does;
+- tool commands,
+  inside the `claude-code-bash` cgroup;
+- hook runs,
+  direct children that are outside that cgroup and appear at tool calls,
+  living tens of milliseconds.
+
+A pass judges a direct child of a session by age when it is outside the tool cgroup
+and started 60 seconds or more after the session did,
+which is 20 times the latest standing server measured.
+Comparing the whole cgroup path by component,
+not its last,
+keeps a process in a cgroup nested below the tool cgroup inside it.
+
+What cannot be told is never judged by age and never alerts by age:
+
+- a child whose `cgroup` line cannot be read;
+- every child on a host whose tool cgroup directory does not exist,
+  which is a host where a tool command would itself read as a hook run.
+  The pass says so once with `SESSION-WATCH-CANNOT-TELL`.
+
+Two limits of that test are known:
+
+- a standing server that starts more than 60 seconds after its session reads as a hook run,
+  and its age keeps that session's hook-run alert standing;
+- a session whose `comm` is not `claude` is not seen at all,
+  which every session of this host is.
+
+### The limits
+
+Each stands in `src/paths.ts` beside the measurement or the record that set it and can be overridden,
+and a limit of 0 is the positive control that makes it fire.
+
+- `session-processes` 600:
+  descendants of one session,
+  of every depth.
+  The most one session held in 464 samples at 1 second was 15,
+  and the tool cgroup's `pids.peak` read 612 for every session together since it was made
+  (read 2026-12-02T23:10:21-05:00).
+- `session-resident-mib` 8192:
+  summed resident memory of one session's descendants.
+  The most measured was 253 MiB,
+  and the tool cgroup's `memory.peak` read 3,622,117,376 bytes (3.4 GiB).
+  The pile of 2026-12-02 was about 34 GiB for each of four sessions if every run of 850 MiB had stayed resident,
+  and most of its 101 GiB was swap,
+  so resident memory under-reads such a pile.
+- `session-hook-run-age-s` 30:
+  the age of the oldest hook run of one session.
+  No hook run lived longer than the 50 ms poll of a 150 second watch,
+  the slowest run of the incident took 0.65 seconds on a quiet host,
+  and the pile lived minutes.
+- `memory-taken-percent` 85:
+  percent of the host's memory not available.
+  The measurement above saw at most 52.9 percent taken (29.7 GiB of room of 61.7 GiB),
+  and during the guest stall of 2026-11-30T05:50:15-05:00 `MemAvailable` moved between 4.0 GB and 9.8 GB,
+  which is 84 to 93.5 percent taken.
+
+### What the owner sees
+
+One `ALERT` line per session that newly passes a limit,
+naming the session's process id,
+each kind that passed with its value and its limit,
+the descendant count,
+the summed resident memory,
+how many of them are outside the tool cgroup and the oldest hook run with its program.
+The lines below were produced by a pass of this package on this host at 2026-12-03T05:19:52Z with every limit at 0,
+which is the positive control:
+
+```text
+ALERT session 2028283 session-processes=16 (limit 0), session-resident-mib=226 (limit 0), session-hook-run-age-s=0.0 (limit 0); 16 descendants, 226 MiB resident, 2 of them outside the tool cgroup, no hook run could be told
+ALERT memory-taken-percent=49.2 (limit 0), 31.4 GiB of room in 61.7 GiB, MemAvailable 22.9 GiB plus 8.5 GiB of ZFS ARC above its minimum
+```
+
+Every line goes through the tagged logger,
+which puts its level,
+its timestamp and the tag in front of the event name;
+the alert itself starts at `ALERT`.
+
+A kind that stops passing its limit logs `CLEAR`,
+a session that ends while alerting logs `CLEAR session <pid> ended while alerting`,
+and a `limit` of 0 makes every session and the memory fire on the first three passes.
+
+Beside the lines,
+**one desktop notification per episode**,
+not one per pass:
+it is sent when a kind newly alerts,
+carries every line that newly alerted in that pass as its body,
+and is not sent again while the alert stands.
+A clear followed by a new alert is a new episode and sends one more.
+The notification is one `notify-send --app-name=Claude Code watch <title> <body>`,
+one attempt,
+killed with `SIGKILL` at 6 seconds,
+started and never awaited,
+exactly as `package/pi-shared/subagent-driver` tells the desktop about a tool call open too long.
+Its title is `Claude Code session over its limits`,
+`Host memory running short`,
+or the two joined when both newly alerted in the same pass.
+
+With no desktop session the executable exits nonzero or is killed at its bound:
+the alert lines are already in the journal,
+the pass is not delayed,
+and one line `NOTIFICATION-NOT-SENT` names what the executable reported.
+A machine with no notification server therefore loses the popup and keeps everything else.
+
+### What the session watch does not do
+
+It ends no process and signals none.
+It reads,
+logs and tells.
+What could safely be ended automatically is not proposed here:
+the test that tells a hook run has a known false positive (a late started server),
+so ending on it could kill a server a session needs.
+The unit is not restarted by a change to this package;
+the coordinating session restarts `claude-cpu-watch.service` after a merge,
+and `doc/runbook/claude-cpu-cap.md` says how to plant the positive control once.
 
 ## IO weight
 

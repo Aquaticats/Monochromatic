@@ -259,6 +259,29 @@ await describe({
       },
     },),
     it({
+      name: 'a session watch that cannot read the host logs SESSION-WATCH-FAILED and the pass still caps, samples and holds its weight',
+      fn: async function sessionWatchFailureDoesNotStopThePass() {
+        /**
+         Inputs for a healthy host whose memory the session watch cannot judge.
+         */
+        await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
+        const { inputs, l, root, } = fixture;
+        // Without meminfo the watch cannot read the host's memory; nothing else in the pass depends on it.
+        await rm(join(root, 'proc', 'meminfo',),);
+        /**
+         State after five passes.
+         */
+        const state = await runPasses({ inputs, passes: 5, start: FRESH, },);
+        expect(state.iteration,).toBe(5,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.bfq.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
+        expect(l.messages.error.filter(function isSessionWatchFailure(line,): boolean {
+          return line.includes('SESSION-WATCH-FAILED');
+        },),).toHaveLength(5,);
+        expect(await readdir(inputs.paths.sampleDir,),).toHaveLength(1,);
+      },
+    },),
+    it({
       name: 'a pass that stalls beyond the interval raises scheduler lag',
       fn: async function lagAlert() {
         /**

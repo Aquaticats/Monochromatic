@@ -15,73 +15,48 @@
  @module
  */
 
-import { basename, dirname, } from 'node:path';
+import {
+  basename,
+  dirname,
+} from 'node:path';
 import {
   type Logger,
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
-import {
-  ABSENT,
-  CLOCK_TICKS_PER_SECOND,
-  HOOK_RUN_START_OFFSET_SECONDS,
-} from './constants.ts';
 import { pathExists, } from './files.ts';
+import { readMemoryTaken, } from './memory-taken.ts';
 import {
-  gibText,
-  readMemoryTaken,
-} from './memory-taken.ts';
-import {
-  ageSecondsOf,
   descendantsOf,
   isClaudeSession,
-  mibOf,
-  type ProcessEntry,
-  type ProcessTable,
+  readProcessDetails,
   readProcessTable,
 } from './process-table.ts';
+import {
+  clauseOf,
+  MEMORY_TAKEN_METRIC,
+  memoryAlertLine,
+  notificationTitleOf,
+  sessionAlertLine,
+} from './session-alert-text.ts';
+import { SESSION_KINDS, } from './session-kinds.ts';
+import {
+  type Judgement,
+  limitOfKind,
+  readingOf,
+  sessionKey,
+  valueOfKind,
+} from './session-reading.ts';
 import {
   advanceStreak,
   QUIET,
 } from './streak.ts';
 import type {
-  MemoryReading,
   NotifyDesktop,
   Paths,
   SessionLimits,
-  SessionReading,
   SessionWatchState,
   Streak,
 } from './types.ts';
-
-//region Kinds
-
-/**
- What one session can pass a limit in.
- */
-export const SESSION_KINDS = [
-  'processes',
-  'resident-memory',
-  'hook-run-age',
-] as const;
-
-/**
- One thing a session can pass a limit in.
- */
-export type SessionKind = (typeof SESSION_KINDS)[number];
-
-/**
- Name each kind carries in an alert line, in the shape the package's other metrics are named.
- */
-const METRIC_OF_KIND: Readonly<Record<SessionKind, string>> = {
-  processes: 'session-processes',
-  'resident-memory': 'session-resident-mib',
-  'hook-run-age': 'session-hook-run-age-s',
-};
-
-/**
- Metric name of the host's memory taken percent.
- */
-export const MEMORY_TAKEN_METRIC = 'memory-taken-percent';
 
 /**
  Session watch state before the first pass: no session seen, the host's memory quiet, nothing said yet about a host that
@@ -93,442 +68,11 @@ export const INITIAL_SESSION_WATCH: SessionWatchState = {
   toldCannotTell: false,
 };
 
-//endregion Kinds
-
-//region Reading one session
-
-/**
- Names the streak of one session and one kind: the process id and start ticks tell one session from a later one that reuses
- the process id, so a restarted session is a new episode with alerts of its own.
-
- @param pid - the session's process id
-
- @param startTicks - the session's start time in clock ticks since boot
-
- @param kind - what the limit is about
-
- @returns the key its streak is kept under
-
- @example
- ```ts
- sessionKey({ pid: 4242, startTicks: 918_273, kind: 'processes', },); // '4242:918273:processes'
- ```
- */
-export function sessionKey({
-  pid,
-  startTicks,
-  kind,
-}: Readonly<{
-  pid: number;
-  startTicks: number;
-  kind: SessionKind;
-}>,): string {
-  return `${String(pid,)}:${String(startTicks,)}:${kind}`;
-}
-
-/**
- Tells whether one process of the table is outside the tool cgroup, the part of a session with no memory limit of Claude
- Code's over it. A process whose `cgroup` line could not be read counts as outside, because nothing says it is capped.
-
- @param entry - one process of the table
-
- @param toolCgroupLeaf - last component of the tool cgroup's path
-
- @returns whether the process is outside that cgroup
-
- @example
- ```ts
- isOutsideToolCgroup({ pid: 4243, cgroupLeaf: 'claude-code-bash', ...rest, }, 'claude-code-bash',); // false
- ```
- */
-export function isOutsideToolCgroup(entry: ProcessEntry, toolCgroupLeaf: string,): boolean {
-  return entry.cgroupLeaf !== toolCgroupLeaf;
-}
-
-/**
- Tells whether a direct child of a session can be judged a hook run: outside the tool cgroup, its `cgroup` line readable, and
- started after the session by the offset a standing server is not.
-
- @param entry - the child
-
- @param session - the Claude Code process it belongs to
-
- @param toolCgroupLeaf - last component of the tool cgroup's path
-
- @param canTellHookRuns - whether this host has the tool cgroup at all
-
- @returns whether the child is judged by its age
-
- @example
- ```ts
- isHookRun({ entry: child, session, toolCgroupLeaf: 'claude-code-bash', canTellHookRuns: true, },); // true for a hook run 300 s into a session
- ```
- */
-export function isHookRun({
-  entry,
-  session,
-  toolCgroupLeaf,
-  canTellHookRuns,
-}: Readonly<{
-  entry: ProcessEntry;
-  session: ProcessEntry;
-  toolCgroupLeaf: string;
-  canTellHookRuns: boolean;
-}>,): boolean {
-  if (!canTellHookRuns) return false;
-  if (entry.cgroupLeaf === ABSENT) return false;
-  if (!isOutsideToolCgroup(
-    entry,
-    toolCgroupLeaf,
-  )) return false;
-  return ((entry.startTicks - session.startTicks) / CLOCK_TICKS_PER_SECOND) >= HOOK_RUN_START_OFFSET_SECONDS;
-}
-
-/**
- Reads what one pass sees of one session: its descendants, their memory, and its oldest hook run.
-
- A hook run is told from a build or a test the session started by two properties together, both measured on this host at
- 2026-12-02T22:59 to 23:03 over four sessions:
-
- - it is a direct child of the session, and it is not in the tool cgroup, where Claude Code runs every command a session
-   starts and caps what it may hold; and
- - it started {@link HOOK_RUN_START_OFFSET_SECONDS} or more after the session did, because the two standing servers a session
-   starts with appear within 3 s of it.
-
- What cannot be told is left out of the age test and never alerts by age: a child whose `cgroup` line cannot be read, or any
- child at all on a host whose tool cgroup directory does not exist, which is a host where a tool command would look like a hook
- run. A standing server that starts late reads as a hook run, which is the known false positive of this test.
-
- @param table - the process table this pass read
-
- @param session - the Claude Code process
-
- @param toolCgroupLeaf - last component of the tool cgroup's path, `claude-code-bash` on this host
-
- @param canTellHookRuns - whether this host has the tool cgroup that tells a tool command from a hook run
-
- @returns what the pass saw of that session
-
- @example
- ```ts
- readingOf({ table, session, toolCgroupLeaf: 'claude-code-bash', canTellHookRuns: true, },);
- ```
- */
-export function readingOf({
-  table,
-  session,
-  toolCgroupLeaf,
-  canTellHookRuns,
-}: Readonly<{
-  table: ProcessTable;
-  session: ProcessEntry;
-  toolCgroupLeaf: string;
-  canTellHookRuns: boolean;
-}>,): SessionReading {
-  /**
-   Every descendant of the session, of every depth.
-   */
-  const descendants = descendantsOf(
-    table,
-    session.pid,
-  );
-  /**
-   The descendants outside the tool cgroup, the ones no memory limit of Claude Code's stands over.
-   */
-  const outside = descendants.filter(function isOutside(pid,): boolean {
-    /**
-     The descendant itself.
-     */
-    const entry = table.processes.get(pid,);
-    return (entry !== undefined) && isOutsideToolCgroup(
-      entry,
-      toolCgroupLeaf,
-    );
-  },);
-  /**
-   The session's direct children that the age test can judge.
-   */
-  const hookRuns = (table.childrenOf.get(session.pid,) ?? [])
-    .map(function toEntry(pid,): ProcessEntry | undefined {
-      return table.processes.get(pid,);
-    },)
-    .filter(function isJudged(entry,): entry is ProcessEntry {
-      return (entry !== undefined) && isHookRun({
-        entry,
-        session,
-        toolCgroupLeaf,
-        canTellHookRuns,
-      },);
-    },);
-  /**
-   The oldest hook run, or `undefined` when none could be told.
-   */
-  const oldest = hookRuns.reduce<NonNullable<SessionReading['oldestHookRun']> | undefined>(
-    function oldestSoFar(
-      current,
-      entry,
-    ) {
-      /**
-       This candidate's age in seconds.
-       */
-      const ageSeconds = ageSecondsOf(
-        table,
-        entry,
-      );
-      if ((current !== undefined) && (current.ageSeconds >= ageSeconds)) return current;
-      return {
-        pid: entry.pid,
-        program: entry.program === ABSENT ? entry.comm : entry.program,
-        ageSeconds,
-      };
-    },
-    undefined,
-  );
-  return {
-    pid: session.pid,
-    startTicks: session.startTicks,
-    processes: descendants.length,
-    residentMib: residentOf({
-      table,
-      pids: descendants,
-    },),
-    outsideToolProcesses: outside.length,
-    outsideToolResidentMib: residentOf({
-      table,
-      pids: outside,
-    },),
-    oldestHookRun: oldest,
-  };
-}
-
-/**
- Sums the resident memory of some processes.
-
- @param table - the process table they came from
-
- @param pids - the processes to sum
-
- @returns their summed resident memory in MiB
-
- @example
- ```ts
- residentOf({ table, pids: [4243, 4244,], },); // 66.7
- ```
- */
-export function residentOf({
-  table,
-  pids,
-}: Readonly<{
-  table: ProcessTable;
-  pids: readonly number[];
-}>,): number {
-  return mibOf(pids.reduce(function sumResident(sum, pid,): number {
-    return sum + (table.processes.get(pid,)
-      ?.residentKb ?? 0);
-  }, 0,),);
-}
-
-//endregion Reading one session
-
-//region Judging a reading
-
-/**
- How one kind of one session stands against its limit.
- */
-export type Judgement = Readonly<{
-  /**
-   The session's reading.
-   */
-  reading: SessionReading;
-  /**
-   What the limit is about.
-   */
-  kind: SessionKind;
-  /**
-   What this pass measured for that kind.
-   */
-  value: number;
-  /**
-   The limit that value is compared against.
-   */
-  limit: number;
-}>;
-
-/**
- Reads the value of one kind out of a session's reading.
-
- @param reading - what the pass saw of the session
-
- @param kind - what the limit is about
-
- @returns the measured value, in the limit's own unit
-
- @example
- ```ts
- valueOfKind(reading, 'resident-memory',); // 34816
- ```
- */
-export function valueOfKind(reading: SessionReading, kind: SessionKind,): number {
-  if (kind === 'processes') return reading.processes;
-  if (kind === 'resident-memory') return reading.residentMib;
-  return reading.oldestHookRun?.ageSeconds ?? 0;
-}
-
-/**
- Reads the limit of one kind.
-
- @param limits - the four limits of this pass
-
- @param kind - what the limit is about
-
- @returns the limit, in the limit's own unit
-
- @example
- ```ts
- limitOfKind(limits, 'hook-run-age',); // 30
- ```
- */
-export function limitOfKind(limits: SessionLimits, kind: SessionKind,): number {
-  if (kind === 'processes') return limits.processes;
-  if (kind === 'resident-memory') return limits.residentMib;
-  return limits.hookRunAgeSeconds;
-}
-
-/**
- Formats one kind's judgement as an alert line's clause: the metric, its value and its limit.
-
- @param judgement - one kind of one session against its limit
-
- @returns the clause, such as `session-processes=812 (limit 600)`
-
- @example
- ```ts
- clauseOf(judgement,); // 'session-hook-run-age-s=301.2 (limit 30)'
- ```
- */
-export function clauseOf({ kind, value, limit, }: Judgement,): string {
-  /**
-   The measured value in the shape the metric is read in: counts and MiB whole, an age with one decimal.
-   */
-  const shown = kind === 'hook-run-age' ? value.toFixed(1,) : String(Math.round(value,),);
-  return `${METRIC_OF_KIND[kind]}=${shown} (limit ${String(limit,)})`;
-}
-
-//endregion Judging a reading
-
-//region Telling the owner
-
-/**
- Words the desktop notification of a session alert carries as its title.
- */
-const SESSION_NOTIFICATION_TITLE = 'Claude Code session over its limits';
-
-/**
- Words the desktop notification carries as its title when the host's memory is short too.
- */
-const SESSION_AND_MEMORY_NOTIFICATION_TITLE = 'Claude Code session over its limits and host memory short';
-
-/**
- Words the desktop notification carries as its title when only the host's memory is short.
- */
-const MEMORY_NOTIFICATION_TITLE = 'Host memory running short';
-
-/**
- Builds the alert line of one session: which kinds newly passed their limits, and the whole reading a person needs to act on it.
-
- @param alerts - the kinds of one session that newly passed their limits
-
- @returns the line, without a level prefix
-
- @example
- ```ts
- sessionAlertLine([judgement,],); // 'ALERT session 4242 session-hook-run-age-s=301.2 (limit 30); 43 descendants, 34816 MiB resident, 43 of them outside the tool cgroup, oldest hook run 301 s (node)'
- ```
- */
-export function sessionAlertLine(alerts: readonly Judgement[],): string {
-  /**
-   The session every clause belongs to.
-   */
-  const { reading, } = alerts[0] as Judgement;
-  /**
-   The oldest hook run, in words a person can act on.
-   */
-  const oldest = reading.oldestHookRun === undefined
-    ? 'no hook run could be told'
-    : `oldest hook run ${String(Math.round(reading.oldestHookRun.ageSeconds,),)} s (${
-      reading.oldestHookRun.program
-    })`;
-  return `ALERT session ${String(reading.pid,)} ${alerts.map(clauseOf,)
-    .join(', ',)}; ${String(reading.processes,)} descendants, ${
-    String(Math.round(reading.residentMib,),)
-  } MiB resident, ${String(reading.outsideToolProcesses,)} of them outside the tool cgroup, ${oldest}`;
-}
-
-/**
- Builds the alert line of the host's memory.
-
- @param takenPercent - percent of the host's memory not available
-
- @param limit - the limit that percent passed
-
- @param memory - the room, total and ARC the line reports
-
- @returns the line, without a level prefix
-
- @example
- ```ts
- memoryAlertLine({ takenPercent: 93.2, limit: 85, memory, },); // 'ALERT memory-taken-percent=93.2 (limit 85), 4.2 GiB of room in 61.7 GiB, MemAvailable 3.1 GiB plus 1.1 GiB of ZFS ARC above its minimum'
- ```
- */
-export function memoryAlertLine({
-  takenPercent,
-  limit,
-  memory,
-}: Readonly<{
-  takenPercent: number;
-  limit: number;
-  memory: MemoryReading;
-}>,): string {
-  return `ALERT ${MEMORY_TAKEN_METRIC}=${takenPercent.toFixed(1,)} (limit ${String(limit,)}), `
-    + `${gibText(memory.roomMib,)} GiB of room in ${gibText(memory.totalMib,)} GiB, `
-    + `MemAvailable ${gibText(memory.availableMib,)} GiB plus ${gibText(memory.arcAboveMinMib,)} GiB of ZFS ARC `
-    + 'above its minimum';
-}
-
-/**
- Chooses the title of the one notification an episode sends.
-
- @param sessionsAlerting - whether a session newly passed a limit in this pass
-
- @param memoryAlerting - whether the host's memory newly passed its limit in this pass
-
- @returns the title of the notification
-
- @example
- ```ts
- notificationTitleOf({ sessionsAlerting: true, memoryAlerting: false, },); // SESSION_NOTIFICATION_TITLE
- ```
- */
-export function notificationTitleOf({
-  sessionsAlerting,
-  memoryAlerting,
-}: Readonly<{
-  sessionsAlerting: boolean;
-  memoryAlerting: boolean;
-}>,): string {
-  if (sessionsAlerting && memoryAlerting) return SESSION_AND_MEMORY_NOTIFICATION_TITLE;
-  return sessionsAlerting ? SESSION_NOTIFICATION_TITLE : MEMORY_NOTIFICATION_TITLE;
-}
-
-//endregion Telling the owner
-
-//region One pass
-
 /**
  Builds the clear lines of the sessions that ended while one of their kinds was alerting.
 
- The keys of a session that is still running stay in the next state; a key that disappeared is a session that ended, and its
- streak is dropped, so a session that starts again with the same process id is a new episode.
+ A key that disappeared is a session that ended, and its streak is dropped, so a session that starts again with the same
+ process id is a new episode.
 
  @param before - the streaks of the previous pass
 
@@ -538,7 +82,7 @@ export function notificationTitleOf({
 
  @example
  ```ts
- endedAlertingLines({ before: state.sessions, after: next, },); // ['CLEAR session 4242 ended while alerting: processes, hook-run-age']
+ endedAlertingLines({ before: state.sessions, after: sessions, },); // ['CLEAR session 4242 ended while alerting: processes']
  ```
  */
 export function endedAlertingLines({
@@ -556,13 +100,16 @@ export function endedAlertingLines({
     if (key in after) continue;
     if (!streak.alerting) continue;
     /**
-     The process id and kind the key holds.
+     The three fields the key holds: process id, start ticks and kind.
      */
     const [pidText, , kind,] = key.split(':',);
     /**
      The process id that key names.
      */
     const pid = Number(pidText,);
+    /**
+     The kinds already collected for that process.
+     */
     const kinds = ended.get(pid,) ?? [];
     kinds.push(kind ?? key,);
     ended.set(
@@ -570,7 +117,14 @@ export function endedAlertingLines({
       kinds,
     );
   }
-  return [...ended.entries(),].map(function line([pid, kinds,],): string {
+  return [...ended.entries(),].map(function line(entry: readonly [
+    number,
+    readonly string[]
+  ],): string {
+    /**
+     The process id and kinds one line names.
+     */
+    const [pid, kinds,] = entry;
     return `CLEAR session ${String(pid,)} ended while alerting: ${kinds.join(', ',)}`;
   },);
 }
@@ -591,7 +145,7 @@ export function endedAlertingLines({
 
  @returns the state for the next pass
 
- @throws when the process table or `/proc/meminfo` cannot be read; the caller logs that and keeps the cap, the weights and the
+ @throws Error when the process table or `meminfo` cannot be read; the caller logs that and keeps the cap, the weights and the
  sample row of the pass
 
  @example
@@ -612,12 +166,186 @@ export async function watchSessionsAndMemory({
   l: Logger;
   notify: NotifyDesktop;
 }>,): Promise<SessionWatchState> {
-  // The watch is not built yet: this commit adds the controls, and every one of them fails.
-  void paths;
-  void limits;
-  void l;
-  void notify;
-  return state;
+  /**
+   Logger tagged with this function.
+   */
+  const sl = tagged({
+    tag: watchSessionsAndMemory.name,
+    l,
+  },);
+  /**
+   The host's memory this pass read.
+   */
+  const memory = await readMemoryTaken({ procRoot: paths.procRoot, },);
+  /**
+   The process table this pass read.
+   */
+  const table = await readProcessTable({ procRoot: paths.procRoot, },);
+  /**
+   The Claude Code sessions among those processes.
+   */
+  const sessionsOfHost = [...table.processes
+    .values(),].filter(function isSession(entry,): boolean {
+      return isClaudeSession(entry,);
+    },);
+  /**
+   Every descendant of every session, each once: the only processes whose memory, cgroup and executable a pass reads, because
+   one read per process is what the table costs and these are a handful.
+   */
+  const involved = new Set<number>();
+  for (const session of sessionsOfHost) {
+    for (const pid of descendantsOf({
+      table,
+      pid: session.pid,
+    },)) involved.add(pid,);
+  }
+  /**
+   What this pass read of those descendants.
+   */
+  const details = await readProcessDetails({
+    procRoot: paths.procRoot,
+    pids: [...involved,],
+  },);
+  /**
+   Directory of the tool cgroup, where Claude Code runs every command a session starts.
+   */
+  const toolCgroupDir = dirname(paths.cgroupFile,);
+  /**
+   Last component of that directory, which is how a process's `cgroup` line names it.
+   */
+  const toolCgroupLeaf = basename(toolCgroupDir,);
+  /**
+   Whether this host has that cgroup, without which a tool command cannot be told from a hook run.
+   */
+  const canTellHookRuns = await pathExists(toolCgroupDir,);
+  if ((!canTellHookRuns) && (!state.toldCannotTell)) {
+    sl.info(
+      `SESSION-WATCH-CANNOT-TELL ${toolCgroupDir} does not exist, so no hook run is judged by its age on this host: `
+        + 'every command a session starts runs outside that cgroup, and a tool command reads as a hook run',
+    );
+  }
+  /**
+   Streaks of the next pass.
+   */
+  const sessions: Record<string, Streak> = {};
+  /**
+   The kinds that newly alerted, per session, so one session gets one alert line.
+   */
+  const alertsOfSession = new Map<number, Judgement[]>();
+  /**
+   Lines for a kind that stopped passing its limit.
+   */
+  const clears: string[] = [];
+  for (const session of sessionsOfHost) {
+    /**
+     What this pass saw of that session.
+     */
+    const reading = readingOf({
+      table,
+      details,
+      session,
+      toolCgroupLeaf,
+      canTellHookRuns,
+    },);
+    for (const kind of SESSION_KINDS) {
+      /**
+       Key this session and kind's streak is kept under.
+       */
+      const key = sessionKey({
+        pid: reading.pid,
+        startTicks: reading.startTicks,
+        kind,
+      },);
+      /**
+       One kind of that session against its limit.
+       */
+      const judgement: Judgement = {
+        reading,
+        kind,
+        value: valueOfKind({
+          reading,
+          kind,
+        },),
+        limit: limitOfKind({
+          limits,
+          kind,
+        },),
+      };
+      /**
+       The streak and the event this pass caused.
+       */
+      const {
+        streak,
+        event,
+      } = advanceStreak({
+        streak: state.sessions[key] ?? QUIET,
+        isBad: judgement.value >= judgement.limit,
+      },);
+      sessions[key] = streak;
+      if (event === 'alert') {
+        /**
+         The kinds already collected for this session.
+         */
+        const collected = alertsOfSession.get(reading.pid,) ?? [];
+        collected.push(judgement,);
+        alertsOfSession.set(
+          reading.pid,
+          collected,
+        );
+      } else if (event === 'clear') {
+        clears.push(`CLEAR session ${String(reading.pid,)} ${clauseOf(judgement,)}`,);
+      }
+    }
+  }
+  /**
+   The memory streak and the event this pass caused.
+   */
+  const {
+    streak: memoryStreak,
+    event: memoryEvent,
+  } = advanceStreak({
+    streak: state.memory,
+    isBad: memory.takenPercent >= limits.memoryTakenPercent,
+  },);
+  /**
+   Every line this pass logs at `warn`: one per session that newly passed a limit, and one for the host's memory.
+   */
+  const alerts = [...alertsOfSession.values(),].map(function line(
+    alertsOfOneSession: readonly Judgement[],
+  ): string {
+    return sessionAlertLine(alertsOfOneSession,);
+  },);
+  if (memoryEvent === 'alert') {
+    alerts.push(memoryAlertLine({
+      takenPercent: memory.takenPercent,
+      limit: limits.memoryTakenPercent,
+      memory,
+    },),);
+  }
+  if (memoryEvent === 'clear') {
+    clears.push(
+      `CLEAR ${MEMORY_TAKEN_METRIC}=${memory.takenPercent
+        .toFixed(1,)} (limit ${String(limits.memoryTakenPercent,)})`,
+    );
+  }
+  clears.push(...endedAlertingLines({
+    before: state.sessions,
+    after: sessions,
+  },),);
+  for (const line of clears) sl.info(line,);
+  for (const line of alerts) sl.warn(line,);
+  if (alerts.length > 0) {
+    notify({
+      title: notificationTitleOf({
+        sessionsAlerting: alertsOfSession.size > 0,
+        memoryAlerting: memoryEvent === 'alert',
+      },),
+      body: alerts.join('\n',),
+    },);
+  }
+  return {
+    sessions,
+    memory: memoryStreak,
+    toldCannotTell: !canTellHookRuns,
+  };
 }
-
-//endregion One pass

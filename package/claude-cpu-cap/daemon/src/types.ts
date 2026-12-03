@@ -265,13 +265,22 @@ export type SessionReading = Readonly<{
    */
   outsideToolResidentMib: number;
   /**
-   The oldest hook run among the descendants, or `undefined` when none is old enough to tell or none can be told from a tool command.
+   The oldest hook run among the descendants; absent when none is old enough to tell or none can be told from a tool command.
    */
-  oldestHookRun: Readonly<{
+  oldestHookRun?: Readonly<{
+    /**
+     Process id of that hook run.
+     */
     pid: number;
+    /**
+     Program the run is, by its executable's base name or the kernel's own name for it.
+     */
     program: string;
+    /**
+     How long it has lived, in seconds.
+     */
     ageSeconds: number;
-  }> | undefined;
+  }>;
 }>;
 
 /**

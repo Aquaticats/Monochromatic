@@ -10,9 +10,9 @@ import {
   CLEAR_AFTER_SAMPLES,
 } from './constants.ts';
 import { resolveSessionLimits, } from './paths.ts';
+import { MEMORY_TAKEN_METRIC, } from './session-alert-text.ts';
 import {
   INITIAL_SESSION_WATCH,
-  MEMORY_TAKEN_METRIC,
   watchSessionsAndMemory,
 } from './session-watch.ts';
 import {
@@ -104,8 +104,8 @@ async function writeOrdinarySession({
     cgroupLeaf: SESSION_CGROUP_LEAF,
   },);
   // The two standing servers appear within 3 s of the session and live as long as it does.
-  for (const offset of [1, 2,]) {
-    await writeProcess({
+  await Promise.all([1, 2,].map(function writeServer(offset,): Promise<void> {
+    return writeProcess({
       root,
       pid: session.pid + offset,
       comm: 'node-MainThread',
@@ -114,7 +114,7 @@ async function writeOrdinarySession({
       residentKb: 50 * KIB_PER_MIB,
       cgroupLeaf: SESSION_CGROUP_LEAF,
     },);
-  }
+  },),);
   // A tool command runs inside the tool cgroup, where Claude Code caps what it may hold.
   await writeProcess({
     root,
@@ -168,17 +168,20 @@ async function writePile({
     residentKb: 512_000,
     cgroupLeaf: SESSION_CGROUP_LEAF,
   },);
-  for (let index = 0; index < count; index += 1) {
-    await writeProcess({
-      root,
-      pid: session.pid + 100 + index,
-      comm: 'node',
-      parentPid: session.pid,
-      startTicks: startTicksAgo(ageSeconds,),
-      residentKb: residentMib * KIB_PER_MIB,
-      cgroupLeaf: SESSION_CGROUP_LEAF,
-    },);
-  }
+  await Promise.all(Array.from(
+    { length: count, },
+    function runNumber(_unused, index,): Promise<void> {
+      return writeProcess({
+        root,
+        pid: session.pid + 100 + index,
+        comm: 'node',
+        parentPid: session.pid,
+        startTicks: startTicksAgo(ageSeconds,),
+        residentKb: residentMib * KIB_PER_MIB,
+        cgroupLeaf: SESSION_CGROUP_LEAF,
+      },);
+    },
+  ),);
 }
 
 /**
@@ -197,16 +200,19 @@ async function removePile({
   session: Readonly<{ pid: number }>;
   count: number;
 }>,): Promise<void> {
-  for (let index = 0; index < count; index += 1) {
-    await rm(
-      join(
-        root,
-        'proc',
-        String(session.pid + 100 + index,),
-      ),
-      { recursive: true, },
-    );
-  }
+  await Promise.all(Array.from(
+    { length: count, },
+    function runNumber(_unused, index,): Promise<void> {
+      return rm(
+        join(
+          root,
+          'proc',
+          String(session.pid + 100 + index,),
+        ),
+        { recursive: true, },
+      );
+    },
+  ),);
 }
 
 /**

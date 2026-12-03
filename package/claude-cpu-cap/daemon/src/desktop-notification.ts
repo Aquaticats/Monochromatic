@@ -138,7 +138,11 @@ export function notificationArgumentsOf({
  {@link NOTIFICATION_CAPTURE_LIMIT_BYTES}. The deadline kills it with `SIGKILL` rather than `SIGTERM`, because a bound a child
  can ignore is not a bound.
 
- @param attempt - executable, arguments and deadline of this one attempt
+ @param command - executable resolved through `PATH`
+
+ @param args - fixed arguments kept outside shell syntax
+
+ @param timeoutMilliseconds - milliseconds after which the executable is killed
 
  @returns how the executable ended plus the standard error it wrote
 
@@ -147,7 +151,11 @@ export function notificationArgumentsOf({
  await runNotificationProcess({ command: 'notify-send', args: ['--app-name=Claude Code watch', 'Host memory running short', '...'], timeoutMilliseconds: 6_000, },);
  ```
  */
-export function runNotificationProcess({ command, args, timeoutMilliseconds, }: NotificationAttempt,): Promise<NotificationAttemptOutcome> {
+export function runNotificationProcess({
+  command,
+  args,
+  timeoutMilliseconds,
+}: NotificationAttempt,): Promise<NotificationAttemptOutcome> {
   /* oxlint-disable promise/avoid-new -- A child process reports through events, so a promise that settles exactly once is the only bridge (rule PP1). */
   return new Promise(function startOneBoundedExecutable(
     resolve,
@@ -211,7 +219,9 @@ export function runNotificationProcess({ command, args, timeoutMilliseconds, }: 
         /**
          Bytes of this chunk that still fit inside the capture limit.
          */
-        const room = NOTIFICATION_CAPTURE_LIMIT_BYTES - collected.stderr.length;
+        const room = NOTIFICATION_CAPTURE_LIMIT_BYTES
+          - collected.stderr
+            .length;
         if (room <= 0) {
           collected.truncated = true;
           return;
@@ -234,10 +244,11 @@ export function runNotificationProcess({ command, args, timeoutMilliseconds, }: 
         finish({
           kind: 'exited',
           exitCode: 127,
-          stderr: caughtValueText(error,).slice(
+          stderr: caughtValueText(error,)
+            .slice(
             0,
             NOTIFICATION_CAPTURE_LIMIT_BYTES,
-          ),
+            ),
         },);
       },
     );
@@ -279,6 +290,32 @@ export function runNotificationProcess({ command, args, timeoutMilliseconds, }: 
 //region Sending one
 
 /**
+ Reads how one attempt ended, in the executable's own terms.
+
+ @param outcome - what the attempt reported
+
+ @param timeoutMilliseconds - deadline that bounded the attempt
+
+ @returns the ending alone, without anything the executable wrote
+
+ @example
+ ```ts
+ endingTextOf({ outcome: { kind: 'killed-at-its-bound', stderr: '', }, timeoutMilliseconds: 6_000, },);
+ ```
+ */
+export function endingTextOf({
+  outcome,
+  timeoutMilliseconds,
+}: Readonly<{
+  outcome: NotificationAttemptOutcome;
+  timeoutMilliseconds: number;
+}>,): string {
+  if (outcome.kind === 'exited') return `exited with code ${String(outcome.exitCode,)}`;
+  if (outcome.kind === 'ended-by-signal') return `killed by ${outcome.signalName}`;
+  return `no answer within ${String(timeoutMilliseconds,)} ms, so it was killed`;
+}
+
+/**
  Describes one attempt that did not deliver the notification, in the executable's own terms.
 
  @param outcome - what the attempt reported
@@ -302,20 +339,21 @@ export function notificationNotSentReasonOf({
   /**
    How the executable ended, in the terms it reported.
    */
-  let ending = `no answer within ${String(timeoutMilliseconds,)} ms, so it was killed`;
-  if (outcome.kind === 'exited') ending = `exited with code ${String(outcome.exitCode,)}`;
-  else if (outcome.kind === 'ended-by-signal') ending = `killed by ${outcome.signalName}`;
+  const ending = endingTextOf({
+    outcome,
+    timeoutMilliseconds,
+  },);
   return outcome.stderr === '' ? ending : `${ending}; stderr: ${outcome.stderr}`;
 }
 
 /**
  Sends one notification, one attempt and none repeated.
 
- @param notification - title and body the desktop is told
+ @param title - what the notification is about, one line
+
+ @param body - the alert lines the journal holds, one per line
 
  @param run - replacement process boundary for tests
-
- @returns nothing; the caller learns of a failure through the value this throws
 
  @throws Error when the desktop did not take the notification
 
@@ -354,6 +392,51 @@ export async function sendNotification({
 }
 
 /**
+ Where one line about a delivery that did not go out goes, which is the pass's logger.
+
+ @param line - the line, without a level prefix
+ */
+export type NotificationFailureReport = (line: string,) => void;
+
+/**
+ Delivers one notification and reports a failure, never throwing: nothing here may end or hold the pass that alerts.
+
+ @param title - what the notification is about, one line
+
+ @param body - the alert lines the journal holds, one per line
+
+ @param run - replacement process boundary for tests
+
+ @param report - where a line about a delivery that did not go out goes
+
+ @example
+ ```ts
+ await deliverAndReport({ title: 'x', body: 'y', run, report, },);
+ ```
+ */
+export async function deliverAndReport({
+  title,
+  body,
+  run,
+  report,
+}: Readonly<{
+  title: string;
+  body: string;
+  run: NotificationProcessRunner;
+  report: NotificationFailureReport;
+}>,): Promise<void> {
+  try {
+    await sendNotification({
+      title,
+      body,
+      run,
+    },);
+  } catch (error) {
+    report(`NOTIFICATION-NOT-SENT ${caughtValueText(error,)}`,);
+  }
+}
+
+/**
  Builds the channel a watcher pass tells the owner through: one notification per call, started and never awaited, and a
  delivery that did not go out leaving one line for the journal.
 
@@ -369,7 +452,10 @@ export async function sendNotification({
  notify({ title: 'Host memory running short', body: 'ALERT memory-taken-percent=93.2', },);
  ```
  */
-export function desktopNotifier({ l, run = runNotificationProcess, }: Readonly<{
+export function desktopNotifier({
+  l,
+  run = runNotificationProcess,
+}: Readonly<{
   l: Logger;
   run?: NotificationProcessRunner;
 }>,): NotifyDesktop {
@@ -380,17 +466,24 @@ export function desktopNotifier({ l, run = runNotificationProcess, }: Readonly<{
     tag: desktopNotifier.name,
     l,
   },);
+  /**
+   Writes one line about a delivery that did not go out for this channel's logger.
+
+   @param line - the line, without a level prefix
+   */
+  function reportDeliveryFailure(line: string,): void {
+    nl.warn(line,);
+  }
   return function notify(notification: Readonly<{
     title: string;
     body: string;
   }>,): void {
     // Deliberately not awaited: a desktop that is slow, refusing or absent must neither end nor delay the pass.
-    void sendNotification({
+    void deliverAndReport({
       title: notification.title,
       body: notification.body,
       run,
-    },).catch(function reportDeliveryFailure(error: unknown,): void {
-      nl.warn(`NOTIFICATION-NOT-SENT ${caughtValueText(error,)}`,);
+      report: reportDeliveryFailure,
     },);
   };
 }

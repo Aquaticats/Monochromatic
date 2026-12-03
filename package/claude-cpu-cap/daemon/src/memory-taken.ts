@@ -10,39 +10,79 @@
 
 import { join, } from 'node:path';
 import {
+  ABSENT,
   KIB_PER_MIB,
   MIB_PER_GIB,
+  NOT_MEASURED,
 } from './constants.ts';
-import { readTextOrEmpty, } from './files.ts';
+import {
+  firstFieldOf,
+  readTextOrEmpty,
+  textAfterLinePrefix,
+} from './files.ts';
 import type { MemoryReading, } from './types.ts';
 
 /**
- Pattern of the `MemTotal` line of `/proc/meminfo`, in kB.
+ Name of the `MemTotal` field of `meminfo`, in kB.
  */
-const MEM_TOTAL = /^MemTotal:\s+(\d+) kB$/m;
+const MEM_TOTAL_FIELD = 'MemTotal:';
 
 /**
- Pattern of the `MemAvailable` line of `/proc/meminfo`, in kB.
+ Name of the `MemAvailable` field of `meminfo`, in kB.
  */
-const MEM_AVAILABLE = /^MemAvailable:\s+(\d+) kB$/m;
+const MEM_AVAILABLE_FIELD = 'MemAvailable:';
 
 /**
- Pattern of one `arcstats` row: name, type, value.
+ Reads one field of a kernel file that holds kilobytes.
+
+ @param text - contents of the file
+
+ @param field - name the line starts with, such as `MemTotal:`
+
+ @returns the first number on that line, in kB, or {@link NOT_MEASURED} when the line is absent or holds no number
+
+ @example
+ ```ts
+ kilobytesOf({ text: 'MemTotal:       67108864 kB\n', field: 'MemTotal:', },); // 67108864
+ ```
  */
-const ARC_VALUE_PREFIX = '\\s+\\d+\\s+';
+export function kilobytesOf({
+  text,
+  field,
+}: Readonly<{
+  text: string;
+  field: string;
+}>,): number {
+  /**
+   What follows the field's name on its line.
+   */
+  const rest = textAfterLinePrefix({
+    text,
+    prefix: field,
+  },);
+  if (rest === ABSENT) return NOT_MEASURED;
+  return Number(firstFieldOf(rest,),);
+}
 
 /**
- Reads one numeric value out of the ZFS `arcstats` file.
+ Position of the value in one `arcstats` row: the name is at 0, the type at 1 and the value at 2.
+ */
+const VALUE_COLUMN = 2;
+
+/**
+ Reads one value out of the ZFS `arcstats` file.
+
+ Each line of that file is a name, a type and a value, separated by spacing.
 
  @param text - contents of `arcstats`, empty when this host has no ZFS
 
  @param name - row to read, such as `size`
 
- @returns the value, or 0 when the row is absent
+ @returns the value in bytes, or {@link NOT_MEASURED} when the row is absent
 
  @example
  ```ts
- arcValue({ text: 'size 4 10737418240\n', name: 'size', },); // 10737418240
+ arcValue({ text: 'size                            4    10737418240\n', name: 'size', },); // 10737418240
  ```
  */
 export function arcValue({
@@ -52,11 +92,24 @@ export function arcValue({
   text: string;
   name: string;
 }>,): number {
-  /**
-   The matched row of that name.
-   */
-  const match = new RegExp(`^${name}${ARC_VALUE_PREFIX}(\\d+)$`, 'm',).exec(text,);
-  return match === null ? 0 : Number(match[1],);
+  for (const line of text.split('\n',)) {
+    /**
+     The line's fields, without the spacing that aligns them.
+     */
+    const fields = line.trim()
+      .split(' ',)
+      .filter(function isNotEmpty(field,): boolean {
+        return field !== '';
+      },);
+    if (fields[0] !== name) continue;
+    /**
+     The value column of that row, which is the third field: name, type and value.
+     */
+    const value = fields.at(VALUE_COLUMN,);
+    if (value === undefined) return NOT_MEASURED;
+    return Number(value,);
+  }
+  return NOT_MEASURED;
 }
 
 /**
@@ -66,7 +119,7 @@ export function arcValue({
 
  @returns the taken percent, the room and the total, in MiB
 
- @throws when `<procRoot>/meminfo` has no `MemTotal` or `MemAvailable` line
+ @throws Error when `<procRoot>/meminfo` has no `MemTotal` or no `MemAvailable` line, so the host's memory cannot be judged
 
  @example
  ```ts
@@ -78,31 +131,36 @@ export async function readMemoryTaken({ procRoot, }: Readonly<{
   procRoot: string;
 }>,): Promise<MemoryReading> {
   /**
-   Contents of `/proc/meminfo`.
+   Path of the memory file this pass reads.
    */
-  const meminfo = await readTextOrEmpty(join(
+  const meminfoPath = join(
     procRoot,
     'meminfo',
-  ),);
+  );
   /**
-   The matched `MemTotal` and `MemAvailable` lines, in kB.
+   Contents of that file.
    */
-  const total = MEM_TOTAL.exec(meminfo,);
-  const available = MEM_AVAILABLE.exec(meminfo,);
-  if ((total === null) || (available === null)) {
-    throw new Error(`${join(
-      procRoot,
-      'meminfo',
-    )} has no MemTotal or no MemAvailable line; the host's memory cannot be judged`,);
-  }
+  const meminfo = await readTextOrEmpty(meminfoPath,);
   /**
    Total memory in kB.
    */
-  const totalKb = Number(total[1],);
+  const totalKb = kilobytesOf({
+    text: meminfo,
+    field: MEM_TOTAL_FIELD,
+  },);
   /**
    Available memory in kB, as the kernel reports it.
    */
-  const availableKb = Number(available[1],);
+  const availableKb = kilobytesOf({
+    text: meminfo,
+    field: MEM_AVAILABLE_FIELD,
+  },);
+  if (Number.isNaN(totalKb,) || Number.isNaN(availableKb,)) {
+    throw new Error(`${meminfoPath} has no MemTotal or no MemAvailable line; the host's memory cannot be judged`,);
+  }
+  if (totalKb === 0) {
+    throw new Error(`${meminfoPath} reports MemTotal of 0 kB; the host's memory cannot be judged`,);
+  }
   /**
    Contents of the ZFS `arcstats` file, empty on a host without ZFS.
    */
@@ -114,35 +172,41 @@ export async function readMemoryTaken({ procRoot, }: Readonly<{
     'arcstats',
   ),);
   /**
-   ARC size and its minimum, in bytes; both 0 when the file is absent.
+   ARC size and its minimum, in bytes, or {@link NOT_MEASURED} when the file is absent.
    */
   const arcSize = arcValue({
     text: arcstats,
     name: 'size',
   },);
+  /**
+   The ARC's minimum, in bytes.
+   */
   const arcMin = arcValue({
     text: arcstats,
     name: 'c_min',
   },);
   /**
+   ARC size in bytes, 0 on a host without ZFS, where the field is `NaN` rather than absent.
+   */
+  const arcSizeBytes = Number.isNaN(arcSize,) ? 0 : arcSize;
+  /**
+   The ARC's minimum in bytes, 0 on a host without ZFS.
+   */
+  const arcMinBytes = Number.isNaN(arcMin,) ? 0 : arcMin;
+  /**
    The ARC's room above its minimum, in kB, which the kernel can hand back.
    */
   const arcAboveMinKb = Math.max(
     0,
-    arcSize - arcMin,
+    arcSizeBytes - arcMinBytes,
   ) / KIB_PER_MIB;
   /**
    Room in kB: what the kernel reports available plus the ARC it can reclaim.
    */
   const roomKb = availableKb + arcAboveMinKb;
-  if (totalKb === 0) {
-    throw new Error(`${join(
-      procRoot,
-      'meminfo',
-    )} reports MemTotal of 0 kB; the host's memory cannot be judged`,);
-  }
   return {
-    takenPercent: 100 * (1 - roomKb / totalKb),
+    takenPercent: 100 * (1 - (roomKb
+      / totalKb)),
     roomMib: roomKb / KIB_PER_MIB,
     totalMib: totalKb / KIB_PER_MIB,
     availableMib: availableKb / KIB_PER_MIB,

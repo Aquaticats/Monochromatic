@@ -9,7 +9,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { DEFAULT_IO_WEIGHT, PERIOD_USEC, } from './constants.ts';
-import { makeHost, } from './test-fixture.ts';
+import {
+  makeHost,
+  TOOL_CGROUP_LEAF,
+} from './test-fixture.ts';
 
 /**
  Path of the watcher entry point.
