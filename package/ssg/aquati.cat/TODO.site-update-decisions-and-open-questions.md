@@ -234,6 +234,13 @@ the owner may veto any.
   the app deployed and the KV Store bound before the first publish,
   and rollback by republishing to the live collection.
 
+- 2026-12-03T06:51:36-05:00, answered by the owner through the question tool:
+  the rewritten content (about, resume and contact, the four portfolio pages and their Catalan copies, both PDFs),
+  read on a local preview of main after two slips were fixed (the GitHub profile link and the diploma line, commit of 2026-12-03T06:49-05:00),
+  "They look right";
+  and the owner's one-time setup steps (design Part 4, "Once") start after the workflow, the Fastly app and the publish tasks are merged,
+  when the session tells the owner.
+
 ## Decisions of the final round, and the owner's confirmation
 
 Answered by the owner through the question tool at 2026-12-03T04:27:27-05:00.
