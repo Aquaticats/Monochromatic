@@ -371,6 +371,30 @@ spans the pane from edge to edge,
 and its text starts in the column of the subfolder headings and the title bar
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
+In tabletop posture the half-opened device puts a horizontal hinge band across the window (E3).
+The same `FoldingFeature` list carries it:
+a fold the platform reports horizontal and separating is the band,
+and one that separates nothing (a flip opened flat) is not.
+[`core/TabletopRowDodge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopRowDodge.kt)
+gives the track list E3's rule:
+the list stays one continuous scroll,
+and the entry whose text the band would cut keeps its box,
+its fill,
+its state layers,
+its ring and its hit target,
+but draws no title and no supporting line while it is there,
+so nothing is inserted into the list and no entry changes its height or place.
+That is what "the row that would fall in the crease moves out of it" means here:
+the text leaves the band and the box reaches it,
+which is D130's split between text and everything else.
+A gap of the band's height before that row was rejected:
+pinning the row to the band's bottom edge holds the whole list below the band still while a row passes,
+and then moves it by a row each time the next row takes the band.
+The band reaches the list through the `LocalTabletopBand` composition local
+([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
+which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
+provides from the reading.
+
 ## Keyboard and focus
 
 An attached keyboard gets the D106 map.

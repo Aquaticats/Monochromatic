@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import type { TrackListEntry, TrackRowModel } from "core/TrackListEntries";
 // ```
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
 import dev.monochromatic.musicplayer.core.HostKeyZone
 import dev.monochromatic.musicplayer.core.KeyActivateRow
@@ -103,6 +104,7 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopEntryText
 import dev.monochromatic.musicplayer.core.entriesMovedOutOfBand
 import dev.monochromatic.musicplayer.core.ringAfter
+import dev.monochromatic.musicplayer.core.tabletopDodgeBand
 import dev.monochromatic.musicplayer.core.startFocus
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
 import dev.monochromatic.musicplayer.core.TrackRowColumns
@@ -308,11 +310,13 @@ fun trackListPane(
         derivedStateOf {
             /** Window-space bounds of the list, or the empty answer before its first layout. */
             val bounds: Rect = listBounds ?: return@derivedStateOf emptySet<Int>()
-            /** The band moved into the list's own pixels, or null when the window has no hinge band. */
+            /** The band moved into the list's own pixels and widened to the crease floor, or null without a band. */
             val bandInList: TabletopBand? = tabletopBand?.let { band ->
+                /** The reported band widened to the least band text keeps out of (E2, D110), still in window pixels. */
+                val dodged: TabletopBand = tabletopDodgeBand(band = band, floorPx = CREASE_FLOOR_WIDTH_PX)
                 TabletopBand(
-                    topPx = (band.topPx - bounds.top).roundToInt(),
-                    bottomPx = (band.bottomPx - bounds.top).roundToInt(),
+                    topPx = (dodged.topPx - bounds.top).roundToInt(),
+                    bottomPx = (dodged.bottomPx - bounds.top).roundToInt(),
                 )
             }
             /** Text box of every entry the list has laid out, in the list's own pixels. */
@@ -667,8 +671,8 @@ private fun trackRow(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = titleWeight,
             // What:     `alpha(0f)` paints the title's own pixels away while the hinge band cuts them (E3).
-            // Why:      The title still measures and still speaks to a screen reader, so the row's height, its tap target
-            //           and the list's layout never change; only the glyphs leave the band.
+            // Why:      The title still measures and still speaks to a screen reader, so the row's height, its tap
+            //           target and the list's layout never change; only the glyphs leave the band.
             //
             // In TS you'd write (pseudocode):
             // ```ts

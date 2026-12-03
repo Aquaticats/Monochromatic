@@ -74,6 +74,18 @@ import org.robolectric.annotation.GraphicsMode
 /** Device qualifiers of the rendered pane: 400 dp wide, 800 dp tall, one physical pixel per dp. */
 private const val PANE_QUALIFIER = "w400dp-h800dp-mdpi"
 
+// What:     `private const val DODGE_FLOOR_PX: Int = 110` is the crease floor the pane widens a band by.
+// Why:      The pane widens every band it is handed to the project's physical floor (E2, D110), so a case that places a
+//           band must know the least band the dodge acts on, or it would read the floor's effect as a defect.
+// Gotcha:   110 px is `CREASE_FLOOR_WIDTH_PX`, the 7.5 mm floor on this panel; at one pixel per dp it is also 110 dp.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DODGE_FLOOR_PX = 110;
+// ```
+/** Total height in pixels of the band the pane keeps text out of, which is the crease floor of D110. */
+private const val DODGE_FLOOR_PX: Int = 110
+
 // What:     `private const val PAGE_ROW_COUNT: Int = 40` is how many rows the scrolled case's page holds.
 // Why:      The page must be longer than the pane, so the case can scroll rows across the band instead of fitting them.
 //
@@ -152,6 +164,15 @@ class TabletopRowDodgeWiringTest {
         return TabletopBand(topPx = bounds.top.value.roundToInt(), bottomPx = bounds.bottom.value.roundToInt())
     }
 
+    /** The band the pane dodges for [band]: the same band widened to the crease floor around its centre (D110). */
+    private fun dodged(band: TabletopBand): TabletopBand {
+        /** Middle of the band, which the floor is shared around. */
+        val centre: Int = (band.topPx + band.bottomPx) / 2
+        /** Half of the taller of the floor and the band's own height. */
+        val half: Int = maxOf(DODGE_FLOOR_PX, band.bottomPx - band.topPx) / 2
+        return TabletopBand(topPx = centre - half, bottomPx = centre + half)
+    }
+
     /** The root as a pixel map, from which the cases count the pixels a glyph painted. */
     private fun rootPixels(): PixelMap = composeTestRule.onRoot().captureToImage().toPixelMap()
 
@@ -186,8 +207,8 @@ class TabletopRowDodgeWiringTest {
     private val canvasAndFill: Set<Int> get() = setOf(scheme.surface.toArgb(), scheme.surfaceContainerLow.toArgb())
 
     // What:     `theRowTheBandCutsDrawsItsBoxAndNoText` checks E3's own case after the band arrives.
-    // Why:      This is the whole rule: with the band over the third row's title, that title's pixels are gone, the
-    //           titles above and below are still painted, and every row's box is where it was, so nothing reflowed.
+    // Why:      This is the whole rule: with the band over the third row's title, the band holds no glyph, a title away
+    //           from the band is still painted, and every row's box is where it was, so nothing reflowed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -197,7 +218,7 @@ class TabletopRowDodgeWiringTest {
     //   expect(inkIn(band)).toBe(0); expect(boxes()).toEqual(before);
     // });
     // ```
-    /** The band cuts the third row's title, the two neighbouring titles stay, and no row's box moves. */
+    /** The band holds no glyph, a title away from it stays painted, and no row's box moves. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theRowTheBandCutsDrawsItsBoxAndNoText() {
         /** Band the case hands the pane after measuring, or null while no band is in the window. */
@@ -205,18 +226,17 @@ class TabletopRowDodgeWiringTest {
         show(entries = flatPage(count = 5), band = band)
         /** Every row's box before the band arrives, which the band must not move. */
         val boxesBefore: List<DpRect> = (0 until 5).map { track -> rowBox(titleOf(track)).getUnclippedBoundsInRoot() }
-        /** The band covering the third row's title. */
-        val cut: TabletopBand = bandOver(titleOf(2))
+        /** The band covering the third row's title, widened to the floor as the pane widens it. */
+        val cut: TabletopBand = dodged(bandOver(titleOf(2)))
         // What:     The control proves the probe sees ink at the same pixels before the band arrives.
         // Why:      A band that reads zero because the pane painted nothing there shows no difference; reading ink first
         //           is what makes the zero afterwards a fact about the band.
-        /** Pixels the third title paints before the band arrives, which must be more than none. */
+        /** Pixels the band holds before it is handed over, which must be more than none. */
         val inkBefore: Int = inkIn(cut, canvasOnly)
-        assertTrue("control: the third title paints $inkBefore pixels", inkBefore > 0)
+        assertTrue("control: the band holds $inkBefore ink pixels before it arrives", inkBefore > 0)
         handOver(band = band, next = cut)
         assertEquals("no glyph inside the band", 0, inkIn(cut, canvasOnly))
-        assertTrue("the title above the band stays painted", inkIn(bandOver(titleOf(1)), canvasOnly) > 0)
-        assertTrue("the title below the band stays painted", inkIn(bandOver(titleOf(3)), canvasOnly) > 0)
+        assertTrue("a title away from the band stays painted", inkIn(bandOver(titleOf(0)), canvasOnly) > 0)
         /** Every row's box after the band arrived, which must equal the boxes taken before it. */
         val boxesAfter: List<DpRect> = (0 until 5).map { track -> rowBox(titleOf(track)).getUnclippedBoundsInRoot() }
         assertEquals("no row's box moved", boxesBefore, boxesAfter)
@@ -241,8 +261,10 @@ class TabletopRowDodgeWiringTest {
         show(entries = flatPage(count = 5), band = band, playingIndex = libraryIndexOf(2))
         /** The playing row's box in the root, which is wider than its title and holds the fill. */
         val box: DpRect = rowBox(titleOf(2)).getUnclippedBoundsInRoot()
-        /** Band covering the row's box, so its fill must reach the band while its title leaves it. */
-        val cut = TabletopBand(topPx = box.top.value.roundToInt(), bottomPx = box.bottom.value.roundToInt())
+        /** Band covering the row's box, widened to the floor as the pane widens it. */
+        val cut: TabletopBand = dodged(
+            TabletopBand(topPx = box.top.value.roundToInt(), bottomPx = box.bottom.value.roundToInt()),
+        )
         handOver(band = band, next = cut)
         /** Every pixel the root painted in this frame. */
         val pixels: PixelMap = rootPixels()
@@ -274,7 +296,7 @@ class TabletopRowDodgeWiringTest {
         composeTestRule.onNode(hasScrollAction()).performScrollToIndex(3)
         composeTestRule.waitForIdle()
         /** Band across the title of the row now standing where the hinge lies, read after the scroll. */
-        val cut: TabletopBand = bandOver(titleOf(9))
+        val cut: TabletopBand = dodged(bandOver(titleOf(9)))
         /** Pixels that title paints before the band arrives, which must be more than none. */
         val inkBefore: Int = inkIn(cut, canvasOnly)
         assertTrue("control: the scrolled title paints $inkBefore pixels", inkBefore > 0)
@@ -300,10 +322,10 @@ class TabletopRowDodgeWiringTest {
         show(entries = flatPage(count = 2), band = band)
         /** Bounds of the second row's title, which the band must not reach. */
         val lastTitle: DpRect = titleBounds(titleOf(1))
-        /** Band one row below the short folder's last title. */
+        /** Band starting one floor below the short folder's last title, so the floor still leaves that title out. */
         val below = TabletopBand(
-            topPx = lastTitle.bottom.value.roundToInt(),
-            bottomPx = lastTitle.bottom.value.roundToInt() + (lastTitle.bottom.value - lastTitle.top.value).roundToInt(),
+            topPx = lastTitle.bottom.value.roundToInt() + DODGE_FLOOR_PX,
+            bottomPx = lastTitle.bottom.value.roundToInt() + 2 * DODGE_FLOOR_PX,
         )
         handOver(band = band, next = below)
         assertTrue("the second title stays painted", inkIn(bandOver(titleOf(1)), canvasOnly) > 0)
@@ -336,11 +358,11 @@ class TabletopRowDodgeWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** The band covering the second row's title. */
-        val cut: TabletopBand = bandOver(titleOf(1))
-        /** Pixels that title paints before the band arrives, which must be more than none. */
+        /** The band covering the second row's title, widened to the floor as the pane widens it. */
+        val cut: TabletopBand = dodged(bandOver(titleOf(1)))
+        /** Pixels the band holds before it is handed over, which must be more than none. */
         val inkBefore: Int = inkIn(cut, canvasOnly)
-        assertTrue("control: the second title paints $inkBefore pixels", inkBefore > 0)
+        assertTrue("control: the band holds $inkBefore ink pixels before it arrives", inkBefore > 0)
         handOver(band = band, next = cut)
         assertEquals("no glyph inside the band through the screen", 0, inkIn(cut, canvasOnly))
     }

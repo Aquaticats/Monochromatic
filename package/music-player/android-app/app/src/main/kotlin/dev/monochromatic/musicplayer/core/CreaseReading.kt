@@ -13,6 +13,24 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+// What:     `import kotlin.math.ceil` rounds a float up to the next whole number.
+// Why:      The widened hinge band's bottom edge rounds up, so rounding never leaves a row of text inside the band.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Math.ceil is global.
+// ```
+import kotlin.math.ceil
+
+// What:     `import kotlin.math.floor` rounds a float down to the previous whole number.
+// Why:      The widened hinge band's top edge rounds down, for the same reason as the bottom edge rounds up.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Math.floor is global.
+// ```
+import kotlin.math.floor
+
 // What:     `internal enum class CreaseSource` names where a crease answer came from.
 // Why:      The log line and the tests need to tell the platform layout API from the hinge-sensor fallback.
 //
@@ -87,6 +105,38 @@ data class TabletopBand(
 ) {
     /** Height of the band in pixels, zero when the platform reports the fold as a line. */
     val heightPx: Int get() = bottomPx - topPx
+}
+
+// What:     `internal fun tabletopDodgeBand(band, floorPx)` widens a reported band to the least band text keeps out of.
+// Why:      The Fold reports its hinge as a line of no height, and a line is as unreadable to sit on as any band; the
+//           project's floor for it is the same physical `max(7.5 mm, folded width)` the crease uses (E2, D110), shared
+//           half above and half below the fold like the two panes' halves, so the number stays physical and never a
+//           fixed dp. Widening outward means the answer never shrinks below the platform's own report.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const tabletopDodgeBand = (band, floorPx) => {
+//   const centre = (band.topPx + band.bottomPx) / 2;
+//   const half = Math.max(floorPx, band.heightPx) / 2;
+//   return { topPx: Math.floor(centre - half), bottomPx: Math.ceil(centre + half) };
+// };
+// ```
+/**
+ * Returns the band the track list keeps its text out of: [band] widened to at least [floorPx] tall around its centre.
+ *
+ * @param band the hinge band as the platform reports it, in the pixels of the same window.
+ * @param floorPx least total height of the band in physical pixels, which is the crease floor of D110.
+ */
+internal fun tabletopDodgeBand(band: TabletopBand, floorPx: Float): TabletopBand {
+    /** Middle of the reported band, which the floor is shared around. */
+    val centrePx: Float = (band.topPx + band.bottomPx) / 2f
+    /** Half of the taller of the floor and the reported band, which no text may enter on either side. */
+    val halfPx: Float = maxOf(floorPx, band.heightPx.toFloat()) / 2f
+    /** Top of the widened band, rounded outward so rounding never leaves text a pixel inside it. */
+    val topPx: Int = floor(centrePx - halfPx).toInt()
+    /** Bottom of the widened band, rounded outward for the same reason. */
+    val bottomPx: Int = ceil(centrePx + halfPx).toInt()
+    return TabletopBand(topPx = topPx, bottomPx = bottomPx)
 }
 
 // What:     `internal data class CreaseState` is the crease answer for one window.

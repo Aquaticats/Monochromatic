@@ -158,4 +158,54 @@ class CreaseReadingTest {
     fun theHeightIsTheVerticalExtent() {
         assertEquals(116, tabletopFold.heightPx)
     }
+
+    // What:     `aLineBecomesTheCreaseFloorTallBand` checks the floor the dodge applies to a reported line.
+    // Why:      The Fold reports its half-opened hinge as a line of no height, and text sitting on that line is as
+    //           unreadable as text across a band; the dodge band is the floor's height around the line, half above and
+    //           half below, as the two panes share the crease's clearance (E2, D110).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a line becomes the floor", () => {
+    //   expect(tabletopDodgeBand({ topPx: 1038, bottomPx: 1038 }, 110)).toEqual({ topPx: 983, bottomPx: 1093 });
+    // });
+    // ```
+    /** Confirms a reported zero-height line becomes the crease floor tall, centred on the line. */
+    @Test
+    fun aLineBecomesTheCreaseFloorTallBand() {
+        /** Band tall enough to matter, in the physical pixels the panel uses. */
+        val floorPx = 110f
+        assertEquals(
+            TabletopBand(topPx = 1038 - 55, bottomPx = 1038 + 55),
+            tabletopDodgeBand(band = TabletopBand(topPx = 1038, bottomPx = 1038), floorPx = floorPx),
+        )
+    }
+
+    // What:     `aBandTallerThanTheFloorKeepsItsOwnHeight` checks the platform's own report wins.
+    // Why:      An occluding hinge taller than the floor hides more than the floor asks for, and the dodge must not keep
+    //           text inside the part the platform says is hidden.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a tall band keeps its height", () => {
+    //   expect(tabletopDodgeBand({ topPx: 1000, bottomPx: 1200 }, 110)).toEqual({ topPx: 1000, bottomPx: 1200 });
+    // });
+    // ```
+    /** Confirms a band taller than the floor is returned as the platform reported it. */
+    @Test
+    fun aBandTallerThanTheFloorKeepsItsOwnHeight() {
+        assertEquals(
+            TabletopBand(topPx = 1000, bottomPx = 1200),
+            tabletopDodgeBand(band = TabletopBand(topPx = 1000, bottomPx = 1200), floorPx = 110f),
+        )
+    }
+
+    /** Confirms an odd centred line rounds both edges outward, so rounding never leaves a pixel row of text inside. */
+    @Test
+    fun anOddCentredLineRoundsOutward() {
+        assertEquals(
+            TabletopBand(topPx = 982, bottomPx = 1093),
+            tabletopDodgeBand(band = TabletopBand(topPx = 1037, bottomPx = 1038), floorPx = 110f),
+        )
+    }
 }
