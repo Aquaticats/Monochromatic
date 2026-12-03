@@ -180,6 +180,27 @@ console.log(`Fastly serves build ${build} from collection ${LIVE_COLLECTION}; th
 description = "Serve the checked-in Caddy site block over a throwaway dist/ and assert every cache class and the not-found page as a response; pass another Caddyfile path to read that one by the same assertions"
 run = "node src/build/caddy-block.integration.test.ts"
 
+[tasks."publish:manifest"]
+description = "Write dist/site-build.json for the build id the workflow stamped, listing every file a visitor is served"
+run = "node publish/manifest-task.ts"
+
+[tasks."publish:verify"]
+description = "Ask every named base which build it serves and print one line per assertion; --only-content asserts the content tree alone and makes no request"
+run = "node publish/verify-task.ts"
+
+[tasks."publish:aws"]
+description = "Write one build to the S3 bucket CloudFront reads: uploads from the manifest, the rollback copy, the prune, then site-build.json last"
+run = "node publish/aws-task.ts"
+
+[tasks."publish:cloudfront-function"]
+description = "Render the distribution's viewer-request function from its template and the languages the content holds"
+run = "node publish/cloudfront-function-task.ts"
+
+[tasks."test:cloudfront-function"]
+description = "Assert the checked-in CloudFront rewrite function is the render of its template and the content's languages"
+depends = ["build:js:node"]
+run = "node publish/cloudfront-function.unit.test.ts"
+
 [tasks."test:sweep"]
 description = "Serve a built tree on loopback and sweep every page at 320px and 1280px in both colour schemes, writing a report; fails on any finding the publish blocks on"
 run = "node sweep/run-the-sweep-over-a-build.ts"

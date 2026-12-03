@@ -314,6 +314,15 @@ mutants.out.old/
 !/package/music-player/design/candidates/artists.js
 !/package/music-player/design/candidates/buckets.js
 
+# The CloudFront viewer-request function is JavaScript the distribution runs, and
+# the site-update design names both files at this path: the template a render
+# reads and the rendered function a person uploads. They are tracked source, not
+# build output, so the blanket `*.js` ignore must not hide them
+# (doc/decision/gitignore-negations.md records the same collision for KWin and the
+# music player's design runtime).
+!/package/ssg/aquati.cat/cloudfront/clean-url-rewrite.template.js
+!/package/ssg/aquati.cat/cloudfront/clean-url-rewrite.js
+
 # The Fastly Compute app (package/ssg/aquati.cat/fastly-serve) is plain JavaScript because the platform's own build
 # (`js-compute-runtime`) bundles src/index.js, and the publisher reads its settings from static-publish.rc.js and
 # publish-content.config.js. Those four kinds of file are tracked source, not the build output the blanket `*.js`
