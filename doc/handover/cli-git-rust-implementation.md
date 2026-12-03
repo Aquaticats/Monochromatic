@@ -10277,6 +10277,44 @@ and a copy that ended always leaves its record.
       which no control covers.
       The first lane's sixteenth merge owner has the driver round on issue 6425;
       the second lane has no owner until the fourth run of the round on issue 6373 finishes.
+    - State at 2026-12-03T00:41:07-05:00.
+      Merged since 23:50 on 2026-12-02:
+      the driver round on issue 6425 as `7007dbd183`
+      (its removal is forced and loses uncommitted entries,
+      by the owner's answer "Force,
+      as built" in the decision record;
+      the driver's README and task description say so),
+      round C9 of the unmount plan as `d03aa3428c`
+      (a record of a measurement and no source),
+      the `cargo-shadow` round on issue 6440 as `18e1123acf`,
+      and the round on issue 6426 as `9cddf35b82`.
+      Each merge lane's working brief had grown past twenty thousand words,
+      and a new owner read 291,000 tokens within eight minutes of its start;
+      both briefs were cut to their current state by an agent,
+      each with its old text in an archive beside it,
+      and an owner now starts only on a finished round and never waits for one.
+      The lanes are split by kind:
+      the first takes wrapper rounds,
+      the second everything else and the round on issue 6373,
+      and the shadow tools keep an owner and a brief of their own.
+      The pacing ceiling is 22 Pi rounds,
+      raised from 20 on the evening's readings,
+      and is to be raised again by measurement once the plugin round that waits a short window out is merged and loaded.
+      That round is read and merges on its two-arm check;
+      it carries one typed number that Pi owns,
+      against its bar,
+      and a follow-up round replaces it by a read from Pi itself.
+      Open from the round on issue 6426,
+      sized as one stated sentence because no run has met it and nothing is lost:
+      a push with a renaming refspec is now refused with a recipe for the name it pushed to.
+      Open for `mvm`,
+      from the same round's rented create:
+      a create on the OVH backend failed three times because the image listing's body is a list,
+      the tool deleted the machine each time,
+      and the third attempt worked;
+      no issue is filed yet.
+      The dry run of the `cargo-shadow` cleanup still runs,
+      and the service stays off until its whole list is checked by script.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
