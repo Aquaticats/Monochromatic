@@ -114,12 +114,18 @@ the planted tree fails on exactly the two kinds it plants.
 
 - `page-metrics.ts`, the in-page probe,
   sent to the browser as source text because a page cannot load a module;
-- `sweep.ts`, one arm: `agent-browser` plumbing, one page's measurement,
-  `runSweepArm`;
+- `browse-with-agent-browser.ts`, one `agent-browser` command, run and answered,
+  and the session's close;
+- `read-an-agent-browser-answer.ts`, the `--json` envelope and the shapes a payload is checked
+  against, so an unreadable answer is never read as data;
+- `read-the-answers-of-one-load.ts`, the four answers a load leaves, as records;
+- `sweep.ts`, one arm: the four clears and loads of a page, and `runSweepArm`;
 - `serve-a-built-tree-with-caddy.ts`, the loopback server and its teardown;
 - `read-the-page-list-of-a-build.ts`, the page paths a tree serves;
-- `summarize-the-sweep.ts`, findings, summary and report text;
-- `run-the-sweep-over-a-build.ts`, the task's program;
+- `findings-of-a-page-load.ts`, what a record shows, and which findings block a publish;
+- `summarize-the-sweep.ts`, the summary and the report a reader quotes;
+- `read-the-sweep-command-line.ts`, the task's words and their defaults;
+- `run-the-sweep-over-a-build.ts`, the task's program: serve, four arms, report, verdict;
 - `run-the-control-of-the-sweep.ts`, the control, and its two fixtures.
 
 `fixtures-of-a-build-with-two-planted-defects` holds a box 900px wide,
