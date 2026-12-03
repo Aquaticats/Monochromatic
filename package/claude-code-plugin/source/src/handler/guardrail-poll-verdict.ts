@@ -44,7 +44,12 @@ const loggerForPoll = tagged({ tag: 'guardrail-poll', },);
 /**
  Characters a session or subagent id may hold before it is joined into a path.
  */
-const SAFE_ID_CHARACTERS: ReadonlySet<string> = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-',);
+const SAFE_ID_CHARACTERS: ReadonlySet<string> = new Set([
+  'abcdefghijklmnopqrstuvwxyz',
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  '0123456789',
+  '_-',
+].join('',),);
 
 /**
  Folder name Claude Code gives a session's subagent transcripts, inside the session's folder.

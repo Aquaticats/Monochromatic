@@ -181,8 +181,9 @@ A subagent has a record of its own and is judged on its own transcript,
 
 Only the bytes added since the previous call are read,
 never more than 262,144,
-which is the next power of two above the largest gap measured between a call's own rows,
-177,291 bytes over 6,049 such pairs of that day's transcripts.
+which is the next power of two above the largest gap the two measurements of that day saw between a call's own rows:
+177,291 bytes over 6,049 pairs in a five-transcript sample,
+and 30,369 bytes over 257 pairs in a 46-transcript sample.
 A transcript that shrank,
 or one that grew past that bound,
 lets the call through.

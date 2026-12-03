@@ -23,10 +23,11 @@ const loggerForDelta = tagged({ tag: 'guardrail-poll-delta', },);
 /**
  Most bytes of added transcript this check reads.
 
- Set by a measurement of this machine's transcripts at 2026-12-02,
- of 6,049 pairs of identical consecutive calls whose only rows between were the first call's own:
- the largest gap was 177,291 bytes.
- 262,144 is the next power of two above that measured maximum,
+ Set by two measurements of this machine's transcripts on 2026-12-02,
+ each of pairs of identical consecutive calls whose only rows between belong to the first call:
+ the first writer's five-transcript sample saw a largest gap of 177,291 bytes over 6,049 pairs,
+ and this round's 46-transcript sample saw 30,369 bytes over 257 pairs.
+ 262,144 is the next power of two above the larger of the two,
  and a larger gap is read as something besides the call's own rows, so its call goes through.
  */
 const DELTA_MAX_BYTES = 262_144;
@@ -232,7 +233,10 @@ function blocksAreOwnOf({
 
  @example
  ```ts
- isHookRecordFor({ row: { type: 'attachment', attachment: { hookEvent: 'PreToolUse', toolUseID: 'x' } }, toolUseId: 'x' });
+ isHookRecordFor({
+   row: { type: 'attachment', attachment: { hookEvent: 'PreToolUse', toolUseID: 'x' } },
+   toolUseId: 'x',
+ });
  ```
  */
 function isHookRecordFor({
@@ -275,7 +279,10 @@ function isHookRecordFor({
 
  @example
  ```ts
- isOwnRowOf({ row: { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'x' }] } }, toolUseId: 'x' });
+ isOwnRowOf({
+   row: { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'x' }] } },
+   toolUseId: 'x',
+ });
  ```
  */
 function isOwnRowOf({
