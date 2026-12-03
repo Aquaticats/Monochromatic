@@ -159,10 +159,12 @@ impl Drop for Service {
 /// What:
 ///  The abstract socket name one fixture's service listens at.
 /// Why:
-///   The name is the machine's, not the fixture's,
+///   The name is the machine's,
+///  not the fixture's,
 ///  and the kernel bounds an abstract name at 107 bytes,
-///  the whole `sun_path` less its leading end:
-///  the prefix, the fixture's own folder name and the label share that room,
+///  the whole `sun_path` less its leading end.
+///  The prefix,
+///  the fixture's own folder name and the label share that room,
 ///  so a control keeps its fixture name short.
 ///  A name past the bound makes the service exit before it listens,
 ///  and a control that waits for it then fails after its own patience
