@@ -4167,3 +4167,31 @@ and `pdftotext` printed the first page of the cloned PDF;
 writing their output under `~/Plain` stays refused.
 `pdfinfo` reads nothing outside `~/Plain`,
 `~/temp/agent` and what the stock profile grants.
+
+## ffmpeg may write audio fixtures into the agent scratch root (2026-12-02T21:21-05:00)
+
+Generating the music player's invented gallery library with `ffmpeg` into
+`~/temp/agent/music-player-readme-presentation-grill-2026-12-02/gallery-form-captures/library/`
+failed with `Error opening output ... Permission denied`,
+while the shell could write the same folder;
+`/var/log/audit/audit.log` held
+`apparmor="DENIED" operation="mknod" class="file" profile="ffmpeg"` for each output path.
+The stock `/etc/apparmor.d/ffmpeg` allows the music,
+video and download folders,
+`~/.spotdl` and a few temporary paths,
+and not the scratch root that `AGENTS.md` rule `ATH` names.
+
+```text
+# /etc/apparmor.d/local/ffmpeg (new)
+owner @{HOME}/temp/agent/{,**} rw,
+```
+
+`sudo apparmor_parser --replace /etc/apparmor.d/ffmpeg` loaded the profile and wrote its early-policy cache.
+
+### Proof
+
+Afterwards `ffmpeg -f lavfi -i sine=d=1 -c:a flac` wrote a FLAC file into the scratch folder.
+
+### What it leaves
+
+`ffmpeg` may read and write only under `~/temp/agent` beyond what the stock profile grants.

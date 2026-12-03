@@ -454,6 +454,96 @@ Given through the question tool in the session that recorded the note under "Sta
   and linked from `.cache/toolchain-bin/`,
   so the runner and its README's install text need updating.
 
+- Measured on 2026-12-02 for the visual round (each probe ran on a throwaway setup and was removed):
+  - GitHub's README column is at most 1012 CSS px wide (window 1440 to 2560 CSS px wide,
+    blob and tree views alike) and 861 at 1280;
+    a Markdown image displays at the smaller of its natural width and the column,
+    so a scale-3 capture of a narrow window,
+    the 360 px smallest window,
+    the portrait monitor,
+    a phone or the cover display would display stretched to the column;
+    only an explicit HTML width or a composite canvas keeps three image pixels per displayed pixel for those.
+  - On github.com (throwaway branch `test/music-player-readme-html-image-probe`,
+    deleted afterwards) `<img width="400">` displayed at 400 CSS px,
+    and a `<picture>` with `prefers-color-scheme` sources showed the dark AVIF to a dark-scheme browser and the light
+    one to a light-scheme browser,
+    both through GitHub's image proxy.
+  - `lint:monochromatic-lint` reports no finding for `<img>` or `<picture>`,
+    and its `markdown/lfs-image-url` rule and the `markdown/autofix` policy read Markdown images only:
+    a relative `<img src>` naming an LFS file was neither reported nor rewritten (control:
+    a relative Markdown image on the same page was reported and rewritten).
+    HTML images therefore need that rule extended.
+    The task's Dylint warm step fails to compile `dylint_linting` 6.4.0 on nightly-2026-11-30
+    (`ErrorOutputType` is private), and the task goes on without it.
+  - The nested compositor 0.6.3 renders at an output scale (`--scale`, 0.5 to 3) and serves a private appearance
+    portal (`--color-scheme`, `--accent-color`);
+    `--size 1000x800 --scale 3` gave a 3000 by 2400 capture of the release build,
+    with CJK names drawn by Noto CJK.
+  - The desktop window's smallest width is 360 px (`desktop-app/ui/app_window.slint`,
+    `min-width`),
+    with no smallest height.
+  - The desktop end-to-end suite with `E2E_COMPOSITOR` naming the installed compositor:
+    120 passed,
+    3 failed,
+    1 not injectable;
+    each of the three failed again when run alone (`E2E_ONLY`):
+    `row/ctrl-shift-c` (the nested clipboard stayed empty),
+    `browse/ctrl-shift-o` (no folder dialog window appeared,
+    with `zenity` and the portal both found),
+    and `click-through/toast-wide` (timed out).
+    The suite's default library generator is `~/temp/agent/agent-scale/make-scale-library.ts`
+    (`desktop-e2e/src/config.ts`),
+    a scratch path that expires;
+    the suite then falls back to its built-in library.
+
+- Coverage (2026-12-02T21:13:15-05:00):
+  every user-visible state once on its main device (desktop standard or narrow window;
+  Android cover or inner display),
+  plus the player and Search on each other window shape and Android setup;
+  about 45 images per colour scheme.
+- Review route (same time):
+  Pi on DeepSeek only re-reviews the design before the owner confirms it;
+  no Sonnet gate read.
+- Adoptions kept (same time):
+  the Android stack bump to newest stable,
+  `avifenc` from the system package,
+  the caption tone and the window sizes.
+  `targetSdk`:
+  the owner answered "My Pixel 6 is connected, check if targetSdk can be bumped."
+
+- Pixel 6 check of `targetSdk` 37 (2026-12-02T21:15:32 to 21:17-05:00,
+  on the owner's phone,
+  Android 17,
+  API 37,
+  with the installed music player 0.1.13,
+  `targetSdk=36`):
+  with `cmd audio set-hardening enable`,
+  which applies the API 37 background-audio rules to every app whatever its target,
+  playback started by a media key while the app was visible kept advancing for 20 s on the home screen,
+  paused from the background,
+  and resumed from the background on a media key after 20 s paused;
+  the app held a `mediaPlayback` foreground service (media3),
+  and `dumpsys audio` logged no `AudioHardening` line for the app
+  (its section did log lines for the shell's volume calls,
+  so the probe can show a block).
+  The owner heard the background playback.
+  Not covered:
+  the next track starting by itself at a track's end in the background,
+  audio focus regained after a call,
+  and the notification or lock screen buttons after the process was killed.
+  So `targetSdk` moves to 37 in the update,
+  and those paths are run on the Pixel 6 with a debug build installed beside the release
+  (`-PdebugApplicationIdSuffix=.debug`),
+  never over it:
+  the installed build looks release-signed (not debuggable,
+  installed when v0.1.13 was published).
+  Phone restored:
+  playback paused,
+  hardening override cleared (`mHardeningOverride=0`),
+  media volume 10.
+  Tool quirks:
+  `doc/troubleshooting/android-17-audio-hardening-shell-commands-on-a-pixel-6.md`.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
