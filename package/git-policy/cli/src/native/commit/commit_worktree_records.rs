@@ -6,15 +6,22 @@
 //! so the real worktree still holds the bytes the user wrote.
 //!  After the landing,
 //! each recorded file takes the committed bytes only while it still holds its earlier bytes.
+//!  A pass corrects thousands of files at once,
+//!  so both readings this file makes are batched:
+//!  one index listing answers every corrected path,
+//!  and each original blob's name is computed from its bytes rather than asked of Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const selected = await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, initialCandidates, newlinePaths });
+//! const selected = await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 //! ```
 
 use crate::candidate_object::CandidateMode;
+/// The byte bound one Git command line's pathspecs stay under.
+use crate::commit_selection_staging::ITEMS_BYTES_LIMIT;
 use crate::direct_fix_install::InstallChange;
 use crate::path_bytes::os_from_path_bytes;
+use crate::repo_read_layout::ObjectFormat;
 use crate::transaction_git::{
     GitContext,
     GitFailure,
@@ -27,7 +34,20 @@ use crate::worktree_completion::{
     WorktreeFileState,
     inspect_worktree_file,
 };
+use std::collections::BTreeMap;
 use std::path::Path;
+
+/// What:
+///  The pathspec magic every corrected path is named with.
+/// Why:
+///   The path is the exact repository-relative bytes Git reported,
+///  so no glob or case rule of the caller may widen it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TO_TOP_LITERAL = ':(top,literal)';
+/// ```
+const TO_TOP_LITERAL: &[u8] = b":(top,literal)";
 
 /// What:
 ///  The Git mode text a candidate mode carries,
@@ -40,38 +60,42 @@ use std::path::Path;
 /// candidate.mode === 'executable' ? '100755' : '100644'
 /// ```
 fn ordinary_git_mode(mode: CandidateMode) -> Option<&'static str> {
+    // `Some` is the present variant of `Option`; a mode that is not an ordinary file has none.
     return match mode {
-        CandidateMode::Regular => Some("100644"),
-        CandidateMode::Executable => Some("100755"),
+        CandidateMode::Regular => {
+            // `Some` wraps the mode text Git writes for a regular file.
+            Some("100644")
+        }
+        CandidateMode::Executable => {
+            // `Some` wraps the mode text Git writes for an executable file.
+            Some("100755")
+        }
         _ => None,
     };
 }
 
 /// What:
-///  The blob hash of some bytes,
-/// without writing an object.
+///  The blob hash some bytes are stored under,
+/// computed here without writing an object.
 /// Why:
 ///   The record names the original staged blob,
-/// which only its bytes determine.
+/// which only its bytes determine,
+///  and asking Git for one hash per corrected file was one process per file.
+///  Git names a blob by the hash of `blob <length>\0` and the bytes,
+///  under the repository's object format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// gitBlobId(bytes)
+/// const oid = hex(hash(`blob ${bytes.length}\0`, bytes)); // sha1 or sha256
 /// ```
 fn blob_id(
-    context: &GitContext,
-    cwd: &Path,
     bytes: &[u8],
-) -> Result<String, GitFailure> {
-    let mut request: GitRequest = GitRequest::new(cwd, &["hash-object", "--stdin"]);
-    request.without_prefix = true;
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
-    request.input = Some(bytes.to_vec());
-    let output: GitOutput = run_git_checked(context, &request)?;
-    return Ok(String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_string());
+    format: ObjectFormat,
+) -> String {
+    // The object name in the repository's own format, written the way the crate's one blob-naming reader writes it.
+    let digest: Vec<u8> = crate::index_reset_worktree_stat_proofs::blob_name(bytes, format);
+    // The object name as Git spells it, in hexadecimal.
+    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
 }
 
 /// What:
@@ -105,14 +129,126 @@ fn is_tab_byte(byte: &u8) -> bool {
 }
 
 /// What:
-///  The settled mode and object of one path in the private index,
-/// or nothing when it has no stage-zero entry.
+///  The settled mode and object of each asked path in the private index,
+/// with a path that has no stage-zero entry left out.
 /// Why:
-///   A correction counts only while the settled entry still has the ordinary mode of the original.
+///   A correction counts only while the settled entry still has the ordinary mode of the original,
+/// and one listing answers every corrected path of a pass,
+/// so a commit that corrected thousands of files starts one Git,
+///  not one for each of them.
+///  The listing takes at most `ITEMS_BYTES_LIMIT` of pathspecs per start,
+///  so a pass of very long paths is answered in several starts rather than a command line Git refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// (await loadIndexEntries({ gitPath, cwd, indexPath, paths })).get(path)
+/// const settled = new Map(await loadIndexEntries({ indexPath, paths })); // one ls-files --stage per batch
+/// ```
+pub(crate) fn settled_entries(
+    context: &GitContext,
+    cwd: &Path,
+    index: &Path,
+    paths: &[&[u8]],
+) -> Result<BTreeMap<Vec<u8>, (String, String)>, GitFailure> {
+    // The answer for every path, keyed by the exact bytes of its name.
+    let mut settled: BTreeMap<Vec<u8>, (String, String)> = BTreeMap::new();
+    // The paths the start being built carries, and the bytes their pathspecs take.
+    let mut batch: Vec<&[u8]> = Vec::new();
+    let mut batch_bytes: u64 = 0;
+    // `copied` hands each path over as the `&[u8]` a batch holds rather than as a borrowed element of the list.
+    for path in paths.iter().copied() {
+        // The bytes this path adds to the start, its pathspec magic included.
+        let cost: u64 = (TO_TOP_LITERAL.len() + path.len() + 1) as u64;
+        // A start that is full is made before this path joins, so no start goes over the bound.
+        if !batch.is_empty() && batch_bytes + cost > ITEMS_BYTES_LIMIT {
+            list_settled(context, cwd, index, batch.as_slice(), &mut settled)?;
+            batch.clear();
+            batch_bytes = 0;
+        }
+        batch.push(path);
+        batch_bytes += cost;
+    }
+    // The last start, which a walk that ended on a full batch would otherwise never make.
+    if !batch.is_empty() {
+        list_settled(context, cwd, index, batch.as_slice(), &mut settled)?;
+    }
+    return Ok(settled);
+}
+
+/// What:
+///  One `git ls-files --stage` start over one batch of paths,
+///  whose answers join `settled`.
+/// Why:
+///   The listing is one start for a whole batch,
+///  and its records are read by their stage column so an unmerged path is left out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const record of git(['ls-files', '--stage', '-z', '--full-name', '--', ...batch])) settled.set(path, [mode, oid]);
+/// ```
+fn list_settled(
+    context: &GitContext,
+    cwd: &Path,
+    index: &Path,
+    batch: &[&[u8]],
+    settled: &mut BTreeMap<Vec<u8>, (String, String)>,
+) -> Result<(), GitFailure> {
+    // The listing command: stage columns, NUL-separated, full names, and the wrapper's own pathspecs.
+    let mut request: GitRequest =
+        GitRequest::new(cwd, &["ls-files", "--stage", "-z", "--full-name", "--"]).own_pathspecs();
+    // `copied` hands each path over as the `&[u8]` the pathspec takes.
+    for path in batch.iter().copied() {
+        // The pathspec of one path: the wrapper's magic, then the path's exact bytes.
+        let mut pathspec: Vec<u8> = TO_TOP_LITERAL.to_vec();
+        pathspec.extend_from_slice(path);
+        request
+            .arguments
+            .push(os_from_path_bytes(pathspec.as_slice()));
+    }
+    // The pathspec is magic, and this start skips the caller's prefix, so every mode the caller set is
+    // removed from the child's environment: under literal mode the name would match nothing and a landed
+    // correction would never reach the worktree copy, and two glob modes at once make Git refuse the listing
+    // and fail the commit.
+    request.without_prefix = true;
+    // `--full-name` answers with repository-relative names, which is how a path is written: from a
+    // nested working directory `ls-files` would otherwise report `a.txt` for the `sub/a.txt` asked about.
+    //
+    // The listing runs in the caller's repository, which a Git directory beside its work tree only names.
+    request.repository_selection =
+        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+    request.index = Some(index.to_path_buf());
+    // The answer of this one start.
+    let output: GitOutput = run_git_checked(context, &request)?;
+    for record in output.stdout.split(is_nul_byte) {
+        // The tab that ends the stage columns; a record without one is not an entry.
+        let Some(tab) = record.iter().position(is_tab_byte) else {
+            continue;
+        };
+        // The stage columns of this record: mode, object and stage.
+        let metadata: String = String::from_utf8_lossy(&record[..tab]).into_owned();
+        let fields: Vec<&str> = metadata.split(' ').collect();
+        // Only stage zero is settled, and only a record of these three columns is an entry.
+        if fields.len() == 3 && fields[2] == "0" {
+            settled.insert(
+                record[tab + 1..].to_vec(),
+                (String::from(fields[0]), String::from(fields[1])),
+            );
+        }
+    }
+    return Ok(());
+}
+
+/// What:
+///  The settled mode and object of one path in the private index,
+/// or nothing when it has no stage-zero entry.
+/// Why:
+///   A caller that asks about one path pays one start,
+///  and the pass itself reads every path in one listing (`settled_entries`).
+///  This asks with the same listing the pass uses,
+///  so both answer the same entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (await settledEntries({ indexPath, paths: [path] })).get(path)
 /// ```
 pub fn settled_entry(
     context: &GitContext,
@@ -120,42 +256,10 @@ pub fn settled_entry(
     index: &Path,
     path: &[u8],
 ) -> Result<Option<(String, String)>, GitFailure> {
-    let mut pathspec: Vec<u8> = b":(top,literal)".to_vec();
-    pathspec.extend_from_slice(path);
-    // The pathspec is magic, and this start skips the caller's prefix, so every mode the caller set is
-    // removed from the child's environment: under literal mode the name would match nothing and a landed
-    // correction would never reach the worktree copy, and two glob modes at once make Git refuse the listing
-    // and fail the commit.
-    // `--full-name` answers with repository-relative names, which is how `path` is written: from a
-    // nested working directory `ls-files` would otherwise report `a.txt` for the `sub/a.txt` asked about.
-    let mut request: GitRequest =
-        GitRequest::new(cwd, &["ls-files", "--stage", "-z", "--full-name", "--"]).own_pathspecs();
-    request
-        .arguments
-        .push(os_from_path_bytes(pathspec.as_slice()));
-    request.without_prefix = true;
-    // The listing runs in the caller's repository, which a Git directory beside its work tree only names.
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
-    request.index = Some(index.to_path_buf());
-    let output: GitOutput = run_git_checked(context, &request)?;
-    for record in output.stdout.split(is_nul_byte) {
-        let Some(tab) = record.iter().position(is_tab_byte) else {
-            continue;
-        };
-        // This asks about one path, so a record naming another is not its settled entry: under
-        // `GIT_ICASE_PATHSPECS=1` Git lists every entry whose name differs only in case, and the first one is
-        // not necessarily the path asked about.
-        if record.get(tab + 1..) != Some(path) {
-            continue;
-        }
-        let metadata: String = String::from_utf8_lossy(&record[..tab]).into_owned();
-        let fields: Vec<&str> = metadata.split(' ').collect();
-        if fields.len() == 3 && fields[2] == "0" {
-            return Ok(Some((String::from(fields[0]), String::from(fields[1]))));
-        }
-    }
-    return Ok(None);
+    // The answer of the one-path listing, absent when the index has no settled entry for it.
+    let mut settled: BTreeMap<Vec<u8>, (String, String)> =
+        settled_entries(context, cwd, index, &[path])?;
+    return Ok(settled.remove(path));
 }
 
 /// What:
@@ -165,33 +269,56 @@ pub fn settled_entry(
 /// Why:
 ///   A partially staged edit cannot be replaced by a commit correction;
 /// the installer re-checks before replacing.
+///  Every correction of the pass is read with one index listing and no per-file Git start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, initialCandidates, newlinePaths });
+/// await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 /// ```
 pub fn selected_worktree_records(
     context: &GitContext,
     cwd: &Path,
     repository_root: &Path,
     index: &Path,
+    format: ObjectFormat,
     changes: &[InstallChange],
 ) -> Result<Vec<AddedPath>, GitFailure> {
+    // What: the paths this pass may correct, which are the ordinary files among its changes.
+    // Why:  a symbolic link or a gitlink takes no corrected worktree copy, so it is not asked about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = changes.filter((change) => ordinaryMode(change.mode)).map((change) => change.path);
+    // ```
+    let mut wanted: Vec<&[u8]> = Vec::with_capacity(changes.len());
+    for change in changes {
+        if ordinary_git_mode(change.mode).is_some() {
+            wanted.push(change.path.as_slice());
+        }
+    }
+    // The settled entry of every wanted path, from one listing.
+    let settled: BTreeMap<Vec<u8>, (String, String)> =
+        settled_entries(context, cwd, index, wanted.as_slice())?;
+    // The records this pass makes, in the order the changes name them.
     let mut records: Vec<AddedPath> = Vec::new();
     for change in changes {
+        // The mode text of an ordinary file, or nothing for a change this pass cannot correct.
         let Some(git_mode) = ordinary_git_mode(change.mode) else {
             continue;
         };
-        let original_oid: String = blob_id(context, cwd, &change.original)?;
-        let Some((entry_mode, entry_oid)) =
-            settled_entry(context, cwd, index, change.path.as_slice())?
-        else {
+        // The name of the blob the worktree still holds, computed from its bytes.
+        let original_oid: String = blob_id(change.original.as_ref(), format);
+        // The entry the private index settled on, absent when the index holds no stage-zero entry for the path.
+        let Some((entry_mode, entry_oid)) = settled.get(&change.path) else {
             continue;
         };
-        if entry_mode != git_mode || entry_oid == original_oid {
+        // A correction counts only while the entry keeps the original's ordinary mode and names another blob.
+        if entry_mode.as_str() != git_mode || entry_oid.as_str() == original_oid.as_str() {
             continue;
         }
+        // The worktree copy the corrected bytes would replace.
         let destination = repository_root.join(path_from_bytes(change.path.as_slice()));
+        // The state of that copy, read once.
         match inspect_worktree_file(
             destination.as_path(),
             git_mode,
@@ -212,7 +339,7 @@ pub fn selected_worktree_records(
             path: change.path.clone(),
             git_mode: String::from(git_mode),
             original_oid,
-            intended_oid: entry_oid,
+            intended_oid: entry_oid.clone(),
         });
     }
     return Ok(records);

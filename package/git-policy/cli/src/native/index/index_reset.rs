@@ -214,6 +214,14 @@ impl Edit<'_> {
             None => 0,
         };
         let mode: u32 = index_mode(wanted.mode);
+        // What: the stat data this entry carries, which is the zero value whenever the proof cannot vouch for the file.
+        // Why:  a fixer's corrected bytes reach the worktree once the commit has landed
+        //  (`worktree/worktree_completion.rs`'s `install_added_worktree_files`), after this proof read the file,
+        //  so a path a fixer rewrote is written with no stat data at all and the next command that asks hashes it once
+        //  (`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`,
+        //  the `a-fixer` measurement, where 0 of 16 paths matched and 16 carried no stat data):
+        //  the bytes are not hidden, because a zero-size entry is always read,
+        //  and what the shape costs is a handful of milliseconds a path.
         let stat: StatData = match self.stat {
             WorktreeStat::Recorded(source) => source
                 .recorded(path, wanted.id.as_slice(), mode)

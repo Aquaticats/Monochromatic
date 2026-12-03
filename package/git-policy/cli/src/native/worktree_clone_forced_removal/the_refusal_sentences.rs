@@ -121,6 +121,13 @@ pub enum WhyNotStopped<'a> {
 ///  A task of the requester's own unit is a process the person can release by leaving the folder,
 ///  while the machine's first process and the manager that runs the unit are never ended by any count,
 ///  so the two read differently and the reason is built once here.
+///  The unit half's reason says that this command may not end the job that asked it,
+///  and not that a removal never ends those tasks:
+///  the child this command detaches does end them where a read shows one holding
+///  the clone,
+///  and a second-pass read of `0.6.1-alpha.60` found the sentence claiming a rule
+///  the code does not keep
+///  (its finding L6).
 ///  The above half names the third case beside the manager and the enclosing unit:
 ///  a group printed with a part that climbs out of the root of the command's own control-group namespace
 ///  is one that namespace does not hold at all,
@@ -137,7 +144,7 @@ pub fn why_no_count_ends_it(
 ) -> String {
     return match spared_by {
         SparedBy::Caller | SparedBy::RequesterUnit => format!(
-            "that process is a task of the unit {}, which runs the removal and whose tasks a removal never ends",
+            "that process is a task of the unit {}, which runs the removal, and this command may not end the job that asked it",
             quoted(unit)
         ),
         SparedBy::AboveTheRequesterUnit => format!(
@@ -351,10 +358,28 @@ pub(crate) fn what_the_removal_has_changed(
             "Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and no destruction plan was written.",
             slot = quoted(slot)
         ),
-        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => format!(
-            "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
-            slot = quoted(slot)
-        ),
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => {
+            // What: the slot as one shell word, quoted where the clause becomes a command and nowhere earlier, after
+            //       the mark that ends `cancel-worktree-removal`'s options before it.
+            // Why:  a slot may hold a space, a quote, a `$` or a `;`, so printed bare it reaches a shell as several
+            //       words or as shell syntax, and one that begins with a dash reaches the command as an option rather
+            //       than as its slot.
+            // Gotcha: this folder may not take `crate::shell_quote` itself, because `rust/folder-uses-links` closes it
+            //       against the folder that holds the quoter, so the clause asks the delegation the crate keeps
+            //       beside it, which decides no spelling of its own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const cancelSlot = shellQuote(Path.from(slot));
+            // ```
+            let cancel_slot: String =
+                crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+            format!(
+                "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {cancel_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
+                slot = quoted(slot),
+                cancel_slot = cancel_slot
+            )
+        }
     };
 }
 

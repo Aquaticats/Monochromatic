@@ -65,6 +65,10 @@ use crate::policy_linked_worktree_conflicted_file_refusal::{
 };
 /// The one place a form is let through,
 /// which keeps a clean's nested repositories first.
+use crate::policy_linked_worktree_entries_in_the_way_refusal::{
+    EntriesInTheWay,
+    refuse_entries_a_form_would_write_over,
+};
 use crate::policy_linked_worktree_nested_repositories::{
     AllowedForm,
     allow_a_discarding_form,
@@ -91,7 +95,6 @@ use crate::rule_linked_worktree::{
     TargetTree,
     dirty_question,
     exemption_notice,
-    ignored_file_message,
     repository_stash_message,
     resolve_linked_worktree,
     target_tree,
@@ -295,6 +298,10 @@ pub(crate) fn check_linked_worktree(
         Some((_word, tokens)) => tokens,
         None => &[],
     };
+    // What: the tokens after the word the guard decided about, which is the form's own grammar.
+    // Why: behind a `!` alias the caller's words stand after the alias name, so a table read of them sees global
+    //  options the form has no row for; the questions about the paths a form writes read this region instead.
+    let decided_region: &[OsString] = forwarded.decided_region.as_slice();
     // Which question this form asks, and the tree a forced form writes, both come from the tokens after it.
     let asked: Option<DirtyQuestion> = dirty_question(command, region);
     // A form that loses nothing this policy protects leaves its one line and runs: an ignored file is not a reason
@@ -359,36 +366,18 @@ pub(crate) fn check_linked_worktree(
             return rejected(LINKED_WORKTREE_REQUIRED_CODE, rejection);
         }
         Ok(false) => {
-            // The tracked state being clean says nothing about an ignored file the target tree tracks: a forced
-            //  form overwrites that file whatever `--no-overwrite-ignore` says, and the ignored file is where a person
-            //  keeps their environment and their local secrets. The rejected form is not confirmed clean: a tree that
-            //  cannot be read leaves the command unread, never allowed.
-            if let Some(written) = tree.as_ref() {
-                let shared: Vec<String> =
-                    match facts.ignored_files_the_tree_tracks(written.revision.as_deref()) {
-                        Ok(found) => found,
-                        Err(message) => return fact_unavailable(message),
-                    };
-                if !shared.is_empty() {
-                    let why: Vec<AuditFact> =
-                        vec![AuditFact::Text("ignoredAndTracked", shared.join(" "))];
-                    record_audit_with_facts(
-                        &location.identity,
-                        command,
-                        AuditOutcome::Rejected,
-                        seen,
-                        Some(false),
-                        why.as_slice(),
-                    );
-                    return rejected(
-                        LINKED_WORKTREE_REQUIRED_CODE,
-                        ignored_file_message(
-                            command,
-                            written.revision.as_deref(),
-                            shared.as_slice(),
-                        ),
-                    );
-                }
+            // The tracked state being clean says nothing about the entries the form would replace: an ignored file
+            //  the target tree tracks, an untracked file at one of its paths, and the path a forced `mv` or
+            //  `checkout-index` writes are all lost without a copy, so each is asked before the form runs.
+            if let Some(outcome) = refuse_entries_a_form_would_write_over(EntriesInTheWay {
+                facts,
+                command,
+                tree: tree.as_ref(),
+                region: decided_region,
+                location: &location,
+                seen,
+            }) {
+                return outcome;
             }
             return allow_a_discarding_form(AllowedForm {
                 facts,

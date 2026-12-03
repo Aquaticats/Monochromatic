@@ -476,7 +476,7 @@ pub(super) fn service_with_git_and_variables(
         git_dir,
         git_program,
         variables,
-        Stdio::inherit(),
+        super::support::the_stream_a_fixture_service_writes_to(),
     );
 }
 

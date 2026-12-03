@@ -1,0 +1,117 @@
+/**
+ The library surface of the tools that start, hold and wait for rounds, kept in a file of its own so that the package's index stays
+ within the line budget a file is allowed.
+
+ Each of these was a script of the coordinating session's scratch folder until 2026-12-02, when the day-old cleaner removed two of
+ them under running work (`gh issue view 6893`). Their tests read what this file exports: the queue of held batches, the gate a pass
+ puts to the pools, the frame a brief is written in, and the lines each command prints.
+
+ @module
+ */
+
+export {
+  type HeldBatch,
+  batchNameOfHeldFile,
+  heldBatchesIn,
+  heldBatchesOf,
+  heldFileLeftLineOf,
+  holdBatch,
+  isHeldFileName,
+  markBatchStarted,
+  orderOfHeldFile,
+} from './held-batches.ts';
+export {
+  HELD_SECONDS,
+  type RefusedHeldBatch,
+  noCandidateLineOf,
+  overflowCandidateLineOf,
+} from './held-batches-the-pool-refuses.ts';
+export {
+  type BatchTurnEnding,
+  ROUND_NOT_STARTED,
+  type RoundStanding,
+  addsInFlightOf,
+  batchStandingLineOf,
+  failedToStartLineOf,
+  mayStartNow,
+  roomForBatch,
+  roundsGoingOf,
+  standingOfRound,
+  startEndedLineOf,
+  startOneBatchInTurn,
+  startingLineOf,
+} from './a-batch-started-in-turn.ts';
+export {
+  type PassPace,
+  holdingLineOf,
+  millisecondsBeforeTheNextPass,
+  mostBatchesThisPass,
+  notStartedLineOf,
+  reasonInAFailedLauncher,
+  startedHeldBatchLineOf,
+  startingHeldBatchLineOf,
+  withdrewEmptyHeldFileLineOf,
+} from './a-pass-of-held-batches.ts';
+export {
+  STARTED_BY_VARIABLE,
+  StartedByItselfError,
+  environmentForTheChild,
+  refuseWhenStartedByItself,
+} from './a-round-tool-that-starts-another.ts';
+export {
+  CUT_LINE_AGE_SECONDS,
+  CUT_TEXTS,
+  CUT_WINDOW_SECONDS,
+  type GateRequest,
+  type ReadSummary,
+  cutsInWindow,
+  mayStartThisPass,
+  resumeLoopIsActive,
+  summariesInWindow,
+  waitingRoundsOf,
+  whyLineOf,
+} from './whether-a-held-batch-may-start-this-pass.ts';
+export {
+  type WaitedItem,
+  RoundBranchError,
+  WAITED_KINDS,
+  type WaitEnding,
+  branchInPrompt,
+  endedLineOf,
+  itemsOf,
+  keyOfItem,
+  mergeAfterLogCallOf,
+  mergeLogCallOf,
+  mergeOfBranch,
+  mergedAgainLineOf,
+  mergedLineOf,
+  nothingCameTrueLineOf,
+  waitForTheRounds,
+} from './rounds-that-merged.ts';
+export {
+  ROUND_STANDINGS,
+  RoundStateUnreadableError,
+  type RoundStandingNow,
+  newestRunNumberOf,
+  resumeBatchNameOf,
+  resumeEntryOf,
+  resumePromptOf,
+  roundStandingNow,
+} from './a-resume-of-one-ended-round.ts';
+export {
+  PLAIN_GIT_SENTENCE,
+  ROUND_FRAME_NAMES,
+  type RoundFrameName,
+  RoundFrameError,
+  frameTextOf,
+  isRoundFrameName,
+  type PromptRequest,
+  promptFromFrame,
+  scratchOfARound,
+  sentencesMissingFrom,
+  worktreeOfARound,
+} from './frames-of-a-round.ts';
+export {
+  wordCountOf,
+  wordsInProse,
+} from './words-of-a-text.ts';

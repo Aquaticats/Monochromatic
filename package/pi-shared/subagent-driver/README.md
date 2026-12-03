@@ -13,6 +13,20 @@ Four more commands start those runs:
 `retry-pi-run-start-until-a-pool-has-room` waits for a slot,
 and `start-pi-runs-from-a-batch-list` starts a whole list of runs.
 
+Eight more commands start,
+hold and wait for rounds the way the coordinating session's own scripts did until 2026-12-02:
+`start-held-batches-at-the-writers-pace` runs one pass over a queue of held batches,
+`start-batches-in-turn-and-say-which-rounds-did-not-start` starts one batch and says which of its rounds did not start,
+`say-whether-a-held-batch-may-start-this-pass` is the test a pass puts to the pools,
+`name-held-batches-the-pool-refuses-past-one-pass` finds a held batch the pool refuses,
+`hold-a-batch-until-every-named-round-has-merged` releases a batch once its rounds have merged,
+`wait-for-the-rounds-a-session-acts-on` waits for a round to merge or end,
+`resume-one-ended-round-with-a-note-from-the-session` resumes an ended round with a note,
+and `write-a-prompt-and-its-batch-entry-from-a-frame` writes a brief out of one of the three frames this package holds.
+The section "Held batches,
+and the tools that start,
+hold and wait for rounds" says what each does and how the session moves to them.
+
 Two more commands read the same runs folder:
 `watch-overdue-pi-runs` ends when a run should have come back,
 and `check-in-on-pi-runs` describes one run that has not.
@@ -2166,6 +2180,455 @@ Both streams go to the list's own name and `.out` beside it,
 and nowhere else,
 because a unit has no terminal.
 
+## Held batches, and the tools that start, hold and wait for rounds
+
+Eight tools of the coordinating session's scratch folder became commands of this package on 2026-12-02,
+because the day-old cleaner under `~/temp/agent` removed some of them under running work (`gh issue view 6893`):
+between 05:20:55 and 05:25:55 on 2026-12-02 the batch launcher was taken away,
+eleven batches were logged as starting and started nothing,
+and the starter's own filter on the launcher's output kept only three kinds of line,
+so the launcher's `No such file or directory` reached no log.
+A state a real run met gets a fix with a control (`AGENTS.md`,
+rule `SZ1`),
+and the controls are the ones this section names.
+
+A held batch is a batch list the session has written and wants started later:
+when the writer pool has room,
+or when the rounds whose files it touches have merged.
+The queue is a folder of files,
+one per held batch,
+named `<order>-<the batch list's name>`,
+whose content is the batch list's name.
+A file is written under a dotted name and renamed into place,
+so a pass never reads half a name,
+and a started batch's file moves to the folder of started batches.
+The order is read as a number:
+a pass that sorted the names as text took `100-...` before `98-...` and `99-...`,
+which is what the queue held on 2026-12-02.
+
+### `start-held-batches-at-the-writers-pace`
+
+`--waiting-folder`,
+`--started-folder`,
+`--gate`,
+`--launcher`,
+`--runs-folder`,
+`--checkout-folder`,
+`--resume-log`,
+`--resume-unit`,
+`--pass-seconds`,
+`--passes`,
+and `--deadline-seconds`.
+
+One pass:
+it reads the queue,
+asks the gate whether a held batch may start this pass,
+and starts that many held batches through the launcher,
+moving each started batch's file from the waiting folder to the folder of started batches.
+A pass starts up to four held batches while fewer than 25 rounds run,
+and one otherwise.
+Those two numbers are the session's own,
+from the script this replaces:
+with one provider answering on 2026-12-01,
+about 33 rounds ran without a run being ended for want of room,
+and with seven rounds running and seven batches held,
+one a pass kept ready work waiting half an hour for no reason.
+The machine-wide cap is the launcher's question,
+not this pass's.
+
+A start that fails ends its batch with one line naming it as not started and why,
+and the batch's file stays in the waiting folder,
+so the pass that follows takes the same batch again:
+
+```text
+2026-12-02T09:00:00-05:00 starting the held batch a-round (the pool cut 0 run(s) in the last 15 minutes; ...)
+2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder
+```
+
+The reason is the launcher's own `FAILED TO START:` line when it printed one,
+then the first line that names an error,
+then the last line that stands on its own:
+Node ends an uncaught error with its own version and a code frame,
+so neither the last line of a stack nor a lone closing brace is ever given as the reason.
+A gate that could not answer is no gate:
+the pass holds the whole queue and says what the gate did,
+because a gate's silence is the one state a pass may never read as `yes`.
+
+`--pass-seconds` is 300,
+which is the unit's own five-minute timetable,
+and `--passes` is `0`,
+which is as many passes as `--deadline-seconds` allows;
+`--deadline-seconds` is 86,400,
+the longest a batch's own unit may last.
+A run the caller counted with `--passes` ends when its last pass has ended and waits for nothing after it,
+so a caller that asks for one pass has the command's own exit to read at once;
+the unit's run names no count and is unchanged:
+it makes a pass every `--pass-seconds` until its deadline.
+Nothing here waits for ever:
+a command that waits for ever never answers.
+This command starts the launcher,
+never a copy of itself:
+a copy of it refuses at its first line when the environment says one started it (`AGENTS.md`,
+rule `SPG`),
+and the variable is `MONOCHROMATIC_ROUND_TOOL_STARTED_BY`.
+
+It prints one line per held batch it starts,
+one for each that did not start,
+and one line per pass that holds the queue:
+
+```text
+2026-12-02T09:05:00-05:00 holding 3 batch(es), first 98-a-round (the pool cut 2 run(s) in the last 15 minutes; ...)
+```
+
+### `start-batches-in-turn-and-say-which-rounds-did-not-start`
+
+`--batch`,
+`--runs-folder`,
+`--most-rounds-at-once`,
+`--wait-deadline-seconds`,
+`--period-seconds`,
+and `--start-deadline-seconds`.
+
+For each batch,
+in order:
+it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
+starts the batch through `start-a-batch-in-its-own-unit`,
+then waits,
+for at most forty minutes,
+until every round it names has started or has failed to start,
+and prints which.
+A round has started when its unit is active or it has one more run folder than it had before the start:
+an earlier shape took any run folder as a start,
+so a round resumed from a finished run,
+whose first folder already stood,
+read as started when its start had failed.
+A start that failed leaves `<name>-start-failure.log`,
+and one written after this start began counts as this start's.
+
+It prints:
+
+```text
+2026-12-02T09:00:30-05:00 starting a-batch (2 rounds; 4 running)
+2026-12-02T09:00:31-05:00 the start of a-batch ended with status 0
+2026-12-02T09:02:00-05:00 FAILED TO START: b-round (see b-round-start-failure.log)
+2026-12-02T09:02:00-05:00 a-batch: 0 of 2 rounds not yet started, 1 failed to start; 5 rounds running
+```
+
+`--most-rounds-at-once` is 64,
+which the session's own script carried and cited to `doc/handover/agents-at-once-on-this-machine.md`;
+that page's section "The cap now" sets no machine-wide count any more (each provider pool's measured limit is what bounds the runs,
+and no run waits for a disk cap),
+so 64 is the session's own setting with no measurement on record,
+kept because it is what the queue was started under.
+A caller names its own,
+which is what this round's own task means by a starter that reads no number of its own for the cap.
+`--wait-deadline-seconds` is 86,400 and `--period-seconds` is 11,
+which is the session's own pause;
+the count of worktree adds is read again after forty-one seconds,
+which is three of them.
+`--start-deadline-seconds` is 2,400,
+forty minutes,
+which is the session's own bound:
+a batch of one round started within a minute in the log of 2026-12-01 and 2026-12-02,
+and the longest a launcher's queueing took was about five.
+
+The batch's unit is started by this package's own command,
+which is found beside this one,
+so no path of the session's is written into this command.
+
+### `say-whether-a-held-batch-may-start-this-pass`
+
+`--resume-log`,
+`--resume-unit`,
+`--runs-folder`,
+`--window-seconds`,
+and `--line-age-seconds`.
+
+It prints `yes` or `no`,
+then one line that says why:
+
+```text
+no
+the pool cut 2 run(s) in the last 15 minutes; the resume loop's last pass kept 1 of 3 cut round(s); the resume loop is active
+```
+
+A batch may start only when the pool has cut no run in the last quarter of an hour,
+the resume loop left no cut round waiting in its last pass,
+and the resume loop's unit is active.
+The two texts a cut is counted by are the producers' own:
+`no eligible writer-pool member`,
+which is how a virtual writer whose every member is held ends a run (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`),
+and `concurrent flex request limit`,
+which is a flex pool's own refusal in the provider's 429 body.
+`--window-seconds` is 900,
+the resume loop's own window,
+and `--line-age-seconds` is 420,
+which is a pass of the resume loop plus the room a loaded host adds.
+
+A log it cannot read is silence,
+not a refusal and not a permission:
+the answer is then `no` unless the unit and the window say otherwise,
+and the line says the loop wrote no line about a cut round.
+
+### `name-held-batches-the-pool-refuses-past-one-pass`
+
+`--waiting-folder`,
+`--gate`,
+`--runs-folder`,
+`--held-seconds`,
+`--bound-seconds`,
+`--period-seconds`,
+`--resume-log`,
+and `--resume-unit`.
+
+The owner set this on 2026-12-01:
+a held batch is a candidate to be handed to a writer the Pi pools do not answer for only when Pi's pool refuses it,
+never because a pass was full,
+so a batch the gate would allow starts on Pi at the starter's next pass.
+It waits,
+bounded,
+and names every held batch that has waited more than one pass and that the gate refuses:
+
+```text
+OVERFLOW CANDIDATE: 98-a-round has waited 620 seconds, and the pool refuses it: the pool cut 2 run(s) in the last 15 minutes; the resume loop is active
+```
+
+`--held-seconds` is 400,
+which is one pass of the starter and the time a pass of four starts took on 2026-12-01 (21:02:14 to 21:06:26,
+a little over four minutes for four batches),
+rounded to 400.
+`--bound-seconds` is 3,600,
+and `--period-seconds` is 20,
+the session's own pause.
+A gate that cannot answer stops this command with a line:
+naming a batch a candidate on a gate's silence is how a batch is handed to another writer for no reason.
+
+### `hold-a-batch-until-every-named-round-has-merged`
+
+`--order`,
+`--batch`,
+`--round`,
+`--waiting-folder`,
+`--runs-folder`,
+`--bound-seconds`,
+and `--period-seconds`.
+
+Rounds that change the same files run one after another:
+this waits until the branch of every named round is merged on `origin/main`,
+then puts the batch into the waiting folder at the order it is given,
+where the starter takes it in that order.
+It starts nothing.
+The branch is read from the round's own prompt file under the runs folder,
+which is the file the launcher hands the run,
+so the wait names the branch the run actually works on:
+
+```text
+2026-12-02T09:00:00-05:00 the batch a-batch waits for the merges of 2 rounds
+2026-12-02T09:04:00-05:00 MERGED: a-round as abc1234
+2026-12-02T09:06:00-05:00 MERGED: b-round as def5678
+2026-12-02T09:06:00-05:00 the batch a-batch is held at order 98
+```
+
+A merge is read from the merge commits on `origin/main` whose message holds `Merge branch '<branch>'`,
+which is the shape this repository's merges have.
+A round that ended without merging does not release the hold,
+because nothing is merged for it:
+at the bound,
+the command prints the rounds that did not merge,
+holds nothing,
+and exits non-zero.
+A round whose prompt names no branch is refused in one line rather than waited on for ever.
+`--bound-seconds` is 86,400 and `--period-seconds` is 120,
+the session's own pause.
+
+### `wait-for-the-rounds-a-session-acts-on`
+
+`--bound-seconds`,
+`--item`,
+`--runs-folder`,
+and `--period-seconds`.
+
+Agent messages do not wake a session after a turn has ended,
+so what it must act on is waited for by one bounded command that ends at a terminal state.
+An item is one of:
+
+```text
+--item=merged:<the start of a round's name>          its branch is merged on origin/main
+--item=ended:<the start of a round's name>           a run folder of that round holds a summary.json
+--item=ended-count:<n>:<the start of a name>         at least n of its run folders hold one
+--item=merged-after:<a merge>:<the start of a name>  its branch is merged again after that merge
+```
+
+It prints one line for each item that came true,
+each naming the round it fired for,
+so a wait that named several rounds says which one fired:
+
+```text
+MERGED: a-round as abc1234 2026-12-02T07:00:00-05:00
+```
+
+It ends at the first pass in which something came true,
+or at its bound,
+when it prints `none of 2 items came true before the bound of 600 seconds` and exits non-zero.
+An item kind it does not read is refused rather than read as a merge,
+which is how the session's own script read every unknown kind.
+`--period-seconds` is 60,
+the session's own pause.
+It starts,
+stops and merges nothing.
+
+### `resume-one-ended-round-with-a-note-from-the-session`
+
+`--round`,
+`--note`,
+`--slug`,
+`--runs-folder`,
+and `--batch-file`.
+
+A round that ended idle and whose merge owner holds it for one named thing is resumed once with a note.
+This writes the resume prompt,
+which carries the note and the branch,
+and the batch list of one entry that resumes the round's own session:
+
+```text
+resumes: a-round | run 2 | note of 10 words | prompt /home/a/temp/agent/pi-runs/a-round-resume-2-the-guards-list-prompt.md
+BATCH one-round-resumed-with-a-note-the-guards-list
+```
+
+It starts nothing:
+the session starts that batch through `start-a-batch-in-its-own-unit`,
+and the driver masks the session it resumes into a copy before Pi reads it.
+It refuses a round whose newest run wrote no summary,
+a round no batch list names or more than one names,
+and a round the service manager says runs now or cannot answer about:
+a round gets one writer at a time,
+and a manager that did not answer is no evidence that the round ended (the session's own helper read a failed call as one,
+and a live round would have got a second writer).
+
+### `write-a-prompt-and-its-batch-entry-from-a-frame`
+
+`--frame`,
+`--title`,
+`--name`,
+`--branch`,
+`--body`,
+`--report`,
+`--runs-folder`,
+`--batch-file`,
+`--cpu`,
+`--memory`,
+`--tasks`,
+`--wall`,
+`--provider`,
+and `--model`.
+
+A round's brief was framed by a chain of scripts in the session's scratch folder,
+and the day-old cleaner removed the file that chain read (`gh issue view 6893`).
+The three frames now live in this package as words:
+
+```text
+wrapper-round-on-a-rented-machine     a round that changes the Git wrapper's crate on a rented machine
+read-only-round                       a round that reads this checkout and writes nothing into it, on no machine
+round-on-a-package-of-this-repository a round that changes a package here and needs no machine of its own
+```
+
+Each frame holds the title,
+the worktree and scratch lines,
+the rules file,
+the main checkout's read-only rule,
+the workstation section,
+the rules of a round,
+and the lines that close the brief.
+`--body` names the file holding the round's own sections,
+which are put where the round's task goes,
+and `--report` names the file holding its own report items,
+which are put after the rules of a round and before the closing lines,
+which is the order every prompt the session wrote on 2026-12-02 has.
+The words are the session's own:
+each frame rebuilds the prompt it was taken from,
+character for character,
+when the round's own parts are put back into it.
+
+A prompt is checked on the way out rather than trusted:
+a frame that does not carry the ban on synthetic host load,
+the rule that Git is run as the plain word,
+or the scratch folder's two lines refuses to write a prompt at all.
+
+It writes `<name>-prompt.md` under a dotted name renamed into place,
+and the batch list of one entry that names it,
+whose provider and model are the virtual writer's unless `--provider` names another.
+It starts nothing:
+
+```text
+wrote /home/a/temp/agent/pi-runs/a-round-prompt.md (628 words) and /home/a/temp/agent/pi-runs/batch-of-2026-12-02-a-round.json, a batch of one entry
+```
+
+A limit the caller leaves out is the launcher's own default,
+never a number this command invented.
+
+## Moving the session's queue from its scratch scripts to these commands
+
+The scratch scripts stay where they are until this branch has merged;
+the session switches after that,
+in this order.
+Nothing here is switched by a round (`AGENTS.md`,
+rule `PX2`).
+
+1.
+   Stop the stopgap unit that keeps the scratch tools alive (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`),
+   which exists only while those files are what runs.
+2.
+   Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass`).
+   Its queue folder,
+   its started folder and its log keep their paths:
+   the commands read the same files the scripts wrote.
+3.
+   Start the pass again,
+   from the main checkout at `origin/main`,
+   as the unit that replaces it.
+   Its command line is the one the old unit ran,
+   with the command in place of the script:
+
+   ```sh
+   cd /home/user/Monochromatic &&
+   systemd-run --user --unit=start-held-batches-at-the-writers-pace \
+     --slice=agent-work.slice --collect --expand-environment=no \
+     --property=RuntimeMaxSec=259200 --property=MemoryMax=2G \
+     --property=CPUQuota=100% --property=TasksMax=512 --property=IOWeight=1 \
+     --property=StandardOutput=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
+     --property=StandardError=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
+     --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
+     --working-directory=/home/user/Monochromatic \
+     mise run //package/pi-shared/subagent-driver:start-held-batches-at-the-writers-pace -- \
+       --waiting-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
+       --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
+       --runs-folder=/home/user/temp/agent/pi-runs \
+       --checkout-folder=/home/user/Monochromatic \
+       --gate="$(mise exec -- which node)"\ /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
+       --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
+       --resume-log=/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
+       --resume-unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service
+   ```
+
+The two commands the pass starts are named by their built files,
+because a unit inherits a `PATH` and nothing else of the session's shell.
+`--checkout-folder` is the main checkout:
+the launcher is started there,
+so its own commands read the repository the rounds belong to.
+4.
+   Watch the first pass:
+   it prints `holding ...` while the gate says no,
+   and `starting the held batch ...` with the batch's own lines when it says yes.
+   To see that a held batch still starts after a failed start,
+   put a file in the waiting folder whose content names a batch list that is not there:
+   the pass prints one `NOT STARTED:` line naming it and why,
+   the file is still in the waiting folder,
+   and the pass after it takes the same batch again.
+5.
+   Replace the hold scripts of the rounds still held with `hold-a-batch-until-every-named-round-has-merged` and the wait scripts with `wait-for-the-rounds-a-session-acts-on`,
+   and use `write-a-prompt-and-its-batch-entry-from-a-frame` for the next brief.
+   The scratch copies are then no longer what runs and may be deleted.
+
 ## Reviewing a change
 
 A review of the change `x` is the run `review-x`,
@@ -3694,6 +4157,11 @@ A run whose 429 Pi's own retry recovered ends as it did before:
 with the reply that worked,
 no `retry` line,
 and `rateLimitErrors` counting the failed attempts it took.
+
+`fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429` and
+`feat/pi-shared-subagent-driver-run-management` are kept on `origin` as records,
+and the owner's rule is that 429 retries are Pi's native retry's to make,
+so the first branch's approach is not to be merged.
 
 ### The driver's own retry, for what Pi leaves alone
 
