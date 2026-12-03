@@ -35,6 +35,15 @@ What it could not do: it ran no probe of the Caddy block that answers requests
 Every fact below carries the file and line, the command, or the page it rests on,
 and anything not checked says so where it is used.
 
+Mended 2026-12-03 by a second Pi run, in the worktree
+`.claude/worktrees/ssg-aquati-cat-site-update-design-fixes-from-the-cross-vendor-read-2026-12-03`,
+against `package/ssg/aquati.cat/REVIEW.site-update-consolidated-design-cross-vendor-read-on-deepseek-2026-12-03.md`,
+called the consolidated-design read below.
+That read found H1 to H3, M1 to M11 and L1 to L10 against the version written on 2026-12-02;
+every one is mended here, and the mending run's own probes are named where they decide a sentence.
+The read's own control, `test:caddy-block`, is the durable one:
+the probe files it cites expire a day after their last change.
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
@@ -108,8 +117,8 @@ and every place the site lists work names the client engagement,
 which today appears nowhere (`D7`).
 
 **The two PDFs replace and join `public/resume-no-pii.pdf`.**
-The owner supplied `/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
-and `.../cv-aquaticat.pdf` (six pages), both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
+The owner supplied `resume-aquaticat.pdf` (one page)
+and `cv-aquaticat.pdf` (six pages), from a folder on the owner's machine, both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
 `public/resume-no-pii.pdf` on disk was last modified 2026-04-16 (decisions file, measured facts),
 so the new resume lands at that path over the old file.
 Both PDFs keep their plain names.
@@ -181,6 +190,29 @@ each item measured by
   because the overlay link's text equals the heading's.
 - **The theme toggle forgets its setting** on every navigation (survey D7, `D6` round six):
   it comes back in `localStorage`, applied before the page paints.
+
+### Triage, and the three things this update leaves out
+
+Triage is one of the two behind-the-scenes work items, and its bound is the owner's:
+only the issues whose effect a visitor can see get fixed,
+every other issue stays open and untouched,
+and no commit names such an issue in a `Closes` line (`D1`; `D2`, second round).
+So `Closes #N` belongs to a visible defect this update fixes and to nothing else.
+86 open issues mention `aquati.cat` (decisions file, measured on 2026-12-02),
+most of them invisible to a visitor, so most of them stay as they are;
+a builder who finds a defect in one of those reports it and changes nothing
+(consolidated-design read, M5).
+
+Three things the owner's answers keep out of this update, restated here so that no step wanders into them
+(consolidated-design read, L9):
+
+- **Translation repair is not mentioned** among the work the pages list (`D4`).
+  The pages name the self-hosting setup, the agent tooling and the Git policy wrapper, and no translation work;
+  the Catalan text this update writes is the new copy of the pages it changes, not a repair of the old one.
+- **The generator is not generalized** into a publishable package (`D1`; `TODO.generalize-ssg.draft.md`).
+  Every change in Part 2 serves this site, and none is a step toward a reusable one.
+- **The certificate watch of issue 675 is not in scope** (`D2`, second round).
+  The certificate moves in runbook step 10, and nothing watches it afterwards.
 
 ### The not-found page, on all four hostnames
 
@@ -291,8 +323,14 @@ and the rule is implemented by one query,
 `git log --follow --format=%aI -- <path>` (`src/lib/git-dates.ts:343-390`),
 whose first line is the newest touching commit.
 
-Two changes:
+Three changes, and the first decides the query's shape:
 
+- **The query returns a hash with each date.** A list keyed by hash cannot filter a result set that holds
+  dates alone, so the one query becomes `git log --follow --format='%H %aI' -- <path>`,
+  and each line is split once on its first space into a hash and an ISO-8601 author date
+  (`src/lib/git-dates.ts:365-388`; consolidated-design read, M9: with the date-only format the list is inert
+  and its control still passes).
+  `gitLogDates` returns the pairs newest-first.
 - **A pure move is skipped by itself.** Git classifies a rename as `R`, so restricting the query to
   added and modified paths drops it without a list.
   Not checked by a run: `git log --follow --format='%h %aI' --diff-filter=AM -- <path>` was run once by this design
@@ -301,18 +339,31 @@ Two changes:
   The control extends it to every content file.
 - **A checked-in list names mechanical commits to skip as well** (`D7`):
   a new module `src/lib/updated-date-skips.ts` exporting full 40-hex hashes with a comment naming each,
-  read by `getPostDates` beside the existing `--follow` query.
+  read by `getPostDates` beside the `--follow` query.
   The line-wrapping commit the decisions file names, `72c435aedf`,
-  is harmless there because it touched no content file
+  is harmless in the list because it touched no content file
   (measured above); `ece5b7553f` stays listed because a rename of a file whose content also changed is an `M`,
   and `f096c5f4a9` and `503a2ce20e` are listed because they are repository-wide rewrites.
+
+The filter order is fixed and is what the control asserts:
+`--diff-filter=AM` first (git's own drop of pure renames),
+then any pair whose hash the list names is dropped,
+then the newest pair left gives `updated` and the oldest gives `published`.
+A listed hash is dropped wherever it sits, so a listed commit newer than every content change
+leaves the next older unlisted date in place, which is the case the control builds.
+
+The list holds hashes alone, and each one's comment names the commit it stands for,
+so a reader can check an entry without running `git`.
 
 The README's rule sentence changes with the code (`README.md:81-83`),
 and the RSS feeds and card dates follow the same value (`src/template/pretty-date.ts`, `src/lib/rss.ts`).
 
 - Control: a unit test in `src/lib/git-dates.unit.test.ts` that builds a throwaway repository,
-  moves a file, rewraps it in a listed commit, edits it in another, and asserts `updated` is the edit's date
-  and `published` the move's source date. Run it, then delete the skip list and see it fail.
+  creates a file, moves it, edits it, then rewraps it in one more commit whose hash the test writes
+  into the skip list, so the newest touching commit is a listed one.
+  It asserts `updated` is the edit's date and `published` the move's source date;
+  then it removes that hash from the list and asserts the test fails, which is the proof the filter
+  reads the hash and not the date (`AGENTS.md` rule `GFP`).
 
 ### 4. The not-found page
 
@@ -426,26 +477,45 @@ so it lists every file but not itself (`files` holds no entry for `site-build.js
 
 **New tasks** in `package/ssg/aquati.cat/mise.toml`:
 
-- `publish:manifest`: runs the manifest writer over `dist/`.
-- `publish:verify -- --build <id> [--base <url> ...]`: fetches `/site-build.json` from each base,
-  compares the build id, then compares a fixed route sample (`/`, `/en`, `/en/about`, two tag pages,
+- `publish:manifest -- --build <id>`: runs the manifest writer over `dist/`,
+  stamping the one build id the workflow computed into `build`,
+  so the manifest's id and the release's `VERSION` are the same string (consolidated-design read, H2).
+- `publish:verify -- --build <id> [--base <url> ...] [--only-content]`: fetches `/site-build.json`
+  from each base, compares the build id,
+  then compares a fixed route sample (`/`, `/en`, `/en/about`, two tag pages,
   `/ca`, `/404.html` through a missing path), one fingerprinted asset, and the
   `Cache-Control` value of each class, printing one line per assertion and failing on any.
   It compares decoded bodies, never transferred bytes, because the three edges encode differently
   (proposal, measured: `zstd`, identity and `br` for one stylesheet).
-- `publish:rollback -- --build <id> --target origin|aws|fastly`.
-- `test:caddy-block`: starts Caddy from the checked-in site block in the repository's build container
-  and asserts the six request classes of Part 1.
+  `--only-content` makes no network request and asserts the content tree alone,
+  which is the English/Catalan sibling rule of step 9's control (consolidated-design read, L1).
+- `test:caddy-block`: runs `caddy` from the toolchain lock (v2.11.9, `toolchain.lock.json:347-371`)
+  over a throwaway `dist/`, the way `dev:serve` runs it (`mise.toml:57-60`), and asserts the six request
+  classes of Part 1. This package has no `Containerfile`, so there is no build container to run it in;
+  the task runs the tool on the machine or the runner that calls it (consolidated-design read, M7).
 
 **The Caddy block, in full.** It lives at
 `package/ssg/aquati.cat/caddy-site-block/Caddyfile`,
-with a stub `tls13.caddy` beside it so `caddy adapt` resolves the import
-(cross-vendor read, finding M7: the real snippet exists only in the server's private file).
-Only the block is pasted on the server; the stub is for the test.
+with a stand-in beside it so `caddy adapt` resolves the import;
+the real snippet exists only in the server's private file (cross-vendor read, finding M7).
+Only the block is pasted on the server, and the stand-in is for the test.
+
+The stand-in's name and shape are load bearing (consolidated-design read, M4, measured on v2.11.9):
+`import tls13` finds a file named exactly `tls13` and nothing else,
+so `tls13.caddy` answers `File to import not found: tls13`.
+Its content is a body fragment, not a declaration, because `(tls13) { }` inside the imported file
+answers `unrecognized directive: (tls13)`,
+and the fragment has to be written on more than one line, because a one-line
+`tls { protocols tls1.3 }` answers `Unexpected next token after '{' on same line` (this run's own `caddy adapt`).
+So the stand-in is `package/ssg/aquati.cat/caddy-site-block/tls13` and holds three lines:
+`tls {`, `protocols tls1.3`, `}`.
+With that file in place the checked-in block adapts and carries the protocol list into
+`tls_connection_policies` (this run's `caddy adapt` on the block plus the stand-in, exit 0:
+`"tls_connection_policies":[{"match":{"sni":["aquati.cat"]},"protocol_min":"tls1.3"},{}]`).
 
 ```caddyfile
 # package/ssg/aquati.cat/caddy-site-block/Caddyfile
-# The site block the server must hold. Paste only this file's content, not the stub.
+# The site block the server must hold. Paste only this file's content, not the stand-in beside it.
 aquati.cat {
 	log
 	import tls13
@@ -485,10 +555,21 @@ How it works, clause by clause:
 - `handle_errors` runs after the main route, so its `no-store` replaces a class value an error inherited,
   which is the fix for the year-long 404 measured on the repository's current file.
 
-The header ordering and the `no-store` override are **not checked in a response**:
-this run's request probe was cut off (see "What this design could not check"),
-so `test:caddy-block` is the control,
-and it must be written and shown red on the current block before the new one is pasted.
+The header ordering and the `no-store` override are **measured in a response**.
+The consolidated-design read served this block from a throwaway `dist/` on loopback with Caddy 2.11.9
+and read every class of Part 1 back (`keep/caddy-response-probe-new-block.txt`, whose README names the port
+and how the throwaway tree was made):
+`/`, `/en`, `/en/`, `/en/about` and `/en/about.html` answer `no-cache`,
+`/styles.ff45fb5dc8.css` answers `public, max-age=31536000, immutable`,
+and `/en/no-such-page` and `/missing.aaaaaaaaaa.css` both answer 404 with the not-found body and `no-store`.
+`route` is load bearing rather than decorative: without it the fingerprinted asset is demoted to `no-cache`,
+measured against the same tree (`keep/caddy-response-probe-without-route.txt`).
+It also reproduces today's file exactly (`keep/caddy-response-probe-todays-block.txt`):
+a clean URL with no `Cache-Control`, `.html` as `no-cache`, a fingerprinted asset as `immutable`,
+a missing fingerprinted asset as 404 **with** `immutable`, and a missing page as an empty 404.
+`test:caddy-block` remains the control that keeps this true in this repository,
+and it must still be shown red on the current block before the new one is pasted.
+The probe files expire a day after their last change; the committed test is what lasts.
 
 The repository's development `Caddyfile` (`package/ssg/aquati.cat/Caddyfile`, 11 lines today)
 is replaced by the same route shape with `root * dist`, so the dev server stops promising what it does not deliver.
@@ -517,9 +598,33 @@ Code, in this order:
 2.  `package/ssg/aquati.cat/publish/` holding the uploader, the S3 metadata writer and the Fastly publisher call,
     as TypeScript run through `mise` tasks (a program, not a credential; cross-vendor read, finding M4,
     applied to our side of the publish);
-3.  the CloudFront function source, `package/ssg/aquati.cat/cloudfront/clean-url-rewrite.js`,
+3.  the CloudFront function: its template `package/ssg/aquati.cat/cloudfront/clean-url-rewrite.template.js`,
+    the rendered `clean-url-rewrite.js`, the task that renders it (`publish:cloudfront-function`),
+    the test that compares the render with the content's languages (`test:cloudfront-function`),
     and the distribution change written into `cloudfront/README.md`;
-4.  the Fastly Compute app under `package/ssg/aquati.cat/fastly-serve/`, after the vetting of step 11.
+4.  the sweep driver under `package/ssg/aquati.cat/sweep/`, with its `test:sweep` task (below);
+5.  the Fastly Compute app under `package/ssg/aquati.cat/fastly-serve/`, after the vetting of step 11.
+
+**The sweep driver, and why it is committed (consolidated-design read, M6).**
+Steps 1 and 12 and the workflow's `sweep` job all lean on "the sweep driver", and nothing in the design wrote,
+named or owned it: the survey's own drivers live only in that survey's scratch folder
+(`keep/driver-scripts/sweep2.ts` and `page-metrics.ts`), which expires a day after its last change.
+So the driver is committed here, rewritten from the survey's, as two files:
+`sweep.ts` drives `agent-browser` over a page list at one width and one colour scheme and appends one JSON line
+per page, and `page-metrics.ts` is the in-page probe it evaluates
+(overflow and the elements that cause it, console errors, failed requests, the computed colour of each token
+in use beside its background, and duplicate accessible names).
+The task is `test:sweep -- --dist <dir>`:
+it serves `dist/` with the same Caddy invocation `test:caddy-block` uses, drives the loads, and writes a report.
+The 480 is 120 pages at two widths (320px and 1280px) in two colour schemes,
+which is the survey's own shape (survey, its first measured line: "All 120 pages at 320px and 1280px wide,
+in light and dark (480 loads)").
+
+- Control for the driver: `test:sweep` is shown red on a planted defect before it is trusted on a real build,
+  with two plants it must catch: a fixed-width box that overflows at 320px and a date given a colour below
+  4.5:1.
+  Those are the survey's two positive controls in their cheapest form, and a null result from a probe shown
+  unable to fail counts as nothing (`AGENTS.md` rule `QPC`).
 
 - Control: a dispatch with `dry-run` true builds, sweeps and writes nothing;
   the first real publish's `verify` job is the end-to-end control, and its output is the evidence
@@ -541,13 +646,18 @@ It goes through `.agents/skills/choosing-technology/SKILL.md`, as a repository t
 The survey measured a build of `main` on this workstation at `906984403c`;
 the publish builds on a runner instead, because that keeps every publishing credential in GitHub,
 where the owner can scope and revoke it.
-So the 480-load sweep runs again on the workflow's own artifact, served by Caddy from the release tar,
-before any live switch.
+So the 480-load sweep runs again on the workflow's own artifact, before any live switch.
+It serves the artifact's own `dist/`, not "the release tar": `sweep` runs before `release`,
+and `release` is the job that makes the tar (consolidated-design read, L6).
 
 - Control: the sweep report's numbers are re-read against the fixed defect list: D1 to D9 clear,
-  the 42 external links of the changed pages fetched with their status printed,
-  and the two positive controls the survey used (a blocked font, an injected low-contrast element) repeated,
+  every off-site link in `dist/` fetched with its status printed, and the two positive controls the survey
+  used (a blocked font, an injected low-contrast element) repeated,
   because a null result counts only from a probe proven able to show one (`AGENTS.md` rule `QPC`).
+  The off-site count is 40 distinct links, taken from the consolidated-design read's
+  `keep/external-links-in-dist-2026-12-03.txt` (161 distinct hrefs in `dist/`, the site's four hostnames removed),
+  not the survey's site-wide 42: re-scoping a site-wide count to "the changed pages" without recounting
+  states a number nobody measured (consolidated-design read, L3).
 
 ## Part 3: the publish, end to end
 
@@ -599,6 +709,7 @@ and its per-job blocks at `:62-63` and `:618-621`.
 
 Each job, its runner, its permissions and what it holds:
 
+- `version`: `ubuntu-latest`, `contents: read`, no secret.
 - `build`: `ubuntu-latest`, `contents: read`, no secret.
 - `sweep`: `ubuntu-latest` in the repository's Playwright image, `contents: read`, no secret.
 - `release`: `ubuntu-latest`, `contents: read` on this repository, and the secrets
@@ -614,15 +725,41 @@ One job writes to any repository from a token stored in this one: `release`.
 Its `contents: read` on this repository is deliberate,
 because the release it creates belongs to another one.
 
-The `release`, `wait-origin`, `aws`, `fastly` and `verify` jobs carry `environment: site-publish`,
-which holds the required reviewer, so a person approves the publish once (`D5`, adopted fixes).
-Whether the sole owner may approve a run they dispatched is **not checked**;
-the exit is recorded in Part 5.
+The `needs:` chain is `version` → `build` → `sweep` → `release` → `wait-origin` → `aws` → `fastly` → `verify`,
+so each job starts only after the one before it finished, and nothing downstream can publish
+anything until `release` has finished.
 
-**`build`.** Checks out the named commit with full history, because the post dates come from `git log`
-(`README.md:87-105`; `src/lib/git-dates.ts:343-390`), sets the task CLI up the way
+Only one job carries `environment: site-publish`, and it is `release` (consolidated-design read, M8).
+That environment holds the required reviewer, so one approval gates the publish (`D5`, adopted fixes).
+Approval is per job and a job can be selected only while it is pending,
+and these jobs run one after another, so an environment on all five would prompt up to five times
+and would start `wait-origin`'s 20-minute clock only after its own approval.
+`release` is the right single gate because it is the origin's commit point:
+nothing after it can start until it finishes.
+So `wait-origin`, `aws`, `fastly` and `verify` carry no environment and need no approval of their own.
+GitHub lets an approver approve their own run unless the environment enables "Prevent self-review"
+(its "Deployments and environments" page, read by the consolidated-design read, which also closed Part 5's
+question about it), so this environment leaves that rule off and the owner approves the run they dispatched.
+
+**`version`.** Resolves the commit and stamps the build id once, so the manifest, the release and every check
+carry one string (consolidated-design read, H2).
+It checks out `inputs.commit` at full depth and fails unless the value is a full 40-hex hash
+that `git merge-base --is-ancestor <commit> origin/main` accepts,
+then writes the two outputs every later job reads:
+
+```sh
+COMMIT="${{ inputs.commit }}"
+BUILD="$(date --utc +%Y.%m.%d.%H%M%S)-${COMMIT:0:12}"
+printf 'commit=%s\nbuild=%s\n' "$COMMIT" "$BUILD" >>"$GITHUB_OUTPUT"
+```
+
+No other job calls `date` or derives a version from anything else.
+
+**`build`.** Checks out `needs.version.outputs.commit` with full history, because the post dates come from
+`git log` (`README.md:87-105`; `src/lib/git-dates.ts:343-390`), sets the task CLI up the way
 `.github/workflows/pnpr-publish.yml` does, runs `mise run //package/ssg/aquati.cat:build`,
-then `mise run //package/ssg/aquati.cat:publish:manifest`.
+then `mise run //package/ssg/aquati.cat:publish:manifest -- --build "${{ needs.version.outputs.build }}"`,
+so the `build` field of `dist/site-build.json` is that string and no second timestamp exists.
 
 Its last step is the PDF gate: it prints `sha256sum public/resume-no-pii.pdf`
 and fails unless the value equals the `resume-pdf-sha256` input,
@@ -639,33 +776,54 @@ below 4.5:1 in either scheme, and any failed internal request.
 **`release`.** Runs the signing and creation steps, in this order:
 
 ```sh
-# 1. The archive, from the artifact's own bytes.
-VERSION="$(date --utc +%Y.%m.%d.%H%M%S)-${COMMIT:0:12}"
+# 1. The release notes, written before the call that reads them (consolidated-design read, M1).
+VERSION="${{ needs.version.outputs.build }}"
+COMMIT="${{ needs.version.outputs.commit }}"
+{
+  printf 'aquati.cat %s\n\n' "$VERSION"
+  printf 'Commit: %s\n' "$COMMIT"
+  printf 'Sweep report: %s/%s/actions/runs/%s\n' \
+    "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+} > notes.md
+# 2. The archive, from the artifact's own bytes.
 tar --create --file "aquati.cat_${VERSION}.tar" \
   --directory dist --sort=name --owner=0 --group=0 --numeric-owner .
-# 2. The manifest, in sha256sum's own format (sysupdate.d(5), "SHA256SUMS manifest files").
+# 3. The manifest, in sha256sum's own format (sysupdate.d(5), "SHA256SUMS manifest files").
 sha256sum --binary "aquati.cat_${VERSION}.tar" > SHA256SUMS
-# 3. The detached signature over the manifest.
+# 4. The detached signature over the manifest.
 gpg --batch --yes --import <<< "$SITE_BUILDS_GPG_KEY"
 printf '%s' "$SITE_BUILDS_GPG_PASSPHRASE" \
   | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
       --detach-sign --output SHA256SUMS.gpg SHA256SUMS
-# 4. One call, every asset (immutable releases forbid adding files later;
+# 5. One call, every asset (immutable releases forbid adding files later;
 #    .github/workflows/ide-release.yml:15 and :614-616 say the same).
 gh release create "$VERSION" \
   "aquati.cat_${VERSION}.tar" SHA256SUMS SHA256SUMS.gpg \
   --repo Aquaticats/aquati.cat-builds \
-  --title "aquati.cat ${VERSION}" --notes-file notes.md \
-  --target main --latest
+  --title "aquati.cat ${VERSION}" --notes-file notes.md --latest
 ```
 
-The version string is the UTC creation time with dots between its fields plus the commit's first twelve hex
-characters. `systemd-sysupdate` orders versions with `strverscmp_improved`
+`notes.md` has to exist before the call that reads it, or the command exits non-zero and no release exists
+(consolidated-design read, M1; this repository's own `.github/workflows/ide-release.yml` writes its notes
+before the same call, at `:666` before `:748`).
+The version string is the one `version` stamped: UTC creation time with dots between its fields
+plus the commit's first twelve hex characters.
+`systemd-sysupdate` orders versions with `strverscmp_improved`
 (`src/sysupdate/sysupdate-resource.c:1067`);
 the numeric fields order by date and the suffix only breaks a tie inside one second.
 Whether such a string is a "valid version string" for the wildcard `@v`
 (`sysupdate.d(5)`, Table 2) is not checked by a run: the runbook's `systemd-sysupdate list` shows the candidate
 before the timer is enabled, and Part 5 names that check.
+
+`--target` is left out, and that is a fix rather than an omission (consolidated-design read, H3).
+`gh release create --help` says the tag "will automatically get created from the latest state of the default
+branch. Use `--target` to point to a different branch or commit",
+and an empty repository has no commit for a tag to name;
+the builds repository is therefore created with an initial commit (runbook step 1),
+and the tag forms from that branch's head, which is the only commit it ever holds.
+Runbook step 1 also checks that a default branch exists at all
+(`gh api repos/Aquaticats/aquati.cat-builds --jq .default_branch` answers a name), because a repository with no
+commit and no default branch is the state that refuses the first release.
 
 `--latest` is explicit because the builds repository's whole purpose is that URL:
 `/releases/latest/download` must name the newest site build, and nothing else is released there.
@@ -676,25 +834,35 @@ Moving builds to a repository of their own made `latest` mean the site build and
 The release notes name the commit, the build id and the sweep report's artifact link.
 
 **`wait-origin`.** Polls `https://aquati.cat/site-build.json` every 20 seconds up to 20 minutes
-and succeeds when `build` equals the version.
+and succeeds when `build` equals `needs.version.outputs.build`.
 
 **`aws`.** Assumes the role through `aws-actions/configure-aws-credentials` with the OIDC token
 (`https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws`
-for the federation itself), then runs `mise run //package/ssg/aquati.cat:publish:aws -- --build "$VERSION"`,
+for the federation itself), then runs
+`mise run //package/ssg/aquati.cat:publish:aws -- --build "${{ needs.version.outputs.build }}"`,
 which:
 
-- reads `site-build.json`, and for each file it names issues
-  `aws s3 cp --cache-control <class> --content-type <type> --metadata-directive REPLACE`
-  to `s3://$BUCKET/<path>` (a mirror gets no `.zst` companion, because it compresses on its own);
-- writes `site-build.json` last, and prunes keys under the bucket's root that the manifest does not name;
-- stores the tar and manifest under `s3://$BUCKET/builds/<version>/` for rollback.
+- reads the bucket name from `vars.AWS_SITE_BUCKET`, whose value runbook step 7 creates:
+  `aquaticats-aquati-cat-site` (consolidated-design read, M2: nothing in the design named a bucket,
+  so `s3://$BUCKET/...` addressed `s3:///...` and the first upload failed),
+  reads `site-build.json`, and for each file it names issues
+  `aws s3 cp --cache-control <class> --content-type <type>` to `s3://aquaticats-aquati-cat-site/<path>`
+  (a mirror gets no `.zst` companion, because it compresses on its own);
+  `--metadata-directive REPLACE` is a copy-time option and is inert on an upload from disk, so it is not used;
+- writes `site-build.json` last, and prunes keys under the bucket's root that the manifest does not name,
+  skipping the `builds/` prefix by name, because `builds/` is under that root and in no manifest,
+  so an unfiltered prune would delete the rollback copy this job just wrote
+  (consolidated-design read, M3);
+- stores the tar and manifest under `s3://aquaticats-aquati-cat-site/builds/<version>/` for rollback,
+  and its last assertion reads `builds/<version>/SHA256SUMS` back from the bucket and fails if the prune
+  took it.
 
-**`fastly`.** Runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "$VERSION"`,
+**`fastly`.** Runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`,
 which publishes a new named collection through the static publisher and then points the service's
 `live` collection at it. The publisher's exact CLI and flags are **not checked**:
 they are read from the package after the vetting of Part 2 step 11.
 
-**`verify`.** Runs `mise run //package/ssg/aquati.cat:publish:verify -- --build "$VERSION"
+**`verify`.** Runs `mise run //package/ssg/aquati.cat:publish:verify -- --build "${{ needs.version.outputs.build }}"
 --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat
 --base https://fastly.aquati.cat`, printing one line per assertion:
 
@@ -704,9 +872,14 @@ they are read from the package after the vetting of Part 2 step 11.
 - one fingerprinted asset named by `/` answers the immutable header and the same decoded digest on all four;
 - HTML answers `no-cache` on all four;
 - a missing path answers 404 with the not-found page's digest on all four;
-- a request with `Accept-Encoding: zstd` for one HTML path on the origin answers `application/zstd`
-  (the positive control that proves the probe can tell compressed from plain), and the same request
-  on a mirror is allowed to answer gzip or Brotli.
+- a request with `Accept-Encoding: zstd` for one HTML path on the origin answers `Content-Encoding: zstd`
+  with a transferred length smaller than that page's `bytes` in the manifest,
+  and the same request on a mirror is allowed to answer gzip or Brotli.
+  This is the positive control that proves the probe can tell compressed from plain,
+  and it reads `Content-Encoding` rather than the content type:
+  on this block Caddy sends `Content-Encoding: zstd` beside `Content-Type: text/html; charset=utf-8`
+  (`keep/caddy-response-probe-zstd-encoding-header.txt`), so asserting `application/zstd` as the content type
+  would fail on a correct build (consolidated-design read, M11).
 
 The job polls with a deadline, so a slow origin fails the run instead of passing early.
 
@@ -735,7 +908,7 @@ far inside GitHub's 2 GiB asset limit
 ```ini
 # /etc/sysupdate.d/70-aquati.cat.transfer
 # Reads the site build from the builds repository's newest release.
-# Verify=yes checks SHA256SUMS.gpg against /etc/systemd/import-pubring.gpg.
+# Verify=yes checks SHA256SUMS.gpg against /etc/systemd/import-pubring.pgp.
 [Transfer]
 Verify=yes
 
@@ -755,8 +928,11 @@ InstancesMax=3
 Every key, and what it does:
 
 - `Verify=yes` (`sysupdate.d(5)`, `[Transfer]`) validates the detached signature of `SHA256SUMS`
-  against the system keyring, `/usr/lib/systemd/import-pubring.pgp` and
-  `/etc/systemd/import-pubring.pgp` or `.../import-pubring.gpg`. It does not stop anyone who can run the
+  against the system keyring, `/usr/lib/systemd/import-pubring.pgp`, and
+  `/etc/systemd/import-pubring.pgp`, and reads `/etc/systemd/import-pubring.gpg` only when that `.pgp` file
+  does not exist (consolidated-design read, M10: the fallback is why the public key is written as `.pgp`,
+  because a `.pgp` file appearing later would silently shadow a `.gpg` one).
+  It does not stop anyone who can run the
   publish workflow, because the signing key is a secret of that workflow;
   it stops anyone who cannot (`D8`'s correction of 2026-12-02T23:18-05:00).
 - `Type=url-tar` takes a `.tar` archive over HTTP or HTTPS and unpacks it into a directory
@@ -841,14 +1017,29 @@ WantedBy=timers.target
 - `RandomizedDelaySec` keeps many servers on one address from ticking together, and matters here only if
   the owner runs a second host later.
 
+The timer is enabled once, by runbook step 6, after the seed is in place:
+`systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
+Nothing else starts the origin's update, so with the timer enabled no release can reach the origin
+(consolidated-design read, H1: the runbook started the service by hand and said "Do not enable the timer yet",
+and no later step enabled it, so `current` never moved and `wait-origin` polled a build id that could not change).
+The enabling is placed after the seed because the seed is what `current` points at until the first real build;
+enabling it earlier would be harmless but would leave the site answering an empty directory if the paste that
+follows went wrong.
+Its own checks are `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answering `enabled`
+and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming the next activation.
+
 ### The order of a publish, and what makes each step visible
 
-1.  The release appears in the builds repository. This is the origin's only commit point:
-    `gh release create` publishes the release and its three assets in one operation,
-    and a draft is never visible to `releases/latest` (measured in `gh release create --help`:
-    "When you attach assets, `gh release create` creates a draft release,
-    uploads each asset, and then publishes the release").
-2.  The server's timer may pick it up at any tick. Nothing else starts the origin's update.
+1.  The release appears in the builds repository. This is the origin's only commit point,
+    and what makes it one is that a draft is not what `releases/latest` names:
+    `gh release create` creates a draft, uploads each asset, then publishes the release
+    (`gh release create --help`, run by the cross-vendor read: "When you attach assets,
+    `gh release create` creates a draft release, uploads each asset, and then publishes the release"),
+    so a half-uploaded release is invisible rather than half-visible.
+    The same help text says the steps "do not form a single atomic operation",
+    so the argument is the invisibility of the draft and never atomicity (consolidated-design read, L4).
+2.  The server's timer may pick it up at any tick (the timer is enabled by runbook step 6).
+    Nothing else starts the origin's update.
 3.  `systemd-sysupdate` verifies, unpacks, then moves `current`.
     So the origin's old build serves until the whole new tree is on disk and complete,
     and a failed download leaves the old tree serving.
@@ -873,8 +1064,9 @@ A third delta is not silent: the block gains `handle_errors`.
 
 The block's drift guard is the repository's own test, not the owner's memory:
 `test:caddy-block` runs the checked-in file. What it cannot guard is the server's file,
-which nobody can read from here. So the runbook's paste step ends with two `curl` commands,
-one for a clean URL and one for a missing path, and the publish's `verify` job fails if the paste was not made.
+which nobody can read from here. So the runbook's paste step ends with the four `curl` checks of step 6
+(clean URL, fingerprinted asset, missing path, zstd), and the publish's `verify` job fails if the paste was
+not made.
 
 ### The CloudFront side
 
@@ -895,7 +1087,9 @@ The new shape, which `D6` adopted without a question:
 
 ```js
 // package/ssg/aquati.cat/cloudfront/clean-url-rewrite.js
-// The build writes flat files: <lang>/index.html for four language indexes,
+// Rendered by publish:cloudfront-function from the template and the build's
+// language list; edit the template beside it, never this file.
+// The build writes flat files: <lang>/index.html for each language index,
 // <lang>/<name>.html and <lang>/tag/<tag>.html for pages, <name>.html at the root.
 // So only a directory index needs "/index.html"; every other clean URL needs ".html".
 var DIRECTORY_INDEXES = ['/en', '/ca', '/zh', '/'];
@@ -925,6 +1119,18 @@ function handler(event) {
 - object metadata carries `Cache-Control` and `Content-Type` per file, from `site-build.json`,
   which is why the manifest is a publish-time artifact and not a debugging aid.
 
+The language list inside that function is generated, never typed by hand
+(consolidated-design read, L5; `AGENTS.md` rule `MGN`).
+The build already derives the languages it wrote as `validLangs` (`src/build.ts:333`, the keys of `byLang`),
+`publish:manifest` writes them into `site-build.json` as `languages`,
+and `publish:cloudfront-function` renders the checked-in file from
+`cloudfront/clean-url-rewrite.template.js` plus that list,
+so adding a language to the content changes the function in the same publish.
+`test:cloudfront-function` renders the template with the languages the content holds
+(the keys of `byLang` for a build of `src/content/`) and asserts the checked-in file is that render,
+so a language added to the content and not deployed reddens the test
+(`AGENTS.md` rule `GFP`).
+
 The origin request policy is the open risk. The live one forwards all viewer headers including `Host`
 (the managed `AllViewer` policy), and the repository's record shows a 502 without the override function
 (`cloudfront/README.md:75-76`, `:116-119`).
@@ -953,6 +1159,13 @@ The new shape, `D6` adopted:
 The rule behind all four: **the release in the builds repository is never altered**
 (it cannot be; immutable releases), so every rollback moves a pointer that a later publish overwrites,
 or republishes an earlier commit.
+There is no separate rollback task (consolidated-design read, L2):
+`publish:aws` and `publish:fastly` with an older build id are the two mirror rollbacks,
+and the origin's is the symlink rename below, run by the owner on the server.
+Every mirror rollback needs the older build's files, and there are two places they always exist:
+`s3://aquaticats-aquati-cat-site/builds/<older-version>/`, written by `publish:aws` and kept by the prune's
+`builds/` exclusion, and the builds repository's own release of that version,
+which the origin already re-reads every five minutes.
 
 - **`aquati.cat` (the origin).** Point `current` at a version still on disk:
 
@@ -970,12 +1183,19 @@ or republishes an earlier commit.
   `systemctl --no-ask-password disable --now aquati.cat-sysupdate.timer` (owner's command, root).
 - **`amazon.aquati.cat` and `mirror.amazon.aquati.cat`.** They share one distribution, so they roll back together.
   `mise run //package/ssg/aquati.cat:publish:aws -- --build <older>` re-uploads the older build's manifest
-  from `s3://$BUCKET/builds/<older-version>/` over the path keys and prunes what the older manifest does not name.
+  from `s3://aquaticats-aquati-cat-site/builds/<older-version>/` over the path keys and prunes what the older
+  manifest does not name.
+  If that copy is gone, the task takes `--from-release`, which reads the older release's three assets instead:
+  `gh release download <older-version> --repo Aquaticats/aquati.cat-builds --pattern 'aquati.cat_*.tar'`
+  and unpacks it into a throwaway `dist/` before uploading.
   No invalidation is needed for HTML, because the manifest sets `no-cache` and the policy revalidates;
   if a stale page is seen anyway, `aws cloudfront create-invalidation --distribution-id <id> --paths '/*'`.
 - **`fastly.aquati.cat` (Compute).** Promote the previous collection:
   `mise run //package/ssg/aquati.cat:publish:fastly -- --build <older>`, which publishes that build's files
   as the `live` collection again. Content only; the service and the domain do not move again.
+  The older files come from the builds repository, because the Fastly job holds no S3 credential:
+  `gh release download <older-version> --repo Aquaticats/aquati.cat-builds --pattern 'aquati.cat_*.tar'`,
+  unpacked into a throwaway `dist/` and published from there.
 - **The whole set, on a bad build.** Re-dispatch `site-publish` for the previous commit.
   That is a fresh publish and converges all four names on one build, which is the only way back to a
   consistent four-name state after a partial publish.
@@ -993,11 +1213,15 @@ The throwaway tests come before every live switch, as the owner decided.
 
 ### Once
 
-1.  **Create the builds repository.**
+1.  **Create the builds repository, with an initial commit.**
     Needs: the owner's GitHub session.
-    Do: create `Aquaticats/aquati.cat-builds`, public, no README, then Settings, Releases, enable
-    "Immutable releases".
-    Check: `gh api repos/Aquaticats/aquati.cat-builds/immutable-releases` answers `{"enabled":true}`.
+    Do: `gh repo create Aquaticats/aquati.cat-builds --public --add-readme` (the README is the one initial
+    commit), then Settings, Releases, enable "Immutable releases".
+    Check: `gh api repos/Aquaticats/aquati.cat-builds --jq .default_branch` answers a branch name,
+    and `gh api repos/Aquaticats/aquati.cat-builds/immutable-releases` answers `{"enabled":true}`.
+    The initial commit is not decoration: a repository with no commit has no default branch, and a tag cannot
+    name a commit that does not exist, so the first release is refused without it
+    (consolidated-design read, H3).
     Exit if the setting is unavailable: stop, because a release whose assets can be replaced is not a
     commit point for the origin.
 
@@ -1014,14 +1238,21 @@ The throwaway tests come before every live switch, as the owner decided.
     Do: `gpg --quick-generate-key "aquati.cat builds <an@aquati.cat>" ed25519 sign 2y`,
     export the secret key (`gpg --armor --export-secret-keys`) into the secret `SITE_BUILDS_GPG_KEY`,
     its passphrase into `SITE_BUILDS_GPG_PASSPHRASE`,
-    and the public key to the server as `/etc/systemd/import-pubring.gpg`
-    (`gpg --export > /etc/systemd/import-pubring.gpg`; `sysupdate.d(5)` names that path and
-    `.../import-pubring.pgp` as the keyring).
+    and the public key to the server as `/etc/systemd/import-pubring.pgp`
+    (`gpg --export > /etc/systemd/import-pubring.pgp`).
+    `sysupdate.d(5)` names both paths, and the order decides everything:
+    `/etc/systemd/import-pubring.pgp` is the keyring, and `/etc/systemd/import-pubring.gpg` is read only
+    when `.pgp` does not exist (consolidated-design read, M10: a `.gpg` file is silently ignored once a
+    `.pgp` file is there, and every download then fails verification with no build installing).
     Check: sign one file on the workstation with the new key (`sha256sum` of it into `SHA256SUMS`,
     then `gpg --detach-sign`), copy both to the server, and run
-    `gpgv --keyring /etc/systemd/import-pubring.gpg SHA256SUMS.gpg SHA256SUMS`:
-    it answers "Good signature". A second check happens at the first publish, where
-    `systemd-sysupdate`'s own run names no signature failure (runbook step 15).
+    `gpgv --keyring /etc/systemd/import-pubring.pgp SHA256SUMS.gpg SHA256SUMS`:
+    it answers "Good signature".
+    Also run `ls --long /etc/systemd/import-pubring.pgp` and confirm
+    `ls --long /etc/systemd/import-pubring.gpg` answers "No such file or directory":
+    both paths printed is what proves the file systemd reads is the file this step wrote.
+    A second check happens at the first publish, where `systemd-sysupdate`'s own run names no signature
+    failure (runbook step 15).
 
 4.  **Check the server's tool and its reach.** **once**, and the first half again after any OS upgrade.
     Needs: the server's SSH.
@@ -1046,7 +1277,8 @@ The throwaway tests come before every live switch, as the owner decided.
     Check: `systemd-sysupdate --definitions=/etc/sysupdate.d list` names one candidate once a release exists,
     and `systemctl --no-ask-password start aquati.cat-sysupdate.service` answers 0 with the journal naming
     the version it wrote (or "no update" while the seed is newest).
-    Do not enable the timer yet.
+    Do not enable the timer in this step: step 6 enables it once the seed exists and the block is pasted,
+    and a timer enabled here would find no `current` for Caddy to serve (consolidated-design read, H1).
 
 6.  **Seed the releases directory and paste the block.** **once**.
     Needs: the server's SSH, root, and the site block from the repository.
@@ -1062,18 +1294,27 @@ The throwaway tests come before every live switch, as the owner decided.
     `Content-Encoding: zstd` (the companions are served, not only present).
     The seed's name must satisfy the target pattern `aquati.cat_@v` and sort older than the first real build,
     which `0.0.0-seed` does under `strverscmp_improved`; step 5's `list` proves the pattern matches.
-    Keep `/srv/ssg-test` until one publish has gone through, then remove it.
+    Keep `/srv/ssg-test` until one publish has gone through, then remove it (step 16).
+
+    Then enable the timer, which is the step nothing else does (consolidated-design read, H1):
+    `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
+    Check: `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answers `enabled`,
+    and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` names its next activation.
+    With the timer enabled and no release newer than the seed, the first tick logs "no update" and the seed
+    keeps serving, which is the state the first publish starts from.
 
 7.  **AWS: bucket, OAC, role, environment.**
     Needs: the AWS console and the owner's GitHub session.
-    Do: one private bucket in the region the distribution already uses;
+    Do: one private bucket in the region the distribution already uses,
+    named `aquaticats-aquati-cat-site` (the value the workflow reads from `vars.AWS_SITE_BUCKET`);
     an Origin Access Control; an IAM OIDC provider for `token.actions.githubusercontent.com`;
     a role whose trust policy names the repository **and** the environment `site-publish`
     (`https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws`:
     "If you use a workflow with an environment, the `sub` field must reference the environment name");
     a role policy limited to `s3:PutObject`, `s3:DeleteObject` and `s3:ListBucket` on that bucket;
-    the repository variable `AWS_SITE_ROLE_ARN`; and the environment `site-publish` with the owner as
-    required reviewer.
+    the repository variable `AWS_SITE_ROLE_ARN`, and the repository variable `AWS_SITE_BUCKET` whose value is
+    `aquaticats-aquati-cat-site`; and the environment `site-publish` with the owner as required reviewer, and
+    "Prevent self-review" left off, because the owner is the only approver.
     Check: a `workflow_dispatch` of a dry run prints the assumed role's ARN and the bucket's `HeadBucket`.
 
 8.  **CloudFront, throwaway first.**
@@ -1133,11 +1374,15 @@ The throwaway tests come before every live switch, as the owner decided.
 13. **Dispatch the publish.**
     Needs: the owner's GitHub session.
     Do: Actions, `site-publish`, Run workflow, `commit` = the hash, `dry-run` = false,
-    `resume-pdf-sha256` = the value from step 12; approve the `site-publish` environment when it asks.
-    Check: the `build` job prints the version, and `sweep` passes.
+    `resume-pdf-sha256` = the value from step 12.
+    One approval prompt appears, on the `release` job, and it is the only one:
+    `build` and `sweep` write nothing, and `wait-origin`, `aws`, `fastly` and `verify` sit downstream of the
+    approved job and need no approval of their own.
+    Check: the `version` and `build` jobs print one build id, and `sweep` passes.
 
 14. **Watch the origin.**
-    Needs: nothing.
+    Needs: nothing while the job passes, and the server's SSH for the two commands below, which only a failure
+    needs.
     Do: nothing; `wait-origin` polls.
     Check: the job succeeds within 20 minutes, and
     `curl --silent https://aquati.cat/site-build.json | jq --raw-output .build` names the new version.
@@ -1151,14 +1396,26 @@ The throwaway tests come before every live switch, as the owner decided.
     Check: four names, one build id, six routes, both header classes, one 404.
     If one name differs: roll it back by Part 3's rollback for that name, then re-dispatch for the previous commit.
 
-16. **After the first publish only: retire the seed and the old list.**
-    Needs: the server's SSH.
-    Do: `rm --recursive --force /srv/ssg-test` once `current` has served a real build for a week.
-    Check: `ls /srv/aquati.cat/releases` lists only `aquati.cat_*` names and `current`.
+16. **After the first publish only: retire the seed and the old tree.**
+    Needs: the server's SSH, root.
+    Do, once `current` has served a real build for a week:
+    `readlink /srv/aquati.cat/releases/current` names a real build (not the seed),
+    then `rm --recursive --force /srv/aquati.cat/releases/aquati.cat_0.0.0-seed`,
+    then `rm --recursive --force /srv/ssg-test`.
+    The seed goes because it holds an `InstancesMax` slot until it is pruned as the oldest version,
+    so leaving it costs one of the three versions a rollback can reach, and the title of this step names both
+    things it retires (consolidated-design read, L8).
+    Check: `ls /srv/aquati.cat/releases` lists only real `aquati.cat_*` version directories and `current`,
+    and `systemd-sysupdate --definitions=/etc/sysupdate.d list` no longer names the seed.
 
 ## Part 5: what is not known yet, and who finds it out
 
 Each item states the question, who answers it, the check that answers it, and the exit if the answer is no.
+One item of the original list is gone because a source answered it:
+the design asked whether the owner may approve a run they dispatched, and GitHub's "Deployments and
+environments" page answers that an environment permits self-approval unless it enables "Prevent self-review"
+(consolidated-design read, L10).
+The environment therefore leaves that rule off, and the workflow section states it as fact rather than a question.
 
 1.  **Does the server have `systemd-sysupdate` at 251 or later, and does our transfer file parse?**
     Owner, runbook step 4 and 5. Check: `systemd-sysupdate --version`, then `... list` naming one candidate.
@@ -1201,41 +1458,42 @@ Each item states the question, who answers it, the check that answers it, and th
     Exit if not: point `root` at the version directory named by `systemd-sysupdate`'s newest version through a
     small path, which is a change to the block and returns to the owner.
 
-8.  **May the owner approve a run they dispatched, under a `site-publish` environment with required reviewers?**
-    Owner, at the first publish. Check: the approval prompt appears and accepts the approval.
-    Exit if not: drop the required reviewer and rely on the fact that only the owner can dispatch
-    (the workflow is `workflow_dispatch` only), recorded as a weaker control.
-
-9.  **Does GitHub throttle a `releases/latest/download` fetch repeated every five minutes?**
+8.  **Does GitHub throttle a `releases/latest/download` fetch repeated every five minutes?**
     Owner, in the first week, from the server's journal.
     Check: `journalctl --unit aquati.cat-sysupdate.service --since=-7d --lines=200` shows no HTTP 429 and no
     failed fetch.
     Exit if it does: lengthen `OnUnitActiveSec` to 15 minutes, which is a one-line change to the timer,
     and the check's deadline grows with it.
 
-10. **Is the site's first `localStorage` key acceptable to the owner?**
+9.  **Is the site's first `localStorage` key acceptable to the owner?**
     The owner, as a content question: the theme toggle (`D6`) stores the reader's choice in the browser,
     the site sets no cookie today, and no privacy line mentions storage.
     Check: the owner's answer.
     Exit if the answer is no: `sessionStorage` instead, which loses the setting between tabs but never persists.
 
-11. **Does the version string our release uses count as a valid version for `@v`?**
+10. **Does the version string our release uses count as a valid version for `@v`?**
     Owner, runbook step 5's `list`.
     Exit if not: a plain numeric version (`<yyyymmddHHMMSS>`) with the commit hash in the release notes instead of
     the file name, which needs no change to the transfer file.
 
 ## What this design could not check
 
-- **The Caddy block in a response.** This run wrote the block at Part 2 step 8 and ran `caddy adapt` on it
-  (caddy v2.11.9), which printed the route order that the design relies on.
-  Its request probe was started as a scoped process and never returned;
-  the run's wall clock ended with it, and this design was written without a response measurement of the new block.
-  The earlier probe files of the cross-vendor read are what the "measured" claims in Part 1 rest on.
-  They sit in the keep folder of the cross-vendor read,
-  `~/temp/agent/ssg-aquati-cat-site-update-design-cross-vendor-review-2026-12-02-scratch/keep/`,
-  as `caddy-headers-and-404-probe.txt`, `caddy-header-probe-clean-urls-second-pass.txt` and
-  `caddy-directive-order.txt`, and expire a day after their last change.
-  `test:caddy-block` is the control that closes this, and it must be shown red on the old block first.
+- **The Caddy block in a response.** This was the design's largest hole and it is closed by a measurement,
+  not by an argument. The design was written without one because its own probe never returned.
+  The consolidated-design read served the block from a throwaway `dist/` on loopback with Caddy 2.11.9
+  and read back every class Part 1 promises,
+  in `keep/caddy-response-probe-new-block.txt` of
+  `~/temp/agent/ssg-aquati-cat-site-update-consolidated-design-cross-vendor-review-2026-12-03-scratch/`,
+  beside `caddy-response-probe-without-route.txt` (what `route` buys) and
+  `caddy-response-probe-todays-block.txt` (today's file reproduced).
+  Those files expire a day after their last change, so what lasts is `test:caddy-block`,
+  which must be shown red on the old block first.
+  The mending run's own contribution is the stand-in's shape: `caddy adapt` of the block with a file named
+  exactly `tls13` holding a multi-line `tls { protocols tls1.3 }` exits 0, and the one-line form exits 1
+  (Part 2 step 8).
+- **The Caddy block against the server's own file.** Still unchecked, and uncheckable from here:
+  nobody can read the server's Caddyfile. The runbook's paste step ends with the four `curl` checks of step 6,
+  and the publish's `verify` job fails if the paste was not made.
 - **Anything on AWS, Fastly, the Hetzner server or DNS.** No call was made. Every statement about them rests on
   the repository's records and the providers' documentation, and the runbook's checks are what turn them into facts.
 - **The Fastly static publisher's CLI and configuration keys.** Read from the proposal's quotation of the package's
@@ -1246,7 +1504,9 @@ Each item states the question, who answers it, the check that answers it, and th
   own options; the build job prints `tar --version` so the first publish records which tar produced the archive.
 - **The survey's own limits**, which carry into this design's defect list: no Firefox, no keyboard or focus pass,
   no widths between 320 and 1280, no print layout, and 42 external links listed but never fetched
-  (survey, "What I could not do"). Part 2 step 12 fetches those links.
+  (survey, "What I could not do").
+  A fresh count of this worktree's `dist/` finds 40 distinct off-site links (Part 2 step 12's control),
+  so the survey's 42 counts a different set, and the sweep fetches what `dist/` holds rather than either number.
 
 ## Where this design disagrees
 
@@ -1271,7 +1531,7 @@ Each item is reported, never silently changed.
     and its neighbours, which are `github.com` web paths, not `api.github.com` calls,
     so the 60-an-hour API limit does not apply to them (`sysupdate.d(5)`, `[Source] Path=`).
     The interval is kept, because the owner chose it;
-    the thing to watch is download throttling, which Part 5 item 9 measures.
+    the thing to watch is download throttling, which Part 5 item 8 measures.
 
 3.  **`InstancesMax=` cannot express "keep no old copies".**
     `D8` lists `InstancesMax=` "for old copies" without a value. The setting's floor is 2 and a smaller value is
@@ -1313,10 +1573,18 @@ Facts, read or measured:
 - The live origin sends no `Cache-Control` on `/`, `/en/about`, `/en/about.html` or a fingerprinted asset,
   and answers a missing page with an empty 404 (proposal, measured).
 - The repository's own `Caddyfile:9-10` cannot send `no-cache` on a clean URL, because its header route runs
-  before the `try_files` rewrite (caddy v2.11.9; the cross-vendor read's two probe files and this run's `caddy adapt`).
+  before the `try_files` rewrite (caddy v2.11.9; the consolidated-design read's
+  `keep/caddy-response-probe-todays-block.txt`, and this run's `caddy adapt`).
 - A missing fingerprinted asset answers 404 **with** the one-year immutable header, from the same file
-  (cross-vendor read, `keep/caddy-headers-and-404-probe.txt`).
-- `handle_errors { rewrite * /404.html; file_server }` answers 404 with that body (same file).
+  (same file).
+- `handle_errors { rewrite * /404.html; file_server }` answers 404 with that body, and the new block answers
+  `no-cache`, `immutable` and `no-store` in the classes Part 1 names
+  (the consolidated-design read's `keep/caddy-response-probe-new-block.txt`).
+- A zstd request against that block answers `Content-Encoding: zstd` with `Content-Type: text/html; charset=utf-8`
+  (the consolidated-design read's `keep/caddy-response-probe-zstd-encoding-header.txt`).
+- The build's `dist/` holds 161 distinct hrefs, 40 of them off-site
+  (the consolidated-design read's `keep/external-links-in-dist-2026-12-03.txt`, counted again by this run:
+  the site's four hostnames removed, `sort --unique`, 40).
 - The build is 432 files, 245 without a `.zst` companion, about 9.3 MB compressed (proposal, measured).
 - `dist/404.html` does not exist in this worktree (`ls package/ssg/aquati.cat/dist/404.html`: no such file), and
   the build writes it only after Part 2 step 4.
@@ -1326,7 +1594,8 @@ Facts, read or measured:
 - The server's firewall builds its allowlist from GitHub's `hooks`, `web`, `api`, `git`, `packages`, `importer`
   and `actions` lists and widens them to a `/12` (`package/config/tofu/hetzner.tf:360-367`, `:588-590`).
 - `systemd-sysupdate` reads the version list from `Path=` + `/SHA256SUMS`, verifies `SHA256SUMS.gpg` against
-  `/etc/systemd/import-pubring.gpg`, requires `@v` in both match patterns, keeps `InstancesMax` versions,
+  `/etc/systemd/import-pubring.pgp` (falling back to `.../import-pubring.gpg` only when that file is absent),
+  requires `@v` in both match patterns, keeps `InstancesMax` versions,
   and writes `CurrentSymlink=` last (`sysupdate.d(5)`, read whole this run).
 - Versions are ordered with `strverscmp_improved` (`src/sysupdate/sysupdate-resource.c:1067`).
 
@@ -1335,7 +1604,7 @@ Assumptions, not verified by a run:
 - That an S3 REST origin behind OAC accepts the live origin request policy's forwarded `Host`.
 - That `fastly.aquati.cat`'s certificate carries to a Compute service.
 - That the static publisher's `notFoundPageFile` and `autoIndex` behave as its README describes for this layout.
-- That Caddy 2.11 follows a symlinked `root` and that `route` keeps the header order in a response.
+- That Caddy 2.11 follows a symlinked `root`.
 - That `systemd-sysupdate`'s `update` verb and our unit names are what `systemd-sysupdate(8)` says.
 - That the seed directory name `aquati.cat_0.0.0-seed` satisfies the `@v` wildcard and sorts oldest.
 
@@ -1353,6 +1622,8 @@ Limits:
 - The defect survey: `package/ssg/aquati.cat/SURVEY.visible-defects-of-a-build-of-main-2026-12-02.md`.
 - The two design reviews: `package/ssg/aquati.cat/REVIEW.site-update-design-gate-read-on-sonnet-2026-12-02.md`
   and `package/ssg/aquati.cat/REVIEW.site-update-design-cross-vendor-read-on-deepseek-2026-12-02.md`.
+- The read this document is mended for:
+  `package/ssg/aquati.cat/REVIEW.site-update-consolidated-design-cross-vendor-read-on-deepseek-2026-12-03.md`.
 - `systemd-sysupdate` transfer files:
   [sysupdate.d(5)](https://www.freedesktop.org/software/systemd/man/latest/sysupdate.d.html).
 - GitHub release download URLs:
