@@ -56,7 +56,7 @@ mise install
 mise run prepare:android
 ```
 
-`prepare:android` accepts Android licenses and installs platform `android-37.0`,
+`prepare:android` accepts Android licenses and installs platform `android-37.2`,
 build tools `37.0.0`,
 NDK `29.0.13846066`,
 platform tools,
@@ -125,7 +125,7 @@ mise run //package/music-player/android-app:test:instrumented:device
 ### Compose wiring tests
 
 `app/src/test/kotlin/dev/monochromatic/musicplayer/wiring` renders the real `trackListPane` and `playerHost`
-on the host JVM with Robolectric 4.17 and the Compose UI test rule (`ui-test-junit4`,
+on the host JVM with Robolectric 4.18.1 and the Compose UI test rule (`ui-test-junit4`,
 version from the Compose BOM;
 `ui-test-manifest` in debug),
 over a `PlayerController` with `FakeAudioEngine` and invented tracks.
@@ -204,14 +204,18 @@ They cover the Compose call sites that no pure function can reach:
 The waits for a scroll or for a background measure pass use `waitUntil` with a wall-clock limit,
 and every `@Test` has a `timeout`,
 so a mutant that stops a scroll or a frame should fail fast instead of hanging the run.
-`app/src/test/resources/robolectric.properties` selects API 36 (the app's `targetSdk`) and a bare `Application`.
+`app/src/test/resources/robolectric.properties` selects API 36 and a bare `Application`.
+API 36 is the test harness's rendering API, not the app's `targetSdk` (37):
+under Robolectric 4.18.1's API 37 runtime jar the pixel captures these cases compare drift,
+and a full unit run at `sdk=37` failed 10 cases while the same code passes on the API 36 jar
+(`doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).
 Robolectric loads its framework jar for that API from `app/build/robolectric-runtime`,
 which Gradle fills from the `robolectricRuntime` configuration (`org.robolectric:android-all-instrumented`),
 so a run needs the network only once,
 to fill the Gradle cache,
 and works with `--offline` afterwards.
 The test JVM also gets Robolectric's documented `--add-opens` flags (see `app/build.gradle.kts`).
-The wiring cases add about 13 s to the 1,202-test run (measured from the result files of the last full run).
+The wiring cases add about 13 s to the full unit run (measured from the result files of the run that added them).
 
 ## Lint and clean
 
