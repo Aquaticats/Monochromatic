@@ -106,3 +106,37 @@ and these ran on that tree on a rented machine of the recipe's own image:
 
 `mise run //package/git-policy/cli:format:rust -- --check` exits 0,
 and `monochromatic-lint` answers no finding on a line this branch wrote.
+
+## What the round on issue 6904 measured of that control
+
+Recorded 2026-12-02T23:49:59-05:00.
+
+The control this page calls a stale expectation is green on `main`,
+and its words were satisfied by a sentence it never named.
+The removal's refusal quotes the record reader's message inside `({reason})`,
+and every `RecordRefusal::message` ends with the same way forward:
+a person reads the file,
+compares it with the record the add wrote,
+restores it from a copy,
+or deletes it and runs the command again.
+So the lowercase phrase reached the standard error through that quotation,
+not through the removal's own advice.
+
+The sentence did not change at `cc077f8eff`.
+That commit moved five sentence builders into a new file,
+`a_bound_slots_removal_sentences.rs`,
+with their text unchanged.
+The sentence changed at `c71f8e51dd` (2026-11-27T09:51:35-05:00),
+which wrote the clause as a sentence of its own:
+"Restore it from a copy if that is not what you mean,
+then run the removal again."
+
+Both controls that asked for the mid-sentence spelling now assert a constant:
+`THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ`,
+the text that sentence prints.
+So the words are typed once,
+and the sentence cannot lose its advice unguarded.
+The arm that shows the guard works is kept in a log of the round's own:
+`rented-test-red-both-controls-with-the-advice-taken-out.log`.
+With that clause taken out of the sentence both controls fail,
+and the printed refusal still holds the old phrase through the quotation.

@@ -9,7 +9,10 @@ import type { Admission, } from './member-admission.ts';
 import type { SpentQuotaAnswer, } from './member-capacity.ts';
 import type { Member, } from './model-pools.ts';
 import { withoutRetryWording, } from './policy-stop-message.ts';
-import type { ProviderRetryWindow, } from './provider-window-wait.ts';
+import type {
+  ProviderRetryWindow,
+  RequestWaitsTaken,
+} from './provider-window-wait.ts';
 
 //region The observations one request keeps
 
@@ -83,6 +86,41 @@ export type PoolObservations = {
 
 //endregion The observations one request keeps
 
+//region What a request hands up
+
+/**
+ Whether the refusal this request met outranks the windows that stand in its way now.
+
+ A refusal is handed back as it arrived, so Pi's own retry sees the status that caused it, unless this
+ request already spent a wait and every able member is inside a window now: then no retry of the
+ request ends anywhere but here, and the caller raises one failure naming each member and the time
+ this request spent waiting instead.
+
+ @param windowsStand - whether every able member is inside a provider-reported window now
+
+ @param waited - what this request spent waiting before it gave up
+
+ @returns whether the refusal is what this request hands up
+
+ @example
+ ```ts
+ refusalOutranksWindows({ windowsStand: true, waited: { count: 0, totalMs: 0 } }); // true
+ ```
+ */
+export function refusalOutranksWindows({
+  windowsStand,
+  waited,
+}: {
+  readonly windowsStand: boolean;
+  readonly waited: RequestWaitsTaken;
+},): boolean {
+  if (waited.count === 0)
+    return true;
+  return !windowsStand;
+}
+
+//endregion The refusal a request hands up
+
 //region Recording one member's admission
 
 /**
@@ -124,7 +162,10 @@ export function noteAdmission({
   readonly label: string;
 },): boolean {
   if (admission.deferMember) {
-    deferred.push(member,);
+    // One entry per member however many rounds of one request pass over it, because the round that asks
+    // the deferred members asks each of them once.
+    if (!deferred.includes(member,))
+      deferred.push(member,);
     return false;
   }
   if (admission.stop === '')
