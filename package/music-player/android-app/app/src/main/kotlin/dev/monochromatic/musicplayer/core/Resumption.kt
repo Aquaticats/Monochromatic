@@ -1,6 +1,17 @@
 // The closed set of answers to "what does this Play request resume?": the saved track and position, or the
 // reason nothing is resumed (D11, D86 keep resume always on).
 
+// What:     `package ...musicplayer.core` places this closed set beside Session, Queue and the resumption decision that
+//           returns it.
+// Why:      The session layer and the media session's callback name these variants, and a host JVM test walks every one
+//           of them without the Android framework.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer.core
+
 // What:     `sealed interface Resumption` declares a closed set of answers to "what does this Play request resume?": a
 //           closed set means every variant lives in this file, so `when` over it needs no `else` branch.
 // Why:      The Play request has three outcomes the log and the media session must tell apart: play the saved track,
