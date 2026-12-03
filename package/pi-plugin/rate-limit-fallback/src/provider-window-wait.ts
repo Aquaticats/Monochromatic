@@ -1,6 +1,6 @@
 /**
- The one wait a request takes for a provider-reported retry window, and the ceiling Pi owns that bounds
- it.
+ The waits a request may take for a provider-reported retry window, and the budget Pi owns that bounds
+ them.
  @module
  */
 
@@ -38,24 +38,79 @@ export type ProviderRetryWindow = {
   readonly until: number;
 };
 
+/**
+ What one request has spent waiting so far, replaced whole as each wait ends.
+ */
+export type RequestWaitsTaken = Readonly<{
+  /**
+   How many waits this request has taken.
+   */
+  count: number;
+  /**
+   Time those waits took together, in milliseconds.
+   */
+  totalMs: number;
+}>;
+
+/**
+ A request that has waited for nothing yet.
+ */
+export const NO_WAITS_TAKEN: RequestWaitsTaken = {
+  count: 0,
+  totalMs: 0,
+};
+
 //endregion The windows one request found
 
-//region The ceiling Pi owns
+//region The budget Pi owns
 
 /**
  Pi's retry settings, as far as the pool reads them.
 
  A retry policy is optional in Pi's effective settings, and Pi's own `getRetrySettings` fills each field
- from its defaults (`@earendil-works/pi-coding-agent` dist/core/settings-manager.js), where the cap on
- one delay is `DEFAULT_MAX_AGENT_RETRY_DELAY_MS` (`dist/core/settings-defaults.js`). Reading the same
- field from the same default Pi exports keeps the pool's ceiling the one Pi's own retry obeys, with no
- number of this package in it.
+ from its defaults (`@earendil-works/pi-coding-agent` dist/core/settings-manager.js), where the count of
+ tries is `SETTINGS_DEFAULTS.retry.maxRetries` and the cap on one delay is
+ `DEFAULT_MAX_AGENT_RETRY_DELAY_MS` (`dist/core/settings-defaults.js`). Reading the same fields keeps
+ the pool's budget the one Pi's own retry obeys, with no number of this package in it.
  */
 export type RetryWaitSettings = Readonly<{
   retry?: Readonly<{
     maxAgentDelayMs?: number;
+    maxRetries?: number;
   }>;
 }>;
+
+/**
+ What one request may spend waiting out provider windows: a total time and a count of waits.
+
+ Both numbers are the ones Pi's own retry gives a failed request, so a host that turns retry down
+ shortens the pool's waits with it, and a host that names no policy waits as Pi's defaults do.
+ */
+export type RequestWaitBudget = Readonly<{
+  /**
+   Longest a request may wait in all, in milliseconds: every try Pi's retry makes, each at its cap.
+   */
+  totalMs: number;
+  /**
+   How many waits a request may take: one for each try Pi's retry makes.
+   */
+  waits: number;
+}>;
+
+/**
+ How many times Pi's own retry asks a failed request again when its settings name no retry policy.
+
+ Pi holds this as `maxRetries: 3` in `SETTINGS_DEFAULTS.retry` (`@earendil-works/pi-coding-agent`
+ dist/core/settings-defaults.js), a file that release does not export, so the suite
+ `src/provider-window-wait.unit.test.ts` reads the installed file and fails when the two part company.
+ A policy Pi reports always wins over this value, and a policy that names `maxRetries: 0`, which is a
+ host asking Pi never to retry, leaves a request no wait at all.
+ */
+export const PI_DEFAULT_RETRY_MAX_RETRIES = 3;
+
+//endregion The budget Pi owns
+
+//region Reading Pi's retry timing
 
 /**
  A source of Pi's retry timing, so a setting changed mid-session is obeyed by the next wait.
@@ -65,6 +120,10 @@ export type RetryWaitsOwner = {
    Longest a single wait between two tries of one request may last, in milliseconds.
    */
   readonly longestRetryWaitMs: () => number;
+  /**
+   What one request may spend waiting out provider windows, read when a wait is decided.
+   */
+  readonly requestWaitBudget: () => RequestWaitBudget;
 };
 
 /**
@@ -72,17 +131,20 @@ export type RetryWaitsOwner = {
 
  @param getSettings - Pi's own reader, which returns a copy of the effective settings
 
- @returns owner that reports the ceiling when a wait is decided
+ @returns owner that reports the ceiling and the budget when a wait is decided
 
  @example
  ```ts
- retryWaitsOf(() => ({ retry: { maxAgentDelayMs: 60_000 } }));
+ retryWaitsOf(() => ({ retry: { maxAgentDelayMs: 60_000, maxRetries: 3 } }));
  ```
  */
 export function retryWaitsOf(getSettings: () => RetryWaitSettings,): RetryWaitsOwner {
   return {
     longestRetryWaitMs(): number {
       return longestRetryWaitMs(getSettings(),);
+    },
+    requestWaitBudget(): RequestWaitBudget {
+      return requestWaitBudget(getSettings(),);
     },
   };
 }
@@ -107,15 +169,72 @@ export function longestRetryWaitMs(settings: RetryWaitSettings,): number {
   return retry?.maxAgentDelayMs ?? DEFAULT_MAX_AGENT_RETRY_DELAY_MS;
 }
 
-//endregion The ceiling Pi owns
+/**
+ What one request may spend waiting out provider windows, from the settings Pi hands an extension.
+
+ The total is every try Pi's retry makes, each at the longest delay it may take, which is the time Pi
+ would have spent on one request before it gave up on it. A policy that names no count of tries leaves
+ Pi's own default, and a count of zero is a host that turned retry off, so the request waits for no
+ window at all.
+
+ @param settings - Pi's effective settings, as `getSettings()` reports them
+
+ @returns the total time and the count of waits one request may take
+
+ @example
+ ```ts
+ requestWaitBudget({ retry: { maxAgentDelayMs: 60_000, maxRetries: 3 } }); // { totalMs: 180000, waits: 3 }
+ ```
+ */
+export function requestWaitBudget(settings: RetryWaitSettings,): RequestWaitBudget {
+  /**
+   How many tries Pi's own retry makes for one request.
+   */
+  const tries = retryTries(settings,);
+  return {
+    totalMs: tries * longestRetryWaitMs(settings,),
+    waits: tries,
+  };
+}
+
+/**
+ How many tries Pi's own retry makes for one request, from the policy the host reports.
+
+ @param settings - Pi's effective settings, as `getSettings()` reports them
+
+ @returns a whole count of tries, or zero when the policy names none Pi can use
+
+ @example
+ ```ts
+ retryTries({ retry: { maxRetries: 8 } }); // 8
+ ```
+ */
+function retryTries(settings: RetryWaitSettings,): number {
+  /**
+   Retry policy Pi's effective settings carry, absent when the files name none.
+   */
+  const { retry, } = settings;
+  /**
+   Count the policy states, absent when it states none.
+   */
+  const stated = retry?.maxRetries ?? PI_DEFAULT_RETRY_MAX_RETRIES;
+  if (!Number.isSafeInteger(stated,))
+    return 0;
+  if (stated < 1)
+    return 0;
+  return stated;
+}
+
+//endregion Reading Pi's retry timing
 
 //region The window that ends first
 
 /**
  The window that ends first among the members one request could not ask, as a list of one or none.
 
- Only this window is waited for. A member whose own window ends later is not asked either, because
- waiting again would hold the turn for a time no provider asked the pool to wait.
+ Only this window is waited for, and every member whose window ends later is named in the failure
+ rather than waited for beside it: a request takes one window at a time, and the one that ends first is
+ the one that can be waited out earliest.
 
  A list rather than an optional value, so the caller reads the absence as emptiness: `AGENTS.md` rule
  `no-nullish-union` keeps absence out of this package's types.
@@ -144,6 +263,47 @@ export function earliestRetryWindow(windows: readonly ProviderRetryWindow[],): r
   }
   return earliest;
 }
+
+/**
+ Whether a request may still wait out the window that ends first.
+
+ Three things end the waiting: nothing is left to wait for because the window has ended, the request
+ has taken as many waits as Pi's retry makes tries, or the window ends beyond the time the budget has
+ left. A request that meets any of them stops instead of holding its turn open, which is what keeps a
+ hold of hours or days from becoming a wait.
+
+ @param remainingMs - time until the window that ends first has ended
+
+ @param budget - what this request may spend waiting in all
+
+ @param waited - what it has spent so far
+
+ @returns whether the pool waits for that window
+
+ @example
+ ```ts
+ canWaitForWindow({ remainingMs: 120_000, budget: { totalMs: 180_000, waits: 3 }, waited: { count: 0, totalMs: 0 } }); // true
+ ```
+ */
+export function canWaitForWindow({
+  remainingMs,
+  budget,
+  waited,
+}: {
+  readonly remainingMs: number;
+  readonly budget: RequestWaitBudget;
+  readonly waited: RequestWaitsTaken;
+},): boolean {
+  if (remainingMs <= 0)
+    return false;
+  if (waited.count >= budget.waits)
+    return false;
+  return remainingMs <= (budget.totalMs - waited.totalMs);
+}
+
+//endregion The window that ends first
+
+//region Waiting and writing an amount of time
 
 /**
  Cancellation that never fires, for a request Pi handed no signal for.
@@ -208,4 +368,4 @@ export function waitDuration(durationMs: number,): string {
   return `${(durationMs / DAY_MS).toFixed(1,)} days`;
 }
 
-//endregion The window that ends first
+//endregion Waiting and writing an amount of time
