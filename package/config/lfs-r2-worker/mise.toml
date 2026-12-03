@@ -325,6 +325,13 @@ if (!base) { throw new Error('.lfsconfig declares no lfs.url') }
 const OID_LENGTH = 64
 /** Characters that end a bare URL inside Markdown. */
 const URL_TERMINATORS = ' \t\r\n)]<>"\''
+/**
+ * Characters a run ends before: a comma separates srcset candidates, closes a Markdown title, and ends a sentence, and
+ * a URL that ends at one never writes that comma into the file name. `markdown/lfs-image-url` reads a srcset the same
+ * way, so an attribute it rewrites reads the same here. The limit: a file name that itself ends in a comma is read
+ * without it, and that object is the one checked.
+ */
+const URL_END_SEPARATORS = ','
 /** Whether text is exactly one lowercase hex oid. */
 const isOid = (text) => text.length === OID_LENGTH && [...text].every((char) => '0123456789abcdef'.includes(char))
 /** Every tracked Markdown and MDX file. */
@@ -336,6 +343,8 @@ for (const file of files) {
   for (let at = text.indexOf(`${base}/`); at !== -1; at = text.indexOf(`${base}/`, at + 1)) {
     let end = at
     while (end < text.length && !URL_TERMINATORS.includes(text[end])) { end += 1 }
+    // A srcset writes `url, url` with the separator against the URL, so the commas ending the run are separators.
+    while (end > at && URL_END_SEPARATORS.includes(text[end - 1])) { end -= 1 }
     const url = text.slice(at, end)
     const [oid, ...pathParts] = url.slice(base.length + 1).split('/')
     if (isOid(oid) && pathParts.length > 0) { found.push({ file, url, oid, path: pathParts.join('/') }) }

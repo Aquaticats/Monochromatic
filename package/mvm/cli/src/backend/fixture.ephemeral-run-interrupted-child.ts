@@ -189,6 +189,8 @@ const ops: EphemeralOps = {
       stdout: '',
     };
   },
+  // The local backend, which this child's destroy stand-in stands for.
+  kind: 'libvirt',
 };
 
 await writeRecord();

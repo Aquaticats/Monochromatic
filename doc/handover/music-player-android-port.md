@@ -712,7 +712,8 @@ The toolchain is provisioned entirely by mise;
 - The root `prepare:android` task (auto-run by the `prepare` umbrella,
    idempotent) installs the SDK components
   sdkmanager owns and mise cannot:
-   `platforms;android-37.0`,
+   `platforms;android-37.2` (37.0 until 2026-12-03,
+   when the app's `compileSdk` moved to 37.2 because Compose 1.13.1 requires 37.1 or later),
    `build-tools;37.0.0`,
    `ndk;29.0.13846066`,
   `platform-tools`,

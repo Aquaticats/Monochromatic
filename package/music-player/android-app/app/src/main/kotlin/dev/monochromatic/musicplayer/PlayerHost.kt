@@ -560,9 +560,9 @@ fun playerHost(
     val state: PlayerUiState = controller.uiState
     /** Playback position and duration sampled for this frame. */
     val playbackProgress: PlaybackProgress = rememberPlaybackProgress(controller)
-    /** Measures of the previewed rows of the selected page keyed by load-order index, which Settings shows. */
+    /** Measures of the example tracks, keyed by load-order index, which the Settings preview and field list read. */
     val previewMeasures: Map<Int, TrackMeasure> = measuresByIndex(
-        pageIndices = state.pageItems.take(TEMPLATE_PREVIEW_ROW_COUNT).map { entry -> entry.index },
+        pageIndices = state.exampleTracks.take(TEMPLATE_PREVIEW_ROW_COUNT).map { example -> example.entry.index },
         uriAt = controller::uriAt,
         measures = state.measures,
     )
@@ -690,10 +690,10 @@ fun playerHost(
         playingMeasure = playingMeasure,
         rowEntries = rowEntries,
     )
-    /** Editor view with the preview drawn from the selected page and its measured durations and peaks, for Settings. */
+    /** Editor view with the preview drawn from the library's example tracks and their measured durations and peaks. */
     val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
         editor = templates,
-        pageItems = state.pageItems,
+        examples = state.exampleTracks,
         measuresByIndex = previewMeasures,
     )
 
