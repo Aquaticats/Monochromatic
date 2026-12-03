@@ -132,6 +132,14 @@ import dev.monochromatic.musicplayer.core.pageIdentity
 // import type { TrackMeasure } from "./core/TrackMeasure";
 // ```
 import dev.monochromatic.musicplayer.core.TrackMeasure
+// What:     `import dev.monochromatic.musicplayer.core.PlayerHostModel` brings in the pure host rules.
+// Why:      The state rebuild asks it which library tracks the template editor previews (D138).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PlayerHostModel } from "./core/PlayerHostModel";
+// ```
+import dev.monochromatic.musicplayer.core.PlayerHostModel
 import dev.monochromatic.musicplayer.core.LoadOrigin
 import dev.monochromatic.musicplayer.core.UnplayableReport
 import dev.monochromatic.musicplayer.core.UnplayableWalk
@@ -2190,6 +2198,15 @@ class PlayerController(private val engine: AudioEngine) {
             // ```
             playingPageIndex = playingPage,
             playingItems = playingPage?.let { page -> pages[page].entries } ?: emptyList(),
+            // What:     `exampleTracks = PlayerHostModel.templatePreviewTracksFor(pages)` picks the Settings examples.
+            // Why:      D138 makes the preview and the field list show the first library tracks that sit in a folder,
+            //           so the examples are chosen from the whole library rather than from the page on screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // exampleTracks: this.templatePreviewTracksFor(this.pages),
+            // ```
+            exampleTracks = PlayerHostModel.templatePreviewTracksFor(pages),
             // What:     `playing = isPlaying` passes the play/pause flag by name.
             // Why:      The play vs pause icon.
             //

@@ -10315,6 +10315,53 @@ and a copy that ended always leaves its record.
       no issue is filed yet.
       The dry run of the `cargo-shadow` cleanup still runs,
       and the service stays off until its whole list is checked by script.
+    - State at 2026-12-03T02:14:48-05:00.
+      Merged since 00:41 on 2026-12-03:
+      the plugin round that waits a short window out as `d5f5826598`
+      (rebuilt for new runs at 00:45:00 by the plugin rebuild unit),
+      the round on issue 6373 as `b3cd68a4ea`,
+      round C6 of the unmount plan as `1669113606`,
+      the round on issue 6904 as `c9bf81662c`
+      (the issue's premise was false and its text is corrected),
+      the guardrail's block of polls as `c99c6d28ca`,
+      the second driver round on issue 6425 as `3bba0fbfb4`,
+      the watcher round as `f80349d61d`,
+      the mend of the three red guards as `d8c827d231`,
+      and the `mvm` round on issue 6902 as `4d904b6826` (the issue is closed).
+      `main`'s three red guards are green:
+      the whole `source_guard` module ran 271 of 271 on a tree that holds the night's later merges.
+      A fresh check of `main` as it now stands runs on a rented machine,
+      wider than the first
+      (the whole library in parts and the executable target's tests that need no guest);
+      the next alpha of the wrapper waits on it.
+      The block of polls is merged and does not fire in a live session:
+      the harness writes a row of type `data-flow-records` between almost any two calls,
+      and the block counts every row kind it does not know as an entry.
+      A follow-up round turns that question round and is read and verified before it merges on the session's word;
+      the troubleshooting page of the memory incident has the live proof.
+      The watcher is live:
+      the session restarted its unit and its positive control fired,
+      recorded on the same page.
+      The cleanup of `cargo-shadow` is checked and off:
+      its dry run lists 4,626,885 units by age,
+      every check of the list passed,
+      and the question of its size waits for the owner in `doc/handover/questions-for-the-owner.md`.
+      One more test fails in three rounds' whole-library logs and is on no list,
+      a control of the shell-alias judgement;
+      a round runs it at `main` and names its cause.
+      The driver's whole unit run failed in suite in three two-arm checks while every file passed alone;
+      a driver round measures the cause.
+      The driver now ends a run whose last answer was empty with the reason `empty-answer`:
+      such a run is not finished,
+      no loop resumes it,
+      and the session's wait names it so that it is resumed with a note.
+      All six brief-writing rounds delivered,
+      thirty-six briefs;
+      what is queued,
+      what waits on a merge and what is still to be reframed is in the session's task on the briefs.
+      The frame that hands out machine prefixes went on from `zy` to the letters `a` to `t`.
+      Neither merge lane has an owner at this moment;
+      each gets one when a round of its kind finishes.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;

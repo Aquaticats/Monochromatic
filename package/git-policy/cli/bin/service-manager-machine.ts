@@ -499,6 +499,15 @@ export async function startMachine({
     container,
     units,
   };
+  // What: The container is this run's from the moment it exists, and is removed at the end of the run even when a step
+  //       below throws.
+  // Why:  A container whose init is a system manager keeps a manager and its units running on the host, and the steps
+  //       between its start and its own loading are where a machine has twice been left behind: the caller keeps a machine
+  //       only when this function returns, so a throw here left a container nobody removed.
+  kept.push({
+    machine,
+    identity,
+  });
   await waitForSystemManager({
     machine,
     attempt: 0,
@@ -533,10 +542,6 @@ export async function startMachine({
     ].join('\n',),
   });
   console.log(`machine ${container}: holding ${loaded.trim()} units, so a reload of it costs what a loaded host's costs`);
-  kept.push({
-    machine,
-    identity,
-  });
   return Object.freeze({
     machine,
     // What: The removal this machine's holder calls when its block ends.

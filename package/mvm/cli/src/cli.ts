@@ -25,6 +25,7 @@ import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
 import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
+import { runOneShotInAMachine, } from './run-command.ts';
 import { machineFolder, } from './vm-folder.ts';
 
 
@@ -408,32 +409,11 @@ async function dispatch(): Promise<void> {
     );
     console.log(`pulled ${args.guestPath} -> ${args.hostPath} from VM ${args.name}`,);
   }
-  else {
-    /**
-     The ephemeral VM's answer: the command's output, and the line naming the size
-     of the machine it ran in, which the backend logged as it made the machine.
-     */
-    const { result, } = await backend.run({
-      ...(args.from !== undefined ? { from: args.from, } : {}),
-      ...(args.network !== undefined ? { network: args.network, } : {}),
-      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-      words: args.words,
+  else
+    await runOneShotInAMachine({
+      args,
+      backend,
     },);
-    if (result.stdout
-      .length
-      > 0)
-      process.stdout
-        .write(result.stdout,);
-    if (result.stderr
-      .length
-      > 0)
-      process.stderr
-        .write(result.stderr,);
-    if (result.exitCode
-      !== 0)
-      process.exitCode = result.exitCode;
-  }
 }
 
 //endregion Dispatch

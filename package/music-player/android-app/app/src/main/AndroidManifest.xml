@@ -8,7 +8,7 @@
     android:maxSdkVersion='32'
   />
 
-  <!-- Background playback runs in a mediaPlayback foreground service. At targetSdk 36 (>= 34) both
+  <!-- Background playback runs in a mediaPlayback foreground service. At targetSdk 37 (>= 34) both
          the base permission and the typed FOREGROUND_SERVICE_MEDIA_PLAYBACK are mandatory or
          startForeground throws. POST_NOTIFICATIONS is asked for once, when the first true-peak analysis starts
          (decision D107), because the analysis progress notification needs it on Android 13 and later; the
