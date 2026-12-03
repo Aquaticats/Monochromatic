@@ -1623,6 +1623,25 @@ such as a thread started off the async runtime.
 On 2026-11-24 a merged branch broke `the_release_code_keeps_blocking_work_off_the_runtime`
 because only its own module's tests had run.
 
+## A made-up identifier in a test is assigned to a name
+
+A test that needs a boot id,
+a machine id or another value of that shape assigns it to a name first
+(`const BOOT: &str = "..."`,
+or a `let`),
+and uses the name where the value is wanted.
+The scan every branch passes before it merges reads a value of that shape as a machine's identifier
+unless the line assigns it,
+with an `=` in front of the value,
+in a test or fixture file
+(`definesAConstantInATestFile` in `package/mvm/cli/src/branch-scan.ts`).
+A value written straight into a field,
+as in `boot: String::from("...")`,
+has no assignment in front of it,
+so the scan refuses the branch and someone has to rule on a value the test made up.
+That has held a merge more than once,
+the last time on 2026-12-02.
+
 ## No test on the host opens `/dev/zfs`
 
 This machine's home is on a ZFS pool,

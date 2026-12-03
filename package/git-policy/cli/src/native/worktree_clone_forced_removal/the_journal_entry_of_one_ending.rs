@@ -16,9 +16,13 @@
 //!  (`the_acts_journal_lines.rs`),
 //!  whose file this build may not change,
 //!  so the two callers ask this file instead.
-//!  A round that ends a unit files its line through the same call to the base folder,
-//!  with the fields that line carries,
-//!  without a change to this file's shape.
+//!  The two lines a unit's stop files,
+//!  the `unit-stopped` line of a unit this removal stopped and the
+//!  `units-tasks-ended` line of a unit whose tasks it ended where the stop did not,
+//!  go out through the same call to the base folder,
+//!  with the fields those lines carry:
+//!  `journal/the_stopped_units_line_and_its_entry` and
+//!  `journal/the_units_tasks_line_and_its_entry`.
 //!  Nothing waits for the journal and nothing fails on it:
 //!  an absent journal,
 //!  or one restarting or full,
@@ -32,6 +36,8 @@
 use crate::foundation::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
     ABlockersEnd,
+    AStoppedUnit,
+    AUnitsTasksEnded,
     TheActsJournal,
 };
 
@@ -160,5 +166,129 @@ fn the_fields_of_one_ending(
         ("CLI_GIT_FORCED_FOUND_BY", String::from(ended.found_by)),
         ("CLI_GIT_FORCED_SIGNALS", signals),
         ("CLI_GIT_FORCED_RESULT", String::from(ended.result.word())),
+    ];
+}
+
+/// What:
+///  The `unit-stopped` line of one unit this removal stopped,
+///  and the one journal entry that records it,
+///  which is sent before this answers.
+/// Why:
+///  A unit this removal stopped is one of the endings the project's record has to
+///  carry,
+///  and a caller that printed the line and filed nothing would leave the record of
+///  who this removal stopped with a hole in it,
+///  so a caller cannot reach the line without the entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStoppedUnitsLineAndItsEntry(journal: TheActsJournal, stopped: AStoppedUnit): string {
+///   const line = journal.aStoppedUnit(stopped);
+///   fileTheEntryOf(line, theFieldsOfAStoppedUnit(journal, stopped));
+///   return line;
+/// }
+/// ```
+pub(super) fn the_stopped_units_line_and_its_entry(
+    journal: &TheActsJournal<'_>,
+    stopped: &AStoppedUnit<'_>,
+) -> String {
+    let line: String = journal.a_stopped_unit(stopped);
+    let fields: [(&str, String); 5] = the_fields_of_a_stopped_unit(journal, stopped);
+    let _sent: bool = keep_the_line_in_the_journal(line.as_str(), fields.as_slice());
+    return line;
+}
+
+/// What:
+///  One stopped unit's facts,
+///  each under the name a reader asks the journal for,
+///  in the order the `unit-stopped` line prints them.
+/// Why:
+///  The names carry the line's own keys,
+///  so a person who read the line and a person who asks the journal reach the
+///  same fact,
+///  and the values are the ones the line was built from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return [['CLI_GIT_FORCED_DATASET', journal.dataset], /* … */];
+/// ```
+fn the_fields_of_a_stopped_unit(
+    journal: &TheActsJournal<'_>,
+    stopped: &AStoppedUnit<'_>,
+) -> [(&'static str, String); 5] {
+    return [
+        ("CLI_GIT_FORCED_DATASET", String::from(journal.dataset)),
+        ("CLI_GIT_FORCED_NONCE", String::from(journal.nonce.as_str())),
+        ("CLI_GIT_FORCED_UNIT", String::from(stopped.unit)),
+        ("CLI_GIT_FORCED_CGROUP", String::from(stopped.cgroup)),
+        ("CLI_GIT_FORCED_NAMESPACE", String::from(stopped.namespace)),
+    ];
+}
+
+/// What:
+///  The `units-tasks-ended` line of one unit whose tasks this removal ended where
+///  the manager's stop did not,
+///  and the one journal entry that records it,
+///  which is sent before this answers.
+/// Why:
+///  Each task ended after a stop that failed is an ending the project's record has
+///  to carry,
+///  and the entry is what outlives the terminal the line is printed on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnitsTasksLineAndItsEntry(journal: TheActsJournal, ended: AUnitsTasksEnded): string {
+///   const line = journal.unitsTasksEnded(ended);
+///   fileTheEntryOf(line, theFieldsOfAUnitsTasks(journal, ended));
+///   return line;
+/// }
+/// ```
+pub(super) fn the_units_tasks_line_and_its_entry(
+    journal: &TheActsJournal<'_>,
+    ended: &AUnitsTasksEnded<'_>,
+) -> String {
+    let line: String = journal.units_tasks_ended(ended);
+    let fields: [(&str, String); 9] = the_fields_of_a_units_tasks(journal, ended);
+    let _sent: bool = keep_the_line_in_the_journal(line.as_str(), fields.as_slice());
+    return line;
+}
+
+/// What:
+///  One unit's ended tasks as the journal's fields,
+///  each under the name a reader asks for,
+///  in the order the `units-tasks-ended` line prints them.
+/// Why:
+///  The state the stop met,
+///  the tasks it ended and the answer of the one read afterwards
+///  are the three facts a person asks about a unit that would not stop,
+///  and each is a field of its own beside the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return [['CLI_GIT_FORCED_DATASET', journal.dataset], /* … */];
+/// ```
+fn the_fields_of_a_units_tasks(
+    journal: &TheActsJournal<'_>,
+    ended: &AUnitsTasksEnded<'_>,
+) -> [(&'static str, String); 9] {
+    let mut tasks: String = String::with_capacity(16);
+    for (pid, result) in ended.ended {
+        if !tasks.is_empty() {
+            tasks.push(',');
+        }
+        tasks.push_str(pid.to_string().as_str());
+        tasks.push(':');
+        tasks.push_str(result.word());
+    }
+    return [
+        ("CLI_GIT_FORCED_DATASET", String::from(journal.dataset)),
+        ("CLI_GIT_FORCED_NONCE", String::from(journal.nonce.as_str())),
+        ("CLI_GIT_FORCED_UNIT", String::from(ended.unit)),
+        ("CLI_GIT_FORCED_CGROUP", String::from(ended.cgroup)),
+        ("CLI_GIT_FORCED_NAMESPACE", String::from(ended.namespace)),
+        ("CLI_GIT_FORCED_STOP", String::from(ended.why)),
+        ("CLI_GIT_FORCED_ENDED", tasks),
+        ("CLI_GIT_FORCED_AFTER", String::from(ended.after)),
+        ("CLI_GIT_FORCED_SAID", String::from(ended.said)),
     ];
 }
