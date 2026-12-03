@@ -33,6 +33,7 @@ import {
 } from 'node:path';
 import { promisify, } from 'node:util';
 import { execFile, } from 'node:child_process';
+import { setTimeout as wait, } from 'node:timers/promises';
 import {
   describe,
   expect,
@@ -366,6 +367,38 @@ async function launch({
     };
   }
 }
+
+/**
+ Waits, bounded, until a file is there, which a stand-in writes when it reaches the step this test holds it at.
+
+ @param file - the file to wait for
+
+ @example
+ ```ts
+ await waitForAFile(holding);
+ ```
+ */
+async function waitForAFile(file: string,): Promise<void> {
+  /**
+   When to give up, which only stops a launch that never reached the step from holding the test.
+   */
+  const deadline = Date.now() + (PATIENCE_SECONDS * 1_000);
+  for (;;) {
+    if (existsSync(file,)) {
+      return;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`${file} was not written within ${String(PATIENCE_SECONDS,)} s`,);
+    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the file is looked for again after each wait, which is the whole point; see doc/lint/sequential-awaits.md
+    await wait(LOOK_MILLISECONDS_FOR_A_MARKER,);
+  }
+}
+
+/**
+ How long a look at a marker waits before looking again, in milliseconds.
+ */
+const LOOK_MILLISECONDS_FOR_A_MARKER = 20;
 
 /**
  Writes the stand-ins a launcher walks through to reach its unit: a git that resolves the base, a mise that answers the session's
@@ -2303,6 +2336,165 @@ await describe({
         },);
         expect(answered.unitWasReached,).toBe(true,);
         expect(answered.stderr,).not.toContain(POOL_LIMITS_VARIABLE,);
+      },
+    },),
+    it({
+      name: 'gives each of two starts of one name its own run folder when the second reads the runs folder while the first is making its worktree',
+      fn: async () => {
+        await using folder = await makeFolder();
+        /**
+         The fork of the run both starts ask for, which names its unit, its run folder and its scratch folder.
+         */
+        const runName = 'same-instant';
+        /**
+         Where the stand-ins of the launcher's own search path live.
+         */
+        const launcherBin = join(folder.path, 'launcher-bin',);
+        /**
+         Where the stand-in of the session's own search path lives.
+         */
+        const sessionBin = join(folder.path, 'session-bin',);
+        /**
+         The checkout the run would work in.
+         */
+        const checkout = join(folder.path, 'checkout',);
+        /**
+         The folder the run folders go in.
+         */
+        const runs = join(folder.path, 'runs',);
+        /**
+         The prompt of the run.
+         */
+        const prompt = join(folder.path, 'prompt.md',);
+        /**
+         The folder the process table is read from, which holds no launcher, so neither start counts the other.
+         */
+        const processes = join(folder.path, 'processes',);
+        /**
+         The marker the held `git worktree add` leaves when it begins waiting, which is the moment the second start may read the
+          runs folder.
+         */
+        const holding = join(folder.path, 'the-first-start-is-making-its-worktree',);
+        /**
+         The file the test writes to let the held `git worktree add` answer.
+         */
+        const release = join(folder.path, 'release-the-worktree-add',);
+        await mkdir(checkout, { recursive: true, },);
+        await mkdir(runs, { recursive: true, },);
+        await mkdir(processes, { recursive: true, },);
+        await writeFile(prompt, 'do the work',);
+        /**
+         The git the launcher itself uses. Its `worktree add` is the step the first start is held at, which is after the number it
+          read and before the folder it would make: a start that names `HOLD_THE_WORKTREE_ADD_UNTIL` writes that marker and waits for
+          the file the test names, so the other start reads the runs folder in that window. It is a stand-in: no worktree of this
+          repository is made here.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'git',
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    if [ -n "$HOLD_THE_WORKTREE_ADD_UNTIL" ]; then\n      printf '%s\\n' 'waiting' > "$HOLD_THE_WORKTREE_ADD_UNTIL"\n      seen=0\n      while [ ! -f "$RELEASE_THE_WORKTREE_ADD" ] && [ "$seen" -lt 1200 ]; do\n        sleep 0.05\n        seen=$((seen + 1))\n      done\n      if [ ! -f "$RELEASE_THE_WORKTREE_ADD" ]; then\n        printf '%s\\n' 'the worktree add was never released' >&2\n        exit 1\n      fi\n    fi\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
+        },);
+        /**
+         The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'mise',
+          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
+        },);
+        /**
+         The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that the
+          unit's waiter has ended by the time the launcher looks again.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'systemctl',
+          body: `sleep 0.2\nprintf '%s\\n' 'not-found'\nexit 0\n`,
+        },);
+        /**
+         The unit manager, which writes the summary a driver writes into the folder it was told, so each start's own folder is where
+          the record of its run lands.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'systemd-run',
+          body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
+        },);
+        /**
+         The git the session would find, which answers the policy namespace help as the wrapper does.
+         */
+        await writeProgram({
+          folder: sessionBin,
+          name: 'git',
+          body: `printf '%s\\n' '${WRAPPER_HELP_LINE}'\nexit 0\n`,
+        },);
+        /**
+         The Pi the session would find, which prints its help.
+         */
+        await writeProgram({
+          folder: sessionBin,
+          name: 'pi',
+          body: `printf '%s\\n' 'Usage: pi [options]'\nexit 0\n`,
+        },);
+        /**
+         The first start, held at its `git worktree add` after it has read the runs folder.
+         */
+        const first = launch({
+          folder: folder.path,
+          launcherBin,
+          runs,
+          checkout,
+          prompt,
+          name: runName,
+          branch: 'fix/the-work',
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          environment: {
+            PI_RUNS_PROCESS_FOLDER: processes,
+            HOLD_THE_WORKTREE_ADD_UNTIL: holding,
+            RELEASE_THE_WORKTREE_ADD: release,
+          },
+        },);
+        await waitForAFile(holding,);
+        /**
+         The second start of the same name, which reads a runs folder the first has not written into yet.
+         */
+        const second = await launch({
+          folder: folder.path,
+          launcherBin,
+          runs,
+          checkout,
+          prompt,
+          name: runName,
+          branch: 'fix/the-work',
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          environment: { PI_RUNS_PROCESS_FOLDER: processes, },
+        },);
+        await writeFile(release, '',);
+        /**
+         What the first start ended with, once it was let go.
+         */
+        const firstEnded = await first;
+        // Neither start was refused, so the folders below are two runs rather than one run and a refusal.
+        expect(second.code,).toBe(0,);
+        expect(firstEnded.code,).toBe(0,);
+        /**
+         The run folders the runs folder holds, which are its folders: the launcher also keeps a record of the start beside them.
+         */
+        const runFolders = (await readdir(runs,)).filter(function isAFolder(entry,) {
+          return statSync(join(runs, entry,), { throwIfNoEntry: false },)?.isDirectory() ?? false;
+        },)
+          .toSorted();
+        // A folder each, and each folder holds the summary of its own run: one start's record is no longer the other's.
+        expect(runFolders,).toEqual([`${runName}-1`, `${runName}-2`,],);
+        for (const runFolder of runFolders) {
+          /**
+           The path of that folder's summary.
+           */
+          const summary = join(runs, runFolder, SUMMARY_FILE_NAME,);
+          expect(existsSync(summary,),).toBe(true,);
+        }
       },
     },),
   ],
