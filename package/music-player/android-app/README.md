@@ -200,6 +200,19 @@ They cover the Compose call sites that no pure function can reach:
   in `PlayerHostWiringTest`:
   the first tap selects the track paused,
   the second starts it (D127).
+- the mode control's geometry,
+  in `PhoneBarsWiringTest` at the phone's width and in `DeckOwnRowWiringTest` at 650 dp where the control has a row of
+  its own (D135, D136):
+  the outer edges of the control line up with the outer edges of the elapsed and total time labels,
+  in one row the Shuffle segment takes exactly the width the other three segments leave after their shared edges,
+  and every segment keeps its width when the mode moves.
+- the narrow header's Open action,
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
+  a title that fits or fits nowhere keeps the word `Open`,
+  a title that only fits once the label is gone drops it,
+  and the icon-only button keeps a 48 dp target and speaks `Open`.
+  The header measures a probe of the labelled action before it decides,
+  so the cases count only the placed nodes.
 
 The waits for a scroll or for a background measure pass use `waitUntil` with a wall-clock limit,
 and every `@Test` has a `timeout`,
@@ -519,6 +532,45 @@ and `AutoPlaySettingWiringTest` covers the switch row and the taps with it on an
 The desktop app follows the same rule.
 `PlayerControllerRowTest`,
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
+
+## The deck's mode control, and the examples in Settings (D135 to D139)
+
+The mode control's Shuffle segment names the folder that shuffling is scoped to,
+and its width follows the window and the arrangement,
+never the folder name (D1, D18).
+[`TransportDeck.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TransportDeck.kt) asks
+[`core/DeckLayoutRules.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/DeckLayoutRules.kt) for three widths:
+the reference label's width,
+the room a label leaves for the folder name,
+and whether an own-row one row still holds the reference name.
+Every segment reserves the check mark's room whether or not it is selected,
+so the name's place and width never follow the mode in effect (D135).
+In the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
+and only a wider name gets the middle ellipsis (D135).
+Where the mode control has a row of its own it spans the deck's content width,
+so its outer edges line up with the outer edges of the elapsed and total time labels,
+and in one row Repeat,
+In order and Shuffle all keep their natural widths while Shuffle takes the width they leave (D136).
+One row is chosen only when that leftover still holds the rendered `Camellia` width;
+the extra width is given to the Shuffle segment only after that choice (D136).
+Where the transport buttons and the mode control share one line
+the control keeps hugging its content,
+because D136's edge alignment cannot hold on a line that also holds those buttons;
+how that shared line should behave is open with the owner (asked 2026-12-03).
+
+The template editor's field list,
+which Settings shows when the editor is embedded,
+reads `None for this track` for a field the example track has no value for (D137).
+The preview and the field list draw the first two library tracks that sit in a folder,
+falling back to the first two library tracks when fewer than two do,
+so a library with loose files at its root still fills every field (D138);
+the choice is `PlayerHostModel.templatePreviewTracksFor`,
+and it reaches the screen through `PlayerUiState.exampleTracks`.
+
+A narrow cover header hides the Open action's label only when the folder title is cut beside the label
+and would show whole beside the icon alone (D139),
+which `core/OpenActionLabel.kt` decides.
+The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 
 ## The library and the analysis follow the files
 
