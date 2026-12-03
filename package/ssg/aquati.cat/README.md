@@ -98,8 +98,7 @@ so the query drops it and its date never reaches `updated`.
 - Shallow clones (common in CI) lack the oldest commits needed for `published`.
   When `git rev-parse --is-shallow-repository` reports `true`,
   the oldest commit is fetched via the GitHub REST API through `gh api`
-  (requires `gh` auth and an `origin` remote on github.
-  com).
+  (requires `gh` auth and an `origin` remote on github.com).
   `updated` still comes from local git because the tip is always present.
 
 ### Caching
@@ -282,7 +281,6 @@ to respect the dependency chain between assets:
     images,
     fonts,
     JS,
-    PDFs,
     favicons (no outgoing references to other hashable assets)
 2. **CSS**:
     rewrite font `url()` references with hashed names from phase 1,
@@ -300,15 +298,42 @@ HTML (entry points),
  `pagefind/` (manages its own hashing),
 `robots.txt`,
  RSS feeds,
+ PDFs,
  `manifest.webmanifest` (rewritten but not renamed,
- since PWA expects a stable URL).
+ since PWA expects a stable URL),
+and PDFs,
+ which keep one stable address,
+ because a resume or a CV is linked from a search result,
+ an email or a saved page,
+ and those keep pointing at the name they hold.
 
-**Cache headers** (configured in `Caddyfile`):
+**Cache headers**,
+set by the server block at [`caddy-site-block/Caddyfile`](caddy-site-block/Caddyfile):
 
 - Fingerprinted assets:
    `Cache-Control: public, max-age=31536000, immutable`
-- HTML:
+- Everything else,
+   HTML included:
    `Cache-Control: no-cache` (revalidate with ETag every request)
+- An error response:
+   `Cache-Control: no-store`,
+   so a missing fingerprinted name is not pinned for a year
+
+That file is the block the origin's Caddy holds;
+only its content is pasted there,
+never the `tls13` stand-in beside it,
+which exists so `caddy adapt` resolves the import.
+The package's own `Caddyfile` carries the same shape over `dist/` for a local preview.
+
+`mise run test:caddy-block` serves the block with Caddy over a throwaway `dist/`
+and asserts each class above,
+plus the not-found page,
+as responses.
+
+A missing or removed address answers `dist/404.html`
+(`src/page/not-found.ts`),
+written once and in English,
+since the server cannot know the language of a reader who asked for nothing.
 
 Stale fingerprinted files from previous builds are cleaned up automatically
 before each fingerprinting run.

@@ -497,6 +497,52 @@ The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
 
+## Playback resumption after process death (D86)
+
+D86 keeps resume always on and not a setting:
+launch restores the folder,
+the track and the position,
+paused.
+When the system restarts `PlaybackService` after killing its process,
+that restore reads the saved session (`SessionStore`)
+and loads the saved track paused,
+and a Play request that arrives before the library scan has delivered anything
+is answered from the saved session alone.
+
+That answer is media3's own playback-resumption contract.
+`BrainPlayer` advertises `COMMAND_SET_MEDIA_ITEM`,
+because media3 asks `MediaSession.Callback.onPlaybackResumption`
+only when the player can read its current item and take one;
+`PlatformSessionCallback` overrides that callback
+and asks `SavedSessionResume`
+(`SavedSessionResume.kt`).
+The decision itself is `resumptionFor` in `core/PlaybackResumption.kt`:
+the saved track resumes,
+a store that names no track resumes nothing,
+and a saved track a finished scan no longer lists is reported gone.
+Each case writes its own line under the `SavedSessionResume` log tag.
+`PlayerController.resumeTrack` loads that track paused at the saved second,
+selects it in the queue when the library holds it,
+and leaves it loaded when the scan has not reached it yet,
+which `finishBuilt` then adopts as the playing track.
+Play after the resume starts it through the same rule as the deck's Play button
+(`resumesLoadedTrack`),
+so the saved second is kept.
+
+The manifest carries media3's `MediaButtonReceiver`,
+which the installed release documents as how a media key reaches the app
+while its process is dead
+(`MediaSessionLegacyStub` points the platform session's media-button intent at it,
+and on API 31 and later the platform session has no other receiver).
+The receiver starts the service as a media-playback foreground service
+and hands it the key event,
+so the key press runs the same resumption path.
+`PlaybackResumptionTest`, `PlayerControllerResumeTest`,
+`SavedSessionResumeTest`, `ResumptionItemsTest`
+and `BrainPlayerResumptionCommandTest` pin it.
+The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
+nothing here was measured on a device.
+
 ## Tapping a track row (D124)
 
 A tap,

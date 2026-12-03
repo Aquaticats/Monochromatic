@@ -1,7 +1,7 @@
 /**
  Design token CSS custom properties.
  
- Defines all color tokens as a `:root` block with dark mode overrides
+ Defines the colour and type tokens as a `:root` block with dark mode overrides
  and inverse-mode overrides for the theme toggle.
  Every color value in the site references these tokens via `var(--token-name)`,
  except the two brand hexes exported here, which template code interpolates
@@ -18,12 +18,19 @@
  same thing across the site.
  */
 import {
+  THEME_ATTRIBUTE,
+  THEME_INVERT_VALUE,
+} from '../lib/theme-storage.ts';
+import {
   cssCalc,
+  cssCommaList,
   type CssDeclarations,
   cssOklchFrom,
   cssVar,
   hCss as $,
 } from '@monochromatic-dev/hyperscript-core/ts';
+
+import { FONT_STACK_BODY, } from './constants.ts';
 
 /**
  Brand hex for the light theme: the `--primary-light` custom property, the light
@@ -161,6 +168,7 @@ export function tokenStyles(): string {
     decls: {
       '--primary-light': PRIMARY_LIGHT,
       '--primary-dark': PRIMARY_DARK,
+      '--font-body': cssCommaList(FONT_STACK_BODY,),
       ...lightTokenDecls(),
     },
   },);
@@ -212,11 +220,19 @@ export function inverseTokenStyles(): string {
       decls: darkTokenDecls(),
     },),
     $({
+      rule: `:root[${THEME_ATTRIBUTE}="${THEME_INVERT_VALUE}"]`,
+      decls: darkTokenDecls(),
+    },),
+    $({
       at: 'media',
       params: '(prefers-color-scheme: dark)',
       children: [
         $({
           rule: ':root:has(#theme-toggle:checked)',
+          decls: lightTokenDecls(),
+        },),
+        $({
+          rule: `:root[${THEME_ATTRIBUTE}="${THEME_INVERT_VALUE}"]`,
           decls: lightTokenDecls(),
         },),
       ],

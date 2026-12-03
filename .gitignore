@@ -313,3 +313,9 @@ mutants.out.old/
 !/package/music-player/design/candidates/support.js
 !/package/music-player/design/candidates/artists.js
 !/package/music-player/design/candidates/buckets.js
+
+# The Fastly Compute app (package/ssg/aquati.cat/fastly-serve) is plain JavaScript because the platform's own build
+# (`js-compute-runtime`) bundles src/index.js, and the publisher reads its settings from static-publish.rc.js and
+# publish-content.config.js. Those four kinds of file are tracked source, not the build output the blanket `*.js`
+# ignore is about; the app's own .gitignore keeps its node_modules and its compiled bin/main.wasm out.
+!/package/ssg/aquati.cat/fastly-serve/**/*.js

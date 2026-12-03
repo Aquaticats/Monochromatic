@@ -111,8 +111,7 @@ function notificationTitle(
  @throws when a new hook event reaches runtime without a title mapping
  */
 function unexpectedHookEvent(hookEvent: never,): never {
-  void hookEvent;
-  throw new Error('Unhandled terminal-title hook event.',);
+  throw new Error(`Unhandled terminal-title hook event: ${JSON.stringify(hookEvent,)}.`,);
 }
 
 /**

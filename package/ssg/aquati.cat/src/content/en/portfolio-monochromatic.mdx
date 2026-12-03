@@ -10,13 +10,15 @@ tags:
 
 ## Overview
 
-Monochromatic is an open-source TypeScript monorepo ecosystem
+Monochromatic is an open-source TypeScript and Rust monorepo
 that I have maintained since 2023.
 It comprises a CSS design system,
  functional utilities library,
-and the static site generator powering this very website.
+the native applications below,
+and the static site generator powering this very website,
+across 148 workspace packages and 18 Rust crates.
 
-[View on GitHub](https://github.com/Aquaticat/Monochromatic)
+[View on GitHub](https://github.com/Aquaticats/Monochromatic)
 
 ## My role and contributions
 
@@ -27,6 +29,22 @@ I am the **lead maintainer and sole architect**,
    Designing the monorepo structure,
    package boundaries,
   and dependency graph across dozens of packages
+- **Agent tooling**:
+   Building the Claude Code,
+   Pi and Codex plugins and the subagent driver
+  that runs an agent unattended,
+   with guardrails,
+   output filtering and session spawning
+- **Policy wrapper**:
+   Writing a Git wrapper in Rust that enforces the repository's own policies,
+  still in progress and marked unfinished in its README
+- **Native applications**:
+   A local-first music player with a Slint desktop app
+  and a Jetpack Compose Android app sharing true-peak metering,
+   and a Rust and GTK4 file manager over columns of panes
+- **Design tooling**:
+   A converter from Figma export files to Penpot files,
+  and the geometric display typeface Aquaticat Regular
 - **CSS design system**:
    Building a token-based design system with OKLCH colours,
   logical properties,
@@ -42,8 +60,7 @@ I am the **lead maintainer and sole architect**,
 - **Testing**:
    Enforcing standards via automated testing
 - **Static site generator**:
-   Building the SSG that powers aquati.
-  cat,
+   Building the SSG that powers aquati.cat,
   featuring incremental builds,
    MDX processing,
    i18n,
@@ -69,10 +86,30 @@ I am the **lead maintainer and sole architect**,
 - **OKLCH colour system**:
    CSS custom properties with perceptually uniform
   colour spaces for consistent light and dark themes
+- **Self-hosting**:
+   the site is served by Caddy on a Hetzner server running Coolify,
+   beside a private npm registry,
+  with copies of the site published to CloudFront and Fastly
+
+## Work since graduating
+
+Since April 2026 the monorepo has gained the native applications above,
+the typeface and the Figma to Penpot converter,
+and 13 pre-release builds of the music player went out in October 2026.
+
+Its agent tooling built the portfolio site of [Xinyan Chen](https://chen1054.github.io),
+a product designer,
+between October and November 2026:
+her drawings in HTML,
+CSS and JavaScript,
+with every page checked in Chromium and Safari from 320 to 1920 px.
 
 ## Skills and tools demonstrated
 
 - TypeScript and JavaScript
+- Rust,
+   Slint and GTK4
+- Kotlin and Jetpack Compose
 - Monorepo architecture (pnpm workspaces)
 - CSS design systems and custom properties
 - Static site generation
