@@ -209,6 +209,23 @@ the owner may veto any.
   since no host, AWS, Fastly or DNS credential is shared with agents.
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Decisions of the seventh round, on the resume and CV
+
+Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
+
+- `resume-aquaticat.pdf` is published at the old URL `/resume-no-pii.pdf`,
+  and `cv-aquaticat.pdf` at `/cv-no-pii.pdf`;
+  the resume and contact page links both.
+- The site withholds the college's name as the PDFs do ("an Ontario college"), in English and Catalan.
+- The client website work is listed everywhere the site lists work, in the owner's words:
+  "Keep the client website work everywhere, the client is okay with real name everywhere."
+  This reverses the fourth round's choice to leave it off.
+- The site's facts and headline follow the resume:
+  "Front-End Developer · UI/UX Designer · TypeScript, Rust, AI Coding-Agent Tooling",
+  "Mandarin Chinese (Fluent)",
+  the Dean's Honours List once,
+  and no Frontend Masters line.
+
 ## The resume and CV the owner supplied
 
 Given by the owner at 2026-12-02T23:05-05:00 as two paths:
@@ -282,7 +299,6 @@ and no Frontend Masters line.
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- Which URLs the resume and CV get, and how the site pages follow the facts that differ in them.
 - The design review findings put to the owner in the seventh round.
 
 ## Stated without a question
