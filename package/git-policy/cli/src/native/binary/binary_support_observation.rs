@@ -65,7 +65,6 @@ use std::ffi::{
     OsStr,
     OsString,
 };
-use std::os::unix::process::CommandExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -475,7 +474,6 @@ fn observe_with(
     }
     let spelled: String = spelled_command(command);
     let directory: Option<PathBuf> = command.get_current_dir().map(Path::to_path_buf);
-    command.process_group(0);
     command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

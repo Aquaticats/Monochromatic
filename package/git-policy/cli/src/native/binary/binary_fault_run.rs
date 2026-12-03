@@ -45,7 +45,6 @@ use super::support::{
     spawn_owned,
     wrapper_first_path,
 };
-use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{
     Child,
@@ -307,7 +306,6 @@ pub(super) fn spawn_watched_with(
     let stderr: std::fs::File =
         tempfile::tempfile_in(&fixture.root).expect("a file for standard error");
     command
-        .process_group(0)
         .stdin(Stdio::null())
         .stdout(Stdio::from(
             stdout.try_clone().expect("standard output file"),

@@ -54,8 +54,6 @@ use git_policy_cli::work_item::{
     PENDING,
     RECOVERING,
 };
-/// `process_group` puts a command of a control in a group of its own.
-use std::os::unix::process::CommandExt as _;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -298,7 +296,6 @@ fn awaited_event(waited_for: (&Path, &str)) {
 /// ready for `wait_under_bound`.
 fn spawned_beside_the_control(command: &mut Command) -> (Child, libc::pid_t) {
     command
-        .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -625,7 +622,6 @@ fn the_signal_at_the_bound_reaches_the_command_and_no_other_process() {
     let mut beside: Command = Command::new("/usr/bin/sleep");
     beside.arg(HOLDS_SECONDS.to_string());
     beside.current_dir(made.root.as_path());
-    beside.process_group(0);
     let mut untouched: Child = spawn_owned(&mut beside).expect("the second child starts");
     let answer = wait_under_bound(
         child,
