@@ -3938,8 +3938,9 @@ with the same force:
   the
   destroy cannot take such a worktree whatever the person asks,
   and Git's removal would take the files inside it.
-  A subvolume below the root whose name is `cli-git-deleting-<16 lowercase hexadecimal digits>`
-  and which is a subvolume
+  A subvolume below the root whose name is `cli-git-deleting-<16 lowercase hexadecimal digits>`,
+  which is a subvolume,
+  and whose own id those digits spell
   is this program's own:
   a removal that renamed a nested worktree's subvolume inside the folder it held left it there,
   and the outer
@@ -3947,8 +3948,13 @@ with the same force:
   with a record of its own
   (`src/native/worktree/worktree_removal_takes_its_pending_deletions.rs`),
   because a name is no proof of what stands at it:
-  an entry of that shape that is no subvolume is somebody else's and is treated with every other
+  an entry of that shape that is no subvolume,
+  and one whose digits name another subvolume than the one standing there,
+  is somebody else's and is treated with every other
   volume below the root.
+  A destroy cannot be undone,
+  and a person can read a subvolume's id and name a directory after it,
+  so the name alone never makes a directory this program's.
   The proof is made again after a destroy the kernel refused,
   because a worktree can be added below this one
   in the moments between the walk and the call,

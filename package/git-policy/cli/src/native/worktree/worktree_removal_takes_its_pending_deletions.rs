@@ -35,6 +35,7 @@
 //! const below = await takeThePendingDeletionsBelow({ commonDir, held, target }); // clear | foreign | unreadable
 //! ```
 
+use crate::fs_btrfs_ioctl::subvolume_id;
 use crate::fs_kind::is_subvolume_root;
 use crate::subvolume_remove_around::{
     BoundaryLook,
@@ -56,6 +57,7 @@ use crate::worktree_removal_leaves_a_subvolume_for_the_service::{
     DELETING_PREFIX,
     leave_a_subvolume_for_the_service,
 };
+use std::fs::File;
 use std::path::Path;
 
 /// The number of hexadecimal digits the subvolume id in a leaving name takes.
@@ -120,6 +122,38 @@ pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
 }
 
 /// What:
+///  Whether the subvolume standing at `path` is the one its own name spells.
+/// Why:
+///   The name a hand-over gives a leftover is the subvolume's id in sixteen hexadecimal digits,
+///  and the id names one subvolume for good,
+///  so the two agreeing is what makes a directory at that name this program's own.
+///  A person can read a subvolume's id and name a directory after it,
+///  which is why the name alone proves nothing:
+///  a walk that took it for proof renamed their subvolume into the registration's own folder,
+///  where the commit service destroys it, and a destroy cannot be undone (issue 6428's finding 10).
+///  A name whose digits are not a number, or a directory whose id cannot be read, proves nothing either,
+///  and the directory is then somebody's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theirs = theIdTheNameSpells(path) !== subvolumeIdOf(path);
+/// ```
+fn the_subvolume_is_the_one_its_name_spells(path: &Path) -> bool {
+    let Some(spelled) = path
+        .file_name()
+        .and_then(|name| return name.to_str())
+        .and_then(|name| return name.strip_prefix(DELETING_PREFIX))
+        .and_then(|digits| return u64::from_str_radix(digits, 16).ok())
+    else {
+        return false;
+    };
+    let Ok(held): Result<File, std::io::Error> = File::open(path) else {
+        return false;
+    };
+    return matches!(subvolume_id(&held, path), Ok(found) if found == spelled);
+}
+
+/// What:
 ///  Move every subvolume this program left below `target` out of that tree,
 ///  and answer what else stands below it,
 ///  or the reason a leftover could not be moved.
@@ -161,8 +195,12 @@ pub(crate) fn take_the_pending_deletions_below(
         for found in look.found {
             // What stands at the name is asked of the entry itself: a directory this program renamed is a subvolume,
             // and anything else at that name is somebody else's.
+            // A name is no proof of what stands at it: the leftover this program made is the subvolume its own name
+            // spells, and a directory at that name holding another subvolume's bytes is somebody else's, refused with every
+            // other volume below the root.
             if is_a_leaving_name(found.path.as_path())
                 && is_subvolume_root(found.path.as_path()).unwrap_or(false)
+                && the_subvolume_is_the_one_its_name_spells(found.path.as_path())
             {
                 leave_a_subvolume_for_the_service(
                     common_dir,
