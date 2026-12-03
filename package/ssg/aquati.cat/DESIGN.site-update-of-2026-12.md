@@ -35,6 +35,15 @@ What it could not do: it ran no probe of the Caddy block that answers requests
 Every fact below carries the file and line, the command, or the page it rests on,
 and anything not checked says so where it is used.
 
+Mended 2026-12-03 by a second Pi run, in the worktree
+`.claude/worktrees/ssg-aquati-cat-site-update-design-fixes-from-the-cross-vendor-read-2026-12-03`,
+against `package/ssg/aquati.cat/REVIEW.site-update-consolidated-design-cross-vendor-read-on-deepseek-2026-12-03.md`,
+called the consolidated-design read below.
+That read found H1 to H3, M1 to M11 and L1 to L10 against the version written on 2026-12-02;
+every one is mended here, and the mending run's own probes are named where they decide a sentence.
+The read's own control, `test:caddy-block`, is the durable one:
+the probe files it cites expire a day after their last change.
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
@@ -182,6 +191,29 @@ each item measured by
 - **The theme toggle forgets its setting** on every navigation (survey D7, `D6` round six):
   it comes back in `localStorage`, applied before the page paints.
 
+### Triage, and the three things this update leaves out
+
+Triage is one of the two behind-the-scenes work items, and its bound is the owner's:
+only the issues whose effect a visitor can see get fixed,
+every other issue stays open and untouched,
+and no commit names such an issue in a `Closes` line (`D1`; `D2`, second round).
+So `Closes #N` belongs to a visible defect this update fixes and to nothing else.
+86 open issues mention `aquati.cat` (decisions file, measured on 2026-12-02),
+most of them invisible to a visitor, so most of them stay as they are;
+a builder who finds a defect in one of those reports it and changes nothing
+(consolidated-design read, M5).
+
+Three things the owner's answers keep out of this update, restated here so that no step wanders into them
+(consolidated-design read, L9):
+
+- **Translation repair is not mentioned** among the work the pages list (`D4`).
+  The pages name the self-hosting setup, the agent tooling and the Git policy wrapper, and no translation work;
+  the Catalan text this update writes is the new copy of the pages it changes, not a repair of the old one.
+- **The generator is not generalized** into a publishable package (`D1`; `TODO.generalize-ssg.draft.md`).
+  Every change in Part 2 serves this site, and none is a step toward a reusable one.
+- **The certificate watch of issue 675 is not in scope** (`D2`, second round).
+  The certificate moves in runbook step 10, and nothing watches it afterwards.
+
 ### The not-found page, on all four hostnames
 
 A removed or missing page answers the site's own page with status 404,
@@ -291,8 +323,14 @@ and the rule is implemented by one query,
 `git log --follow --format=%aI -- <path>` (`src/lib/git-dates.ts:343-390`),
 whose first line is the newest touching commit.
 
-Two changes:
+Three changes, and the first decides the query's shape:
 
+- **The query returns a hash with each date.** A list keyed by hash cannot filter a result set that holds
+  dates alone, so the one query becomes `git log --follow --format='%H %aI' -- <path>`,
+  and each line is split once on its first space into a hash and an ISO-8601 author date
+  (`src/lib/git-dates.ts:365-388`; consolidated-design read, M9: with the date-only format the list is inert
+  and its control still passes).
+  `gitLogDates` returns the pairs newest-first.
 - **A pure move is skipped by itself.** Git classifies a rename as `R`, so restricting the query to
   added and modified paths drops it without a list.
   Not checked by a run: `git log --follow --format='%h %aI' --diff-filter=AM -- <path>` was run once by this design
@@ -301,18 +339,31 @@ Two changes:
   The control extends it to every content file.
 - **A checked-in list names mechanical commits to skip as well** (`D7`):
   a new module `src/lib/updated-date-skips.ts` exporting full 40-hex hashes with a comment naming each,
-  read by `getPostDates` beside the existing `--follow` query.
+  read by `getPostDates` beside the `--follow` query.
   The line-wrapping commit the decisions file names, `72c435aedf`,
-  is harmless there because it touched no content file
+  is harmless in the list because it touched no content file
   (measured above); `ece5b7553f` stays listed because a rename of a file whose content also changed is an `M`,
   and `f096c5f4a9` and `503a2ce20e` are listed because they are repository-wide rewrites.
+
+The filter order is fixed and is what the control asserts:
+`--diff-filter=AM` first (git's own drop of pure renames),
+then any pair whose hash the list names is dropped,
+then the newest pair left gives `updated` and the oldest gives `published`.
+A listed hash is dropped wherever it sits, so a listed commit newer than every content change
+leaves the next older unlisted date in place, which is the case the control builds.
+
+The list holds hashes alone, and each one's comment names the commit it stands for,
+so a reader can check an entry without running `git`.
 
 The README's rule sentence changes with the code (`README.md:81-83`),
 and the RSS feeds and card dates follow the same value (`src/template/pretty-date.ts`, `src/lib/rss.ts`).
 
 - Control: a unit test in `src/lib/git-dates.unit.test.ts` that builds a throwaway repository,
-  moves a file, rewraps it in a listed commit, edits it in another, and asserts `updated` is the edit's date
-  and `published` the move's source date. Run it, then delete the skip list and see it fail.
+  creates a file, moves it, edits it, then rewraps it in one more commit whose hash the test writes
+  into the skip list, so the newest touching commit is a listed one.
+  It asserts `updated` is the edit's date and `published` the move's source date;
+  then it removes that hash from the list and asserts the test fails, which is the proof the filter
+  reads the hash and not the date (`AGENTS.md` rule `GFP`).
 
 ### 4. The not-found page
 
@@ -426,26 +477,46 @@ so it lists every file but not itself (`files` holds no entry for `site-build.js
 
 **New tasks** in `package/ssg/aquati.cat/mise.toml`:
 
-- `publish:manifest`: runs the manifest writer over `dist/`.
-- `publish:verify -- --build <id> [--base <url> ...]`: fetches `/site-build.json` from each base,
-  compares the build id, then compares a fixed route sample (`/`, `/en`, `/en/about`, two tag pages,
+- `publish:manifest -- --build <id>`: runs the manifest writer over `dist/`,
+  stamping the one build id the workflow computed into `build`,
+  so the manifest's id and the release's `VERSION` are the same string (consolidated-design read, H2).
+- `publish:verify -- --build <id> [--base <url> ...] [--only-content]`: fetches `/site-build.json`
+  from each base, compares the build id,
+  then compares a fixed route sample (`/`, `/en`, `/en/about`, two tag pages,
   `/ca`, `/404.html` through a missing path), one fingerprinted asset, and the
   `Cache-Control` value of each class, printing one line per assertion and failing on any.
   It compares decoded bodies, never transferred bytes, because the three edges encode differently
   (proposal, measured: `zstd`, identity and `br` for one stylesheet).
+  `--only-content` makes no network request and asserts the content tree alone,
+  which is the English/Catalan sibling rule of step 9's control (consolidated-design read, L1).
 - `publish:rollback -- --build <id> --target origin|aws|fastly`.
-- `test:caddy-block`: starts Caddy from the checked-in site block in the repository's build container
-  and asserts the six request classes of Part 1.
+- `test:caddy-block`: runs `caddy` from the toolchain lock (v2.11.9, `toolchain.lock.json:347-371`)
+  over a throwaway `dist/`, the way `dev:serve` runs it (`mise.toml:57-60`), and asserts the six request
+  classes of Part 1. This package has no `Containerfile`, so there is no build container to run it in;
+  the task runs the tool on the machine or the runner that calls it (consolidated-design read, M7).
 
 **The Caddy block, in full.** It lives at
 `package/ssg/aquati.cat/caddy-site-block/Caddyfile`,
-with a stub `tls13.caddy` beside it so `caddy adapt` resolves the import
-(cross-vendor read, finding M7: the real snippet exists only in the server's private file).
-Only the block is pasted on the server; the stub is for the test.
+with a stand-in beside it so `caddy adapt` resolves the import;
+the real snippet exists only in the server's private file (cross-vendor read, finding M7).
+Only the block is pasted on the server, and the stand-in is for the test.
+
+The stand-in's name and shape are load bearing (consolidated-design read, M4, measured on v2.11.9):
+`import tls13` finds a file named exactly `tls13` and nothing else,
+so `tls13.caddy` answers `File to import not found: tls13`.
+Its content is a body fragment, not a declaration, because `(tls13) { }` inside the imported file
+answers `unrecognized directive: (tls13)`,
+and the fragment has to be written on more than one line, because a one-line
+`tls { protocols tls1.3 }` answers `Unexpected next token after '{' on same line` (this run's own `caddy adapt`).
+So the stand-in is `package/ssg/aquati.cat/caddy-site-block/tls13` and holds three lines:
+`tls {`, `protocols tls1.3`, `}`.
+With that file in place the checked-in block adapts and carries the protocol list into
+`tls_connection_policies` (this run's `caddy adapt` on the block plus the stand-in, exit 0:
+`"tls_connection_policies":[{"match":{"sni":["aquati.cat"]},"protocol_min":"tls1.3"},{}]`).
 
 ```caddyfile
 # package/ssg/aquati.cat/caddy-site-block/Caddyfile
-# The site block the server must hold. Paste only this file's content, not the stub.
+# The site block the server must hold. Paste only this file's content, not the stand-in beside it.
 aquati.cat {
 	log
 	import tls13
@@ -485,10 +556,21 @@ How it works, clause by clause:
 - `handle_errors` runs after the main route, so its `no-store` replaces a class value an error inherited,
   which is the fix for the year-long 404 measured on the repository's current file.
 
-The header ordering and the `no-store` override are **not checked in a response**:
-this run's request probe was cut off (see "What this design could not check"),
-so `test:caddy-block` is the control,
-and it must be written and shown red on the current block before the new one is pasted.
+The header ordering and the `no-store` override are **measured in a response**.
+The consolidated-design read served this block from a throwaway `dist/` on loopback with Caddy 2.11.9
+and read every class of Part 1 back (`keep/caddy-response-probe-new-block.txt`, whose README names the port
+and how the throwaway tree was made):
+`/`, `/en`, `/en/`, `/en/about` and `/en/about.html` answer `no-cache`,
+`/styles.ff45fb5dc8.css` answers `public, max-age=31536000, immutable`,
+and `/en/no-such-page` and `/missing.aaaaaaaaaa.css` both answer 404 with the not-found body and `no-store`.
+`route` is load bearing rather than decorative: without it the fingerprinted asset is demoted to `no-cache`,
+measured against the same tree (`keep/caddy-response-probe-without-route.txt`).
+It also reproduces today's file exactly (`keep/caddy-response-probe-todays-block.txt`):
+a clean URL with no `Cache-Control`, `.html` as `no-cache`, a fingerprinted asset as `immutable`,
+a missing fingerprinted asset as 404 **with** `immutable`, and a missing page as an empty 404.
+`test:caddy-block` remains the control that keeps this true in this repository,
+and it must still be shown red on the current block before the new one is pasted.
+The probe files expire a day after their last change; the committed test is what lasts.
 
 The repository's development `Caddyfile` (`package/ssg/aquati.cat/Caddyfile`, 11 lines today)
 is replaced by the same route shape with `root * dist`, so the dev server stops promising what it does not deliver.
@@ -895,7 +977,9 @@ The new shape, which `D6` adopted without a question:
 
 ```js
 // package/ssg/aquati.cat/cloudfront/clean-url-rewrite.js
-// The build writes flat files: <lang>/index.html for four language indexes,
+// Rendered by publish:cloudfront-function from the template and the build's
+// language list; edit the template beside it, never this file.
+// The build writes flat files: <lang>/index.html for each language index,
 // <lang>/<name>.html and <lang>/tag/<tag>.html for pages, <name>.html at the root.
 // So only a directory index needs "/index.html"; every other clean URL needs ".html".
 var DIRECTORY_INDEXES = ['/en', '/ca', '/zh', '/'];
@@ -924,6 +1008,18 @@ function handler(event) {
   (proposal, question 2, quoting the managed policy's own description);
 - object metadata carries `Cache-Control` and `Content-Type` per file, from `site-build.json`,
   which is why the manifest is a publish-time artifact and not a debugging aid.
+
+The language list inside that function is generated, never typed by hand
+(consolidated-design read, L5; `AGENTS.md` rule `MGN`).
+The build already derives the languages it wrote as `validLangs` (`src/build.ts:333`, the keys of `byLang`),
+`publish:manifest` writes them into `site-build.json` as `languages`,
+and `publish:cloudfront-function` renders the checked-in file from
+`cloudfront/clean-url-rewrite.template.js` plus that list,
+so adding a language to the content changes the function in the same publish.
+`test:cloudfront-function` renders the template with the languages the content holds
+(the keys of `byLang` for a build of `src/content/`) and asserts the checked-in file is that render,
+so a language added to the content and not deployed reddens the test
+(`AGENTS.md` rule `GFP`).
 
 The origin request policy is the open risk. The live one forwards all viewer headers including `Host`
 (the managed `AllViewer` policy), and the repository's record shows a 502 without the override function
