@@ -83,7 +83,8 @@ export async function runOneShotInAMachine({
   if (result.exitCode
     !== 0)
     process.exitCode = result.exitCode;
-  else if (!outcome.machineGone)
+  else if (outcome.machineGone
+    !== true)
     // The command succeeded, but the machine it ran in may still stand, so the run
     // must not read as a success: the sentence naming that machine is already on
     // standard error, and this status is the run's own.

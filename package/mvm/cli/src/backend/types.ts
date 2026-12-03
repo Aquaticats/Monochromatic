@@ -64,11 +64,16 @@ export type RunOutcome = {
   /**
    Whether this run confirmed that the machine it made is gone.
 
-   False when the destroy failed, which leaves a machine that may still stand,
-   and a rented one that still stands still bills; the run printed the sentence
-   naming that machine and the two commands that end it before it answered.
+   Absent when the backend did not say, which a caller must read as not
+   confirmed, and false when the destroy failed: either way the machine may still
+   stand, and a rented one that stands still bills. Before it answered, such a run
+   printed the sentence naming that machine and the two commands that end it.
+
+   Optional because a backend outside this package implements `run` too, and one
+   that never says leaves a machine whose fate is unknown rather than gone. Every
+   backend here says.
    */
-  readonly machineGone: boolean;
+  readonly machineGone?: boolean;
   /**
    Captured stdout, stderr, and exit code of the command the guest ran.
    */
