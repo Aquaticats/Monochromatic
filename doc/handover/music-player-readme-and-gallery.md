@@ -400,6 +400,150 @@ Given through the question tool in the session that recorded the note under "Sta
   and Android images displayed smaller than their panel width,
   by a means the visual round decides.
 
+- Image format (owner, 2026-12-02T20:37:56-05:00, answering the sharpness question):
+  "3px per displayed px, and we're supposed to convert them to avif and find the best settings."
+  Each image holds at least three of its pixels for each CSS pixel it is displayed at,
+  so a capture's scale follows from its displayed width
+  (a 1000 px wide desktop window at scale 3,
+  an ultrawide window at scale 1).
+  github.com displays an AVIF served by the LFS worker:
+  on 2026-12-02T20:41:54-05:00 a throwaway branch (`test/music-player-avif-readme-render-probe`,
+  deleted afterwards) showed an AVIF from the worker through GitHub's image proxy at its natural width of 1000,
+  beside a PNG control that also loaded,
+  and the worker answered `content-type: image/avif`.
+  The same 1000 by 800 image measured 21,819 bytes as AVIF (avifenc,
+  quality 80,
+  4:4:4) against 90,138 bytes as PNG.
+- AVIF settings (2026-12-02T20:48:41-05:00):
+  SSIMULACRA 2 (`ssimulacra2_rs`,
+  added to the toolchain lock as a cargo tool) scores each candidate against the PNG capture,
+  and the settings kept are those of the smallest file scoring at least 90.
+  The encoder is `avifenc` of the system `libavif` package,
+  as the desktop runner already depends on the system ImageMagick.
+- Devices and windows (owner, 2026-12-02T20:39-05:00:
+  "The screenshots should also demonstrate how it works on foldables, ultrawides, small Androids, and the like.";
+  picks at 2026-12-02T20:48:41-05:00):
+  desktop in the standard two-pane window,
+  the narrow window,
+  an ultrawide window (3440 by 1440),
+  a portrait monitor (1440 by 2560) and the smallest window the app allows;
+  Android on the Fold's cover display,
+  its inner display,
+  the Fold half-opened in tabletop posture,
+  a 360 dp phone,
+  and a phone in landscape.
+  No tablet and no Android desktop windowing.
+- Dependencies (owner, 2026-12-02T20:29-05:00:
+  "It might also be broken on the current deps/stack. Update the app itself too."):
+  Rust crates are already current,
+  because `rust-catalog.toml` gives each a `>=` floor and the daily update moves the locks;
+  the Android stack is pinned and is bumped to the newest stable releases,
+  as `f1ed74dafc` did before
+  (on 2026-12-02 AGP 9.4.1 against 9.5.3,
+  Kotlin 2.4.21 against 2.5.0,
+  Gradle 9.8.1 against 9.9.3,
+  Compose BOM 2026.09.00 against 2026.12.00);
+  `targetSdk` stays 36 for the reason `app/build.gradle.kts` gives.
+  On the current locks the desktop release build,
+  unit tests and clippy passed,
+  and the Android debug build,
+  unit tests and lint passed.
+  The desktop end-to-end runner cannot find the compositor:
+  `package/music-player/desktop-e2e/src/compositor-path.ts` asks `mise where`,
+  while tools are now installed by `mpm-shadow` under `~/.local/share/monochromatic-dev/toolchain/`
+  and linked from `.cache/toolchain-bin/`,
+  so the runner and its README's install text need updating.
+
+- Measured on 2026-12-02 for the visual round (each probe ran on a throwaway setup and was removed):
+  - GitHub's README column is at most 1012 CSS px wide (window 1440 to 2560 CSS px wide,
+    blob and tree views alike) and 861 at 1280;
+    a Markdown image displays at the smaller of its natural width and the column,
+    so a scale-3 capture of a narrow window,
+    the 360 px smallest window,
+    the portrait monitor,
+    a phone or the cover display would display stretched to the column;
+    only an explicit HTML width or a composite canvas keeps three image pixels per displayed pixel for those.
+  - On github.com (throwaway branch `test/music-player-readme-html-image-probe`,
+    deleted afterwards) `<img width="400">` displayed at 400 CSS px,
+    and a `<picture>` with `prefers-color-scheme` sources showed the dark AVIF to a dark-scheme browser and the light
+    one to a light-scheme browser,
+    both through GitHub's image proxy.
+  - `lint:monochromatic-lint` reports no finding for `<img>` or `<picture>`,
+    and its `markdown/lfs-image-url` rule and the `markdown/autofix` policy read Markdown images only:
+    a relative `<img src>` naming an LFS file was neither reported nor rewritten (control:
+    a relative Markdown image on the same page was reported and rewritten).
+    HTML images therefore need that rule extended.
+    The task's Dylint warm step fails to compile `dylint_linting` 6.4.0 on nightly-2026-11-30
+    (`ErrorOutputType` is private), and the task goes on without it.
+  - The nested compositor 0.6.3 renders at an output scale (`--scale`, 0.5 to 3) and serves a private appearance
+    portal (`--color-scheme`, `--accent-color`);
+    `--size 1000x800 --scale 3` gave a 3000 by 2400 capture of the release build,
+    with CJK names drawn by Noto CJK.
+  - The desktop window's smallest width is 360 px (`desktop-app/ui/app_window.slint`,
+    `min-width`),
+    with no smallest height.
+  - The desktop end-to-end suite with `E2E_COMPOSITOR` naming the installed compositor:
+    120 passed,
+    3 failed,
+    1 not injectable;
+    each of the three failed again when run alone (`E2E_ONLY`):
+    `row/ctrl-shift-c` (the nested clipboard stayed empty),
+    `browse/ctrl-shift-o` (no folder dialog window appeared,
+    with `zenity` and the portal both found),
+    and `click-through/toast-wide` (timed out).
+    The suite's default library generator is `~/temp/agent/agent-scale/make-scale-library.ts`
+    (`desktop-e2e/src/config.ts`),
+    a scratch path that expires;
+    the suite then falls back to its built-in library.
+
+- Coverage (2026-12-02T21:13:15-05:00):
+  every user-visible state once on its main device (desktop standard or narrow window;
+  Android cover or inner display),
+  plus the player and Search on each other window shape and Android setup;
+  about 45 images per colour scheme.
+- Review route (same time):
+  Pi on DeepSeek only re-reviews the design before the owner confirms it;
+  no Sonnet gate read.
+- Adoptions kept (same time):
+  the Android stack bump to newest stable,
+  `avifenc` from the system package,
+  the caption tone and the window sizes.
+  `targetSdk`:
+  the owner answered "My Pixel 6 is connected, check if targetSdk can be bumped."
+
+- Pixel 6 check of `targetSdk` 37 (2026-12-02T21:15:32 to 21:17-05:00,
+  on the owner's phone,
+  Android 17,
+  API 37,
+  with the installed music player 0.1.13,
+  `targetSdk=36`):
+  with `cmd audio set-hardening enable`,
+  which applies the API 37 background-audio rules to every app whatever its target,
+  playback started by a media key while the app was visible kept advancing for 20 s on the home screen,
+  paused from the background,
+  and resumed from the background on a media key after 20 s paused;
+  the app held a `mediaPlayback` foreground service (media3),
+  and `dumpsys audio` logged no `AudioHardening` line for the app
+  (its section did log lines for the shell's volume calls,
+  so the probe can show a block).
+  The owner heard the background playback.
+  Not covered:
+  the next track starting by itself at a track's end in the background,
+  audio focus regained after a call,
+  and the notification or lock screen buttons after the process was killed.
+  So `targetSdk` moves to 37 in the update,
+  and those paths are run on the Pixel 6 with a debug build installed beside the release
+  (`-PdebugApplicationIdSuffix=.debug`),
+  never over it:
+  the installed build looks release-signed (not debuggable,
+  installed when v0.1.13 was published).
+  Phone restored:
+  playback paused,
+  hardening override cleared (`mHardeningOverride=0`),
+  media volume 10.
+  Tool quirks:
+  `doc/troubleshooting/android-17-audio-hardening-shell-commands-on-a-pixel-6.md`.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit

@@ -33,6 +33,80 @@ Each was answered by the owner through the question tool at 2026-12-02T20:36:55-
   in the owner's words:
   "Right now I'm doing github releases then running some commands on my Hetzner server."
 
+## Decisions of the second round
+
+Each was answered by the owner through the question tool at 2026-12-02T20:46:51-05:00.
+
+- Today's deploy steps:
+  "I don't remember, you come up with your own ideas."
+  So the deploy route is designed afresh,
+  and the design is put to the owner.
+- Publish once at the end,
+  after the content refresh and the defect fixes,
+  not now and again later.
+  The session had recommended publishing main first,
+  because the live site is about seven months behind and a first publish would test the route early;
+  the owner's choice saves one round of server steps,
+  and the route is first exercised at the end.
+- The owner has graduated and is looking for work.
+  The about page,
+  the resume and contact page and the portfolio intro are rewritten from that.
+- The public todo page is removed (English and Catalan, and its tag page).
+- Every English page this update changes gets its Catalan copy translated in the same change.
+- Triage covers only the issues whose effect a visitor can see:
+  those get fixed,
+  and every other issue stays open and untouched.
+- Infrastructure in scope:
+  a repeatable deploy,
+  a check after each publish that the mirrors serve the same build as the origin,
+  and, in the owner's words,
+  "And make CloudFront and Fastly serve their own static copies."
+  The certificate watch of issue 675 is not in scope.
+
+## Decisions of the third round
+
+Answered by the owner through the question tool at 2026-12-02T20:54:53-05:00,
+with the graduation answer corrected in plain text right after
+("Sorry, I meant 2026Apr. And I have no other Dean's Honor").
+
+- The mirrors' own copies are for staying up at their own names:
+  `amazon.aquati.cat`,
+  `mirror.amazon.aquati.cat` and `fastly.aquati.cat` keep serving the last published build while the Hetzner server is down.
+  `aquati.cat` itself still points only at the server;
+  no DNS failover.
+- The owner supplies a new resume PDF,
+  which replaces `public/resume-no-pii.pdf`.
+- Work since April is mentioned inside the existing about,
+  resume and contact and portfolio pages;
+  no new pages.
+  The session proposes a list from the repository for the owner to pick from.
+- The owner graduated in April 2026.
+  The Dean's Honours List of 2024 Fall stays the only honour shown.
+
+## Decisions of the fourth round
+
+Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
+
+- Design work the pages mention:
+  the music player (`package/music-player`),
+  the typeface (`package/typeface/aquaticat`)
+  and the Figma to Penpot converter (`package/figma/to-penpot` with `package/figma/kiwi`).
+  The client website work is not mentioned.
+- Engineering work the pages mention:
+  the self-hosting and CDN setup (the Hetzner server with Coolify and Caddy,
+  the npm registry at `pnpr.c.aquati.cat`,
+  the CloudFront and Fastly mirrors),
+  the agent tooling (the Claude Code,
+  Pi and Codex plugins and the subagent driver),
+  and the Git policy wrapper (`package/git-policy/cli`).
+  Translation repair is not mentioned.
+  The wrapper's README calls it unfinished,
+  so the pages describe it as work in progress.
+- The pages keep presenting the owner as a UI/UX designer and developer.
+- The resume PDF:
+  "I'm working on it and I'll give you as soon as I have it."
+  The publish at the end waits for it.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -78,12 +152,16 @@ Each was answered by the owner through the question tool at 2026-12-02T20:36:55-
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- The exact release and server commands of today's deploy.
-- Whether to publish main as it stands first,
-  or once at the end.
-- The owner's current study and work status, for the about and resume pages.
-- Whether the public todo page stays.
-- Whether changed English pages get Catalan translations in the same change.
-- What triage may do to an issue (close, fix, label).
-- Which infrastructure items are in scope.
-- Which visible defects to fix: waits on a survey of a local build of main.
+- The path of the new resume PDF, once the owner has it.
+- The deploy and mirror design:
+  waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
+- Which visible defects to fix:
+  waits on a survey run of a local build of main
+  (`pi-ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02`).
+
+## Stated without a question
+
+- Links to `github.com/Aquaticat/Monochromatic` in the content name the repository's old place;
+  it is now `github.com/Aquaticats/Monochromatic`,
+  so the refresh points them there.
+- A removed page answers with the site's own not-found page.
