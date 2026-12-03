@@ -83,6 +83,32 @@ class PlayerControllerResumeTest {
         assertEquals(listOf(42.5), engine.seeks)
     }
 
+    /**
+     * The device sequence of 2026-12-03: the media Play key resumes the saved track while a scan runs, and the next
+     * scan batch does not hold that track. The batch must neither drop it nor hide it from the media session, and the
+     * batch that lists it must adopt it.
+     */
+    @Test
+    fun aScanBatchThatDoesNotHoldTheResumedTrackKeepsItPlaying() {
+        controller.beginLoad()
+        controller.resumeTrack(uri = savedUri, positionSecs = 5.461)
+        controller.setPlayWhenReady(play = true)
+        assertTrue("the play request starts the saved track", engine.playing)
+        controller.reconcileLibrary(listOf(Track(uri = "content://invented/alpha/1", displayPath = "Alpha/One.mp3")))
+        assertEquals("the batch keeps the resumed track loaded", savedUri, controller.loadedUriSnapshot())
+        assertTrue("the resumed track keeps playing", engine.playing)
+        assertEquals(
+            "the session still holds the resumed track",
+            listOf(savedUri),
+            controller.snapshot().items.map { item -> item.uri },
+        )
+        assertNull("the library names no current track yet", controller.uiState.currentIndex)
+        controller.reconcileLibrary(twoFolders)
+        assertEquals("the batch that lists it makes it current", 2, controller.uiState.currentIndex)
+        assertEquals("the scan loads nothing again", 1, engine.loads.size)
+        assertTrue("it plays on", engine.playing)
+    }
+
     /** A track resumed before the scan delivers anything still plays, and the scan that lands later adopts it. */
     @Test
     fun aResumeBeforeTheScanPlaysAndTheScanAdoptsTheTrack() {
