@@ -92,6 +92,14 @@ export type SweepSummary = {
 };
 
 /**
+ How many findings of one kind the report prints before it says how many more there are.
+
+ A navigation link a page repeats appears on every page in both schemes, so one kind can hold
+ hundreds of findings; `summary.json` keeps every one of them.
+ */
+const FINDINGS_PER_SECTION = 25;
+
+/**
  Arranges findings into the report, which lists them under their kind.
 
  @param findings - Every finding.
@@ -119,13 +127,25 @@ function findingsSections({ findings }: { readonly findings: readonly Finding[];
     },);
     sections.push(`### ${kind} (${String(ofKind.length,)}${fatal ? '' : ', reported only'})\n`,);
     /**
-     One line per finding of this kind.
+     The findings of this kind the report prints, which a large kind keeps from drowning it.
      */
-    const lines = ofKind.map(function asLine(finding,) {
+    const printed = ofKind.slice(
+      0,
+      FINDINGS_PER_SECTION,
+    );
+    /**
+     One line per printed finding of this kind.
+     */
+    const lines = printed.map(function asLine(finding,) {
       return `- \`${finding.page}\` at ${String(finding.viewportWidth,)}px in the `
         + `${finding.colourScheme} scheme: ${finding.detail}`;
     },);
     sections.push(`${lines.join('\n',)}\n`,);
+    if (ofKind.length > printed.length) {
+      sections.push(
+        `- and ${String(ofKind.length - printed.length,)} more of this kind, each in \`summary.json\`\n`,
+      );
+    }
   }
   return sections.join('\n',);
 }

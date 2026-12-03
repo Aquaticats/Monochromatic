@@ -161,15 +161,18 @@ function overflowDetail({ metrics, }: { readonly metrics: PageMetrics; },): stri
         + `[${String(offender.left,)}..${String(offender.right,)}] \`${offender.text}\``;
     },);
   /**
-   The first offenders, which the report prints, or nothing when none is listed.
+   The first offenders, which the report prints.
    */
   const shown = offenders.slice(
     0,
     OFFENDERS_PER_FINDING,
   )
     .join('; ',);
-  return `${String(metrics.overflowPx,)}px past a ${String(metrics.viewportWidth,)}px viewport${
-     offenders.length === 0 ? '' : `: ${shown}`}`;
+  if (offenders.length === 0) {
+    return `${String(metrics.overflowPx,)}px past a ${String(metrics.viewportWidth,)}px viewport, `
+      + 'and no single element\'s box runs past it: the page\'s own scroll width does';
+  }
+  return `${String(metrics.overflowPx,)}px past a ${String(metrics.viewportWidth,)}px viewport: ${shown}`;
 }
 
 /**

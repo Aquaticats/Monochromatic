@@ -31,13 +31,18 @@ It measures four things a visitor can see:
 
 ```sh
 # the whole sweep of a build: 120 pages at 320px and 1280px, light and dark, 480 loads
-mise run //package/ssg/aquati.cat:test:sweep -- --dist ../../dist
+mise run //package/ssg/aquati.cat:test:sweep -- --dist dist
 
 # the control: red on a tree with two planted defects, green on a clean one
 mise run //package/ssg/aquati.cat:test:sweep:control
 ```
 
 `--dist` is the only required word.
+`mise run` starts the task in the package's folder, so `--dist dist` names this package's build;
+a path typed against the shell's own folder also works,
+because a relative `--dist` is tried against the task's folder, then the caller's,
+then the monorepo root, and the first folder that holds it wins
+(`--dist package/ssg/aquati.cat/dist` from a shell at the repository root, for example).
 The others, each with its default:
 
 - `--out <dir>`,

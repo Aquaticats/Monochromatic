@@ -7,8 +7,10 @@
  @module
  */
 
+import { stat } from 'node:fs/promises';
 import {
   dirname,
+  isAbsolute,
   join,
   resolve
 } from 'node:path';
@@ -270,6 +272,105 @@ function schemesOr({ words }: { readonly words: readonly string[]; },): readonly
 }
 
 /**
+ Resolves the build tree the sweep was pointed at.
+
+ Three folders a relative `--dist` may be meant against, most likely first: the folder `mise` runs
+ the task in (the package, where `--dist dist` is right), the folder the caller's shell stood in
+ (`MISE_ORIGINAL_CWD`), and the monorepo root. The first one that holds the path wins, so
+ `--dist dist` written for the task and `--dist package/ssg/aquati.cat/dist` written at the
+ repository root both reach the same tree.
+
+ @param path - The path as typed.
+
+ @returns The absolute path, as the first candidate folder that holds it.
+
+ @throws When no candidate folder holds the path.
+
+ @example
+ ```ts
+ const tree = await buildTreeAt({ path: 'dist' });
+ ```
+ */
+async function buildTreeAt({ path }: { readonly path: string; }): Promise<string> {
+  if (isAbsolute(path,)) return path;
+  /**
+   The folders a relative path may be meant against, most likely first.
+   */
+  const candidateFolders = [
+    process.cwd(),
+    process.env
+      .MISE_ORIGINAL_CWD,
+    process.env
+      .MISE_MONOREPO_ROOT,
+  ].filter(function isFolder(folder,) {
+    return folder !== undefined;
+  },);
+  /**
+   Why each candidate folder was rejected, which a failure's message carries.
+   */
+  const rejections: string[] = [];
+  for (const folder of candidateFolders) {
+    /**
+     The path this candidate folder would make.
+     */
+    const candidate = resolve(
+      folder,
+      path,
+    );
+    try {
+      await stat(candidate,);
+      return candidate;
+    }
+    catch (error) {
+      rejections.push(`${candidate}: ${String(error,)
+        .split('\n',)[0]
+        ?? ''}`,);
+    }
+  }
+  throw new Error(
+    `--dist ${path} was found in none of these folders:\n${rejections.join('\n',)}`,
+  );
+}
+
+/**
+ Resolves a folder the sweep writes against the folder the caller typed it in.
+
+ The report folder is made by the sweep, so it cannot be required to exist; only the folder it is
+ meant against is decided here.
+
+ @param path - The path as typed.
+ 
+ @param kind - What the path names, for the failure's message.
+
+ @returns The absolute path.
+ */
+function wroteAgainstTheCaller({
+  path,
+  kind
+}: {
+  readonly path: string;
+  readonly kind: string;
+}): string {
+  /**
+   The folder the caller's shell stood in, which `mise` passes to the task it starts.
+   */
+  const callerFolder = process.env
+    .MISE_ORIGINAL_CWD;
+  if (isAbsolute(path,)) return path;
+  if (callerFolder === undefined) {
+    process.stderr
+      .write(
+      `${kind} ${path} is read against ${process.cwd()}, because MISE_ORIGINAL_CWD is not set\n`,
+      );
+    return resolve(path,);
+  }
+  return resolve(
+    callerFolder,
+    path,
+  );
+}
+
+/**
  Reads the sweep's options from its command-line words.
 
  @param words - The words after the script's own path.
@@ -278,10 +379,12 @@ function schemesOr({ words }: { readonly words: readonly string[]; },): readonly
 
  @example
  ```ts
- const options = readSweepOptions({ words: ['--dist', '../../dist'] });
+ const options = await readSweepOptions({ words: ['--dist', 'dist'] });
  ```
  */
-export function readSweepOptions({ words }: { readonly words: readonly string[]; }): SweepRunOptions {
+export async function readSweepOptions({ words }: {
+  readonly words: readonly string[];
+}): Promise<SweepRunOptions> {
   /**
    The word `--dist` names, or the missing marker.
    */
@@ -290,22 +393,25 @@ export function readSweepOptions({ words }: { readonly words: readonly string[];
     flag: '--dist',
   },);
   if (distArgument === MISSING_ARGUMENT) {
-    throw new Error('--dist names the built tree to sweep, for example --dist ../../dist',);
+    throw new Error('--dist names the built tree to sweep, for example --dist dist',);
   }
   /**
    The built tree to sweep, as an absolute path.
    */
-  const tree = resolve(distArgument,);
+  const tree = await buildTreeAt({ path: distArgument, },);
   return {
     tree,
-    outDir: resolve(argumentOr({
-      words,
-      flag: '--out',
-      fallback: join(
-        dirname(tree,),
-        DEFAULT_OUTPUT_FOLDER_NAME,
-      ),
-    },),),
+    outDir: wroteAgainstTheCaller({
+      path: argumentOr({
+        words,
+        flag: '--out',
+        fallback: join(
+          dirname(tree,),
+          DEFAULT_OUTPUT_FOLDER_NAME,
+        ),
+      },),
+      kind: '--out',
+    },),
     viewportWidths: numbersOr({
       words,
       flag: '--widths',

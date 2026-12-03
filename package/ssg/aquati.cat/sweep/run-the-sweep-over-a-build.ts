@@ -4,7 +4,7 @@
  This is what `mise run //package/ssg/aquati.cat:test:sweep -- --dist <dir>` runs:
 
  ```sh
- node sweep/run-the-sweep-over-a-build.ts --dist ../../dist
+ node sweep/run-the-sweep-over-a-build.ts --dist dist
  ```
 
  It opens every page of the tree at 320px and at 1280px, in the light and in the dark scheme, with
@@ -345,5 +345,5 @@ async function sweepBuild(options: {
   },);
 }
 
-await sweepBuild(readSweepOptions({ words: process.argv
+await sweepBuild(await readSweepOptions({ words: process.argv
   .slice(2,), },),);

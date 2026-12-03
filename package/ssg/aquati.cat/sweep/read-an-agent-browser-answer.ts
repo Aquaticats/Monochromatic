@@ -127,7 +127,10 @@ export function payloadOf({
       value: undefined,
       failure: `the command ended with status ${String(result.exitCode,)}: ${result.stderr
         .trim()
-        .slice(0, FAILURE_TEXT_LIMIT,)}`,
+        .slice(
+          0,
+          FAILURE_TEXT_LIMIT,
+        )}`,
     };
   }
   /**
@@ -157,17 +160,26 @@ export function payloadOf({
         ?? ''}`,
     };
   }
-  if (!envelope.output.success) {
+  if (!envelope.output
+    .success) {
     /**
      The browser's own reason, which a record keeps rather than a bare "no answer".
      */
-    const reported = String(envelope.output.error,);
-    process.stderr.write(`\`agent-browser ${commandName}\` answered an error: ${reported}\n`,);
-    return { readable: false, value: envelope.output.error, failure: reported, };
+    const reported = String(envelope.output
+      .error,);
+    process.stderr
+      .write(`\`agent-browser ${commandName}\` answered an error: ${reported}\n`,);
+    return {
+      readable: false,
+      value: envelope.output
+        .error,
+      failure: reported,
+    };
   }
   return {
     readable: true,
-    value: envelope.output.data,
+    value: envelope.output
+      .data,
     failure: '',
   };
 }

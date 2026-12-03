@@ -257,8 +257,17 @@ function measurementOf({ result, }: { readonly result: BrowserCommandResult; },)
     return {
       status: 'unreadable',
       detail: payload.failure === ''
-        ? result.stderr.trim().slice(0, FAILURE_TEXT_LIMIT,)
-        : payload.failure.slice(0, FAILURE_TEXT_LIMIT,),
+        ? result.stderr
+          .trim()
+          .slice(
+          0,
+          FAILURE_TEXT_LIMIT,
+          )
+        : payload.failure
+          .slice(
+          0,
+          FAILURE_TEXT_LIMIT,
+          ),
     };
   }
   /**
