@@ -241,6 +241,17 @@ and the bundle's open-question case failed;
 restored,
 all pass.
 
+Live check:
+this session ended its turn at 2026-12-03T10:23:53Z with a question open in a detached script.
+Its verdict record lists a running `code` task and `"questionToolOpen":true`;
+Luna read the message as `work_closed` at 0.5,
+so the stop was released below the cutoff rather than through the `waits_on_user` release.
+
+The owner chose on 2026-12-03T05:25:13-05:00 to keep the change narrow
+("Keep the narrow change"):
+only the reminders that say to ask stand down while a question is open,
+and a stop that leaves work the agent could do meanwhile is still pushed.
+
 ## What does not work
 
 - Polling again when the cache-limit wait ends would keep the turn open,
