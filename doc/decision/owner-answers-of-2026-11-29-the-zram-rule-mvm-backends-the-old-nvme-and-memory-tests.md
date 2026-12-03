@@ -7319,3 +7319,60 @@ and the session says it with the owner's veto open:
 the first call's own result stands between the two calls every time,
 so it is no event;
 without that nothing would be denied.
+
+### The block of polls and the wait helper of Code Mode: the owner's answer, recorded at 2026-12-02T22:38:08-05:00
+
+The writer of the block found that it denies a wait helper this repository documents,
+and the session asked the owner what the block does with a repeat that comes after a pause.
+The options were to let an identical call through after five seconds,
+to deny the helper too,
+and to leave calls nested in a REPL script unjudged.
+The owner chose none of them and wrote:
+
+"What wait helper?
+Why is there a wait helper?
+I believe the wait helper shouldn't be there and the problem is non-existent or can be solved better."
+
+What the helper is,
+read by the session after that answer.
+It is the rule `RPW` of `CLAUDE.md`,
+added by another session in the commit `e1d9f3f7d5` of 2026-11-29T22:06:44-05:00,
+with its page `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`,
+section "Wait inside the script on an exit marker".
+A script of a Code Mode session appends a command's exit status to the command's output file
+and then runs `cat` on that file once a second until the status is there.
+It was written because this repository clamps every Bash call of a main session to one second,
+REPL commands included
+(`doc/decision/claude-code-bash-blocking-timeout.md`,
+the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00),
+and a REPL command past that second moves to the background while the script goes on without its result.
+So the helper is a poll once a second,
+each check a tool call that starts hooks,
+which is the shape the owner asked the block to deny.
+
+What the session takes from the answer,
+with the owner's veto open:
+the block gets no exemption for a pause and none for calls nested in a REPL script,
+so it denies the helper's repeat;
+and the helper goes.
+The same page records what happens without it:
+when the turn ends,
+the harness sends a notification as the background command ends,
+and that notification starts the next turn.
+The rule `RPW` is rewritten to that when the block is merged,
+not before,
+so that no session is told to use a helper the guardrail denies.
+Not established:
+whether a Code Mode session then still calls `Poll`,
+which that page saw its own session do;
+`CLAUDE.md` now says under `RPQ` never to.
+
+One more thing the same writer raised,
+which the owner's first answer on the block already decides:
+the rows a tool call leaves by itself are part of that call and no event:
+its own call,
+its own result,
+and the records of the hooks that ran for it.
+Otherwise `cat done.txt` twice in a row,
+the example of the option the owner chose,
+would never be denied.
