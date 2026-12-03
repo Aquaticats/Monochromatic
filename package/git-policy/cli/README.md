@@ -755,9 +755,11 @@ Read-only commands,
    at most ten times.
   A conflict is reported with the conflicting paths and publishes nothing,
   after the same second pass.
-  The checked-out branch follows the published merge under the same conditions as after a commit;
-   a detached HEAD stays where it is,
-  and the report says so.
+  The branch the push updated follows the published merge when this worktree has it checked out at the pushed tip
+   and no uncommitted change is on a path the merge writes;
+   any other branch stays where it is,
+  and the report says so,
+   naming the command that brings it to the merge from a checkout of that branch.
   Forced,
   deleting,
   mirroring,
@@ -11261,6 +11263,14 @@ and a commit that ends there names the journal command.
 - The service exits after three hours with nothing to do (Bazel's server has the same default);
   the next commit starts it
   again.
+  A service on its way out does not wait for the syncs of the records of the landings it already answered:
+  those writes are in the page cache,
+  they reach the disk with the operating system's write-back,
+  and a power cut loses them as it loses any write the page cache held,
+  so the next commit in the worktree lands again.
+  A batch of those syncs waits on the whole volume's dirty data,
+  which on a disk other sessions write to is not this landing's work,
+  so a service asked to retire leaves at once instead of making the client that asked it wait.
   A service started from another release of the wrapper is asked to finish its batch and exit,
   and the next commit
   reaches the current one;

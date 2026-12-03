@@ -15,12 +15,8 @@
 //! if ('ended' in ending) return ending.ended;
 //! ```
 
-/// The coordinator's Git,
-/// and its read-only query runner.
-use crate::auto_push_single_flight::{
-    PushGit,
-    run_query,
-};
+/// The coordinator's Git.
+use crate::auto_push_single_flight::PushGit;
 /// The environment of a Git child.
 use crate::child_environment::environment_with_overlay;
 /// The check that the upload can start,
@@ -180,31 +176,4 @@ pub(crate) fn the_push_itself(
 /// ```
 pub(crate) fn already_holds_its_object(update: &PushUpdate) -> bool {
     return update.remote_oid == update.local_oid;
-}
-
-/// What:
-///  The branch HEAD names,
-/// or nothing for a detached HEAD.
-/// Why:
-///   The branch follows the published merge when it can;
-/// a detached HEAD stays where it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (await git(['symbolic-ref', '--quiet', 'HEAD'])).stdout.trim() || undefined
-/// ```
-pub(crate) fn checked_out_branch(git: &PushGit) -> Option<String> {
-    let arguments: Vec<OsString> = ["symbolic-ref", "--quiet", "HEAD"]
-        .iter()
-        .map(OsString::from)
-        .collect();
-    let output = run_query(git, &arguments).ok()?;
-    if output.code != Some(0) {
-        return None;
-    }
-    let name = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    if name.is_empty() {
-        return None;
-    }
-    return Some(name);
 }
