@@ -209,6 +209,30 @@ the owner may veto any.
   since no host, AWS, Fastly or DNS credential is shared with agents.
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Decisions of the eighth round
+
+Answered by the owner through the question tool at 2026-12-02T23:17:37-05:00.
+
+- The server takes each site build with `systemd-sysupdate` (systemd 251 and later):
+  one `.transfer` file with a `url-tar` source and a `directory` target,
+  `CurrentSymlink=` for the folder Caddy serves,
+  `InstancesMax=` for old copies,
+  and its timer.
+  We own no program on the server.
+  Because `url-tar` reads every version from one address plus `/SHA256SUMS`,
+  site builds go into one GitHub release whose tag never changes (for example `site-aquati.cat`),
+  each build adding `aquati.cat_<version>.tar` and an updated `SHA256SUMS`;
+  it is never marked the latest release.
+  Whether the server has `systemd-sysupdate` is to be checked during setup.
+- Site builds are signed:
+  the workflow signs `SHA256SUMS` with a GPG key kept in the repository's secrets,
+  and the server holds its public key, with `Verify=yes`.
+  Correction at 2026-12-02T23:18-05:00:
+  the question said signing stops even a compromised GitHub account;
+  it does not stop anyone who can run the publish workflow, since the key is in that workflow's secrets.
+  It stops changes to the release's files or the download by anyone who cannot.
+  Put back to the owner in the same turn.
+
 ## Decisions of the seventh round, on the design reviews
 
 Answered by the owner through the question tool at 2026-12-02T23:13:45-05:00,
@@ -327,7 +351,6 @@ and no Frontend Masters line.
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- Which existing tool fetches, verifies and swaps a site release on the server.
 
 ## Stated without a question
 
