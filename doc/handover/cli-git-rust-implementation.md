@@ -9873,6 +9873,26 @@ and a copy that ended always leaves its record.
       Nothing is changed;
       whether the saved copy stays is to be drafted as a question,
       with the date the saved copy was built.
+    - The owner answered five questions in a dialog,
+      read at 2026-12-02T19:26:09-05:00,
+      each with the first option
+      (written at 2026-12-02T19:29:22-05:00;
+      the decision record's section "Five answers of 2026-12-02 in the evening" holds each option's whole text).
+      The dialog was put only after both merge lanes had fresh owners and the shadow tools had one.
+      What follows from each:
+      issue 6286,
+      a wrapper round at order 149 (prefix `zi`) that makes the proof plant one reload on one machine,
+      with the fixture writing a recorded earlier unit text;
+      issue 574,
+      a read-only round at order 150 that counts candidate word lists against this repository's own names,
+      since the policy cannot be built before a word list is picked;
+      issue 6425,
+      a driver round at order 148 for the bound of 24 hours;
+      issue 492,
+      closed by the session with its stated limit.
+      The round on issue 6901 merged as `34fef09111` at 19:24:39 and closed its issue;
+      the round on issue 6358 merged as `7cf834f9a5` at 19:27:18,
+      and that issue stays open for the measurement it asks for.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9921,7 +9941,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 148;
+    The next free order is 151;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
