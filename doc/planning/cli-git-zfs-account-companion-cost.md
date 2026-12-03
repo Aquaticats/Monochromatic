@@ -127,3 +127,43 @@ the arms and the second child.
   no work at all;
   the arm exists so a ratio cannot be reported without a
   denominator measured in the same round.
+
+### The companion in a guest that builds beside it
+
+Measured 2026-12-03 in a guest a round rented for it,
+with the same probe this page times,
+interleaved round by round:
+once while this crate's own build of the test targets compiled beside the probe,
+and once with that build idle
+(`doc/planning/cli-git-zfs-account-companion-guest-deadline-measurement.md`).
+
+The guest had eight vCPUs and 15,613 MiB of memory,
+and its one-minute load average was 0.28 to 1.29 read before a build and 0.92 to
+1.61 read while one ran beside the probe.
+Its own run-to-run spread on unchanged input,
+seen before any ratio,
+was 2.902 to 6.373 ms around a middle of about 5.1 ms,
+a band of 3.471 ms.
+
+For the project's rule the round reports the ratio and never the absolute time
+(`AGENTS.md`,
+rule `TVC`):
+over five rounds of forty samples an arm,
+the beside arm cost 0.9836 to 1.0870 of the same probe on an idle guest,
+and a second run of the same five rounds gave 0.9618 to 1.0516.
+Both arms' ranges overlap in every round,
+so the build added nothing the guest's own spread does not already contain,
+and the value and its margin stay as this page's host measurement sized them.
+The arm's own lines,
+as it printed them:
+
+```text
+COMPANION GUEST COST ratio-range=0.9836..1.0870 over=5 rounds
+COMPANION GUEST COST ratio-range=0.9618..1.0516 over=5 rounds
+```
+
+What that guest could not be is a guest that shares a loaded host,
+which is the state issue 6661 met:
+a rented machine is the round's alone,
+and no loop of the round adds load of its own.
+The record page states that limit beside the figures.
