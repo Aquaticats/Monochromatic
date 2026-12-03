@@ -24,6 +24,8 @@ import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
 import dev.monochromatic.musicplayer.core.shuffleLabelSlotWidthPx
 import dev.monochromatic.musicplayer.core.shuffleRoomHoldsReference
 import dev.monochromatic.musicplayer.core.titleLineBudget
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
 
 // What:     Imports from `androidx.compose.foundation` bring in layout, selection, scrolling,
 //           system inset, and dark-theme helpers.
@@ -83,7 +85,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 
 // What:     Imports from `androidx.compose.ui` bring in modifiers, colors, vectors, text
@@ -128,6 +132,22 @@ import androidx.compose.ui.unit.LayoutDirection
 // ```ts
 // const DECK_VERTICAL_PADDING = 16;
 // ```
+// What:     `private const val DECK_HEADING_GROUP` and its two neighbours number the deck column's children.
+// Why:      The hinge rule moves a group whole, and a strip has to name the group it starts above (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DECK_HEADING_GROUP = 0; const DECK_SEEK_GROUP = 1; const DECK_CONTROLS_GROUP = 2;
+// ```
+/** Index of the deck's heading group among the deck column's children. */
+private const val DECK_HEADING_GROUP: Int = 0
+
+/** Index of the deck's seek row among the deck column's children. */
+private const val DECK_SEEK_GROUP: Int = 1
+
+/** Index of the deck's transport and mode group among the deck column's children. */
+private const val DECK_CONTROLS_GROUP: Int = 2
+
 /** Outer vertical inset above the heading and below the mode control. */
 private val DECK_VERTICAL_PADDING: Dp = 16.dp
 
@@ -865,9 +885,7 @@ private fun deckHeading(
                     )
                     Text(
                         text = "/",
-                        modifier = Modifier
-                            .padding(horizontal = HEADING_SEPARATOR_PADDING)
-                            .tabletopTextHop(),
+                        modifier = Modifier.padding(horizontal = HEADING_SEPARATOR_PADDING),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
@@ -889,15 +907,7 @@ private fun deckHeading(
         }
         Text(
             text = subtitle,
-            // What:     The deck's subtitle hops the hinge band like every other text of the window (E3).
-            // Why:      The deck is one of the four text surfaces the band crosses; only the glyphs move, so the deck's
-            //           controls keep their places and their targets (D130).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <p style={{ transform: `translateY(${hop}px)` }}>{subtitle}</p>
-            // ```
-            modifier = Modifier.tabletopTextHop(),
+            // The subtitle belongs to the heading group, which the deck moves whole when the band would cut it (E3).
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -940,13 +950,11 @@ private fun deckHeadingPart(
     Box(modifier = partModifier, contentAlignment = alignment) {
         Text(
             text = text,
-            // A heading part (the folder name or the playing title) hops the hinge band as one text block (E3).
+            // A heading part keeps its padding; its heading group moves whole when the band would cut it (E3).
             modifier = if (onClick == null) {
-                Modifier.tabletopTextHop()
-            } else {
                 Modifier
-                    .padding(horizontal = HEADING_PART_TEXT_PADDING)
-                    .tabletopTextHop()
+            } else {
+                Modifier.padding(horizontal = HEADING_PART_TEXT_PADDING)
             },
             color = color,
             style = style,
@@ -978,8 +986,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
         val timeStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
         Text(
             text = deckClockLabel(positionSec),
-            // The elapsed clock hops the hinge band like every other text of the deck (E3).
-            modifier = Modifier.tabletopTextHop(),
+            // The elapsed clock belongs to the seek row, which the deck moves whole when the band would cut it (E3).
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = timeStyle,
         )
@@ -1006,8 +1013,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
         )
         Text(
             text = deckClockLabel(durationSec),
-            // The total clock hops the hinge band like the elapsed one (E3).
-            modifier = Modifier.tabletopTextHop(),
+            // The total clock belongs to the seek row, which the deck moves whole when the band would cut it (E3).
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = timeStyle,
         )
@@ -1248,8 +1254,7 @@ private fun shuffleLabelRow(
     ) {
         Text(
             text = SHUFFLE_PREFIX,
-            // The shuffle prefix hops the hinge band as its own text block (E3).
-            modifier = Modifier.tabletopTextHop(),
+            // The shuffle prefix belongs to the mode control, which the deck moves whole when cut (E3).
             maxLines = 1,
             overflow = TextOverflow.Clip,
             style = textStyle,
@@ -1261,10 +1266,8 @@ private fun shuffleLabelRow(
         )
         Text(
             text = folderName,
-            // The shuffled folder's name hops the hinge band like the prefix beside it (E3).
-            modifier = Modifier
-                .width(with(density) { folderWidthPx.toDp() })
-                .tabletopTextHop(),
+            // The shuffled folder's name belongs to the mode control, which the deck moves whole too (E3).
+            modifier = Modifier.width(with(density) { folderWidthPx.toDp() }),
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
             style = textStyle,
@@ -1371,10 +1374,8 @@ private fun variableWidthModeSegment(
         } else {
             Text(
                 text = modeLabelFor(mode, shuffleFolderLabel),
-                // The playback-mode label hops the hinge band as its own text block (E3).
-                modifier = Modifier
-                    .clearAndSetSemantics {}
-                    .tabletopTextHop(),
+                // The playback-mode label belongs to the mode control, which the deck moves whole (E3).
+                modifier = Modifier.clearAndSetSemantics {},
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 onTextLayout = { result ->
@@ -1796,6 +1797,21 @@ fun transportDeck(
 ) {
     /** Deck background resolved from the derived roles of the current appearance. */
     val containerColor: Color = deckContainerColor()
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    // What:     `val hopBounds` holds where the deck's three groups laid their text out (E3).
+    // Why:      The deck does not scroll, so it cannot move one text alone without drawing it over another; instead it
+    //           opens a strip before the first group the band would cut, and that group and the later ones move.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hopBounds = useMemo(() => new TabletopChildHop(), []);
+    // const hop = hopBounds.hop(band);
+    // ```
+    /** Where the deck's groups laid out, and the strip the deck opens at the hinge band. */
+    val hopBounds = remember { TabletopChildHop() }
+    /** The strip the deck opens, from the bounds its three groups reported, recomputed only when they change it. */
+    val hop: TabletopRowHop by remember(hopBounds, tabletopBand) { derivedStateOf { hopBounds.hop(tabletopBand) } }
     Column(
         modifier = modifier
             .background(color = containerColor)
@@ -1814,25 +1830,53 @@ fun transportDeck(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DECK_GROUP_SPACING),
     ) {
-        deckHeading(
-            folder = model.folderLabel,
-            title = model.title,
-            subtitle = model.subtitle,
-            onRevealFolder = actions.onRevealFolder,
-            onRevealPlaying = actions.onRevealPlaying,
-        )
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            seekRow(
-                positionSec = model.positionSec,
-                durationSec = model.durationSec,
-                onSeek = actions.onSeek,
+        // What:     The deck's three groups are children 0, 1 and 2, and the strip opens before one (E3).
+        // Why:      A group is the smallest thing the deck can move without drawing one of its texts over another.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const at = hop.insertBefore;
+        // <>{at === 0 ? <Spacer height={hop.heightPx} /> : null}<DeckHeading .../>
+        //   {at === 1 ? <Spacer height={hop.heightPx} /> : null}<SeekRow .../>
+        //   {at === 2 ? <Spacer height={hop.heightPx} /> : null}<DeckControls .../></>
+        // ```
+        Box(
+            modifier = Modifier
+                .tabletopRowOffset(child = DECK_HEADING_GROUP, hop = hop)
+                .tabletopChildBounds(child = DECK_HEADING_GROUP, hop = hopBounds, drawnUnder = hop),
+        ) {
+            deckHeading(
+                folder = model.folderLabel,
+                title = model.title,
+                subtitle = model.subtitle,
+                onRevealFolder = actions.onRevealFolder,
+                onRevealPlaying = actions.onRevealPlaying,
             )
         }
-        deckControlsGroup(
-            playing = model.playing,
-            selectedMode = model.mode,
-            shuffleFolderLabel = model.shuffleFolderLabel,
-            actions = actions,
-        )
+        Box(
+            modifier = Modifier
+                .tabletopRowOffset(child = DECK_SEEK_GROUP, hop = hop)
+                .tabletopChildBounds(child = DECK_SEEK_GROUP, hop = hopBounds, drawnUnder = hop),
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                seekRow(
+                    positionSec = model.positionSec,
+                    durationSec = model.durationSec,
+                    onSeek = actions.onSeek,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .tabletopRowOffset(child = DECK_CONTROLS_GROUP, hop = hop)
+                .tabletopChildBounds(child = DECK_CONTROLS_GROUP, hop = hopBounds, drawnUnder = hop),
+        ) {
+            deckControlsGroup(
+                playing = model.playing,
+                selectedMode = model.mode,
+                shuffleFolderLabel = model.shuffleFolderLabel,
+                actions = actions,
+            )
+        }
     }
 }

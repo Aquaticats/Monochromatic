@@ -22,11 +22,14 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -55,6 +58,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 
@@ -99,7 +103,10 @@ import dev.monochromatic.musicplayer.core.TRACK_ROW_RING_TEXT_GAP_DP
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackMenuAction
 import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
+import dev.monochromatic.musicplayer.core.TabletopTextBlock
 import dev.monochromatic.musicplayer.core.ringAfter
+import dev.monochromatic.musicplayer.core.tabletopRowHopFor
 import dev.monochromatic.musicplayer.core.startFocus
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
 import dev.monochromatic.musicplayer.core.TrackRowColumns
@@ -285,6 +292,50 @@ fun trackListPane(
     val selectable: List<Boolean> = remember(entries) { entries.map { entry -> entry is TrackListEntry.RowEntry } }
     /** Window-space bounds of the list, from which the menu anchor of the ringed row is computed. */
     var listBounds: Rect? by remember { mutableStateOf<Rect?>(null) }
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    // What:     `val hop` is the empty strip this list opens at the hinge band (E3).
+    // Why:      The row whose text the band would cut is placed just below the band with its box, fill, ring and tap
+    //           target, and every row after it follows, so no text lands on a neighbour and the list stays continuous.
+    //           The strip is a placement offset, so the list's own layout never carries it and the rule never has to
+    //           answer its own answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hop = tabletopRowHopFor(textBlocks(listState.layoutInfo), bandInList(band, bounds));
+    // ```
+    /** Inset in pixels of a track row's text from its box, which the row keeps above and below its text. */
+    val rowInsetPx: Int = with(LocalDensity.current) { ROW_VERTICAL_PADDING.roundToPx() }
+    /** Inset in pixels of a subfolder header's text from the top of its box. */
+    val headerInsetPx: Int = with(LocalDensity.current) { HEADER_TOP_PADDING.roundToPx() }
+    // What:     `val hop` is the empty strip this list opens at the hinge band (E3).
+    // Why:      The row whose text the band would cut is placed just below the band with its box, fill, ring and tap
+    //           target, and every row after it follows, so no text lands on a neighbour and the list stays continuous.
+    //           It is a derived state: the list's layout changes on every frame of a scroll, and only a changed strip
+    //           may recompose the list, never the layout alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hop = useDerived(() => tabletopRowHopFor(textBlocks(listState.layoutInfo), bandInList(band, bounds)));
+    // ```
+    /** The strip this list opens, from the text of every entry it has laid out. */
+    val hop: TabletopRowHop by remember(listState, entries, tabletopBand, listBounds, rowInsetPx, headerInsetPx) {
+        derivedStateOf {
+            if (tabletopBand == null) {
+                TabletopRowHop.ABSENT
+            } else {
+                tabletopRowHopFor(
+                    blocks = listTextBlocks(
+                        layoutInfo = listState.layoutInfo,
+                        entries = entries,
+                        rowInsetPx = rowInsetPx,
+                        headerTopInsetPx = headerInsetPx,
+                    ),
+                    band = bandInList(tabletopBand, listBounds),
+                )
+            }
+        }
+    }
     /** Runs a track menu action chosen by key for a library index, or null when no host provides one. */
     val rowKeyActions: ((TrackMenuAction, Int) -> Unit)? = LocalTrackRowKeyActions.current
     LaunchedEffect(zone.focused) {
@@ -334,6 +385,17 @@ fun trackListPane(
     }
     LazyColumn(
         state = listState,
+        // What:     The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
+        // Why:      The strip is a placement offset and the list's layout does not carry it; without the reserved room
+        //           the list would compose one more row for the drawn hole, and the next frame would open another.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // <LazyColumn contentPadding={{ bottom: px(hop.heightPx) }} />
+        // ```
+        contentPadding = PaddingValues(
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+        ),
         modifier = modifier
             .onGloballyPositioned { coordinates -> listBounds = coordinates.boundsInWindow() }
             .listZone(zone = HostKeyZone.TRACKS, state = zone) { command ->
@@ -359,7 +421,8 @@ fun trackListPane(
                                 menuAnchorOfRect(
                                     Rect(
                                         left = bounds.left,
-                                        top = bounds.top + item.offset,
+                                        top = bounds.top + item.offset +
+                                            hop.shiftOf(item.index),
                                         right = bounds.right,
                                         bottom = bounds.top + item.offset + item.size,
                                     ),
@@ -372,20 +435,35 @@ fun trackListPane(
             },
     ) {
         itemsIndexed(items = entries, key = { _, entry -> entryKeyOf(entry) }) { position, entry ->
-            when (entry) {
-                is TrackListEntry.RowEntry -> trackRow(
-                    row = rowWithLine(
-                        row = rowWithPlayingFlag(row = entry.row, playingIndex = playingIndex),
-                        lines = rowLines,
-                    ),
-                    onPlay = onPlay,
-                    onOpenMenu = onOpenMenu,
-                    ringed = zone.focused && ringPosition == position,
-                )
-                is TrackListEntry.HeaderEntry -> subfolderHeader(
-                    name = entry.name,
-                    trackCount = entry.trackCount,
-                )
+            // What:     The crossing entry and every entry after it are placed the strip's height lower (E3).
+            // Why:      The entry moves whole, its box, fill, ring and tap target with its text, which keeps the
+            //           drawn title and the tap target at one place; the list's own layout keeps its offsets, so the
+            //           rule never reads back what it moved.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <div style={{ position: "relative", top: hop.shiftOf(position) }}>{row}</div>
+            // ```
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tabletopRowOffset(child = position, hop = hop),
+            ) {
+                when (entry) {
+                    is TrackListEntry.RowEntry -> trackRow(
+                        row = rowWithLine(
+                            row = rowWithPlayingFlag(row = entry.row, playingIndex = playingIndex),
+                            lines = rowLines,
+                        ),
+                        onPlay = onPlay,
+                        onOpenMenu = onOpenMenu,
+                        ringed = zone.focused && ringPosition == position,
+                    )
+                    is TrackListEntry.HeaderEntry -> subfolderHeader(
+                        name = entry.name,
+                        trackCount = entry.trackCount,
+                    )
+                }
             }
         }
     }
@@ -467,6 +545,47 @@ private fun trackListCommand(
         }
         else -> false
     }
+}
+
+// What:     `private fun listTextBlocks(...)` reads the text box of every entry the list has laid out (E3).
+// Why:      Only text is measured (D130), and a header keeps its text lower in its box than a row does, so each entry's
+//           own insets turn its box into the text the band may not cut.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const listTextBlocks = (info, entries, rowInset, headerInset) => info.visibleItemsInfo.map((item) => {
+//   const header = entries[item.index].kind === "header";
+//   return { child: item.index, topPx: item.offset + (header ? headerInset : rowInset),
+//     bottomPx: item.offset + item.size - (header ? 0 : rowInset) };
+// });
+// ```
+/**
+ * Returns the text box of every entry the list has laid out, in the list's own pixels.
+ *
+ * @param layoutInfo the list's latest layout.
+ * @param entries the entries the list draws, which say whether an item is a header.
+ * @param rowInsetPx inset of a row's text from its box, above and below.
+ * @param headerTopInsetPx inset of a header's text from the top of its box.
+ */
+private fun listTextBlocks(
+    layoutInfo: LazyListLayoutInfo,
+    entries: List<TrackListEntry>,
+    rowInsetPx: Int,
+    headerTopInsetPx: Int,
+): List<TabletopTextBlock> = layoutInfo.visibleItemsInfo.mapNotNull { item ->
+    /** The entry this item draws, or null when the list has outlived the entries it was built for. */
+    val entry: TrackListEntry = entries.getOrNull(item.index) ?: return@mapNotNull null
+    /** Whether this item is a subfolder header, whose text starts lower in its box than a row's does. */
+    val header: Boolean = entry is TrackListEntry.HeaderEntry
+    /** Inset of this entry's text from the top of its box. */
+    val topInsetPx: Int = if (header) headerTopInsetPx else rowInsetPx
+    /** Inset of this entry's text from the bottom of its box: a header has no padding under its count. */
+    val bottomInsetPx: Int = if (header) 0 else rowInsetPx
+    TabletopTextBlock(
+        child = item.index,
+        topPx = item.offset + topInsetPx,
+        bottomPx = item.offset + item.size - bottomInsetPx,
+    )
 }
 
 /** Index of the subfolder header that holds the playing row, or 0 when no header holds it or no row is playing. */
@@ -607,20 +726,14 @@ private fun trackRow(
                 bottom = ROW_VERTICAL_PADDING,
             ),
     ) {
-        // What:     The title and the supporting line are drawn as one block that hops the hinge band (E3).
-        // Why:      One block keeps the two lines together: hopping them one at a time would split a row's text across
-        //           the band, and the block's own bounds are the text's bounds, which is what the rule measures.
+        // What:     The title and its supporting line are one text block whose top the hinge rule measures (E3).
+        // Why:      The block keeps the two lines together, and its own bounds are the text's bounds in the list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // <div style={{ transform: `translateY(${hop}px)` }}>
-        //   <span>{row.title}</span><span>{row.supportingLine}</span>
-        // </div>
+        // <div><span>{row.title}</span><span>{row.supportingLine}</span></div>
         // ```
-        Column(
-            modifier = Modifier.tabletopTextHop(),
-            verticalArrangement = Arrangement.spacedBy(TEXT_SPACING),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(TEXT_SPACING)) {
             Text(
                 text = row.title,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -664,18 +777,14 @@ private fun subfolderHeader(name: String, trackCount: Int) {
             )
             .semantics { heading() },
     ) {
-        // What:     The header's name and its count line are drawn as one block that hops the hinge band (E3).
-        // Why:      One block keeps the two lines together, and the block's own bounds are the text's bounds, which is
-        //           what the rule measures.
+        // What:     The header's name and its count line are one text block whose top the hinge rule measures (E3).
+        // Why:      The block keeps the two lines together, and its own bounds are the text's bounds in the list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // <div style={{ transform: `translateY(${hop}px)` }}><span>{name}</span><span>{countText}</span></div>
+        // <div><span>{name}</span><span>{countText}</span></div>
         // ```
-        Column(
-            modifier = Modifier.tabletopTextHop(),
-            verticalArrangement = Arrangement.spacedBy(TEXT_SPACING),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(TEXT_SPACING)) {
             Text(
                 text = name,
                 color = MaterialTheme.colorScheme.primary,

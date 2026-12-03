@@ -386,59 +386,47 @@ A reported band of no height is widened to D110's physical floor,
 by `tabletopDodgeBand` in
 [`core/CreaseReading.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/CreaseReading.kt).
 
-[`core/TabletopTextHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopTextHop.kt)
+[`core/TabletopRowHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopRowHop.kt)
 holds E3's rule:
-a text the band would touch is drawn clear of it,
-and a text the band does not touch is drawn where the layout put it,
-so a band that falls in the gap between two texts moves nothing.
-A text the band touches takes the band's nearer side,
-its edge resting on the band's edge,
-which is the least travel that leaves the band.
-The row keeps its box,
+a row whose text the band would touch is placed past the band,
+and every row after it moves by the same distance,
+so the list stays continuous with an empty strip at the hinge.
+The row moves whole:
+its box,
 its fill,
 its state layers,
-its ring and its hit target,
-and the list stays one continuous scroll:
-nothing is inserted into it,
-no entry changes its height or place,
-and no text is withheld.
-That is what "the row hops the hinge" means here:
-the glyphs leave the band and the box reaches it,
-which is D130's split between text and everything else.
-One modifier draws every surface,
-`Modifier.tabletopTextHop()` in
-[`TabletopTextHopModifier.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TabletopTextHopModifier.kt):
-the track list's titles,
-supporting lines and subfolder headers,
-the folder grid's names and headings,
-the alphabet rail's glyphs and the deck's text.
-It reads each text's own window edges during placement and draws it away from them,
-so the very frame a scroll would carry a glyph onto the band draws it clear instead.
+its ring and its tap target go with its text,
+so a title is never drawn inside its neighbour's row and a tap on a title always hits its own row.
+Which row hops is decided by its **text** (D130):
+the strip is as tall as the gap between the band's bottom edge and the crossing row's highest text,
+so that text comes to rest on the band's bottom edge and the row's own padding still reaches the band.
+A band that falls in the gap between two rows' text touches no glyph and moves nothing,
+which is also what the opened posture does,
+where the platform reports no band at all.
+The strip is a placement offset,
+`Modifier.tabletopRowOffset()` in
+[`TabletopChildHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TabletopChildHop.kt),
+so the list's own layout keeps its offsets and the rule never reads back what it moved.
 
-What a reader sees is a text that holds still at the band's edge and then hops by the band's height plus its own,
-which is the least a rigid text can travel to cross a band.
-The hop lands on the place of a neighbouring text,
-because one text is taller than the gap the layout leaves around it,
-so a hop covers part of a neighbour:
-26 px of a row without a supporting line and 34 px of a row with one,
-on the Fold's inner display.
-`TabletopHopChoiceTest` measures the three placements a text can take (always up,
-always down,
-and the nearer side);
-each keeps every glyph off the band and each hops once by the band plus the text's height,
-and the nearer side covers the least of a neighbour,
-which is why it is the rule.
-A text hops inside the container that holds it,
-so the container's own edge still clips a hop that would leave it;
-on the Fold the band lies at the window's middle
-(`y = 1038` of 2076),
-which leaves both lists the whole hop of room,
-and no container the app draws puts its edge that close to the fold.
-Drawing no text while a row is on the band was the first build's rule and is replaced:
-it left a row's box empty on the hinge instead of moving the row.
-A gap of the band's height before that row was rejected:
-pinning the row to the band's bottom edge holds the whole list below the band still while a row passes,
-and then moves it by a row each time the next row takes the band.
+What a reader sees is the accepted cost of the option the owner chose:
+a row past the hinge holds still for one row of scroll and then moves up by one row,
+and the row leaving the hinge jumps by the band's height plus its own text's height.
+`TabletopHopMotionTest` measures both in the Fold's pixels
+(one-line rows: a hold of 117 px and a jump of 117 px for a row past the hinge,
+169 px for the row leaving it;
+rows with a supporting line: 175 px and 213 px),
+and `TabletopRowHopTest` pins that no two boxes overlap and that a band touching no text moves nothing.
+Bands measured from the drawn text alone,
+which is what the second build did,
+are rejected:
+they left a title 26 px inside the box of the row below it,
+so it read as that row's second line and took that row's taps.
+Every text surface E3 names moves its rows this way:
+the track list's rows and subfolder headers,
+the folder grid's cells,
+the alphabet rail's cells,
+and the deck,
+which does not scroll and so moves its three groups whole rather than laying its texts over each other.
 The band reaches every surface through the `LocalTabletopBand` composition local
 ([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
 which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)

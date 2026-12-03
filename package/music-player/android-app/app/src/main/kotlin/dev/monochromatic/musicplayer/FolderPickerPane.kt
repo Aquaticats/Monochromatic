@@ -16,6 +16,17 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailSection
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
+import dev.monochromatic.musicplayer.core.TabletopTextBlock
+import dev.monochromatic.musicplayer.core.tabletopRowHopFor
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import kotlin.math.roundToInt
 
 // What:     Imports from `androidx.compose.foundation` bring in layout, lazy list, scrolling, selection,
 //           and background helpers.
@@ -32,6 +43,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -42,7 +54,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -65,6 +76,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.focusProperties
@@ -264,6 +276,34 @@ private val NAMES_END: Dp = 16.dp
 /** Bottom padding under the last wrapped line of folder names of one section. */
 private val NAMES_BOTTOM: Dp = 16.dp
 
+// What:     `private fun cellTextBlocks(...)` reads the text box of every cell the names list has laid out (E3).
+// Why:      Only text is measured (D130), and a cell keeps a heading's top padding above its text and a names gap
+//           below it, so the cell's own insets turn its box into the text the band may not cut.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const cellTextBlocks = (info, topInset, bottomInset) => info.visibleItemsInfo.map((item) => ({
+//   child: item.index, topPx: item.offset + topInset, bottomPx: item.offset + item.size - bottomInset }));
+// ```
+/**
+ * Returns the text box of every cell the names list has laid out, in the list's own pixels.
+ *
+ * @param layoutInfo the list's latest layout.
+ * @param headingTopInsetPx space above a cell's heading text.
+ * @param namesBottomInsetPx space under a cell's last line of names.
+ */
+private fun cellTextBlocks(
+    layoutInfo: LazyListLayoutInfo,
+    headingTopInsetPx: Int,
+    namesBottomInsetPx: Int,
+): List<TabletopTextBlock> = layoutInfo.visibleItemsInfo.map { item ->
+    TabletopTextBlock(
+        child = item.index,
+        topPx = item.offset + headingTopInsetPx,
+        bottomPx = item.offset + item.size - namesBottomInsetPx,
+    )
+}
+
 // What:     `internal fun cellsInOrder(sections: List<RailSection>): List<RailCell>` flattens every section's cells.
 // Why:      The names list shows one item per cell, and its item indexes follow this flat order.
 //
@@ -397,6 +437,52 @@ fun folderPickerPane(
     val names: List<String> = remember(sections) { cells.flatMap { cell -> cell.names } }
     /** Folder name the focus ring is on, or null when the ring has not started. */
     var ringName: String? by remember { mutableStateOf<String?>(null) }
+    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    /** Window bounds of the names list, or null before its first layout. */
+    var gridBounds: Rect? by remember { mutableStateOf<Rect?>(null) }
+    // What:     `val gridHop` is the empty strip the folder grid opens at the hinge band (E3).
+    // Why:      A cell whose heading or names would touch the band is placed just below it and every cell after it
+    //           follows, so the grid stays continuous and no name lands on a neighbouring cell. The strip is a
+    //           placement offset, so the list's own layout never carries it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gridHop = tabletopRowHopFor(cellTextBlocks(listState.layoutInfo), bandInList(band, gridBounds));
+    // ```
+    /** Space in pixels above a cell's heading text, which the cell keeps as padding. */
+    val headingInsetPx: Int = with(LocalDensity.current) { HEADING_TOP.roundToPx() }
+    /** Space in pixels under a cell's last line of names. */
+    val namesInsetPx: Int = with(LocalDensity.current) { NAMES_BOTTOM.roundToPx() }
+    /** The strip the folder grid opens, from the text of every cell it laid out, recomputed only when it changes. */
+    val gridHop: TabletopRowHop by remember(listState, tabletopBand, gridBounds, headingInsetPx, namesInsetPx) {
+        derivedStateOf {
+            if (tabletopBand == null) {
+                TabletopRowHop.ABSENT
+            } else {
+                tabletopRowHopFor(
+                    blocks = cellTextBlocks(
+                        layoutInfo = listState.layoutInfo,
+                        headingTopInsetPx = headingInsetPx,
+                        namesBottomInsetPx = namesInsetPx,
+                    ),
+                    band = bandInList(band = tabletopBand, listBounds = gridBounds),
+                )
+            }
+        }
+    }
+    // What:     `val railHop` holds where the rail's labels laid out, and the strip they need (E3).
+    // Why:      The rail is an ordinary scrolling column, so each cell's label reports its own window bounds and the
+    //           holder answers the strip from them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const railHop = useMemo(() => new TabletopChildHop(), []);
+    // ```
+    /** Where the rail's labels laid out, and the strip the rail opens at the hinge band. */
+    val railHop = remember { TabletopChildHop() }
+    /** The strip the rail opens, recomputed only when the labels' own bounds change it. */
+    val railHopHop: TabletopRowHop by remember(railHop, tabletopBand) { derivedStateOf { railHop.hop(tabletopBand) } }
     LaunchedEffect(namesZone.focused) {
         if (namesZone.focused && ringName !in names) {
             ringName = startFocus(
@@ -416,6 +502,8 @@ fun folderPickerPane(
         letterRail(
             sections = sections,
             currentCellKey = railHighlightKey(tappedKey = tappedCellKey.value, currentKey = currentCellKey),
+            hop = railHopHop,
+            boundsOf = railHop,
             onCellSelected = { cellKey ->
                 tappedCellKey.value = cellKey
                 /** First folder name under the tapped cell, which the names list scrolls to. */
@@ -444,9 +532,14 @@ fun folderPickerPane(
         }
         LazyColumn(
             state = listState,
+            // The grid reserves the strip's height at its end, so its edge still reaches the last cell (E3).
+            contentPadding = PaddingValues(
+                bottom = with(LocalDensity.current) { gridHop.heightPx.toDp() },
+            ),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .onGloballyPositioned { coordinates -> gridBounds = coordinates.boundsInWindow() }
                 .listZone(zone = HostKeyZone.NAMES, state = namesZone) { command ->
                     if (command == KeyActivateRow) {
                         ringName?.let { name -> onSelectFolder(name) }
@@ -466,13 +559,26 @@ fun folderPickerPane(
                     moved != null
                 },
         ) {
-            items(items = cells, key = { cell -> cell.key }) { cell ->
-                cellNames(
-                    cell = cell,
-                    currentFolder = currentFolder,
-                    ringName = if (namesZone.focused) ringName else null,
-                    onSelectFolder = onSelectFolder,
-                )
+            itemsIndexed(items = cells, key = { _, cell -> cell.key }) { position, cell ->
+                // What:     The crossing cell and every cell after it are placed the strip's height lower (E3).
+                // Why:      The cell moves whole, with its heading, its names, its targets and its selection bar.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <div style={{ position: "relative", top: gridHop.shiftOf(position) }}>{cell}</div>
+                // ```
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tabletopRowOffset(child = position, hop = gridHop),
+                ) {
+                    cellNames(
+                        cell = cell,
+                        currentFolder = currentFolder,
+                        ringName = if (namesZone.focused) ringName else null,
+                        onSelectFolder = onSelectFolder,
+                    )
+                }
             }
         }
     }
@@ -497,6 +603,8 @@ fun folderPickerPane(
 private fun letterRail(
     sections: List<RailSection>,
     currentCellKey: String?,
+    hop: TabletopRowHop,
+    boundsOf: TabletopChildHop,
     onCellSelected: (String) -> Unit,
 ) {
     /** Focus state of the rail as one list. */
@@ -549,12 +657,28 @@ private fun letterRail(
                 )
             }
             section.cells.forEach { cell ->
-                railCellTarget(
-                    cell = cell,
-                    selected = cell.key == currentCellKey,
-                    ringed = zone.focused && cell.key == ringKey,
-                    onClick = { onCellSelected(cell.key) },
-                )
+                // What:     The rail's cells are numbered across its sections, which is how the strip names the cell
+                //           it starts above (E3).
+                // Why:      The rail opens its strip above one cell, and every cell after it follows whole.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const at = cells.indexOfCell(cell);
+                // <div style={{ position: "relative", top: hop.shiftOf(at) }}><RailCell ... /></div>
+                // ```
+                /** Position of this cell among all the rail's cells, across sections. */
+                val at: Int = cells.indexOfFirst { listed -> listed.key == cell.key }
+                Box(modifier = Modifier.tabletopRowOffset(child = at, hop = hop)) {
+                    railCellTarget(
+                        cell = cell,
+                        selected = cell.key == currentCellKey,
+                        ringed = zone.focused && cell.key == ringKey,
+                        boundsOf = boundsOf,
+                        cellIndex = at,
+                        hop = hop,
+                        onClick = { onCellSelected(cell.key) },
+                    )
+                }
             }
         }
     }
@@ -573,7 +697,15 @@ private fun letterRail(
  * The cell takes no keyboard focus of its own; [ringed] draws the rail's focus ring on it while the rail is focused.
  */
 @Composable
-private fun railCellTarget(cell: RailCell, selected: Boolean, ringed: Boolean, onClick: () -> Unit) {
+private fun railCellTarget(
+    cell: RailCell,
+    selected: Boolean,
+    ringed: Boolean,
+    boundsOf: TabletopChildHop,
+    cellIndex: Int,
+    hop: TabletopRowHop,
+    onClick: () -> Unit,
+) {
     /** Lets the rail scroll the ringed cell into view when a key moves the ring there. */
     val bringIntoView = remember { BringIntoViewRequester() }
     LaunchedEffect(ringed) {
@@ -602,15 +734,14 @@ private fun railCellTarget(cell: RailCell, selected: Boolean, ringed: Boolean, o
             ) {
                 Text(
                     text = cell.label,
-                    // What:     The selected cell's label hops the hinge band like every other text (E3).
-                    // Why:      The rail is one of the four text surfaces the band crosses, and its circle and fill
-                    //           stay where they are while only the glyphs move (D130).
+                    // What:     The label's own window bounds are what the rail's hinge rule measures (E3).
+                    // Why:      The band must not cut a glyph, and the glyph is smaller than the 48dp cell around it.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // <span style={{ transform: `translateY(${hop}px)` }}>{cell.label}</span>
+                    // <span ref={measure(cellIndex)}>{cell.label}</span>
                     // ```
-                    modifier = Modifier.tabletopTextHop(),
+                    modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 )
@@ -618,8 +749,8 @@ private fun railCellTarget(cell: RailCell, selected: Boolean, ringed: Boolean, o
         } else {
             Text(
                 text = cell.label,
-                // The rail's other cells hop the hinge band the same way the selected one does (E3).
-                modifier = Modifier.tabletopTextHop(),
+                // The rail's other cells report their own bounds the same way the selected one does (E3).
+                modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -647,22 +778,13 @@ private fun cellNames(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = cell.label,
-            // What:     A section heading hops the hinge band like every other text of the grid (E3).
-            // Why:      The hop is added after the padding, so the rule measures the heading's own edges rather than
-            //           the space around it: padding that reaches the band moves nothing.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <h3 style={{ padding: ..., transform: `translateY(${hop}px)` }}>{cell.label}</h3>
-            // ```
-            modifier = Modifier
-                .padding(
-                    start = HEADING_START,
-                    top = HEADING_TOP,
-                    end = paneEndInset(HEADING_END),
-                    bottom = HEADING_BOTTOM,
-                )
-                .tabletopTextHop(),
+            // The heading keeps its padding; the hinge rule measures the cell's text from these insets (E3).
+            modifier = Modifier.padding(
+                start = HEADING_START,
+                top = HEADING_TOP,
+                end = paneEndInset(HEADING_END),
+                bottom = HEADING_BOTTOM,
+            ),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleLarge,
         )
@@ -745,17 +867,8 @@ private fun folderNameTarget(name: String, selected: Boolean, ringed: Boolean, o
         )
         Text(
             text = name,
-            // What:     A folder name hops the hinge band like every other text of the grid (E3).
-            // Why:      The hop is added after the name's padding, and every name of one wrapped line has the same
-            //           edges, so a line moves as one and its targets and selection bar stay where they are (D130).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <span style={{ padding: ..., transform: `translateY(${hop}px)` }}>{name}</span>
-            // ```
-            modifier = Modifier
-                .padding(horizontal = NAME_TEXT_PADDING)
-                .tabletopTextHop(),
+            // The name keeps its padding; the cell it belongs to moves whole when the band would cut it (E3).
+            modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING),
             color = textColor,
             style = textStyle,
         )
