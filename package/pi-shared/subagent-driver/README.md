@@ -2899,12 +2899,73 @@ before 2026-11-11 this step ran `cargo clean` in,
 and removed,
 the worktree of a run that had ended idle while a build or a reproduction that run started was still working there,
 so the wake had nothing to return to.
-Nothing is ever removed by force,
-and every branch is kept.
+Every branch is kept.
 
 A run's scratch folder is not this command's to remove or to make:
 the launcher makes it before the run starts and clears it when the run ends,
 as the section "The scratch folder of a run" says.
+
+### A worktree no run folder claims
+
+One worktree of a run's name is not a finished run's:
+a start killed between its `git worktree add` and the making of its run folder leaves `<checkout>/.claude/worktrees/pi-<name>`
+with no `<runs folder>/<name>-<number>` at all,
+so no summary can say its run ended and the conditions above skip it for ever.
+The owner's direction was "Remove after a bound"
+(`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md`),
+and the owner chose the bound on 2026-12-02,
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Issue 6425:
+a worktree no run claims is removed 24 hours after it is first seen".
+
+A worktree no run folder claims is one git lists as a worktree while the runs folder holds no entry of its name:
+`<checkout>/.claude/worktrees/pi-<name>` stands,
+and `<runs folder>` holds no `<name>-<number>`.
+The pass writes when it first saw it,
+in one record per such worktree,
+`<checkout>/.claude/unclaimed-worktree-sightings/<name>.json`,
+which holds `{"firstSeenAtMilliseconds": <the instant>}`.
+The record is written whole into a name of that pass's own and renamed onto the record's name,
+so a pass ended at any instant leaves either the record that stood or the new one.
+It outlives the pass and a restart of the machine,
+and it goes when the worktree goes:
+a pass drops it once a run folder of that name claims the worktree,
+or once no worktree of that name stands.
+
+Twenty-four hours after that first sighting the pass removes the worktree with `git worktree remove --force`,
+and its line names the run name,
+the instant of the first sighting,
+and that no run folder of that name claimed it.
+The force is the one difference from a finished run's removal:
+a start killed while git filled its worktree left a checkout that never finished,
+and git refuses to remove that by its own rule,
+while the conditions a finished run's worktree must meet include that it holds nothing uncommitted.
+The branch is kept,
+as it is for every removal here.
+Uncommitted entries are lost:
+the pass reads no `git status` before this removal,
+so a changed file and an untracked file go with the folder.
+The owner decided that on 2026-12-02,
+after a count that evening found uncommitted entries in 6 of the 23 worktrees that no run folder claimed
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Issue 6425:
+the removal of a worktree no run claims is forced,
+and uncommitted entries go with it").
+Two states are left for a later pass and said in the line:
+
+- a process whose working folder is inside the worktree,
+  which is left alone rather than removed under it;
+- a record the pass cannot read,
+  which keeps its worktree,
+  because a bound counted from a time nobody can read is no bound.
+
+A folder at a run's name that git does not list as a worktree at all is not this command's to read:
+git knows no worktree there,
+so the pass never sees it,
+and the removal above never names it.
+
+The bound is `UNCLAIMED_WORKTREE_BOUND_MILLISECONDS` in `src/driver-constants.ts`,
+with the owner's answer cited beside it.
 
 ## Reading what is going on
 

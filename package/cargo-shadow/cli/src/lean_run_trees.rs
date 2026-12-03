@@ -24,6 +24,7 @@ use std::{
 /// The trees of the host build base,
 /// and the folders of it this pass could not list.
 use crate::lean_build_trees::{
+    NotABuildTree,
     NotRead,
     SourceScopes,
     Tree,
@@ -258,6 +259,7 @@ pub(crate) fn tree_report(
     return tree_report_with_the_folders_not_listed(
         trees,
         &[],
+        &[],
         start,
         options,
         deadline,
@@ -268,24 +270,29 @@ pub(crate) fn tree_report(
 }
 
 /// What:
-/// `pub(crate) fn tree_report_with_the_folders_not_listed(trees: &[Tree], folders_not_listed: &[NotRead], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &Pins) -> MechanismReport`
+/// `pub(crate) fn tree_report_with_the_folders_not_listed(trees: &[Tree], folders_not_listed: &[NotRead], directories_left_alone: &[NotABuildTree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &Pins) -> MechanismReport`
 /// is the trees pass's report,
-/// with one line for each folder of the base the listing could not read.
+/// with one line for each folder of the base the listing could not read,
+/// and one line for each directory of the base that holds nothing of Cargo's.
 /// Why:
 /// The trees behind such a folder are not judged and not counted,
 /// so a person who reads the count alone reads a base the pass never finished as one it did,
 /// and the line names the folder and why
 /// (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+/// A directory that is not a build tree is neither judged nor removed,
+/// so the count does not mention it,
+/// and the line that does is the only record a person has that the pass saw it and left it alone.
 /// What the counts and the words of the reasons say is another reading's,
 /// so the line stands on its own and changes neither.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function treeReportWithTheFoldersNotListed(trees: Tree[], foldersNotListed: NotRead[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Pins): MechanismReport
+/// function treeReportWithTheFoldersNotListed(trees: Tree[], foldersNotListed: NotRead[], directoriesLeftAlone: NotABuildTree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Pins): MechanismReport
 /// ```
 pub(crate) fn tree_report_with_the_folders_not_listed(
     trees: &[Tree],
     folders_not_listed: &[NotRead],
+    directories_left_alone: &[NotABuildTree],
     start: usize,
     options: &RunOptions,
     deadline: &Deadline,
@@ -388,6 +395,27 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
         lines.push(format!(
             "  and {} more such folder(s)",
             folders_not_listed.len() - 25
+        ));
+    }
+    // What: one line for each directory of the base that holds nothing of Cargo's, after the folders the pass could not read.
+    // Why: such a directory is not judged and not counted, so without this line a person never learns that the pass saw a
+    // directory of their own and left it alone, which is the whole of what happens to it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const left of directoriesLeftAlone.slice(0, 25)) lines.push(`  a directory of the base that is not a build tree is left alone, not judged and not removed: ${left.folder}: ${left.why}`); if (directoriesLeftAlone.length > 25) lines.push(`  and ${directoriesLeftAlone.length - 25} more such directory(ies)`);
+    // ```
+    for left in directories_left_alone.iter().take(25) {
+        lines.push(format!(
+            "  a directory of the base that is not a build tree is left alone, not judged and not removed: {}: {}",
+            left.folder.display(),
+            left.why
+        ));
+    }
+    if directories_left_alone.len() > 25 {
+        lines.push(format!(
+            "  and {} more such directory(ies)",
+            directories_left_alone.len() - 25
         ));
     }
     // What: one line says that no tree is retired under a toolchain while a pin file the pass could not read may name one.
