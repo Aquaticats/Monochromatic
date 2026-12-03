@@ -326,8 +326,10 @@ const OID_LENGTH = 64
 /** Characters that end a bare URL inside Markdown. */
 const URL_TERMINATORS = ' \t\r\n)]<>"\''
 /**
- * Characters a srcset candidate's URL ends before: a comma separates candidates and is never part of the URL that
- * ends at it. The rule `markdown/lfs-image-url` reads the same split, so an attribute it rewrites reads the same here.
+ * Characters a run ends before: a comma separates srcset candidates, closes a Markdown title, and ends a sentence, and
+ * a URL that ends at one never writes that comma into the file name. `markdown/lfs-image-url` reads a srcset the same
+ * way, so an attribute it rewrites reads the same here. The limit: a file name that itself ends in a comma is read
+ * without it, and that object is the one checked.
  */
 const URL_END_SEPARATORS = ','
 /** Whether text is exactly one lowercase hex oid. */
