@@ -73,9 +73,9 @@ pub(crate) fn the_failed_acts_line_a_word_says(ask: &TheSlotAWordReads<'_>) -> O
         slot: ask.slot,
     });
     return match (handed_on, act) {
-        (Some(handed_on), Some(act)) => Some(format!("{handed_on}\n{act}")),
-        (Some(handed_on), None) => Some(handed_on),
-        (None, act) => act,
+        (Some(left), Some(right)) => Some(format!("{left}\n{right}")),
+        (Some(left), None) => Some(left),
+        (None, right) => right,
     };
 }
 

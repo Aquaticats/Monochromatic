@@ -486,10 +486,10 @@ fn parse_the_record(
             "its first line is not `{HANDED_ON_RECORD_GRAMMAR}`"
         ));
     }
-    let recorded_slot: Option<&str> = lines
+    let Some(recorded_slot) = lines
         .next()
-        .and_then(|line| return line.strip_prefix("slot "));
-    let Some(recorded_slot) = recorded_slot else {
+        .and_then(|line| return line.strip_prefix("slot "))
+    else {
         return Err(String::from("its second line names no slot"));
     };
     // What: the slot the record repeats,
@@ -506,10 +506,10 @@ fn parse_the_record(
             "its slot is `{recorded_slot}`, and the file is filed under `{slot}`"
         ));
     }
-    let clone: Option<&str> = lines
+    let Some(clone) = lines
         .next()
-        .and_then(|line| return line.strip_prefix("clone "));
-    let Some(clone) = clone else {
+        .and_then(|line| return line.strip_prefix("clone "))
+    else {
         return Err(String::from("its third line names no clone"));
     };
     let clone_guid: DatasetGuid = DatasetGuid::parse(clone)

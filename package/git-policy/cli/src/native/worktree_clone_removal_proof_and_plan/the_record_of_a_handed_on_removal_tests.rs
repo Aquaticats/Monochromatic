@@ -219,8 +219,7 @@ fn a_record_that_stands_and_cannot_be_read_is_named_with_the_readers_reason() {
 #[test]
 fn a_grammar_that_is_not_this_one_is_refused_with_the_line_it_broke() {
     let refused: String = parse_the_record("another-record v1\nslot a\n", A_SLOT)
-        .err()
-        .expect("a file of another grammar is no record of this one");
+        .expect_err("a file of another grammar is no record of this one");
     assert!(
         refused.contains("its first line is not"),
         "the refusal names the grammar's first line: {refused}"
@@ -247,11 +246,11 @@ fn a_record_read_back_holds_what_its_writer_wrote() {
         "a record the command wrote before the child said anything holds no finish"
     );
     write_the_finished_record(common.as_path(), A_SLOT, clone, true).expect("the finish lands");
-    let text: String =
+    let finished_text: String =
         std::fs::read_to_string(path.as_path()).expect("the control reads its own file");
-    let read: AHandedOnRemoval = parse_the_record(text.as_str(), A_SLOT)
+    let after: AHandedOnRemoval = parse_the_record(finished_text.as_str(), A_SLOT)
         .expect("a record the child finished writes the same grammar");
-    let finished = read.finished.expect("the child's finish stands");
+    let finished = after.finished.expect("the child's finish stands");
     assert!(
         finished.names_work,
         "the child's finish says the report names work"
@@ -268,8 +267,7 @@ fn a_record_file_the_slot_does_not_match_is_refused() {
         "handed-on-removal v1\nslot another-slot\nclone 7828944690444299989\n",
         A_SLOT,
     )
-    .err()
-    .expect("a record keyed by another slot is not this slot's");
+    .expect_err("a record keyed by another slot is not this slot's");
     assert!(
         refused.contains("its slot is"),
         "the refusal names the slot the file repeats: {refused}"

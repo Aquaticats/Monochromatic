@@ -180,84 +180,111 @@ fn a_healthy_removal_names_nothing_a_person_has_to_do() {
 
 #[test]
 fn each_line_the_report_owes_a_person_counts() {
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.origin = OriginCleanupDone::Blocked {
-        snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
-        reason: BlockReason::Dependency,
-        detail: String::from("1 clone(s) and 0 hold(s) pin the snapshot"),
-        line: None,
-    };
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.origin = OriginCleanupDone::Blocked {
+                snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
+                reason: BlockReason::Dependency,
+                detail: String::from("1 clone(s) and 0 hold(s) pin the snapshot"),
+                line: None,
+            };
+        })
+        .names_something_a_person_has_to_do(),
         "a blocked origin cleanup is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.claim = ClaimEnd::RefusedToRelease {
-        said: String::from("the claim's file could not be removed"),
-    };
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.claim = ClaimEnd::RefusedToRelease {
+                said: String::from("the claim's file could not be removed"),
+            };
+        })
+        .names_something_a_person_has_to_do(),
         "a slot's claim that was not released is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.head = HeadWord::Refused;
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.head = HeadWord::Refused;
+        })
+        .names_something_a_person_has_to_do(),
         "a clone's head destroy that was refused is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.records.plan_removed = false;
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.records.plan_removed = false;
+        })
+        .names_something_a_person_has_to_do(),
         "a plan that still stands is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.settle.removed_the_registration = false;
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.settle.removed_the_registration = false;
+        })
+        .names_something_a_person_has_to_do(),
         "a registration Git still holds is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.settle.released_the_lock = false;
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.settle.released_the_lock = false;
+        })
+        .names_something_a_person_has_to_do(),
         "a managed lock that was not released is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.origin = OriginCleanupDone::Unreadable {
-        path: PathBuf::from("/repo/.git/mono/origin-cleanup"),
-        said: String::from("the record could not be read (Permission denied)"),
-    };
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.origin = OriginCleanupDone::Unreadable {
+                path: PathBuf::from("/repo/.git/mono/origin-cleanup"),
+                said: String::from("the record could not be read (Permission denied)"),
+            };
+        })
+        .names_something_a_person_has_to_do(),
         "an origin record that stands and could not be read is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.origin = OriginCleanupDone::UnprovedClonesOrigin {
-        snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
-        stood: Some(BlockReason::Unproved),
-        line: String::from("the snapshot the clone's origin property named still stands"),
-    };
     assert!(
-        done.names_something_a_person_has_to_do(),
+        a_finished_removal_with(&|done| {
+            done.origin = OriginCleanupDone::UnprovedClonesOrigin {
+                snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
+                stood: Some(BlockReason::Unproved),
+                line: String::from("the snapshot the clone's origin property named still stands"),
+            };
+        })
+        .names_something_a_person_has_to_do(),
         "a snapshot a clone the pool did not prove left behind is something a person acts on"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.origin = OriginCleanupDone::UnprovedClonesOrigin {
-        snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
-        stood: None,
-        line: String::from("the snapshot the clone's origin property named was destroyed"),
-    };
     assert!(
-        !done.names_something_a_person_has_to_do(),
+        !a_finished_removal_with(&|done| {
+            done.origin = OriginCleanupDone::UnprovedClonesOrigin {
+                snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
+                stood: None,
+                line: String::from("the snapshot the clone's origin property named was destroyed"),
+            };
+        })
+        .names_something_a_person_has_to_do(),
         "a snapshot that clone's origin named and this run destroyed asks nothing"
     );
-    let mut done: TheRemovalDone = a_finished_removal();
-    done.origin = OriginCleanupDone::NoRecord {
-        said: String::from("the record was gone before this run reached it"),
-    };
     assert!(
-        !done.names_something_a_person_has_to_do(),
+        !a_finished_removal_with(&|done| {
+            done.origin = OriginCleanupDone::NoRecord {
+                said: String::from("the record was gone before this run reached it"),
+            };
+        })
+        .names_something_a_person_has_to_do(),
         "no origin cleanup record at all asks nothing"
     );
+}
+
+/// What:
+///  One finished removal with the one change a control states.
+/// Why:
+///  Each assertion below is about one field,
+///  and a value per field keeps the control from restating the whole report,
+///  and from shadowing one binding with the next.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = aFinishedRemovalWith((d) => { d.head = 'refused'; });
+/// ```
+fn a_finished_removal_with(change: &dyn Fn(&mut TheRemovalDone)) -> TheRemovalDone {
+    let mut done: TheRemovalDone = a_finished_removal();
+    change(&mut done);
+    return done;
 }

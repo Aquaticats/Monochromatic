@@ -1760,7 +1760,9 @@ fn a_handed_on_removal_that_left_work_is_a_line_at_the_three_commands() {
                 slot: slot.as_str(),
             },
         )
-        .is_some_and(|said| return said.contains("names something still to do")),
+        .is_some_and(|line_of_the_words| {
+            return line_of_the_words.contains("names something still to do");
+        }),
         "the two management words print the same line for this slot"
     );
 }

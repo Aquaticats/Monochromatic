@@ -177,46 +177,343 @@ and it does not hold `filed no lines of its own`.
 
 Reds were shown by kept patches on the final tree,
 each patch putting the old behaviour back,
-each kept log listed with the run.
+and each kept log is named with the run.
+Every green below is the same control passing on the tree without its patch.
 
-(pending:
-filled after the red runs)
+- A finished removal whose report names nothing to do prints nothing at the three commands:
+  `the_record_of_a_handed_on_removal::tests::a_finished_removal_whose_report_names_nothing_prints_nothing` and `removal_completion_forced_arm::a_handed_on_removal_that_left_nothing_prints_nothing_and_ends_at_the_add`.
+  Red under the patch that answered a line for every finished record (`keep/red-5-nothing-to-do.log`:
+  1 test run,
+  0 passed,
+  1 failed).
+- A report that names a snapshot not destroyed,
+  a blocked origin cleanup or a claim not released prints one line naming the report's file,
+  and the add goes on:
+  `removal_completion_forced_arm::a_handed_on_removal_that_left_work_is_a_line_at_the_three_commands` (a real detach over the B5 pool,
+  whose child finished,
+  read at the record and at the two words),
+  `removal_report::tests::each_line_the_report_owes_a_person_counts`,
+  and `the_record_of_a_handed_on_removal::tests::a_finished_removal_whose_report_names_work_is_a_line_naming_the_lines_file`.
+  Red under two patches:
+  the reader's line answered nothing (`keep/red-1-line-and-clause.log`:
+  25 filtered,
+  12 ran,
+  10 passed,
+  2 failed,
+  one of them this control),
+  and the judgement answered false for every report (`keep/red-4-judgement-second-call.log`:
+  1 test run,
+  0 passed,
+  1 failed).
+- A record of another clone is not read as this slot's:
+  `the_record_of_a_handed_on_removal::tests::a_record_of_another_clone_is_not_read_as_this_slots`.
+  Red under the patch that read every record as this slot's (`keep/red-3-another-clone.log`:
+  1 test run,
+  0 passed,
+  1 failed).
+- A slot added again has its record removed:
+  `the_record_of_a_handed_on_removal::tests::a_slot_added_again_has_its_record_removed` (and the end-to-end control above removes it too).
+  Red under the patch that never unlinked the record (`keep/red-2-record-end.log`:
+  1 test run,
+  0 passed,
+  1 failed).
+- A lines file that stands and cannot be read is named with the reader's reason,
+  and the sentence no longer says the act filed none:
+  `the_failed_acts_receipt_line::tests::a_lines_file_that_cannot_be_read_is_named_with_the_readers_reason`.
+  Red under the patch that put the old answer back (`keep/red-1-line-and-clause.log`:
+  the other of its 2 failures).
+- The two management words print the record's line and then silence:
+  `the_receipt_of_a_failed_act_a_word_says::tests::a_word_says_what_a_handed_on_removal_left_and_nothing_after_a_clean_finish`.
+  Its red is the same reader patch as the first control (`keep/red-1-line-and-clause.log`).
 
-## 6. The state between the hand-over and the record
-
-The command is ended after it handed the removal on and before it wrote the record:
-a person sees nothing at the three commands,
-and nothing is lost,
-because the child writes the whole record when it finishes,
-and the report,
-the receipt and the lines stand in the record home either way;
-a child that never finishes leaves the plan standing,
-so the plan's own reader speaks.
+The first red call was killed by hand after 10 seconds (`keep/red-4-judgement.log`,
+kept,
+named),
+and the same call was run again under its own name.
 
 ## 7. The README and the SPEC
 
-(pending)
+Both said nothing about a handed-on removal that finished,
+so what they now say is quoted here from the branch.
+
+README,
+in the passage a person reads about what the detached child leaves (`:3359` onwards):
+
+```text
+A removal that went on in that child and finished says what it left in a record of its own,
+because its own report is kept in the lines file and the binding the receipt's reader starts from is gone
+(`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+The command writes one small record when it hands the removal on,
+under the slot's name in the same `forced-acts` folder,
+and the child adds, before it ends,
+whether the report it kept names something a person still has to act on,
+read from the report's own fields
+(`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+`TheRemovalDone::names_something_a_person_has_to_do`)
+and changing no printed line of the report.
+Three commands print that as one line naming the slot and the file the report stands in,
+and each goes on: ...
+```
+
+SPEC,
+in the same place (`:7926` onwards of the passage on a failure in that child),
+says:
+
+```text
+A removal that went on in that child and finished is named by a record of its own,
+because its report is kept in the lines file and the binding the receipt's reader starts from is gone
+(`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+...
+A record that stands and cannot be read is said to be so,
+with the file and the reader's own reason,
+and stops nothing,
+because such a file may be the only thing that says work is left.
+What a report names a person has to act on is a snapshot the plan recorded and this run did not destroy, ...
+```
+
+and both the README and the SPEC now leave true the sentence that the act's receipt's line is what a person reads about a failed act,
+which this round did not change.
 
 ## 8. The stale comment
 
-`removal_completion.rs:187`'s comment said the refusals were made "by the same arm's `before_the_clone_leaves_its_slot`",
-a method C5 removed.
-It now says `the_read_and_its_refusals_before_the_locks_answer`,
-which is the arm method that makes them (`the_holders_the_arm_ends_before_the_plan.rs:434`,
-over `the_refusals_of_one_read`).
+Done,
+as section 1's last point says.
 
 ## 9. The size budget
 
-(pending)
+Against `main` at `b3cd68a4ea`,
+`git diff --numstat`,
+outside test files:
+1111 lines added and 22 removed,
+of which Rust is 1037 added and 22 removed (`the_record_of_a_handed_on_removal.rs` 709 added,
+`removal_report.rs` 98,
+`add_route_run.rs` 39,
+`the_failed_acts_receipt_sentence.rs` 49,
+`removal_act_the_order_asks_for.rs` 34,
+`the_receipt_of_a_failed_act_a_word_says.rs` 26,
+`removal_completion.rs` 25,
+`forced_act_traces.rs` 16,
+`the_failed_acts_receipt_line.rs` 36,
+`mod.rs` 5,
+the published-names list 1),
+the README 27 and the SPEC 46 are prose.
+Test files:
+717 added and 6 removed.
+By `tokei`'s code lines outside test files:
+1310 before,
+1702 after,
+so 392 added.
+Measured after the merge of `origin/main` at `221d5fd831`,
+which changed nothing under `package/git-policy/cli/src/native` outside other files.
+
+What was cut and what was refactored:
+- The seam function first written in `add_plan_stop.rs` was cut:
+  the add has to read the record before it writes the binding of the clone it fills,
+  and `refuse_while_a_plan_stands` runs after the preflight,
+  so the function could not do that,
+  and the read and the end live in `add_route_run.rs` instead (net zero,
+  `add_plan_stop.rs` is not in the diff).
+- `ForcedActTraces::directory()` now answers `self.folder()`,
+  so the folder's name is read once.
+- The two words ask one function for the record's line and the receipt's line,
+  so a slot's two possible lines cannot be spelled or ordered two ways.
+- `is_a_plain_slot_name` asks the add route's own `slot_of` rather than restating what a slot name may hold,
+  so the record's file name and the route's own key cannot drift apart.
+- `is_this_slots_clone` reads the same binding reader the add's own record uses.
+- Nothing of the existing reader was cut for the kind of hand-over that is gone,
+  because none of it exists:
+  the reader is keyed on a standing plan,
+  which a child that stopped still leaves,
+  and the pre-plan half's machinery (`the_start_before_the_plan.rs`,
+  `the_place_of_the_act_before_the_plan`) was removed by rounds C3 and C4 (`rg` for both prints nothing).
 
 ## 10. Runs, suite counts and exit statuses
 
-(pending)
+Every call was made from the repository's top level with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex` and the machine `ze-r1`,
+under `timeout 3000`,
+and each log is in this run's `keep/`.
+
+- `native:rented:check`:
+  `keep/first-check-compile-failure.log` is kept and named,
+  a compile error in this round's own test (it passed a `TheSlotsReceiptLine` where the words' seam takes a `TheSlotAWordReads`),
+  mended in the same step;
+  `keep/check-before-the-merge.log` exit 0;
+  `keep/final-check.log` on the merged tree,
+  exit 0 (`Finished dev profile ... in 34.41s`).
+- `native:rented:clippy`:
+  `keep/clippy-before-the-merge.log` exit 0;
+  `keep/final-clippy.log` is kept and named:
+  21 findings,
+  all `clippy::shadow_unrelated` or `clippy::err_expect` in this round's own bindings (the record's parse and the words' match arms,
+  and nine shadowed `done` values in the report's controls,
+  which became one helper,
+  `a_finished_removal_with`);
+  `keep/final-clippy-2.log` is kept too:
+  one more shadowed `said` in the forced-arm control;
+  `keep/final-clippy-3.log` exit 0,
+  `Finished dev profile ... in 1m 36s`.
+- `native:rented:test` with this round's filters on the tree before the merge:
+  `keep/green-before-the-merge.log`,
+  115 tests run,
+  115 passed,
+  0 failed,
+  12,
+  190 skipped.
+- `native:rented:test` on the merged tree,
+  with the same filters and `source_guard` added (the whole module,
+  as the package's guide asks of a round that changes Rust under `src/native`):
+  `keep/final-test.log`,
+  386 tests run,
+  386 passed,
+  0 failed,
+  11,
+  922 skipped.
+- `mise run //package/git-policy/cli:format:rust -- --check`:
+  exit 0.
+- `monochromatic-lint` over every file this round changed:
+  `keep/linter-on-changed-files.log` is the first sweep (exit 2),
+  and the findings on the lines this round wrote were mended until none stood;
+  `keep/linter-on-changed-files-final.log` is the same sweep on the final tree.
+  What still stands is on `main`'s lines:
+  `rust/folder-uses-links` in the `invocation`,
+  `worktree_clone_cancel_and_settle_commands` and `worktree_clone_forced_removal` folders,
+  `rust/file-order-in-folder` in `subvolume_what_a_deletion_keeps.rs`,
+  and `markdown/semantic-line-breaks` rows in `removal_completion_forced_arm_tests.rs`,
+  `README.md`,
+  `SPEC.md` and `the_failed_acts_receipt_line.rs`.
+  The last of those,
+  at `:160`,
+  is on `main`'s line in a file this round touches and is mended here.
+- `keep/red-*.log` are the five red runs of section 5,
+  and `keep/red-4-judgement.log` is the first red call that was killed by hand,
+  kept and named.
+- Every machine call ended with its own memory line and the destroy line;
+  the machine was destroyed once all runs were done:
+  `keep/final-destroy.log`.
+  `mise exec -- mvm --backend ovh list --prefix ze-` answers no machine of this round's prefix:
+  `keep/final-listing.log`,
+  whose counts are the only thing quoted here.
+- The branch's privacy scan and its branch scan are the merge owner's;
+  this page names no machine,
+  no address and no identifier of one.
 
 ## 11. Files touched, and why
 
-(pending)
+Release code (11 files):
+- `the_record_of_a_handed_on_removal.rs` (new):
+  the record's path,
+  grammar,
+  two writes,
+  end,
+  the reader's line,
+  the unreadable-record line,
+  and the slot-name guard.
+- `mod.rs`:
+  declares it and lists it among the folder's files.
+- `forced_act_traces.rs`:
+  `folder()`,
+  so the record's folder is one rule.
+- `removal_report.rs`:
+  `TheRemovalDone::names_something_a_person_has_to_do`.
+- `removal_completion.rs`:
+  the child's finish write in `make_the_rest`,
+  and the stale comment.
+- `removal_act_the_order_asks_for.rs`:
+  the command's hand-over write and the clause for a write that failed.
+- `the_failed_acts_receipt_line.rs`:
+  hands the lines read's three answers to the sentence,
+  and mends `main`'s one doc break at `:160`.
+- `the_failed_acts_receipt_sentence.rs`:
+  `TheActsLines` and the unreadable-lines clause.
+- `add_route_run.rs`:
+  reads the record before the binding write,
+  prints its line and ends it at the served tail.
+- `the_receipt_of_a_failed_act_a_word_says.rs`:
+  the two words answer the record's line too.
+- `items_nameable_from_outside_release.txt`:
+  the line the new published method needs.
+  Prose:
+  `README.md`,
+  `SPEC.md`,
+  and this page.
+  Tests (6 files):
+  `the_record_of_a_handed_on_removal_tests.rs` (new,
+  10 controls),
+  `removal_report_tests.rs` (2),
+  `removal_completion_forced_arm_tests.rs` (2),
+  `the_failed_acts_receipt_line_tests.rs` (1),
+  `the_failed_acts_receipt_sentence_tests.rs` (the `TheActsLines` shape),
+  `the_receipt_of_a_failed_act_a_word_says_tests.rs` (1).
+  Not touched,
+  as the brief says:
+  `removal_entry.rs`,
+  `removal_resume.rs`,
+  `a_stops_first_act.rs`,
+  the bound on the wait for the child,
+  the child's order of work,
+  and what the cancel command does to a plan.
 
 ## 12. Not verified, choices, and what was not run
 
-(pending)
+Not verified:
+- The add's own wiring has no control:
+  a served add needs a ZFS pool,
+  which this workstation may not open and the rented machine has not.
+  What is controlled is the record's reader and `end_the_record` (section 5),
+  and the wiring is one read above `open_or_create_home` and one call at the served tail.
+- The command's hand-over write is not observable once the child has finished,
+  because the child's write lands last;
+  only `write_the_handed_on_record` and the child's write are controlled.
+- The clause for a hand-over whose record could not be written has no control.
+- The child writes the record before it files the lines file,
+  so a child killed in that window leaves a record naming a report that is not there yet;
+  the same window already loses the report,
+  which is round B5's shape and not this round's.
+- No guest arm,
+  no whole-library run,
+  no executable-target run:
+  the binary target names none of this code.
+
+Choices this brief did not decide,
+each with the way not taken and its cost:
+- The line's words (section 3).
+  The way not taken:
+  the decision's example verbatim,
+  which names `<record home>/forced-acts/<clone GUID>.forced-act-lines` as a path to derive;
+  the taken line prints the path itself,
+  so nothing is derived.
+- The record's folder:
+  the same `forced-acts` folder.
+  The way not taken:
+  a folder of its own,
+  which the wrapper's record home's listing readers (`record_name_of`,
+  `holds_a_record`,
+  doctor) would have had to learn to skip;
+  the taken way costs one sentence in `forced_act_traces.rs`'s doc,
+  which said two files stand there per clone.
+- What counts as work left (section 2's field list).
+  The way not taken:
+  counting `holder_reads_unfinished` too,
+  which the owner's answer of 2026-12-01 accepts as a residual and the report's own line states;
+  the taken way keeps a clean finish silent.
+- A record that stands and cannot be read prints a line.
+  The way not taken:
+  silence,
+  which is what a reader with nothing to say answers;
+  the taken way can print a line about a file a person damaged,
+  which is said to stop nothing.
+- The child writes the whole record rather than reading and adding to the command's.
+  The way not taken:
+  a read-modify-write,
+  which loses the finish when the child finishes before the command's write lands.
+- The add reads the record before it writes the binding.
+  The way not taken:
+  reading it at the tail,
+  which would find the binding naming the new clone and answer nothing.
+
+What was not run and why:
+- no whole-library run and no executable-target run (section 12's first point);
+- no ZFS guest arm:
+  a record's write and read need no pool,
+  and the detach control runs on the rented machine;
+- no release and no workflow dispatch.

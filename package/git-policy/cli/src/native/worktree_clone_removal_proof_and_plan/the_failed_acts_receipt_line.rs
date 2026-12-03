@@ -149,9 +149,9 @@ pub(crate) fn the_failed_acts_line(
             // read.
             // refusal };
             // ```
-            let read: Result<Option<Vec<String>>, String> =
+            let read_lines: Result<Option<Vec<String>>, String> =
                 traces.read_lines(plan.facts.clone_guid);
-            let lines: TheActsLines<'_> = match &read {
+            let the_lines: TheActsLines<'_> = match &read_lines {
                 Ok(None) => TheActsLines::None,
                 Ok(Some(held)) => TheActsLines::Lines(held.as_slice()),
                 Err(refusal) => TheActsLines::Unreadable(refusal.as_str()),
@@ -159,7 +159,7 @@ pub(crate) fn the_failed_acts_line(
             return the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
                 slot: the_slots_name(plan).as_str(),
                 receipt: &receipt,
-                lines,
+                lines: the_lines,
                 lines_path: traces.lines_path(plan.facts.clone_guid),
             });
         }),
