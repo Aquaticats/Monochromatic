@@ -407,6 +407,101 @@ fn a_leaving_whose_attempts_ran_out_names_the_directory_and_the_commands_that_en
     remove(killed.root.as_path());
 }
 
+/// How many commands this file's concurrency control starts at once.
+/// Why:
+///   Issue 6428's finding 15 was measured with eight commands of one repository alive together,
+///  which is what this machine runs all day,
+///  so the control states that same count rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMANDS_AT_ONCE = 8;
+/// ```
+const COMMANDS_AT_ONCE: usize = 8;
+
+/// What:
+///  Eight commands of one repository at once,
+///  with one attempt left on the record,
+///  queue its delete once and spend one attempt.
+/// Why:
+///  The count of attempts is what ends a delete the kernel keeps refusing,
+///  and it is read and written as two steps:
+///  two commands that read the same count both queue the delete and both write the same next count,
+///  so one attempt is spent two to five times over and the service runs destroys the budget said it
+///  would not (issue 6428's finding 15, measured on 300 rounds of eight commands).
+///  This control is the eight commands.
+///  They are threads of this control,
+///  which starts each one and waits for all of them,
+///  and every one is handed the same record,
+///  so the answer rests on what the records hold when they end and on no clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const killed = aRemovalKilledAfterItsRename('leaving-eight-at-once');
+/// await recordALeavingWithOwner(common, item, '1:ended', MAX_TRIES - 1);
+/// const answers = await Promise.all(range(8).map(() => queueTheLeavings(common)));
+/// expect(answers.filter((a) => a.queued).length).toBe(1);
+/// expect(triesOf(common, item)).toBe(MAX_TRIES);
+/// ```
+#[test]
+fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
+    let Some(killed): Option<Killed> = a_removal_killed_after_its_rename("leaving-eight-at-once")
+    else {
+        return;
+    };
+    record_a_leaving_with_owner(killed.common.as_path(), &killed.item, Some("1:ended"))
+        .expect("the record of the removal");
+    for _spent in 0..MAX_TRIES - 1 {
+        let queued: Leavings = queue_the_leavings_a_record_no_longer_names(killed.common.as_path());
+        assert!(
+            queued.queued,
+            "a leaving whose attempts are not spent is queued again: {:?}",
+            queued.said
+        );
+        let claimed: Claimed = claim_next_of(
+            work_of(&killed).as_path(),
+            &ClaimTime::read(),
+            &[WorkKind::SubvolumeDelete],
+        )
+        .expect("a claim")
+        .expect("the queued delete is claimable");
+        settle(work_of(&killed).as_path(), &claimed, FAILED)
+            .expect("a round the kernel refuses gives up on it");
+    }
+    // The eight commands, each started by this control and all of them waited for.
+    let common: PathBuf = killed.common.clone();
+    let gate: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(COMMANDS_AT_ONCE));
+    let mut started: Vec<std::thread::JoinHandle<Leavings>> = Vec::new();
+    for _command in 0..COMMANDS_AT_ONCE {
+        let at: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&gate);
+        let common_dir: PathBuf = common.clone();
+        started.push(std::thread::spawn(move || {
+            at.wait();
+            return queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
+        }));
+    }
+    let mut queued: usize = 0;
+    for command in started {
+        let answer: Leavings = command.join().expect("a command of this control ended");
+        if answer.queued {
+            queued += 1;
+        }
+    }
+    assert_eq!(
+        queued, 1,
+        "one of the {COMMANDS_AT_ONCE} commands queues the delete and no more"
+    );
+    let records: Vec<(String, PathBuf)> = leaving_records(killed.common.as_path());
+    let written: String = std::fs::read_to_string(records[0].1.as_path())
+        .expect("the record of the leaving is still there");
+    assert!(
+        written.contains(format!("tries={MAX_TRIES}").as_str()),
+        "the count of attempts is the one the budget allows: {written}"
+    );
+    remove(killed.root.as_path());
+}
+
 /// What:
 ///  A leaving whose directory is gone is forgotten,
 ///  and a repository in which no removal left anything costs one look that finds no folder.
