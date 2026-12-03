@@ -179,8 +179,8 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
     ),
     (
         "issue-6818-s-folder",
-        "`src/native/worktree_clone_forced_removal/`, which issue 6818 and seven running rounds own; this round changes \
-         no line of it, and each of these sentences names a slot or a unit bare",
+        "`src/native/worktree_clone_forced_removal/`, which issue 6818 and seven running rounds own, so a round that is \
+         not one of them leaves its places as they stand; the place left here names a holder's own unit bare",
     ),
     (
         "a-folder-the-layout-rule-closes",
@@ -426,7 +426,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ),
     (
         "worktree_clone_forced_removal/the_refusal_sentences.rs",
-        2,
+        1,
         "issue-6818-s-folder",
     ),
     (
@@ -482,11 +482,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     (
         "worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs",
         4,
-        "a-folder-the-layout-rule-closes",
-    ),
-    (
-        "worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs",
-        2,
         "a-folder-the-layout-rule-closes",
     ),
     (
