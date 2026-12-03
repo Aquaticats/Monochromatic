@@ -1715,8 +1715,8 @@ class PlayerController(private val engine: AudioEngine) {
     //           the library does not list it, or answers null when the library's own queue decides the playlist.
     // Why:      The track a media Play key resumed has to be the one the notification shows and media3 plays, and the
     //           library has no row for it until the scan reaches it.
-    // Gotcha:   `?: return null` pairs the Elvis operator with an early return: a null loaded track or a null saved name
-    //           ends the function at once, which is the ordinary "the library decides" case.
+    // Gotcha:   `?: return null` pairs the Elvis operator with an early return: a null loaded track, or a null saved
+    //           name, ends the function at once, which is the ordinary "the library decides" case.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1731,8 +1731,8 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Row the media session shows for the loaded track while the library does not list it, or null. */
     private fun detachedItem(): SnapshotItem? {
-        // What:     `val uri: String = loadedUri ?: return null` reads the loaded track's URI, leaving the function when
-        //           nothing is loaded; `String` is non-null text and `?:` is the Elvis operator.
+        // What:     `val uri: String = loadedUri ?: return null` reads the loaded track's URI, leaving the function
+        //           when nothing is loaded; `String` is non-null text and `?:` is the Elvis operator.
         // Why:      Without a loaded track there is no row to report, and the library's queue is the only source left.
         //
         // In TS you'd write (pseudocode):
@@ -1746,7 +1746,8 @@ class PlayerController(private val engine: AudioEngine) {
         }
         // What:     `val displayPath: String = detachedDisplayPath ?: return null` reads the name a resume saved,
         //           leaving the function when the loaded track came from the library rather than from a resume.
-        // Why:      Only a resumed track outside the library needs a row of its own; every other load has a library row.
+        // Why:      Only a resumed track outside the library needs a row of its own; every other load has a library
+        //           row.
         //
         // In TS you'd write (pseudocode):
         // ```ts
