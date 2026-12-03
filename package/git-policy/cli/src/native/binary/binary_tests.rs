@@ -628,6 +628,12 @@ mod commit;
 #[path = "binary_commit_form_refusal_tests.rs"]
 mod commit_form_refusal;
 
+/// A commit whose policies correct many files at once:
+/// one blob write and one entry write for the pass,
+/// and the corrected tree in both the commit and the worktree.
+#[path = "binary_correction_pass_tests.rs"]
+mod correction_pass;
+
 /// The Git version text a commit records in the user's cache directory,
 /// and when it trusts it.
 #[path = "binary_version_cache_tests.rs"]

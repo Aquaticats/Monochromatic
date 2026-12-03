@@ -73,14 +73,24 @@ const A_PROGRAM_THAT_CANNOT_LOAD: &str = "A program that cannot open the files i
 /// noServiceAndNoManager('/usr/local/bin/git')
 /// ```
 pub(crate) fn no_service_and_no_manager(program: &str) -> String {
+    // What: the program's path spelled so bash, zsh, ksh and fish read it back as one word,
+    //       which is the path itself when every byte of it is one a shell leaves alone.
+    // Why:  a person pastes the command below, so a path that holds a space, a quote or a `$` must not reach the program
+    //       as several words or as a substitution (`crate::shell_quote`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedProgram = shellQuote({ value: Buffer.from(program, 'utf8') });
+    // ```
+    let quoted_program: String = crate::shell_quote::shell_quote(program.as_bytes());
     return format!(
         "Nothing was listening for the commit service of this worktree and no user service manager could be asked to \
          start one, so this commit was not made. The commit service is the only writer of a commit: if this account \
          has no user service manager this session can reach, turn one on with `{LINGER_COMMAND}` (the system must run \
          systemd), or commit from a system that has one, and run the commit again. Where this account does have a user \
          service manager that this command could not reach, the service may instead have been started and failed: the \
-         program a manager starts for this worktree is `{program}`. {A_PROGRAM_THAT_CANNOT_LOAD} Run \
-         `{program} --version`, and if it fails the limit on open files is too low: `ulimit -n` names the number this \
+         program a manager starts for this worktree is `{quoted_program}`. {A_PROGRAM_THAT_CANNOT_LOAD} Run \
+         `{quoted_program} --version`, and if it fails the limit on open files is too low: `ulimit -n` names the number this \
          account gives a program, and `{DEFAULT_OPEN_FILES_COMMAND}` names the one the service is given; raise the low \
          one and run the commit again. {NOTHING_CHANGED}"
     );
