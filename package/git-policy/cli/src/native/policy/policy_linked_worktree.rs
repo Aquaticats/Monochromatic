@@ -17,9 +17,6 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
-/// The abort and skip carve-out,
-///  which answers before any status of the worktree is read.
-use crate::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
 /// The record of every decision.
 use crate::discard_audit::{
     AuditOutcome,
@@ -47,6 +44,9 @@ use crate::guarded_forwarded_command::GuardedForwarded;
 use crate::policy_audited::record_audited;
 /// The engine's findings and outcomes.
 use crate::policy_engine::PolicyOutcome;
+/// The abort and skip carve-out,
+///  which answers before any status of the worktree is read.
+use crate::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
 /// The refusal of a checkout or a restore that would replace a conflict's resolution,
 ///  asked of every command before the worktree's state is measured.
 use crate::policy_linked_worktree_conflicted_file_refusal::{
