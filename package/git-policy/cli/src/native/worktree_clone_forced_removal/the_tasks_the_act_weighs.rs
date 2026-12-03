@@ -51,6 +51,7 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::worktree_clone_forced_removal::holder_endings::{
+    Ending,
     HolderKind,
     ending_of,
     ends_blockers,
@@ -177,7 +178,7 @@ pub(crate) enum AnEmptyNamespace {
 ///  the namespace's tasks,
 ///  each task's record and namespace,
 ///  what it holds,
-///  a locked holder that is a unit of the account's manager,
+///  whether a locked holder's line names a unit of the account's own manager,
 ///  and the kind the table gives it.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,10 +297,13 @@ pub(crate) struct TheTasksTheActWeighed {
 ///  or the sentence that stops the removal.
 /// Why:
 ///  A task this account may not read,
-///  a locked holder that is a unit of the account's own manager,
 ///  and a kind the table does not end by ending its blockers each refuse
 ///  whole before any signal,
 ///  because the removal ends a process only where a read shows it holds the clone.
+///  A locked holder that is a unit of this account's own manager is no refusal:
+///  its row's ending is the stop of that unit, which the act makes after every
+///  refusal this read can prove
+///  (`the_stops_the_act_makes.rs`).
 ///  A task whose own namespace link or control-group line this account may not read is no refusal:
 ///  the removal goes on as it did,
 ///  signals nothing to that task,
@@ -320,7 +324,6 @@ pub(crate) struct TheTasksTheActWeighed {
 /// a task whose record could not be read,
 /// a namespace whose copy no task of it is shown to hold and the caller says
 /// that refuses,
-/// a locked holder that is a unit of the account's own manager,
 /// or a kind the table does not end by ending its blockers.
 ///
 /// In TS you'd write (pseudocode):
@@ -478,20 +481,32 @@ where
                     continue;
                 }
             };
-            if locked && names_the_accounts_own_unit(line.as_str()) {
-                return Err(cannot_end(
-                    holder.namespace.as_str(),
-                    format!(
-                        "task {pid} of that namespace is a service unit of this account's own user manager, which a forced removal stops through that manager before it ends anything, and no stop is made here"
-                    )
-                    .as_str(),
-                ));
-            }
-            let kind: HolderKind = the_kind_of(request.records_root, task.as_path(), locked);
+            // What: whether this locked holder's line names a service unit of this account's own user manager, which is
+            //       the one locked holder this removal stops through that manager rather than refusing.
+            // Why:  only a locked holder can be such a unit, and the read of the line is the one fact that tells the two
+            //  locked routes apart, so it is asked once here and carried into the kind below.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ofOurUnit = locked && namesTheAccountsOwnUnit(line);
+            // const kind = theKindOf(recordsRoot, task, locked, ofOurUnit);
+            // ```
+            let of_our_unit: bool = locked && names_the_accounts_own_unit(line.as_str());
+            let kind: HolderKind =
+                the_kind_of(request.records_root, task.as_path(), locked, of_our_unit);
             let row = ending_of(kind).map_err(|missing| {
                 return cannot_end(holder.namespace.as_str(), missing.to_string().as_str());
             })?;
-            if !ends_blockers(row.ending) {
+            // What: whether the act has a route for the row's ending, which is either the signal stage or the stop of the
+            //       account's own unit and the stage its own fallback runs.
+            // Why:  a row whose ending this act cannot make refuses whole, and the stop is one of the two endings this
+            //  act reaches for a task it weighed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!endsBlockers(ending) && ending !== 'stop-the-accounts-own-unit-and-go-on') throw refusal;
+            // ```
+            if !ends_blockers(row.ending) && row.ending != Ending::StopTheAccountsOwnUnitThenGoOn {
                 return Err(cannot_end(
                     holder.namespace.as_str(),
                     format!(
@@ -556,7 +571,8 @@ where
 ///  and only a stop that failed or a unit that came back has its tasks ended
 ///  (`holder_endings.rs`,
 ///  `HolderKind::LockedUnitHolder`),
-///  so a read that says it is one keeps the act from ending its tasks first.
+///  so the read that says it is one decides which of the two locked rows the
+///  task takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -571,22 +587,28 @@ fn names_the_accounts_own_unit(line: &str) -> bool {
 /// What:
 ///  Which row of the act's table one task falls in.
 /// Why:
-///  A task of a locked namespace takes that namespace's row,
+///  A task of a locked namespace takes one of the two locked rows,
+///  chosen by the read that says whether its unit is this account's own,
 ///  and every other task is told by the account it runs as,
 ///  which is the one fact a scan of this account may read about a task it did
 ///  not start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const kind = locked ? 'locked-holder' : sameAccount(task) ? 'session-task' : 'other-account-task';
+/// const kind = locked ? (ofOurUnit ? 'locked-unit-holder' : 'locked-holder') : sameAccount(task) ? 'session-task' : 'other-account-task';
 /// ```
 fn the_kind_of(
     records_root: &Path,
     task: &Path,
     locked: bool,
+    of_the_accounts_own_unit: bool,
 ) -> HolderKind {
     if locked {
-        return HolderKind::LockedHolder;
+        return if of_the_accounts_own_unit {
+            HolderKind::LockedUnitHolder
+        } else {
+            HolderKind::LockedHolder
+        };
     }
     return if same_account(records_root, task) {
         HolderKind::SessionTask

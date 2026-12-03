@@ -256,6 +256,21 @@
 //!   and the mount point one path stands under.
 //! - `the_path_holders_in_the_commands_namespace.rs`:
 //!   the pass over this account's processes that finds those holders.
+//! - `the_seams_of_a_stop.rs`:
+//!   the six answers one stop of a locked holder's unit is built from,
+//!   each a value a caller states in place of the release's own.
+//! - `the_sentences_of_the_stops.rs`:
+//!   the sentence for a unit this removal stopped,
+//!   the one for a unit whose tasks it ended,
+//!   and the sentence of each refusal the stop can make.
+//! - `the_stop_of_one_locked_unit.rs`:
+//!   the stop of a locked holder that is a service unit of this account's own user manager,
+//!   the unit's name read again where the act names it to the manager,
+//!   and the tasks ended where the stop did not end it.
+//! - `the_stops_the_act_makes.rs`:
+//!   the stop as the act asks it,
+//!   its one release's seat,
+//!   and the sentences a person reads when it cannot go on.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the `blocker-ended` line for each ending.
@@ -437,6 +452,23 @@ pub(crate) mod the_recorded_set_a_forced_act_may_end;
 pub(crate) mod the_line_the_child_says_its_session_in;
 
 pub(crate) mod the_detached_child;
+
+/// The six answers one stop of a locked holder's unit is built from,
+/// each a value a caller states.
+pub(crate) mod the_seams_of_a_stop;
+
+/// The sentences one stop of a locked holder's unit prints,
+/// and the sentence of each refusal it can make.
+pub(crate) mod the_sentences_of_the_stops;
+
+/// The stop of one locked holder's unit,
+/// the tasks ended where the stop did not end it,
+/// and the sentence and the journal entry each of the two leaves.
+pub(crate) mod the_stop_of_one_locked_unit;
+
+/// The stop as the act asks it,
+/// its release's seat, and the release's own answers.
+pub(crate) mod the_stops_the_act_makes;
 
 /// The shapes the act and its child share,
 /// and the endings made in this command.
