@@ -418,11 +418,21 @@ and the complete bytes the file should hold.
 The retired TypeScript wrapper carried a textual unified Git diff and applied it with `git apply --cached --3way`;
 the native engine already holds the corrected bytes,
 so it writes them directly.
-A commit transaction stores them with `git hash-object -w --stdin` and points the private index entry at the blob with
-`git update-index --add --cacheinfo`;
-a direct fix writes the worktree file.
+A commit transaction stores a pass's corrections in two Git starts,
+never two for each correction:
+the corrected bytes of the pass are written beside the private index and stored by one
+`git hash-object -w --no-filters --stdin-paths`,
+and the entries then point at those blobs through one `git update-index --add -z --index-info`,
+whose NUL-terminated records carry a path of any bytes.
+A pass Git refuses is written one correction at a time,
+which is what names the path Git refused,
+and a correction the private index still cannot take is a failure of the pass.
+The reading that installs the landed corrections into the worktree copies takes the original blob name of each
+correction from its bytes in process,
+under the repository's object format,
+and asks one `git ls-files --stage` for every settled entry of the pass.
+A direct fix writes the worktree file.
 The crate has no patch parser or applier for policy corrections.
-A correction that the private index cannot take is a failure of the pass and names its path.
 The engine does not compare a correction's bytes with the candidate's:
 a pass counts as changed only when its resulting state differs from the preceding state
 (see "Whole-sequence fixing").
@@ -23753,7 +23763,9 @@ Three further private Git starts carry the same switch:
 the whole-index staging `commit -a` does in the private index (`:/`),
 the staging of each unmerged worktree copy that finishes a merge,
 and the settled-entry lookup that installs a landed correction into the worktree copy.
-That lookup also compares the pathname of every entry Git lists with the path it asked about:
+That lookup asks one listing for every corrected path of a pass,
+as many pathspecs as 64 KiB of them holds per start so one command line stays under its limit,
+and compares the pathname of every entry Git lists with the paths it asked about:
 `GIT_ICASE_PATHSPECS` makes `:(top,literal)<path>` list every name that differs only in case,
 and the first of them is not necessarily the corrected path.
 Only the replay of a caller's `git add` keeps the caller's own mode.
@@ -28808,10 +28820,14 @@ every wrapper commit is measured beside a native Git commit of the same change s
 in the same repository,
 under the same conditions,
 alternating with it.
-The `native:perf` task still judges a commit by the flat `5,000 ms`,
-which is stricter than this requirement for every commit whose native Git time is over 2.5 s,
-and its judge is to be changed to this rule;
-until then a `native:perf` failure over 5,000 ms must be read with native Git's own time beside it.
+The `native:perf` task judges a commit by this rule:
+each paired round's added time against `max(5,000 ms, 2 x that round's native time)`,
+and a round over it is named with the round,
+its added time and that round's native time,
+so a run that fails says which commit and what real Git took for it.
+Every round is judged,
+so a commit arm whose worst round is inside its own bound passes even where its p95 delta is over 5,000 ms,
+and an arm real Git made in 50 ms still fails at a 5,000 ms delta.
 This is the only latency requirement on a commit;
 no wrapped command has to finish within a fixed time.
 
