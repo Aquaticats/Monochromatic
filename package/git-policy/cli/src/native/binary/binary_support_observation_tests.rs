@@ -134,23 +134,32 @@ const OUTLASTING_THE_LINES_BOUND_SECONDS: u64 = 5;
 ///  so the ending the wait answers with is never decided by how fast this host woke the thread.
 const SPENT_BOUND_SECONDS: u64 = 4;
 
-/// How much longer than its bound the command of the control below runs before the wait is
-/// reached,
-/// so that nothing of the bound is left.
+/// How much longer than its bound the command of the control below lives
+/// before it says that its bound has passed,
+/// so that nothing of the bound is left when the wait is reached.
 const SPENT_OVERRUN: Duration = Duration::from_millis(200);
 
 /// What:
-///  How much of its own hold the command of the control below has left when the wait is reached:
+///  How much of its own life the command of the control below has left:
 ///  half the bound it was given,
-///  less the overrun.
+///  less the overrun,
+///  once the wait's own input ends its hold.
 /// Why:
 ///  a wait that counted its bound from its own call would give the command another whole bound,
 ///  which is longer than this half,
 ///  so the command ends by itself first and the answer says so;
-///  while a wait that counts from the command's own start has this much for its own work,
-///  and the command's own end is the deadline the wait reports against rather than a clock the control reads.
+///  while a wait that counts from the command's own start ends the command as it is called,
+///  and this half is the stretch an answer of the command's own end proves the wait did not take.
 const STILL_TO_RUN: Duration =
     Duration::from_secs(SPENT_BOUND_SECONDS / 2).saturating_sub(SPENT_OVERRUN);
+
+/// How long the control below waits for an event the command writes into its folder.
+/// Why twice the bound the command is given:
+///  the later event is due one bound and the overrun after the command started,
+///  and a host that wakes the command's own `sleep` late spends this window,
+///  never the claim;
+///  this window only stops a hang.
+const AN_EVENT_IS_WAITED_FOR: Duration = Duration::from_secs(SPENT_BOUND_SECONDS * 2);
 
 /// The bound the control below hands its command,
 /// built from the seconds it states.
@@ -263,6 +272,26 @@ fn released(release_and_gone: (&Path, &Path)) {
     }
 }
 
+/// What:
+///  Wait until the command of the control below has written the event at `marker`,
+///  or fail naming what was waited for.
+/// Why:
+///  the moment that control calls its wait is fixed by the command's own events,
+///  never by a sleep of this thread that a late wake-up can stretch past the command's life,
+///  so this window is a multiple of the bound the command is given and only stops a hang.
+fn awaited_event(waited_for: (&Path, &str)) {
+    let (marker, said) = waited_for;
+    let began: Instant = Instant::now();
+    while !marker.exists() {
+        assert!(
+            began.elapsed() < AN_EVENT_IS_WAITED_FOR,
+            "the command never wrote {said} at {} within {AN_EVENT_IS_WAITED_FOR:?}",
+            marker.display()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 /// A child of the control's own in a process group of its own,
 /// with its pipes,
 /// ready for `wait_under_bound`.
@@ -355,25 +384,44 @@ fn a_lines_two_bounds_are_read_once_and_reach_the_wait() {
 ///  and the command began before this wait was reached:
 ///  a bound counted from the call would give the command up to twice the bound it was given.
 ///  The command's own end is what tells the two apart:
-///  it comes half a bound after the wait is reached,
+///  it is held open until this wait's own input ends its hold,
+///  and it lives `STILL_TO_RUN` from there,
 ///  so a wait that counted from its call waits for it,
 ///  and answers that the command ended by itself,
 ///  while a wait that counts from the command's own start ends the command at the bound and says so.
+///  No sleep of this thread fixes the moment the wait is called:
+///  the command writes that it has started and that its bound has passed,
+///  and the wait is called on those two events,
+///  with the command held open until the wait's own input ends it,
+///  so however late this host wakes this thread the command is still there to be ended.
 ///  No clock is read here,
 ///  because a clock compares this control's own scheduling against a figure of its own;
 ///  the wait's own time is printed as context for a reader and decides nothing.
 #[test]
 fn a_bound_counts_from_the_commands_own_start() {
     let made: Fixture = fixture("observe-spent-bound");
-    // What: a command that lives half a bound past the moment its bound is already spent.
-    // Why:  a wait that counted its bound from its own call would wait for this end, and the answer
-    //       names it, so the control needs no clock over the wait.
-    let hold: Duration = spent_bound() + STILL_TO_RUN;
-    let command: PathBuf = script(
-        &made,
-        "runs-past-its-bound",
-        format!("#!/bin/sh\nexec /usr/bin/sleep {}\n", hold.as_secs_f64()).as_str(),
+    // What: the two events the command writes into its folder: that it has started, and that its bound has passed.
+    // Why:  the wait is called between them, so no sleep of this thread fixes when it is called.
+    let says_started: PathBuf = made.root.join("says-started");
+    let says_spent: PathBuf = made.root.join("says-spent");
+    // How much of the command's own life has gone by the time it says its bound has passed: more than its bound.
+    let spent: Duration = spent_bound() + SPENT_OVERRUN;
+    // What: a command that says those two things, then holds until its own input ends, then lives `STILL_TO_RUN` on.
+    // Why:  a wait that counted its bound from its own call would wait for that end, and the answer names it,
+    //       so the control needs no clock over the wait.
+    let body: String = format!(
+        "#!/bin/sh\n\
+         printf started > \"{}\"\n\
+         sleep {}\n\
+         printf spent > \"{}\"\n\
+         read -r released\n\
+         sleep {}\n",
+        says_started.display(),
+        spent.as_secs_f64(),
+        says_spent.display(),
+        STILL_TO_RUN.as_secs_f64()
     );
+    let command: PathBuf = script(&made, "runs-past-its-bound", body.as_str());
     // A child of this control's own with no timer around it,
     //  so the only bound on it is the one the wait is given.
     let mut started: Command = Command::new(SHELL);
@@ -381,12 +429,12 @@ fn a_bound_counts_from_the_commands_own_start() {
         .arg(command.as_path())
         .current_dir(made.root.as_path());
     let (child, group): (Child, libc::pid_t) = spawned_beside_the_control(&mut started);
-    // How much of the command's own life has gone when the wait is called: more than its bound.
-    let spent: Duration = spent_bound() + SPENT_OVERRUN;
-    // The command runs for longer than its own bound before the wait is called at all.
-    std::thread::sleep(spent);
+    // The command has started, and then its own bound has passed: the two events the wait is called on.
+    awaited_event((says_started.as_path(), "that it started"));
+    awaited_event((says_spent.as_path(), "that its bound had passed"));
     let began: Instant = Instant::now();
     // The command's own line states no bound of its own: it is a script of this control's, not a bounded form.
+    // Its input ends here, which ends its hold, and `STILL_TO_RUN` of its own life is still ahead of it.
     let answer = wait_under_bound(
         child,
         Some(group),
@@ -398,13 +446,13 @@ fn a_bound_counts_from_the_commands_own_start() {
     );
     let elapsed: Duration = began.elapsed();
     println!(
-        "the wait answered {:?} after {elapsed:?}; {STILL_TO_RUN:?} of the command's own hold was still ahead of it",
+        "the wait answered {:?} after {elapsed:?}; {STILL_TO_RUN:?} of the command's own life was still ahead of it",
         answer.ending
     );
     assert_eq!(
         answer.ending,
         Ending::AtTheBound,
-        "a command past its bound is ended by this wait, not by itself: the command was to live {hold:?} from its own start and the wait was called when {spent:?} of that had gone, which is less than the bound it was given, so an answer of {:?} means the wait counted its bound from its own call rather than from the command's own start",
+        "a command past its bound is ended by this wait, not by itself: the command said its bound had passed, the wait was called on that, and the command was held open until the wait's own input ended its hold, with {STILL_TO_RUN:?} then still ahead of it, which is less than the bound the wait was given, so an answer of {:?} means the wait counted its bound from its own call rather than from the command's own start",
         answer.ending
     );
     remove(&made);

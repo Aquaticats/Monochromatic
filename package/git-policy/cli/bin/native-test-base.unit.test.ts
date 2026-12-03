@@ -7,6 +7,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME } from '@monochromatic-dev/test-harness-core-matrix/ts/locked-rust-toolchain.ts';
 
 import {
   baseImageInstructions,
@@ -148,6 +149,193 @@ function containerfileWith(extra: readonly string[],): string {
     '',
   ].join('\n');
 }
+
+//region The Rust toolchain the gate base compiles with
+
+/**
+ Name of the build argument the gate base's Containerfile reads the Rust toolchain's name from, taken from the module the
+ Containerfiles of this repository share rather than typed here.
+ */
+const rustToolchainArgument = RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME;
+
+/**
+ Distribution packages that carry a Rust compiler, its package manager or its formatters, whose Rust is whatever the
+ distribution released and never the dated name the lock records.
+
+ The installer is not one of them: pacman has no dated nightly at all, so the image takes pacman's `rustup` and gives it
+ the lock's name. What it must not take from the distribution is a compiler.
+ */
+const distributionRustPackages = [
+  'rust',
+  'cargo',
+  'rustfmt',
+  'rust-src',
+] as const;
+
+/**
+ Packages the base image installs for the tools the tests start, which are not the Rust toolchain's business.
+ */
+const toolsTheTestsStart = [
+  'git',
+  'git-lfs',
+  'cargo-nextest',
+  'nodejs',
+  'pnpm',
+  'strace',
+] as const;
+
+/**
+ The text of one `pacman` instruction of a Containerfile: the line that names the program and every line its backslash
+ continuation reaches.
+
+ @param text - whole text of a Containerfile
+
+ @returns one entry per instruction, each the instruction's lines joined by a space
+
+ @example
+ ```ts
+ pacmanInstructions('RUN ["pacman", \\\n     "git", "rust"]'); // ['RUN ["pacman",      "git", "rust"]']
+ ```
+ */
+function pacmanInstructions(text: string,): readonly string[] {
+  /**
+   The file's lines, which an instruction may continue with a backslash.
+   */
+  const lines = text.split('\n',);
+  /**
+   Where each `pacman` instruction starts.
+   */
+  const starts = lines.flatMap(function startsAnInstruction(line, index,) {
+    return line.includes('"pacman"',) ? [index] : [];
+  },);
+  return starts.map(function wholeInstruction(start,) {
+    /**
+     The instruction's lines, gathered while the line before the next one ends in a continuation.
+     */
+    const gathered: string[] = [];
+    for (let index = start; index < lines.length; index++) {
+      /**
+       The line added to the instruction.
+       */
+      const line = lines[index] ?? '';
+      gathered.push(line,);
+      if (!line.trimEnd()
+        .endsWith('\\',))
+        break;
+    }
+    return gathered.join(' ',);
+  },);
+}
+
+/**
+ Words of a `pacman` instruction that name no package: the program itself, the array's two brackets, and the comma
+ between two entries.
+ */
+const notAPackageName: ReadonlySet<string> = new Set([
+  'pacman',
+  ',',
+  '[',
+  ']',
+],);
+
+/**
+ Whether one quoted word of a `pacman` instruction is a package the build asks for.
+
+ @param word - one word of the instruction, already trimmed
+
+ @returns whether the word is a package name rather than a flag, a bracket or the program
+
+ @example
+ ```ts
+ isPackageName('git'); // true
+ isPackageName('--needed'); // false
+ ```
+ */
+function isPackageName(word: string,): boolean {
+  if (word === '')
+    return false;
+  if (notAPackageName.has(word,))
+    return false;
+  // A flag of the program is a word that starts with a hyphen, which no package name does.
+  return !word.startsWith('-',);
+}
+
+/**
+ The package names one `pacman --sync` instruction of a Containerfile installs.
+
+ The instruction is a JSON array of quoted words, so a quoted word that does not start with `-` and that is not the
+ program's own name or a bracket is a package the build asks for.
+
+ @param text - whole text of a Containerfile
+
+ @returns the package names, in the order the instruction lists them, and nothing when the text installs none
+
+ @example
+ ```ts
+ installedPackages('RUN ["pacman", "--needed", "git", "nodejs"]'); // ['git', 'nodejs']
+ ```
+ */
+function installedPackages(text: string,): readonly string[] {
+  return pacmanInstructions(text,)
+    .flatMap(function quotedWords(instruction,) {
+      return instruction.split('"',);
+    },)
+    .map(function trimmed(word,) {
+      return word.trim();
+    },)
+    .filter(isPackageName,);
+}
+
+/**
+ What a Containerfile does wrong about the Rust toolchain it compiles with, as one sentence per problem.
+
+ @param text - whole text of a Containerfile
+
+ @returns the problems, empty when the file takes its compiler from the lock's name through the argument
+
+ @example
+ ```ts
+ rustToolchainProblems('RUN ["pacman", "--needed", "rust"]'); // ['the distribution's `rust` is installed']
+ ```
+ */
+function rustToolchainProblems(text: string,): readonly string[] {
+  /**
+   The distribution's Rust packages the instruction installs.
+   */
+  const installed = installedPackages(text,);
+  /**
+   One sentence per such package, which the base must not install: pacman has no dated nightly, and a floating name
+   is the compiler the lock has to govern.
+   */
+  const distributionRust = distributionRustPackages.filter(function listed(name,) {
+    return installed.includes(name,);
+  },)
+    .map(function named(name,) {
+      return `the distribution's \`${name}\` is installed`;
+    },);
+  /**
+   The problems with the toolchain's own handling, each named by the word the file lacks.
+   */
+  const missing = [
+    { word: `ARG ${rustToolchainArgument}`, says: `no \`ARG ${rustToolchainArgument}\` says which toolchain to install` },
+    {
+      word: `rustup toolchain install "$${rustToolchainArgument}"`,
+      says: `the toolchain the argument names is never installed`,
+    },
+    { word: 'rustc --version --verbose', says: 'the build never prints the compiler it got' },
+  ].filter(function absent(requirement,) {
+    return !text.includes(requirement.word,);
+  },)
+    .map(function named(requirement,) {
+      return requirement.says;
+    },);
+  return [
+    ...distributionRust,
+    ...missing,
+  ];
+}
+
+//endregion The Rust toolchain the gate base compiles with
 
 await describe({
   name: testBaseTag.name,
@@ -301,6 +489,92 @@ await describe({
         }
       },
     }),
+    //region The Rust toolchain the gate base compiles with
+
+    it({
+      name: 'native-test-base.Containerfile compiles with the Rust toolchain the lock names, installed from the argument rather than from pacman',
+      fn: async () => {
+        /**
+         Text of the gate base's Containerfile.
+         */
+        const text = await readFile(
+          join(
+            import.meta.dirname,
+            '..',
+            'native-test-base.Containerfile',
+          ),
+          'utf8',
+        );
+        expect(rustToolchainProblems(text,),).toEqual([],);
+      },
+    }),
+    it({
+      name: 'reports a distribution Rust package and an untyped install in a Containerfile that has them, so the check above cannot pass by reading nothing',
+      fn: async () => {
+        /**
+         A Containerfile that installs pacman's `rust` and never names a toolchain, which is what the gate base held
+         until 2026-12-02.
+         */
+        const distribution = [
+          'FROM x',
+          'RUN ["pacman", "--sync", "--needed", "base-devel", "rust", "git"]',
+          '',
+        ].join('\n',);
+        /**
+         The same file taking the compiler from the argument, which is the shape the check asks for.
+         */
+        const throughTheArgument = [
+          'FROM x',
+          'ARG RUST_TOOLCHAIN',
+          'RUN ["pacman", "--sync", "--needed", "base-devel", "rustup", "git"]',
+          'RUN rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --no-self-update',
+          'RUN ["sh", "-c", "rustc --version --verbose"]',
+          '',
+        ].join('\n',);
+        expect(rustToolchainProblems(distribution,),).toContain('the distribution\'s `rust` is installed',);
+        expect(rustToolchainProblems(throughTheArgument,),).toEqual([],);
+      },
+    }),
+    it({
+      name: 'still installs the tools the tests start, so a rewritten package list does not quietly drop one',
+      fn: async () => {
+        /**
+         Text of the gate base's Containerfile.
+         */
+        const text = await readFile(
+          join(
+            import.meta.dirname,
+            '..',
+            'native-test-base.Containerfile',
+          ),
+          'utf8',
+        );
+        /**
+         The packages the instruction installs.
+         */
+        const installed = installedPackages(text,);
+        for (const name of toolsTheTestsStart) expect(installed,).toContain(name,);
+      },
+    }),
+    it({
+      name: 'bin/native-test-base.ts gives the gate base the version toolchain.lock.json records, so no date stands in the module',
+      fn: async () => {
+        /**
+         Text of the module that builds the gate base.
+         */
+        const text = await readFile(
+          join(
+            import.meta.dirname,
+            'native-test-base.ts',
+          ),
+          'utf8',
+        );
+        expect(text,).toContain('readLockedRustToolchain',);
+        expect(text,).toContain(`${rustToolchainArgument}_BUILD_ARGUMENT_NAME}=`,);
+      },
+    }),
+
+    //endregion The Rust toolchain the gate base compiles with
     ...derivedContainerfiles.map(function baseRuleTest(path) {
       return it({
         name: `${path} takes its base from the CACHYOS_IMAGE argument on the latest tag, with no version or digest`,

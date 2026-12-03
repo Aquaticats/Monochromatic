@@ -2613,8 +2613,10 @@ What this tree does today,
 count by count,
 and where it differs from that record:
 
-- two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion names the lock it left gone,
+- two forces read this account's holders of the clone and make every refusal that read can make,
+  and only then delete a person's lock file and run the removal,
+  so a refusal at that read leaves the lock where the person wrote it;
+  every stop after the deletion names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
   a stop before that deletion says nothing about the lock,
   which stands where the person wrote it;
@@ -3006,9 +3008,10 @@ which are the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
-the removal's order asks the forced arm twice.
-Before it asks the root handler for the unmount it makes the refusals a read can make
-(`before_the_clone_leaves_its_slot`,
+the removal's order asks the forced arm three times,
+twice before it asks the root handler for the unmount and once after the plan.
+The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
+(`the_read_and_its_refusals_before_the_locks_answer`,
 over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
 a command whose own control-group line could not be read,
@@ -3017,15 +3020,25 @@ a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers.
-A refusal there leaves the worktree mounted at its slot,
-with no plan written and no process ended
+That read stands before the removal answers a person's lock,
+so a refusal there leaves the worktree mounted at its slot,
+the person's lock standing where they wrote it,
+no plan written and no process ended
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
 no never-end set,
-no requester and no plan,
-so the removal reads the holders twice for two forces,
-once before the unmount and once after the plan.
+no requester and no plan.
+The second position is the endings in place
+(`end_the_holders_the_read_passed`),
+which stand after the last refusal the removal can make from a read and before the unmount,
+because a shell standing in the clone keeps that unmount refused:
+it weighs the rows the first position read again from each holder's own record,
+so it never ends a holder the first position refused by name,
+and the lines of what it ended are printed in the removal's report beside the line of a lock two forces deleted.
+One scan of the mount namespaces answers both positions,
+and the act after the plan makes a fresh one,
+so a two-force removal reads this account's holders twice before the unmount and once after the plan.
 A holder the removal may not end is not handed to a program of its own:
 the command names that process by its number and its command word,
 says which of the four kinds it is,
@@ -8771,7 +8784,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   which this crate's own row names and no note repeats (see "Requirements"),
   and every locked package whose version moved between them.
 - `native:test:container` is the authority.
-  It builds the crate and runs the tests and Clippy in bounded containers with pacman's current Git and no network.
+  It builds the crate and runs the tests in bounded containers with the Rust toolchain `toolchain.lock.json` records,
+  pacman's current Git and no network,
+  and it runs Clippy from that same toolchain mounted read-only.
   The test run and Clippy start together,
   one container each,
   and the gate waits for both:
@@ -9891,7 +9906,8 @@ Two derived base images carry what the network-free image builds need:
 
 - `native-test-base.Containerfile` builds `localhost/git-policy-native-test-base`:
   CachyOS,
-  the distribution's Rust (Cargo and Clippy) and build tools,
+  the Rust toolchain `toolchain.lock.json` records,
+  the build tools,
   and the tools the tests start:
   Git (at
   `/usr/bin/git`,
@@ -9917,7 +9933,36 @@ That is an exception to the repository rule that containers install locked tools
 for
 these test images only.
 Pacman checks every package signature (`SigLevel = Required DatabaseOptional` in the CachyOS image).
-`mise run //package/git-policy/cli:test:git-image` prints the release of each tool the base image got;
+The one tool the distribution has no dated name for is Rust:
+`pacman --sync --info rust` names `1:1.100.0-1` and there is no nightly package,
+so the gate's base installs the name `toolchain.lock.json` records with pacman's `rustup`,
+which carries cargo,
+rustc,
+rustdoc and Clippy,
+and which conflicts with pacman's `rust`,
+`cargo` and `rustfmt`,
+so it is the only Rust package there
+(owner decision of 2026-11-15:
+"Everything nightly.
+This doesn't break "pacman for everything it has" if you're implying pacman doesn't have nightly.
+And the lock's nightly is always the latest nightly anyway.").
+The name arrives as the build argument `RUST_TOOLCHAIN`,
+read from `.tools.rust.version` by `bin/native-test-base.ts`,
+so no date is written in this package's sources,
+and a lock that moves the date builds a new base
+(issue 6435).
+Every workflow that builds this crate's release installs that same name,
+through `.github/actions/rust-toolchain-setup`:
+`cargo-publish.yml`'s `gpc-publish-crate` and `gpc-build-binary`,
+`crate-release.yml` and `npm-release.yml`.
+The compiler a release is built with is therefore the one the gate ran,
+and each job's log carries the compiler's own version line.
+`mise run //package/git-policy/cli:test:git-image` prints that compiler's version line,
+and the release of each tool the base image got.
+Measured on 2026-12-02,
+that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
+`nightly-2026-11-30`,
+and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
 the wrapper's
 `MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
 The CachyOS x86-64 image is a slimmed copy:
@@ -9994,7 +10039,8 @@ a registry that cannot be reached is reported and the copy the host holds is use
 The derived base is tagged `<first digits of the pulled image ID>-<first digits of a hash of the Containerfile text and
 the build arguments>`,
 so a new CachyOS image,
-an edited Containerfile or a changed browserslist data lock builds a new base (with network,
+an edited Containerfile,
+a changed browserslist data lock or a lock that moved the Rust toolchain's date builds a new base (with network,
 once) and every run after that finds it.
 The gate image then builds from the base's ID with no network,
 exactly as before,
