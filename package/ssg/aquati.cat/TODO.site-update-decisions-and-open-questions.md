@@ -63,6 +63,26 @@ Each was answered by the owner through the question tool at 2026-12-02T20:46:51-
   "And make CloudFront and Fastly serve their own static copies."
   The certificate watch of issue 675 is not in scope.
 
+## Decisions of the third round
+
+Answered by the owner through the question tool at 2026-12-02T20:54:53-05:00,
+with the graduation answer corrected in plain text right after
+("Sorry, I meant 2026Apr. And I have no other Dean's Honor").
+
+- The mirrors' own copies are for staying up at their own names:
+  `amazon.aquati.cat`,
+  `mirror.amazon.aquati.cat` and `fastly.aquati.cat` keep serving the last published build while the Hetzner server is down.
+  `aquati.cat` itself still points only at the server;
+  no DNS failover.
+- The owner supplies a new resume PDF,
+  which replaces `public/resume-no-pii.pdf`.
+- Work since April is mentioned inside the existing about,
+  resume and contact and portfolio pages;
+  no new pages.
+  The session proposes a list from the repository for the owner to pick from.
+- The owner graduated in April 2026.
+  The Dean's Honours List of 2024 Fall stays the only honour shown.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -108,13 +128,9 @@ Each was answered by the owner through the question tool at 2026-12-02T20:46:51-
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- What the mirrors' own copies are for (serving at their own names when the origin is down,
-  or also taking over `aquati.cat` itself).
-- Where the resume PDF's source lives,
-  since `public/resume-no-pii.pdf` also says "student" and the repository holds only the PDF.
-- How new work since April shows,
-  given that new pages are out of scope.
-- The graduation date and honours to state.
+- The path of the new resume PDF, once the owner has it.
+- Which work since April the pages mention:
+  the session proposes a list from the repository.
 - The deploy and mirror design:
   waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
 - Which visible defects to fix:
