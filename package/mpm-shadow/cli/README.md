@@ -267,14 +267,17 @@ or a Java major line such as `21`).
   as `"cargoFeatures": ["unix"]` does for `cargo:coreutils`,
   and `"cargoNoDefaultFeatures": true` switches the crate's default features off.
   Both reach the compiler only through the `cargo install` that `cargo-binstall` falls back to;
-  its own help says so of `--features` and `--no-default-features`, side by side
-  (`cargo-binstall binstall --help`, 1.29.0).
+  its own help says so of `--features` and `--no-default-features`,
+  side by side
+  (`cargo-binstall binstall --help`,
+  1.29.0).
   A prebuilt archive is built with the features its publisher chose,
   and neither option changes it.
   A crate whose default features link a library the machine lacks therefore takes
-  `"cargoNoDefaultFeatures": true`:
-  `cargo:ssimulacra2_rs` does, because its default `video` feature links VapourSynth symbols this machine's R81 no
-  longer exports.
+  `"cargoNoDefaultFeatures": true`;
+  `cargo:ssimulacra2_rs` does,
+  because its default `video` feature links VapourSynth API symbols,
+  and this machine's R81 exports none of them.
   The lock records both options beside the row,
   and `.github/actions/repo-tools-setup` passes the recorded switch to the installer it runs.
 - A `rustup-toolchain` row's `bins` are the programs the toolchain the row's channel names holds:

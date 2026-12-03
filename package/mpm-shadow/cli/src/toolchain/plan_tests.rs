@@ -209,8 +209,9 @@ fn reading_a_plan_file_decodes_it() {
 
 /// A `cargo-binstall` row may switch the compiler's default features off with `cargoNoDefaultFeatures`,
 /// and a row that leaves the field out keeps them on:
-/// a crate whose default features link a library the machine no longer exports builds only with them off,
-/// and the field is a switch, so a text is refused where it is written.
+/// a crate whose default features link a library the machine no longer exports builds only with them off.
+/// The field is a switch,
+/// so a text is refused where it is written.
 #[test]
 fn a_cargo_row_reads_the_default_features_switch_and_a_row_without_it_keeps_them() {
     // What: one plan holding two `cargo-binstall` rows, the first with the switch set and the second without it.

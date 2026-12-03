@@ -348,6 +348,16 @@ pub struct LockedTool {
     pub artifacts: Vec<(String, Artifact)>,
 }
 
+/// What:
+/// The methods of `LockedTool`.
+/// Why:
+/// One lock entry's declaration and its resolved version are read together,
+/// so the questions a row answers live beside the type instead of in each caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the functions that read a lock entry
+/// ```
 impl LockedTool {
     /// What:
     /// The rustup channel this row names:

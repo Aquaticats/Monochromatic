@@ -202,7 +202,10 @@ fn the_lock_records_the_default_features_switch_and_reads_it_back() {
         .iter()
         .position(|tool| return tool.declaration.id == "cargo:fd-find")
         .expect("the sample lock holds the cargo row");
-    lock.tools[index].declaration.options.cargo_no_default_features = true;
+    lock.tools[index]
+        .declaration
+        .options
+        .cargo_no_default_features = true;
     // What: the lock's own JSON, as `jq` readers in CI select fields from it.
     // Why: the key's name and its `true` are what a CI step looks for,
     //  so the test asserts them beside the model round trip.
@@ -211,7 +214,8 @@ fn the_lock_records_the_default_features_switch_and_reads_it_back() {
     // ```ts
     // const value = JSON.parse(renderLock(lock));
     // ```
-    let value: Value = serde_json::from_str(&render_lock(&lock)).expect("the rendered lock is JSON");
+    let value: Value =
+        serde_json::from_str(&render_lock(&lock)).expect("the rendered lock is JSON");
     assert_eq!(
         value["tools"]["cargo:fd-find"]["options"]["cargoNoDefaultFeatures"],
         Value::Bool(true)
@@ -225,10 +229,12 @@ fn the_lock_records_the_default_features_switch_and_reads_it_back() {
     // ```
     let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json")
         .expect("the rendered lock parses");
-    assert!(parsed.lock.tools[index]
-        .declaration
-        .options
-        .cargo_no_default_features);
+    assert!(
+        parsed.lock.tools[index]
+            .declaration
+            .options
+            .cargo_no_default_features
+    );
 }
 
 #[test]
@@ -364,6 +370,70 @@ fn a_changed_bin_list_is_a_projection_edit_that_offline_lock_repairs_keeping_the
     );
     assert_eq!(node.version, "26.13.0");
     assert_eq!(node.artifacts.len(), 2);
+}
+
+/// The default-features switch is a projection edit:
+/// a lock written before the row asked for it is repaired offline,
+/// so `install --lockfile-only` turns the switch on without a network lookup,
+/// and the drift names the field.
+#[test]
+fn a_changed_default_features_switch_is_reported_and_repaired_by_projection() {
+    // What: the row's position in the sample plan, which is the same row's position in the sample lock.
+    // Why: the lock the sample builds shares the plan's order, so one index names the row in both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const index = samplePlan().tools.findIndex((tool) => tool.id === 'cargo:fd-find');
+    // ```
+    let index: usize = sample_plan()
+        .tools
+        .iter()
+        .position(|tool| return tool.id == "cargo:fd-find")
+        .expect("the sample plan holds the cargo row");
+    // What: the lock parsed back from the sample lock's own bytes,
+    //  whose `cargo:fd-find` row names no switch.
+    // Why: that is the state a lock written before the plan asked for the switch holds,
+    //  which is what `compare` has to report and `project` has to repair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = parseLock('repo', renderLock(sampleLock()), 'toolchain.lock.json');
+    // ```
+    let parsed = parse_lock(
+        ScopeKind::Repo,
+        &render_lock(&sample_lock()),
+        "toolchain.lock.json",
+    )
+    .expect("parses");
+    // What: the plan the comparison reads: the sample plan with the switch set on that same row.
+    // Why: the lock beside it was written before the plan asked for the switch,
+    //  so the two differ in exactly this field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plan = samplePlan(); plan.tools[6].options.cargoNoDefaultFeatures = true;
+    // ```
+    let mut plan = sample_plan();
+    plan.tools[index].options.cargo_no_default_features = true;
+    let verdict = compare(&plan, &parsed);
+    assert_eq!(
+        verdict.projection_edits,
+        vec![(
+            "cargo:fd-find".to_string(),
+            vec!["options.cargoNoDefaultFeatures".to_string()]
+        )]
+    );
+    assert!(!verdict.needs_update());
+    let projected =
+        project(ScopeKind::Repo, &plan, &parsed.lock).expect("projection edits project offline");
+    assert!(
+        projected
+            .tool("cargo:fd-find")
+            .expect("the row is kept")
+            .declaration
+            .options
+            .cargo_no_default_features
+    );
 }
 
 #[test]

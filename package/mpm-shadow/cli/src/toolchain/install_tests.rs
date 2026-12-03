@@ -133,7 +133,10 @@ fn cargo_binstall_runs_without_the_default_features_when_the_row_asks_for_that()
     // rig.env = rig.env.with('GITHUB_TOKEN', 'secret-token');
     // ```
     rig.env = rig.env.with("GITHUB_TOKEN", "secret-token");
-    rig.lock.tools[6].declaration.options.cargo_no_default_features = true;
+    rig.lock.tools[6]
+        .declaration
+        .options
+        .cargo_no_default_features = true;
     let tool = rig.tool("cargo:fd-find");
     install_tool(&rig.context(), &tool).expect("installed");
     // What: the version-keyed cargo root the install was given, built from the disposable scope's own root.
