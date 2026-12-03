@@ -26,12 +26,17 @@
 //! expect(theFailedActsLineOfASlot({ commonDir, slot, receipts })).toBeDefined();
 //! ```
 
-use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::with_the_acts_line;
+use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::{
+    TheSlotAWordReads,
+    the_failed_acts_line_a_word_says,
+    with_the_acts_line,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
@@ -327,5 +332,76 @@ fn the_line_sits_in_front_of_the_words_a_word_prints() {
         with_the_acts_line(None, "cancelled the removal"),
         String::from("cancelled the removal"),
         "a slot with nothing to say prints exactly its own words"
+    );
+}
+
+/// What:
+///  The line a management word prints for a slot whose removal went on in a new
+///  program and finished with something left to do,
+///  and the silence of the same slot when its report named nothing.
+/// Why:
+///  Both words ask one function,
+///  so a word says what this answers about the slot it names,
+///  and both words ask it
+///  (`the_record_of_a_handed_on_removal.rs`,
+///  round C7 of the unmount build plan).
+///  The record is keyed by the slot's name and written where the two words already read a slot's traces,
+///  so the control writes it there and asks the words' own question.
+#[test]
+fn a_word_says_what_a_handed_on_removal_left_and_nothing_after_a_clean_finish() {
+    let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("handed-on-removal-word");
+    let clone: DatasetGuid = slot.fixture.recorded().clone_guid;
+    let name: String = slot_name(&slot.fixture);
+    // What: the record a finished hand-over left,
+    // saying its report names work.
+    // Why: this is the state the owner's answer describes,
+    // and the two words are the ones a person runs on a slot whose removal did not finish.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeTheFinishedRecord({ commonDir: fixture.common(), slot: name, cloneGuid: clone, namesWork: true });
+    // ```
+    crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::write_the_finished_record(
+        slot.fixture.common(),
+        name.as_str(),
+        clone,
+        true,
+    )
+    .expect("the record lands in the fixture's own record home");
+    let said: String = the_failed_acts_line_a_word_says(&TheSlotAWordReads {
+        common_dir: slot.fixture.common(),
+        slot: name.as_str(),
+    })
+    .expect("a record that names work answers one line");
+    assert!(
+        said.contains("names something still to do"),
+        "the word says the report names something a person acts on: {said}"
+    );
+    assert!(
+        said.contains(name.as_str()),
+        "the word names the slot a person typed: {said}"
+    );
+    // What: the same record after a finish that named nothing.
+    // Why: "a clean finish stays silent" is the option the owner chose,
+    // and a word that kept printing would make the line noise a person learns to skip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeTheFinishedRecord({ ..., namesWork: false }); expect(theFailedActsLineAWordSays(...)).toBeUndefined();
+    // ```
+    crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::write_the_finished_record(
+        slot.fixture.common(),
+        name.as_str(),
+        clone,
+        false,
+    )
+    .expect("the record lands");
+    assert_eq!(
+        the_failed_acts_line_a_word_says(&TheSlotAWordReads {
+            common_dir: slot.fixture.common(),
+            slot: name.as_str(),
+        }),
+        None,
+        "a clean finish stays silent at both words"
     );
 }

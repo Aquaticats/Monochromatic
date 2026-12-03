@@ -142,3 +142,122 @@ fn a_claim_the_order_still_holds_prints_that_the_slot_is_not_free_yet() {
     let text: String = done.text();
     assert!(text.contains("the removal still holds the slot's per-slot claim: `fix-flaky-test` is not free until its last step runs"), "{text}");
 }
+
+/// What:
+///  The judgement a handed-on removal's record carries:
+///  which of a finished report's own fields are something a person still has to act on,
+///  and which are a loss the report says and no task.
+/// Why:
+///  A removal that finishes in a new program prints no report,
+///  so this answer is the whole of what the three commands that name its slot can say
+///  (`the_record_of_a_handed_on_removal.rs`).
+///  Each field below is one the report prints a line for,
+///  and the two that do not count are the two this control states.
+#[test]
+fn a_healthy_removal_names_nothing_a_person_has_to_do() {
+    let mut done: TheRemovalDone = a_finished_removal();
+    assert!(
+        !done.names_something_a_person_has_to_do(),
+        "a removal whose every field is clean, whose bookmark loss and unfinished scan the report states, asks nothing"
+    );
+    // What: the two fields that do not count,
+    // each named alone.
+    // Why: a bookmark went with the clone's head and cannot be restored,
+    // and the owner's answer of 2026-12-01 accepts the destroy-anyway residual of an unfinished scan;
+    // neither is a task.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(done.bookmarks.length).toBeGreaterThan(0); expect(done.holder_reads_unfinished).toBeGreaterThan(0);
+    // ```
+    assert!(!done.bookmarks.is_empty() && done.holder_reads_unfinished > 0);
+    done.remaining = vec![String::from("tank/wt/fix-flaky-test@sanoid-hourly")];
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a snapshot the plan recorded and this run did not destroy is something a person acts on"
+    );
+}
+
+#[test]
+fn each_line_the_report_owes_a_person_counts() {
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.origin = OriginCleanupDone::Blocked {
+        snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
+        reason: BlockReason::Dependency,
+        detail: String::from("1 clone(s) and 0 hold(s) pin the snapshot"),
+        line: None,
+    };
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a blocked origin cleanup is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.claim = ClaimEnd::RefusedToRelease {
+        said: String::from("the claim's file could not be removed"),
+    };
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a slot's claim that was not released is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.head = HeadWord::Refused;
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a clone's head destroy that was refused is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.records.plan_removed = false;
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a plan that still stands is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.settle.removed_the_registration = false;
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a registration Git still holds is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.settle.released_the_lock = false;
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a managed lock that was not released is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.origin = OriginCleanupDone::Unreadable {
+        path: PathBuf::from("/repo/.git/mono/origin-cleanup"),
+        said: String::from("the record could not be read (Permission denied)"),
+    };
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "an origin record that stands and could not be read is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.origin = OriginCleanupDone::UnprovedClonesOrigin {
+        snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
+        stood: Some(BlockReason::Unproved),
+        line: String::from("the snapshot the clone's origin property named still stands"),
+    };
+    assert!(
+        done.names_something_a_person_has_to_do(),
+        "a snapshot a clone the pool did not prove left behind is something a person acts on"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.origin = OriginCleanupDone::UnprovedClonesOrigin {
+        snapshot: String::from("tank/mono-checkout@git-worktree-clone-origin-00"),
+        stood: None,
+        line: String::from("the snapshot the clone's origin property named was destroyed"),
+    };
+    assert!(
+        !done.names_something_a_person_has_to_do(),
+        "a snapshot that clone's origin named and this run destroyed asks nothing"
+    );
+    let mut done: TheRemovalDone = a_finished_removal();
+    done.origin = OriginCleanupDone::NoRecord {
+        said: String::from("the record was gone before this run reached it"),
+    };
+    assert!(
+        !done.names_something_a_person_has_to_do(),
+        "no origin cleanup record at all asks nothing"
+    );
+}

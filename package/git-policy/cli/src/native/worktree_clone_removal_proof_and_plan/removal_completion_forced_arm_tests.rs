@@ -164,6 +164,12 @@ use crate::worktree_clone_removal_proof_and_plan::removal_report::{
     TheRemovalDone,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::{
+    end_the_record,
+    the_line_of_a_handed_on_removal,
+    the_record_path,
+    write_the_finished_record,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
@@ -1647,6 +1653,158 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
     assert!(
         filed.contains("ended process"),
         "the lines file still holds the act's own ending line, which the report's lines join: {filed}"
+    );
+}
+
+/// What:
+///  The record a hand-over wrote gains what the child's report came to,
+///  and the three commands that name the slot print one line naming that file.
+/// Why:
+///  The child removes the binding and the plan the receipt's reader starts from,
+///  so the record the command wrote is the only thing that says work is left
+///  (round C7 of the unmount build plan,
+///  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "Whether a later command says that a removal handed on to a new program finished").
+///  The pool is the one the B5 control states:
+///  a bookmark that went with the clone's head and an origin cleanup left blocked,
+///  and the report's own judgement is what the record must carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whole = overAPool(name, scans, aPoolThatLostABookmarkAndPinnedItsOrigin());
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// expect(waitFor(theChildTheLineNames(stop.said))).toBe(0);
+/// const line = theLineOfAHandedOnRemoval(whole.fixture.common(), whole.fixture.recorded().slot);
+/// expect(line).toContain('names something still to do');
+/// ```
+#[test]
+fn a_handed_on_removal_that_left_work_is_a_line_at_the_three_commands() {
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone("handed-on-removal-left-work");
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let holder: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool(
+        "handed-on-removal-left-work",
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+        a_pool_that_lost_a_bookmark_and_pinned_its_origin(),
+    );
+    let slot: String = whole.fixture.recorded().slot.clone();
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a holder of the removal's own unit takes the detach");
+    let said: String = match &stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => said.clone(),
+        other => {
+            panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}")
+        }
+    };
+    let number: i32 = the_child_the_line_names(said.as_str());
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(status, 0, "the child ended as one that finished");
+    // What: the holder the child ended,
+    // waited for under the control's own ceiling.
+    // Why: a holder a control started is ended on every path,
+    // and the ceiling is what keeps one a failure leaves behind finite rather than endless.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await waitWithin(holder, THE_CEILING_OF_A_CONTROLS_WAIT);
+    // ```
+    let ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(holder, THE_CEILING_OF_A_CONTROLS_WAIT);
+    assert!(
+        ended.is_ok(),
+        "the holder the act ended was reaped: {ended:?}"
+    );
+    // What: the record the command wrote,
+    // which the child has now finished.
+    // Why: the record is the only trace of the hand-over once the child has removed the binding and the plan,
+    // and it is what the three commands read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineOfAHandedOnRemoval(commonDir, slot);
+    // ```
+    let line: String = the_line_of_a_handed_on_removal(whole.fixture.common(), slot.as_str())
+        .expect("a report that names work is a line at the three commands");
+    let lines_file: PathBuf = ForcedActTraces::home(whole.fixture.common()).lines_path(clone_guid);
+    assert!(
+        line.contains(lines_file.display().to_string().as_str()),
+        "the line names the file the report stands in ({}): {line}",
+        lines_file.display()
+    );
+    assert!(
+        line.contains("names something still to do"),
+        "the line says the report names something a person acts on: {line}"
+    );
+    assert!(
+        line.contains(slot.as_str()),
+        "the line names the slot a person types: {line}"
+    );
+    // What: the two management words' own read,
+    // which is one of the three commands.
+    // Why: both words ask one function,
+    // so this asserts the line at the words rather than at a copy of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theFailedActsLineAWordSays({ commonDir, slot })).toContain('names something still to do');
+    // ```
+    assert!(
+        crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::the_failed_acts_line_a_word_says(
+            &crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::TheSlotAWordReads {
+                common_dir: whole.fixture.common(),
+                slot: slot.as_str(),
+            },
+        )
+        .is_some_and(|said| return said.contains("names something still to do")),
+        "the two management words print the same line for this slot"
+    );
+}
+
+/// What:
+///  A hand-over whose report names nothing to do says nothing at the three commands,
+///  and its record stands until the slot is added again.
+/// Why:
+///  "a clean finish stays silent" is the option the owner chose,
+///  and the record's end is the add of that slot alone,
+///  so this control states both halves of the answer:
+///  the silence after a clean finish,
+///  and the record's own file standing there,
+///  which the add of the slot is what removes.
+///  That end is the add route's own call,
+///  and its control stands in `add_plan_stop_tests.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theLineOfAHandedOnRemoval(common, slot); expect(line).toBeUndefined();
+/// endTheRecord(common, slot); expect(theRecordPath(common, slot)).not.toExist();
+/// ```
+#[test]
+fn a_handed_on_removal_that_left_nothing_prints_nothing_and_ends_at_the_add() {
+    let fixture: RemovalFixture = a_fixture("handed-on-removal-left-nothing");
+    let slot: String = fixture.recorded().slot.clone();
+    let common: &Path = fixture.common();
+    write_the_finished_record(common, slot.as_str(), fixture.recorded().clone_guid, false)
+        .expect("the record lands in the fixture's own record home");
+    assert_eq!(
+        the_line_of_a_handed_on_removal(common, slot.as_str()),
+        None,
+        "a clean finish stays silent at every command that names the slot"
+    );
+    let path: PathBuf = the_record_path(common, slot.as_str());
+    assert!(
+        path.is_file(),
+        "the record stands until the slot is added again: {}",
+        path.display()
+    );
+    end_the_record(common, slot.as_str()).expect("the end of a record that stands answers");
+    assert!(
+        !path.exists(),
+        "the add of that slot is what removes the record"
     );
 }
 
