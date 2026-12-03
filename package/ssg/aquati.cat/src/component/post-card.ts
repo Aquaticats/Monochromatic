@@ -63,6 +63,15 @@ export function css(): string {
             'margin-block-end': cssRem(GAP_SMALL,),
             'font-size': cssRem(FONT_SIZE_H2,),
           },
+          children: [
+            $({ 
+              rule: '& a',
+              decls: {
+                color: 'inherit',
+                'text-decoration-line': 'none',
+              },
+            },),
+          ],
         },),
         $({
           rule: '& .description',
@@ -114,6 +123,12 @@ export function css(): string {
  children per the HTML list content model; the `<post-card>` element sits inside
  the item and carries the card's own styles.
  
+ The card has one link, and its name is the heading's text. The overlay anchor
+ exists to make the whole card clickable with a pointer, so it holds no text, is
+ hidden from assistive technology and is out of the tab order: an anchor whose
+ text is hidden but which stays focusable is a focus stop with no name (issue
+ 2592).
+ 
  @param post - post data to render
  
  @returns HTML string for the post card
@@ -152,17 +167,23 @@ export function html(post: Post,): string {
         h({
           tag: 'a',
           class: 'overlay',
-          attrs: { href: `/${post.lang}/${post.name}`, },
-          text: post.data
-            .title,
+          attrs: {
+            href: `/${post.lang}/${post.name}`,
+            'aria-hidden': 'true',
+            tabindex: '-1',
+          },
         },),
         h({
           tag: 'div',
           children: [
             h({
               tag: 'h2',
-              text: post.data
-                .title,
+              children: [h({
+                tag: 'a',
+                attrs: { href: `/${post.lang}/${post.name}`, },
+                text: post.data
+                  .title,
+              },),],
             },),
             h({
               tag: 'p',
