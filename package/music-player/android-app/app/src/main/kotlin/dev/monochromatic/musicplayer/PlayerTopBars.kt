@@ -183,7 +183,11 @@ private fun folderTitleTrigger(
 // ```ts
 // function folderTitleContent(props: { folderTitle: string; pickerOpen: boolean; titleModifier: Modifier }): UIElement;
 // ```
-/** Draws the folder title and the caret that points the way the picker is open, with the title taking [titleModifier]. */
+/**
+ * Draws the folder title and the caret that points the way the picker is open.
+ *
+ * @param titleModifier layout modifier for the title text, which the trigger gives its leftover room
+ */
 @Composable
 private fun folderTitleContent(folderTitle: String, pickerOpen: Boolean, titleModifier: Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -329,7 +333,8 @@ fun coverTopRow(
         /** Number of action buttons beside the title trigger, which fixes how many gaps the row spends. */
         val actionCount: Int = if (onSearch == null) 2 else 3
         /** Pixel width the fixed-size actions and every gap between the row's items take. */
-        val actionsWidthPx: Int = TOUCH_TARGET.roundToPx() * (actionCount - 1) + ACTION_SPACING.roundToPx() * actionCount
+        val actionsWidthPx: Int =
+            TOUCH_TARGET.roundToPx() * (actionCount - 1) + ACTION_SPACING.roundToPx() * actionCount
         /** Pixel width the title trigger has beside the Open action with its label. */
         val roomWithLabelPx: Int = contentWidthPx - actionsWidthPx - labelledOpenWidthPx
         /** Pixel width the title trigger gains when the Open action keeps only its icon. */

@@ -1071,6 +1071,7 @@ private fun transportControls(
 // ```ts
 // type ShuffleSegmentWidth = "hug-reference" | "fill-row" | "fill-cell";
 // ```
+/** How wide the shuffle segment's label is inside one mode segment. */
 internal enum class ShuffleSegmentWidth {
     // What:     `HUG_REFERENCE` makes the label take the prefix plus the reference name, whatever the folder is called.
     // Why:      The shared transport line measures this width before it decides whether the mode control fits beside
@@ -1111,7 +1112,8 @@ internal enum class ShuffleSegmentWidth {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function shuffleModeLabel(props: { folderName: string; widthPlan: ShuffleSegmentWidth; onOverflow(): void }): UIElement;
+// function shuffleModeLabel(props: { folderName: string; widthPlan: ShuffleSegmentWidth;
+//   onOverflow(): void }): UIElement;
 // ```
 /**
  * Draws the shuffle-folder label, cutting the folder name in the middle when it is wider than the label.
