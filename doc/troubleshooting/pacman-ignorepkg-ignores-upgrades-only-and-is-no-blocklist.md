@@ -326,7 +326,7 @@ asks the same ignore question of each,
 and keeps the ones the list does not name:
 
 ```c
-/* lib/libalpm/deps.c:677-687 */
+/* lib/libalpm/deps.c:677-716 */
 	/* 2. satisfiers (skip literals here) */
 	for(i = dbs; i; i = i->next) {
 		alpm_db_t *db = i->data;
@@ -338,6 +338,35 @@ and keeps the ones the list does not name:
 			if((pkg->name_hash != dep->name_hash || strcmp(pkg->name, dep->name) != 0)
 					&& _alpm_depcmp_provides(dep, alpm_pkg_get_provides(pkg))
 					&& !alpm_pkg_find(excluding, pkg->name)) {
+				if(alpm_pkg_should_ignore(handle, pkg)) {
+					alpm_question_install_ignorepkg_t question = {
+						.type = ALPM_QUESTION_INSTALL_IGNOREPKG,
+						.install = 0,
+						.pkg = pkg
+					};
+					if(prompt) {
+						QUESTION(handle, &question);
+					} else {
+						_alpm_log(handle, ALPM_LOG_WARNING, _("ignoring package %s-%s\n"),
+								pkg->name, pkg->version);
+					}
+					if(!question.install) {
+						ignored = 1;
+						continue;
+					}
+				}
+				_alpm_log(handle, ALPM_LOG_DEBUG, "provider found (%s provides %s)\n",
+						pkg->name, dep->name);
+
+				/* provide is already installed so return early instead of prompting later */
+				if(_alpm_db_get_pkgfromcache(handle->db_local, pkg->name)) {
+					alpm_list_free(providers);
+					return pkg;
+				}
+
+				providers = alpm_list_add(providers, pkg);
+				/* keep looking for other providers in the all dbs */
+			}
 ```
 
 One provider is returned without a question;
