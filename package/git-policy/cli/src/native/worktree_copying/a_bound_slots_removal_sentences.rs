@@ -23,11 +23,30 @@
 
 use crate::worktree_clone_slot_state::slot_state_classification::ProofStoppedBy;
 
+/// What:
+///  The way forward the unreadable record's sentence names,
+///  as one sentence of its own.
+/// Why:
+///  The refusal names no command of this release that settles such a record,
+///  so a copy is the only way past it,
+///  and a control reads this text here rather than typing the words a second
+///  time, which is how the control and the sentence cannot drift apart
+///  (issue 6904).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WAY_FORWARD = 'Restore it from a copy if that is not what you mean, then run the removal again.';
+/// ```
+pub(crate) const THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ: &str =
+    "Restore it from a copy if that is not what you mean, then run the removal again.";
+
 /// The sentence for a record no reader may act on.
 /// Why:
 ///  A record that cannot be read may name this very slot,
 ///  so the refusal says what refused and what to repair before the removal runs
 ///  again.
+///  Its last sentence is the constant above,
+///  so the words a control asserts are the words this prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +57,7 @@ pub(super) fn unreadable_record_sentence(
     reason: &str,
 ) -> String {
     return format!(
-        "`git worktree remove` is refused: a record is filed under the slot name `{slot}` and cannot be read ({reason}), so nothing proves this removal would not delete a managed clone's slot. Nothing was removed and Git did not run. No command of this release settles such a record. Deleting it makes the removal Git's own for a slot nothing then proves: with no record filed under the slot name and no mount at the slot, Git deletes the registration and the slot folder, and a clone bound to that slot is then reachable by nobody. Restore it from a copy if that is not what you mean, then run the removal again."
+        "`git worktree remove` is refused: a record is filed under the slot name `{slot}` and cannot be read ({reason}), so nothing proves this removal would not delete a managed clone's slot. Nothing was removed and Git did not run. No command of this release settles such a record. Deleting it makes the removal Git's own for a slot nothing then proves: with no record filed under the slot name and no mount at the slot, Git deletes the registration and the slot folder, and a clone bound to that slot is then reachable by nobody. {THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ}"
     );
 }
 
