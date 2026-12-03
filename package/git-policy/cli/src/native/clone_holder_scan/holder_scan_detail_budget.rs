@@ -25,7 +25,7 @@
 /// ```
 pub(super) struct DetailBudget {
     /// How many more findings may be listed.
-    pub(super) left: usize,
+    left: usize,
     /// Whether a finding was refused because none was left.
     pub(super) exceeded: bool,
 }
