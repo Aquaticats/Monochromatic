@@ -1,6 +1,7 @@
 // A session is the platform-independent value restored before Android scans its
 // library. Android persists the library grant separately, so this record stores only
-// selected-track identity, resume state, volume, and one playback mode.
+// selected-track identity and the name the app showed for it, resume state, volume,
+// and one playback mode.
 
 // What:     `package ...core` places this pure value beside Queue and PlaybackMode.
 // Why:      Host JVM tests can exercise the model without Android framework classes.
@@ -21,6 +22,7 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // type Session = {
 //   readonly selected: string | null;
+//   readonly selectedDisplay: string | null;
 //   readonly positionSecs: number;
 //   readonly volume: number;
 //   readonly playbackMode: PlaybackMode;
