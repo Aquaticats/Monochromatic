@@ -10256,6 +10256,27 @@ and a copy that ended always leaves its record.
       (issues 6474,
       6661 and 6615).
       The round that writes the briefs of the commit service's rebuild waits at order 158.
+    - Merged between 23:23 and 23:28 on 2026-12-02,
+      written at 2026-12-02T23:28:52-05:00:
+      the round on issue 6289 as `f92d7d1353` (the issue is closed),
+      the check of `main` as `94e2bf14c2`,
+      and round E3 of the unmount plan as `58558a0cfd`.
+      The check of `main` measured the tree `1677a20e47`,
+      which precedes round E1,
+      so `main` as it stands is unchecked:
+      a fresh check is owed after the mend of the three red guards merges and before the next alpha of the wrapper.
+      Issue 6899 is closed by the session on that check's kept logs,
+      read by test name.
+      Open from round E3,
+      each to be sized before anything is built:
+      the README and `SPEC.md` say every stop after the deletion names the lock,
+      while two stops of the act's ask
+      (`TheForcedArmMadeNoEnding` and `HoldersSeeTheClone`) still print without the acts,
+      a mend the round named as one line and did not build;
+      and on the merged tree the new hand-over sentence also names an ended process,
+      which no control covers.
+      The first lane's sixteenth merge owner has the driver round on issue 6425;
+      the second lane has no owner until the fourth run of the round on issue 6373 finishes.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
