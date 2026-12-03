@@ -244,3 +244,47 @@ so the first real sighting is still to be recorded here.
 Whether a run should ever wait longer than Pi's own cap is the owner's call and not this round's;
 the bound it uses is Pi's,
 read at the moment the wait is decided.
+
+## What a day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00
+
+No run had been seen waiting when the wait was built.
+On 2026-12-02 41 runs of the coordinating session's rounds ended on this failure,
+read from the `modelError` each run's `summary.json` keeps,
+with every provider time reduced to how far off it was.
+
+- In every one of them a single member carried the work:
+  Neuralwatt's flex pool.
+  The Qwen plan and `opencode-go` were held for days,
+  and Synthetic for between a quarter of an hour and some hours,
+  or passed over because the request was larger than its window.
+- In 18 runs the request had waited once,
+  found the same member held again,
+  and stopped because one request waits once:
+  the failure ends "the pool waits once for a request,
+  so it stops here instead of holding the turn open again".
+- In 23 runs the window that ended first was two minutes off,
+  against the 60,000 ms Pi's retry waits,
+  so the request was not waited for at all.
+  Nineteen of them ended between 2026-12-02T21:14:31-05:00 and 2026-12-02T21:17:28-05:00,
+  and took the rounds running from twenty-five to four.
+
+The member's refusal is the provider's `rate_limit_error` with the code `lowpri_budget_exceeded`,
+"You've hit your concurrent flex request limit",
+and the length of the hold is the provider's own
+(`refusalReset` and `headerReset` in `src/rate-limit-evidence.ts`).
+So with one member left,
+one refusal for too many requests at once ends every run that asks before the hold is over,
+however many rounds run.
+
+What the session did the same hour,
+outside this package:
+its loop that starts cut rounds again now starts none in the five minutes after a cut,
+then up to six a pass,
+and never past twenty rounds running,
+where it had started none for a quarter of an hour and then two a pass.
+What it decided,
+with the owner's veto open
+(`doc/handover/questions-for-the-owner.md`,
+the entry on writer rounds when every member is held at once):
+a round builds a wait that outlasts Pi's cap for windows of these lengths and waits again when a window is renewed,
+while a request whose nearest window is hours or days off still ends at once.

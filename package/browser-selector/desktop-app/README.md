@@ -19,12 +19,17 @@ Installation uses `update-desktop-database` from `desktop-file-utils`.
 mise run //package/browser-selector/desktop-app:install
 ```
 
-In KDE System Settings,
-select **Browser Selector** as the default web browser to route HTTP and
-HTTPS.
-In **File Associations**,
-select **Browser Selector** for `text/html` and
-`application/xhtml+xml` to route ordinary `.html` and `.htm` files as well as XHTML.
+The install task also makes **Browser Selector** the default handler for every type its desktop entry declares
+(`x-scheme-handler/http`,
+`x-scheme-handler/https`,
+`text/html` and `application/xhtml+xml`),
+through `gio mime`,
+which writes the `[Default Applications]` group of `~/.config/mimeapps.list` that KDE also reads.
+Without a default for `text/html`,
+KDE opened a local `.html` file in Calibre,
+which declares that type too.
+Uninstalling leaves those defaults in place;
+pick another handler in KDE System Settings (**Default Applications** and **File Associations**) afterwards.
 
 The install task copies the executable to `~/.local/bin/monochromatic-browser-selector` and
 registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
