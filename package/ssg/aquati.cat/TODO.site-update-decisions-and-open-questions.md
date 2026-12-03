@@ -231,7 +231,8 @@ Answered by the owner through the question tool at 2026-12-02T23:17:37-05:00.
   the question said signing stops even a compromised GitHub account;
   it does not stop anyone who can run the publish workflow, since the key is in that workflow's secrets.
   It stops changes to the release's files or the download by anyone who cannot.
-  Put back to the owner in the same turn.
+  Put back to the owner in the same turn,
+  who answered "Keep signing (Recommended)" at 2026-12-02T23:20:04-05:00.
 
 ## Decisions of the seventh round, on the design reviews
 
