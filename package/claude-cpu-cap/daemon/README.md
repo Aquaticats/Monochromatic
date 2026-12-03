@@ -251,9 +251,14 @@ A machine with no notification server therefore loses the popup and keeps everyt
 It ends no process and signals none.
 It reads,
 logs and tells.
-What could safely be ended automatically is not proposed here:
-the test that tells a hook run has a known false positive (a late started server),
-so ending on it could kill a server a session needs.
+
+Ending a session's runaway child on its own needs a test that cannot mistake something a session needs for a hook run,
+and the age test here has that known false positive:
+a server that starts 60 seconds or more after its session reads as a hook run.
+So nothing here kills,
+and which process could be killed safely is the project's decision,
+not this package's.
+
 The unit is not restarted by a change to this package;
 the coordinating session restarts `claude-cpu-watch.service` after a merge,
 and `doc/runbook/claude-cpu-cap.md` says how to plant the positive control once.
