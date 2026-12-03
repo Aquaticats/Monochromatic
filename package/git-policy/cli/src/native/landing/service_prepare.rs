@@ -232,6 +232,8 @@ pub fn prepare<F: RepositoryFacts>(
         list_unmerged_index_paths(context, cwd, setup.indexes.commit_index.as_path())?;
     stage_the_unmerged_files(context, cwd, &setup.indexes, unmerged_files.as_slice())?;
     part.next("changedPaths");
+    // A test removes the private index here, between the presence question above and the change list below.
+    reach_service_phase(Phase::ServiceChangedPathsRead)?;
     let candidate_paths: Vec<Vec<u8>> = list_changed_index_paths(
         context,
         cwd,
@@ -307,8 +309,6 @@ pub fn prepare<F: RepositoryFacts>(
         && !setup.selection.concludes_sequencer;
     part.next("treeCheck");
     if eligible && !setup.unborn {
-        // A test removes the private index here, between the presence question above and the tree read below.
-        reach_service_phase(Phase::ServiceTreeRead)?;
         let intended: String = write_private_tree(
             context,
             cwd,

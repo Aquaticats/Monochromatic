@@ -82,6 +82,10 @@ static STAGED_REACHED: AtomicU64 = AtomicU64::new(0);
 /// Counts how often this process reached `ServicePrepared`.
 static PREPARED_REACHED: AtomicU64 = AtomicU64::new(0);
 
+/// Counts how often this process reached `ServiceChangedPathsRead`,
+/// which numbers the marker files of a change list read more than once.
+static CHANGED_PATHS_READ_REACHED: AtomicU64 = AtomicU64::new(0);
+
 /// Counts how often this process reached `ServiceTreeRead`,
 /// which numbers the marker files of a tree read more than once.
 static TREE_READ_REACHED: AtomicU64 = AtomicU64::new(0);
@@ -371,6 +375,7 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
     // One counter per phase, so a number always counts the arrivals at that phase and nothing else.
     let counter: &AtomicU64 = match phase {
         Phase::ServiceStaged => &STAGED_REACHED,
+        Phase::ServiceChangedPathsRead => &CHANGED_PATHS_READ_REACHED,
         Phase::ServiceTreeRead => &TREE_READ_REACHED,
         Phase::ServiceSentBack => &SENT_BACK_REACHED,
         Phase::MergeCarried

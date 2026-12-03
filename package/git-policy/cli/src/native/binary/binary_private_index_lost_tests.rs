@@ -17,7 +17,7 @@
 //!  The wrapper is paused at a marker of the test-only phase signal (`CLI_GIT_TEST_ONLY_PHASE_SIGNAL`):
 //!  after its staging,
 //!  for the three states a review reproduced,
-//!  or before the tree it writes from that copy,
+//!  or before a read that builds what the commit lands,
 //!  for the window this round closes.
 //!  The loss is made while it waits,
 //!  and it is released;
@@ -71,9 +71,14 @@ const PRIVATE_INDEX: &str = "commit.index";
 /// which is before the preparation asks whether that copy is still there.
 const STAGED: &str = "service-staged";
 
-/// The phase marker a commit reaches between the preparation's presence question and the tree,
-///  which it writes from the private index,
-/// which is the window the round leaves open.
+/// The phase marker a commit reaches between the preparation's presence question and the change list,
+///  which the service builds the commit from,
+/// and which is one window the round closes.
+const CHANGED_PATHS_READ: &str = "service-changed-paths-read";
+
+/// The phase marker a commit reaches between the preparation's presence question and the tree an amendment records,
+///  which that amendment writes from the private index,
+/// and which is the other window the round closes.
 const TREE_READ: &str = "service-tree-read";
 
 /// The commit most controls of this file run:
@@ -92,13 +97,6 @@ const THE_AMEND: &[&str] = &[
     "--",
     "a.txt",
 ];
-
-/// The amend a control of the tree read runs:
-/// an amendment of one named path whose message is attached to its own short option,
-/// because a separate `--message` word beside `--amend` is one of the lines the service refuses as a superset
-/// and such a commit never reaches the tree read this control is about.
-const THE_AMEND_WITH_A_COVERED_MESSAGE: &[&str] =
-    &["commit", "--quiet", "--amend", "-amended", "--", "a.txt"];
 
 /// What a control does to the commit's scratch tree while the wrapper waits at the marker.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -289,7 +287,7 @@ fn commit_paused(
 ///  The same run,
 ///  paused at the phase its caller names:
 ///  the staging,
-///  or the tree read that follows the preparation's presence question.
+///  or a read that follows the preparation's presence question.
 /// Why:
 ///   A marker stands where the product already reaches a phase,
 ///  and the phase each control needs is the one its loss is made in,
@@ -491,20 +489,20 @@ fn an_amendment_whose_private_index_went_refuses_and_lands_nothing() {
 
 /// What:
 ///  A commit whose private index goes after the preparation's presence question
-///  and before the tree it writes from that copy refuses and lands nothing.
+///  and before the change list it builds the commit from refuses and lands nothing.
 /// Why:
-///  The question stands at one instant and the tree is read later,
-///  so a copy that goes between them is gone for the read that builds what the commit lands,
-///  and `git write-tree` answers the empty tree for it:
+///  The question stands at one instant and the change list is read later,
+///  so a copy that goes between them is gone for the read that names what the commit changes,
+///  and a listing against a gone index names every path of the base as deleted:
 ///  the person's whole checkout was deleted from the branch by a command that reported success.
 ///  The window is the one a scratch tree taken by a sweep or by an attempt that ended leaves,
-///  and it has no marker of its own before this round's `service-tree-read`.
+///  and it had no marker of its own before this round's `service-changed-paths-read`.
 #[test]
-fn a_commit_whose_private_index_went_before_the_tree_read_refuses_and_lands_nothing() {
-    let case: Case = case("index-gone-at-tree-read");
+fn a_commit_whose_private_index_went_before_the_change_list_refuses_and_lands_nothing() {
+    let case: Case = case("index-gone-at-change-list");
     let before: String = tip(&case);
     let (seen, index): (Observed, PathBuf) =
-        commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, TREE_READ);
+        commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, CHANGED_PATHS_READ);
     assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
     remove_settled(&case.fixture);
 }
@@ -517,15 +515,11 @@ fn a_commit_whose_private_index_went_before_the_tree_read_refuses_and_lands_noth
 ///  and nothing asked whether that copy was still there before this round,
 ///  so a loss in this window replaced the branch's commit with one that held nothing.
 #[test]
-fn an_amendment_whose_private_index_went_before_the_tree_read_refuses_and_lands_nothing() {
+fn an_amendment_whose_private_index_went_before_its_tree_refuses_and_lands_nothing() {
     let case: Case = case("index-gone-at-tree-read-amend");
     let before: String = tip(&case);
-    let (seen, index): (Observed, PathBuf) = commit_paused_at(
-        &case,
-        THE_AMEND_WITH_A_COVERED_MESSAGE,
-        Loss::TheIndex,
-        TREE_READ,
-    );
+    let (seen, index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_AMEND, Loss::TheIndex, TREE_READ);
     assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
     remove_settled(&case.fixture);
 }

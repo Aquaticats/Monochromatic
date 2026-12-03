@@ -48,8 +48,8 @@ const RELEASE_POLL: Duration = Duration::from_millis(20);
 /// What:
 ///  One phase a marker can name.
 /// Why:
-///   The isolated merge reaches most of them and a commit headed for the service the four between its staging and its
-///  capture;
+///   The isolated merge reaches most of them,
+///  and a commit headed for the service the five between its staging and its capture;
 /// the phases of the landing
 ///  that the commit service replaced (`capture-locked` to `index-installed`,
 /// `race-lost`) are gone,
@@ -58,7 +58,7 @@ const RELEASE_POLL: Duration = Duration::from_millis(20);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TestPhase = 'merge-carried' | 'merge-intent' | 'merge-clear-index' | 'merge-clear-file' | 'merge-cleared' | 'merge-applied' | 'merge-carry-index' | 'merge-carry-file' | 'merge-carried-back' | 'service-staged' | 'service-tree-read' | 'service-prepared' | 'service-sent-back';
+/// type TestPhase = 'merge-carried' | 'merge-intent' | 'merge-clear-index' | 'merge-clear-file' | 'merge-cleared' | 'merge-applied' | 'merge-carry-index' | 'merge-carry-file' | 'merge-carried-back' | 'service-staged' | 'service-changed-paths-read' | 'service-tree-read' | 'service-prepared' | 'service-sent-back';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Phase {
@@ -101,13 +101,21 @@ pub enum Phase {
     /// repeatable,
     /// numbered by occurrence (a commit prepared again reaches it again).
     ServiceStaged,
-    /// A commit headed for the service is about to write the tree its private index holds,
+    /// A commit headed for the service is about to list the paths its private index changes against the base,
+    /// and nothing of that listing is read yet;
+    /// repeatable,
+    /// numbered by occurrence.
+    /// Why:
+    ///   That list is what the service builds the commit from,
+    ///   so a control needs the instant between the preparation's presence question and this read.
+    ServiceChangedPathsRead,
+    /// A commit headed for the service is about to write the tree it lands from its private index,
     /// and no tree has been read from that copy yet;
     /// repeatable,
     /// numbered by occurrence.
     /// Why:
-    ///   The tree read starts after the staging and after the preparation's own presence question,
-    ///   so a control needs the instant between that question and the read it was asked for.
+    ///   An amendment takes its whole tree from that copy,
+    ///   so a control needs the instant before that read.
     ServiceTreeRead,
     /// A commit headed for the service is fully prepared and has not yet been sent;
     /// repeatable,
@@ -151,6 +159,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeCarryFile,
     Phase::MergeCarriedBack,
     Phase::ServiceStaged,
+    Phase::ServiceChangedPathsRead,
     Phase::ServiceTreeRead,
     Phase::ServicePrepared,
     Phase::ServiceSentBack,
@@ -180,6 +189,7 @@ impl Phase {
             Phase::MergeCarriedBack => return "merge-carried-back",
             Phase::MergeApplied => return "merge-applied",
             Phase::ServiceStaged => return "service-staged",
+            Phase::ServiceChangedPathsRead => return "service-changed-paths-read",
             Phase::ServiceTreeRead => return "service-tree-read",
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",

@@ -30,6 +30,7 @@ fn phases_are_named_in_transaction_order() {
             "merge-carry-file",
             "merge-carried-back",
             "service-staged",
+            "service-changed-paths-read",
             "service-tree-read",
             "service-prepared",
             "service-sent-back",
