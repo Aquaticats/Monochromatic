@@ -357,6 +357,14 @@ and anything on AWS, Fastly or the server.
   The server's Caddyfile now imports the block from `/etc/caddy/aquati.cat.caddy` instead of holding a pasted copy.
   The runbook skill gained "Presenting a runbook to its reader".
 
+- 2026-12-03T11:19-05:00: `allowBuilds` in `pnpm-workspace.yaml` now names `@fastly/js-compute` as `false` (`962855b06c`).
+  Measured before: `pnpm install --frozen-lockfile` exited 1 with `ERR_PNPM_IGNORED_BUILDS`; after: exit 0, with no lock change.
+- 2026-12-03T11:20-05:00: the first dry run of the publish workflow (run 47149361226, `dry-run=true`, commit `962855b06c`) passed `version`
+  and failed `build` at "Build the site": `build:postprocess` runs `pagefind --site dist` and the runner answered `spawn pagefind ENOENT`,
+  because the job installs Node, pnpm and the workspace and no toolchain program. The `sweep` job needs `caddy` and `agent-browser` the same way.
+  A round is giving every job the programs its tasks run, at the lock's versions; another adds a mirrors-only mode to `publish:verify`.
+- The two questions handing the owner the server commands (11:17 and 11:20) each reached the question tool's two-hour limit unanswered.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
