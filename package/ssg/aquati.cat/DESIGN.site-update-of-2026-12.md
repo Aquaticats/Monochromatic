@@ -731,13 +731,13 @@ which is the seventh round's decision (agents get short-lived access limited to 
 resources, and the owner makes every live switch):
 
 - `mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <test bucket> --region <test region>`
-  against the test bucket behind the test distribution's OAC, so the per-file metadata, the prune and the rollback
-  copy are exercised on real S3;
+  against the throwaway bucket behind the throwaway distribution's OAC, so the per-file metadata, the prune and the
+  rollback copy are exercised on real S3;
 - `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <throwaway service>` against the
   throwaway Compute service, writing a named collection and pointing `live` at it;
-- `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://<test-domain>`
-  and `--base https://<test-service>.edgecompute.app`, which is where each mirror's class and error headers are
-  read, and where the S3 `Host` question of Part 5 item 3 is answered.
+- `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://<throwaway domain>`
+  and `--base https://<throwaway service domain>`, which is where each mirror's class and error headers are read,
+  and where the S3 `Host` question of Part 5 item 3 is answered.
 
 The two overrides are what make a throwaway run possible: without them the tasks read `vars.AWS_SITE_BUCKET` and
 `vars.AWS_SITE_REGION` and the live service, so a test run would write the bucket and collection a visitor is
