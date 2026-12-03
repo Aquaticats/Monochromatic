@@ -62,7 +62,7 @@ Where each folded correction lives:
   with the agent-run assume on the throwaway role in runbook step 8;
 - the signing keyring written under both names systemd reads, and the key made in a fresh `GNUPGHOME`
   with fingerprint-named exports and a renewal step (Part 3, runbook step 3);
-- the `systemd-sysupdate` binary's full path in the unit and in the runbook (Part 3, runbook steps 4, 5 and 19),
+- the `systemd-sysupdate` binary's full path in the unit and in the runbook (Part 3, runbook steps 4, 5 and 20),
   beside the `gpg` and `systemd-pull` checks;
 - every job's `needs` list naming `version`, the `version` job's own `outputs:` map, the input passed through
   `env`, and the dry run's condition (Part 3);
@@ -170,7 +170,8 @@ second gate read, A4).
 
 **The two PDFs replace and join `public/resume-no-pii.pdf`.**
 The owner supplied `resume-aquaticat.pdf` (one page)
-and `cv-aquaticat.pdf` (six pages), from a folder on the owner's machine, both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
+and `cv-aquaticat.pdf` (six pages), from a folder on the owner's machine,
+both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
 `public/resume-no-pii.pdf` on disk was last modified 2026-04-16 (decisions file, measured facts),
 so the new resume lands at that path over the old file.
 Both PDFs keep their plain names.
@@ -857,7 +858,8 @@ and no dry run can prove it, because a dry run stops before the `aws` job.
 **`version`.** Resolves the commit and stamps the build id once, so the manifest, the release and every check
 carry one string (consolidated-design read, H2).
 It checks out at full depth, takes the input through `env` so no value is interpolated into the script before it is
-checked, and declares the job's `outputs:` map, which the reviewers' reads found missing (second gate read, B6):
+checked, and declares the job's `outputs:` map, which the second gate read found missing (B6).
+The fragment below is the job's own block, so it starts at `outputs:`:
 
 ```yaml
 outputs:
@@ -1198,7 +1200,8 @@ and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming 
     So the origin's old build serves until the whole new tree is on disk and complete,
     and a failed download leaves the old tree serving.
 4.  `wait-origin` sees the new build id, which is the proof the origin is ready.
-5.  Only then are the mirrors written, which is the order the adopted fixes chose, open to veto ("the build release is created first,
+5.  Only then are the mirrors written, which is the order the adopted fixes chose and left open to veto
+    ("the build release is created first,
     all assets at once; the origin is checked to serve the new build; only then are the mirrors written").
     This is the reverse of the proposal's order and closes the cross-vendor read's finding M6:
     a failed first publish leaves the mirrors serving whatever they served before, not a build the origin lacks.
@@ -1514,13 +1517,13 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     succeeds on this role before any live publish; the bucket's `HeadBucket` answers 200.
     A dry run cannot make this check, because a dry run stops before the `aws` job (second gate read, B1).
 
-8.  **AWS: issue the throwaway test access.** **once**, before the first live publish.
-    Needs: the AWS console.
+8.  **AWS and Fastly: issue the throwaway test access.** **once**, before the first live publish.
+    Needs: the AWS console and the Fastly panel.
     Do: a second bucket and a second (throwaway) distribution for the agent's tests, an assume role that reaches
     only those two, and the short-lived credentials an agent can use: the seventh round's answer is
-    "an AWS role for one test bucket and one test distribution".
+    "an AWS role for one test bucket and one test distribution, and a Fastly token for one test service".
     Check: the agent's `publish:aws` assume succeeds and `aws s3 ls` lists the test bucket and nothing else;
-    a call against the live bucket is refused.
+    a call against the live bucket is refused, and the test Fastly token reaches the test service and no other.
     Then the agent runs Part 2 step 12's publishes against those resources, and step 12 revokes the access.
 
 9.  **CloudFront, throwaway distribution with the live policies.**
@@ -1538,9 +1541,9 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     stop and return to the owner, because a custom policy is not in the Free plan.
 
 10. **Fastly, throwaway service on its own default domain.**
-    Needs: the Fastly control panel, and the throwaway service the seventh round's answer allows.
+    Needs: the Fastly control panel, and the throwaway service and token of step 8.
     Do: create the Compute service and let it keep its `*.edgecompute.app` default domain;
-    then the agent runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` and
+    then the agent runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` with the test token and
     `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-service>.edgecompute.app --build <id>`.
     Check: one build id on the default domain, both header classes on content, and the error header that name
     sends, recorded for `verify`'s origin-only assertion (second gate read, B9; Part 5 item 6 answers what it sends
@@ -1557,8 +1560,8 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
 
 12. **Revoke the throwaway access.** **once**.
     Needs: the AWS console and the Fastly panel.
-    Do: delete the assume role and its credentials from step 8 and the test token from step 10, and then the test
-    bucket, the test distribution and the Compute service once their evidence is recorded.
+    Do: delete the assume role and its credentials from step 8 and the test Fastly token from step 8, and then the
+    test bucket, the test distribution and the Compute service once their evidence is recorded.
     Check: the agent's old credentials answer `AccessDenied`, and `fastly` refuses the old token.
     Nothing of the throwaway set survives a successful first publish, so a later agent cannot publish to a live
     resource by accident.
