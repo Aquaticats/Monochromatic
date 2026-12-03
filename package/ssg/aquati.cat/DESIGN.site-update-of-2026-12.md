@@ -45,43 +45,43 @@ The read's own control, `test:caddy-block`, is the durable one:
 the probe files it cites expire a day after their last change.
 
 
-## Corrections from the second gate read, to apply before building
+## Corrections from the second gate read
 
-Added 2026-12-03T03:30:00-05:00 by the session that grilled the owner,
-from `REVIEW.site-update-mended-design-gate-read-on-sonnet-2026-12-03.md` (a same-vendor second pass).
-Each overrides the text it names; the first building step folds them into that text.
+Folded into the text they override on 2026-12-03T04:32:44-05:00, before any building step,
+by a Pi run on DeepSeek in the worktree
+`.claude/worktrees/ssg-aquati-cat-design-corrections-folded-into-its-text-2026-12-03`,
+together with the final round of the decisions file.
+The corrections came from
+`package/ssg/aquati.cat/REVIEW.site-update-mended-design-gate-read-on-sonnet-2026-12-03.md`
+(a same-vendor second pass, unapproved and non-final), and that read stays in the package as the record
+of what they were.
 
-- B1, High: the `aws` job references no environment, so GitHub's OIDC subject it presents is
-  `repo:Aquaticats/Monochromatic:ref:refs/heads/main`, not `environment:site-publish`.
-  The role's trust names the branch subject (with `job_workflow_ref` pinned to the publish workflow),
-  and an agent proves the assume on the throwaway role before the owner creates the live one.
-- B2, High: systemd before version 258 reads only `/etc/systemd/import-pubring.gpg`; 258 and later read `.pgp` first.
-  Runbook step 3 installs the same keyring under both names, checks with `gpg --no-default-keyring --keyring <file> --verify`,
-  and step 4 also checks `command -v gpg` and that `systemd-pull` exists.
-- B3, High: the signing key is made in a fresh `GNUPGHOME` and every export names its fingerprint,
-  so neither the secret nor the server's keyring holds any other key;
-  its expiry gets a renewal step in the runbook and a reminder issue.
-- B6: every job lists `version` in `needs` beside its predecessor, the `version` job declares a job-level `outputs:` map,
-  and `inputs.commit` reaches the script through `env`, checked before use.
-- B4: step 4 finds the `systemd-sysupdate` binary (`/usr/lib/systemd/systemd-sysupdate` on some distributions)
-  and the unit and runbook use its full path.
-- B5 and B8, order: the timer is enabled and the firewall reach measured only when a first release exists;
-  reach is first measured against an existing public release asset with `curl --location` printing `remote_ip`.
-  The live CloudFront switch (step 9) and the move of `fastly.aquati.cat` (step 10) come after the first publish
-  has written the bucket and a Compute collection, each followed by `publish:verify`, so neither mirror name answers empty.
-- B7: the S3 prune runs before `site-build.json` is written and skips it and `builds/` by name;
-  the role also grants `s3:GetObject` and `s3:AbortMultipartUpload`; the workflow names the bucket's region.
-- B9: error responses assert `no-store` on the origin only; what each mirror sends for an error is measured on the throwaway copies.
-- A1: a Part 2 step has an agent run `publish:aws`, the Fastly publish and `publish:verify` against the throwaway bucket,
-  distribution and service, with runbook steps for the owner to issue and revoke the short-lived role and token
-  (decisions file, seventh round); the sentence "Every step here needs a credential no agent holds" is wrong.
-- A2: the college's name is withheld in all eight content files that name it today
-  (`about`, `portfolio-website`, `portfolio-done`, `portfolio-morph-apply`, English and Catalan),
-  with a control that searches `dist/` and the PDF text for it and finds nothing.
-- A4: the `github.com/Aquaticat/Monochromatic` links are repaired in `portfolio-monochromatic` and `portfolio-website` too.
-- The old resume link: the live resume page links `/resume-no-pii.1b9eea04ad.pdf` (measured 2026-12-03),
-  and `/resume-no-pii.pdf` answers 404 on the live site today, so the URL people hold is the hashed one; see the decisions file for the owner's answer.
-- Lows B10, B11, A3: the test wrapper Caddyfile, the inverted timer sentence, and the provenance wording are fixed in the same pass.
+Where each folded correction lives:
+
+- the OIDC subject the `aws` job presents, and the role trust that must name it (Part 3, runbook step 7),
+  with the agent-run assume on the throwaway role in runbook step 8;
+- the signing keyring written under both names systemd reads, and the key made in a fresh `GNUPGHOME`
+  with fingerprint-named exports and a renewal step (Part 3, runbook step 3);
+- the `systemd-sysupdate` binary's full path in the unit and in the runbook (Part 3, runbook steps 4, 5 and 19),
+  beside the `gpg` and `systemd-pull` checks;
+- every job's `needs` list naming `version`, the `version` job's own `outputs:` map, the input passed through
+  `env`, and the dry run's condition (Part 3);
+- the runbook's order: firewall reach measured on an existing public release asset, the timer enabled only once
+  a release exists, and both mirror switches after the first publish (Part 3, runbook steps 4, 9, 15, 17 and 18);
+- the S3 prune before the manifest write, the role's `s3:GetObject` and `s3:AbortMultipartUpload`, and the
+  bucket's region (Part 3, runbook step 7);
+- `no-store` asserted on the origin alone, with each mirror's error headers read on the throwaway copies
+  (Part 1, Part 3, Part 2 step 12, runbook steps 9 and 10);
+- the agent-run throwaway publishes, and the owner's steps that issue and revoke their access
+  (Part 2 step 12, runbook steps 8, 9, 10 and 12);
+- the college's name withheld in all eight content files, with a control over `dist/` and the PDF text
+  (Part 1, Part 2 step 9);
+- the stale `github.com/Aquaticat/Monochromatic` links repaired in all four files (Part 1);
+- the old hashed resume link answering the not-found page, and no `resume-pdf-sha256` gate anywhere
+  (Part 1, Part 3, runbook steps 13 and 14);
+- the `test:caddy-block` wrapper Caddyfile (Part 2 step 8);
+- the timer sentence, the manifest's second clock, the release job's token and artifact, the dry run's
+  condition, the rollback's oldest version and the rename filter (Part 3, Part 2 step 3).
 
 ## How to read this document
 
@@ -125,7 +125,12 @@ and follows the resume the owner supplied (`D7`, "the resume and CV", below):
   (`src/content/en/about.mdx`, section "Languages");
 - the Dean's Honours List of 2024 Fall stays the only honour shown (`D3`);
 - the Frontend Masters line and its 27 courses go (`D7`, "no Frontend Masters line");
-- the college is named only as an Ontario college, in English and Catalan (`D7`);
+- the college is named only as an Ontario college, in English and Catalan (`D7`),
+  in all eight content files that name it today:
+  `about`, `portfolio-website`, `portfolio-done` and `portfolio-morph-apply`, each in `en` and `ca`
+  (measured by `rg --files-with-matches -i college src/content`, eight files),
+  with a control that searches `dist/` and both PDFs' text for the name and finds nothing
+  (Part 2 step 9; second gate read, A2);
 - work since April is mentioned inside the existing pages, with no new page (`D3`),
   and the items to mention are round four's (`D4`):
   the music player (`package/music-player`),
@@ -147,13 +152,21 @@ It gains both documents and loses the course list:
 - `resume-aquaticat.pdf` is published at the old URL `/resume-no-pii.pdf`;
 - `cv-aquaticat.pdf` is published at `/cv-no-pii.pdf`;
 - the page links both, and the GitHub links point at `github.com/Aquaticats/Monochromatic`
-  (the old name is recorded as stale in the decisions file, "Stated without a question").
+  (the old name is recorded as stale in the decisions file, "Stated without a question");
+- the hashed name the live page links today, `/resume-no-pii.1b9eea04ad.pdf`, is not written by the build
+  once `.pdf` stops being fingerprinted, so it answers the site's not-found page with status 404 after the
+  publish, and no redirect is written for it (final round of the decisions file; measured 2026-12-03:
+  the live resume page links that hashed name, and `/resume-no-pii.pdf` answers 404 there today).
 
 **The portfolio pages are refreshed** (`D2`, `D3`):
 `portfolio-website`, `portfolio-morph-apply`, `portfolio-monochromatic` and `portfolio-done`
 gain the work since April inside their existing text,
 and every place the site lists work names the client engagement,
 which today appears nowhere (`D7`).
+The four stale `github.com/Aquaticat/Monochromatic` links are repaired with them:
+`portfolio-monochromatic` and `portfolio-website`, in `en` and `ca`
+(measured by `rg --files-with-matches 'github\.com/Aquaticat/' src/content`, four files;
+second gate read, A4).
 
 **The two PDFs replace and join `public/resume-no-pii.pdf`.**
 The owner supplied `resume-aquaticat.pdf` (one page)
@@ -176,7 +189,10 @@ and so are its tag pages `/en/tag/todo` and `/ca/tag/todo`.
 the `meta` tag stays because `src/content/en/design-file.mdx` also carries it
 (measured by the gate read, finding L15).
 `/en/todo`, `/ca/todo`, `/zh/todo` and `/todo` then answer the site's not-found page,
-because the build still writes a page per slug per language (`src/build/pages.ts:126-152`).
+because nothing writes a page for a slug the content no longer holds
+(`src/build/pages.ts:126-152` writes one page per slug each language has),
+so the origin's block answers the missing path through `handle_errors`
+(second gate read, A4: the outcome stood and the reason did not).
 
 **Catalan copies are translated in the same change** as every English page the update touches (`D2`),
 and the Chinese copy of `mdx.mdx` is left alone because it is the only Chinese post.
@@ -282,7 +298,8 @@ so a clean URL is answered with no `Cache-Control` while `/en/about.html` gets `
 `caddy-header-probe-clean-urls-second-pass.txt`,
 in the keep folder named under "What this design could not check").
 
-After this update a visitor gets three classes, on all four hostnames:
+After this update a visitor gets three classes;
+the first two hold on all four hostnames:
 
 - a name holding a ten-hex fingerprint (`.ff45fb5dc8.`) gets the immutable header;
 - every other served file gets `no-cache`, which covers HTML, search index, feeds, manifest and robots
@@ -291,7 +308,12 @@ After this update a visitor gets three classes, on all four hostnames:
   (cross-vendor read, finding M8: today `/missing.aaaaaaaaaa.css` answers 404 *with* the immutable header,
   measured in the same probe file).
 
-The mirrors carry the same policy in their own metadata,
+The `no-store` class is the origin's alone: the mirrors set headers per object, and the manifest carries no such
+entry (Part 2 step 8), so `publish:verify` asserts it on the origin only.
+What each mirror sends for an error is unmeasured, and the throwaway copies of runbook steps 9 and 10 are
+where it is read (second gate read, B9).
+
+The mirrors carry the other two classes in their own metadata,
 because they do not read the origin's headers: S3 object metadata for CloudFront,
 the publisher's configuration for Fastly.
 
@@ -313,7 +335,7 @@ It lands before anything else because the survey measured `main` without it,
 so re-measuring contrast on `main` now would measure a tree that is about to change.
 
 - Control: the branch's own test `src/component/quiz-verdict.unit.test.ts` passes on the merged tree,
-  and the sweep of step 12 measures the verdict colours again.
+  and the sweep of step 13 measures the verdict colours again.
 
 ### 2. Fix the line-wrapping rule, then the source lines it broke
 
@@ -370,7 +392,7 @@ Three changes, and the first decides the query's shape:
   (`src/lib/git-dates.ts:365-388`; consolidated-design read, M9: with the date-only format the list is inert
   and its control still passes).
   `gitLogDates` returns the pairs newest-first.
-- **A pure move is skipped by itself.** Git classifies a rename as `R`, so restricting the query to
+- **A pure move is skipped by itself.** Git classifies a pure rename as `R100`, so restricting the query to
   added and modified paths drops it without a list.
   Not checked by a run: `git log --follow --format='%h %aI' --diff-filter=AM -- <path>` was run once by this design
   on `src/content/en/about.mdx` and printed 2026-06-29, 2026-05-14, 2026-05-10 and 2026-04-17,
@@ -381,7 +403,9 @@ Three changes, and the first decides the query's shape:
   read by `getPostDates` beside the `--follow` query.
   The line-wrapping commit the decisions file names, `72c435aedf`,
   is harmless in the list because it touched no content file
-  (measured above); `ece5b7553f` stays listed because a rename of a file whose content also changed is an `M`,
+  (measured above); `ece5b7553f` stays listed although `--diff-filter=AM` already drops it, because git reports
+  a rename whose content also changed as `R<100` and drops that too, so the entry costs nothing and covers the
+  case where the classification changes (second gate read, B11),
   and `f096c5f4a9` and `503a2ce20e` are listed because they are repository-wide rewrites.
 
 The filter order is fixed and is what the control asserts:
@@ -429,7 +453,7 @@ and the RSS feeds and card dates follow the same value (`src/template/pretty-dat
 - `src/i18n/*/index.ts`: `searchNoResults` and `searchFailed` labels.
 
 - Control: `mise run //package/ssg/aquati.cat:test:unit` for the label table,
-  and the step 12 sweep at 320px in both schemes with a blocked pagefind fragment (the survey's own positive control:
+  and the step 13 sweep at 320px in both schemes with a blocked pagefind fragment (the survey's own positive control:
   a blocked font appeared in its failed-request list).
 
 ### 6. Contrast and a second channel
@@ -473,7 +497,7 @@ and the RSS feeds and card dates follow the same value (`src/template/pretty-dat
   The site sets no cookies today, so this adds the first storage key, which the privacy note does not mention:
   recorded here as a content question for the owner (Part 5).
 
-- Control: each item is asserted in the step 12 sweep, except the manifest, which is fetched
+- Control: each item is asserted in the step 13 sweep, except the manifest, which is fetched
   (`curl --silent https://<name>/manifest.webmanifest | jq keys`) and the theme toggle,
   which is driven twice through `agent-browser` with a reload between (`AGENTS.md` rule `VB5`).
 
@@ -513,6 +537,8 @@ Three rules decide a served file's class, and the same module is the only place 
 
 `site-build.json` itself is `no-cache` and is written before the walk's digest of itself is taken,
 so it lists every file but not itself (`files` holds no entry for `site-build.json`).
+`builtAt` records when the walk ran and nothing compares it: `build` is the one string the release, the manifest
+and every check carry, so no version is derived from a second clock (second gate read, B11).
 
 **New tasks** in `package/ssg/aquati.cat/mise.toml`:
 
@@ -523,7 +549,9 @@ so it lists every file but not itself (`files` holds no entry for `site-build.js
   from each base, compares the build id,
   then compares a fixed route sample (`/`, `/en`, `/en/about`, two tag pages,
   `/ca`, `/404.html` through a missing path), one fingerprinted asset, and the
-  `Cache-Control` value of each class, printing one line per assertion and failing on any.
+  `Cache-Control` value of each class, printing one line per assertion and failing on any,
+  with `no-store` asserted on the origin alone because the mirrors set headers per object
+  (second gate read, B9).
   It compares decoded bodies, never transferred bytes, because the three edges encode differently
   (proposal, measured: `zstd`, identity and `br` for one stylesheet).
   `--only-content` makes no network request and asserts the content tree alone,
@@ -532,6 +560,17 @@ so it lists every file but not itself (`files` holds no entry for `site-build.js
   over a throwaway `dist/`, the way `dev:serve` runs it (`mise.toml:57-60`), and asserts the six request
   classes of Part 1. This package has no `Containerfile`, so there is no build container to run it in;
   the task runs the tool on the machine or the runner that calls it (consolidated-design read, M7).
+  A wrapper `Caddyfile` of the task's own is what lets a runner serve the block at all, because the block
+  names `aquati.cat`, gets automatic HTTPS, and roots itself at `/srv/aquati.cat/releases/current`
+  (second gate read, B10): the wrapper's global block turns `auto_https` off, sets one HTTP port on
+  `127.0.0.1` and `admin off`, and its site block imports the checked-in file, so the shipped lines are served
+  unchanged and only the transport, the address and the root come from the wrapper.
+  The throwaway tree is placed at the block's own root path inside a mount namespace or a container
+  (`podman run` with `--cpus`, `--memory` and `--pids-limit`, as `AGENTS.md` rule `HXR` asks),
+  which keeps the block byte-identical to what the owner pastes.
+  The requests carry `Host: aquati.cat`, and the task prints the port it chose and stops the server when it ends.
+  Whether the runner has `podman` is **not checked**; a runner without it fails the task loudly rather than
+  testing a rewritten block.
 
 **The Caddy block, in full.** It lives at
 `package/ssg/aquati.cat/caddy-site-block/Caddyfile`,
@@ -628,6 +667,10 @@ Order inside this step, because each depends on the one before:
 - Control: `mise run //package/ssg/aquati.cat:build` and then the check that every changed English page has a
   Catalan sibling with the same slug: a one-line assertion in `publish:verify --only-content`
   (a `find` over `src/content/en/*.mdx` against `src/content/ca/`), which is the same rule the site's own pages obey.
+- Control for the withheld college name: a search of `dist/` for the name, and the same search over the text of
+  both PDFs, prints no line, so a file the edit missed fails the step (second gate read, A2).
+  The two searches run over `dist/` and the two files under `public/`, and the search pattern is kept out of the
+  committed log, so no commit writes the name this step withholds.
 
 ### 10. The publish tooling, the workflow, the two mirrors
 
@@ -645,7 +688,7 @@ Code, in this order:
 5.  the Fastly Compute app under `package/ssg/aquati.cat/fastly-serve/`, after the vetting of step 11.
 
 **The sweep driver, and why it is committed (consolidated-design read, M6).**
-Steps 1 and 12 and the workflow's `sweep` job all lean on "the sweep driver", and nothing in the design wrote,
+Steps 1 and 13 and the workflow's `sweep` job all lean on "the sweep driver", and nothing in the design wrote,
 named or owned it: the survey's own drivers live only in that survey's scratch folder
 (`keep/driver-scripts/sweep2.ts` and `page-metrics.ts`), which expires a day after its last change.
 So the driver is committed here, rewritten from the survey's, as two files:
@@ -680,7 +723,27 @@ It goes through `.agents/skills/choosing-technology/SKILL.md`, as a repository t
 - Control: the vetting record names the version it approved, and the pinned dependency in
   `package/ssg/aquati.cat/fastly-serve/package.json` matches it.
 
-### 12. The sweep on the artifact that will ship
+### 12. The throwaway publishes, run by an agent
+
+Before any live switch, an agent runs the three publish tasks against throwaway resources,
+which is the seventh round's decision (agents get short-lived access limited to throwaway AWS and Fastly
+resources, and the owner makes every live switch):
+
+- `mise run //package/ssg/aquati.cat:publish:aws -- --build <id>` against the test bucket behind the test
+distribution's OAC, so the per-file metadata, the prune and the rollback copy are exercised on real S3;
+- `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` against the test Compute service,
+  writing a named collection and pointing `live` at it;
+- `mise run //package/ssg/aquati.cat:publish:verify -- --build <id> --base https://<test-domain>`
+  and `--base https://<test-service>.edgecompute.app`, which is where each mirror's class and error headers are
+  read, and where the S3 `Host` question of Part 5 item 3 is answered.
+
+The owner issues that access and revokes it (runbook steps 8 and 12), and no live name is touched.
+
+- Control: every `publish:verify` assertion passes on both throwaway names, and a second upload of a different
+  build leaves no key the newer manifest does not name while `site-build.json` still answers, which is the
+  prune's own control (second gate read, A1 and B7).
+
+### 13. The sweep on the artifact that will ship
 
 The survey measured a build of `main` on this workstation at `906984403c`;
 the publish builds on a runner instead, because that keeps every publishing credential in GitHub,
@@ -733,10 +796,6 @@ on:
         description: 'Build and sweep only, no release, no mirror write'
         type: boolean
         default: true
-      resume-pdf-sha256:
-        description: 'SHA-256 of public/resume-no-pii.pdf the publisher expects'
-        required: true
-        type: string
 permissions: {}
 concurrency:
   group: site-publish
@@ -756,7 +815,7 @@ Each job, its runner, its permissions and what it holds:
   `SITE_BUILDS_GPG_PASSPHRASE`.
 - `wait-origin`: `ubuntu-latest`, `contents: read`, no secret.
 - `aws`: `ubuntu-latest`, `contents: read` and `id-token: write`, and no stored key:
-  it assumes `vars.AWS_SITE_ROLE_ARN` through the OIDC token.
+  it assumes `vars.AWS_SITE_ROLE_ARN` through the OIDC token, in `vars.AWS_SITE_REGION`.
 - `fastly`: `ubuntu-latest`, `contents: read`, and the secret `FASTLY_API_TOKEN`.
 - `verify`: `ubuntu-latest`, `contents: read`, no secret.
 
@@ -767,9 +826,16 @@ because the release it creates belongs to another one.
 The `needs:` chain is `version` → `build` → `sweep` → `release` → `wait-origin` → `aws` → `fastly` → `verify`,
 so each job starts only after the one before it finished, and nothing downstream can publish
 anything until `release` has finished.
+Every job names `version` in its own `needs` beside its predecessor, as `needs: [version, build]` and so on,
+because the `needs` context holds the outputs of a job's direct dependencies and not those of a dependency's
+dependency (second gate read, B6; GitHub's contexts page).
+Each job after `sweep` carries `if: ${{ ! inputs.dry-run }}` on its own job block, so a dry run builds and sweeps
+and stops before `release`, which is the condition a dry run lacked (second gate read, B11).
 
 Only one job carries `environment: site-publish`, and it is `release` (consolidated-design read, M8).
-That environment holds the required reviewer, so one approval gates the publish (`D5`, adopted fixes).
+That environment holds the required reviewer, so one approval gates the publish;
+no decision records the environment as its gate, which is why the second gate read lists it as a choice open to
+veto, and this document names it here rather than in the decisions list.
 Approval is per job and a job can be selected only while it is pending,
 and these jobs run one after another, so an environment on all five would prompt up to five times
 and would start `wait-origin`'s 20-minute clock only after its own approval.
@@ -779,6 +845,14 @@ So `wait-origin`, `aws`, `fastly` and `verify` carry no environment and need no 
 GitHub lets an approver approve their own run unless the environment enables "Prevent self-review"
 (its "Deployments and environments" page, read by the consolidated-design read, which also closed Part 5's
 question about it), so this environment leaves that rule off and the owner approves the run they dispatched.
+
+Because `aws` carries no environment, the OIDC token it presents names the branch and not the environment:
+its subject is `repo:Aquaticats/Monochromatic:ref:refs/heads/main` (second gate read, B1, from GitHub's OIDC
+reference).
+The role's trust policy names that subject, with `job_workflow_ref` pinned to
+`.github/workflows/site-publish.yml@refs/heads/main`, so only this workflow on `main` can assume it (runbook step 7).
+An agent proves the whole assume on the throwaway role before the owner creates the live one (runbook step 8),
+and no dry run can prove it, because a dry run stops before the `aws` job.
 
 **`version`.** Resolves the commit and stamps the build id once, so the manifest, the release and every check
 carry one string (consolidated-design read, H2).
@@ -1544,7 +1618,7 @@ The environment therefore leaves that rule off, and the workflow section states 
 - **The survey's own limits**, which carry into this design's defect list: no Firefox, no keyboard or focus pass,
   no widths between 320 and 1280, no print layout, and 42 external links listed but never fetched
   (survey, "What I could not do").
-  A fresh count of this worktree's `dist/` finds 40 distinct off-site links (Part 2 step 12's control),
+  A fresh count of this worktree's `dist/` finds 40 distinct off-site links (Part 2 step 13's control),
   so the survey's 42 counts a different set, and the sweep fetches what `dist/` holds rather than either number.
 
 ## Where this design disagrees
