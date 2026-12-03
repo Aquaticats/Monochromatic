@@ -30,8 +30,12 @@ const LABEL_KEYS = [
   'siteDescription',
   'chooseALang',
   'searchPlaceholder',
+  'searchNoResults',
+  'searchFailed',
   'postNotInLang',
-  'redirectingToLangChooser',
+  'postNotInLangBody',
+  'notFoundTitle',
+  'notFoundBody',
   'themeToggle',
   'langSwitcher',
   'published',
@@ -42,6 +46,8 @@ const LABEL_KEYS = [
   'alertNote',
   'alertTip',
   'alertWarning',
+  'verdictCorrect',
+  'verdictWrong',
 ] as const;
 
 await describe({

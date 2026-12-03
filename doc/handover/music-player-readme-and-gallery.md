@@ -532,8 +532,11 @@ Given through the question tool in the session that recorded the note under "Sta
   The owner heard the background playback.
   Not covered:
   the next track starting by itself at a track's end in the background,
-  audio focus regained after a call,
   and the notification or lock screen buttons after the process was killed.
+  (Audio focus regained after a call was listed here too;
+  the owner ruled it out on 2026-12-03:
+  "not in scope, ever",
+  D140.)
   So `targetSdk` moves to 37 in the update,
   and those paths are run on the Pixel 6 with a debug build installed beside the release
   (`-PdebugApplicationIdSuffix=.debug`),
@@ -967,6 +970,19 @@ its findings that change the design are recorded here and in D135 to D139).
     confirmed with `dumpsys device_state`,
     after E3 (tabletop-c) is built on Android:
     the owner answered "Build E3, then capture" on 2026-12-03.
+    The round on branch `feat/music-player-android-app-e3-tabletop-crease-row` (unmerged) built E3 differently:
+    rows stay put and a row touching the hinge has its text hidden
+    (in its capture "Idol Corruption" and "KillerToy" are blank),
+    with the 110 px band floor from D110 (adopted, veto open),
+    and only the track list handles the hinge
+    (the folder row "Cynic · Cytus Sound Team · Cö shu Nie" and the rail's "J" sit on it, painted).
+    Asked 2026-12-03T06:10-05:00;
+    the owner answered "Row hops the hinge, but only the edge of text avoids hinge"
+    and "All text keeps off the hinge",
+    recorded as E3's amendment.
+    A new round builds that shape on top of the first round's branch (its band reading,
+    floor and debug host stay),
+    then the tabletop capture follows.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
@@ -989,12 +1005,23 @@ its findings that change the design are recorded here and in D135 to D139).
         because the app implements no playback resumption
         although D86 restores folder,
         track and position at launch.
-        A writer round fixes it
-        (`music-player-android-app-playback-resumption-after-process-death-2026-12-03`);
-        the session repeats the run after its merge.
+        Fixed by `89e8c23907` (2026-12-03T06:14-05:00:
+        `onPlaybackResumption` from `SessionStore`,
+        the set-media-item command and a manifest media-button receiver,
+        both of which media3 1.11.1 requires);
+        the session repeats the run on the merged build.
+        The first repeat (2026-12-03T06:16-05:00) stopped before any step:
+        the phone was dozing behind its lock screen,
+        and nothing on it changed;
+        the combined Android check on `main` after the merge was green
+        (build,
+        1,431 unit tests,
+        lint,
+        detekt).
     -   Audio focus after a call:
-        needs a real call,
-        so it stays for the owner.
+        not checked and never to be;
+        the owner, 2026-12-03:
+        "not in scope, ever" (D140).
     Two lessons for the script,
     kept here because they cost runs:
     `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);

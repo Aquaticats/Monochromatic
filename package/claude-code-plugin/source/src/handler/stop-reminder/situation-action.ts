@@ -9,6 +9,10 @@
  running task means Claude Code will wake the session itself, and whether it
  does so reliably is measured by the verdict log before this table widens.
 
+ A wait on the user is released, and leaves the split-verdict mass, while a Code Mode script
+ still shows a question tool call: the question is already in front of the user, so routing it
+ through `AskUserQuestion` again is wrong. See `open-question.ts`.
+
  Pure by construction; the handler supplies every input.
 
  @module
@@ -93,9 +97,24 @@ const NOTHING_RUNNING_REASON: readonly string[] = [
 ];
 
 /**
+ Hook state each table entry reads.
+ */
+type SituationState = {
+  /**
+   `background_tasks` from the `Stop` event.
+   */
+  readonly backgroundTasks: readonly BackgroundTask[];
+
+  /**
+   Whether a Code Mode script still shows a question tool call to the user; see `open-question.ts`.
+   */
+  readonly questionToolOpen: boolean;
+};
+
+/**
  Action per situation, as a lookup so a new label is a type error until it is handled here.
  */
-const ACTIONS: Readonly<Record<Situation, (state: { readonly backgroundTasks: readonly BackgroundTask[]; },) => SituationAction>> = {
+const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationAction>> = {
   announces_own_next_step: function announces(): SituationAction {
     return {
       kind: 'block',
@@ -110,12 +129,17 @@ const ACTIONS: Readonly<Record<Situation, (state: { readonly backgroundTasks: re
       reason: OPEN_WORK_REASON,
     };
   },
-  waits_on_user: function waitsOnUser(): SituationAction {
-    return {
-      kind: 'block',
-      why: 'waits on user in prose',
-      reason: WAITS_ON_USER_REASON,
-    };
+  waits_on_user: function waitsOnUser({ questionToolOpen, },): SituationAction {
+    return questionToolOpen
+      ? {
+        kind: 'release',
+        why: 'waits on user and a question tool call is open',
+      }
+      : {
+        kind: 'block',
+        why: 'waits on user in prose',
+        reason: WAITS_ON_USER_REASON,
+      };
   },
   waits_on_background_work: function waitsOnBackground(
     { backgroundTasks, },
@@ -194,19 +218,52 @@ function wholePercent(probability: number,): number {
 }
 
 /**
- Finds the always-blocking label with the largest probability.
+ Labels that block in the current hook state.
 
- @param probabilities - Luna's probability for every label
+ A wait on the user does not block while a question tool call is open, so it neither blocks alone
+ nor adds to the mass of a split verdict then.
 
- @returns the largest of the always-blocking labels, the first of them on a tie
+ @param questionToolOpen - whether a Code Mode script still shows a question tool call
+
+ @returns the always-blocking labels that apply, in tie-break order
 
  @example
  ```ts
- largestBlockingLabel({ ...scores, waits_on_user: 0.54, leaves_open_work: 0.37 }); // 'waits_on_user'
+ blockingLabelsFor(true); // ['announces_own_next_step', 'leaves_open_work']
  ```
  */
-function largestBlockingLabel(probabilities: SituationVerdict['probabilities'],): BlockingLabel {
-  return BLOCKING_LABELS.reduce(function larger(
+function blockingLabelsFor(questionToolOpen: boolean,): readonly BlockingLabel[] {
+  return questionToolOpen
+    ? BLOCKING_LABELS.filter(function blocksWhileAsked(label,) {
+      return label !== 'waits_on_user';
+    },)
+    : BLOCKING_LABELS;
+}
+
+/**
+ Finds the blocking label with the largest probability.
+
+ @param probabilities - Luna's probability for every label
+
+ @param labels - blocking labels that apply, in tie-break order; never empty
+
+ @returns the largest of those labels, the first of them on a tie
+
+ @example
+ ```ts
+ largestBlockingLabel({ probabilities: { ...scores, waits_on_user: 0.54, leaves_open_work: 0.37 }, labels: BLOCKING_LABELS }); // 'waits_on_user'
+ ```
+ */
+function largestBlockingLabel(
+  {
+    probabilities,
+    labels,
+  }: {
+    readonly probabilities: SituationVerdict['probabilities'];
+    readonly labels: readonly BlockingLabel[];
+  },
+): BlockingLabel {
+  return labels.reduce(function larger(
     best,
     label,
   ) {
@@ -225,6 +282,8 @@ function largestBlockingLabel(probabilities: SituationVerdict['probabilities'],)
 
  @param backgroundTasks - `background_tasks` from the `Stop` event
 
+ @param questionToolOpen - whether a Code Mode script still shows a question tool call
+
  @returns action with a reason that names why, for the verdict log
 
  @example
@@ -236,16 +295,22 @@ function situationAction(
   {
     verdict,
     backgroundTasks,
+    questionToolOpen = false,
   }: {
     readonly verdict: SituationVerdict;
     readonly backgroundTasks: readonly BackgroundTask[];
+    readonly questionToolOpen?: boolean;
   },
 ): SituationAction {
   if (verdict.probability < ACT_PROBABILITY) {
     /**
+     Labels that block in this hook state.
+     */
+    const labels = blockingLabelsFor(questionToolOpen,);
+    /**
      Combined probability of the labels that block whatever the background state.
      */
-    const blockingMass = BLOCKING_LABELS.reduce(
+    const blockingMass = labels.reduce(
       function sum(
         running,
         label,
@@ -258,7 +323,10 @@ function situationAction(
       /**
        Label whose reason the split verdict borrows.
        */
-      const largest = largestBlockingLabel(verdict.probabilities,);
+      const largest = largestBlockingLabel({
+        probabilities: verdict.probabilities,
+        labels,
+      },);
       return {
         kind: 'block',
         why: `blocking labels together ${blockingMass.toFixed(2,)} with none at ${String(ACT_PROBABILITY,)}; largest ${largest}`,
@@ -270,10 +338,16 @@ function situationAction(
       why: `probability ${String(verdict.probability,)} for ${verdict.situation} is below ${String(ACT_PROBABILITY,)}`,
     };
   }
-  return ACTIONS[verdict.situation]({ backgroundTasks, });
+  return ACTIONS[verdict.situation]({
+    backgroundTasks,
+    questionToolOpen,
+  },);
 }
 
-export type { SituationAction, };
+export type {
+  SituationAction,
+  SituationState,
+};
 
 export {
   ACTIONS,

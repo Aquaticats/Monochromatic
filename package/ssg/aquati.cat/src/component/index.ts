@@ -34,12 +34,17 @@ import { ShuffleChildren, } from './shuffle-children.ts';
 type MdxCalloutProps = Omit<CalloutAlertProps, 'lang'>;
 
 /**
+ Props an MDX quiz question supplies; the locale is bound by {@link createMdxComponents}.
+ */
+type MdxQuestionProps = Omit<Parameters<typeof QuestionRadio>[0], 'lang'>;
+
+/**
  Component map MDX resolves capitalized tag names against.
  */
 export type MdxComponents = {
   readonly CalloutAlert: (props: MdxCalloutProps,) => ReturnType<typeof CalloutAlert>;
-  readonly QuestionCheckbox: typeof QuestionCheckbox;
-  readonly QuestionRadio: typeof QuestionRadio;
+  readonly QuestionCheckbox: (props: MdxQuestionProps,) => ReturnType<typeof QuestionCheckbox>;
+  readonly QuestionRadio: (props: MdxQuestionProps,) => ReturnType<typeof QuestionRadio>;
   readonly ShuffleChildren: typeof ShuffleChildren;
 };
 
@@ -58,14 +63,24 @@ export type MdxComponents = {
  */
 export function createMdxComponents(lang: Locale,): MdxComponents {
   return {
-    CalloutAlert: function calloutInLocale(props: MdxCalloutProps,) {
+    CalloutAlert: function calloutInLocale(props: MdxCalloutProps,): ReturnType<typeof CalloutAlert> {
       return CalloutAlert({
         ...props,
         lang,
       },);
     },
-    QuestionCheckbox,
-    QuestionRadio,
+    QuestionCheckbox: function checkboxInLocale(props: MdxQuestionProps,): ReturnType<typeof QuestionCheckbox> {
+      return QuestionCheckbox({
+        ...props,
+        lang,
+      },);
+    },
+    QuestionRadio: function radioInLocale(props: MdxQuestionProps,): ReturnType<typeof QuestionRadio> {
+      return QuestionRadio({
+        ...props,
+        lang,
+      },);
+    },
     ShuffleChildren,
   };
 }

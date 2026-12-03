@@ -12,7 +12,6 @@
  
  Run via `mise run build:site` or `node src/build.ts`.
  */
-import type { ReadonlyDeep, } from 'type-fest';
 import { relative, } from 'node:path';
 
 import {
@@ -197,15 +196,19 @@ const posts = attachDates({
 
 /**
  Results from processing each post: rendered HTML and cache entry.
+ 
+ `entry` keeps {@link CacheEntry}'s own declaration, whose `frontmatter` dates
+ are `Date` because the git-date reuse path hands them to `ResolvedDates`;
+ a deep-readonly wrapper would turn them into `ReadonlyDate`.
  */
 const processResults = await Promise.all(posts.map(async function processPost(
   post,
-): Promise<ReadonlyDeep<{
-  contentKey: string;
-  cacheKey: string;
-  entry: CacheEntry;
-  fromCache: boolean;
-}>> {
+): Promise<{
+  readonly contentKey: string;
+  readonly cacheKey: string;
+  readonly entry: CacheEntry;
+  readonly fromCache: boolean;
+}> {
   /**
    Repo-relative path used as the manifest key for this post.
    */

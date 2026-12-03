@@ -1,4 +1,10 @@
 {
+  "name": "Aquaticat",
+  "short_name": "Aquaticat",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#bf97e3",
+  "background_color": "#fff5ff",
   "icons": [
     {
       "src": "/icon-192.png",

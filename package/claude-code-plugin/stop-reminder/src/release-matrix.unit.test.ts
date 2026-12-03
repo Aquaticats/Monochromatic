@@ -171,6 +171,102 @@ function blocksFor(
 }
 
 /**
+ Eval number of the Code Mode script that asks a question in the open-question cases.
+ */
+const QUESTION_EVAL = 7;
+
+/**
+ `tool_use_id` of the `REPL` call whose script asks that question.
+ */
+const QUESTION_HOST = 'toolu_question_host';
+
+/**
+ Transcript lines of that script, shaped as Claude Code writes them: its receipt, then its call to the question tool.
+ */
+const QUESTION_ASKED = [
+  JSON.stringify({
+    type: 'user',
+    message: { content: [{ type: 'tool_result', tool_use_id: QUESTION_HOST, content: `(dispatched #${String(QUESTION_EVAL,)})`, },], },
+  },),
+  JSON.stringify({
+    type: 'data-flow-records',
+    records: [{ tool_name: 'AskUserQuestion', tool_use_id: QUESTION_HOST, inner_call_index: 0, },],
+  },),
+] as const;
+
+/**
+ Transcript line queuing the end of that script, the form most ends take.
+ */
+const QUESTION_SCRIPT_ENDED = JSON.stringify({
+  type: 'queue-operation',
+  operation: 'enqueue',
+  content: `<event kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="1" status="settled"></event>`,
+},);
+
+/**
+ Final message ending in a question, which the trailing-question detector reminds about.
+ */
+const ASKING_MESSAGE = 'The plan is ready. Which of the three options do you want?';
+
+/**
+ Runs the built hook on a first stop with forced continuation off, so any block comes from the wording detectors.
+
+ @param name - case name, used for the transcript file
+
+ @param lines - transcript lines, oldest first
+
+ @param backgroundTasks - `background_tasks` for the synthetic `Stop` payload
+
+ @param message - final assistant message
+
+ @returns parsed hook output
+
+ @example
+ ```ts
+ firstStopOutput({ name: 'asked', lines: [HUMAN], backgroundTasks: [], message: ASKING_MESSAGE });
+ ```
+ */
+function firstStopOutput(
+  {
+    name,
+    lines,
+    backgroundTasks,
+    message,
+  }: {
+    readonly name: string;
+    readonly lines: readonly string[];
+    readonly backgroundTasks: readonly Record<string, string>[];
+    readonly message: string;
+  },
+): { readonly decision?: string; readonly reason?: string } {
+  /**
+   Transcript path handed to the hook through the synthetic payload.
+   */
+  const transcript = join(SCRATCH, `${name}.jsonl`,);
+
+  writeFileSync(transcript, `${lines.join('\n',)}\n`,);
+
+  return JSON.parse(execFileSync('node', [BUNDLE,], {
+    input: JSON.stringify({
+      session_id: 's',
+      transcript_path: transcript,
+      cwd: SCRATCH,
+      permission_mode: 'default',
+      hook_event_name: 'Stop',
+      stop_hook_active: false,
+      last_assistant_message: message,
+      background_tasks: backgroundTasks,
+    },),
+    encoding: 'utf8',
+    env: {
+      ...Object.fromEntries(Object.entries(process.env,)
+        .filter(([key,],) => key !== 'MONOCHROMATIC_STOP_AUTO_CONTINUE'),),
+      MONOCHROMATIC_STOP_LUNA: 'off',
+    },
+  },),) as { readonly decision?: string; readonly reason?: string };
+}
+
+/**
  Runs the built hook with the Luna check on but no way to reach the gateway.
 
  The credential is removed from the environment and the session directory has
@@ -293,6 +389,28 @@ await describe({
           backgroundTasks: [],
           optedIn: true,
         },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'leaves a trailing question alone while a Code Mode script holds the question tool open',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-open',
+          lines: [HUMAN, ...QUESTION_ASKED,],
+          backgroundTasks: [{ id: 'code-1', type: 'code', status: 'running', },],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe(undefined,);
+      },
+    },),
+    it({
+      name: 'reminds about a trailing question once the script that asked has ended',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-ended',
+          lines: [HUMAN, ...QUESTION_ASKED, QUESTION_SCRIPT_ENDED,],
+          backgroundTasks: [{ id: 'code-1', type: 'code', status: 'running', },],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe('block',);
       },
     },),
   ],
