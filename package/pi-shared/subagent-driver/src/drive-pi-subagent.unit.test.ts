@@ -2282,6 +2282,31 @@ await describe({
       },
     },),
     it({
+      name: 'ends a run whose agent answered with no text as empty-answer, not as the idle of a run that came back, and leaves a run whose answer held a word idle',
+      fn: async () => {
+        /**
+         The run whose agent's last answer said nothing.
+         */
+        const silent = await runDriver({ scenario: 'empty-answer', },);
+        // The reply was read and it was empty, so the ending below is about an answer that said nothing rather than one never read.
+        expect(silent.feed.filter(function isAnAnswer(entry,) {
+          return entry.kind === 'assistant';
+        },).map(function textOf(entry,) {
+          return entry.text;
+        },),).toEqual(['',],);
+        expect(silent.summary.endReason,).toBe('empty-answer',);
+        // A run whose agent said nothing did not finish its task, so it is no run that came back clean.
+        expect(silent.status,).toBe(FAILED_STATUS,);
+        /**
+         The run whose last answer held a word, which is what makes the assertion above about the empty answer rather than about
+         every run of this driver.
+         */
+        const answered = await runDriver({ scenario: 'normal', },);
+        expect(answered.summary.endReason,).toBe('idle',);
+        expect(answered.status,).toBe(CLEAN_STATUS,);
+      },
+    },),
+    it({
       name: 'a prompt Pi handles without a run ends idle, with no settled event to wait for',
       fn: async () => {
         const run = await runDriver({ scenario: 'handled', },);

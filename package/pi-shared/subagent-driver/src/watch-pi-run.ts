@@ -29,6 +29,7 @@ import {
 import {
   CLAIM_NAME_START,
   dropEarlierClaimsOf,
+  dropKeptNamesThatHoldNothing,
   keepFailure,
   returnToInbox,
 } from './an-inbox-message-pi-did-not-take.ts';
@@ -152,7 +153,7 @@ async function deliverMessage({
   }
   else {
     await keepFailure({
-      watch,
+      inbox: watch.inbox,
       name,
       claim,
     },);
@@ -244,7 +245,7 @@ async function deliverOrSetAside({
         },);
       try {
         await keepFailure({
-          watch,
+          inbox: watch.inbox,
           name,
           claim,
         },);
@@ -306,11 +307,15 @@ async function progressAgainstLimits(
 /**
  Lists the messages ready to read. A name starting with a dot is still being written, is being delivered, or was refused.
 
+ A kept name holding nothing, which a keep on a file system without hard links leaves when its pass was ended before the message was
+ written into it, is removed here first, so a folder's next look reads no record of a message that was never written.
+
  @param inbox - inbox folder
 
  @returns message file names, in order
  */
 async function readyMessages(inbox: string,): Promise<readonly string[]> {
+  await dropKeptNamesThatHoldNothing({ inbox, },);
   return (await readdir(inbox,)).filter(function isReady(name,) {
     return !name.startsWith('.',);
   },)
@@ -424,7 +429,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       if (asked !== 'nothing') {
         continue;
       }
-      return 'idle';
+      // An agent that ended its turn having said nothing has not answered, so the run is no run that came back: its reason says so
+      // rather than the `idle` a coordinator reads as an agent whose work is done and readable.
+      return watch.record
+        .lastAnswerWasEmpty() ? 'empty-answer' : 'idle';
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
