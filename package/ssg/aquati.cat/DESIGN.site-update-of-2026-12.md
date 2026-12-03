@@ -709,8 +709,9 @@ in light and dark (480 loads)").
   unable to fail counts as nothing (`AGENTS.md` rule `QPC`).
 
 - Control: a dispatch with `dry-run` true builds, sweeps and writes nothing;
-  the first real publish's `verify` job is the end-to-end control, and its output is the evidence
-  that the four names agree.
+  the end-to-end control is the owner's four-name `publish:verify` of runbook step 19, not the publish job's own
+  `verify`, because that job fails on the three mirror names until runbook steps 17 and 18 move their live
+  pointers (Part 3, "The order of a publish").
 
 ### 11. Technology vetting for the Fastly static publisher
 
@@ -1005,8 +1006,9 @@ which:
   runbook step 7 lists the same five actions).
 
 **`fastly`.** Runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`,
-which publishes a new named collection through the static publisher and then points the service's
-`live` collection at it; `--service` names another service, which is how Part 2 step 12 points it at the test one.
+which publishes a new named collection through the static publisher and then points the service named by
+`vars.FASTLY_SERVICE` (runbook step 10) at it, at its `live` collection; `--service` names another service, which is
+how Part 2 step 12 points it at a test one.
 The publisher's exact CLI and flags are **not checked**:
 they are read from the package after the vetting of Part 2 step 11.
 
@@ -1180,8 +1182,8 @@ decisions file calls it adopted, not answered).
 - `RandomizedDelaySec` keeps many servers on one address from ticking together, and matters here only if
   the owner runs a second host later.
 
-The timer is installed by runbook step 5 and enabled by runbook step 15, during the first publish and only once a
-release exists in the builds repository (second gate read, B5).
+The timer is installed by runbook step 5 and enabled by runbook step 15, during the first publish, once the
+`release` job has finished and its release answers (second gate read, B5).
 Before a release exists that address answers 404, so a timer enabled earlier would log a failed fetch every five
 minutes and its journal would make Part 5 item 8's "no failed fetch" check unreadable.
 Nothing else starts the origin's update, so **without** the timer enabled no release reaches the origin
@@ -1203,7 +1205,7 @@ and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming 
     The same help text says the steps "do not form a single atomic operation",
     so the argument is the invisibility of the draft and never atomicity (consolidated-design read, L4).
 2.  The server's timer may pick it up at any tick (the timer is enabled by runbook step 15, once this first
-    release exists).
+    release exists and answers).
     Nothing else starts the origin's update.
 3.  `systemd-sysupdate` verifies, unpacks, then moves `current`.
     So the origin's old build serves until the whole new tree is on disk and complete,
@@ -1423,12 +1425,16 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     ```
 
     Store `site-builds-secret.asc` as the secret `SITE_BUILDS_GPG_KEY` and its passphrase as
-    `SITE_BUILDS_GPG_PASSPHRASE`, then delete the folder and both files from the workstation.
-    Copy `site-builds-public.asc` to the server and write it under **both** names systemd reads, as armored text
-    in each file, because gpg detects the encoding:
+    `SITE_BUILDS_GPG_PASSPHRASE`, and keep one copy of `site-builds-secret.asc` somewhere you can reach in two
+    years, as an age-encrypted file or in the password manager: a GitHub secret cannot be read back, and step 21
+    re-imports this file to extend the same fingerprint (second gate read, B3).
+    Then delete the `GNUPGHOME` and the public file from the workstation.
+    Copy `site-builds-public.asc` to the server and write it under **both** names systemd reads, as the export
+    produced it:
     `cp site-builds-public.asc /etc/systemd/import-pubring.pgp` and
     `cp site-builds-public.asc /etc/systemd/import-pubring.gpg`,
     each file owned by root with mode 0644.
+    The check below is what proves gpg reads that form from both files; the export's encoding is not argued here.
     Both names are written because systemd before 258 reads only `.gpg` and 258 and later read `.pgp` first
     (second gate read, B2, from systemd's `meson.build` and NEWS); one file under two names is the one state that
     verifies on every version `D8` accepts, and it also holds the key the server trusts to the one this step made.
@@ -1440,9 +1446,9 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `gpg`, not `gpgv`, is the check because systemd runs `gpg2` or `gpg` and never `gpgv`
     (second gate read, B2, from `src/shared/pull-common.c`; this machine's systemd 262 and the v255 source agree).
     A second check happens at the first publish, where `systemd-sysupdate`'s own run names no signature
-    failure (runbook step 16).
+    failure (runbook step 15).
     **Renewal.** The key expires two years from this step, and every download then fails verification with no
-    build installing. Runbook step 20 is the renewal, and step 1's check is repeated after it.
+    build installing. Runbook step 21 is the renewal, and it repeats the checks above.
     A GitHub issue titled for the expiry date is opened when this step runs, so the date is not a thing anyone has
     to remember (`D8`'s two-year expiry; second gate read, B3).
 
@@ -1458,14 +1464,17 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     ls --long /usr/lib/systemd/systemd-pull
     curl --location --max-time 20 --output /dev/null \
       --write-out '%{http_code} %{remote_ip}\n' \
-      https://github.com/systemd/systemd/releases/latest/download/README
+      '<the asset URL you filled in above>'
     ```
 
-    The test address is any public release asset of any repository, because the builds repository has no release
-    until the first publish (second gate read, B5: a check against `aquati.cat-builds`'s `latest` would answer 404
-    and its exit would send the owner to widen the production firewall for no reason).
-    Take the asset name from `gh release view --repo systemd/systemd --json assets --jq '.assets[0].name'` on the
-    workstation, and use the same name in the URL; a wrong name answers 404 and proves nothing.
+    The test address is the URL of any public release asset of any repository, because the builds repository has no
+    release until the first publish (second gate read, B5: a check against `aquati.cat-builds`'s `latest` would
+    answer 404 and its exit would send the owner to widen the production firewall for no reason).
+    Fill it in on the workstation from a release that exists:
+    `gh release view --repo systemd/systemd --json assets --jq '.assets[].url'` prints the assets' API URLs, and
+    `gh release view --repo systemd/systemd --json assets --jq '.assets[].name'` prints the names; the browser URL is
+    `https://github.com/systemd/systemd/releases/download/<tag>/<name>`.
+    A name that does not exist answers 404 and proves nothing.
     Check: a version at or above 251, a `gpg` path, a `systemd-pull` file, a `200`, and a `remote_ip` inside
     `185.199.108.0/22`.
     Note the binary's full path, because the unit and every later step use it (second gate read, B4).
@@ -1480,10 +1489,11 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     Needs: the server's SSH, root.
     Do: write the three files of Part 3 verbatim, with `ExecStart` naming the path step 4 printed, then
     `systemctl --no-ask-password daemon-reload`.
-    Check: `<that path> --definitions=/etc/sysupdate.d list` names no candidate yet, because no release exists,
-    and `systemctl --no-ask-password start aquati.cat-sysupdate.service` answers 0 with the journal naming
-    "no update" while the seed is newest; a fetch failure here is expected and says the address has no release,
-    which the first publish changes.
+    Check: `<that path> --definitions=/etc/sysupdate.d list` names no candidate yet, because no release exists.
+    A start before the first release is expected to leave the unit's status nonzero with a journal line naming a
+    failed manifest fetch, which is what an address with no release answers; nothing installs and the seed keeps
+    serving.
+    That expectation is an inference from the fetch order and is checked by this step's own run.
     Do not enable the timer in this step: step 15 enables it at the first publish, once a release exists, and a
     timer enabled here would log a failed fetch every five minutes until then (second gate read, B5).
 
@@ -1525,9 +1535,12 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     the repository variables `AWS_SITE_ROLE_ARN`, `AWS_SITE_BUCKET` and `AWS_SITE_REGION`; and the environment
     `site-publish` with the owner as required reviewer, and "Prevent self-review" left off, because the owner is
     the only approver.
-    Check: `aws sts assume-role` is refused for a subject other than `main`, and the agent-run assume of step 8
-    succeeds on this role before any live publish; the bucket's `HeadBucket` answers 200.
-    A dry run cannot make this check, because a dry run stops before the `aws` job (second gate read, B1).
+    Check: `aws sts assume-role` is refused for a subject other than `main`, and the bucket's `HeadBucket`
+    answers 200. The assume itself is proven on the throwaway role of step 8, which the owner creates on that
+    step's evidence, and not here: a live role cannot be assumed before it exists, and a dry run stops before the
+    `aws` job, so the live prove rides on the first publish (second gate read, B1).
+    That order is this run's reading of B1's "proves the assume on the throwaway role before the owner creates the
+    live one", and it is reported rather than settled.
 
 8.  **AWS and Fastly: issue the throwaway test access.** **once**, before the first live publish.
     Needs: the AWS console and the Fastly panel.
@@ -1543,8 +1556,11 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     Do: duplicate the live distribution's settings into the throwaway one,
     swap its origin to the test bucket through OAC, attach the rewrite function, map only 404 to `/404.html`,
     turn compression on, and record the origin request policy it keeps.
-    Then the agent runs `mise run //package/ssg/aquati.cat:publish:aws -- --build <id>` against the test bucket
+    Then the agent runs
+    `mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <test bucket> --region <test region>`
     and `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-domain> --build <id>`.
+    The two overrides are load bearing: without them the task reads `vars.AWS_SITE_BUCKET` and writes the live
+    bucket (Part 2 step 12).
     Check: every assertion passes, including the clean URL `/en/about`, the immutable header on the
     fingerprinted asset, `no-cache` on HTML, the 404 body, and the error header the mirror actually sends, which
     is measured here rather than assumed (second gate read, B9).
@@ -1555,8 +1571,14 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
 10. **Fastly, throwaway service on its own default domain.**
     Needs: the Fastly control panel, and the throwaway service and token of step 8.
     Do: create the Compute service and let it keep its `*.edgecompute.app` default domain;
-    then the agent runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` with the test token and
+    record its name in the repository variable `vars.FASTLY_SERVICE`, because the `fastly` job reads it and step 18
+    makes this same service the live one;
+    then the agent runs
+    `mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> --service <test service>` with the test
+    token, and
     `mise run //package/ssg/aquati.cat:publish:verify -- --base https://<test-service>.edgecompute.app --build <id>`.
+    The `--service` override is load bearing: without it the task points the live service's collection (Part 2
+    step 12).
     Check: one build id on the default domain, both header classes on content, and the error header that name
     sends, recorded for `verify`'s origin-only assertion (second gate read, B9; Part 5 item 6 answers what it sends
     for a request that does not accept HTML).
@@ -1570,13 +1592,15 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `purge_select` for the purge; store it as `FASTLY_API_TOKEN`.
     Check: `gh secret list` names it, and the first publish's `fastly` job succeeds.
 
-12. **Revoke the throwaway access.** **once**.
+12. **Revoke the throwaway access.** **once**, as soon as the agent's throwaway runs of steps 9 and 10 pass.
     Needs: the AWS console and the Fastly panel.
-    Do: delete the assume role and its credentials from step 8 and the test Fastly token from step 8, and then the
-    test bucket, the test distribution and the Compute service once their evidence is recorded.
-    Check: the agent's old credentials answer `AccessDenied`, and `fastly` refuses the old token.
-    Nothing of the throwaway set survives a successful first publish, so a later agent cannot publish to a live
-    resource by accident.
+    Do: delete the assume role and its credentials from step 8, and the test Fastly token from step 8; then delete
+    the test bucket and the test distribution once their evidence is recorded.
+    Keep the Compute service: it is the service step 18 moves `fastly.aquati.cat` onto, so it is the live one and
+    not a throwaway, and its name is what `vars.FASTLY_SERVICE` holds.
+    Check: the agent's old credentials answer `AccessDenied`, and `fastly` refuses the old test token.
+    Nothing else of the throwaway set survives a successful first publish, so a later agent cannot publish to a live
+    bucket or distribution by accident.
 
 ### Each publish
 
@@ -1598,15 +1622,18 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     approved job and need no approval of their own.
     Check: the `version` and `build` jobs print one build id, and `sweep` passes.
 
-15. **Enable the origin's timer.** **the first publish only**, right after the approval in step 14.
+15. **Enable the origin's timer.** **the first publish only**, once the `release` job has finished and its release
+    answers.
     Needs: the server's SSH, root.
-    Do: `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
+    Do: confirm the release exists before enabling anything:
+    `gh release view --repo Aquaticats/aquati.cat-builds --json tagName --jq .tagName` names the build id.
+    Then `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer`.
     The timer is enabled here and not in step 6 because a timer with no release fetches a 404 every five minutes,
-    which is the state that made the earlier order's journal unreadable (second gate read, B5).
+    which is the state that made the earlier order's journal unreadable (second gate read, B5); waiting for the
+    release job rather than approving it is what keeps that state from existing for even one tick.
     Check: `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` answers `enabled`, and
     `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` names its next activation.
-    A first tick that logs a failed fetch is expected if the release job has not finished yet; the next one is
-    inside `wait-origin`'s 20-minute window.
+    The first tick after it is inside `wait-origin`'s 20-minute window.
 
 16. **Watch the origin.**
     Needs: nothing while the job passes, and the server's SSH for the two commands below, which only a failure
@@ -1619,12 +1646,21 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `systemctl --no-ask-password status aquati.cat-sysupdate.timer` and
     `journalctl --unit aquati.cat-sysupdate.service --since=-1h --lines=80`, and see Part 5 for the exits.
 
-17. **CloudFront, live switch, with the old configuration saved.** **after the first publish.**
+### After the first publish only
+
+Steps 17 to 19 close the first publish: 17 and 18 point the two mirrors at the copies the first publish wrote, and
+19's manual four-name check is what then proves all four agree. A later publish rewrites those copies through the
+`aws` and `fastly` jobs and its `verify` job asserts all four names by itself, so none of these steps runs again.
+
+17. **CloudFront, live switch, with the old configuration saved.**
     Needs: the AWS console.
     Do: `aws cloudfront get-distribution-config --id <id> > distribution-before.json` (keep the file and its `ETag`),
     then make the same four edits on the live distribution, then wait for the deployment to reach `Deployed`.
     The bucket holds a build by now: the `aws` job of the publish that just finished wrote it, so the two AWS names
     never answer an empty bucket (second gate read, B8).
+    That the `aws` job finished is what the run's own `verify` failure tells the owner: the job fails on this name
+    because the switch had not happened yet, so a failure naming it means the bucket write is behind it.
+    On later publishes the distribution is already this shape and this step does not run again.
     Check: `mise run //package/ssg/aquati.cat:publish:verify -- --build <id>
     --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat`
     passes, and `dig +short amazon.aquati.cat` still answers CloudFront's addresses.
@@ -1633,12 +1669,13 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     then wait for `Deployed`.
     Both AWS names answer from the old origin until this step, so a failure here costs those two names only.
 
-18. **Fastly: move `fastly.aquati.cat` to the Compute service.** **after the first publish.**
+18. **Fastly: move `fastly.aquati.cat` to the Compute service.**
     Needs: the Fastly control panel.
     Do, in this order: save the current VCL service's active version number and the domain's configuration;
     then move `fastly.aquati.cat` to the Compute service of step 10 and confirm the certificate covers it.
     The service already holds a collection the publish wrote, so the name never answers empty
-    (second gate read, B8).
+    (second gate read, B8), and it is no longer called throwaway once this step points the live name at it.
+    On later publishes the name already points here and this step does not run again.
     Check: `curl --include https://fastly.aquati.cat/en/about` answers the page with `no-cache`,
     `curl --include https://fastly.aquati.cat/styles.ff45fb5dc8.css` answers `immutable`,
     `curl --include https://fastly.aquati.cat/en/no-such-page` answers 404 with the not-found body,
@@ -1672,8 +1709,11 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
 
 21. **Renew the signing key.** **every two years.**
     Needs: the owner's workstation and the server's SSH.
-    Do: `gpg --quick-set-expire "$FINGERPRINT" 2y` in the key's own `GNUPGHOME`, then re-export the public key
-    over both files on the server, as step 3 does.
+    Do: re-import the secret key from the copy step 3 kept, into a fresh `GNUPGHOME`
+    (`gpg --batch --import` on that file), then `gpg --quick-set-expire "$FINGERPRINT" 2y` and re-export the public
+    key over both files on the server, as step 3 does.
+    The secret key is not regenerated: a new key would need every file of the builds repository signed again, which
+    immutable releases forbid (second gate read, B3).
     Check: both `gpg --no-default-keyring --keyring <file> --verify` lines answer "Good signature" again, and the
     first publish after the renewal installs with no signature failure in its journal.
     The issue opened in step 3 names this date, so the step is found before the key expires rather than after
