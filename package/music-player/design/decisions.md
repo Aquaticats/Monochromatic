@@ -827,6 +827,19 @@ and the clearance is measured from the text's edges:
 the row's box,
 fill,
 state layers and ring may still cross the hinge (D130).
+The row hops whole,
+its box,
+fill,
+ring and tap target with its text,
+and the rows after it follow it,
+so the list stays continuous with an empty strip at the hinge;
+the option the human chose said so,
+and named its cost:
+while scrolling,
+the rows past the hinge pause and then jump.
+(Clarified by the session on 2026-12-03,
+after a round read the earlier wording as moving only the drawn text,
+which left a text over its neighbour's row and away from its own tap target.)
 The same holds for every text the hinge crosses:
 the track list,
 the folder grid,

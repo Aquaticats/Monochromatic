@@ -1010,6 +1010,11 @@ its findings that change the design are recorded here and in D135 to D139).
         the set-media-item command and a manifest media-button receiver,
         both of which media3 1.11.1 requires);
         the session repeats the run on the merged build.
+        On the device the merged fix still plays nothing (2026-12-03T06:23-05:00):
+        the media key reaches the app and the saved track loads paused in the engine,
+        but the player media3 sees reports no rows,
+        so media3's play acts on an empty queue;
+        the same writer round fixes that from the app's own log.
         The first repeat (2026-12-03T06:16-05:00) stopped before any step:
         the phone was dozing behind its lock screen,
         and nothing on it changed;
@@ -1027,6 +1032,24 @@ its findings that change the design are recorded here and in D135 to D139).
     `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
     and `am kill` leaves a process with a foreground service alive,
     so the kill is `run-as <package> kill -9 <pid>`.
+5b. The gallery tooling (branch `feat/music-player-readme-gallery-tooling`, unmerged at 2026-12-03T07:01-05:00):
+    package `package/music-player/readme-gallery`,
+    34 desktop views captured from the merged D135 to D139 build,
+    the menu views opened on the playing track by Ctrl+G (D102),
+    and AVIFs chosen by the package's own search with a scorer the round compiled itself.
+    The owner's rule (the smallest file scoring at least 90 against the PNG capture) gives lossless for every light view
+    and quality 70 to 80 for dark ones,
+    7.0 MB in all;
+    the rule stays as written,
+    because scoring at display size would discard the detail the 3 px capture exists for.
+    It merges after the toolchain round
+    `toolchain-cargo-rows-install-without-default-features-2026-12-03` lands:
+    its own `cargo:ssimulacra2_rs` row builds with default features,
+    which the gallery round saw fail to link against this machine's VapourSynth R81,
+    so merging it first would make `mise run toolchain:install` try that build.
+    Before the final run of `mise run //package/music-player/readme-gallery:gallery`,
+    the generated library's root folder is renamed from `library` to `Music`,
+    because the library pane's title shows that name.
 6.  The README rewrite (people trying the app first,
     the gallery layout of the owner's delegation,
     no repetition of component READMEs),

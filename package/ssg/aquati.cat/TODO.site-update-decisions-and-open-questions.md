@@ -216,6 +216,52 @@ the owner may veto any.
   every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Where the build stands, 2026-12-03T07:35:00-05:00
+
+Every code and content step of the design's Part 2 is on main, each built by a Pi run on DeepSeek in its own worktree
+and merged by the session (unapproved and non-final):
+the held quiz-colour branch, the line-wrapping rule and the lines it broke, the updated-date rule,
+the not-found page and the tested Caddy block, search, the quiz's second channel and callout accents,
+the smaller visible fixes, the type-check fix, the content pass, the build manifest and publish tasks,
+the publish workflow and the Fastly app, the sweep, and the design's two correction passes.
+Checked on main at 2026-12-03T07:35-05:00:
+`build:js:node`, `lint:types`, `test:unit` (no failure), `test:caddy-block`, `test:cloudfront-function`,
+`test:sweep:control` and `publish:verify -- --only-content` all exit 0;
+`test:sweep` over a fresh build of main measured 114 pages at 320 and 1280 in both schemes (456 loads)
+and found nothing fatal, only 540 duplicate accessible names it reports without failing.
+Nothing live has changed.
+
+Open, in order:
+
+- The owner's one-time setup (design Part 4, "Once"), which the owner chose to start once the tooling was merged.
+- The agents' throwaway publishes on the short-lived AWS and Fastly access the owner issues (design Part 4, step 8 onward).
+- The publish itself, started by the owner, then the live switches of the two mirrors.
+
+Choices the tooling rounds made that no decision records, open to the owner's veto:
+the Fastly app is a pnpm workspace member, which adds a 256-entry tree to the lock;
+a Fastly collection other than `live` expires after 30 days;
+the Fastly mirror serves the `.mdx` sources as `text/markdown`;
+`@fastly/js-compute` 4.4.2 is in `minimumReleaseAgeExclude` because it was published less than a day before the vetting approved it;
+the workflow's `sweep` job runs on `ubuntu-latest`, because the repository's Playwright image has no Caddy or agent-browser.
+Not checked: the workflow on a runner, the release step's real `gpg` (this machine's confinement refused `gpg-agent` to the run that wrote it),
+and anything on AWS, Fastly or the server.
+
+- 2026-12-03T07:38:12-05:00, answered by the owner through the question tool:
+  the five tooling choices stand ("Accept, drop exemption later (Recommended)"),
+  and the `minimumReleaseAgeExclude` entry for `@fastly/js-compute` 4.4.2 is removed once that release is more than a day old
+  (published 2026-12-02T20:06Z, so after 2026-12-03T20:06Z).
+  Asked to start the one-time setup from the design's Part 4, the owner answered:
+  "You're supposed to givbe me a dedicated runbook."
+  A runbook is being written as `package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`.
+
+- 2026-12-03T07:40:08-05:00, the owner answered the proposed rule for owed runbooks:
+  "Improve the description of the runbook skill instead."
+  The skill's description now says it fires whenever the owner must act by hand and that the steps go over as a dedicated runbook
+  (`.agents/skills/runbook/SKILL.md`, mirrored by `file-enforcer`).
+- 2026-12-03T07:41-05:00: merging the Fastly app added `tar@7.5.24` to the lock through `@bytecodealliance/weval@0.5.1`
+  (from `@fastly/js-compute` 4.4.2), and Dependabot opened alerts 87 to 105 on it at 12:26Z (18 high, 1 medium; patched in 8.0.0 and 8.0.2).
+  A fix round is clearing them; no alert is dismissed.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
@@ -233,6 +279,13 @@ the owner may veto any.
   a cleanup of expired collections that never overlaps a publish,
   the app deployed and the KV Store bound before the first publish,
   and rollback by republishing to the live collection.
+
+- 2026-12-03T06:51:36-05:00, answered by the owner through the question tool:
+  the rewritten content (about, resume and contact, the four portfolio pages and their Catalan copies, both PDFs),
+  read on a local preview of main after two slips were fixed (the GitHub profile link and the diploma line, commit of 2026-12-03T06:49-05:00),
+  "They look right";
+  and the owner's one-time setup steps (design Part 4, "Once") start after the workflow, the Fastly app and the publish tasks are merged,
+  when the session tells the owner.
 
 ## Decisions of the final round, and the owner's confirmation
 

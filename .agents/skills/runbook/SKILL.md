@@ -1,6 +1,6 @@
 ---
 name: runbook
-description: Use when writing manual steps a user must execute (clicks, keys) after bridges failed.
+description: Use whenever the owner must act by hand (setup, console or account steps, credentials, server access, clicks or keys) after bridges failed; hand those steps over as a dedicated runbook, even when a design already lists them.
 ---
 
 # Writing a runbook
