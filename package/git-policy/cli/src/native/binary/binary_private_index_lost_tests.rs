@@ -372,10 +372,12 @@ fn tip_paths(case: &Case) -> String {
 ///  The status is the one the replay's own presence check answers with,
 ///  `transaction-failed` and `2`,
 ///  because both are one failure of a private index that went.
+///  The paths the branch holds are read before the first assertion and stand in each failure's words,
+///  so a control that is red names the tree that landed instead of refusing rather than only its status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(seen.code).toBe(2); expect(text).toContain(indexPath); expect(tipBefore).toBe(tipAfter); expect(edit).toBe('base\nmore\n');
+/// const landed = tipPaths(case); expect(seen.code).toBe(2); expect(text).toContain(indexPath); expect(tipBefore).toBe(tipAfter); expect(edit).toBe('base\nmore\n');
 /// ```
 fn assert_refused_without_landing(
     case: &Case,
@@ -384,7 +386,13 @@ fn assert_refused_without_landing(
     tip_before: &str,
 ) {
     let text: String = refusal_text(seen);
-    assert_eq!(seen.code, Some(2), "{text}");
+    // What the branch's tree holds now: nothing at all when a gone index was read as a commit that deletes the checkout.
+    let landed: String = tip_paths(case);
+    assert_eq!(
+        seen.code,
+        Some(2),
+        "{text}\nthe branch now holds: {landed:?}"
+    );
     assert!(text.contains("\"code\":\"transaction-failed\""), "{text}");
     assert!(!text.contains("\"type\":\"core-finding\""), "{text}");
     assert!(
