@@ -120,9 +120,12 @@ fn hold_of_journal_at(index: usize) -> Hold {
 ///  and neither does a relative word whose working directory cannot be read:
 /// an open question must
 ///  not start a second service on the journal.
-/// An absolute word whose folder is not there is the one case that is settled without the folder:
+/// A word whose folder is not there,
+/// absolute or relative,
+/// is the one case that is settled without the folder:
 /// it is
-///  compared by the path it spells,
+///  compared by the path it names,
+///  read in the working folder of the program that carries it when the word is relative,
 /// and a folder that is not there holds no batch of this worktree,
 /// so the
 ///  word alone holds nothing back.
@@ -159,16 +162,20 @@ fn journal_word_names(
     };
     let found = match std::fs::metadata(resolved.as_path()) {
         Ok(found) => found,
-        // An absolute word whose folder is not there names a folder that holds no batch now,
+        // A word whose folder is not there names a folder that holds no batch now,
         // and a starting earlier helper of the worktree is in that state until it makes its folder:
-        // the path it spells says whether it is one of this worktree's journals.
-        Err(error) if absolute && error.kind() == std::io::ErrorKind::NotFound => {
-            let named: PathBuf = match resolved_as_far_as_the_file_system_knows(spelled) {
+        // the path the word names says whether it is one of this worktree's journals.
+        // The word is a relative one too, and its folder is the one in the working folder of the program that
+        // carries it, which is `resolved` and never the spelling read from this command's own folder:
+        // a check that settled only absolute words answered "unsure" for a relative one whose folder went,
+        // and the settle command then held for as long as that program lived (issue 6428's finding 19).
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let named: PathBuf = match resolved_as_far_as_the_file_system_knows(resolved.as_path()) {
                 Ok(named) => named,
                 Err(unknown) => {
                     return JournalWord::Unsure {
                         word: word.to_vec(),
-                        relative: false,
+                        relative: !absolute,
                         reason: unknown.to_string(),
                     };
                 }
