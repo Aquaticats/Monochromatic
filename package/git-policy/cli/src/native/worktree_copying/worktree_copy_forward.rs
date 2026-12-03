@@ -371,6 +371,11 @@ fn run_served(
             });
         }
     }
+    // The Git work a typed removal would leave named by nothing is asked before anything of this route is chosen, so the
+    // question is the same one the two landed routes ask and no spelling of the command escapes it.
+    if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
+        return refusal;
+    }
     // A command that stands in no worktree has no ladder step and no ignored state to settle: the refusal above is the
     // whole of what this route owes it, and Git runs as it would have without the wrapper.
     if matches!(facts.identity, WorktreeIdentity::OutsideWorktree) {
@@ -396,6 +401,69 @@ fn run_served(
         return served;
     }
     return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
+}
+
+/// What:
+///  The refusal of a typed `git worktree remove` whose destroy would leave Git work named by nothing,
+///  in the forms of the command this program does not plan,
+///  or nothing when Git may have it.
+/// Why:
+///  The planned form asks through the removal itself.
+///  Every other spelling of a removal reaches real Git,
+///  whose own removal deletes a commit only the worktree's `HEAD` names and an edit a mark hides without a word,
+///  and the decision holds for the person's own command as it does for the two landed routes.
+///  A worktree Git itself would refuse is no question here:
+///  this program answers nothing for a directory no registration names, and Git words that refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = aTypedRemovalOfGitWorkRefused(realGit, overlay, facts); // ServedAnswer | undefined
+/// ```
+#[cfg(all(unix, target_os = "linux"))]
+fn a_typed_removal_of_git_work_refused(
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    facts: &CopyFacts,
+) -> Option<ServedAnswer> {
+    if facts.removal_force > 0 || facts.remove_plan.is_some() {
+        return None;
+    }
+    let target: &Path = facts.removal_target.as_deref()?;
+    let common: &Path = facts
+        .common_dir
+        .as_deref()
+        .or(common_directory(&facts.identity))?;
+    let registration = match crate::worktree_remove_registry::registered_worktree(common, target) {
+        Ok(found) => found,
+        Err(_reason) => return None,
+    };
+    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
+        real_git: real_git.to_path_buf(),
+        overlay: overlay.to_vec(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    let reason: String =
+        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            &context,
+            common,
+            target,
+            registration.admin.as_path(),
+        )?;
+    let report: String =
+        crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str());
+    // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.
+    // Why:      the status is the one every refusal of this wrapper uses, and nothing after it judges the name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return withTheNameOpen({ kind: 'failed', stderr: report + '\n', code: REFUSED_EXIT_CODE });
+    // ```
+    return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
+        stderr: format!("{report}\n"),
+        code: crate::subvolume_command::REFUSED_EXIT_CODE,
+    }));
 }
 
 /// What:

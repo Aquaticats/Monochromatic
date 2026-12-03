@@ -19,6 +19,9 @@
 //!  The slot and the unit are shell words a person pastes,
 //!  so each is quoted for a shell where the sentence builds a command,
 //!  through the crate's one quoter.
+//!  The `systemctl` command that starts a unit again ends its options with `--`,
+//!  which makes a unit whose name begins with a dash the operand it is,
+//!  and not another option.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +53,18 @@ pub(super) fn the_sentence_of_a_stopped_unit(
     holder: &AHolderTheActWeighed,
     stopped: &StoppedUnit,
 ) -> String {
+    // What: the command that starts the unit again, with the mark that ends `systemctl`'s options before the unit.
+    // Why:  a unit is a name a person reads back from the manager and may be one that begins with a dash, and
+    //       `systemctl --user start -- --foo.service` reads such a name as the unit, where
+    //       `systemctl --user start --foo.service` answers `unrecognized option '--foo.service'` (measured on
+    //       systemd 262 here with a name no unit holds, so nothing was started).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `... start the unit again with `systemctl --user start -- ${shellQuote(Path.from(stopped.unit))}`.`;
+    // ```
     return format!(
-        "two forces were given, so this removal of the slot {} stopped the service unit {} of this account's own user manager, which kept the clone at {} in mount namespace {}, and that copy went with the unit's namespace; start the unit again with `systemctl --user start {}`.",
+        "two forces were given, so this removal of the slot {} stopped the service unit {} of this account's own user manager, which kept the clone at {} in mount namespace {}, and that copy went with the unit's namespace; start the unit again with `systemctl --user start -- {}`.",
         shell_quote(Path::new(slot)),
         shell_quote(Path::new(stopped.unit.as_str())),
         the_points_of(holder),
@@ -95,8 +108,16 @@ pub(super) fn the_sentence_of_a_units_tasks_ended(
         tasks.push(':');
         tasks.push_str(result.word());
     }
+    // What: the same command, with the mark that ends `systemctl`'s options before the unit it names.
+    // Why:  every command of this file that starts a unit takes the mark, so a reader meets one spelling of it
+    //       wherever a stop says how to put its unit back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `... Start the unit again with `systemctl --user start -- ${unit}`.`;
+    // ```
     return format!(
-        "two forces were given, so this removal of the slot {slot} asked this account's own user manager to stop the service unit {unit}, which kept the clone at {points} in mount namespace {namespace}.\nThe manager did not end it ({why}, {said}): the unit's tasks were ended through this removal's own signal stage, and what became of each is {tasks}.\nOne read of the unit after the last signal answered {after}: {after_said}.\nStart the unit again with `systemctl --user start {unit}`.",
+        "two forces were given, so this removal of the slot {slot} asked this account's own user manager to stop the service unit {unit}, which kept the clone at {points} in mount namespace {namespace}.\nThe manager did not end it ({why}, {said}): the unit's tasks were ended through this removal's own signal stage, and what became of each is {tasks}.\nOne read of the unit after the last signal answered {after}: {after_said}.\nStart the unit again with `systemctl --user start -- {unit}`.",
         slot = shell_quote(Path::new(slot)),
         unit = shell_quote(Path::new(ended.unit)),
         points = the_points_of(holder),

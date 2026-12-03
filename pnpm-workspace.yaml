@@ -14,7 +14,7 @@ modulesCacheMaxAge: 0
 
 # TODO: Ideally we want all deps here to be TypeScript (little to no JS) and fuzzed.
 catalog:
-  '@anthropic-ai/sdk': '>=1.15.0'
+  '@anthropic-ai/sdk': '>=1.16.0'
   '@changesets/cli': '>=3.1.0'
   '@clack/prompts': '>=1.9.0'
   '@csstools/css-tokenizer': '>=4.0.3'
@@ -81,7 +81,7 @@ catalog:
   # TODO: deprecate Optique
   '@optique/run': '>=1.4.0'
   '@oxlint/plugins': '>=1.96.0'
-  '@playwright/test': '>=1.65.1'
+  '@playwright/test': '>=1.65.2'
   '@total-typescript/ts-reset': '>=0.6.1'
   '@tursodatabase/database': '>=0.8.4'
   '@types/chai': '>=5.2.3'
@@ -117,7 +117,7 @@ catalog:
   # deepmerge-ts.fuzz subject under test; not a runtime dependency anywhere.
   'deepmerge-ts': '>=8.0.2'
   'dot-prop': '>=10.2.0'
-  'electron': '>=45.5.0'
+  'electron': '>=45.6.0'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'env-paths': '>=4.0.0'
   'execa': '>=10.2.1'

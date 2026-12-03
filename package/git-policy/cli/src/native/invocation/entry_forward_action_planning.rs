@@ -320,23 +320,46 @@ pub(crate) fn forward_action(
         }
         _ => 0,
     };
+    // A typed `git worktree remove` that no copy run carries out goes to real Git as it stands: the copy skip a person
+    // writes, and the command no copy applies to. Git's own removal deletes a commit only the worktree's `HEAD` names and
+    // an edit a mark hides without a word, so the question the two landed routes ask is asked here too, before the
+    // command is handed over. A forced removal is the person's own instruction and asks nothing.
     let serves_ladder: bool = add_plan.is_some() || removal_target.is_some();
-    let copy: Option<CopyFacts> =
-        if !copy_bypassed && copy_applies_with(&location.identity, creates, serves_ladder) {
-            Some(CopyFacts {
-                identity: location.identity.clone(),
-                common_dir,
-                creates,
-                destination,
-                add_plan,
-                remove_plan,
-                removal_target,
-                removal_force,
-                quiet,
-            })
-        } else {
-            None
+    let copy_would_carry_it: bool =
+        !copy_bypassed && copy_applies_with(&location.identity, creates, serves_ladder);
+    if !copy_would_carry_it
+        && removal_force == 0
+        && let Some(target) = removal_target.as_deref()
+        && let Some(common) = common_dir.as_deref()
+        && let Some(refusal) =
+            crate::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
+                real_git.as_path(),
+                overlay.as_slice(),
+                common,
+                target,
+            )
+    {
+        return Action::Exit {
+            code: crate::subvolume_command::REFUSED_EXIT_CODE,
+            stdout: String::new(),
+            stderr: format!("{stderr}{refusal}\n"),
         };
+    }
+    let copy: Option<CopyFacts> = if copy_would_carry_it {
+        Some(CopyFacts {
+            identity: location.identity.clone(),
+            common_dir,
+            creates,
+            destination,
+            add_plan,
+            remove_plan,
+            removal_target,
+            removal_force,
+            quiet,
+        })
+    } else {
+        None
+    };
     if !writes_index {
         let Some(facts) = copy else {
             return Action::Forward {

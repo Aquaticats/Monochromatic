@@ -1,5 +1,6 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   type Logger,
   tagged,
@@ -20,13 +21,19 @@ import { reconcileIoWeightOrLog, } from './io-weight.ts';
 import { samplePower, } from './power.ts';
 import { readPressure, } from './pressure.ts';
 import { writeSample, } from './samples.ts';
+import {
+  INITIAL_SESSION_WATCH,
+  watchSessionsAndMemory,
+} from './session-watch.ts';
 import { advanceStreak, } from './streak.ts';
 import type {
   Limits,
   Metric,
+  NotifyDesktop,
   Paths,
   PowerSample,
   Sensors,
+  SessionLimits,
   WatchState,
 } from './types.ts';
 
@@ -62,6 +69,14 @@ export type PassInputs = Readonly<{
    Hardware thread count.
    */
   totalThreads: number;
+  /**
+   Limits of the session watch and of the host's memory.
+   */
+  sessionLimits: SessionLimits;
+  /**
+   Channel the desktop is told through when a session or the host's memory passes a limit; a pass never waits for it.
+   */
+  notify: NotifyDesktop;
   /**
    Parent logger.
    */
@@ -202,6 +217,52 @@ export function throttleShortfall({
     0,
     inputs.boostOffMhz - mhz,
   ) : 0;
+}
+
+/**
+ Runs the session watch of this pass, which a failure of never stops the cap, the weights, the alerts or the sample row.
+
+ @param state - state after this pass's metrics were recorded
+
+ @param inputs - constant pass inputs
+
+ @returns the state with the session watch's streaks replaced, unchanged when the watch could not read the process table or
+ the host's memory
+
+ @example
+ ```ts
+ state = await recordSessions({ state, inputs, },);
+ ```
+ */
+export async function recordSessions({
+  state,
+  inputs,
+}: Readonly<{
+  state: WatchState;
+  inputs: PassInputs;
+}>,): Promise<WatchState> {
+  /**
+   Logger tagged with this function.
+   */
+  const rl = tagged({
+    tag: recordSessions.name,
+    l: inputs.l,
+  },);
+  try {
+    return {
+      ...state,
+      sessionWatch: await watchSessionsAndMemory({
+        state: state.sessionWatch,
+        paths: inputs.paths,
+        limits: inputs.sessionLimits,
+        l: inputs.l,
+        notify: inputs.notify,
+      },),
+    };
+  } catch (error) {
+    rl.error(`SESSION-WATCH-FAILED ${caughtValueText(error,)}`,);
+    return state;
+  }
 }
 
 /**
@@ -396,7 +457,10 @@ export async function runPass({
   },);
   return writeDue({
     state: await recordThermal({
-      state: afterMemory,
+      state: await recordSessions({
+        state: afterMemory,
+        inputs,
+      },),
       power,
       cap,
       detail,
@@ -493,4 +557,5 @@ export const INITIAL_STATE_BASE: Omit<WatchState, 'streaks' | 'reading' | 'previ
   burstUntil: 0,
   previousPassWatts: NOT_MEASURED,
   sampleDay: '',
+  sessionWatch: INITIAL_SESSION_WATCH,
 };

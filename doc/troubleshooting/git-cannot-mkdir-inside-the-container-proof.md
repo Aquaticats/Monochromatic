@@ -255,6 +255,14 @@ and `removeKeptMachines` (`bin/service-manager-machine.ts:156`) removes every co
 whose value's `Symbol.asyncDispose` (`bin/service-manager-machine.ts:549`) is what `await using` calls when a step throws,
 and `main_` and `prove` hold `removeKeptMachines` the same way,
 so a throw removes the containers rather than leaving them to nobody.
+Since 2026-12-03 `startMachine` keeps its container from the moment it exists
+(`kept.push` before it waits for the system manager),
+because the rounds of that day met twice a start that threw after `podman run` and before the machine was loaded,
+and a container the caller never received was in neither `kept` nor the caller's `await using`:
+the first attempt of the reload proof's machine on a rented host left
+`gpc-reload-proof-31827-1796264813` and its `machine-id-gpc-reload-proof-...` file behind,
+and the second left `gpc-reload-proof-55393-1796266640`,
+which the round removed with `podman rm --force` in a script of its own.
 A machine is a container whose init is a system manager,
 so a container left behind keeps a manager and its units running on this host,
 and the `/etc/machine-id` it was given is a file in this package's

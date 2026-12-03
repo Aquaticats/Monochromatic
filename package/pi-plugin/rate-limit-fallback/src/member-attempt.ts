@@ -57,6 +57,9 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 
  @param askHeld - whether a member held after an undelivered request is asked anyway
 
+ @param reportOnly - whether this pass records each member's own state and asks none of them, which
+ reads every member's window without spending a request on one
+
  @param session - source of the live model catalog
 
  @param poolId - selected pool, so records and failures name it
@@ -83,6 +86,7 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 export async function* attemptOf({
   member,
   askHeld,
+  reportOnly = false,
   session,
   poolId,
   requestTokens,
@@ -94,6 +98,7 @@ export async function* attemptOf({
 }: {
   readonly member: Member;
   readonly askHeld: boolean;
+  readonly reportOnly?: boolean;
   readonly session: RoutingSession;
   readonly poolId: string;
   readonly requestTokens: number;
@@ -158,6 +163,7 @@ export async function* attemptOf({
     id: poolId,
     label,
     askHeld,
+    quiet: reportOnly,
     memberWindow: physical.contextWindow,
     requestTokens,
   },);
@@ -168,6 +174,10 @@ export async function* attemptOf({
     member,
     label,
   },))
+    return false;
+  // A pass that only reports state asks nobody: the pool reads every member's window this way without
+  // spending a request on a member it will wait for anyway.
+  if (reportOnly)
     return false;
   rl.debug(`${poolId}: dispatching to ${label}`,);
   /**
