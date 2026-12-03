@@ -91,8 +91,7 @@ there is no opt-out.
 - Shallow clones (common in CI) lack the oldest commits needed for `published`.
   When `git rev-parse --is-shallow-repository` reports `true`,
   the oldest commit is fetched via the GitHub REST API through `gh api`
-  (requires `gh` auth and an `origin` remote on github.
-  com).
+  (requires `gh` auth and an `origin` remote on github.com).
   `updated` still comes from local git because the tip is always present.
 
 ### Caching
