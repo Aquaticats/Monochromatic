@@ -330,7 +330,9 @@ What was cut and what was refactored:
 ## 10. Runs, suite counts and exit statuses
 
 Every call was made from the repository's top level with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex` and the machine `ze-r1`,
-under `timeout 3000`,
+each under a `timeout` of its own (3,
+000 seconds for a build or a test call,
+900 for the destroy),
 and each log is in this run's `keep/`.
 
 - `native:rented:check`:
@@ -373,7 +375,8 @@ and each log is in this run's `keep/`.
 - `monochromatic-lint` over every file this round changed:
   `keep/linter-on-changed-files.log` is the first sweep (exit 2),
   and the findings on the lines this round wrote were mended until none stood;
-  `keep/linter-on-changed-files-final.log` is the same sweep on the final tree.
+  `keep/linter-on-changed-files-final.log` and `keep/linter-on-changed-files-final-2.log` are the same sweep on the final tree,
+  the second after this page's last edit.
   What still stands is on `main`'s lines:
   `rust/folder-uses-links` in the `invocation`,
   `worktree_clone_cancel_and_settle_commands` and `worktree_clone_forced_removal` folders,
