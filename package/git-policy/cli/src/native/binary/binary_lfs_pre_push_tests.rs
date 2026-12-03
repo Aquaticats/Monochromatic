@@ -574,6 +574,70 @@ fn a_missing_git_lfs_blocks_the_push_and_names_the_remedies() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A push refused for a missing `git-lfs` publishes nothing,
+///  and a later try with the program in a folder the push's own list already names publishes the commit it named,
+///  with no commit made again.
+/// Why:
+///   The record the service leaves promises that the push goes by itself at a later try once the program is found
+///  (the session's choice of 2026-12-02),
+///  so the promise is true only if the program's presence is all that try needs,
+///  and the commit,
+///  the remote and the refs are the refused push's own.
+#[test]
+fn a_later_try_with_the_program_present_pushes_the_commit_the_refused_push_named() {
+    let fixture: Fixture = fixture("lfs-push-then-program");
+    let world: World = world(&fixture, true, None);
+    commit_directly(&fixture, world.repo.as_path(), "a.txt", "one\n");
+    let head: String = ref_of(&fixture, world.repo.as_path(), "refs/heads/main");
+    // The list the push searches: the two programs a push needs, and at first no `git-lfs`.
+    let programs: PathBuf = path_of_a_folder_that_links_only(
+        &fixture,
+        "programs-a-later-push-needs",
+        &[("git", Path::new(REAL_GIT)), ("sh", Path::new("/bin/sh"))],
+    )
+    .into();
+    let mut refused_command =
+        wrapped_commit(&fixture, world.repo.as_path(), &["push", "origin", "main"]);
+    refused_command.env("PATH", programs.as_os_str());
+    let refused: Observed = observe(&mut refused_command, b"");
+    let stderr: String = stderr_of(&refused);
+    assert_ne!(refused.code, Some(0), "{stderr}");
+    assert!(
+        stderr.contains("`git-lfs` was not found in the folders this push searches"),
+        "{stderr}"
+    );
+    assert_eq!(
+        ref_of(&fixture, world.origin.as_path(), "refs/heads/main"),
+        "absent",
+        "a refused push publishes nothing: {stderr}"
+    );
+    // The program appears in the folder the list already names, and nothing else changes.
+    executable(
+        programs.join("git-lfs").as_path(),
+        stand_in_source(world.origin.as_path(), world.record.as_path(), 0, 0).as_bytes(),
+    );
+    let mut again = wrapped_commit(&fixture, world.repo.as_path(), &["push", "origin", "main"]);
+    again.env("PATH", programs.as_os_str());
+    let pushed: Observed = observe(&mut again, b"");
+    let pushed_stderr: String = stderr_of(&pushed);
+    assert_eq!(pushed.code, Some(0), "{pushed_stderr}");
+    assert_eq!(
+        ref_of(&fixture, world.repo.as_path(), "refs/heads/main"),
+        head,
+        "the later try makes no commit of its own"
+    );
+    assert_eq!(
+        ref_of(&fixture, world.origin.as_path(), "refs/heads/main"),
+        head,
+        "the same commit is published: {pushed_stderr}"
+    );
+    let recorded: Vec<Run> = runs(&world);
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    assert_eq!(recorded[0].arguments, "push origin main");
+    remove_settled(&fixture);
+}
+
 /// The auto-push after a landed commit uploads first,
 /// before the origin's branch exists.
 #[test]
