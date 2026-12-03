@@ -672,6 +672,17 @@ Without any of it the control returned with the `sleep` the child had started ho
 and the container gate counted the test as one that leaks (issue 6501,
 `source_guard/relay_controls_own_the_child_s_group_tests.rs`).
 
+A service a fixture starts is a child of that kind,
+and its streams are the ones the run was given unless the start sets its own:
+a service whose standard error is the journal's stream sends every line there,
+so `doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md` holds the account of 2026-11-14,
+and the support every fixture's service is started through answers both halves
+(`binary/binary_support_fixture_service_start.rs`).
+A control that reads what its service said gives it a stream of its own,
+a file or the fixture's kept pipe (`binary_support_fixture_service_log.rs`),
+and never the run's:
+`source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
+
 A child that is this test binary running one named test goes through `testing/child_test_process.rs`
 and nowhere else:
 `ChildTest` is the request (`started` hands back the running child,

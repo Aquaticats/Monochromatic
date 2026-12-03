@@ -27031,6 +27031,13 @@ The binary tests of the package start the built wrapper against a service of the
 (its runtime directory under the agent scratch directory,
 never the person's `XDG_RUNTIME_DIR`)
 and compare each commit line with native Git field by field.
+Each of those services is handed neither road into this machine's journal:
+a standard error of its own rather than the one the run was given,
+no `$JOURNAL_STREAM`,
+and, as the name of the socket its own entries go to,
+`CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` at an abstract name nothing listens at,
+so a control's service writes into a record no other session reads,
+and a run of the suite under a unit leaves the machine's journal untouched (`binary/binary_support_fixture_service_start.rs`).
 Phases that have no hook are reached through a test-only phase marker:
 `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=<phase>:kill[:<directory>]` makes the wrapper `SIGKILL` itself at the phase,
 and `<phase>:pause:<directory>` writes `<directory>/<phase>.reached` and waits for `<directory>/<phase>.release`.
