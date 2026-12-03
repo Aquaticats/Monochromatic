@@ -1,0 +1,349 @@
+[
+ {
+  "number": 3483,
+  "title": "search: Two robustness gaps in the search path: (1) only the module import is guarded; a network failure of debouncedS",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3483",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nTwo robustness gaps in the search path: (1) only the module import is guarded; a network failure of\ndebouncedSearch or of the per-result data() fetches rejects executeSearch, which is called as void\nexecuteSearch(...), producing an unhandled promise rejection with no user feedback, although the header doc\npromises graceful degradation; (2) a stale render race: nothing re-checks the input value or a generation\ncounter after the awaited calls, so an older search whose data() resolves late can call renderResults and\noverwrite a newer search's results (debounce only null-supersedes concurrent debouncedSearch calls, not the\ndata() phase).\n\nReviewer confidence: likely.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/client/search.ts:372`\n\n```text\npackage/ssg/aquati.cat/src/client/search.ts:372:       void executeSearch(target.value,);\npackage/ssg/aquati.cat/src/client/search.ts:184:   const response = await api.debouncedSearch(\npackage/ssg/aquati.cat/src/client/search.ts:212:   const loaded = await Promise.all(\npackage/ssg/aquati.cat/src/client/search.ts:218:   renderResults(loaded,);\npackage/ssg/aquati.cat/src/client/search.ts:8:  Degrades gracefully: if the Pagefind index is missing (e.g. during\npackage/ssg/aquati.cat/src/client/search.ts:9:  local development without running `build:search`), the search input\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 6279,
+  "title": "Two aquati.cat modules call helpers declared later in the same file",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/6279",
+  "labels": [
+   "bug",
+   "ready-for-agent",
+   "difficulty:easy"
+  ],
+  "body": "## Problem\n\nST8 wants a declaration to precede its use in source order, hoisting notwithstanding. Two files in\n`package/ssg/aquati.cat/src` still reach a helper 86 and 27 lines before it is declared, the same defect\nclass that issue #1552 recorded for `src/page/post.ts` and that commit 2550283e08 fixed there.\n\n## Evidence\n\nFound on main (5976ecea71) on 2026-11-10 by scanning every non-test `.ts` file in\n`package/ssg/aquati.cat/src` for a call that precedes a column-zero `function` declaration of the same name\nin the same file, with comments removed first so a TSDoc `@example` is not read as a call. The same scan\nreports exactly one violation on `package/dom/core/src`, the known `deepCloneNode` ordering, so the scan\nreproduces a known finding before being trusted.\n\n`package/ssg/aquati.cat/src/client/search.ts`\n\n```text\nsearch.ts:168 calls hideResults, declared at line 334\nsearch.ts:177 calls hideResults, declared at line 334\nsearch.ts:197 calls hideResults, declared at line 334\nsearch.ts:218 calls renderResults, declared at line 290\n```\n\nThe calls at 168, 177 and 197 sit inside `executeSearch`, declared at line 161.\n\n`package/ssg/aquati.cat/src/lib/git-dates.ts`\n\n```text\ngit-dates.ts:123 calls isDigits, declared at line 150\n```\n\nThe call sits inside `authorOffsetMinutes`, declared at line 99.\n\n## Suggested action\n\nMove `renderResults` and `hideResults` above `executeSearch` in `client/search.ts`, and `isDigits` above\n`authorOffsetMinutes` in `lib/git-dates.ts`, wording unchanged.\n\n## Acceptance\n\nNo call in `package/ssg/aquati.cat/src` reaches a function declared later in its own file, and\n`mise run //package/ssg/aquati.cat:test:unit` still passes.\n\n## Classification\n\nSeverity WARNING, category style, confidence high, difficulty easy.\nRule tags: `ST8`.\n"
+ },
+ {
+  "number": 2089,
+  "title": "logging: pagefind client catches index-load failure and logs via raw console.warn",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2089",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\nShipped client-side search code catches the pagefind index load failure and logs it through raw console.warn;\nthe caught binding is used (LG2 satisfied), but the diagnostic bypasses logger-core, whose browser sinks\n(package/logger/core/src/sink/indexed-db.ts, local-storage.ts) exist for client code. No tracker issue\nmentions pagefind or this file: gh issue list --search pagefind returns zero results, and issue #1677 location\nlist includes no ssg entries. Exemption boundary: tests are exempt; this is shipped client code.\n\nRule references: TLG.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/client/search.ts:137`\n\n```text\npackage/ssg/aquati.cat/src/client/search.ts:136:       catch (error) { | package/ssg/aquati.cat/src/client/search.ts:137:         console.warn( | package/ssg/aquati.cat/src/client/search.ts:138:           'Pagefind search index not available:', | package/ssg/aquati.cat/src/client/search.ts:139:           error,\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3496,
+  "title": "convert: convertToAvif calls sharp(input).avif({...}) without the animated option, and RASTER_GLOB in format.ts includes gif/webp/heic/jxl, so a future animated raster converts to a single-frame AVIF ",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3496",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nconvertToAvif calls sharp(input).avif({...}) without the animated option, and RASTER_GLOB in format.ts\nincludes gif/webp/heic/jxl, so a future animated raster converts to a single-frame AVIF silently (sharp\ndecodes only the first frame unless animated: true). No animated assets are currently tracked, so this is\nlatent data loss for exactly the formats the glob advertises.\n\nReviewer confidence: likely.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/image/convert.ts:104`\n\n```text\npackage/ssg/aquati.cat/src/image/convert.ts:104:     .avif({\npackage/ssg/aquati.cat/src/image/format.ts:44: const RASTER_GLOB =\npackage/ssg/aquati.cat/src/image/format.ts:45:   '**/*.{png,jpg,jpeg,tif,tiff,webp,gif,heic,heif,jxl,jp2,j2k,jpx,ppm,pgm,pbm,pfm,exr,hdr}';\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3477,
+  "title": "git-dates: shallow-clone log claims the published date was resolved before checking the gh api result",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3477",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nIn the shallow-clone fallback, getPostDates logs 'shallow clone: resolved published date for <file> via gh\napi' immediately after the ghApiFirstCommitDate call and before inspecting its return value; when the API\nreturns ABSENT (no commits for the path), the log still claims success and the code then falls through to the\nmtime fallback, so operators see contradictory log lines for the same file.\n\nRule references: LOG.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/git-dates.ts:516`, `package/ssg/aquati.cat/src/lib/git-dates.ts:518`\n\n```text\npackage/ssg/aquati.cat/src/lib/git-dates.ts:516:         `shallow clone: resolved published date for ${filePath} via gh api`,\npackage/ssg/aquati.cat/src/lib/git-dates.ts:518:       return ghIso;\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 2580,
+  "title": "gh api fallback: concatenated JSON pages parsed by splitting on '][' corrupts on any '][' inside commit JSON",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2580",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\nghApiFirstCommitDate parses `gh api --paginate` output by checking raw.includes(']['') and splitting the\nconcatenated pages on the literal `][`. Any `][` sequence inside a commit's JSON payload (a commit message,\nauthor name, or verified signature containing `][`, e.g. bracket-style tags) terminates a chunk mid-string,\nand JSON.parse then throws or misassembles entries, crashing getPostDates and the whole build on shallow\nclones. gh's `--paginate --slurp` flag wraps pages in a proper JSON array and avoids string-level reassembly\nentirely.\n\nRule references: RG2.\n\nReviewer confidence: likely.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/git-dates.ts:383`, `package/ssg/aquati.cat/src/lib/git-dates.ts:385`\n\n```text\npackage/ssg/aquati.cat/src/lib/git-dates.ts:383:  const commits: GhCommit[] = raw.includes('][',)\npackage/ssg/aquati.cat/src/lib/git-dates.ts:385:      .split('][',)\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3480,
+  "title": "shuffle-children: The old-browser fallback uses Array.prototype.toSorted (ES2023, Chrome 110+/Firefox 115+/Safari 17.4+), but the fallback runs precisely on browsers lacking CSS random(), which includ",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3480",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nThe old-browser fallback uses Array.prototype.toSorted (ES2023, Chrome 110+/Firefox 115+/Safari 17.4+), but\nthe fallback runs precisely on browsers lacking CSS random(), which includes every browser older than the\ntoSorted baseline (any engine shipping random() shipped toSorted years earlier). On those browsers .toSorted\nthrows TypeError, which aborts the module's evaluation; since index.ts side-effect-imports this file before\nits own body (single rolldown bundle dist/client/index.js), highlightAllCodeBlocks() never runs, so syntax\nhighlighting dies on pages with a <shuffle-children> element. Fix: use .sort() (stable since ES2019) or\nslice().sort().\n\nRule references: CSS.\n\nReviewer confidence: likely.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/client/shuffle-children.ts:89`\n\n```text\npackage/ssg/aquati.cat/src/client/shuffle-children.ts:89:       .toSorted(function byRank(\npackage/ssg/aquati.cat/src/client/index.ts:25: // oxlint-disable-next-line no-unassigned-import -- side-effect import: shuffles <shuffle-children> direct children at load time when CSS random() is unsupported\npackage/ssg/aquati.cat/src/client/index.ts:26: import './shuffle-children.ts';\npackage/ssg/aquati.cat/rolldown.client.config.ts:13:     './src/client/index.ts',\nsearch-fetch: real-world Chrome 109 'toSorted is not a function' report (github.com/openclaw/openclaw/pull/98243 area)\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 2582,
+  "title": "font subsetting: missing STAT drop keeps dangling STAT name IDs, Firefox logs console errors on every page load",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2582",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\nsubsetOne subsets with hb-subset-wasm 0.4.0 defaults and no dropTables, but this repo's own troubleshooting\ndoc (doc/troubleshooting/hb-subset-stat-dangling-nameids.md) proves that any STAT-bearing font subset through\nthese defaults keeps a STAT table whose name-ID references dangle, so Firefox/OTS logs two error-level console\nmessages on every page load using the font and discards the table. The doc's shipped workaround (dropTables:\n['STAT']) was applied to package/wc/app/src/subset-fonts.ts but never backported here, even though\naquati.cat's fonts-source/inter.woff2 is byte-identical to the doc's pinned STAT-bearing Inter 4.001 (sha256\n693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3) and is the body font of every page of the\nsite.\n\nRule references: general correctness.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/build/subset-fonts.ts:380`, `package/wc/app/src/subset-fonts.ts:258`\n\n```text\npackage/ssg/aquati.cat/src/build/subset-fonts.ts:376:  const sfntSubset = await subset(\npackage/ssg/aquati.cat/src/build/subset-fonts.ts:380:      layoutFeatures: '*',\npackage/wc/app/src/subset-fonts.ts:258:      dropTables: ['STAT',],\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3490,
+  "title": "cache-hash: The pipeline fingerprint is `${paths.length}:${maxMtime}` only, so a content change that preserves mtimes (cp -p, rsync -a, backup restores) or a single future-dated file (clock skew) hide",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3490",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nThe pipeline fingerprint is `${paths.length}:${maxMtime}` only, so a content change that preserves mtimes (cp\n-p, rsync -a, backup restores) or a single future-dated file (clock skew) hides all later edits: count stays\nequal and maxMtime does not advance, and the pipeline change is silently missed with stale render output\nserved. The doc claims modification detection that count+max-mtime only approximates.\n\nReviewer confidence: likely.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/cache-hash.ts:77`\n\n```text\npackage/ssg/aquati.cat/src/lib/cache-hash.ts:77:   return `${paths.length}:${maxMtime}`;\npackage/ssg/aquati.cat/src/lib/cache-hash.ts:33:  When any matched file is modified (mtime changes), added, or removed,\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3482,
+  "title": "index: collectTextNodes declares @mutates element through document.createTreeWalker root retention and traversal, but the function only reads the tree; creating a TreeWalker and traversing mutates not",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3482",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\ncollectTextNodes declares @mutates element through document.createTreeWalker root retention and traversal, but\nthe function only reads the tree; creating a TreeWalker and traversing mutates nothing. JCH forbids @mutates\nfor absent effects.\n\nRule references: JCH.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/client/index.ts:45`\n\n```text\npackage/ssg/aquati.cat/src/client/index.ts:45:  @mutates element through document.createTreeWalker root retention and traversal\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3657,
+  "title": "compress-lib: raw console.warn with manual 'compress:' tag prefix instead of a tagged logger",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3657",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy",
+   "needs-human-review"
+  ],
+  "body": "> **Auto-filed from the batch-4 manual adjudication queue. Not reviewed by a human yet.**\n>\n> Candidate issues: #2116 \"uuid: console.warn in library code with a manual tag prefix\", #1317 \"Figma parser and converter libraries log through raw console.warn with hand-written tag prefixes\", #1292 \"hall-monitor logging bypasses module-logger tagged loggers and embeds manual [tag] message prefixes\".\n> Verification problems: none.\n> The classifier held this row as uncertain; it is filed for triage, not as a confirmed duplicate.\n\n## What happens\n\nreadCpuinfo's failure path logs through console.warn with a hand-written 'compress:' prefix in the message\nstring, the exact manual-tag-in-message pattern the logging rules reject; the comment explains the logger is\nkept out of this worker-shared module, but a dynamic import inside the catch (as compress.ts already does on\nits main thread) would emit an attributable tagged line without loading the logger in workers.\n\nRule references: TLG.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/build/compress-lib.ts:201`\n\n```text\npackage/ssg/aquati.cat/src/build/compress-lib.ts:201:    console.warn(\npackage/ssg/aquati.cat/src/build/compress-lib.ts:202:      `compress: /proc/cpuinfo unreadable; falling back to a parallelism-derived worker estimate (${\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3487,
+  "title": "git-dates: The origin-URL slug regex rejects repository names containing dots: [^/.]+ cannot match a repo segment like next.js, so getGithubSlug returns ABSENT for dot-named repos and, on a shallow cl",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3487",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nThe origin-URL slug regex rejects repository names containing dots: [^/.]+ cannot match a repo segment like\nnext.js, so getGithubSlug returns ABSENT for dot-named repos and, on a shallow clone, getPostDates throws 'no\nGitHub remote configured' instead of resolving the published date. Latent for this repo (slug\nAquaticat/Monochromatic has no dot) but wrong for any renamed or forked dot-named repo; the doc comment\naccounts for .git suffixes but not dots in names.\n\nRule references: URL.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/git-dates.ts:203`\n\n```text\npackage/ssg/aquati.cat/src/lib/git-dates.ts:203:     const match = /github\\.com[:/](?<slug>[^/]+\\/[^/.]+)(?:\\.git)?$/u.exec(url,);\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3484,
+  "title": "rehype-highlight: getLanguage's comment claims a per-iteration string cast for the case where className entries may be numbers in the hast spec, but 'const name = cls;' performs no conversion, so a nu",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3484",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\ngetLanguage's comment claims a per-iteration string cast for the case where className entries may be numbers\nin the hast spec, but 'const name = cls;' performs no conversion, so a numeric class entry would throw\nTypeError on name.startsWith; either convert (String(cls)) or narrow. Incidental to verifying the client\noffset contract: this plugin emits the data-hl-* attributes client/index.ts parses.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/rehype-highlight.ts:140`\n\n```text\npackage/ssg/aquati.cat/src/lib/rehype-highlight.ts:140:      Per-iteration string cast since className entries may be numbers in the hast spec.\n:142: '    const name = cls;'\n:143: '    if (name.startsWith(LANGUAGE_PREFIX,))'\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3489,
+  "title": "content: Build output is host-dependent: attachDates' final tie-break calls localeCompare with no locale argument, so the default-locale collation (ICU environment) decides the order of posts sharing ",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3489",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nBuild output is host-dependent: attachDates' final tie-break calls localeCompare with no locale argument, so\nthe default-locale collation (ICU environment) decides the order of posts sharing updated and published\ntimestamps, and prettyDate's toLocaleDateString formats display text with the build host's ICU data. Two\nmachines can produce different HTML for identical content, which matters for a content-hash-cached static\nsite; a fixed locale or code-unit comparison removes the variance.\n\nRule references: ICU.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/content.ts:534`\n\n```text\npackage/ssg/aquati.cat/src/lib/content.ts:534:       .localeCompare(b.name,);\nsame class of host dependence in src/template/pretty-date.ts's date.toLocaleDateString call\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3478,
+  "title": "compress: dynamic import of logger-core root export resolves to built dist, violating the /ts source-subpath rule",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3478",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\nThe main-thread branch imports the tagged logger via `await import('@monochromatic-dev/logger-core')` without\nthe /ts subpath. logger-core's exports map resolves the root entry to ./dist/final/node/index.mjs (built\noutput), while every other cross-package import in this repo uses the /ts TS-source subpath per the\nworkspace-ts-source-imports decision. On a checkout where logger-core has not been built, `mise run\nbuild:compress` fails to resolve the module while all sibling tasks (which statically import /ts) keep\nworking.\n\nRule references: ST3.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/build/compress.ts:111`\n\n```text\npackage/ssg/aquati.cat/src/build/compress.ts:111:  } = await import('@monochromatic-dev/logger-core');\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3494,
+  "title": "manifest: The web manifest contains only an icons array: no name, short_name, start_url, or display member.",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3494",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\nThe web manifest contains only an icons array: no name, short_name, start_url, or display member.\nInstallability criteria (name/short_name, start_url, display, 192px and 512px icons) cannot be met, so the PWA\nintent documented in README.md's fingerprinting section ('manifest.webmanifest (rewritten but not renamed,\nsince PWA expects a stable URL)') is not achieved by the shipped manifest.\n\nRule references: PWA.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/public/manifest.webmanifest:1`\n\n```text\npackage/ssg/aquati.cat/public/manifest.webmanifest:2:   \"icons\": [\nthe file holds a single top-level key 'icons' with three icon entries; no name, short_name, start_url, or display members anywhere in the file (re-verified by reading the whole manifest on the current tree)\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 1540,
+  "title": "Quiz and callout components declare color-mix accent derivation but ship dead helpers and raw green/red colors",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/1540",
+  "labels": [
+   "bug",
+   "ready-for-agent",
+   "difficulty:easy"
+  ],
+  "body": "## Problem\n\nBoth components document an accent system derived from the link tokens via color-mix (question-radio.ts css() TSDoc, callout-alert.ts accent() TSDoc) but the derivation was never wired: question-radio/question-checkbox set literal `green`/`red` custom-property values that ignore tokens.ts and do not flip with the dark-mode toggle, COLOR_MIX_RATIO is dead code, accent() is dead code, and the `data-type` attribute that callout-alert.ts's header says is emitted 'for styling' has no matching CSS at all. The result is dead code, documentation that misdescribes runtime behavior, and quiz verdict colors with poor contrast on the dark theme.\n\n## Evidence\n\n`package/ssg/aquati.cat/src/component/question-radio.ts:346` (TSDoc continues 'existing link tokens, so the quiz flips with the site's dark-mode toggle'; the code does no such derivation)\n\n```text\nwithout any JavaScript. Correct/wrong hues derive via `color-mix()` from\n```\n\n`package/ssg/aquati.cat/src/component/question-radio.ts:363` (line 364 sets '--quiz-err': `red`; raw named colors that do not track the tokens and stay red/green in dark mode)\n\n```text\n'--quiz-ok': `green`,\n```\n\n`package/ssg/aquati.cat/src/component/question-radio.ts:321` (declared with TSDoc 'Mix ratio for deriving ok/err colors from existing link tokens' but never referenced)\n\n```text\nconst COLOR_MIX_RATIO = '65%';\n```\n\n`package/ssg/aquati.cat/src/component/callout-alert.ts:147` (returns color-mix(in oklch, ...) but css() never calls it, so no per-type accent color is emitted)\n\n```text\nfunction accent(token: string,): string {\n```\n\n`package/ssg/aquati.cat/src/component/callout-alert.ts:154` (css() emits only an `alert-indicator` rule; no `blockquote[data-type]` rule exists anywhere (rg confirms))\n\n```text\nScopes all rules under `blockquote[data-type]` and the two custom wrappers\n```\n\nThe same defect also appears at: `package/ssg/aquati.cat/src/component/question-checkbox.ts:357`.\n\n## Suggested action\n\nWire the documented derivation: set `--quiz-ok`/`--quiz-err` (and the per-type alert accents) to `color-mix(in oklch, <token> ${COLOR_MIX_RATIO}, ${cssVar('color-fg')})` as callout-alert.ts's accent() already spells it, then delete whichever helper stays unused and correct the TSDoc blocks that claim behavior the code does not implement.\n\n## Acceptance\n\nNo unused color constant or helper remains in either file, quiz ok/err colors are expressed through color-mix from tokens (visibly different in dark mode), and each file's TSDoc matches the emitted CSS.\n\n## Verification\n\nstatic: question-radio.ts:321 declares COLOR_MIX_RATIO and rg -n 'COLOR_MIX_RATIO' finds no other use; question-radio.ts:363-364 and question-checkbox.ts:357-358 assign literal `green`/`red`; callout-alert.ts:147 defines accent() and rg -n 'accent' finds no call site; callout-alert.ts css() emits only the alert-indicator rule\n\n## Classification\n\nSeverity WARNING, category css, confidence high, difficulty easy.\nRule tags: none named.\n\n## Duplicate search\n\nChecked against the open issues of Aquaticats/Monochromatic and the sibling findings of the 2026-10-17 repository review. No open issue carries this defect and no sibling review finding duplicates it.\n\nFiled by the 2026-10-17 repository-wide review (unit `code-ssg-1`).\n"
+ },
+ {
+  "number": 3653,
+  "title": "jsx-to-html: renderChild silently renders object and symbol children as empty string",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3653",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium",
+   "needs-human-review"
+  ],
+  "body": "> **Auto-filed from the batch-4 manual adjudication queue. Not reviewed by a human yet.**\n>\n> Candidate issues: #2243 \"h-html: void elements silently discard text, html, and children\".\n> Verification problems: none.\n> The classifier held this row as uncertain; it is filed for triage, not as a confirmed duplicate.\n\n## What happens\n\nrenderChild handles null/undefined/boolean, SafeHtml, string, number, and array, then falls through to a bare\n`return '';` for any other value. An MDX expression that evaluates to a plain object (e.g. a Date or an\nimported object) therefore disappears from the rendered page with no error, where React/Preact throw a clear\n'objects are not valid as a child' error. Content is silently discarded, violating the\nthrow-on-unreachable-branches rule.\n\nRule references: PP8.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/jsx-to-html.ts:110`\n\n```text\npackage/ssg/aquati.cat/src/lib/jsx-to-html.ts:110:  return '';\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3486,
+  "title": "git-dates: ghApiFirstCommitDate parses `gh api --paginate` output by splitting the raw JSON text on the literal two-character sequence ][ and re-bracketing chunks.",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3486",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\nghApiFirstCommitDate parses `gh api --paginate` output by splitting the raw JSON text on the literal\ntwo-character sequence ][ and re-bracketing chunks. A commit message (or any string field in the commits\npayload) containing the sequence ][, e.g. a message with adjacent markdown links [a][b] or scoping tags,\nsplits inside a string literal, and JSON.parse of the reassembled chunk throws, which propagates through\ngetPostDates into build.ts's Promise.all and crashes the build. The path is reachable: shallow clone + file\nwith history + bracket-bearing message. gh api --slurp (or jq -s) removes the fragile split.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/git-dates.ts:383`\n\n```text\npackage/ssg/aquati.cat/src/lib/git-dates.ts:383:   const commits: GhCommit[] = raw.includes('][',)\nthe preceding comment describes `--paginate` concatenating JSON arrays with no separator between pages, and the split inside the flatMap JSON.parses each re-bracketed chunk\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3667,
+  "title": "cache: writeCache declares @mutates manifest - JSON.stringify may invoke toJSON, getters, or proxy traps, but JSON.stringify only reads its argument; no mutation is possible.",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3667",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy",
+   "needs-human-review"
+  ],
+  "body": "> **Auto-filed from the batch-4 manual adjudication queue. Not reviewed by a human yet.**\n>\n> Candidate issues: #3053 \"Four @mutates contracts claim JSON.stringify or ipcRenderer.send may invoke record accessors or proxy traps on payloads\", #1545 \"TSDoc @mutates tags claim mutation effects that the functions do not have\", #2447 \"value-difference: equalityLines writes `@mutates` for an effect its own comment says is absent\".\n> Verification problems: none.\n> The classifier held this row as uncertain; it is filed for triage, not as a confirmed duplicate.\n\n## What happens\n\nwriteCache declares @mutates manifest - JSON.stringify may invoke toJSON, getters, or proxy traps, but\nJSON.stringify only reads its argument; no mutation is possible. JCH forbids @mutates for absent effects\n(second instance in this package, sibling of the collectTextNodes one in src/client/index.ts).\n\nRule references: JCH.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/cache.ts:165`\n\n```text\npackage/ssg/aquati.cat/src/lib/cache.ts:165:  @mutates manifest - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3669,
+  "title": "jsx-to-html: The JSX runtime silently discards content in two places: children of void elements are ignored (the void return happens before props.children is read), and renderChild's terminal return r",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3669",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy",
+   "needs-human-review"
+  ],
+  "body": "> **Auto-filed from the batch-4 manual adjudication queue. Not reviewed by a human yet.**\n>\n> Candidate issues: #2243 \"h-html: void elements silently discard text, html, and children\", #2248 \"test coverage: hHtml suite exercises only style serialization; class, attrs, text, html, children, void, escapeHtml, VOID_ELEMENTS untested\", #1506 \"extractStructuredJson discards the whole-text parse error with a void expression\".\n> Verification problems: none.\n> The classifier held this row as uncertain; it is filed for triage, not as a confirmed duplicate.\n\n## What happens\n\nThe JSX runtime silently discards content in two places: children of void elements are ignored (the void\nreturn happens before props.children is read), and renderChild's terminal return returns '' for any\nunrecognized child type (Date, object, function), matching neither React's throw nor PP8's\nthrow-on-unexpected-state. A content or component bug that passes a wrong-typed child vanishes without a\ntrace.\n\nRule references: JSX.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/lib/jsx-to-html.ts:223`\n\n```text\npackage/ssg/aquati.cat/src/lib/jsx-to-html.ts:223:   if (VOID_ELEMENTS.has(type,))\n:224: '    return { html: `<${type}${attrs}>`, };' (props.children never consulted); renderChild ends with an unconditional return '' for unrecognized types\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 1652,
+  "title": "Cross-package imports resolve to sibling built artifacts at 11 sites instead of the /ts source subpath",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/1652",
+  "labels": [
+   "bug",
+   "ready-for-agent",
+   "difficulty:easy"
+  ],
+  "body": "## Problem\n\nRule ST3 and doc/decision/workspace-ts-source-imports.md require cross-package workspace imports to use the `/ts` source subpath and record that nothing in the repo consumes a sibling's artifact, yet 11 import sites in 9 files load a sibling's built output through bare root specifiers (module-logger, module-async-time, module-or-throw, module-caught-value). That breaks the buildless property the decision is built on: these files need the sibling built before tests or bundling, and they silently mix conventions in the same file (authorize.unit.test.ts imports module-logger bare and module-test via `/ts`). The 19 remaining built-output sites are the module-toml-edit.fuzz and module-logger.fuzz sidecars, whose headers document that they deliberately exercise the subject's built artifact.\n\n## Evidence\n\n`package/desktop-app/electron-counter/src/main.ts:25` (bare root specifier resolves through exports \".\" to dist/final, not source)\n\n```text\nimport { tagged, } from '@monochromatic-dev/module-logger';\n```\n\n`package/kwin/key-helper/src/nvim.ts:19` (same file imports caught-value via `/ts` one line later)\n\n```text\nimport { wait } from '@monochromatic-dev/module-async-time';\n```\n\n`package/ssg/aquati.cat/src/build/compress.ts:33` (production build code, not a built-artifact test)\n\n```text\nimport { nonNullishOrThrow, } from '@monochromatic-dev/module-or-throw';\n```\n\n`package/config/lfs-r2-worker/src/authorize.unit.test.ts:7` (this file imports module-test via `@monochromatic-dev/module-test/ts`, mixing both conventions)\n\n```text\nimport { tagged, } from '@monochromatic-dev/module-logger';\n```\n\n`package/module/test/src/caught-value-stack.unit.test.ts:13` (cross-package built-output import inside the published test harness)\n\n```text\nimport { caughtValueStack, } from '@monochromatic-dev/module-caught-value';\n```\n\n`doc/decision/workspace-ts-source-imports.md:63` (the decision these sites contradict)\n\n```text\n and nothing in the repo needs one because nothing consumes a sibling's artifact.\n```\n\nThe same defect also appears at: `package/desktop-app/file-manager-electron/src/main.ts:35`, `package/ssg/aquati.cat/src/build/compress.ts:111`, `package/cloudflare-worker/rand/src/index.unit.test.ts:13`, `package/config/lfs-r2-worker/src/batch.unit.test.ts:7`, `package/config/lfs-r2-worker/src/index.unit.test.ts:7`, `package/module/test/src/caught-value-text.unit.test.ts:13`, `package/ssg/aquati.cat/src/build/compress.ts:33`, `package/ssg/aquati.cat/src/build/compress.ts:111`.\n\n## Suggested action\n\nChange the 11 sites to `/ts` specifiers (for example `@monochromatic-dev/module-logger/ts`), matching the sibling import style already used in the same files; where a built artifact is genuinely required, add the module/test/sinon-copies.unit.test.ts:5 style suppression with a rationale doc and record the fuzz-sidecar exception in doc/decision/workspace-ts-source-imports.md.\n\n## Acceptance\n\nA repo-wide scan finds zero cross-package built-output imports outside the two documented fuzz sidecars, and `mise run //package/module/test:lint:types` still passes.\n\n## Verification\n\nprobe: node comment-aware scan of 4783 tracked ts/tsx/mts/mjs/js files -> 30 cross-package imports not via /ts that resolve to built output (28 bare root specifiers plus module-logger/node and module-logger/browser); 19 of them sit in the two fuzz sidecars whose headers document built-artifact exercise, leaving 11 sites in 9 files with no rationale; the remaining 151 non-/ts sites target TypeScript source (see cross-api-007)\n\n## Consolidated findings\n\nThis issue also covers:\n\n- compress.ts imports workspace packages without the /ts subpath, resolving to built output\n\n## Classification\n\nSeverity WARNING, category style, confidence high, difficulty easy.\nRule tags: `ST3`.\n\n## Duplicate search\n\nChecked against the open issues of Aquaticats/Monochromatic and the sibling findings of the 2026-10-17 repository review. No open issue carries this defect and no sibling review finding duplicates it.\n\nFiled by the 2026-10-17 repository-wide review (unit `cross-api`).\n"
+ },
+ {
+  "number": 2592,
+  "title": "The post title is emitted twice as text: the visually hidden overlay anchor carries post.data.title and the h2 repeats",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2592",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nThe post title is emitted twice as text: the visually hidden overlay anchor carries post.data.title and the h2\nrepeats the same string, so assistive tech announces the title twice; the overlay anchor could be aria-hidden.\n\nReviewer confidence: uncertain.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/component/post-card.ts:147`\n\n```text\npost-card.ts:147: '            class: `overlay`,' | post-card.ts:149-150: '            text: post.data / .title,' | post-card.ts:156-157: '                tag: `h2`, / text: post.data'\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 2588,
+  "title": "The checkbox quiz shares question-radio's raw-keyword palette defect: correct/wrong colors are the raw keywords green",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2588",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\nThe checkbox quiz shares question-radio's raw-keyword palette defect: correct/wrong colors are the raw\nkeywords green and red rather than derived tokens, so they do not flip with dark mode; the file header\ndocuments the green/red behavior, so behavior matches its own doc but inherits the token-discipline and\ndark-mode contrast problem.\n\nReviewer confidence: uncertain.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/component/question-checkbox.ts:357`\n\n```text\nquestion-checkbox.ts:357: '      `--quiz-ok`: `green`,' | question-checkbox.ts:358: '      `--quiz-err`: `red`,\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 2593,
+  "title": "post-list.ts imports GAP from style/constants.ts but never uses it (dead import), while css() hardcodes gap: cssRem(2,)",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2593",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:easy"
+  ],
+  "body": "## What happens\n\npost-list.ts imports GAP from style/constants.ts but never uses it (dead import), while css() hardcodes gap:\ncssRem(2,) even though GAP = 1; either the gap should use the imported token or the import should go, and the\nhardcoded 2 sits outside the token scale the file already imports.\n\nReviewer confidence: uncertain.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/component/post-list.ts:42`\n\n```text\npost-list.ts:16: '  GAP,' (the only rg occurrence of GAP in the file) | post-list.ts:42: '        gap: cssRem(2,),' | constants.ts:23: 'export const GAP = 1;'\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 2586,
+  "title": "css() is documented as deriving correct/wrong hues via color-mix() from existing link tokens so the quiz flips with the",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/2586",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium"
+  ],
+  "body": "## What happens\n\ncss() is documented as deriving correct/wrong hues via color-mix() from existing link tokens so the quiz flips\nwith the dark-mode toggle, but it emits the raw keywords green and red, which do not flip with dark mode and\nbypass the site token palette; the intended COLOR_MIX_RATIO constant is declared and never used.\n\nReviewer confidence: uncertain.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/component/question-radio.ts:363`\n\n```text\nquestion-radio.ts:346: ' without any JavaScript. Correct/wrong hues derive via `color-mix()` from' | question-radio.ts:347: ' existing link tokens, so the quiz flips with the site's dark-mode toggle' | question-radio.ts:363: '      `--quiz-ok`: `green`,' | question-radio.ts:364: '      `--quiz-err`: `red`,' | question-radio.ts:321: 'const COLOR_MIX_RATIO = '65%';' (single rg occurrence)\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 6280,
+  "title": "duplicateElement.ts calls deepCloneNode before its declaration",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/6280",
+  "labels": [
+   "bug",
+   "ready-for-agent",
+   "difficulty:easy"
+  ],
+  "body": "## Problem\n\nST8 wants a declaration to precede its use in source order, hoisting notwithstanding. In\n`package/dom/core/src/duplicateElement.ts`, `replicateElementAsParentContent` calls `deepCloneNode`\nbefore that helper is declared further down the same file.\n\n## Evidence\n\nVerified on main (5976ecea71) on 2026-11-10 by scanning the file with comments removed, and by grep:\n\n```text\npackage/dom/core/src/duplicateElement.ts:36: export function replicateElementAsParentContent(\npackage/dom/core/src/duplicateElement.ts:63: return deepCloneNode(templateElement,);\npackage/dom/core/src/duplicateElement.ts:87: export function deepCloneNode<const T extends Node,>(element: T,): T {\n```\n\n`replicateElementAsContentOf` calls the same helper at line 135, after the declaration, so only the first\nexported function breaks top-down reading.\n\nThis restates review finding pkg-dom-002, which was appended twice to issue #1552, an issue about a\ndifferent package (`ssg/aquati.cat`). That issue is now closed, so the finding is filed here so it is not\nlost.\n\n## Suggested action\n\nMove the `deepCloneNode` declaration and its TSDoc above `replicateElementAsParentContent` in\n`package/dom/core/src/duplicateElement.ts`.\n\n## Acceptance\n\nNo call in `duplicateElement.ts` reaches a function declared later in that file, and the package's own\ntests still pass.\n\n## Classification\n\nSeverity WARNING, category style, confidence high, difficulty easy.\nRule tags: `ST8`.\n"
+ },
+ {
+  "number": 3661,
+  "title": "Post lists render ul > post-card > li: post-list.ts wraps each postCardHtml output in a ul, but post-card.ts emits a",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3661",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium",
+   "needs-human-review"
+  ],
+  "body": "> **Auto-filed from the batch-4 manual adjudication queue. Not reviewed by a human yet.**\n>\n> Candidate issues: #1542 \"Post card places its <li> inside a <post-card> custom element inside the <ul>, violating HTML list content model\", #1539 \"Build cache pipeline glob names nonexistent components/ so MDX component edits never invalidate cached post HTML\", #3026 \"render path: full snapshot and whole-model rebuild per scroll or output event, doubled by set_scroll_y re-entry\".\n> Verification problems: none.\n> The classifier held this row as uncertain; it is filed for triage, not as a confirmed duplicate.\n\n## What happens\n\nPost lists render ul > post-card > li: post-list.ts wraps each postCardHtml output in a ul, but post-card.ts\nemits a post-card custom element whose child is the li, so the custom element sits between ul and li. This\nviolates the ul content model (only li and script-supporting elements are allowed) and breaks the\nli-to-listitem accessibility mapping, which depends on li being a direct child of ul or ol; it ships on every\npost list page.\n\nReviewer confidence: uncertain.\n\n## Evidence (2026-10-31)\n\n`package/ssg/aquati.cat/src/component/post-list.ts:73`\n\n```text\npost-list.ts:73: '        tag: `ul`,' with children posts.map returning postCardHtml(post,) | post-card.ts:139: '    tag: `post-card`,' | post-card.ts:143: '        tag: `li`,'\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 3673,
+  "title": "Imports: main.ts imports logger-core from package root (built dist), violating the /ts source-import rule",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/3673",
+  "labels": [
+   "bug",
+   "needs-triage",
+   "difficulty:medium",
+   "needs-human-review"
+  ],
+  "body": "> **Auto-filed from the batch-4 manual adjudication queue. Not reviewed by a human yet.**\n>\n> Candidate issues: #2213 \"tests: test:unit fails on fresh checkout because the unit test imports the root export that resolves to gitignored dist\", #1652 \"Cross-package imports resolve to sibling built artifacts at 11 sites instead of the /ts source subpath\", #1926 \"ST3: root oxlint.config.ts and playwright/global.d.ts import built output outside #1652's census, and logger-core is undeclared at root\".\n> Verification problems: none.\n> The classifier held this row as uncertain; it is filed for triage, not as a confirmed duplicate.\n\n## What happens\n\nmain.ts imports tagged from '@monochromatic-dev/logger-core', whose root export maps to\ndist/final/neutral/index.mjs (built output), while the same file imports caught-value-core via the /ts source\nsubpath. On a fresh, unbuilt checkout, rolldown build:js:main fails to resolve the logger-core root import.\nSame defect class as aquati.cat finding ci-depot-58 (compress.ts importing logger-core root).\n\nRule references: ST3.\n\n## Evidence (2026-10-31)\n\n`package/electron-infra/app-counter/src/main.ts:25`\n\n```text\npackage/electron-infra/app-counter/src/main.ts:25: import { tagged, } from '@monochromatic-dev/logger-core';\npackage/logger/core/package.json exports: \".\": { \"types\": \"./dist/final/neutral/index.d.mts\", \"node\": \"./dist/final/node/index.mjs\", \"default\": \"./dist/final/neutral/index.mjs\" }, \"./ts\": \"./src/index.ts\"\npackage/electron-infra/app-counter/src/main.ts:24: import { caughtValueStack, } from '@monochromatic-dev/caught-value-core/ts';\n```\n\nNo preferred resolution has been picked for this finding. This issue records the verified defect and its\nevidence only.\n\nFiled from the 2026-10-31 repository review sweep."
+ },
+ {
+  "number": 1651,
+  "title": "Package tests reach their own package's source at 317 sites, violating test-import/require-eventual-artifact",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/1651",
+  "labels": [
+   "bug",
+   "ready-for-agent",
+   "difficulty:medium"
+  ],
+  "body": "## Problem\n\nThe repo's own oxlint rule test-import/require-eventual-artifact (error since 2026-07-27) makes every test reach its package's behavior through the shipped artifact, because as its README states defects have previously survived the suite by existing only in built output. A sweep using the rule's own classifier finds 317 rejecting import sites (307 relative-source, 10 own-source-subpath) in 189 files across 41 packages, with no suppression comment; lint is verifiably red for module-hyperscript (3 errors) and the same code path classifies the cli-mvm sites. Only one site repo-wide suppresses the rule, with a rationale doc, so the convention as written is contradicted almost everywhere: tests keep loading `./x.ts` source and prove nothing about what ships.\n\n## Evidence\n\n`package/module/hyperscript/src/html/index.unit.test.ts:6` (oxlint message: Test imports `./index.ts`, which resolves to package source rather than built output)\n\n```text\nimport { $, } from './index.ts';\n```\n\n`package/module/hyperscript/src/css/index.unit.test.ts:17` (oxlint message: its own package's source through the `/ts` subpath; within a package, import the built artifact)\n\n```text\n} from '@monochromatic-dev/module-hyperscript/ts';\n```\n\n`package/dev-script/file-enforcer/src/io/glob.unit.test.ts:18` (same relative-source pattern, one of 307 such sites)\n\n```text\n} from './glob.ts';\n```\n\n`package/config/oxlint/src/rule/restriction.ts:306` (the rule is registered at error severity in the shared config)\n\n```text\n  'test-import/require-eventual-artifact': 'error',\n```\n\n`package/module/test/src/sinon-copies.unit.test.ts:5` (the one repo-wide documented exemption shape the other sites lack)\n\n```text\n// oxlint-disable-next-line test-import/require-eventual-artifact -- Intentional source/artifact interoperability; rationale in doc/troubleshooting/sinon-context-owned-stubs.md.\n```\n\nThe same defect also appears at: `package/cli/mvm/src/backend/hetzner/api.unit.test.ts:18`, `package/dev-script/watch-restart/src/filter/compose.unit.test.ts:18`, `package/pi-plugin/guardrail/src/config.unit.test.ts:12`, `package/module/i18n-compose/src/create-i18n.unit.test.ts:14`, `package/ssg/aquati.cat/src/lib/rss.unit.test.ts:13`.\n\n## Suggested action\n\nConvert each reported import to the built artifact (the package's own bare name or a `../dist/final/...` specifier, as the rule message suggests), re-exporting unexported symbols as `@internal` from the package entry; where source access is genuinely required, add a per-site `oxlint-disable-next-line test-import/require-eventual-artifact` with a rationale doc like sinon-copies.unit.test.ts:5. Alternatively decide to narrow the rule (fixturePatterns or test-suffix scope) and record that decision, because 317 sites show the rule's current scope is not the repo's practice.\n\n## Acceptance\n\n`mise run //package/module/hyperscript:lint:oxlint` and `mise run //package/cli/mvm:lint:oxlint` exit 0 with zero test-import diagnostics, and a repo-wide classifier sweep returns zero unexcused own-source outcomes.\n\n## Verification\n\nprobe: `mise run //package/module/hyperscript:lint:oxlint` -> exit 1, 3 errors `x test-import(require-eventual-artifact)` at src/xml/index.unit.test.ts:6, src/html/index.unit.test.ts:6, src/css/index.unit.test.ts:17; probe: node sweep running the repo's own classifyImport/owningPackage/isCheckedFile over every static import in checked files of building packages -> 317 unexcused rejecting sites (307 relative-source, 10 own-source-subpath) in 189 files across 41 packages\n\n## Classification\n\nSeverity WARNING, category testing, confidence high, difficulty medium.\nRule tags: none named.\n\n## Duplicate search\n\nChecked against the open issues of Aquaticats/Monochromatic and the sibling findings of the 2026-10-17 repository review. No open issue carries this defect and no sibling review finding duplicates it.\n\nFiled by the 2026-10-17 repository-wide review (unit `cross-api`).\n"
+ },
+ {
+  "number": 679,
+  "title": "fix(*): the no-regex gate cannot see 202 unnecessary regex sites, and the one site it sees is red",
+  "url": "https://github.com/Aquaticats/Monochromatic/issues/679",
+  "labels": [
+   "bug",
+   "ready-for-human",
+   "difficulty:medium"
+  ],
+  "body": "> **Generated by AI during the repo-wide regex-necessity audit.** Method, counts, exclusions and measurements: `doc/audit/regex-necessity.md`.\n\n## Agent Brief\n\n**Category:** bug\n\n**Summary:** The `no-restricted-syntax/no-regex` gate cannot see 192 of the 298 regex sites this audit found unnecessary in tracked first-party code. Those sites carry no disable justification not because a reviewer accepted them, but because no lint run ever reached them. One further site is reached and is currently red. Closing the per-site issues still leaves the gate blind to the next one, so this issue tracks coverage itself.\n\n**Why the sites are invisible**\n\nFive distinct causes, each measured or read from the deciding source:\n\n- **163 JS/TS sites in packages with no `lint:oxlint` task.** `mise tasks ls --all` lists zero `lint:oxlint` entries for `//package/desktop-app/ide`, `//package/music-player`, `//package/music-player/design`, `//package/linter/monochromatic-lint`, `//package/linter/monochromatic-lint.fuzz`, `//package/git-policy/cli.fuzz`, `//package/cli/forbidden-strings`, and `//package/music-player/truepeak-core.bench`. Positive control: `//package/pi-plugin/auto-mode`, `//package/ssg/aquati.cat`, `//package/typeface/aquaticat`, `//package/cli/wg-quicker`, `//package/config/oxlint`, and `//package/module/or-throw` each list one, so the probe does show a task when one is defined.\n- **The fanout cannot reach them either.** `mise.toml`'s `fanout_packages` variable (lines 348 to 360) builds its target list by filtering `mise tasks --all --hidden --json` for names starting with `//package/` whose suffix equals the task name. A package that does not define the task is not a target, so `mise run //:lint:oxlint` skips it silently rather than failing.\n- **No CI workflow runs a workspace-wide lint.** Searching `.github/workflows/` for `mise run //:lint` returns nothing; the workflows invoke per-package tasks such as `mise run //package/module/toml-edit:lint:types`. So there is no second net under the task-less packages.\n- **10 JS/TS sites in `doc/handover/` and `doc/troubleshooting/` scripts.** No package task covers `doc/`, and the fanout only visits `//package/` targets.\n- **1 site in a `.cjs` file**, `package/desktop-app/ide/bin/language-confinement-probe.cjs:168`, which `package/config/oxlint/src/config-base.ts:63` excludes through the `**/*.js` and `**/*.cjs` entries in `ignorePatterns`. That exclusion is repo-wide and hides every rule from those extensions, not only `no-regex`. Its package also has no `lint:oxlint` task, so it is excluded twice over.\n\n**Surfaces the rule cannot express at all: 18 more sites**\n\nThe `no-regex` rule is a JavaScript rule over the JS and TS file set, so three surfaces have no gate by construction:\n\n- 12 sites inside `<script>` blocks of 2 tracked `.html` files, found by extracting 102 script blocks from 162 tracked HTML, Vue and Astro files into mirror `.js` files and scanning them with the same rule. A further 10 HTML sites were found and then excluded on provenance: 9 in `package/music-player/design/questions/template-editor.html`, which `template-editor.mjs:121` generates from a template whose own sites are filed, and 1 in `uploads/music-player-mockup.html`, which `HANDOFF.md:3208` records as the user's own reference material.\n- 5 Kotlin sites in `package/music-player/android-app`, 4 numeric-literal patterns in `TrackTemplate.kt` and a whitespace-run splitter in `SearchMatcher.kt`. `package/rust-linter-plugin` has no regex rule, and the Kotlin gate is detekt, so nothing asks for a justification there.\n- 1 site in an inline `bun -e` script string inside `package-paused/dev-script/inference-canary-viewer/docker-compose.yml`.\n\n**One site that is reached, and is red**\n\n`package/git-policy/cli/bin/build-git-test-image.mjs:61` is covered: `mise run //package/git-policy/cli:lint:oxlint` reports 75 errors and 65 warnings (measured 2026-10-12), one of them this `no-regex` error. The task then aborts for an unrelated reason, a tsgo panic inside `plugin-prefer-readonly-parameter-type`, so the package lint is not green.\n\n**Relationship to the recorded sweep status**\n\n`doc/handover/no-regex.md` states, under \"Status: sweep complete; 3 packages paused\", that the full-workspace cross-check \"is now green for every non-paused package\". That claim was recorded at its own revision and is not being called false here. What is measurable now is drift plus a scope gap: the cross-check could only have covered packages that define an oxlint task, which is a narrower set than \"every non-paused package\", and `package/git-policy/cli` is red today.\n\n**Desired behavior**\n\nEvery tracked first-party source file is reached by one lint run that can ask for a justification, so a new regex site either carries a reviewed one or fails the gate. Options, not yet ranked by an owner:\n\n- Add a `lint:oxlint` task to the packages that lack one, extending the existing task template.\n- Cover `doc/**/*.ts` and `doc/**/*.mjs` from a root-level task, or exclude them explicitly where the exclusion is decided.\n- Re-examine the `**/*.js` and `**/*.cjs` entries in `ignorePatterns`, which hide every rule from those extensions.\n- Decide whether HTML script blocks, Kotlin, and inline compose scripts get a regex justification requirement at all, and record the decision either way. A decision not to cover them is a legitimate outcome; leaving it unstated is not.\n\n**Acceptance criteria**\n\n- [ ] Name the deciding owner for each of the five JS/TS causes and the three uncovered surfaces, and record each decision (cover, or exclude with a stated reason) in `package/config/oxlint/src/config-base.ts`, the owning `mise.toml`, or `doc/decision/`.\n- [ ] `mise tasks ls --all` shows an oxlint task for every package with tracked first-party JS or TS, or the package appears in a recorded exclusion.\n- [ ] Re-run the audit enumeration (mirror tree with directives neutralised at equal byte length, `no-regex` as the only rule, empty `ignorePatterns`) and confirm the unjustified count drops to only the sites whose exclusion was decided and recorded.\n- [ ] Update the status block in `doc/handover/no-regex.md` so its completion claim names the scope it measured.\n- [ ] Audit index: #680.\n"
+ }
+]

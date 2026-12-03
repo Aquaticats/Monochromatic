@@ -1,0 +1,75 @@
+# Caddy header and 404 probe, 2026-12-03, caddy v2.11.9, loopback 127.0.0.1:4479
+
+Config: the repository package/ssg/aquati.cat/Caddyfile verbatim, except root points at a
+reflink copy of this worktree's dist and a handle_errors block is added for 404.html.
+A 404.html was added to the copy only (the build writes none).
+
+## GET /en/about   (clean URL, what every link on the site uses)
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 6392
+Content-Type: text/html; charset=utf-8
+Etag: "dnaspqxfeg25-4xk"
+Last-Modified: Thu, 03 Dec 2026 04:00:02 GMT
+Server: Caddy
+Vary: Accept-Encoding
+Date: Thu, 03 Dec 2026 04:10:05 GMT
+
+## GET /en/about.html   (the literal file)
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Cache-Control: no-cache
+Content-Length: 6392
+Content-Type: text/html; charset=utf-8
+Etag: "dnaspqxfeg25-4xk"
+Last-Modified: Thu, 03 Dec 2026 04:00:02 GMT
+Server: Caddy
+Vary: Accept-Encoding
+Date: Thu, 03 Dec 2026 04:10:05 GMT
+
+## GET /styles.ff45fb5dc8.css   (fingerprinted asset)
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Cache-Control: public, max-age=31536000, immutable
+Content-Length: 12478
+Content-Type: text/css; charset=utf-8
+Etag: "dnaspqxa1jn8-9mm"
+Last-Modified: Thu, 03 Dec 2026 04:00:02 GMT
+Server: Caddy
+Vary: Accept-Encoding
+Date: Thu, 03 Dec 2026 04:10:05 GMT
+
+## GET /nope   (missing path, body shown)
+HTTP/1.1 404 Not Found
+Accept-Ranges: bytes
+Content-Length: 59
+Content-Type: text/html; charset=utf-8
+Etag: "dnaspqxoxdoq-1n"
+Last-Modified: Thu, 03 Dec 2026 04:00:02 GMT
+Server: Caddy
+Vary: Accept-Encoding
+Date: Thu, 03 Dec 2026 04:10:05 GMT
+
+<!doctype html><html><body><h1>Not found</h1></body></html>
+## GET /missing.aaaaaaaaaa.css   (missing fingerprinted asset)
+HTTP/1.1 404 Not Found
+Accept-Ranges: bytes
+Cache-Control: public, max-age=31536000, immutable
+Content-Length: 59
+Content-Type: text/html; charset=utf-8
+Etag: "dnaspqxoxdoq-1n"
+Last-Modified: Thu, 03 Dec 2026 04:00:02 GMT
+Server: Caddy
+Vary: Accept-Encoding
+Date: Thu, 03 Dec 2026 04:10:05 GMT
+
+## GET /site-build.json   (a path the publish serves; no such file in this probe)
+HTTP/1.1 404 Not Found
+Accept-Ranges: bytes
+Content-Length: 59
+Content-Type: text/html; charset=utf-8
+Etag: "dnaspqxoxdoq-1n"
+Last-Modified: Thu, 03 Dec 2026 04:00:02 GMT
+Server: Caddy
+Vary: Accept-Encoding
+Date: Thu, 03 Dec 2026 04:10:05 GMT

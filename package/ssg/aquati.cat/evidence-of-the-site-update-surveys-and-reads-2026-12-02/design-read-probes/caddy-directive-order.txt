@@ -1,0 +1,11 @@
+# Caddy probe, 2026-12-03, caddy v2.11.9
+
+## adapt: directive order for the repository Caddyfile
+13:									"handler": "vars",
+21:									"path_regexp": {
+29:									"handler": "headers",
+43:									"path": [
+50:									"handler": "headers",
+65:										"try_files": [
+75:									"handler": "rewrite",
+83:									"handler": "file_server",

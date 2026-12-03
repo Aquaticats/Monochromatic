@@ -1,0 +1,16 @@
+http://127.0.0.1:4479 {
+	root * /home/user/temp/agent/ssg-aquati-cat-site-update-design-cross-vendor-review-2026-12-02-scratch/caddy-probe/site
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	@hashed path_regexp \.[0-9a-f]{10}\.
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	@html path *.html
+	header @html Cache-Control "no-cache"
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

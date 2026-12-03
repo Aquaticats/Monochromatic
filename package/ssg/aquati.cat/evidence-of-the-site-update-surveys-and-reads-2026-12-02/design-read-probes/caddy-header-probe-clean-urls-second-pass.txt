@@ -1,0 +1,17 @@
+# Caddy header probe, second pass, 2026-12-03: clean URLs vs literal .html
+# Same config as keep/caddy-headers-and-404-probe.txt (caddy v2.11.9, loopback 127.0.0.1:4479).
+## GET /
+HTTP/1.1 200 OK
+
+## GET /en
+HTTP/1.1 200 OK
+
+## GET /ca
+HTTP/1.1 200 OK
+
+## GET /en/tag/interactive
+HTTP/1.1 200 OK
+
+## GET /index.html
+HTTP/1.1 200 OK
+Cache-Control: no-cache
