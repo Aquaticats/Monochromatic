@@ -983,6 +983,12 @@ its findings that change the design are recorded here and in D135 to D139).
     A new round builds that shape on top of the first round's branch (its band reading,
     floor and debug host stay),
     then the tabletop capture follows.
+    Merged as `20710fb077` (2026-12-03T11:03-05:00;
+    build,
+    1,461 unit tests with Robolectric wiring cases on real pixels,
+    lint and detekt green);
+    the gallery round's tabletop frames are its first look on the emulator,
+    and the session reads them before the README uses them.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.

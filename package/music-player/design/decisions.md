@@ -840,6 +840,17 @@ the rows past the hinge pause and then jump.
 (Clarified by the session on 2026-12-03,
 after a round read the earlier wording as moving only the drawn text,
 which left a text over its neighbour's row and away from its own tap target.)
+Built on Android in `20710fb077` (2026-12-03):
+the strip is as tall as the gap from the band's bottom edge to the crossing row's highest text,
+and the deck moves its groups whole.
+Measured on the Fold's inner display (390 dpi,
+band 110 px):
+while scrolling,
+a crossing one-line row holds for one row pitch (117 px of scroll),
+then jumps 169 px (the band plus its text);
+a row with a supporting line holds 175 px and jumps 213 px.
+No emulator frame of this rule existed at the merge;
+the README gallery's tabletop capture is its visual check.
 The same holds for every text the hinge crosses:
 the track list,
 the folder grid,
