@@ -30,6 +30,7 @@ import {
 } from './service-manager-scenario-planted-reload.ts';
 import {
   type ArmSteps,
+  callersStep,
   commit,
   commitSteps,
   recordStep,
@@ -358,6 +359,7 @@ async function runArm({
     ],
     index: 0,
   });
+  await callersStep({ state, });
   /**
    Every reload this machine's manager ran, of which this arm's steps are the ones after the plant.
    */

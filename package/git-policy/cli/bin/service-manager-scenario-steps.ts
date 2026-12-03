@@ -206,7 +206,7 @@ async function attemptCommit({
  await callersStep({ state });
  ```
  */
-async function callersStep({ state, }: { readonly state: ArmSteps; }): Promise<void> {
+export async function callersStep({ state, }: { readonly state: ArmSteps; }): Promise<void> {
   /**
    One line of shell per caller, each backgrounded.
    */
