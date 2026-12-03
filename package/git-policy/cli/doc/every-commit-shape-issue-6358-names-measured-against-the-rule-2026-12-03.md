@@ -133,12 +133,10 @@ with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`:
 
 - `native:rented:check -- zu-r1`,
   exit 0,
-  373 seconds,
-  at 2026-12-03T01:11-05:00;
+  373 seconds;
 - `native:rented:clippy -- zu-r1`,
   exit 0,
-  165 seconds,
-  at 2026-12-03T01:20-05:00;
+  165 seconds;
 - `native:rented:test -- zu-r1 commit_timing`,
   21 tests run,
   21 passed,
@@ -632,6 +630,12 @@ which was `origin/main` then.
   which brought a round on the account companion's deadline
   (6 files,
   no file under `package/git-policy/cli/doc/` and no line this round's files touch).
+
+`origin/main` moved once more before the round ended,
+to `221d5fd831`,
+whose merge into this branch brought two documents of another package and no file of this one:
+`git diff --stat 8b78ca703c origin/main -- package/git-policy/cli` is empty,
+so the crate's files the checks compiled are the files this branch ends with.
 
 The checks on the tree merged with `8b78ca703c`,
 each call's own log naming the sources that merge changed and the crate compiled after them:
