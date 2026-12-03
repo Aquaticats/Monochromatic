@@ -9706,6 +9706,39 @@ and a copy that ended always leaves its record.
       The mend in hand:
       two merge owners at once,
       each with its own copy of the toolkit folder and its own list of rounds.
+    - Two merge owners work in the wrapper's area at once since 19:01
+      (written at 2026-12-02T19:00:58-05:00).
+      The first,
+      agent `ae59d906ffb849064`,
+      keeps the folder `stretch-ten` and the brief its predecessors used,
+      and takes unread rounds oldest end first.
+      The second,
+      agent `ab732d1335a17ebfb`,
+      works from a copy,
+      `stretch-ten-lane-b`,
+      with a brief of its own beside the first's,
+      on seven rounds that are its alone:
+      C5,
+      E1,
+      the rounds on issues 6373 and 6383,
+      two of the rounds on the Low findings,
+      and the landing's stat-data round.
+      Those seven stand on the first owner's held list so its triage passes them.
+      Both merge in the main checkout with no lock between them:
+      the Git wrapper is what makes that safe,
+      and a collision is its defect to file.
+      The script that made the copy runs once and is not run again.
+      A successor of either starts from that lane's start prompt,
+      which stands in `~/temp/agent/merge-owner-digest-2026-11-29/`.
+      The tenth owner ended at 261,000 tokens after two merges,
+      one hold and one round read.
+    - The driver round on issue 6893 was held:
+      two tests of its own file fail when the file runs alone,
+      because the starter sleeps its pass interval after the last pass a caller asked for.
+      It is returned with a note and resumed as its third run at order 139.
+    - A cargo-shadow round at order 140 keeps a directory that holds nothing of Cargo's from being judged as a build tree
+      (the one state of issue 6440 that could lose a person's files;
+      nobody has met it).
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9755,7 +9788,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 139;
+    The next free order is 141;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
