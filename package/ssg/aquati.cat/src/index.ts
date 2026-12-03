@@ -195,6 +195,30 @@ export { warnOnAuthoredDateDivergence, } from './lib/date-divergence.ts';
 export { authorOffsetMinutes, } from './lib/git-dates.ts';
 
 /**
+ Git-derived post dates: the content-changing commit query, the skip-list
+ filter over its result, and the per-post resolution.
+ 
+ @internal
+ */
+export {
+  ABSENT,
+  type CommitAuthorDate,
+  dropSkippedCommits,
+  getPostDates,
+  splitCommitAuthorDate,
+} from './lib/git-dates.ts';
+
+/**
+ Full hashes of the mechanical commits a post's `updated` date ignores.
+
+ @internal
+ */
+export {
+  UPDATED_DATE_SKIP_HASHES,
+  UPDATED_DATE_SKIP_HASH_SET,
+} from './lib/updated-date-skips.ts';
+
+/**
  YAML frontmatter fence scanner.
 
  @internal
