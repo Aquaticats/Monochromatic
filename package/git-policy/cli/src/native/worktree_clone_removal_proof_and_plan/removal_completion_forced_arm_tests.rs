@@ -2938,6 +2938,7 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
             AnEmptyNamespace::IsNoRefusalYet,
         )
         .expect_err("a record the kernel refuses refuses the removal"),
+        WhatTheRemovalHasChanged::NothingYet,
     )
     .said;
     assert!(

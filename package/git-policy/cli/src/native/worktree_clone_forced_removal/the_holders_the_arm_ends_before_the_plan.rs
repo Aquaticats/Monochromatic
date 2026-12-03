@@ -91,6 +91,7 @@ use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_i
     TheReadBeforeTheUnmount,
     the_refusals_of_one_read,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_sentences_of_a_stop_before_the_plan::a_holder_could_not_be_weighed;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
@@ -119,7 +120,7 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheQuestionTheArmIsAsked = { slot; dataset; holders; ownNamespace; ownMounts; recordsRoot; nonce; line; window; namespaces };
+/// type TheQuestionTheArmIsAsked = { slot; dataset; holders; ownNamespace; ownMounts; changed; recordsRoot; nonce; line; window; namespaces };
 /// ```
 pub(crate) struct TheQuestionTheArmIsAsked<'a> {
     /// The slot the removal is about,
@@ -136,6 +137,9 @@ pub(crate) struct TheQuestionTheArmIsAsked<'a> {
     pub(crate) own_namespace: Option<&'a str>,
     /// Every mount of the clone in that namespace.
     pub(crate) own_mounts: &'a [AHeldMount],
+    /// What the removal had already changed when it asked this position,
+    /// which every refusal it makes names.
+    pub(crate) changed: WhatTheRemovalHasChanged,
     /// The tree the kernel's process records are read under,
     /// which a release names as `/proc` and a control states.
     pub(crate) records_root: &'a Path,
@@ -412,6 +416,7 @@ pub(super) fn the_request_over<'a>(
         namespaces: question.namespaces,
         chain: &seen.chain,
         set: &seen.set,
+        changed: question.changed,
     };
 }
 
@@ -459,6 +464,7 @@ pub(crate) fn the_read_and_its_refusals_before_the_locks_answer(
             slot: question.slot,
             holders: question.holders,
             records_root: question.records_root,
+            changed: question.changed,
         },
         &read,
         question.namespaces,
@@ -537,6 +543,7 @@ pub(crate) fn the_endings_after_the_last_refusal(
             slot: question.slot,
             holders: question.holders,
             records_root: question.records_root,
+            changed: question.changed,
         },
         &read,
         question.namespaces,

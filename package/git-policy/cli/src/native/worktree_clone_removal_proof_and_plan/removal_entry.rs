@@ -128,6 +128,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the
     TheHoldersItsReadFound,
     end_the_holders_the_read_passed,
     the_holders_a_read_sees_before_the_locks_answer,
+    the_state_the_arm_is_told,
 };
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount;
 use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
@@ -351,13 +352,16 @@ fn enter_the_removal_over(
     // Why:  a refusal here is the state a person can walk away from: the worktree stands mounted at its slot, the person's
     //  lock stands where they wrote it, no plan is written and no process is ended. The clone's own record is read for it
     //  because the scan is made for the clone that record names, and the preparation below reads the same record again
-    //  with the proofs it makes over it.
+    //  with the proofs it makes over it. A plan file that stands and this way in could not read is the one fact the state
+    //  says, because such an entry rewrites that file later and this removal did not write the one that stands.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const recordedForTheRead = readTheRecordedBinding(commonDir, slot);
-    // const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone: recordedForTheRead, holders, forcedArm, force });
+    // const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone: recordedForTheRead, holders, forcedArm, force, changed: theStateTheArmIsTold(readsNoPlan, forcedBefore) });
     // ```
+    let an_earlier_runs_plan_stands: bool =
+        what_the_plan_does == WhatTheEntryDoesWithAPlan::ReadsNoPlan;
     let recorded_for_the_read: RecordedBinding =
         read_the_recorded_binding(request.entry.common_dir, request.entry.slot)?;
     let found: Option<TheHoldersItsReadFound> =
@@ -367,6 +371,10 @@ fn enter_the_removal_over(
             holders: request.holders,
             forced_arm: request.forced_arm,
             force: request.force,
+            changed: the_state_the_arm_is_told(
+                an_earlier_runs_plan_stands,
+                &request.forced_before,
+            ),
         })
         .map_err(|stop| {
             return the_stop_naming_what_force_did(stop, &request.forced_before);
@@ -385,17 +393,21 @@ fn enter_the_removal_over(
     //       refusal this removal can make from a read and before the unmount.
     // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing
     //  this removal may not end is ended; a refusal here carries the acts of force the preparation already made, because
-    //  a person's lock may already be gone by this point. The lines of the endings join the acts of force, which are what
-    //  the removal's report prints, so a person reads one line for each process this command ended.
+    //  a person's lock may already be gone by this point, and the state says so rather than claiming nothing was changed.
+    //  The lines of the endings join the acts of force, which are what the removal's report prints, so a person reads one
+    //  line for each process this command ended.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const made = endTheHoldersTheReadPassed(found, forcedArm);
+    // const made = endTheHoldersTheReadPassed(found, forcedArm, theStateTheArmIsTold(readsNoPlan, prepared.forced));
     // prepared.forced.lines.push(...made.lines);
     // ```
-    let made: TheEndingsItMade =
-        end_the_holders_the_read_passed(found.as_ref(), request.forced_arm)
-            .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+    let made: TheEndingsItMade = end_the_holders_the_read_passed(
+        found.as_ref(),
+        request.forced_arm,
+        the_state_the_arm_is_told(an_earlier_runs_plan_stands, &prepared.forced),
+    )
+    .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
     prepared.forced.lines.extend(made.lines);
     // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
     // Why: the unmount and the plan's write change things outside this process and every step above decides without
