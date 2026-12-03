@@ -15,6 +15,7 @@ import {
   hHtml as h,
 } from '@monochromatic-dev/hyperscript-core/ts';
 
+import { tagName, } from '../i18n/tag-names.ts';
 import type { Post, } from '../lib/content.ts';
 import {
   FONT_SIZE_H2,
@@ -152,7 +153,10 @@ export function html(post: Post,): string {
           h({
             tag: 'a',
             attrs: { href: `/${post.lang}/tag/${tag}`, },
-            text: tag,
+            text: tagName({
+              lang: post.lang,
+              tag,
+            },),
           },),
         ],
       },);

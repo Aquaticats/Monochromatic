@@ -184,6 +184,17 @@ export {
 export { LANG_NAMES, } from './i18n/lang-names.ts';
 
 /**
+ Tag display names per locale, and the lookup that fails loudly on a gap.
+
+ @internal
+ */
+export {
+  MissingTagNameError,
+  TAG_NAMES,
+  tagName,
+} from './i18n/tag-names.ts';
+
+/**
  Content loading, frontmatter parsing, and post grouping.
 
  @internal
@@ -308,11 +319,25 @@ export type { Logger, } from './lib/types.ts';
 export { indexPage, } from './page/index.ts';
 
 /**
+ Post language chooser page.
+
+ @internal
+ */
+export { namePage, } from './page/name.ts';
+
+/**
  Full post page and its missing-translation fallback.
 
  @internal
  */
 export { postPage, } from './page/post.ts';
+
+/**
+ Per-tag post listing page.
+
+ @internal
+ */
+export { tagPage, } from './page/tag.ts';
 
 /**
  Shared CSS-side constants.
