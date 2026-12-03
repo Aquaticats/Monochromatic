@@ -247,6 +247,7 @@ export function ovhRun({
       create: ovhCreate,
       destroy: ovhDestroy,
       exec: ovhExec,
+      kind: 'ovh',
     },
   },);
 }
