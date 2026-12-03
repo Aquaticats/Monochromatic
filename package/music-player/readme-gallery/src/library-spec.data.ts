@@ -40,14 +40,16 @@ export const SAMPLE_RATE = 22_050;
 export const TRACK_EXTENSION = 'flac';
 
 /**
- True peak of a sine that reaches full scale, in dBTP.
+ True peak the `sine` source writes at, in dBTP, which sizes every track's gain.
 
- This is the fact that sizes the gain: a sine whose amplitude is full scale reads 0 dBTP, so the gain that reaches a
- target true peak is the target itself. Measured in this round on a generated file with `ffmpeg -af astats` and in the
- app's own peak column; the first attempt added eighteen decibels of headroom that no sine has and gave every track
- about -22 dBTP.
+ Measured on 2026-12-03 from a real run: a track asked for -1.6 dBTP with a gain of -1.6 dB read -19.7 dBTP in the app's
+ own peak column, which is -1.6 - 18.06. So `ffmpeg`'s `sine` source, with no amplitude given, writes a sine at an
+ eighth of full scale, which is -18.06 dBFS: the gain that reaches a target true peak is the target minus this value.
+
+ The brief for this round said a full-scale sine reads 0 dBTP and that the gain is therefore the target itself; the
+ first capture of the gallery disproved it, and this constant is the measured value.
  */
-export const FULL_SCALE_SINE_TRUE_PEAK_DB = 0;
+export const FULL_SCALE_SINE_TRUE_PEAK_DB = -18.06;
 
 /**
  Name of the folder the app opens as its library root. The first gallery's records and captions name it, and the app

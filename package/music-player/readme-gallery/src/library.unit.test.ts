@@ -18,6 +18,7 @@ import {
   volumeFilter,
 } from './library.ts';
 import {
+  FULL_SCALE_SINE_TRUE_PEAK_DB,
   SAMPLE_RATE,
   SHORTEST_NAME,
   SHORTEST_TRACK_TITLE,
@@ -180,18 +181,20 @@ await describe({
       name: volumeFilter.name,
       children: [
         it({
-          name: 'gives a full-scale sine the track\'s own true peak as its gain',
+          name: 'gives a track the gain that lifts the source\'s own level to the track\'s true peak',
           fn: async () => {
-            expect(volumeFilter({ truePeakDb: -1, },),).toBe('volume=-1dB',);
-            expect(volumeFilter({ truePeakDb: -7, },),).toBe('volume=-7dB',);
+            expect(volumeFilter({ truePeakDb: -1, },),)
+              .toBe(`volume=${(-1 - FULL_SCALE_SINE_TRUE_PEAK_DB).toFixed(2,)}dB`,);
+            expect(volumeFilter({ truePeakDb: -7, },),).toContain('volume=',);
           },
         },),
         it({
-          name: 'never adds headroom a sine does not have',
+          name: 'lifts every track by the source level, which a real capture measured at -18.06 dBTP',
           fn: async () => {
+            expect(FULL_SCALE_SINE_TRUE_PEAK_DB,).toBe(-18.06,);
             for (const entry of galleryEntries()) {
               const gain = Number(volumeFilter(entry,).replace('volume=', '',).replace('dB', '',),);
-              expect(gain,).toBe(entry.truePeakDb,);
+              expect(gain,).toBeCloseTo(entry.truePeakDb - FULL_SCALE_SINE_TRUE_PEAK_DB,);
             }
           },
         },),

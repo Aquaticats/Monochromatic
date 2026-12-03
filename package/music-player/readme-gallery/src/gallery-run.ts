@@ -144,6 +144,10 @@ export async function runLibrary(): Promise<void> {
 /**
  The short commit the app was built from.
 
+ The repository's own Git wrapper refuses a call from anywhere but the root of the tree ("not at the root of the git
+ repository", `require-root`), so the call is made from the root and the folder argument is only what the root is
+ looked up from.
+
  @param directory - a folder inside the repository
 
  @returns the abbreviated commit
@@ -160,9 +164,15 @@ async function shortCommit(directory: string,): Promise<string> {
   const answer = await runCommand({
     command: 'git',
     args: [
+      '-C',
+      join(
+        directory,
+        '..',
+        '..',
+        '..',
+      ),
       'rev-parse',
-      '--short',
-      String(SHORT_COMMIT_LENGTH,),
+      `--short=${String(SHORT_COMMIT_LENGTH,)}`,
       'HEAD',
     ],
     cwd: directory,

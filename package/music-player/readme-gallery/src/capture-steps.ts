@@ -112,6 +112,16 @@ export const SETTINGS_CHORD = {
 export const SEARCH_QUERY = 'lan';
 
 /**
+ The Search query the player views use to reach one known track on every window shape.
+
+ It matches `03 Paper Lanterns` of `Aster Vale/Salt Garden`, whose album has six rows, so the player views show a full
+ folder rather than whichever folder the app happened to open. The first capture of the gallery reached the folder `7`
+ by pressing Enter on the first row, which showed one row and a one-character name: a real view, but not the one the
+ player images are for.
+ */
+export const PLAY_TRACK_QUERY = 'paper';
+
+/**
  Time between selecting a row and playing it. The app answers the first Enter with a selection and the second with
  playback, and the state line of the selection has to arrive before the second Enter is sent (D124).
  */
@@ -222,7 +232,19 @@ export function playingSteps(): readonly CaptureStep[] {
     },
     {
       does: 'chord',
-      ...TRACK_LIST_CHORD,
+      ...SEARCH_CHORD,
+    },
+    {
+      does: 'waitForState',
+      condition: 'search-open',
+    },
+    {
+      does: 'type',
+      text: PLAY_TRACK_QUERY,
+    },
+    {
+      does: 'wait',
+      ms: TYPE_SETTLE_MS,
     },
     {
       does: 'tap',
@@ -355,6 +377,10 @@ export function settingsSteps(): readonly CaptureStep[] {
  Every view the standard two-pane window shows: the playing library, the track menu, the key hint badges, Search and
  Settings.
 
+ The track menu acts on the row the track list has the ring on, and opening a track from Search leaves the ring off the
+ list, so the session selects the track list (Alt+2) before it presses the menu key. The first full capture of the
+ gallery timed out on `menu-open` for that reason: its states held `ring_track: -1` with `route: Player`.
+
  @param shape - the window shape, which decides where the seek bar is
 
  @returns the steps after the track plays, in order
@@ -371,6 +397,10 @@ export function twoPaneSteps(shape: ShapeName,): readonly CaptureStep[] {
     {
       does: 'shot',
       view: 'library',
+    },
+    {
+      does: 'chord',
+      ...TRACK_LIST_CHORD,
     },
     {
       does: 'tap',
@@ -494,6 +524,9 @@ export function emptyLibrarySteps(): readonly CaptureStep[] {
  The editor's Folder field is the state D137 changes ("None for this track" instead of "No value yet"); the view is
  shot on the library whose files are all loose, so the example track sits in no folder and the field has to say so.
 
+ This view plays no track: the loose-only library holds no `03 Paper Lanterns`, so the steps that reach a playing track
+ by Search would wait for playback that never starts. The first full capture of the gallery timed out there.
+
  @returns the steps, in order
 
  @example
@@ -503,7 +536,14 @@ export function emptyLibrarySteps(): readonly CaptureStep[] {
  */
 export function templateNoneSteps(): readonly CaptureStep[] {
   return [
-    ...playingSteps(),
+    {
+      does: 'waitForLog',
+      marker: SWEEP_FINISHED_MARKER,
+    },
+    {
+      does: 'waitForState',
+      condition: 'player-shown',
+    },
     {
       does: 'chord',
       ...SETTINGS_CHORD,

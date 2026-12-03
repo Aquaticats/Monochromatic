@@ -71,9 +71,9 @@ export const DEFAULT_LIBRARY_TOOLS: LibraryTools = { ffmpeg: 'ffmpeg', };
 /**
  The filter that sets a tone's level: a `volume` filter in decibels.
 
- The gain is the difference between the target true peak and the true peak of a full-scale sine, which is 0 dBTP, so
- the gain of a track the gallery wants at -1.0 dBTP is -1.0 dB. The first attempt at this library added 18.06 dB of
- headroom to that sum and wrote every track about 22 dB quieter than its own record said.
+ The gain is the target true peak minus the level the `sine` source writes at, which is -18.06 dBTP
+ (`FULL_SCALE_SINE_TRUE_PEAK_DB`), so a track the gallery wants at -1.0 dBTP gets +17.06 dB. Measured on 2026-12-03: a
+ gain of the target alone read 18.06 dB low in the app's peak column.
 
  @param entry - the track, whose target true peak is in dBTP
 
