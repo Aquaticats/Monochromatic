@@ -21,6 +21,16 @@
 //!  A clone destroyed outside the wrapper while the plan says `present` or `refused` is the
 //!  settling command's case,
 //! and a removal refuses it.
+//!  The entry over a plan that stands asks the forced arm at the same two positions the fresh entry does,
+//!  and in the same order:
+//!  the read of this account's holders and every refusal it makes stand before the preparation answers
+//!  a person's lock or rewrites the plan,
+//!  so a refusal there leaves the lock and the standing plan where the earlier run left them,
+//!  and the endings in place stand after the last refusal this entry can make from a read
+//!  and before it asks the handler for the unmount a second time.
+//!  A refusal of either position names the state it leaves,
+//!  which at this entry says the clone stands mounted at its slot with the plan an earlier run left
+//!  standing and not rewritten.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,6 +71,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     the_clone_absence,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
+    RecordedBinding,
     prove_the_adds_registration,
     read_the_recorded_binding,
 };
@@ -81,6 +92,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the
     TheHoldersItsReadFound,
     end_the_holders_the_read_passed,
     the_holders_a_read_sees_before_the_locks_answer,
+    the_state_the_arm_is_told,
 };
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
@@ -288,6 +300,29 @@ pub fn start_the_removal_with_force(
 /// ```
 pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemoval, RemovalStop> {
     let entry: &RemovalEntry<'_> = request.entry;
+    // What: the first of this entry's two positions: the read of this account's holders and every refusal it makes, which
+    //       stands before the preparation rewrites anything, a person's lock included.
+    // Why:  a refusal here is the state a person can walk away from: the worktree stands mounted at its slot, the person's
+    //  lock stands where they wrote it, the plan an earlier run left is not rewritten and no process is ended. The
+    //  clone's own record is read for it because the scan is made for the clone that record names, and the preparation
+    //  below reads the same record again with the proofs it makes over it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordedForTheRead = readTheRecordedBinding(commonDir, slot);
+    // const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone: recordedForTheRead, holders, forcedArm, force, changed: theStateTheArmIsTold(true, ForcedActs.nothing()) });
+    // ```
+    let recorded_for_the_read: RecordedBinding =
+        read_the_recorded_binding(entry.common_dir, entry.slot)?;
+    let found: Option<TheHoldersItsReadFound> =
+        the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
+            slot: entry.slot,
+            clone: &recorded_for_the_read,
+            holders: request.holders,
+            forced_arm: request.forced_arm,
+            force: request.force,
+            changed: the_state_the_arm_is_told(true, &ForcedActs::nothing()),
+        })?;
     let (mut prepared, standing): (PreparedRemoval, Option<DestructionPlan>) =
         prepare_the_removal_over_a_plan(
             &ThePreparedInputs {
@@ -305,35 +340,23 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         });
     };
     refuse_the_live_intent(request.probe, plan.facts.clone_dataset.as_str())?;
-    // What: the refusals the account's own reads can make, before this second unmount request changes anything.
-    // Why:  a plan that resumed still asks the handler to unmount the clone, so a holder this removal cannot finish with
-    //  refuses before that request rather than after it, with the worktree standing at its slot.
+    // What: the second of this entry's two positions: the endings in place of the holders that read passed, after the last
+    //       refusal this entry can make from a read and before it asks the handler for its second unmount.
+    // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing
+    //  this removal may not end is ended and a holder that changed in between meets the state it is in now. The state the
+    //  refusal names is what the preparation changed before it, because a person's lock may already be gone at this point.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone: prepared.recorded, holders, forcedArm, force });
-    // ```
-    let found: Option<TheHoldersItsReadFound> =
-        the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
-            slot: entry.slot,
-            clone: &prepared.recorded,
-            holders: request.holders,
-            forced_arm: request.forced_arm,
-            force: request.force,
-        })?;
-    // What: the endings in place of the holders that read passed, at this entry's one place for them.
-    // Why:  this entry asks the handler for a second unmount over a plan that stands, so the endings this removal may
-    //  make stand before that request; where each of the two positions sits at a resumed removal is round C6's, and
-    //  this entry keeps the one place it has, asking the read and then the endings.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const made = endTheHoldersTheReadPassed(found, forcedArm);
+    // const made = endTheHoldersTheReadPassed(found, forcedArm, theStateTheArmIsTold(true, prepared.forced));
     // prepared.forced.lines.push(...made.lines);
     // ```
-    let made: TheEndingsItMade =
-        end_the_holders_the_read_passed(found.as_ref(), request.forced_arm)
-            .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+    let made: TheEndingsItMade = end_the_holders_the_read_passed(
+        found.as_ref(),
+        request.forced_arm,
+        the_state_the_arm_is_told(true, &prepared.forced),
+    )
+    .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
     prepared.forced.lines.extend(made.lines);
     // What: the clone the handler will name, which the pool answered for the name the add's record holds.
     // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a

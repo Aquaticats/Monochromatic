@@ -35,10 +35,13 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
+    WhatTheRemovalChangedBeforeTheRefusal,
     WhereTheActWasMade,
 };
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::the_state_the_sentence_names;
+use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
@@ -868,6 +871,10 @@ pub struct ScriptedForcedArm {
     /// when a control plants one,
     /// which is a sentence the forced folder builds and this arm only carries.
     pub refuses_at_the_read: Option<String>,
+    /// What the removal had already changed at each ask before the unmount,
+    /// in the order it asked,
+    /// which is the state a refusal's sentence is built over and a control of the entry reads.
+    pub early_changes: std::cell::RefCell<Vec<WhatTheRemovalChangedBeforeTheRefusal>>,
     /// What the arm answers when its read passes and its endings run,
     /// in the lines the removal's report prints,
     /// which a control states and the release's own arm builds from its endings.
@@ -895,6 +902,7 @@ impl ScriptedForcedArm {
             endings_asks: std::cell::Cell::new(0),
             refuses: None,
             refuses_at_the_read: None,
+            early_changes: std::cell::RefCell::new(Vec::new()),
             ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
@@ -926,6 +934,7 @@ impl ScriptedForcedArm {
             endings_asks: std::cell::Cell::new(0),
             refuses: Some(said),
             refuses_at_the_read: None,
+            early_changes: std::cell::RefCell::new(Vec::new()),
             ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
@@ -942,6 +951,7 @@ impl ScriptedForcedArm {
             endings_asks: std::cell::Cell::new(0),
             refuses: None,
             refuses_at_the_read: None,
+            early_changes: std::cell::RefCell::new(Vec::new()),
             ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
@@ -1003,6 +1013,7 @@ impl ScriptedForcedArm {
                 dataset: String::from(over.dataset),
                 holders: kept,
             });
+        self.early_changes.borrow_mut().push(over.changed);
     }
 }
 
@@ -1082,6 +1093,153 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
             Some(said) => Err(said.clone()),
             None => Ok(self.bounds),
         };
+    }
+}
+
+/// What:
+///  Which of the removal's two positions answers a control's refusal.
+/// Why:
+///  A control of what a refusal says after the last refusal a read can make needs the second position to refuse
+///  while the first passes,
+///  and one of what it says before a person's lock is answered needs the opposite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhichPositionRefuses = 'the-read' | 'the-endings';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WhichPositionRefuses {
+    /// The read and its refusals,
+    /// which stand before a person's lock is answered.
+    TheRead,
+    /// The endings,
+    /// which stand after the last refusal a read can make and before the unmount.
+    TheEndings,
+}
+
+/// What:
+///  An arm that refuses at one of the two positions with the sentence the forced folder builds for the state
+///  the removal handed it,
+///  keeping that state for a control to read.
+/// Why:
+///  The state a refusal prints is the removal's own decision,
+///  and a control that stated its own sentence could pass while the removal handed the arm a state that means
+///  something else.
+///  So the sentence comes from the release's own builder over the state the removal handed,
+///  and the subject the control states is only the read that refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arm = AnArmThatRefusesOverTheStateItWasHanded.atTheRead('the holder could not be weighed');
+/// expect(stop.message).toContain(whatTheRemovalHasChanged(slot, arm.changes[0]));
+/// ```
+pub struct AnArmThatRefusesOverTheStateItWasHanded {
+    /// The sentence of the read that refused,
+    /// which the control states.
+    pub refusal: String,
+    /// Which position answers it.
+    pub at: WhichPositionRefuses,
+    /// What the removal had already changed at each ask,
+    /// in the order it asked.
+    pub changes: std::cell::RefCell<Vec<WhatTheRemovalChangedBeforeTheRefusal>>,
+}
+
+impl AnArmThatRefusesOverTheStateItWasHanded {
+    /// What:
+    ///  An arm whose read refuses with one sentence,
+    ///  and whose endings are never reached.
+    /// Why:
+    ///  The first position is the one a refusal over a plan that stands is made at.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const arm = AnArmThatRefusesOverTheStateItWasHanded.atTheRead(said);
+    /// ```
+    pub fn at_the_read(refusal: String) -> AnArmThatRefusesOverTheStateItWasHanded {
+        return AnArmThatRefusesOverTheStateItWasHanded {
+            refusal,
+            at: WhichPositionRefuses::TheRead,
+            changes: std::cell::RefCell::new(Vec::new()),
+        };
+    }
+
+    /// What:
+    ///  An arm whose read passes and whose endings refuse with one sentence.
+    /// Why:
+    ///  A refusal after a person's lock was answered is the one whose state must not say nothing was changed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const arm = AnArmThatRefusesOverTheStateItWasHanded.atTheEndings(said);
+    /// ```
+    pub fn at_the_endings(refusal: String) -> AnArmThatRefusesOverTheStateItWasHanded {
+        return AnArmThatRefusesOverTheStateItWasHanded {
+            refusal,
+            at: WhichPositionRefuses::TheEndings,
+            changes: std::cell::RefCell::new(Vec::new()),
+        };
+    }
+
+    /// What:
+    ///  The sentence this arm answers at one position,
+    ///  with the state the removal handed it.
+    /// Why:
+    ///  The clause is the release's and the read that refused is the control's,
+    ///  so no assertion here rests on words this file wrote about a state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const said = theRefusalBeforeTheUnmount(slot, { said: refusal }, theStateTheSentenceNames(changed));
+    /// ```
+    fn the_sentence(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> AHolderItCannotEnd {
+        self.changes.borrow_mut().push(over.changed);
+        return the_refusal_before_the_unmount(
+            over.slot,
+            AHolderItCannotEnd {
+                said: self.refusal.clone(),
+            },
+            the_state_the_sentence_names(over.changed),
+        );
+    }
+}
+
+impl TheHoldersAForceEnds for AnArmThatRefusesOverTheStateItWasHanded {
+    fn the_read_and_its_refusals_before_the_locks_answer(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        if self.at != WhichPositionRefuses::TheRead {
+            self.changes.borrow_mut().push(over.changed);
+            return Ok(());
+        }
+        return Err(self.the_sentence(over));
+    }
+
+    fn end_the_holders_the_read_passed(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        if self.at != WhichPositionRefuses::TheEndings {
+            self.changes.borrow_mut().push(over.changed);
+            return Ok(TheEndingsItMade::default());
+        }
+        return Err(self.the_sentence(over));
+    }
+
+    fn before_the_removal_acts(
+        &self,
+        _over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
+        return WhereTheActWasMade::InThisCommand {
+            lines: Vec::new(),
+        };
+    }
+
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        return Ok(the_release_s_own_bounds());
     }
 }
 

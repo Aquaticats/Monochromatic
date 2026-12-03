@@ -335,9 +335,33 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
             ServiceMessage::Failed {
                 ref id,
                 code: FailureCode::Unavailable,
+                ..
             } if id == THE_REQUEST
         ),
         "{answer:?}"
+    );
+    // What: the cause the client prints, built by the service from the folder and the answer the control took from
+    //       the system.
+    // Why:  the answer is what a person reads, and the folder and the system's own words have to reach it (issue 6289).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(answer.cause).toBe(theRecordThatCouldNotBeWritten(board.directory, met));
+    // ```
+    let cause: Option<String> = match &answer {
+        ServiceMessage::Failed {
+            cause,
+            ..
+        } => cause.clone(),
+        other => panic!("the answer is a failure: {other:?}"),
+    };
+    assert_eq!(
+        cause,
+        Some(crate::service_busy::the_record_that_could_not_be_written(
+            board.directory.as_path(),
+            &met
+        )),
+        "the client is told the folder and the answer the write met: {answer:?}"
     );
     assert!(
         landed.is_empty(),

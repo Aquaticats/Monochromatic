@@ -7,6 +7,8 @@ import type { MemberCapacity, } from './member-capacity.ts';
 import {
   earliestRetryWindow,
   type ProviderRetryWindow,
+  type RequestWaitBudget,
+  type RequestWaitsTaken,
   type RetryWaitsOwner,
   waitDuration,
 } from './provider-window-wait.ts';
@@ -27,7 +29,7 @@ export type RoutingSession = {
    */
   readonly members: Map<string, MemberCapacity>;
   /**
-   Pi's own retry timing, which bounds the one wait a request may take.
+   Pi's own retry timing, which bounds every wait one request may take.
    */
   readonly waits: RetryWaitsOwner;
 };
@@ -63,22 +65,23 @@ export type NoEligibleMemberFacts = Readonly<{
    */
   retryWindows: readonly ProviderRetryWindow[];
   /**
-   Longest wait Pi's own retry takes between two tries of one request, in milliseconds.
+   What Pi's own retry would spend on one request, which bounds every wait this request took.
    */
-  ceilingMs: number;
+  budget: RequestWaitBudget;
   /**
-   Whether this request already waited out the window that ended first before it gave up.
+   What this request spent waiting before it gave up.
    */
-  waited: boolean;
+  waited: RequestWaitsTaken;
 }>;
 
 /**
  Word the failure a pool raises when it asked nobody, naming what stands in the request's way.
 
  With a provider's window among the reasons, the message also says how far off the window that ends
- first is, why the pool stops rather than waiting for it, and what a person can do next: the run is
- told the one thing that can be acted on, which is when this work can be asked for again. A request
- whose reasons name no provider's timing keeps the shorter wording, because nothing there can end.
+ first is, what this request spent waiting in all, and why the pool stops rather than waiting for it:
+ the run is told the one thing that can be acted on, which is when this work can be asked for again. A
+ request whose reasons name no provider's timing keeps the shorter wording, because nothing there can
+ end.
 
  @param poolId - selected pool, so the message names the selection the caller made
 
@@ -86,22 +89,22 @@ export type NoEligibleMemberFacts = Readonly<{
 
  @param retryWindows - provider-reported windows this request could not ask a member inside
 
- @param ceilingMs - longest wait Pi's own retry takes between two tries of one request
+ @param budget - what Pi's own retry would spend on one request
 
- @param waited - whether this request already waited out the window that ended first
+ @param waited - what this request spent waiting before it gave up
 
  @returns message text naming every member's state and, where a window decided it, the wait
 
  @example
  ```ts
- noEligibleMemberMessage({ poolId: 'writer-pool', admissionStops: [stop], retryWindows: [window], ceilingMs: 60_000, waited: false });
+ noEligibleMemberMessage({ poolId: 'writer-pool', admissionStops: [stop], retryWindows: [window], budget, waited });
  ```
  */
 export function noEligibleMemberMessage({
   poolId,
   admissionStops,
   retryWindows,
-  ceilingMs,
+  budget,
   waited,
 }: NoEligibleMemberFacts,): string {
   /**
@@ -116,40 +119,40 @@ export function noEligibleMemberMessage({
     return stopped;
   return `${stopped} ${waitingSentence({
     earliest,
-    ceilingMs,
+    budget,
     waited,
   },)}`;
 }
 
 /**
- Say how far off the window that ends first is, why the pool stopped rather than waiting for it, and
- what a person can do next.
+ Say how far off the window that ends first is, what this request spent waiting, and why the pool
+ stopped rather than waiting for it.
 
- The two shapes differ in why waiting stopped: the window outlasts the longest wait Pi's own retry
- takes, or this request had already waited its one window out and the pool does not hold a turn for a
- second one.
+ The three shapes differ in what ended the waiting: the budget's count of waits is spent, its time is
+ spent or does not reach this window, or the request never waited and this window lies beyond the whole
+ budget.
 
  @param earliest - window that ends first among the members this request could not ask
 
- @param ceilingMs - longest wait Pi's own retry takes between two tries of one request
+ @param budget - what Pi's own retry would spend on one request
 
- @param waited - whether this request already waited out a window before it gave up
+ @param waited - what this request spent waiting before it gave up
 
  @returns the sentence a reader acts on
 
  @example
  ```ts
- waitingSentence({ earliest: window, ceilingMs: 60_000, waited: false });
+ waitingSentence({ earliest: window, budget, waited });
  ```
  */
 function waitingSentence({
   earliest,
-  ceilingMs,
+  budget,
   waited,
 }: {
   readonly earliest: ProviderRetryWindow;
-  readonly ceilingMs: number;
-  readonly waited: boolean;
+  readonly budget: RequestWaitBudget;
+  readonly waited: RequestWaitsTaken;
 },): string {
   /**
    How far off the window that ends first is, as a person reads it.
@@ -158,11 +161,24 @@ function waitingSentence({
     0,
     earliest.until - Date.now(),
   ),);
-  if (waited)
-    return `This request already waited out the window that ended first, and the window that ends first now is ${earliest.label}'s, ending in ${remaining}; the pool waits once for a request, so it stops here instead of holding the turn open again. Ask for this work again once that window has ended.`;
-  return `The window that ends first is ${earliest.label}'s, ending in ${remaining}, and the pool waits for a provider's window only while it ends within the ${String(
-    ceilingMs,
-  )} ms Pi's own retry waits between two tries of one request, so it stops here instead of holding the turn open. Ask for this work again once that window has ended.`;
+  if (waited.count >= budget.waits)
+    return `The window that ends first is ${earliest.label}'s, ending in ${remaining}, and this request has taken all ${String(
+      budget.waits,
+    )} waits Pi's own retry makes on one request, ${waitDuration(
+      waited.totalMs,
+    )} in all, so the pool stops here instead of holding the turn open again. Ask for this work again once that window has ended.`;
+  if (waited.totalMs > 0)
+    return `The window that ends first is ${earliest.label}'s, ending in ${remaining}, and this request has waited ${waitDuration(
+      waited.totalMs,
+    )} in all, which leaves ${waitDuration(Math.max(
+      0,
+      budget.totalMs - waited.totalMs,
+    ),)} of the ${waitDuration(
+      budget.totalMs,
+    )} Pi's own retry would spend on one request, so the pool stops here instead of holding the turn open again. Ask for this work again once that window has ended.`;
+  return `The window that ends first is ${earliest.label}'s, ending in ${remaining}, and the pool waits for a provider's window only while the whole request stays inside the ${waitDuration(
+    budget.totalMs,
+  )} Pi's own retry would spend on one request, so it stops here instead of holding the turn open. Ask for this work again once that window has ended.`;
 }
 
 //endregion The failure no member could be asked

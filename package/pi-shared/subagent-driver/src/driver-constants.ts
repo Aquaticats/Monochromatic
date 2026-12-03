@@ -245,3 +245,17 @@ export const FEED_PREVIEW_CHARACTERS = {
   unreadableLine: 160,
   modelError: 700,
 } as const;
+
+/**
+ How long a pass waits before it removes a worktree at a run's name that no run folder claims, counted from the pass that first
+ saw it.
+
+ The owner answered the direction on 2026-11-15 to 2026-11-18 with "Remove after a bound", and chose the bound on 2026-12-02:
+ twenty-four hours, held here as the milliseconds of the wall clock that span them
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "Issue 6425: a worktree no run claims is removed 24 hours after it is first seen";
+ the direction is in `doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md`).
+ It bounds only a worktree no run folder claims: a run's own worktree is removed by the conditions `README.md` lists for a finished
+ run, and a worktree a run folder claims is never this bound's to remove.
+ */
+export const UNCLAIMED_WORKTREE_BOUND_MILLISECONDS: number = 86_400_000;

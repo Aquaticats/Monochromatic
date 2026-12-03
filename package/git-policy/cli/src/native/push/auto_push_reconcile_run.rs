@@ -422,9 +422,17 @@ impl Reconciling {
                 ),
                 Err(reason) => {
                     debug(TAG, &format!("{branch} was not fast-forwarded: {reason}"));
+                    // What: the way forward names the branch the merged ref must be brought to, and where a command that moves it runs.
+                    // Why:  `git merge --ff-only` moves the branch `HEAD` names, so a recipe that named only the remote ref
+                    //       would merge into whichever branch this worktree happens to hold instead of the one that was pushed.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // `... update ${branch} with \`git merge --ff-only -- ${remote}/${short}\` from a checkout of ${branch}.`
+                    // ```
                     format!(
                         "{branch} itself and the worktree are unchanged ({reason}); update {branch} with `git merge --ff-only -- {quoted_remote}/{quoted_short}` \
-                         when the worktree allows.",
+                         from a checkout of {branch}.",
                         quoted_remote =
                             crate::shell_quote::shell_quote(destination.remote.as_bytes()),
                         quoted_short = crate::shell_quote::shell_quote(short.as_bytes())
