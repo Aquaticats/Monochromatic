@@ -545,6 +545,25 @@ delivering batches,
 because a streaming scan publishes only the tracks it has found so far.
 A store written before the display path was saved shows the last segment of the URI until the scan names the track.
 
+What happens after the resumed track reaches its last frame is the other half of the same run:
+the saved track played from its saved second to its end
+(that run's `dumpsys media_session` reported `state=PAUSED` at `position=8019`,
+the track's own length,
+and its log holds `track ended; advancing`),
+and then nothing could play again,
+because the engine keeps its ended state until a load or a seek
+so every later Play opened its gate into an empty ring.
+Two rules keep the session playable:
+`PlayerController.stopAtScopeEnd` seeks the track the engine still holds back to its start
+when the queue has nothing to ready,
+which is the rewind D2 already asks for at the end of a folder,
+so the deck shows the saved track paused at 0:00;
+and `PlayerController.playLoadedTrack`,
+the one play both the deck and the media session use,
+seeks to the start first when the playhead already sits at the end of the track
+(`sitsAtItsEnd` in `core/PlaybackResumption.kt`),
+so a saved position at the very end is started over on the first Play.
+
 The manifest carries media3's `MediaButtonReceiver`,
 which the installed release documents as how a media key reaches the app
 while its process is dead
@@ -554,6 +573,7 @@ The receiver starts the service as a media-playback foreground service
 and hands it the key event,
 so the key press runs the same resumption path.
 `PlaybackResumptionTest`, `PlayerControllerResumeTest`,
+`PlayerControllerResumeEndTest`,
 `SavedSessionResumeTest`, `ResumptionItemsTest`,
 `BrainPlayerResumptionCommandTest`, `BrainPlayerResumedSessionTest`
 and `SessionStoreDisplayPathTest` pin it.
