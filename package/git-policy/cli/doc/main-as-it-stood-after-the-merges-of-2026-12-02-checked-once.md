@@ -130,8 +130,9 @@ so a warning anywhere in the targets it reads would have failed it.
 
 ## What each later merge of `main` brought
 
-Four rounds merged into `main` after the commit measured,
-and three `git merge origin/main` calls carried them and the commits beside them into this branch,
+Six rounds merged into `main` after the commit measured,
+four of them rounds of this crate,
+and four `git merge origin/main` calls carried them and the commits beside them into this branch,
 each ending 0:
 
 - `b2d3620cad` (`2026-12-02T21:00:19-05:00`),
@@ -162,6 +163,15 @@ each ending 0:
   `SPEC.md`,
   the two `binary` test files and the `command` and `policy` modules;
   the rest is documentation,
+  a plugin and image files.
+- `8a8f5462be` (`2026-12-02T22:52:27-05:00`),
+  50 files,
+  four of this crate:
+  `096f5f9524` (`2026-12-02T22:46:46-05:00`),
+  the stat-data round,
+  changed `SPEC.md` and three files of the `index` module;
+  the rest is a cargo-shadow round,
+  documentation,
   a plugin and image files.
 
 So the counts above are of `1677a20e47`,
