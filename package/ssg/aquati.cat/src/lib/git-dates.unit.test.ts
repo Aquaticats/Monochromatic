@@ -97,6 +97,26 @@ function isFullCommitHash(value: string,): boolean {
 }
 
 /**
+ Returns the value an operation threw, so a test can assert on it.
+ 
+ @param operation - work expected to throw, synchronous or asynchronous
+ 
+ @returns whatever the operation threw
+ 
+ @throws when the operation returns instead of throwing, so a test that lost its
+   subject fails loudly instead of asserting against nothing
+ */
+async function errorFrom(operation: () => unknown,): Promise<unknown> {
+  try {
+    await operation();
+  }
+  catch (error) {
+    return error;
+  }
+  throw new Error('the operation returned a value instead of throwing',);
+}
+
+/**
  Runs one git command in a fixture repository.
  
  `HOME` is the fixture's own directory, the system configuration is skipped and
@@ -503,14 +523,10 @@ await describe({
         it({
           name: 'rejects a line with no author date after the hash',
           fn: async function rejectsLineWithoutDate(): Promise<void> {
-            /** Caught error from the split, asserted below. */
-            let caught: unknown;
-            try {
-              splitCommitAuthorDate('616bd6a8d521194264147c5148264c26516a9f41',);
-            }
-            catch (error) {
-              caught = error;
-            }
+            /** Error the split threw instead of returning a pair. */
+            const caught = await errorFrom(function split(): unknown {
+              return splitCommitAuthorDate('616bd6a8d521194264147c5148264c26516a9f41',);
+            },);
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('616bd6a8d521194264147c5148264c26516a9f41',);
           },
@@ -730,20 +746,16 @@ await describe({
         it({
           name: 'rejects a shallow clone that has no GitHub remote to ask',
           fn: async function shallowWithoutSlug(): Promise<void> {
-            /** Caught error from resolving dates in a shallow clone. */
-            let caught: unknown;
-            try {
-              await getPostDates({
+            /** Error the date lookup threw instead of resolving dates. */
+            const caught = await errorFrom(function resolveDates(): Promise<unknown> {
+              return getPostDates({
                 filePath: fixture.postPath,
                 isShallow: true,
                 githubSlug: ABSENT,
                 l: testLogger,
                 repoDir: fixture.directory,
               },);
-            }
-            catch (error) {
-              caught = error;
-            }
+            },);
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('Shallow clone detected',);
           },

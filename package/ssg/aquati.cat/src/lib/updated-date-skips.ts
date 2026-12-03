@@ -39,11 +39,13 @@ export const UPDATED_DATE_SKIP_HASHES: readonly string[] = [
   // 2026-12-03 over every file under `src/content`); it is listed as well, so
   // the date stays gone however git's similarity detection scores a rename.
   'ece5b7553f59a25b25ca0e4a83327a3cc64f32aa',
-  // The repository-wide documentation and lint rewrite of 2026-06-29, which is
-  // the newest content change of most posts and re-wrapped lines nobody wrote.
+  // The repository-wide documentation and lint rewrite of 2026-06-29, which
+  // re-wrapped lines nobody wrote; it is the newest content change of eleven of
+  // the thirty-six files under `src/content` (measured 2026-12-03).
   'f096c5f4a93d414a868de0736bc28975dfb9dbbd',
   // The 2026-06-29 restore of files an earlier commit had emptied, which
-  // re-added every content file and is the newest content change of the rest.
+  // re-added content nobody had written then; it is the newest content change
+  // of four of those files.
   '503a2ce20ecb19c4668206ec02a3a3e02625ca29',
   // `72c435aedf` is absent on purpose: `git show --stat` shows it touched
   // `README.md` and no content file, so it can date no post.

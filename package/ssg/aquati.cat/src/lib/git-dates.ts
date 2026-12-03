@@ -220,34 +220,33 @@ async function runCapture(
  
  @param args - git subcommand and arguments
  
- @param repoDir - directory to run git in, `undefined` for the repository root
+ @param repoDir - directory to run git in, absent for the repository root
  
  @returns captured stdout and stderr
  
  @example
  ```ts
- const { stdout } = await runGit(['rev-parse', 'HEAD']);
+ const { stdout } = await runGit({ args: ['rev-parse', 'HEAD'] });
  ```
  */
 async function runGit(
-  args: readonly string[],
-  repoDir?: string,
+  {
+    args,
+    repoDir,
+  }: {
+    readonly args: readonly string[];
+    readonly repoDir?: string;
+  },
 ): Promise<CommandResult> {
-  if (repoDir !== undefined) {
-    return runCapture({
-      cmd: 'git',
-      args,
-      cwd: repoDir,
-    },);
-  }
   /**
-   Repository root cached lookup pinning the git cwd.
+   Directory git runs in: the caller's, or the cached repository root.
    */
-  const root = await findRootCached({ marker: MISE_MONOREPO, },);
+  const cwd = repoDir
+    ?? await findRootCached({ marker: MISE_MONOREPO, },);
   return runCapture({
     cmd: 'git',
     args,
-    cwd: root,
+    cwd,
   },);
 }
 
@@ -273,10 +272,10 @@ export async function getHeadSha(): Promise<string> {
   /**
    Captured stdout from `git rev-parse HEAD` containing the 40-char SHA plus newline.
    */
-  const { stdout, } = await runGit([
+  const { stdout, } = await runGit({ args: [
     'rev-parse',
     'HEAD',
-  ],);
+  ], },);
   return stdout.trim();
 }
 
@@ -298,10 +297,10 @@ export async function detectShallow(): Promise<boolean> {
   /**
    Captured stdout from `git rev-parse --is-shallow-repository`; trimmed to `true`/`false`.
    */
-  const { stdout, } = await runGit([
+  const { stdout, } = await runGit({ args: [
     'rev-parse',
     '--is-shallow-repository',
-  ],);
+  ], },);
   return stdout.trim()
     === 'true';
 }
@@ -325,11 +324,11 @@ async function getGithubSlug(): Promise<string | typeof ABSENT> {
     /**
      Captured stdout from `git remote get-url origin`; may be SSH or HTTPS form.
      */
-    const { stdout, } = await runGit([
+    const { stdout, } = await runGit({ args: [
       'remote',
       'get-url',
       'origin',
-    ],);
+    ], },);
     /**
      Trimmed remote URL fed to the slug regex.
      */
@@ -357,6 +356,11 @@ async function getGithubSlug(): Promise<string | typeof ABSENT> {
 //endregion Repository probes
 
 //region Local git lookups
+
+/**
+ Index `String.prototype.indexOf` reports when the searched text is absent.
+ */
+const NOT_FOUND_INDEX = -1;
 
 /**
  One commit that changed a file's content: its full hash and its author date.
@@ -400,7 +404,7 @@ export function splitCommitAuthorDate(line: string,): CommitAuthorDate {
    format writes.
    */
   const separator = line.indexOf(' ',);
-  if (separator === -1) {
+  if (separator === NOT_FOUND_INDEX) {
     throw new Error(
       `git log printed a line with no author date after the commit hash: ${
         JSON.stringify(line,)
@@ -433,14 +437,14 @@ export function splitCommitAuthorDate(line: string,): CommitAuthorDate {
  
  @param filePath - path to the file whose history to query
  
- @param repoDir - directory to run git in, `undefined` for the repository root
+ @param repoDir - directory to run git in, absent for the repository root
  
  @returns array of commit hashes with author dates, newest first; empty when no
    commit changed the file's content
  
  @example
  ```ts
- const commits = await gitLogDates({ filePath: 'post.mdx', repoDir: undefined });
+ const commits = await gitLogDates({ filePath: 'post.mdx' });
  // commits[0] is newest, commits.at(-1) is oldest
  ```
  */
@@ -450,7 +454,7 @@ async function gitLogDates(
     repoDir,
   }: {
     readonly filePath: string;
-    readonly repoDir: string | undefined;
+    readonly repoDir?: string;
   },
 ): Promise<CommitAuthorDate[]> {
   /**
@@ -463,8 +467,8 @@ async function gitLogDates(
   /**
    Captured stdout: newline-separated `hash author-date` lines, newest first.
    */
-  const { stdout, } = await runGit(
-    [
+  const { stdout, } = await runGit({
+    args: [
       'log',
       '--follow',
       '--diff-filter=AM',
@@ -472,8 +476,8 @@ async function gitLogDates(
       '--',
       absolute,
     ],
-    repoDir,
-  );
+    ...(repoDir === undefined ? {} : { repoDir, }),
+  },);
   return stdout.split('\n',)
     .filter(function keepNonEmpty(line,) {
       return line.trim()
@@ -703,9 +707,9 @@ type PostDates = {
  
  @param l - tagged logger used for fallback diagnostics
  
- @param repoDir - directory to read git history in, `undefined` for the repository root
+ @param repoDir - directory to read git history in, absent for the repository root
  
- @param skipHashes - hashes of mechanical commits to drop, `undefined` for the checked-in skip list
+ @param skipHashes - hashes of mechanical commits to drop, absent for the checked-in skip list
  
  @returns derived `published` and `updated` dates
  
@@ -745,7 +749,7 @@ export async function getPostDates(
   const localHistory = dropSkippedCommits({
     commits: await gitLogDates({
       filePath,
-      repoDir,
+      ...(repoDir === undefined ? {} : { repoDir, }),
     },),
     skipHashes: skipHashes ?? UPDATED_DATE_SKIP_HASH_SET,
   },);
