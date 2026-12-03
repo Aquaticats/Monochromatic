@@ -377,9 +377,10 @@ export function settingsSteps(): readonly CaptureStep[] {
  Every view the standard two-pane window shows: the playing library, the track menu, the key hint badges, Search and
  Settings.
 
- The track menu acts on the row the track list has the ring on, and opening a track from Search leaves the ring off the
- list, so the session selects the track list (Alt+2) before it presses the menu key. The first full capture of the
- gallery timed out on `menu-open` for that reason: its states held `ring_track: -1` with `route: Player`.
+ The track menu acts on the row the track list has the ring on, and opening a track from Search leaves the list with no
+ ring at all (`ring_track: -1`), so the menu key does nothing: the first full capture of the gallery timed out on
+ `menu-open` for that reason (2026-12-03T09:35-05:00). Alt+2 then Down puts the ring back on the row the deck is playing,
+ because Alt+2 lands it on the row it was last on and one step down from there is the Search result the deck opened.
 
  @param shape - the window shape, which decides where the seek bar is
 
@@ -401,6 +402,10 @@ export function twoPaneSteps(shape: ShapeName,): readonly CaptureStep[] {
     {
       does: 'chord',
       ...TRACK_LIST_CHORD,
+    },
+    {
+      does: 'tap',
+      key: 'down',
     },
     {
       does: 'tap',
