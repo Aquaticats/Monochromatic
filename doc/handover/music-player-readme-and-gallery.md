@@ -970,6 +970,19 @@ its findings that change the design are recorded here and in D135 to D139).
     confirmed with `dumpsys device_state`,
     after E3 (tabletop-c) is built on Android:
     the owner answered "Build E3, then capture" on 2026-12-03.
+    The round on branch `feat/music-player-android-app-e3-tabletop-crease-row` (unmerged) built E3 differently:
+    rows stay put and a row touching the hinge has its text hidden
+    (in its capture "Idol Corruption" and "KillerToy" are blank),
+    with the 110 px band floor from D110 (adopted, veto open),
+    and only the track list handles the hinge
+    (the folder row "Cynic · Cytus Sound Team · Cö shu Nie" and the rail's "J" sit on it, painted).
+    Asked 2026-12-03T06:10-05:00;
+    the owner answered "Row hops the hinge, but only the edge of text avoids hinge"
+    and "All text keeps off the hinge",
+    recorded as E3's amendment.
+    A new round builds that shape on top of the first round's branch (its band reading,
+    floor and debug host stay),
+    then the tabletop capture follows.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
@@ -992,9 +1005,24 @@ its findings that change the design are recorded here and in D135 to D139).
         because the app implements no playback resumption
         although D86 restores folder,
         track and position at launch.
-        A writer round fixes it
-        (`music-player-android-app-playback-resumption-after-process-death-2026-12-03`);
-        the session repeats the run after its merge.
+        Fixed by `89e8c23907` (2026-12-03T06:14-05:00:
+        `onPlaybackResumption` from `SessionStore`,
+        the set-media-item command and a manifest media-button receiver,
+        both of which media3 1.11.1 requires);
+        the session repeats the run on the merged build.
+        On the device the merged fix still plays nothing (2026-12-03T06:23-05:00):
+        the media key reaches the app and the saved track loads paused in the engine,
+        but the player media3 sees reports no rows,
+        so media3's play acts on an empty queue;
+        the same writer round fixes that from the app's own log.
+        The first repeat (2026-12-03T06:16-05:00) stopped before any step:
+        the phone was dozing behind its lock screen,
+        and nothing on it changed;
+        the combined Android check on `main` after the merge was green
+        (build,
+        1,431 unit tests,
+        lint,
+        detekt).
     -   Audio focus after a call:
         not checked and never to be;
         the owner, 2026-12-03:
@@ -1004,6 +1032,24 @@ its findings that change the design are recorded here and in D135 to D139).
     `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
     and `am kill` leaves a process with a foreground service alive,
     so the kill is `run-as <package> kill -9 <pid>`.
+5b. The gallery tooling (branch `feat/music-player-readme-gallery-tooling`, unmerged at 2026-12-03T07:01-05:00):
+    package `package/music-player/readme-gallery`,
+    34 desktop views captured from the merged D135 to D139 build,
+    the menu views opened on the playing track by Ctrl+G (D102),
+    and AVIFs chosen by the package's own search with a scorer the round compiled itself.
+    The owner's rule (the smallest file scoring at least 90 against the PNG capture) gives lossless for every light view
+    and quality 70 to 80 for dark ones,
+    7.0 MB in all;
+    the rule stays as written,
+    because scoring at display size would discard the detail the 3 px capture exists for.
+    It merges after the toolchain round
+    `toolchain-cargo-rows-install-without-default-features-2026-12-03` lands:
+    its own `cargo:ssimulacra2_rs` row builds with default features,
+    which the gallery round saw fail to link against this machine's VapourSynth R81,
+    so merging it first would make `mise run toolchain:install` try that build.
+    Before the final run of `mise run //package/music-player/readme-gallery:gallery`,
+    the generated library's root folder is renamed from `library` to `Music`,
+    because the library pane's title shows that name.
 6.  The README rewrite (people trying the app first,
     the gallery layout of the owner's delegation,
     no repetition of component READMEs),

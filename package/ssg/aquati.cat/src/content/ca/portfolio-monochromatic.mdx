@@ -10,13 +10,15 @@ tags:
 
 ## Visió general
 
-Monochromatic és un ecosistema monorepo de TypeScript de codi obert
+Monochromatic és un monorepo de TypeScript i Rust de codi obert
 que mantinc des del 2023.
 Comprèn un sistema de disseny CSS,
- una biblioteca d'utilitats funcionals
-i el generador de llocs estàtics que impulsa aquest mateix lloc web.
+ una biblioteca d'utilitats funcionals,
+les aplicacions natives d'aquí sota
+i el generador de llocs estàtics que impulsa aquest mateix lloc web,
+repartits en 148 paquets de l'espai de treball i 18 crates de Rust.
 
-[Veure a GitHub](https://github.com/Aquaticat/Monochromatic)
+[Veure a GitHub](https://github.com/Aquaticats/Monochromatic)
 
 ## El meu paper i les meves contribucions
 
@@ -27,6 +29,22 @@ Sóc el **mantenidor principal i únic arquitecte**,
    disseny de l'estructura del monorepo,
    els límits dels paquets
   i el graf de dependències entre desenes de paquets
+- **Eines per a agents**:
+   construcció dels connectors de Claude Code,
+   Pi i Codex i de l'impulsor de subagents
+  que executa un agent sense supervisió,
+   amb barreres de seguretat,
+   filtratge de sortida i creació de sessions
+- **Wrapper de polítiques**:
+   escriptura d'un wrapper de Git en Rust que fa complir les polítiques del propi repositori,
+  encara en progrés i marcat com a inacabat al seu README
+- **Aplicacions natives**:
+   un reproductor de música local-first amb aplicació d'escriptori en Slint
+  i aplicació Android en Jetpack Compose que comparteixen el mesurament de pic real,
+   i un gestor de fitxers en Rust i GTK4 sobre columnes de panells
+- **Eines de disseny**:
+   un convertidor de fitxers d'exportació de Figma a fitxers de Penpot,
+  i la tipografia de display geomètrica Aquaticat Regular
 - **Sistema de disseny CSS**:
    construcció d'un sistema de disseny basat en tokens amb colors OKLCH,
   propietats lògiques i suport per als modes clar i fosc
@@ -40,8 +58,7 @@ Sóc el **mantenidor principal i únic arquitecte**,
 - **Tests**:
    aplicació d'estàndards mitjançant proves automatitzades
 - **Generador de llocs estàtics**:
-   construcció de l'SSG que impulsa aquati.
-  cat,
+   construcció de l'SSG que impulsa aquati.cat,
   amb compilacions incrementals,
    processament d'MDX,
    i18n i ressaltat de sintaxi
@@ -66,10 +83,30 @@ Sóc el **mantenidor principal i únic arquitecte**,
 - **Sistema de colors OKLCH**:
    propietats personalitzades de CSS amb espais de color
   uniformes des del punt de vista perceptiu per a temes clar i fosc consistents
+- **Allotjament propi**:
+   el lloc el serveix Caddy en un servidor Hetzner amb Coolify,
+   al costat d'un registre npm privat,
+  amb còpies del lloc publicades a CloudFront i Fastly
+
+## Feina des que em vaig graduar
+
+Des de l'abril del 2026 el monorepo ha guanyat les aplicacions natives d'aquí dalt,
+la tipografia i el convertidor de Figma a Penpot,
+i 13 versions prèvies del reproductor de música van sortir l'octubre del 2026.
+
+Les seves eines per a agents van construir el lloc de portafolis de [Xinyan Chen](https://chen1054.github.io),
+dissenyadora de producte,
+entre l'octubre i el novembre del 2026:
+els seus dibuixos en HTML,
+CSS i JavaScript,
+amb cada pàgina comprovada a Chromium i Safari de 320 a 1920 px.
 
 ## Habilitats i eines demostrades
 
 - TypeScript i JavaScript
+- Rust,
+   Slint i GTK4
+- Kotlin i Jetpack Compose
 - Arquitectura de monorepo (pnpm workspaces)
 - Sistemes de disseny CSS i propietats personalitzades
 - Generació de llocs estàtics

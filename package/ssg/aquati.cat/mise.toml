@@ -175,3 +175,7 @@ for (const arguments_ of [
 }
 console.log(`Fastly serves build ${build} from collection ${LIVE_COLLECTION}; the collection ${collection} is kept for ${COLLECTION_LIFETIME} as the rollback.`)
 """
+
+[tasks."test:caddy-block"]
+description = "Serve the checked-in Caddy site block over a throwaway dist/ and assert every cache class and the not-found page as a response; pass another Caddyfile path to read that one by the same assertions"
+run = "node src/build/caddy-block.integration.test.ts"

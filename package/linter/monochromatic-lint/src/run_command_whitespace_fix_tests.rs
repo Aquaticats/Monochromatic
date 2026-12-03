@@ -252,6 +252,50 @@ fn a_file_the_fixer_has_run_over_reports_no_break_finding_and_does_not_move_agai
     assert_eq!(second, Vec::<String>::new());
 }
 
+/// A full stop inside a name,
+///  and one a closing quote follows,
+///  are no place for a break:
+///  the older fixer turned `MagicBread.ca as the name` into `MagicBread.` and `ca as the name`,
+///  and `share. "` into `share.` and `"`,
+///  which reads as a space nobody wrote.
+#[test]
+fn a_name_and_a_closing_quote_keep_their_full_stop() {
+    // Each case is the authored line and the line the fixer must leave, one break at the comma:
+    //  no full stop moves to a line end that its own name or its own closing quote would follow.
+    for (source, expected) in [
+        (
+            "We chose MagicBread. ca as the name, and the shop is small.\n",
+            "We chose MagicBread. ca as the name,\nand the shop is small.\n",
+        ),
+        (
+            "We chose MagicBread.ca as the name, and the shop is small.\n",
+            "We chose MagicBread.ca as the name,\nand the shop is small.\n",
+        ),
+        (
+            "The . ca top level domain name indicates a service, per the registry.\n",
+            "The . ca top level domain name indicates a service,\nper the registry.\n",
+        ),
+        (
+            "Visit the registry at aquati. cat, then come back.\n",
+            "Visit the registry at aquati. cat,\nthen come back.\n",
+        ),
+        (
+            "It means we can share. \" Do it now, and later.\n",
+            "It means we can share. \" Do it now,\nand later.\n",
+        ),
+    ] {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file("a.md", source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, expected, "{source}");
+        assert_eq!(remaining, Vec::<String>::new(), "{source}: {fixed}");
+        // A file the fixer has run over reports nothing and does not move again.
+        let (again, second): (String, Vec<String>) =
+            fix_file("a.md", fixed.as_str(), EVERY_FIXABLE_RULE);
+        assert_eq!(again, fixed, "{source}");
+        assert_eq!(second, Vec::<String>::new(), "{source}");
+    }
+}
+
 /// A doc example inside a Rust file's doc comment is a listing too,
 ///  while the file's own doc comments are still broken at their markers.
 #[test]

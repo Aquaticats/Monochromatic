@@ -143,6 +143,7 @@ import dev.monochromatic.musicplayer.core.PlayerHostModel
 import dev.monochromatic.musicplayer.core.LoadOrigin
 import dev.monochromatic.musicplayer.core.UnplayableReport
 import dev.monochromatic.musicplayer.core.UnplayableWalk
+import dev.monochromatic.musicplayer.core.resumesLoadedTrack
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 
 // What:     `class PlayerController(private val engine: AudioEngine) { ... }` declares a
@@ -974,6 +975,88 @@ class PlayerController(private val engine: AudioEngine) {
         refresh(followCurrent = true)
     }
 
+    // What:     `fun resumeTrack(uri: String, positionSecs: Double)` loads one saved track paused at a saved second.
+    //           `String` is non-null text (the sibling `String?` allows null) and `Double` is the 64-bit float whose
+    //           sibling is `Float`; both match what the saved session holds.
+    // Why:      A Play request that reaches a session holding no current track resumes the saved session's track (D86)
+    //           without waiting for the library scan: the media Play key, a headset button and the notification's Play
+    //           all arrive this way after the system restarted the playback service.
+    // Gotcha:   The track is loaded paused on purpose. D86 says a launch restores the session paused, and media3's
+    //           resumption asks for the item before it calls play, so the play arrives as its own request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resumeTrack(uri: string, positionSecs: number): void {
+    //   const index = this.uris.indexOf(uri);
+    //   if (index >= 0) this.queue.playIndex(index);
+    //   this.loadedUri = uri; this.engine.load(uri, false); this.onTrackLoaded?.(uri);
+    //   if (positionSecs > 0) this.engine.seekTo(positionSecs);
+    //   this.refresh(true);
+    // }
+    // ```
+    /**
+     * Loads the saved track [uri] paused at [positionSecs] and makes it the current track when the library holds it.
+     * The library scan may not have delivered the track yet: it is loaded by URI then, and the scan adopts it once it
+     * lands, which keeps the resumed track playing (see [finishBuilt]).
+     */
+    fun resumeTrack(uri: String, positionSecs: Double) {
+        // What:     `val index: Int = uris.indexOf(uri)` is the track's load-order position in the library, or -1 when
+        //           the library does not hold that URI (a scan still running, or a file the device no longer lists).
+        // Why:      The queue's selection and the timeline can only name a track the library holds, so the detached
+        //           case below is told apart by this one number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const index: number = this.uris.indexOf(uri);
+        // ```
+        /** Load-order index of [uri] in the library now, or -1 when the library does not hold it. */
+        val index: Int = uris.indexOf(uri)
+        // What:     `if (index >= 0) { queue.playIndex(index) }` selects the saved track in the queue only when the
+        //           library lists it, because `playIndex` takes a load-order index and nothing else.
+        // Why:      Selecting the track is what makes the row current, switches the page to its folder and lets the
+        //           following Play resume it by URI.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (index >= 0) this.queue.playIndex(index);
+        // ```
+        if (index >= 0) {
+            queue.playIndex(index)
+        }
+        // What:     `loadTrackUri(uri = uri, play = false, origin = LoadOrigin.TAP)` hands the saved URI to the engine
+        //           paused, recording it as the loaded track and marking the load as one a person asked for, so a file
+        //           that cannot be opened reports in the app instead of walking on (D122, D128).
+        // Why:      The engine opens a content URI whether or not the library lists it, so the play request is answered
+        //           now rather than after a slow scan.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.loadTrackUri(uri, false, "tap");
+        // ```
+        loadTrackUri(uri = uri, play = false, origin = LoadOrigin.TAP)
+        // What:     `if (positionSecs > 0.0) { engine.seekTo(positionSecs) }` asks the engine for the saved second only
+        //           when it is past the start; `>` compares two `Double` values.
+        // Why:      Seek after the load, the order the restore uses, so the seek applies to the track just loaded.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (positionSecs > 0) this.engine.seekTo(positionSecs);
+        // ```
+        if (positionSecs > 0.0) {
+            engine.seekTo(positionSecs)
+        }
+        // What:     `refresh(followCurrent = true)` repaints the state, naming the argument by name, and with
+        //           `followCurrent` true the page shown is the current track's folder.
+        // Why:      D86 restores the folder as well as the track, so a resumed track on another page brings that folder
+        //           on screen; with no current track yet the call keeps the page the app shows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.refresh(true);
+        // ```
+        refresh(followCurrent = true)
+    }
+
     // What:     `fun activateRow(index: Int, autoPlayOnSelect: Boolean)` declares a public method taking a load-order
     //           `Int` index and the Auto-play on select setting.
     // Why:      The one rule for a tap, Enter or Search result on a track (D124, D127, D129): the current row toggles
@@ -1108,9 +1191,10 @@ class PlayerController(private val engine: AudioEngine) {
             // this.engine.pause();
             // ```
             engine.pause()
-        } else if (loadedUri != null && loadedUri == currentUri()) {
+        } else if (resumesLoadedTrack(loadedUri = loadedUri, currentUri = currentUri())) {
             // What:     `engine.play()` resumes the already-loaded track.
-            // Why:      The current track is loaded, so just resume it (no reload).
+            // Why:      The current track is loaded, or a resumed saved track is loaded and no scan has made one
+            //           current yet, so just resume it (no reload).
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -1162,18 +1246,18 @@ class PlayerController(private val engine: AudioEngine) {
         // if (play) { ... } else { this.engine.pause(); }
         // ```
         if (play) {
-            // What:     `if (loadedUri != null && loadedUri == currentUri()) { engine.play() } else { playCurrent() }`
-            //           is the same "already-loaded?" check as in `togglePlay`: resume if
-            //           the current track's URI is the one loaded, else load and play.
+            // What:     `if (resumesLoadedTrack(loadedUri, currentUri())) { engine.play() } else { playCurrent() }` is
+            //           the same "already-loaded?" rule as in `togglePlay`: resume the engine's track if it is the
+            //           current one, or if no scan has made one current yet, else load and play.
             // Why:      Resume cheaply when possible; otherwise load and play. URI identity
             //           (not index) survives a rescan reshuffling the load order.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (this.loadedUri !== null && this.loadedUri === this.currentUri()) this.engine.play();
+            // if (resumesLoadedTrack(this.loadedUri, this.currentUri())) this.engine.play();
             // else this.playCurrent();
             // ```
-            if (loadedUri != null && loadedUri == currentUri()) {
+            if (resumesLoadedTrack(loadedUri = loadedUri, currentUri = currentUri())) {
                 // What:     `engine.play()` resumes the loaded track.
                 // Why:      The current track is already loaded.
                 //
@@ -1769,14 +1853,41 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Loads the track at [index], remembering how the load started; a walk's own next load keeps its walk. */
     private fun loadTrack(index: Int, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean = false) {
+        // What:     `loadTrackUri(uri = uris[index], ...)` delegates to the URI load below with the library's URI for
+        //           `index`.
+        // Why:      Every caller that names a load-order index keeps working, and the one load that starts from a URI
+        //           the library may not hold yet (a resume) shares the same bookkeeping.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.loadTrackUri(this.uris[index], play, origin, continuesWalk);
+        // ```
+        loadTrackUri(uri = uris[index], play = play, origin = origin, continuesWalk = continuesWalk)
+    }
+
+    // What:     `private fun loadTrackUri(uri: String, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean =
+    //           false)` records the track being loaded by its URI and hands it to the engine.
+    // Why:      One place records the URI in flight, the origin and the play intent, so a failure that arrives later is
+    //           answered the same way whether the track came from the library or from the saved session.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // loadTrackUri(uri, play, origin, continuesWalk = false): void {
+    //   if (!continuesWalk) this.walk.reset();
+    //   this.loadedUri = uri; this.latestOrigin = origin; this.latestPlays = play;
+    //   this.engine.load(uri, play); this.onTrackLoaded?.(uri);
+    // }
+    // ```
+    /** Loads [uri] paused or playing, remembering how the load started; a walk's own next load keeps its walk. */
+    private fun loadTrackUri(uri: String, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean = false) {
         if (!continuesWalk) {
             unplayableWalk.reset()
         }
-        loadedUri = uris[index]
+        loadedUri = uri
         latestLoadOrigin = origin
         latestLoadPlays = play
-        engine.load(uris[index], play = play)
-        onTrackLoaded?.invoke(uris[index])
+        engine.load(uri, play = play)
+        onTrackLoaded?.invoke(uri)
     }
 
     // What:     `private fun walkPastUnplayable(uri: String, reason: LoadFailure)` answers the failed load of a track
