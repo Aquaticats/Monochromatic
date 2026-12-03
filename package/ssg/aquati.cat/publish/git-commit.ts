@@ -13,6 +13,15 @@
  @module
  */
 
+import {
+  access,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+  resolve,
+} from 'node:path';
+
 import spawn, { type Result, } from 'nano-spawn';
 
 //region Names
@@ -42,6 +51,50 @@ export class HeadCommitError extends Error {
 //endregion Names
 
 //region Reading
+
+/**
+ The working tree's root, found by walking up to the folder that holds `.git`.
+
+ `git` is asked from there rather than from the caller's own directory, because
+ this repository's wrapper refuses a command run below the root: the manifest task
+ runs in the package folder, and `git rev-parse HEAD` there exits 1 with the
+ wrapper's `require-root` finding.
+
+ @internal
+
+ @param directory - directory to start the walk from
+
+ @returns the first ancestor holding `.git`, which is a folder in a clone and a
+   file in a worktree
+
+ @throws HeadCommitError when no ancestor holds one
+ */
+async function findRepositoryRoot(directory: string,): Promise<string> {
+  /**
+   The directory the walk is at, made absolute once so every step is a parent of
+   an absolute path.
+   */
+  const current = resolve(directory,);
+  try {
+    await access(join(
+      current,
+      '.git',
+    ),);
+    return current;
+  }
+  catch {
+    /**
+     The directory one level up, which is the same folder at the filesystem root.
+     */
+    const parent = dirname(current,);
+    if (parent === current) {
+      throw new HeadCommitError(
+        `no folder holding .git is above ${directory}, so no commit can be read`,
+      );
+    }
+    return await findRepositoryRoot(parent,);
+  }
+}
 
 /**
  Ask `git` for `HEAD`, naming what failed.
@@ -100,7 +153,9 @@ export async function readHeadCommit({ cwd, }: { readonly cwd: string; },): Prom
   /**
    `git`'s answer, or the failure it raised.
    */
-  const answer = await spawnGitHead({ cwd, },);
+  const answer = await spawnGitHead({
+    cwd: await findRepositoryRoot(cwd,),
+  },);
   /**
    The answer with its line ending removed, which must be the hash alone.
    */
