@@ -10,7 +10,7 @@
 //
 // DIRECTORY_INDEXES is generated from the languages the content holds, plus the
 // root, because a hand-typed list is what this replaces.
-var DIRECTORY_INDEXES = __DIRECTORY_INDEXES__;
+var DIRECTORY_INDEXES = [__DIRECTORY_INDEXES__];
 
 function handler(event) {
   var request = event.request;

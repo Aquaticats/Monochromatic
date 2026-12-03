@@ -306,16 +306,31 @@ export function fingerprintedAssetInHtml(html: string,): string {
     [html,],
   );
   /**
-   The first word whose last path segment carries a fingerprint, or ''.
+   The base name of the first word whose last path segment carries a
+   fingerprint, or '' when the page names none.
    */
   const found = words.find(function namesAFingerprint(word: string,) {
-    /**
-     Last `/`-segment of the word, which is the file name a URL ends in.
-     */
-    const fileName = word.slice(word.lastIndexOf('/',) + 1,);
-    return isFingerprintedName(fileName,);
+    return isFingerprintedName(fileNameOf(word,),);
   },);
-  return found ?? '';
+  return (found === undefined) ? '' : fileNameOf(found,);
+}
+
+/**
+ The last `/`-segment of a word, which is the file name a URL ends in.
+
+ @internal
+
+ @param word - a word the markup delimits, such as an attribute value
+
+ @returns the file name it ends with, or the whole word when it holds no slash
+
+ @example
+ ```ts
+ fileNameOf('/styles.ff45fb5dc8.css'); // 'styles.ff45fb5dc8.css'
+ ```
+ */
+function fileNameOf(word: string,): string {
+  return word.slice(word.lastIndexOf('/',) + 1,);
 }
 
 /**

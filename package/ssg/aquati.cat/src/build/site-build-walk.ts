@@ -86,7 +86,7 @@ export function isServedToVisitors(relativePath: string,): boolean {
   },))
     return false;
   if (NON_SERVED_SEGMENTS.some(function holdsNonServedSegment(segment: string,) {
-    return `${relativePath}/`.includes(`/${segment}`,);
+    return `/${relativePath}`.includes(`/${segment}`,);
   },))
     return false;
   return !containsHiddenDirectory(relativePath,);

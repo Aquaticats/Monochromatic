@@ -417,6 +417,39 @@ export function prunableKeys(
 }
 
 /**
+ Parse a listing's own answer, keeping what it held in the failure.
+
+ @internal
+
+ @param listingText - the answer as `aws` wrote it, named in the failure
+
+ @param trimmed - the same answer trimmed, which is what is parsed
+
+ @returns whatever the answer held
+
+ @throws Error when the answer is not JSON
+ */
+function parseListingJson(
+  {
+    listingText,
+    trimmed,
+  }: {
+    readonly listingText: string;
+    readonly trimmed: string;
+  },
+): unknown {
+  try {
+    return JSON.parse(trimmed,);
+  }
+  catch (cause) {
+    throw new Error(
+      `the listing answered ${JSON.stringify(listingText,)}, which is not JSON: ${String(cause,)}`,
+      { cause, },
+    );
+  }
+}
+
+/**
  The keys a listing answered with.
 
  @internal
@@ -443,7 +476,10 @@ export function parseKeyListing(listingText: string,): readonly string[] {
   /**
    The parsed answer, whose shape is checked below.
    */
-  const parsed: unknown = JSON.parse(trimmed,);
+  const parsed = parseListingJson({
+    listingText,
+    trimmed,
+  },);
   if (!Array.isArray(parsed,)) {
     throw new Error(
       `the listing answered ${JSON.stringify(parsed,)}, and a keys-only listing is an array of strings`,
