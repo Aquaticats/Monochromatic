@@ -58,6 +58,54 @@ export function mostBatchesThisPass({
 }
 
 /**
+ Reads how long a run waits before its next pass, and whether it makes one at all.
+
+ A run the caller gave a count ends when the last pass it asked for has ended:
+ it waits for nothing after that, which is what a caller's own bound on the command would otherwise spend
+ (the shipped interval is five minutes, and a caller asking for one pass would wait five of them for nothing).
+ A run whose count is `0` is the unit's run, which makes a pass every interval until its deadline:
+ that run is unchanged, and it still waits the whole interval before its next pass and ends at its deadline.
+
+ @param passesMade - how many passes the run has made, the one just ended included
+
+ @param mostPasses - how many passes the caller asked for, or `Number.POSITIVE_INFINITY` for as many as the deadline allows
+
+ @param now - the clock the deadline is read from
+
+ @param deadline - when the run gives up
+
+ @param passMilliseconds - the interval between two passes
+
+ @returns the milliseconds to wait before the next pass, or nothing when the run has ended
+
+ @example
+ ```ts
+ const waitMilliseconds = millisecondsBeforeTheNextPass({ passesMade: 1, mostPasses: 1, now: 0, deadline: 60_000, passMilliseconds: 300_000 },);
+ ```
+ */
+export function millisecondsBeforeTheNextPass({
+  passesMade,
+  mostPasses,
+  now,
+  deadline,
+  passMilliseconds,
+}: {
+  readonly passesMade: number;
+  readonly mostPasses: number;
+  readonly now: number;
+  readonly deadline: number;
+  readonly passMilliseconds: number;
+},): { readonly milliseconds?: number } {
+  if (passesMade >= mostPasses) {
+    return {};
+  }
+  if (now >= deadline) {
+    return {};
+  }
+  return { milliseconds: passMilliseconds, };
+}
+
+/**
  Reads the line a pass prints when it starts one held batch.
 
  @param batch - the batch list's name

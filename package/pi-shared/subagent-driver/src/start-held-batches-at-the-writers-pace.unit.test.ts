@@ -27,6 +27,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { millisecondsBeforeTheNextPass, } from '../dist/final/node/index.mjs';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -357,6 +358,114 @@ async function refusedByItself({ folder, }: { readonly folder: TestFolder },): P
   }
 }
 
+/**
+ Runs the starter for one pass, naming no interval between passes, so the interval is the shipped one and the run's own ending is
+ what the bound is read against.
+
+ @param folder - the folder it works in
+
+ @param boundMilliseconds - the bound the test gives the command, which is far below the shipped interval
+
+ @returns the status, both streams, and whether the bound is what ended the command
+
+ @example
+ ```ts
+ const ran = await runOnePassWithinABound({ folder, boundMilliseconds: 30_000 },);
+ ```
+ */
+async function runOnePassWithinABound({
+  folder,
+  boundMilliseconds,
+}: {
+  readonly folder: TestFolder;
+  readonly boundMilliseconds: number;
+}): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly killedByTheBound: boolean;
+}> {
+  try {
+    /**
+     What the starter printed.
+     */
+    const done = await execFileAsync(process.execPath, [
+      new URL('start-held-batches-at-the-writers-pace.ts', import.meta.url,).pathname,
+      `--waiting-folder=${folder.waiting}`,
+      `--started-folder=${folder.started}`,
+      `--gate=${folder.gate}`,
+      `--launcher=${folder.launcher}`,
+      `--runs-folder=${folder.runs}`,
+      `--checkout-folder=${folder.path}`,
+      '--passes=1',
+    ], {
+      cwd: folder.path,
+      env: {
+        PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,),
+        HOME: folder.home,
+        DBUS_SESSION_BUS_ADDRESS: '',
+      },
+      encoding: 'utf8',
+      timeout: boundMilliseconds,
+    },);
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+      killedByTheBound: false,
+    };
+  }
+  catch (caught) {
+    /**
+     What the failure carries.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly killed?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : 1,
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+      killedByTheBound: failure.killed === true,
+    };
+  }
+}
+
+await describe({
+  name: millisecondsBeforeTheNextPass.name,
+  children: [
+    it({
+      name: 'ends a counted run with its last pass, waits the whole interval between two passes of the unit\'s own run, and ends at the deadline either way',
+      fn: async () => {
+        expect(millisecondsBeforeTheNextPass({
+          passesMade: 1,
+          mostPasses: 1,
+          now: 0,
+          deadline: 60_000,
+          passMilliseconds: 300_000,
+        },),).toEqual({},);
+        expect(millisecondsBeforeTheNextPass({
+          passesMade: 1,
+          mostPasses: Number.POSITIVE_INFINITY,
+          now: 0,
+          deadline: 60_000,
+          passMilliseconds: 300_000,
+        },),).toEqual({ milliseconds: 300_000, },);
+        expect(millisecondsBeforeTheNextPass({
+          passesMade: 1,
+          mostPasses: Number.POSITIVE_INFINITY,
+          now: 60_000,
+          deadline: 60_000,
+          passMilliseconds: 300_000,
+        },),).toEqual({},);
+      },
+    },),
+  ],
+},);
+
 await describe({
   name: '',
   children: [
@@ -430,6 +539,28 @@ await describe({
             const ran = await runTheStarter({ folder, launcher: folder.launcher, },);
             expect(ran.stdout,).toContain('NOT STARTED: a-round (FAILED TO START: a-round-round (see a-round-round-start-failure.log))',);
             expect(await readdir(folder.waiting,),).toEqual(['98-a-round',],);
+          },
+        },),
+        it({
+          name: 'a run asked for one pass ends at its own exit, far inside the interval between two passes',
+          fn: async () => {
+            await using folder = await makeFolder({
+              gateSays: 'no',
+              launcherMode: 'succeeds',
+              roundsGoing: 3,
+              held: { '98-a-round': 'a-round\n', },
+            },);
+            /**
+             What the run printed, bounded far below the five minutes the command waits between two passes.
+             */
+            const ran = await runOnePassWithinABound({
+              folder,
+              boundMilliseconds: 30_000,
+            },);
+            // The exit is the command's own: a run that ends because the test's bound killed it says so, and fails here.
+            expect(ran.killedByTheBound,).toBe(false,);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('holding 1 batch(es), first 98-a-round',);
           },
         },),
         it({

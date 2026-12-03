@@ -44,6 +44,7 @@ export {
 export {
   type PassPace,
   holdingLineOf,
+  millisecondsBeforeTheNextPass,
   mostBatchesThisPass,
   notStartedLineOf,
   reasonInAFailedLauncher,

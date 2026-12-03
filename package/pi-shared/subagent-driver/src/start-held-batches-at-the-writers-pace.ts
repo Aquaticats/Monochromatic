@@ -8,6 +8,9 @@
  the pass that follows takes it again. Nothing here stops or merges a run, and nothing here reads a line pattern out of the
  launcher's output to decide what happened: the launcher's own status says it.
 
+ A run the caller counted with `--passes` ends when its last pass has ended and waits for nothing after it.
+ The unit's own run names no count: it makes a pass every `--pass-seconds` until its deadline, as it always has.
+
  @module
  */
 
@@ -23,6 +26,7 @@ import {
   gateAnswerOf,
   holdingLineOf,
   launcherLinesOf,
+  millisecondsBeforeTheNextPass,
   mostBatchesThisPass,
   notStartedLineOf,
   type PassPace,
@@ -550,9 +554,22 @@ for (let made = 0; made < mostPasses; made += 1) {
       },),);
     }
   }
-  if (Date.now() >= deadline) {
+  // A run the caller counted ends with the last pass it asked for and waits for nothing after it: a caller asking for one pass
+  // must not have to bound the command against a sleep of five minutes that starts nothing.
+  // The unit's run, which no count names, is unchanged: it waits the whole interval between its passes and ends at its deadline.
+  /**
+   How long to wait before the next pass, or nothing when this pass was the run's last.
+   */
+  const { milliseconds, } = millisecondsBeforeTheNextPass({
+    passesMade: made + 1,
+    mostPasses,
+    now: Date.now(),
+    deadline,
+    passMilliseconds: passSeconds * MILLISECONDS_PER_SECOND,
+  },);
+  if (milliseconds === undefined) {
     break;
   }
-  await wait(passSeconds * MILLISECONDS_PER_SECOND,);
+  await wait(milliseconds,);
 }
 /* oxlint-enable eslint/no-await-in-loop */

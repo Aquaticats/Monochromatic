@@ -2260,6 +2260,10 @@ and `--passes` is `0`,
 which is as many passes as `--deadline-seconds` allows;
 `--deadline-seconds` is 86,400,
 the longest a batch's own unit may last.
+A run the caller counted with `--passes` ends when its last pass has ended and waits for nothing after it,
+so a caller that asks for one pass has the command's own exit to read at once;
+the unit's run names no count and is unchanged:
+it makes a pass every `--pass-seconds` until its deadline.
 Nothing here waits for ever:
 a command that waits for ever never answers.
 This command starts the launcher,
