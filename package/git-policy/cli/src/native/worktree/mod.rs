@@ -1072,6 +1072,10 @@ pub mod worktree_removal_clears_the_pool;
 /// taken out of a worktree's administrative directory before that worktree is removed.
 pub mod worktree_removal_clears_the_ahead_pool;
 
+/// The entries a removal takes from a worktree,
+/// named in the repository's log before anything of them goes.
+pub mod worktree_removal_deletions;
+
 /// The words a removal that went around a volume prints,
 /// and the line a later add adds to Git's own refusal.
 pub mod worktree_removal_goes_around_a_foreign_volume_reports;

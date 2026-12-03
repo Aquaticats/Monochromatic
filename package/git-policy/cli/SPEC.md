@@ -4469,9 +4469,17 @@ pass emptied.
 A record this build cannot read proves nothing and is left for the build that wrote it,
 a record whose registration is gone is dropped by the next removal,
 and a record that cannot be written costs that finish and never the removal.
-Every entry the pass removes is removed by `take` in that file,
-which is where the log of what a removal deletes joins it
-(`removal-refuses-a-worktree-a-process-works-in-and-logs-each-ignored-file-it-deletes`).
+Every entry a removal takes is named in the repository's own log before anything of it goes:
+`monochromatic-git-policy-cli-worktree-deletions.jsonl` in the common Git directory holds one line for each entry
+Git's own ignore rules hide,
+from `git ls-files --others --ignored --exclude-standard --directory`,
+so a whole ignored directory is one entry and its files are not listed one by one
+(`src/native/worktree/worktree_removal_deletions.rs`).
+A line is written before the deletion,
+so a removal killed in between leaves a record naming entries that may still stand there,
+and a record that cannot be written costs the record and never the removal.
+A removal this wrapper hands to Git writes no line:
+Git deletes that worktree itself.
 
 When the pass ends the removal looks again through the descriptor it holds:
 a volume that went away while the pass ran leaves a tree that is now empty,

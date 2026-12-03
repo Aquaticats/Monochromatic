@@ -523,6 +523,15 @@ pub fn remove_with(
     if let Err(reason) = last_look::before_the_destroy(request, target) {
         return RemoveOutcome::Refused(reason);
     }
+    // The entries this removal is about to take from the worktree are named in the repository's own log before anything of
+    // them goes: a person whose ignored directory went with a worktree is told what stood there, and no command after the
+    // removal could say it. The list is Git's own, so what the record names is what this removal takes.
+    crate::worktree_removal_deletions::record_the_entries_a_removal_takes(
+        request.context,
+        request.common_dir,
+        registration.admin.as_path(),
+        target,
+    );
     if goes_around {
         return crate::worktree_remove_around::go_around(request, &held, &registration);
     }
