@@ -271,3 +271,151 @@ which is the answer a top-level subvolume gives.
   the two mounts were loop files on the instance's disk,
   not partitions,
   and nothing measured a partition's transaction waits.
+
+## The executable target's controls in a guest, as a second account, 2026-12-03
+
+Written by a later round for the same issue,
+unapproved and non-final:
+the owner declares completion.
+This section answers the first line of "What was not verified" above,
+and that section is left exactly as the day of 2026-11-30 wrote it.
+
+The archive task now carries every target:
+`cargo nextest archive --locked --offline --all-targets --features test-only-switches`
+(`package/git-policy/cli/mise.toml` line 176),
+because `native:test:host:btrfs` runs `--all-targets`
+and a guest that ran the library-only archive ran a narrower population than that host task.
+`bin/native-rented-machine-command.unit.test.ts` holds the two target selections together,
+so the archive cannot narrow again without a red control.
+
+### The guest and its two roots
+
+The guest was one machine rented through `mvm`'s OVHcloud backend
+(`MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`),
+of the size `c3-16-flex`,
+named `zt-btrfs-1` and therefore `mvm-zt-btrfs-1` in the project,
+made at 2026-12-03T01:07:46-05:00 and destroyed at 2026-12-03T01:57:18-05:00,
+and the project's listing held no machine of the round's prefix after that.
+Its image was Ubuntu 24.04.4 LTS,
+its kernel `6.8.0-136-generic`,
+its `btrfs-progs` 6.6.3,
+its `git` 2.56.1,
+and it held this crate's toolchain (`cargo` 1.102.0-nightly) and `cargo-nextest` 0.9.152,
+because the archive was built on that machine from the tree the round pushed there.
+
+Two btrfs filesystems were made in it,
+each a loop file formatted with `mkfs.btrfs --force` and mounted by root,
+so no device of the host was touched:
+
+- `/mnt/btrfs-fixtures`,
+  a 25 GiB loop file mounted `mount --options loop,user_subvol_rm_allowed`,
+  which `findmnt` reports as
+  `btrfs rw,relatime,discard=async,space_cache=v2,user_subvol_rm_allowed,subvolid=5,subvol=/`;
+- `/mnt/btrfs-no-option`,
+  a 12 GiB loop file mounted `mount --options loop`,
+  which `findmnt` reports as `btrfs rw,relatime,discard=async,space_cache=v2,subvolid=5,subvol=/`.
+
+The second account was `btrfsctl` (uid 1001,
+`useradd --create-home`),
+whose `CapEff` is `0000000000000000`,
+with a directory of its own under each root.
+It created and destroyed a subvolume of its own under the first root before any control ran
+(`Create subvolume '/mnt/btrfs-fixtures/account-run/probe'`,
+`Delete subvolume 258 (no-commit): '/mnt/btrfs-fixtures/account-run/probe'`,
+both exiting 0),
+and under the second its create exited 0 while its delete exited 1 with
+`ERROR: Could not destroy subvolume/snapshot: Operation not permitted`,
+which is the mount option's answer and not the caller's.
+
+### The archive, and what the executable's controls read of their own build
+
+The archive was the task's own words with an absolute `--archive-file`,
+155,612,149 bytes and 46 entries,
+and nextest's summary of it reads
+`Archiving 5 binaries (including 1 non-test binary), 2 linked paths, and 1 standard library`.
+The executable's controls do not read `CARGO_BIN_EXE_...` at run time:
+they name it with `env!`
+(`src/native/binary/binary_support_program_names_and_time_bound.rs` line 16),
+so the compiled test binary holds the build machine's absolute path,
+`/home/ubuntu/git-policy-cli-rented/target/debug/monochromatic-git-policy-cli`,
+eighteen times over (`strings` on `native_binary`).
+The archive carries that same path as its member `target/debug/monochromatic-git-policy-cli`,
+and after the round moved the check's own target directory aside,
+extracting the archive alone furnished the file there with
+sha256 `1387604cb1beb81bd5691473eab1f4cc84d1ab9607e98d4b8b9f36695f837317`,
+the digest of the member and of the build's own copy;
+it answered `monochromatic-git-policy-cli 0.6.1-alpha.60, shadowing git at /usr/bin/git`.
+So the archive carries what the executable's controls read,
+and the machine that runs it holds no build of that path beyond the archive's own copy.
+
+### What each run answered
+
+The population was the 48 controls of the executable target that call `on_btrfs_or_acknowledged`,
+selected by a filterset naming each one and run with `--no-fail-fast`.
+No acknowledgement variable was set;
+the two lines reported below as acknowledged are the controls' own refusals to run on a mount without the option.
+Four runs:
+
+- the mount with `user_subvol_rm_allowed`,
+  as `btrfsctl`:
+  48 run,
+  48 passed,
+  0 failed,
+  0 acknowledged;
+- the same mount,
+  as root:
+  48 run,
+  47 passed,
+  1 failed,
+  0 acknowledged;
+- the mount without the option,
+  as `btrfsctl`:
+  48 run,
+  48 passed,
+  0 failed,
+  2 acknowledged;
+- the same mount,
+  as root:
+  48 run,
+  48 passed,
+  0 failed,
+  2 acknowledged.
+
+The one failure is the registration control of `worktree_ladder`,
+`a_registration_left_after_the_destroy_fails_the_command_with_the_repair_steps`
+(`src/native/binary/binary_worktree_ladder_tests.rs` line 620),
+the control the routing of 2026-12-02 named,
+and it failed only for root:
+it makes the registrations folder mode `0555` and expects the removal to leave it,
+while a root caller writes through that mode,
+so the removal succeeded and Git took the folder away with the registration the control meant to leave,
+and the control's own restore of the mode stopped it:
+
+```text
+panicked at src/native/binary/binary_worktree_ladder_tests.rs:652:10: restore: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+```
+
+The product behaved as it does for a root caller and no product behaviour is at fault;
+the control's state exists only for a caller without `CAP_SYS_ADMIN`,
+which is what this run gave it,
+and as that caller it passed on both mounts.
+The two acknowledged lines are that control and `the_destroy_of_a_subvolume_worktree_says_it_cannot_be_undone`
+printed where the mount lacks the option,
+each naming itself and its mount.
+So nothing passed silently.
+
+So the executable target's btrfs controls run in a guest as a caller without `CAP_SYS_ADMIN`,
+and every one of them holds there on a mount that carries what it needs.
+
+### What this run does not cover
+
+- The library target's 192 controls,
+  which the four runs of 2026-11-30 recorded above ran on the archive of that day;
+  a guest now reaches them from the same archive as the executable's.
+- The ZFS controls,
+  which no machine without a pool can run.
+- A kernel of v7.2 or later,
+  and the released kernel's reset.
+- A guest with no toolchain at all:
+  the archive's `target/` tree is what the executable's path needs,
+  so such a guest must extract it before the controls run.
