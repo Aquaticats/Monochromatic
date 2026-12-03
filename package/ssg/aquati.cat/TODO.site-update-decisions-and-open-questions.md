@@ -242,7 +242,12 @@ the Fastly app is a pnpm workspace member, which adds a 256-entry tree to the lo
 a Fastly collection other than `live` expires after 30 days;
 the Fastly mirror serves the `.mdx` sources as `text/markdown`;
 `@fastly/js-compute` 4.4.2 is in `minimumReleaseAgeExclude` because it was published less than a day before the vetting approved it;
-the workflow's `sweep` job runs on `ubuntu-latest`, because the repository's Playwright image has no Caddy or agent-browser.
+the workflow's `sweep` job runs on `ubuntu-latest`, because the repository's Playwright image has no Caddy or agent-browser;
+`@bytecodealliance/weval`'s `tar` is overridden to `8.0.5`,
+and that one weval call is patched,
+which is what clears the 19 node-tar advisories on the Fastly app's build;
+both go when weval 0.5.2 or later resolves
+(`doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md`).
 Not checked: the workflow on a runner, the release step's real `gpg` (this machine's confinement refused `gpg-agent` to the run that wrote it),
 and anything on AWS, Fastly or the server.
 
