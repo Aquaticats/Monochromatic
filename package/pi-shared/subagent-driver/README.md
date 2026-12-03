@@ -1513,6 +1513,10 @@ It takes these options:
   the run folder's number.
   Without it the next number no folder of that name holds is taken,
   so a restart never writes over an earlier run's summary.
+  The folder's name is a claim, not a read:
+  it is made by a directory creation that fails when the name is there,
+  so two starts of one name at the same instant each get a folder of their own,
+  the one that loses the number taking the next one.
   A number whose folder already holds anything refuses the launch,
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
