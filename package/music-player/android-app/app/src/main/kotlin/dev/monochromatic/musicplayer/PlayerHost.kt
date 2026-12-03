@@ -114,6 +114,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import dev.monochromatic.musicplayer.core.CreaseState
+import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TrackActionFailure
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.core.TrackMenuAction
@@ -1458,6 +1459,8 @@ fun playerHost(
     val crease: CreaseState = rememberCrease()
     /** Crease width in physical pixels when the window has a crease, else null. */
     val creaseWidthPx: Float? = crease.widthPxOrNull
+    /** Hinge band of tabletop posture in window pixels, or null when the device is not half-opened (E3). */
+    val tabletopBand: TabletopBand? = crease.tabletopBand
     // What:     `val keyContext: HostKeyContext` is the host state that the keyboard rules read for this frame.
     // Why:      The owner, the route rules, the layout, and the mode cycle each need the route, popup, focus, and mode.
     //
@@ -1838,6 +1841,7 @@ fun playerHost(
                                     pickerOpen = pickerOpen,
                                     actions = playerActions,
                                     creaseWidthPx = creaseWidthPx,
+                                    tabletopBandPx = tabletopBand,
                                 )
                             }
                             rightPaneOnCreasedScreen(keyLayout = keyLayout, creaseWidthPx = creaseWidthPx) {

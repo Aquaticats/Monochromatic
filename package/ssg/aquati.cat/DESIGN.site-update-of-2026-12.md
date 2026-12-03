@@ -1683,7 +1683,7 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     gpg --quick-generate-key "aquati.cat builds <an@aquati.cat>" ed25519 sign 2y
     FINGERPRINT="$(gpg --list-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')"
     gpg --armor --export-secret-keys "$FINGERPRINT" > site-builds-secret.asc
-    gpg --armor --export "$FINGERPRINT" > site-builds-public.asc
+    gpg --export "$FINGERPRINT" > site-builds-public.pgp
     ```
 
     Store `site-builds-secret.asc` as the secret `SITE_BUILDS_GPG_KEY` and its passphrase as
@@ -1691,12 +1691,15 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     years, as an age-encrypted file or in the password manager: a GitHub secret cannot be read back, and step 21
     re-imports this file to extend the same fingerprint (second gate read, B3).
     Then delete the `GNUPGHOME` and the public file from the workstation.
-    Copy `site-builds-public.asc` to the server and write it under **both** names systemd reads, as the export
+    Copy `site-builds-public.pgp` to the server and write it under **both** names systemd reads, as the export
     produced it:
-    `cp site-builds-public.asc /etc/systemd/import-pubring.pgp` and
-    `cp site-builds-public.asc /etc/systemd/import-pubring.gpg`,
+    `cp site-builds-public.pgp /etc/systemd/import-pubring.pgp` and
+    `cp site-builds-public.pgp /etc/systemd/import-pubring.gpg`,
     each file owned by root with mode 0644.
-    The check below is what proves gpg reads that form from both files; the export's encoding is not argued here.
+    The export is binary, never `--armor`: systemd copies the keyring and passes it to `gpg --keyring=`
+    (`src/import/pull-common.c`, `verify_gpg`), and measured on 2026-12-03, `--keyring` over an armored export
+    answers `Can't check signature: No public key` while the binary export answers `Good signature`.
+    The check below is what proves gpg reads that form from both files.
     Both names are written because systemd before 258 reads only `.gpg` and 258 and later read `.pgp` first
     (second gate read, B2, from systemd's `meson.build` and NEWS); one file under two names is the one state that
     verifies on every version `D8` accepts, and it also holds the key the server trusts to the one this step made.

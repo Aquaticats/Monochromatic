@@ -172,3 +172,46 @@ fun resumesLoadedTrack(loadedUri: String?, currentUri: String?): Boolean {
     // ```
     return loadedUri != null && (currentUri == null || loadedUri == currentUri)
 }
+
+// What:     `private const val END_ROUNDING_SECS: Double = 0.001` is the slack allowed at the end of a track, in
+//           seconds; `Double` is the 64-bit float whose sibling `Float` is 32-bit, and `0.001` is the literal one
+//           millisecond.
+// Why:      The engine reports its playhead as rendered frames divided by the sample rate, while the duration is the
+//           container's length in whole milliseconds, so a track that has ended can report a fraction under its
+//           duration; one millisecond covers that rounding and is far shorter than anything a person hears.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const END_ROUNDING_SECS = 0.001;
+// ```
+/** Slack at the end of a track in seconds: the millisecond frames and container length differ. */
+private const val END_ROUNDING_SECS: Double = 0.001
+
+// What:     `fun sitsAtItsEnd(positionSecs: Double, durationSecs: Double): Boolean` answers whether the engine's
+//           playhead is already at the end of the loaded track.
+// Why:      A play there only opens the engine's gate and reaches the end it already sits at, so nothing is heard: the
+//           real engine reports its natural end once and does not report it again until a load or a seek, which is how
+//           the owner's Pixel 6 run of 2026-12-03 ended up parked at the end of the saved track.
+// Gotcha:   A track whose length is unknown (`durationSecs == 0.0`) never sits at its end, because "the end" is then
+//           not a position the engine can report.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function sitsAtItsEnd(positionSecs: number, durationSecs: number): boolean {
+//   return durationSecs > 0 && positionSecs >= durationSecs - END_ROUNDING_SECS;
+// }
+// ```
+/** Whether [positionSecs] is the end of a track that is [durationSecs] long, as far as the engine can tell. */
+fun sitsAtItsEnd(positionSecs: Double, durationSecs: Double): Boolean {
+    // What:     `return durationSecs > 0.0 && positionSecs >= durationSecs - END_ROUNDING_SECS` is the whole rule as
+    //           one expression: `&&` is logical AND, `>=` is "at or past", and the subtraction is plain arithmetic on
+    //           two `Double`s.
+    // Why:      One rule decides both places that must not play into an end, so the deck's Play and the media
+    //           session's Play cannot drift apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return durationSecs > 0 && positionSecs >= durationSecs - END_ROUNDING_SECS;
+    // ```
+    return durationSecs > 0.0 && positionSecs >= durationSecs - END_ROUNDING_SECS
+}

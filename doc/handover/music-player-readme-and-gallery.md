@@ -983,6 +983,12 @@ its findings that change the design are recorded here and in D135 to D139).
     A new round builds that shape on top of the first round's branch (its band reading,
     floor and debug host stay),
     then the tabletop capture follows.
+    Merged as `20710fb077` (2026-12-03T11:03-05:00;
+    build,
+    1,461 unit tests with Robolectric wiring cases on real pixels,
+    lint and detekt green);
+    the gallery round's tabletop frames are its first look on the emulator,
+    and the session reads them before the README uses them.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
@@ -1022,18 +1028,50 @@ its findings that change the design are recorded here and in D135 to D139).
         The device repeat at 2026-12-03T08:12-05:00 (through the Android capture round's adb server,
         which had claimed the phone;
         `doc/troubleshooting/adb-server-of-an-emulator-run-claims-the-owners-usb-phone.md`):
-        the restarted session now shows the saved track,
-        paused,
-        but the Play key still plays nothing;
-        the log shows media3's resumption ran and no play followed.
-        The same round takes that log.
-        That fix is on branch `fix/music-player-android-app-playback-resumption-on-the-device`
-        (unapproved and non-final):
-        the snapshot reports the resumed track as its one item while the queue names no current track,
-        named by the display path the session now saves beside the track's URI,
-        and a scan batch that does not hold the resumed track no longer unloads it.
-        The repeat should see `dumpsys media_session` report `state=PLAYING` with the track's title
-        where it saw `state=NONE(0)` and no description.
+        the restarted session showed the saved track "zz check 2",
+        and the media key played it from the saved second to its last frame
+        (`dumpsys media_session`: `state=PAUSED`, `position=8019`, the track's whole length;
+        the log holds `track ended; advancing` 2.6 s after the key).
+        Nothing could play after that:
+        the queue names no current track while the scan has not listed the saved one,
+        so `stopAtScopeEnd` readied nothing,
+        and the engine keeps its ended state until a load or a seek,
+        so every later Play opened its gate into an empty ring, silently.
+        The same writer round read that log:
+        the play was honoured
+        (the resumed 8 s tone played from 5.45 s to its end before the check looked),
+        and the defect was every later Play into an ended engine;
+        fixed by `b007c1b257`
+        (the combined Android check after it is green:
+        build,
+        1,441 unit tests,
+        lint,
+        detekt).
+        Verified on the Pixel 6 at 2026-12-03T08:53-05:00 (debug build of `main` at targetSdk 37,
+        a 60 s second track):
+        track 1 advanced to track 2 in the background,
+        and after a pause and `kill -9` of the process the media Play key resumed "zz check 2",
+        state PLAYING,
+        in the restarted process;
+        no audio hardening line for the app;
+        the phone restored (volume 11,
+        test folder and debug build removed,
+        release app installed).
+        A run before it through another round's adb server lost the phone mid-run when that server ended
+        and left the volume at 0 with the test folder and debug build on the phone;
+        the session restored all three at 08:50,
+        and the script now stops before changing anything when its first read fails.
+        `a517c1c38d` had already made the player show the resumed track:
+        the snapshot reports it as its one item while the queue names no current track,
+        named by the display path the session saves beside the track's URI,
+        and a scan batch that does not hold it no longer unloads it.
+        On branch `fix/music-player-android-app-playback-resumption-on-the-device`
+        (unapproved and non-final),
+        `stopAtScopeEnd` seeks the ended resumed track back to its start when the queue has nothing to ready,
+        and the one play of the deck and the media session seeks to the start first when the playhead sits at the end.
+        The repeat should hear the saved track from the saved second,
+        see `dumpsys media_session` report `state=PLAYING` with the track's title,
+        and, after the track's end, find it readied at 0:00 where the next Play starts it.
         The first repeat (2026-12-03T06:16-05:00) stopped before any step:
         the phone was dozing behind its lock screen,
         and nothing on it changed;

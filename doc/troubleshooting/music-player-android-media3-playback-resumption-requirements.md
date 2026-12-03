@@ -26,9 +26,22 @@ The device log of that run is cited under
 and the projection that now meets it is `PlayerController.snapshot`'s one-row answer for a resumed track the
 library does not list yet.
 
+A second repeat of the same sequence (2026-12-03T08:12-05:00)
+put the saved track back and played it from the saved second,
+and that run's own dump and log show the play was honoured:
+`dumpsys media_session` reported `state=PAUSED` at `position=8019`,
+the saved track's whole length,
+and the app's log holds `track ended; advancing` 2.6 s after the media key.
+What it also showed is that the app had nothing left to play afterwards:
+the engine keeps its ended state until a load or a seek,
+so the next Play only opened its gate into an empty ring,
+silently and with no state change.
+`PlayerController.stopAtScopeEnd` and `playLoadedTrack` now ready the ended track at its start,
+as recorded under "What the app does now".
+
 Nothing in this document was measured on a device by this branch:
 the sources below were read from the release artifact,
-the one device log quoted was captured by the owner's run,
+the device logs quoted were captured by the owner's runs,
 and the owner's run after this branch is merged is what confirms the behaviour.
 
 ## The conditions media3 puts on playback resumption
@@ -144,14 +157,27 @@ which makes `getState` report `STATE_READY` and media3 report the playing state 
   so a batch that does not hold the resumed track keeps it loaded instead of unloading it
   (`PlayerController.reconcileBuilt` keeps a loaded track while `beginLoad`'s flag says a scan is running);
   the batch that lists it makes it current with the library's own row.
+- When the resumed track plays to its last frame and the queue has nothing to ready,
+  `PlayerController.stopAtScopeEnd` seeks that track back to its start,
+  so the deck shows it paused at 0:00 and the next Play starts it.
+- A Play that finds the playhead already at the end of the loaded track seeks to the start first
+  (`PlayerController.playLoadedTrack`,
+  decided by `core/PlaybackResumption.kt`'s `sitsAtItsEnd`),
+  because the engine reports its natural end once and keeps it until a load or a seek,
+  which makes a play at the end silent.
 - The manifest declares `androidx.media3.session.MediaButtonReceiver` with the `MEDIA_BUTTON` intent filter,
   which media3's receiver starts as a media-playback foreground service,
   the service type the app already declares.
 
 ## Limits
 
-- The third condition's evidence is one device log from the owner's run;
-  the run after this branch is merged is what confirms that the state now reads `PLAYING` with a title.
+- The third condition's evidence is two device logs from the owner's runs;
+  the run after this branch is merged is what confirms that the state now reads `PLAYING` with a title,
+  and that the track plays again after it has reached its end.
+- The second repeat's audio: the engine rendered the frames (its playhead reached the track's length),
+  and the operator heard nothing.
+  The app's log holds nothing about the phone's media volume, which no run recorded,
+  so this document does not claim a cause.
 - The foreground start of `PlaybackService` by the receiver on API 34 and later has to reach `startForeground`
   within the platform's window.
   The engine reports playing once the file is open,

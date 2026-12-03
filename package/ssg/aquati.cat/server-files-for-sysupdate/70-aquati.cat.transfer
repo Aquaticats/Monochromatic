@@ -1,0 +1,18 @@
+# /etc/sysupdate.d/70-aquati.cat.transfer
+# Reads the site build from the builds repository's newest release.
+# Verify=yes checks SHA256SUMS.gpg against the system keyring,
+# /etc/systemd/import-pubring.pgp and .gpg, both this folder's import-pubring.pgp.
+[Transfer]
+Verify=yes
+
+[Source]
+Type=url-tar
+Path=https://github.com/Aquaticats/aquati.cat-builds/releases/latest/download
+MatchPattern=aquati.cat_@v.tar
+
+[Target]
+Type=directory
+Path=/srv/aquati.cat/releases
+MatchPattern=aquati.cat_@v
+CurrentSymlink=current
+InstancesMax=3

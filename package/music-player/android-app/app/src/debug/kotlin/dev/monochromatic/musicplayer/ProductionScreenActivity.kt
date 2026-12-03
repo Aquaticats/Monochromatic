@@ -131,6 +131,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { paginate, type Page } from "./core/Pagination";
 // ```
+import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 import dev.monochromatic.musicplayer.core.Page
 import dev.monochromatic.musicplayer.core.PlaybackMode
@@ -580,6 +581,17 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
     var pickerOpen: Boolean by remember { mutableStateOf(startWithPicker) }
     /** Index of the page the host shows, starting on Camellia. */
     var selectedPage: Int by remember { mutableIntStateOf(SAMPLE_SELECTED_PAGE) }
+    // What:     `val crease: CreaseState` is the fold reading of the window this host draws in.
+    // Why:      The host exists to capture the production screen, so it hands the screen the same crease width and
+    //           tabletop hinge band that the production host reads, or a capture of the Fold would show a layout the
+    //           app never draws (D110, E3).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const crease = useCrease();
+    // ```
+    /** Crease and tabletop hinge band of this host's window, read once and handed to every player scene. */
+    val crease: CreaseState = rememberCrease()
     /** Screen model built from the authored pages and the fixed playback values. */
     val model: PlayerContentModel = buildPlayerContent(
         pageLabels = SAMPLE_PAGE_LABELS,
@@ -621,7 +633,13 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
         val layout: String = if (isCoverLayout(maxWidth.value)) "cover" else "unfolded"
         Log.i(LOG_TAG, "ProductionScreen.composed layout=$layout pickerOpen=$pickerOpen scene=$scene")
         when (scene) {
-            SCENE_PLAYER -> playerContent(model = model, pickerOpen = pickerOpen, actions = actions)
+            SCENE_PLAYER -> playerContent(
+                model = model,
+                pickerOpen = pickerOpen,
+                actions = actions,
+                creaseWidthPx = crease.widthPxOrNull,
+                tabletopBandPx = crease.tabletopBand,
+            )
             SCENE_SEARCH_RESULTS -> sampleSearchPage(query = SEARCH_RESULTS_QUERY, model = model, actions = actions)
             SCENE_SEARCH_EMPTY -> sampleSearchPage(query = "", model = model, actions = actions)
             SCENE_SEARCH_NONE -> sampleSearchPage(query = SEARCH_NONE_QUERY, model = model, actions = actions)
@@ -691,14 +709,21 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
                 actions = actions,
                 pickerOpen = pickerOpen,
                 messages = sampleFeedbackMessages(),
+                crease = crease,
             )
             SCENE_TRASH_UNDO -> sampleOverlayScene(
                 model = model,
                 actions = actions,
                 pickerOpen = pickerOpen,
                 messages = listOf(trashUndoMessage(sampleTrashRecord())),
+                crease = crease,
             )
-            SCENE_TRACK_MENU -> sampleTrackMenuScene(model = model, actions = actions, pickerOpen = pickerOpen)
+            SCENE_TRACK_MENU -> sampleTrackMenuScene(
+                model = model,
+                actions = actions,
+                pickerOpen = pickerOpen,
+                crease = crease,
+            )
             else -> throw IllegalArgumentException("Unknown ProductionScreenActivity scene: $scene")
         }
     }
@@ -804,9 +829,16 @@ private fun sampleTrackMenuScene(
     model: PlayerContentModel,
     actions: PlayerContentActions,
     pickerOpen: Boolean,
+    crease: CreaseState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        playerContent(model = model, pickerOpen = pickerOpen, actions = actions)
+        playerContent(
+            model = model,
+            pickerOpen = pickerOpen,
+            actions = actions,
+            creaseWidthPx = crease.widthPxOrNull,
+            tabletopBandPx = crease.tabletopBand,
+        )
         trackMenuPopup(
             actions = trackMenuActionsFor(),
             title = trackFileNameOf(SAMPLE_CAMELLIA_SECOND_PATH),
@@ -825,9 +857,16 @@ private fun sampleOverlayScene(
     actions: PlayerContentActions,
     pickerOpen: Boolean,
     messages: List<FeedbackMessage>,
+    crease: CreaseState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        playerContent(model = model, pickerOpen = pickerOpen, actions = actions)
+        playerContent(
+            model = model,
+            pickerOpen = pickerOpen,
+            actions = actions,
+            creaseWidthPx = crease.widthPxOrNull,
+            tabletopBandPx = crease.tabletopBand,
+        )
         Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
             if (messages.isNotEmpty()) {
                 feedbackOverlay(
