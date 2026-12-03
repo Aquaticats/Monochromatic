@@ -376,11 +376,27 @@ app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service: Consume
 
 No `systemd-oomd` line at 22:09,
 no kernel out-of-memory kill and no odytty core dump (`coredumpctl` since 21:30 lists only `coolercontrold`)
-were found,
-so what ended odytty 27 minutes after the mark is not established;
-as on 2026-11-27,
-a marked unit lived on,
-and the daemon's source was not read.
+were found.
+
+The source of the installed systemd 262 (tag `v262`, read 2026-12-02 22:13 -05:00) says what the two messages mean.
+`oomd_cgroup_kill` in `src/oom/oomd-util.c` raises the cgroup's `user.oomd_ooms` xattr before it kills,
+then writes `1` to `cgroup.kill` (`cg_kill_kernel_sigkill`, `src/basic/cgroup-util.c`),
+and only after a successful write records `user.oomd_kill` as the cgroup's `pids.current`;
+a failed write returns early with a debug-level message only.
+The service manager reads those two xattrs only when a unit's cgroup becomes empty
+(`unit_check_oomd_kill`, called from the cgroup-empty dispatch in `src/core/cgroup.c`),
+and writes "killed some process(es)" without a number when `user.oomd_ooms` rose and `user.oomd_kill` is absent or zero.
+The unit has the `pids` controller (`pids.current` exists on its sibling unit),
+so a completed kill would have recorded a number.
+So the 22:09 lines were written when odytty's cgroup emptied,
+and they report the 21:41 attempt,
+whose `cgroup.kill` write recorded no kill;
+that fits odytty logging at 21:52,
+21:53 and 21:59 with its own timestamps.
+Why that write failed is not shown at the daemon's default log level,
+and what made odytty exit at 22:09 is not in the journal:
+no kill decision,
+crash or core dump names it.
 Every session in the terminal was stopped with it and came back under new names.
 At 22:10:19 the host used 36 of 61 GiB of memory and 11 of 189 GiB of swap,
 with load 5.49,
