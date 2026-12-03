@@ -671,7 +671,7 @@ async function ghApiFirstCommitDate(
  */
 type PostDates = {
   /**
-   Author date of the oldest commit touching the file.
+   Author date of the oldest commit that changed the file's content.
    */
   published: Date;
   /**
@@ -679,7 +679,8 @@ type PostDates = {
    */
   publishedOffsetMinutes: number;
   /**
-   Author date of the newest commit touching the file.
+   Author date of the newest commit that changed the file's content and that no
+   skip-list entry names.
    */
   updated: Date;
   /**
