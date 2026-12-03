@@ -103,7 +103,7 @@ pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWo
     let mut found: Vec<RegisteredWorktree> = Vec::new();
     for entry in listing.flatten() {
         let admin: PathBuf = entry.path();
-        let Some(worktree) = registered_worktree(admin.as_path()) else {
+        let Ok(worktree) = recorded_worktree(admin.as_path()) else {
             continue;
         };
         let branch: Option<String> = head_branch(admin.as_path());
@@ -114,37 +114,6 @@ pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWo
         });
     }
     return Ok(found);
-}
-
-/// What:
-///  The worktree root a registration's `gitdir` file names,
-///  when that root is still a directory.
-/// Why:
-///  The record holds the path as bytes and the caller needs the path those bytes name,
-///  so they are kept as they are:
-///  a reader that turned them into text put a replacement character where a byte that is not UTF-8
-///  stood,
-///  canonicalized a path that names nothing,
-///  and skipped the registration as one to read (issue 6428's finding 4).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const recorded = Buffer.from(bytes.subarray(0, trimEnd)).toString('latin1'); // the bytes, never a lossy decode
-/// ```
-fn registered_worktree(admin: &Path) -> Option<PathBuf> {
-    let text: Vec<u8> = read_record_here(
-        admin.join("gitdir").as_path(),
-        "the record that names its worktree",
-    )
-    .ok()?;
-    let recorded: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(text.trim_ascii_end()));
-    let pointer: PathBuf = if recorded.is_absolute() {
-        recorded
-    } else {
-        admin.join(recorded)
-    };
-    let root: PathBuf = std::fs::canonicalize(pointer.parent()?).ok()?;
-    return root.is_dir().then_some(root);
 }
 
 /// What:
@@ -219,9 +188,11 @@ pub(crate) fn registrations_a_removal_takes(
 ///  or the reason that record cannot be read.
 /// Why:
 ///  The record is the only thing that says where the worktree is,
-///  and one that is not text,
-///  or one that cannot be read at all,
-///  may name a worktree inside the one being removed:
+///  and its own bytes are the path it names:
+///  one that is not text still names a worktree,
+///  and the reading keeps every byte it was given rather than putting a replacement character where one stood
+///  (issue 6428's finding 4).
+///  A record that cannot be read at all may name a worktree inside the one being removed:
 ///  a reading that answered "not there" for it deletes that worktree's files and its own record with the outer one.
 ///  A path whose directory has gone is kept as recorded,
 ///  because a registration Git has not pruned yet may stand for a worktree that is still there.
@@ -242,13 +213,18 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
             refusal.into_words()
         );
     })?;
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return format!(
-            "the record that names the worktree of the registration {} is not text this program can read, so nothing proves no other worktree lies inside this one",
-            admin.display()
-        );
-    })?;
-    let recorded: PathBuf = PathBuf::from(text.trim_end());
+    // What: the record's own bytes, kept as bytes, never turned into text.
+    // Why:  a reader that decoded them put a replacement character where a byte that is not UTF-8 stood,
+    //       canonicalized a path that names nothing,
+    //       and skipped the registration as one to read,
+    //       so a removal of the worktree around it took that worktree's files and its own record
+    //       (issue 6428's finding 4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = Buffer.from(bytes.subarray(0, trimEnd)); // the bytes, never a lossy decode
+    // ```
+    let recorded: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(bytes.trim_ascii_end()));
     let pointer: PathBuf = if recorded.is_absolute() {
         recorded
     } else {
@@ -260,6 +236,15 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
             admin.display()
         ));
     };
+    // A word that names no folder of its own is a record nothing can place: its own bytes are kept, so a path
+    // that is not text resolves like any other, and one that resolves to the registration's own folder names no
+    // worktree at all. Reading it as "nothing inside" would answer for a tree that holds a worktree.
+    if parent == admin {
+        return Err(format!(
+            "the record that names the worktree of the registration {} names no folder of its own, so nothing proves no other worktree lies inside this one",
+            admin.display()
+        ));
+    }
     return Ok(std::fs::canonicalize(parent).unwrap_or_else(|_| return parent.to_path_buf()));
 }
 
