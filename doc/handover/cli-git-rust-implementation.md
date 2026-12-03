@@ -9965,6 +9965,14 @@ and a copy that ended always leaves its record.
       because its predecessor,
       told the new mark by message while past it,
       ran on to 258,000.
+    - Three more brief-writing rounds are queued at orders 157 to 159
+      (written at 2026-12-02T20:25:28-05:00):
+      the routing of the morning left 31 issues with the verdict `ROUND` and 29 with `PART`
+      (`doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/issues-left-open-after-routing-with-their-verdicts.tsv.txt`),
+      and each round takes twenty of them:
+      it reads what merged or was briefed since,
+      and writes a brief only for what is still owed.
+      Each file of briefs is read by the session before its briefs are queued.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -10013,7 +10021,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 157;
+    The next free order is 160;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
