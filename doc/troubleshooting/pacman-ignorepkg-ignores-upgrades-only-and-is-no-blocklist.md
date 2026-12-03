@@ -10,6 +10,12 @@ Open:
 no filing decision from the owner,
 and the hook workaround is verified only in a private user namespace,
 never on a running system.
+Updated at 2026-12-03T05:45:09-05:00 by a session asking whether to remove and blocklist `plymouth`:
+when another package provides an ignored dependency's name,
+`pacman` installs that package instead of failing,
+measured on a fixture and on a copy of this machine's package database
+(see "An ignored dependency goes to another provider when one exists").
+The pacman version and source commit are unchanged.
 
 ## Symptom
 
@@ -34,7 +40,8 @@ and `--noconfirm` installs without a person seeing the question:
 :: fixture-pkg is in IgnorePkg/IgnoreGroup. Install anyway? [Y/n] 
 ```
 
-A package that needs the ignored one cannot be installed at all:
+When no other package provides the ignored name,
+a package that needs it cannot be installed at all:
 
 ```text
 resolving dependencies...
@@ -51,6 +58,44 @@ warning: cannot resolve "fixture-net", a dependency of "fixture-client"
 Those three lines with real package names are what
 [upstream issue 23][issue-23] reported for `libftdi` needed by `flashrom`,
 so the shape is not an artefact of the fixture.
+
+When another package provides the ignored name,
+the install goes through with that package instead,
+and the only sign is one warning line
+(the provider-fallback harness under "Verification",
+where `fixture-net-git` provides `fixture-net`):
+
+```text
+resolving dependencies...
+warning: ignoring package fixture-net-1.0-1
+looking for conflicting packages...
+
+Packages (2) fixture-net-git-0.1-1  fixture-client-1.0-1
+```
+
+This machine has a real case.
+The `cachyos` repository serves `plymouth-git` `24.004.60.r144.g34663432-1`,
+which provides `plymouth`,
+beside `plymouth` `26.134.222-5`
+(`expac --sync '%r/%n %v provides:%P'`,
+read at 2026-12-03T05:42-05:00).
+With `plymouth` added to `IgnorePkg` in a copy of `/etc/pacman.conf`,
+and a copy of `/var/lib/pacman` from which the installed `plymouth` and its three dependents were taken out,
+a print-only install of `plymouth-kcm` chose the older git build
+(the mirror host is masked):
+
+```text
+https://<mirror>/cachyos/repo/x86_64/cachyos/plymouth-git-24.004.60.r144.g34663432-1-x86_64.pkg.tar.zst
+file:///var/cache/pacman/pkg/plymouth-kcm-6.8.3-1.1-x86_64_v4.pkg.tar.zst
+```
+
+The same run without the `IgnorePkg` entry chose `plymouth-26.134.222-5`.
+Installing the `plasma` group with `--needed` chose `plymouth-git` the same way,
+because `plymouth-kcm` and `breeze-plymouth` are members of that group.
+So a list entry meant to keep a package off the machine can swap in an older build of it.
+The `nfs-utils` entry has no such provider in this machine's repositories
+(the same `expac` listing),
+so for that name the dependency failure is what applies.
 
 On this machine the list holds one entry:
 `IgnorePkg   = nfs-utils` at `/etc/pacman.conf:27`,
@@ -265,6 +310,96 @@ This is the failure [upstream issue 23][issue-23] reported,
 and it is the only way the list stops an install:
 by making the install fail,
 not by refusing the ignored package's own files.
+It fails only when no package outside the list provides the name,
+as "An ignored dependency goes to another provider when one exists" shows.
+
+### An ignored dependency goes to another provider when one exists
+
+`resolvedep` looks for a dependency in two passes
+([`lib/libalpm/deps.c` lines 636 to 749][resolvedep]).
+The first pass looks for a package whose own name is the dependency's,
+and an ignored match there only sets a flag and moves on
+(`lib/libalpm/deps.c:669-672`,
+quoted under "A dependency the list refuses fails the whole install").
+The second pass walks every package that provides the name,
+asks the same ignore question of each,
+and keeps the ones the list does not name:
+
+```c
+/* lib/libalpm/deps.c:677-687 */
+	/* 2. satisfiers (skip literals here) */
+	for(i = dbs; i; i = i->next) {
+		alpm_db_t *db = i->data;
+		if(!(db->usage & (ALPM_DB_USAGE_INSTALL|ALPM_DB_USAGE_UPGRADE))) {
+			continue;
+		}
+		for(j = _alpm_db_get_pkgcache(db); j; j = j->next) {
+			alpm_pkg_t *pkg = j->data;
+			if((pkg->name_hash != dep->name_hash || strcmp(pkg->name, dep->name) != 0)
+					&& _alpm_depcmp_provides(dep, alpm_pkg_get_provides(pkg))
+					&& !alpm_pkg_find(excluding, pkg->name)) {
+```
+
+One provider is returned without a question;
+only two or more make `pacman` ask which to use:
+
+```c
+/* lib/libalpm/deps.c:720-738 */
+	count = alpm_list_count(providers);
+	if(count >= 1) {
+		alpm_question_select_provider_t question = {
+			.type = ALPM_QUESTION_SELECT_PROVIDER,
+			/* default to first provider if there is no QUESTION callback */
+			.use_index = 0,
+			.providers = providers,
+			.depend = dep
+		};
+		if(count > 1) {
+			/* if there is more than one provider, we ask the user */
+			QUESTION(handle, &question);
+		}
+		if(question.use_index >= 0 && question.use_index < count) {
+			alpm_list_t *nth = alpm_list_nth(providers, question.use_index);
+			alpm_pkg_t *pkg = nth->data;
+			alpm_list_free(providers);
+			return pkg;
+		}
+```
+
+The flag from the first pass is read only after both passes come back empty,
+so it becomes the dependency failure only when no provider is left:
+
+```c
+/* lib/libalpm/deps.c:743-747 */
+	if(ignored) { /* resolvedeps will override these */
+		handle->pm_errno = ALPM_ERR_PKG_IGNORED;
+	} else {
+		handle->pm_errno = ALPM_ERR_PKG_NOT_FOUND;
+	}
+```
+
+The function's own comment says an ignored package is skipped when `prompt` is false
+(`lib/libalpm/deps.c:631-633`),
+and a provider is a different package,
+so the fallback follows the list's documented meaning rather than contradicting it.
+
+`--print` hides the one warning line,
+because print operations turn warnings off
+([`src/pacman/pacman.c` lines 1292 to 1299][print-logmask]):
+
+```c
+/* src/pacman/pacman.c:1292-1299 */
+	/* set up the print operations */
+	if(config->print && !config->op_s_clean) {
+		config->noconfirm = 1;
+		config->flags |= ALPM_TRANS_FLAG_NOCONFLICTS;
+		config->flags |= ALPM_TRANS_FLAG_NOLOCK;
+		/* Display only errors */
+		config->logmask &= ~ALPM_LOG_WARNING;
+	}
+```
+
+So a print-only run shows the swapped target and nothing else.
 
 ### Nothing in `pacman.conf` refuses a transaction
 
@@ -634,6 +769,187 @@ exit 1
 installed: fixture-pkg ; fixture-pkg file: fixture-pkg 1.0-1
 ```
 
+### Provider-fallback harness, run at 2026-12-03T05:43:50-05:00
+
+Same pacman 7.1.0 and libalpm 16.0.1 (`pacman --version`,
+2026-12-03),
+and the source re-read from a fresh clone at commit `5683f8477a0afcc6b331766175a83445b2dcfe89`.
+It needs `sh`,
+`bsdtar`,
+`repo-add`
+and an unprivileged user namespace,
+and writes only under `mktemp --directory`'s folder.
+`fixture-net-git` plays `plymouth-git`:
+an older build under another name that provides the ignored name.
+
+```sh
+#!/bin/sh
+# pacman-ignorepkg-provider-fallback-harness.sh
+# Shows that pacman 7.1.0, asked for a package whose dependency is in IgnorePkg,
+# installs another package that provides the dependency's name when one exists.
+# Nothing outside the throwaway folder is written.
+# Run as: unshare --user --map-root-user sh pacman-ignorepkg-provider-fallback-harness.sh
+set -eu
+base=${HOME}/temp/agent
+mkdir --parents "${base}"
+work=$(mktemp --directory "${base}/pacman-ignorepkg-provider-fallback.XXXXXXXX")
+printf 'working in %s\n' "${work}"
+mkdir --parents "${work}/repo" "${work}/cache" "${work}/gnupg" "${work}/hooks" \
+  "${work}/conf" "${work}/log"
+
+stage() { # stage <name> <version> [extra .PKGINFO line ...]
+  name=$1 version=$2
+  shift 2
+  dir=${work}/stage/${name}-${version}
+  mkdir --parents "${dir}/usr/share/${name}"
+  printf '%s %s\n' "${name}" "${version}" > "${dir}/usr/share/${name}/version"
+  {
+    printf 'pkgname = %s\npkgbase = %s\npkgver = %s\n' "${name}" "${name}" "${version}"
+    printf 'pkgdesc = harness package\nurl = https://example.invalid/harness\n'
+    printf 'builddate = 0\npackager = harness\nsize = 0\narch = x86_64\n'
+    for line in "$@"; do printf '%s\n' "${line}"; done
+  } > "${dir}/.PKGINFO"
+  bsdtar --create --zstd --file "${work}/repo/${name}-${version}-x86_64.pkg.tar.zst" \
+    -C "${dir}" .PKGINFO usr
+}
+
+# fixture-net-git plays plymouth-git: an older build under another name that provides the ignored name.
+stage fixture-net 1.0-1
+stage fixture-net-git 0.1-1 'provides = fixture-net'
+stage fixture-client 1.0-1 'depend = fixture-net'
+repo-add --quiet -- "${work}/repo/fixture.db.tar.gz" "${work}/repo/"*.pkg.tar.zst
+
+config() { # config <file> <IgnorePkg line or empty>
+  {
+    printf '[options]\nArchitecture = x86_64\nSigLevel = Never\n%s\n' "$2"
+    printf '\n[fixture]\nServer = file://%s/repo\n' "${work}"
+  } > "${work}/conf/$1"
+}
+config plain.conf ''
+config ignore-name.conf 'IgnorePkg = fixture-net'
+config ignore-both.conf 'IgnorePkg = fixture-net fixture-net-git'
+config ignore-glob.conf 'IgnorePkg = fixture-net*'
+
+arm() { # arm <name> <config> <pacman arguments ...>
+  name=$1 conf=$2
+  shift 2
+  root=${work}/arm-${name}/root db=${work}/arm-${name}/db
+  mkdir --parents "${root}" "${db}"
+  common="--root ${root} --dbpath ${db} --cachedir ${work}/cache --logfile ${work}/log/pacman.log --gpgdir ${work}/gnupg --hookdir ${work}/hooks --config ${work}/conf/${conf} --color never"
+  printf '\n===== %s: pacman %s, with %s =====\n' "${name}" "$*" "${conf}"
+  # shellcheck disable=SC2086
+  pacman --sync --refresh --noconfirm ${common} > /dev/null
+  # shellcheck disable=SC2086
+  pacman "$@" ${common} 2>&1 || printf 'exit %s\n' "$?"
+  printf 'installed: '
+  # shellcheck disable=SC2086
+  pacman --query ${common} | tr '\n' ' '
+  printf '\n'
+}
+
+arm control plain.conf --sync --noconfirm fixture-client
+arm ignored-name ignore-name.conf --sync --noconfirm fixture-client
+arm ignored-name-print ignore-name.conf --sync --print fixture-client
+arm ignored-both ignore-both.conf --sync --noconfirm fixture-client
+arm ignored-glob ignore-glob.conf --sync --noconfirm fixture-client
+```
+
+Its output,
+with the throwaway folder's random suffix and the home folder masked:
+
+```text
+working in ~/temp/agent/pacman-ignorepkg-provider-fallback.XXXXXXXX
+
+===== control: pacman --sync --noconfirm fixture-client, with plain.conf =====
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (2) fixture-net-1.0-1  fixture-client-1.0-1
+
+Total Download Size:  0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ fixture-client-1.0-1-x86_64 downloading...
+ fixture-net-1.0-1-x86_64 downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+installing fixture-net...
+installing fixture-client...
+installed: fixture-client 1.0-1 fixture-net 1.0-1 
+
+===== ignored-name: pacman --sync --noconfirm fixture-client, with ignore-name.conf =====
+resolving dependencies...
+warning: ignoring package fixture-net-1.0-1
+looking for conflicting packages...
+
+Packages (2) fixture-net-git-0.1-1  fixture-client-1.0-1
+
+Total Download Size:  0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ fixture-net-git-0.1-1-x86_64 downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+installing fixture-net-git...
+installing fixture-client...
+installed: fixture-client 1.0-1 fixture-net-git 0.1-1 
+
+===== ignored-name-print: pacman --sync --print fixture-client, with ignore-name.conf =====
+file://~/temp/agent/pacman-ignorepkg-provider-fallback.XXXXXXXX/cache/fixture-net-git-0.1-1-x86_64.pkg.tar.zst
+file://~/temp/agent/pacman-ignorepkg-provider-fallback.XXXXXXXX/cache/fixture-client-1.0-1-x86_64.pkg.tar.zst
+installed: 
+
+===== ignored-both: pacman --sync --noconfirm fixture-client, with ignore-both.conf =====
+resolving dependencies...
+warning: ignoring package fixture-net-1.0-1
+warning: ignoring package fixture-net-git-0.1-1
+warning: cannot resolve "fixture-net", a dependency of "fixture-client"
+:: The following package cannot be upgraded due to unresolvable dependencies:
+      fixture-client
+
+:: Do you want to skip the above package for this upgrade? [y/N] error: failed to prepare transaction (could not satisfy dependencies)
+
+:: unable to satisfy dependency 'fixture-net' required by fixture-client
+exit 1
+installed: 
+
+===== ignored-glob: pacman --sync --noconfirm fixture-client, with ignore-glob.conf =====
+resolving dependencies...
+warning: ignoring package fixture-net-1.0-1
+warning: ignoring package fixture-net-git-0.1-1
+warning: cannot resolve "fixture-net", a dependency of "fixture-client"
+:: The following package cannot be upgraded due to unresolvable dependencies:
+      fixture-client
+
+:: Do you want to skip the above package for this upgrade? [y/N] error: failed to prepare transaction (could not satisfy dependencies)
+
+:: unable to satisfy dependency 'fixture-net' required by fixture-client
+exit 1
+installed:
+```
+
+Patterns that work cleanly:
+the `control` arm installs `fixture-net` itself.
+
+Patterns that fail,
+by variant:
+
+- Swapped provider:
+  `ignored-name` installs `fixture-net-git` after one warning,
+  and `ignored-name-print` prints the same swapped target with no warning.
+- Refused install:
+  `ignored-both` and `ignored-glob`,
+  where the list names every provider,
+  fail with the dependency failure and exit 1.
+
 ### What rests on what
 
 - Measured by this round on 2026-11-29:
@@ -653,6 +969,17 @@ installed: fixture-pkg ; fixture-pkg file: fixture-pkg 1.0-1
   at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:176-182`.
   This record did not see that session's transcript.
 - The shape of the dependency failure is also what [upstream issue 23][issue-23] reports for `libftdi` and `flashrom`.
+- Measured on 2026-12-03 by the session that added the provider fallback:
+  the provider-fallback harness output,
+  the `plymouth` print-only runs,
+  the `expac` provider listing,
+  and the source lines at `lib/libalpm/deps.c:631-749`,
+  `src/pacman/pacman.c:1292-1299`
+  and `lib/libalpm/hook.c:363-372`,
+  read from a fresh clone at commit `5683f8477a0afcc6b331766175a83445b2dcfe89`.
+- Not measured,
+  read from source:
+  that a hook's package trigger ignores what a package provides.
 
 ### Probe limits
 
@@ -670,6 +997,15 @@ installed: fixture-pkg ; fixture-pkg file: fixture-pkg 1.0-1
   `could not change the root directory (Operation not permitted)` before the hook's program ran,
   which is a limit of that route and not of `pacman`.
 - Nothing was run against the host's installed package set beyond the read-only print and query commands above.
+- The `plymouth` runs of 2026-12-03 are print-only,
+  against a copy of `/var/lib/pacman` taken at 2026-12-03T05:41-05:00
+  whose `local` folder had the entries of `plymouth`,
+  `cachyos-plymouth-bootanimation`,
+  `cachyos-plymouth-theme`
+  and `plymouth-kcm` deleted.
+  They show the target `pacman` selects,
+  not a transaction;
+  the fixture's real install shows the transaction's shape.
 
 ## Verified workarounds
 
@@ -737,6 +1073,29 @@ Tradeoffs:
 - The trigger reads package names from the transaction,
   so a package installed from a file with `-U` matches it too,
   which is the behaviour `IgnorePkg` lacks.
+- A `Type = Package` trigger matches the names of the packages in the transaction,
+  never what they provide
+  ([`lib/libalpm/hook.c` lines 363 to 372][hook-match],
+  read from source and not run):
+
+  ```c
+  /* lib/libalpm/hook.c:363-372 */
+  static int _alpm_hook_trigger_match_pkg(alpm_handle_t *handle,
+  		struct _alpm_hook_t *hook, struct _alpm_trigger_t *t)
+  {
+  	alpm_list_t *install = NULL, *upgrade = NULL, *remove = NULL;
+
+  	if(t->op & ALPM_HOOK_OP_INSTALL || t->op & ALPM_HOOK_OP_UPGRADE) {
+  		alpm_list_t *i;
+  		for(i = handle->trans->add; i; i = i->next) {
+  			alpm_pkg_t *pkg = i->data;
+  			if(_alpm_fnmatch_patterns(t->targets, pkg->name) == 0) {
+  ```
+
+  So a hook that refuses `plymouth` lets `plymouth-git` through.
+  Name every provider in its own `Target` line,
+  or use a glob such as `plymouth*`,
+  which also catches `plymouth-kcm` and any later package whose name starts the same way.
 
 ### What the hook costs, and how it fails
 
@@ -799,8 +1158,12 @@ not a dependency the resolver adds.
   so `--noconfirm` refuses a removal while an install is untouched.
 - `IgnorePkg` to keep a dependency out.
   Measured above:
+  when no other package provides the name,
   the dependent package cannot be installed at all,
-  which is a broken install rather than a held package.
+  which is a broken install rather than a held package;
+  when another package provides it,
+  that package is installed instead after one warning line,
+  which for `plymouth` on this machine is the older `plymouth-git`.
 - `--ignore` on the command line as a per-run block.
   It appends to the same list
   ([`src/pacman/pacman.c` lines 820 to 822][ignore-option]),
@@ -894,6 +1257,9 @@ and none reports the upgrade-only scope as a bug.
    and it is what the option's own description promises.
    What is surprising is the default-yes question and the dependency failure,
    and the second has its own open report (issue 23).
+   The provider fallback measured on 2026-12-03 is the same design:
+   the resolver's comment calls an ignored dependency skipped (`lib/libalpm/deps.c:631-633`),
+   and a provider is a different package.
 2. Can upstream fix it?
    Yes.
    A new option or an `IgnorePkg` mode that refuses a target is a small change in `resolvedep` and `alpm_sync_prepare`,
@@ -964,6 +1330,9 @@ Measured on pacman 7.1.0 with a throwaway `file://` repository (script below):
 - `pacman -S fixture-client`, whose dependency `fixture-net` is on the list,
   fails with `warning: ignoring package fixture-net-1.0-1` and
   `error: failed to prepare transaction (could not satisfy dependencies)`.
+- When another package, `fixture-net-git`, provides `fixture-net`, the same
+  `pacman -S fixture-client` prints `warning: ignoring package fixture-net-1.0-1`
+  and installs `fixture-net-git` instead.
 
 Source, at `5683f8477a0afcc6b331766175a83445b2dcfe89`:
 
@@ -973,6 +1342,9 @@ Source, at `5683f8477a0afcc6b331766175a83445b2dcfe89`:
   whose preset is yes.
 - `lib/libalpm/deps.c#L657-L672`: an ignored dependency is refused without a
   question, and the install fails.
+- `lib/libalpm/deps.c#L677-L738`: the second pass of `resolvedep` returns a
+  provider the list does not name, so the install fails only when no provider is
+  left.
 
 Request: make the hold possible from configuration, for example by letting
 `IgnorePkg` entries carry `Install`/`Upgrade`/`Remove` scopes, with the same
@@ -1041,6 +1413,17 @@ Each link was checked another way instead:
   and every quoted block was compared line for line against it by script
   before this commit.
 - The GitLab API's raw file at the same commit returned the same bytes.
+- The links added on 2026-12-03 (`[resolvedep]`,
+  `[print-logmask]`,
+  `[hook-match]`) were checked the same way.
+  `agent-browser open` of the `[resolvedep]` selection at 2026-12-03T05:46:06-05:00 again read
+  `Oh noes!` and `Access Denied: error code 4d1dbaddfcc0f385.` from Anubis `v1.28.2`.
+  `curl --location` of each file's commit-pinned `/-/raw/` URL at 2026-12-03T05:44:25-05:00
+  gave the same sha256 as the fresh clone's file:
+  `lib/libalpm/deps.c` `e42e6c015dbe22107b2f79bf4137fa550a16c83ad4eaffd785cba5f750b34e56`,
+  `src/pacman/pacman.c` `5233e707f1667b59a47e4180bec292d3aaf6e6a93c16a7f52ca0f39071a1244d`,
+  `lib/libalpm/hook.c` `99f1044badd36f83bb781d9d59409b0cdff0f26e1aa95ebd88d0f25f776b199a`.
+  Each quoted block was cut from the clone's lines by script.
 
 No GitHub mirror holds commit `5683f8477a0afcc6b331766175a83445b2dcfe89`
 (`archlinux/pacman` answers 404,
@@ -1062,6 +1445,9 @@ so there is no second platform whose permalink could be opened instead.
 [group-question]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/lib/libalpm/sync.c#L285-296
 [satisfier]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/lib/libalpm/deps.c#L755-762
 [dependency]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/lib/libalpm/deps.c#L657-672
+[resolvedep]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/lib/libalpm/deps.c#L636-749
+[print-logmask]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/src/pacman/pacman.c#L1292-1299
+[hook-match]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/lib/libalpm/hook.c#L363-372
 [unresolvable]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/lib/libalpm/deps.c#L838-843
 [question]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/src/pacman/callback.c#L441-451
 [print-answers]: https://gitlab.archlinux.org/pacman/pacman/-/blob/5683f8477a0afcc6b331766175a83445b2dcfe89/src/pacman/callback.c#L427-439
