@@ -52,6 +52,16 @@ type TranscriptContentBlock = {
    rather than trusting a shape this type cannot verify.
    */
   readonly input?: Readonly<Record<string, unknown>>;
+
+  /**
+   Identifier of the call a `tool_result` block answers.
+   */
+  readonly tool_use_id?: string;
+
+  /**
+   Body of a `tool_result` block: plain text, or blocks of its own.
+   */
+  readonly content?: string | readonly TranscriptContentBlock[];
 };
 
 /**
@@ -110,6 +120,32 @@ type TranscriptRecord = {
        */
       readonly id?: unknown;
     };
+  };
+
+  /**
+   Entries of a `data-flow-records` record, Claude Code's undocumented ledger of tool calls.
+
+   An entry carrying `inner_call_index` is a tool that a Code Mode script called from inside the
+   `REPL` call its `tool_use_id` names. Values stay `unknown` so each reader narrows the fields
+   it reads, since nothing documents this record.
+   */
+  readonly records?: readonly Readonly<Record<string, unknown>>[];
+
+  /**
+   Payload of an `attachment` record.
+   */
+  readonly attachment?: {
+    /**
+     Attachment kind, such as `poll_events` for events delivered to the model.
+     */
+    readonly type?: string;
+
+    /**
+     Delivered event texts on a `poll_events` attachment, each opening with an `<event>` tag.
+
+     Left `unknown` so readers check each entry is a string before reading it.
+     */
+    readonly envelopes?: readonly unknown[];
   };
 
   /**

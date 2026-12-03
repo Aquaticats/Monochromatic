@@ -98,6 +98,33 @@ function hasRunningSubagent(backgroundTasks: readonly BackgroundTask[] = [],): b
 }
 
 /**
+ Task family label Claude Code gives a Code Mode `REPL` script in `background_tasks`.
+ */
+const CODE_TASK_TYPE = 'code' as const;
+
+/**
+ Reports whether a Code Mode script is still running.
+
+ A script that runs past the reply keeps running after the turn ends, and Claude Code lists it
+ here while it does. A question tool call such a script made can only still be open while it runs.
+
+ @param backgroundTasks - `background_tasks` from the `Stop` event
+
+ @returns whether any `code` task is still running
+
+ @example
+ ```ts
+ hasRunningCodeTask([{ id: 'x', type: 'code', status: 'running' }]); // true
+ hasRunningCodeTask([{ id: 'x', type: 'shell', status: 'running' }]); // false
+ ```
+ */
+function hasRunningCodeTask(backgroundTasks: readonly BackgroundTask[] = [],): boolean {
+  return backgroundTasks.some(function runningCodeTask(task,) {
+    return (task.type === CODE_TASK_TYPE) && isRunningTask(task,);
+  },);
+}
+
+/**
  Reports whether one background task has not finished.
  
  @param task - background task from the `Stop` event
@@ -241,7 +268,9 @@ function isToolUseBlock(block: unknown,): boolean {
 }
 
 export {
+  CODE_TASK_TYPE,
   hasRunningBackgroundTask,
+  hasRunningCodeTask,
   hasRunningSubagent,
   isRunningTask,
   isToolUseBlock,
