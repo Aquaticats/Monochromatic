@@ -565,6 +565,14 @@ Given through the question tool in the session that recorded the note under "Sta
   its install task now makes it the default for every type its desktop entry declares (`0abc9309ea`),
   and at 22:21:45 the form went through the selector to Helium.
 
+- UI fixes (owner, 2026-12-02T22:49-05:00, answering `package/music-player/design/questions/ui-fix.html` in plain text:
+  "No, I meant 1A, 2 expand, but the outside of the modes selector should always align with the outside of 0:04 and
+  3:47, and 3A 4A 5 Hide label of \"Open folder\" when hiding it would cause the folder title to fit."):
+  recorded as D135 to D139 in `package/music-player/design/decisions.md`,
+  with the session's readings of D136 and D139 open to veto.
+- The desktop end-to-end runner finds the compositor on `PATH` (`1d83d06e33`);
+  its run without `E2E_COMPOSITOR` logged `compositor /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-nested-wayland-session`.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
