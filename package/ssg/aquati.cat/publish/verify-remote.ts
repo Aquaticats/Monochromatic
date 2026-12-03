@@ -13,9 +13,11 @@
 
  - a body is compared *decoded*, never as transferred bytes, because the three
    edges encode differently and the manifest's digest is of the file itself.
- - `no-store` is asserted on the origin alone, because the mirrors set headers per
-   object and what each sends for an error is measured on the throwaway copies
-   rather than assumed.
+ - `no-store` and the compressed answer are asserted on the origin alone, because
+   the mirrors set headers per object and compress on their own, and what each
+   sends for an error is measured on the throwaway copies rather than assumed. A
+   run with no origin among its bases, `--mirrors-only`, leaves both of those
+   lines out and makes every other assertion.
 
  This module composes the assertion group each set of requests needs; the reading
  and the per-class assertions live in the modules beside it.
@@ -58,7 +60,7 @@ import {
 
 /**
  The assertions about one base's manifest: its build id, and the per-file digests
- it shares with the origin.
+ it shares with the base every other base is compared with.
 
  @internal
 
@@ -68,13 +70,19 @@ import {
 
  @param read - that base's manifest, or why it could not be read
 
- @param origin - the origin's manifest, absent when it could not be read
+ @param reference - the base every other base is compared with, and its manifest
+   when it could be read
 
  @returns one line per assertion
 
  @example
  ```ts
- const lines = manifestLines({ base, build, read, origin: manifest });
+ const lines = manifestLines({
+   base,
+   build,
+   read,
+   reference: { base: origin, manifest },
+ });
  ```
  */
 export function manifestLines(
@@ -82,12 +90,15 @@ export function manifestLines(
     base,
     build,
     read,
-    origin,
+    reference,
   }: {
     readonly base: string;
     readonly build: string;
     readonly read: BaseManifest;
-    readonly origin?: SiteBuildManifest;
+    readonly reference: {
+      readonly base: string;
+      readonly manifest?: SiteBuildManifest;
+    };
   },
 ): readonly VerifyLine[] {
   if (read.kind === 'failure') {
@@ -97,12 +108,12 @@ export function manifestLines(
     },),];
   }
   /**
-   What this base's files differ in from the origin's, empty when nothing does.
+   What this base's files differ in from the reference's, empty when nothing does.
    */
-  const difference = (origin === undefined)
+  const difference = (reference.manifest === undefined)
     ? ''
     : manifestDifference({
-      origin,
+      origin: reference.manifest,
       other: read.manifest,
     },);
   return [
@@ -115,7 +126,7 @@ export function manifestLines(
     },),
     verifyLine({
       ok: difference === '',
-      message: `${base} holds the origin's per-file digests${difference === '' ? '' : `; ${difference}`}`,
+      message: `${base} holds the same per-file digests as ${reference.base}${difference === '' ? '' : `; ${difference}`}`,
     },),
   ];
 }
@@ -125,12 +136,12 @@ export function manifestLines(
 //region The asset a page names
 
 /**
- The file name of the fingerprinted asset the root page names, read from the
- origin.
+ The file name of the fingerprinted asset the root page names, read from the base
+ every other base is compared with.
 
  @internal
 
- @param origin - the origin, without a trailing slash
+ @param base - the base to read the root page from, without a trailing slash
 
  @param timeoutMs - deadline for the exchange, the transport's own when absent
 
@@ -138,15 +149,15 @@ export function manifestLines(
 
  @example
  ```ts
- const asset = await namedAsset({ origin: 'https://aquati.cat' });
+ const asset = await namedAsset({ base: 'https://aquati.cat' });
  ```
  */
 export async function namedAsset(
   {
-    origin,
+    base,
     timeoutMs,
   }: {
-    readonly origin: string;
+    readonly base: string;
     readonly timeoutMs?: number;
   },
 ): Promise<
@@ -160,10 +171,10 @@ export async function namedAsset(
     }
   > {
   /**
-   The root page's own address on the origin.
+   The root page's own address on that base.
    */
   const url = routeUrl({
-    base: origin,
+    base,
     route: ROOT_ROUTE,
   },);
   /**
@@ -210,11 +221,12 @@ export async function namedAsset(
 
  @param base - base address, without a trailing slash
 
- @param manifest - the origin's manifest
+ @param manifest - the manifest every base is compared with
 
  @param asset - the fingerprinted asset the root page named, or why it named none
 
- @param assertsNoStore - whether this base is the origin
+ @param assertsNoStore - whether this base's error response is asserted
+   `no-store`, which is the origin alone
 
  @param timeoutMs - deadline for each exchange, the transport's own when absent
 
@@ -290,13 +302,18 @@ async function baseLines(
 
  @param bases - the names to check
 
- @param origin - the base an error response's `no-store` is asserted on
+ @param origin - the base an error response's `no-store` and the compressed
+   answer are asserted on; absent when no base is the origin
+
+ @param mirrorsOnly - whether every base is a mirror, which leaves the two
+   assertions only the origin can pass out of the check
 
  @param timeoutMs - deadline for each request, the transport's own when absent
 
  @returns one line per assertion, in a stable order
 
- @throws UsageError when the origin is not one of the bases, or no base was named
+ @throws UsageError when no base was named, when `origin` and `mirrorsOnly` are
+   both given or neither is, or when the origin is not one of the bases
 
  @example
  ```ts
@@ -305,6 +322,11 @@ async function baseLines(
    bases: ['https://aquati.cat'],
    origin: 'https://aquati.cat',
  });
+ const mirrorLines = await remoteLines({
+   build: '2026.12.03.041500-4f3a1b2c9d0e',
+   bases: ['https://fastly.aquati.cat'],
+   mirrorsOnly: true,
+ });
  ```
  */
 export async function remoteLines(
@@ -312,11 +334,13 @@ export async function remoteLines(
     build,
     bases,
     origin,
+    mirrorsOnly,
     timeoutMs,
   }: {
     readonly build: string;
     readonly bases: readonly string[];
-    readonly origin: string;
+    readonly origin?: string;
+    readonly mirrorsOnly?: boolean;
     readonly timeoutMs?: number;
   },
 ): Promise<readonly VerifyLine[]> {
@@ -332,13 +356,30 @@ export async function remoteLines(
   const normalizedBases = bases.map(function normalized(base: string,) {
     return withoutTrailingSlash(base,);
   },);
-  /**
-   The origin, spelled the same way as the bases it is compared with.
-   */
-  const normalizedOrigin = withoutTrailingSlash(origin,);
-  if (!normalizedBases.includes(normalizedOrigin,)) {
+  if ((mirrorsOnly === true) && (origin !== undefined)) {
     throw new UsageError(
-      `--origin ${normalizedOrigin} is not one of the bases: ${normalizedBases.join(', ',)}`,
+      '--mirrors-only and --origin cannot be given together: --mirrors-only asserts every mirror assertion and no origin-only one, and --origin names the base those origin-only assertions are made on',
+    );
+  }
+  if ((mirrorsOnly !== true) && (origin === undefined)) {
+    throw new UsageError(
+      'no --origin names the base whose error response and compressed answer are asserted, and no --mirrors-only says every base is a mirror, so no base is known to be the origin',
+    );
+  }
+  /**
+   Whether this run makes the two assertions only the origin can pass.
+   */
+  const assertsOriginClasses = mirrorsOnly !== true;
+  /**
+   The base the others are compared with: the origin, or the first base when no
+   base is the origin.
+   */
+  const reference = assertsOriginClasses
+    ? withoutTrailingSlash(origin ?? '',)
+    : (normalizedBases[0] ?? '');
+  if (assertsOriginClasses && (!normalizedBases.includes(reference,))) {
+    throw new UsageError(
+      `--origin ${reference} is not one of the bases: ${normalizedBases.join(', ',)}`,
     );
   }
   /**
@@ -356,14 +397,15 @@ export async function remoteLines(
     },
   ),);
   /**
-   The origin's own read, the one the routes and the classes are taken from.
+   The reference base's own read, the one the routes and the classes are taken
+   from.
    */
-  const [originRead,] = readManifests
-    .filter(function isOrigin([base,]: readonly [
+  const [referenceRead,] = readManifests
+    .filter(function isReference([base,]: readonly [
       string,
       BaseManifest
     ],) {
-      return base === normalizedOrigin;
+      return base === reference;
     },)
     .map(function toRead([, read,]: readonly [
       string,
@@ -372,9 +414,9 @@ export async function remoteLines(
       return read;
     },);
   /**
-   The origin's manifest, when it could be read at all.
+   The manifest every base is compared with, when it could be read at all.
    */
-  const manifest = (originRead?.kind === 'manifest') ? originRead.manifest : undefined;
+  const manifest = (referenceRead?.kind === 'manifest') ? referenceRead.manifest : undefined;
   /**
    The build id and digest assertions, one or two lines per base.
    */
@@ -387,7 +429,10 @@ export async function remoteLines(
         base,
         build,
         read,
-        ...(manifest === undefined ? {} : { origin: manifest, }),
+        reference: {
+          base: reference,
+          ...(manifest === undefined ? {} : { manifest, }),
+        },
       },);
     },
   );
@@ -396,7 +441,7 @@ export async function remoteLines(
       ...manifestLinesByBase,
       verifyLine({
         ok: false,
-        message: `the origin ${normalizedOrigin} answered no build manifest, so no route, asset, class or encoding was compared`,
+        message: `${reference} answered no build manifest, so no route, asset, class or encoding was compared against it`,
       },),
     ];
   }
@@ -406,7 +451,7 @@ export async function remoteLines(
    are compared.
    */
   const asset = await namedAsset({
-    origin: normalizedOrigin,
+    base: reference,
     ...(timeoutMs === undefined ? {} : { timeoutMs, }),
   },);
   /**
@@ -419,17 +464,26 @@ export async function remoteLines(
         base,
         manifest,
         asset,
-        assertsNoStore: base === normalizedOrigin,
+        assertsNoStore: assertsOriginClasses && (base === reference),
         ...(timeoutMs === undefined ? {} : { timeoutMs, }),
       },);
     },
   ),);
   //endregion The route, asset and class assertions, every base at once
-  return [
+  /**
+   Every assertion a mirror can pass.
+   */
+  const mirrorLines = [
     ...manifestLinesByBase,
     ...remainderByBase.flat(),
+  ];
+  if (!assertsOriginClasses) {
+    return mirrorLines;
+  }
+  return [
+    ...mirrorLines,
     await compressedLine({
-      origin: normalizedOrigin,
+      origin: reference,
       entry: entryFor({
         manifest,
         key: ROOT_INDEX_KEY,
