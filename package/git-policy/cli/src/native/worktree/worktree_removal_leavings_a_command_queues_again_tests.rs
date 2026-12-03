@@ -469,17 +469,23 @@ fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
             .expect("a round the kernel refuses gives up on it");
     }
     // The eight commands, each started by this control and all of them waited for.
+    // Every one is held at its own channel until this control says go, and the eight words are sent together,
+    //  so the commands start in one another's company and none of them waits on a clock.
     let common: PathBuf = killed.common.clone();
-    let gate: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(COMMANDS_AT_ONCE));
+    let mut start: Vec<std::sync::mpsc::Sender<()>> = Vec::new();
     let mut started: Vec<std::thread::JoinHandle<Leavings>> = Vec::new();
     for _command in 0..COMMANDS_AT_ONCE {
-        let at: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&gate);
+        let (word, held): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
+            std::sync::mpsc::channel();
+        start.push(word);
         let common_dir: PathBuf = common.clone();
         started.push(std::thread::spawn(move || {
-            at.wait();
+            let _let_go: Result<(), std::sync::mpsc::RecvError> = held.recv();
             return queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
         }));
+    }
+    for word in start {
+        let _said: Result<(), std::sync::mpsc::SendError<()>> = word.send(());
     }
     let mut queued: usize = 0;
     for command in started {

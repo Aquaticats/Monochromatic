@@ -2195,6 +2195,13 @@ fn a_removal_marks_its_record_before_it_calls_the_destroy() {
 ///  (`worktree_process_inside.rs`).
 ///  The helper is a `sleep` the control owns and ends,
 ///  so the answer is one process of this control's own and no program of this machine's.
+///  Its end is waited for under `WAIT_FOR_A_HELPER_TO_END`,
+///  far beyond the moment a killed `sleep` takes.
+/// The longest this file waits for a helper it has killed to end,
+/// far beyond the moment a `SIGKILL`ed `sleep` takes,
+/// and short enough that a helper the kernel holds is a failure rather than a hang.
+const WAIT_FOR_A_HELPER_TO_END: std::time::Duration = std::time::Duration::from_secs(30);
+
 #[test]
 fn a_process_working_in_the_worktree_is_refused_by_its_number() {
     let root: PathBuf = fixture("remove-guard-a-process-is-working-in-it");
@@ -2226,9 +2233,12 @@ fn a_process_working_in_the_worktree_is_refused_by_its_number() {
         "the worktree stands with its files: {said}"
     );
     // The helper stood in the worktree for as long as the removal looked, and it ends here: a child this control started is
-    //  reaped by the control and by nothing else.
+    //  reaped by the control and by nothing else, under a ceiling of its own.
     let _ended = child.kill();
-    let _reaped = child.wait();
+    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        WAIT_FOR_A_HELPER_TO_END,
+    );
     remove(root.as_path());
 }
 

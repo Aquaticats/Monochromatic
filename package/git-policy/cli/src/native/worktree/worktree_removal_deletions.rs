@@ -81,7 +81,7 @@ pub(crate) const DELETIONS_LOG: &str = "monochromatic-git-policy-cli-worktree-de
 /// ```ts
 /// const IGNORED_WORDS = ['ls-files','--others','--ignored','--exclude-standard','--directory','--no-empty-directory','-z'];
 /// ```
-const IGNORED_WORDS: [&str; 7] = [
+const IGNORED_WORDS: &[&str] = &[
     "ls-files",
     "--others",
     "--ignored",
@@ -113,7 +113,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
 ) {
     let request: GitRequest = GitRequest {
         cwd: target.to_path_buf(),
-        arguments: IGNORED_WORDS.map(OsString::from).to_vec(),
+        arguments: IGNORED_WORDS.iter().copied().map(OsString::from).collect(),
         without_prefix: true,
         environment: crate::worktree_ladder_target::checkout_environment(admin, target),
         ..GitRequest::default()
