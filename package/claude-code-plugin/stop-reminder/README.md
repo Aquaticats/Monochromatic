@@ -202,7 +202,7 @@ The hook treats a question as open when both hold:
 - the transcript shows a script that called the question tool and has not ended:
   its `(dispatched #N)` receipt,
   a `data-flow-records` entry naming `AskUserQuestion` with an `inner_call_index`,
-  and no queued `repl-eval` end for that eval number after them.
+  and no queued `repl-eval` end for that eval number after the earlier of the two.
 
 While a question is open,
 a `waits_on_user` verdict releases and leaves the split-verdict mass,

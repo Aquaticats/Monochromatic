@@ -118,10 +118,6 @@ The `Stop` event lists the running script as a background task of type `code`
   In session `85326c97`,
   script #139's end was written six lines before its `(dispatched #139)` receipt,
   so "the end follows the receipt" called a finished question open.
-- A running `code` task is not always listed.
-  At 2026-11-27T19:20:51Z (Claude Code 2.1.332,
-  session `658ec28b`) script #250 still held a question,
-  and `background_tasks` was empty.
 
 ## The 2-hour script limit
 
@@ -209,8 +205,8 @@ console.log(hasOpenQuestionTool({ transcriptLines: tail.lines, backgroundTasks: 
   the detector reads that question as closed.
   That stop was released for another reason.
 - A question whose `(dispatched #N)` receipt is older than the 4,000,000-byte transcript tail the hook reads.
-- A Claude Code that omits the running script from `background_tasks`,
-  as 2.1.332 did on 2026-11-27.
+- A script that keeps running after its question was answered still reads as open until it ends,
+  so while it runs the reminders that say to ask stay quiet.
 
 ## Verified workarounds
 
