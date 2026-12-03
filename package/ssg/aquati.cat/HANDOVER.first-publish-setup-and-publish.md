@@ -1492,14 +1492,24 @@ so none of these steps runs again.
     The ETag is a field of this call's own output,
     and the configuration to send back is the inner object,
     not the whole answer.
-3.  Make the same four edits on the live distribution:
-    its origin to the bucket through OAC,
-    the rewrite function attached as a viewer-request function,
-    only `404` mapped to `/404.html`,
+3.  Make the same six edits on the live distribution that the throwaway one passed with on 2026-12-03:
+    its origin to the bucket `aquaticats-aquati-cat-site.s3.us-east-1.amazonaws.com` through the OAC `aquaticats-aquati-cat-site-oac`,
+    the cache policy to the managed `Managed-CachingOptimized`
+    (`658327ea-f89d-4fab-a63d-7e88639e58f6`),
+    the origin request policy to the managed `Managed-AllViewerExceptHostHeader`
+    (`b689b0a8-53d0-40ab-baf2-68738e2966ac`),
+    the function `aquaticats-aquati-cat-site-clean-url` attached as the viewer-request function in place of `AquatiCat-OriginHost`,
+    only `404` mapped to `/404.html` with response code `404`,
     and compression on.
+    Both "UseOriginCacheControlHeaders" cache policies put `host` in the cache key,
+    which CloudFront forwards to the origin whatever the origin request policy says,
+    and the S3 origin then answers `<Code>NotFound</Code>` for every path
+    (measured on the throwaway distribution);
+    the two managed policies are inside the Free plan,
+    which refuses only custom ones.
     Expected:
     the distribution's **Origins** names the bucket,
-    its **Behaviors** names the function,
+    its **Behaviors** names the two managed policies and the function,
     its **Error pages** holds one `404` entry,
     and compression reads `Yes`.
 4.  Wait until the distribution's status reads `Deployed`.

@@ -386,6 +386,13 @@ and anything on AWS, Fastly or the server.
   A round is giving every job the programs its tasks run, at the lock's versions; another adds a mirrors-only mode to `publish:verify`.
 - The two questions handing the owner the server commands (11:17 and 11:20) each reached the question tool's two-hour limit unanswered.
 
+- 2026-12-03T13:58-05:00: dry runs 2 and 3 of the publish workflow failed in `build:compress` with `ERR_MODULE_NOT_FOUND`:
+  `src/build/compress.ts` imported `@monochromatic-dev/or-throw-core` and `@monochromatic-dev/logger-core` by their root exports,
+  which point at built output a fresh checkout does not hold (rule `ST3` asks for the `/ts` subpath).
+  Both now import `/ts` (`68f3570b29`, `fbbbcb53ec`); a walk of every import reachable from the scripts CI runs found no other.
+  Dry run 4 (run 47179933682, commit `fbbbcb53ec`) passed `version`, `build` and `sweep` on a GitHub runner.
+- Runbook step 17 now names the two managed policies and the clean-URL function the throwaway distribution passed with.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
