@@ -1767,6 +1767,9 @@ A worktree that no longer meets one of them stays,
  with the path,
  the branch and the reason,
  so nothing is kept in silence.
+A worktree whose registration cannot be read is named the same way,
+ with that reading as the reason and with no branch,
+ because the registration is what would say which branch it had.
 The record names one worktree and not a path:
  it is keyed by the path and by the identity of the registration standing beside it,
  and the service recomputes that name before it removes anything.
@@ -3188,6 +3191,35 @@ files its receipt,
 while the command stops with the line naming the child and the receipt's file,
 and ends `1`,
 the status every removal that did not finish answers with.
+The command waits a bounded time for the child's first line,
+which names the session the child started.
+When that time runs out,
+or the line is empty,
+not text or not one this build reads,
+the child may already be making the act,
+so the command stops with a line of its own:
+it says that the act may be running,
+that the child's receipt and its lines are the record of what it ended and destroyed,
+and that no `cancel-worktree-removal` is to be run until the child has ended,
+and it does not say that nothing was ended
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+`the_line_naming_a_child_that_may_be_running`).
+A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
+and it keeps the sentence that says nothing was ended.
+In that state the command leaves the slot's claim as it stands,
+so its return rewrites nothing:
+a child that has taken the claim keeps the slot,
+because its record names its own process number and the birth identity the kernel gives that process
+(read afresh,
+and never the copy the command made before it forked),
+and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
+a child that has not taken the claim yet takes it unless another command took the slot first,
+in which case the child stops without acting;
+and a child that never comes leaves a claim that names the command that forked it,
+which the next command takes over once that command has ended,
+under the claim's own rule that an owner gone with its birth identity holds nothing
+(`src/native/lock/single_owner_claim_liveness.rs`,
+`live_owner`).
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
@@ -8748,7 +8780,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   which this crate's own row names and no note repeats (see "Requirements"),
   and every locked package whose version moved between them.
 - `native:test:container` is the authority.
-  It builds the crate and runs the tests and Clippy in bounded containers with pacman's current Git and no network.
+  It builds the crate and runs the tests in bounded containers with the Rust toolchain `toolchain.lock.json` records,
+  pacman's current Git and no network,
+  and it runs Clippy from that same toolchain mounted read-only.
   The test run and Clippy start together,
   one container each,
   and the gate waits for both:
@@ -9868,7 +9902,8 @@ Two derived base images carry what the network-free image builds need:
 
 - `native-test-base.Containerfile` builds `localhost/git-policy-native-test-base`:
   CachyOS,
-  the distribution's Rust (Cargo and Clippy) and build tools,
+  the Rust toolchain `toolchain.lock.json` records,
+  the build tools,
   and the tools the tests start:
   Git (at
   `/usr/bin/git`,
@@ -9894,7 +9929,36 @@ That is an exception to the repository rule that containers install locked tools
 for
 these test images only.
 Pacman checks every package signature (`SigLevel = Required DatabaseOptional` in the CachyOS image).
-`mise run //package/git-policy/cli:test:git-image` prints the release of each tool the base image got;
+The one tool the distribution has no dated name for is Rust:
+`pacman --sync --info rust` names `1:1.100.0-1` and there is no nightly package,
+so the gate's base installs the name `toolchain.lock.json` records with pacman's `rustup`,
+which carries cargo,
+rustc,
+rustdoc and Clippy,
+and which conflicts with pacman's `rust`,
+`cargo` and `rustfmt`,
+so it is the only Rust package there
+(owner decision of 2026-11-15:
+"Everything nightly.
+This doesn't break "pacman for everything it has" if you're implying pacman doesn't have nightly.
+And the lock's nightly is always the latest nightly anyway.").
+The name arrives as the build argument `RUST_TOOLCHAIN`,
+read from `.tools.rust.version` by `bin/native-test-base.ts`,
+so no date is written in this package's sources,
+and a lock that moves the date builds a new base
+(issue 6435).
+Every workflow that builds this crate's release installs that same name,
+through `.github/actions/rust-toolchain-setup`:
+`cargo-publish.yml`'s `gpc-publish-crate` and `gpc-build-binary`,
+`crate-release.yml` and `npm-release.yml`.
+The compiler a release is built with is therefore the one the gate ran,
+and each job's log carries the compiler's own version line.
+`mise run //package/git-policy/cli:test:git-image` prints that compiler's version line,
+and the release of each tool the base image got.
+Measured on 2026-12-02,
+that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
+`nightly-2026-11-30`,
+and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
 the wrapper's
 `MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
 The CachyOS x86-64 image is a slimmed copy:
@@ -9971,7 +10035,8 @@ a registry that cannot be reached is reported and the copy the host holds is use
 The derived base is tagged `<first digits of the pulled image ID>-<first digits of a hash of the Containerfile text and
 the build arguments>`,
 so a new CachyOS image,
-an edited Containerfile or a changed browserslist data lock builds a new base (with network,
+an edited Containerfile,
+a changed browserslist data lock or a lock that moved the Rust toolchain's date builds a new base (with network,
 once) and every run after that finds it.
 The gate image then builds from the base's ID with no network,
 exactly as before,

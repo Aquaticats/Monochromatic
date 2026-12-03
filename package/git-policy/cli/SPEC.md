@@ -4060,6 +4060,9 @@ A worktree whose branch a merge landed is removed by those same routes,
  the stream,
  so a reader that had gone costs the command no wait and loses the person nothing.
  A command whose output a program reads shows none of them and takes none.
+ A worktree whose registration the service cannot read is named the same way,
+ with the failed reading as its reason and with no branch,
+ because the registration is what would say which branch the worktree had.
  A record identifies one worktree and not a path.
  A removal of one worktree runs more than once,
  so the write that names it reads the record already at that name instead of replacing it:
@@ -7525,6 +7528,39 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and the status it ends with.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
+- The command waits a bounded time for the child's first line,
+  which names the session the child started
+  (`src/native/worktree_clone_forced_removal/the_detached_child.rs`,
+  `detach`),
+  and when that time runs out,
+  or the line is empty,
+  not text or not one this build reads,
+  the child may already be making the act:
+  the command stops with a line that says the act may be running,
+  that the child's receipt and its lines are the record of what it ended and destroyed,
+  and that no `cancel-worktree-removal` is to be run until the child has ended,
+  and it does not say that nothing was ended.
+  The child's own line that says a call stopped it before it acted is the one answer no act follows,
+  and it keeps the sentence that says nothing was ended.
+  In that state the command leaves the slot's claim as it stands,
+  as it does for a child that said its session,
+  so its return rewrites nothing
+  (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`,
+  `complete_the_removal`):
+  a child that has taken the claim keeps the slot,
+  because its record names its own process number and the birth identity the kernel gives that process,
+  read afresh and never the copy the command made before it forked
+  (`src/native/lock/single_owner_claim_liveness.rs`,
+  `own_record_of_a_forced_acts_child`),
+  and a removal or a cancel of the slot is refused with the child's process,
+  a child that has not taken it yet takes it only while the command's own file is still the newest generation,
+  and stops without acting when another command took the slot
+  (`src/native/lock/single_owner_claim.rs`,
+  `take_claim_over`),
+  and a child that never comes leaves a claim that names the command,
+  which the next command takes over once that command has ended
+  (`src/native/lock/single_owner_claim_liveness.rs`,
+  `live_owner`).
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
   with its own sentence,
   because the act that ends is asked once,
@@ -29076,10 +29112,24 @@ Before release readiness:
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
   (`mise run //package/git-policy/cli:native:test:container`),
-  with Clippy running the Rust toolchain `toolchain.lock.json` records
+  which compiles with the Rust toolchain `toolchain.lock.json` records:
+  the container image installs `.tools.rust.version` through pacman's `rustup`
+  (`native-test-base.Containerfile`),
+  `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
+  `mise run //package/git-policy/cli:test:git-image` prints the compiler's own version line,
+  and the image tag covers the name,
+  so a lock that moves the date builds a new base;
+  Clippy also runs the Rust toolchain `toolchain.lock.json` records
   (the gate refuses,
   naming the missing component,
   when that toolchain has no Clippy);
+- every workflow that builds this crate's release installs that same toolchain through
+  `.github/actions/rust-toolchain-setup`,
+  which reads `.tools.rust.version`,
+  exports `RUSTUP_TOOLCHAIN` to the job,
+  and prints the compiler it got,
+  so a release is built by the compiler the gate ran
+  (issue 6435);
 - the btrfs controls pass on this host,
   which a release that is not an alpha waits for before it dispatches
   (`mise run //package/git-policy/cli:native:release:host-controls`):

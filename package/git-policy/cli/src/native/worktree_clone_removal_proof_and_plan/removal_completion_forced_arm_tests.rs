@@ -35,6 +35,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheHoldersAForceEnds,
 };
+use crate::single_owner_claim::{
+    BusyOwner,
+    live_owner_of,
+};
 /// What:
 ///  The status every removal that did not finish answers with,
 ///  which the detach's line states and this command's answer carries.
@@ -47,8 +51,13 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::testing::test_process_owner::own_group_of_number;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::worktree_clone_binding_record::registration_home::{
+    claim_prefix,
+    home_folder,
+};
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
@@ -72,6 +81,10 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 /// import { readProcessRecord } from '.../process_session_record';
 /// ```
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    AChildHeld,
+    a_child_held,
+};
 /// What:
 ///  The live answer to one namespace's tasks,
 ///  which a control of this file hands the weighing when
@@ -1592,6 +1605,295 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
     assert!(
         filed.contains("ended process"),
         "the lines file still holds the act's own ending line, which the report's lines join: {filed}"
+    );
+}
+
+/// What:
+///  How many of the crate's own give-up windows the planted hold lasts at most.
+/// Why:
+///  The hold is the control's backstop and never its clock:
+///  the control closes the pipe the held child waits on as soon as the command has returned and its claim is read,
+///  so the span only ends a hold the control never got to end,
+///  and it is a multiple of the bound the code owes so that no number is typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS = 3;
+/// ```
+const A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS: u32 = 3;
+
+/// Where the planted hold stands for this control:
+/// after the child has renamed its own record over the claim and before it says which session it started.
+const A_HOLD_AFTER_THE_CLAIM: bool = true;
+
+/// The words the sentence a command prints must hold when its child may be running.
+/// Why:
+///  Each is a fact a person acts on:
+///  that the act may be running,
+///  where the record of what the child ended is,
+///  and that a cancel waits until the child has ended.
+const THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING: &str = "so the act may be running";
+/// The words that say where the record of what the child ended is.
+const THE_SENTENCE_NAMES_THE_RECORD: &str = "are the record of what it ended and destroyed";
+/// The words that tell a person to run no cancel until the child has ended.
+const THE_SENTENCE_HOLDS_THE_CANCEL_BACK: &str =
+    "Run no `git monochromatic-git-policy-cli cancel-worktree-removal";
+/// The two claims the first sentence of this state made that are false of a child that may be running.
+const THE_SENTENCES_THAT_ARE_FALSE_OF_A_RUNNING_CHILD: &[&str] =
+    &["so nothing was ended", "Nothing was destroyed"];
+
+/// What:
+///  The pipe a held child waits on and the one end of it a control writes,
+///  both closed when this value goes.
+/// Why:
+///  The held child waits until the control closes the writing end,
+///  so a control that fails an assertion must still close it or the child waits out its whole span,
+///  and the pipe is made after the control's own holder started so that holder never inherits the writing end.
+///  The pipe closes on `exec`,
+///  so a program another test of this process starts in the meantime does not keep the hold either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AHoldTheControlEnds { heldOn: number; release: number | undefined; letTheChildGo() { close(this.release); this.release = undefined; } }
+/// ```
+struct AHoldTheControlEnds {
+    /// The end the held child waits on for bytes that never come.
+    held_on: std::os::fd::RawFd,
+    /// The end only this control writes,
+    /// or nothing once it has been closed.
+    release: Cell<Option<std::os::fd::RawFd>>,
+}
+
+impl AHoldTheControlEnds {
+    /// One pipe whose two ends close on `exec`.
+    fn made() -> AHoldTheControlEnds {
+        let mut ends: [libc::c_int; 2] = [0; 2];
+        // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
+        let made: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
+        assert_eq!(made, 0, "a pipe for the control's own held child");
+        return AHoldTheControlEnds {
+            held_on: ends[0],
+            release: Cell::new(Some(ends[1])),
+        };
+    }
+
+    /// The writing end the planted hold closes its own copy of,
+    /// which is open until the control lets the child go.
+    fn the_writing_end(&self) -> std::os::fd::RawFd {
+        return self.release.get().expect("the writing end is still open");
+    }
+
+    /// Close the writing end,
+    /// which is what lets the held child go on.
+    fn let_the_child_go(&self) {
+        if let Some(release) = self.release.take() {
+            // SAFETY: the descriptor is this control's own and is closed exactly once, because `take` emptied the cell.
+            let _closed: libc::c_int = unsafe { libc::close(release) };
+        }
+    }
+}
+
+impl Drop for AHoldTheControlEnds {
+    /// Let the child go if the control did not,
+    /// and close the end the child waited on.
+    fn drop(&mut self) {
+        self.let_the_child_go();
+        // SAFETY: the descriptor is this control's own and is closed exactly once, here.
+        let _closed: libc::c_int = unsafe { libc::close(self.held_on) };
+    }
+}
+
+/// What:
+///  Every claim file of one slot,
+///  each with its name and its text,
+///  for a failure's message to quote.
+/// Why:
+///  The state this control is about is a file's text:
+///  whether it names the child or says `released`,
+///  so the message prints the file and not only the answer a read drew from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shown = readdirSync(home).filter((name) => name.startsWith(prefix)).sort().map((name) => `${name}: ${readFileSync(join(home, name), 'utf8')}`).join('\n');
+/// ```
+fn the_claim_files_of_a_slot(
+    home: &Path,
+    prefix: &std::ffi::OsStr,
+) -> String {
+    let mut files: Vec<PathBuf> = match std::fs::read_dir(home) {
+        Ok(listing) => listing
+            .flatten()
+            .map(|entry| return entry.path())
+            .filter(|path| {
+                return path.file_name().is_some_and(|name| {
+                    return name
+                        .as_encoded_bytes()
+                        .starts_with(prefix.as_encoded_bytes());
+                });
+            })
+            .collect(),
+        Err(error) => {
+            return format!(
+                "the record folder {} cannot be listed: {error}",
+                home.display()
+            );
+        }
+    };
+    files.sort();
+    let mut shown: String = String::new();
+    for path in files {
+        let text: String = std::fs::read_to_string(path.as_path())
+            .unwrap_or_else(|error| return format!("(unreadable: {error})"));
+        shown.push_str(format!("{}: {}\n", path.display(), text.trim_end()).as_str());
+    }
+    return shown;
+}
+
+/// What:
+///  A two-force removal whose detached child has already renamed its own record over the slot's claim
+///  and is slow to say which session it started leaves that claim to the child,
+///  and its sentence says the act may be running.
+/// Why:
+///  The command waits a bounded time for the child's first line and refuses when the wait runs out,
+///  and a refusal that gave the claim back as it returned wrote `released` over the child's own record
+///  while the child went on to end holders and destroy the clone,
+///  so a cancel,
+///  an add or a second removal met no owner,
+///  and the person was told nothing was ended (issue 6899).
+///  The stall is the planted hold after the child's rename and before its line,
+///  the child writes its own process number when it reaches it,
+///  and that file's existence is the news that the rename was made:
+///  the control reads the claim only once it holds that number,
+///  and owns the child's group before it asserts anything.
+///  Nothing here is a clock:
+///  the command returns when the code's own bound runs out,
+///  and the control lets the child go once it has read the claim and the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = aChildHeld(span, numberFile, heldOn, release, /* afterTheClaim */ true);
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);   // returns at the bound, the child still held
+/// const number = Number(readFileSync(numberFile));
+/// expect(liveOwnerOf(home, prefix)).toMatchObject({ pid: number, forcedActSince: expect.anything() });
+/// expect(stop.message()).toContain('so the act may be running');
+/// release.close(); expect(waitFor(number)).toBe(0);
+/// ```
+#[test]
+fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_child() {
+    let name: &str = "forced-act-a-child-slow-after-its-claim";
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone(name);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut holder: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        name,
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+    );
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
+    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    let window: TimeoutWindow =
+        TimeoutWindow::of_the_constants().expect("this build's three waits are set");
+    // What: the pipe the held child waits on, made after the holder started.
+    // Why:  a holder started after the pipe would inherit its writing end and keep the hold for the whole span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hold = AHoldTheControlEnds.made();
+    // ```
+    let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
+    let planted: AChildHeld = a_child_held(
+        window.give_up() * A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS,
+        number_file.as_path(),
+        hold.held_on,
+        hold.the_writing_end(),
+        A_HOLD_AFTER_THE_CLAIM,
+    );
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a child that says nothing within the bound stops the removal");
+    drop(planted);
+    // What: the number the held child wrote when it reached its hold, which is after its rename over the claim.
+    // Why:  it is the one record of which process the control must end,
+    //  and a number that is not there means the child had not reached the state this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(readTextOrEmpty(numberFile).trim()) || 0;
+    // ```
+    let written: String = std::fs::read_to_string(number_file.as_path()).unwrap_or_default();
+    let number: i32 = written.trim().parse().unwrap_or(0);
+    if number > 0 {
+        own_group_of_number(u32::try_from(number).expect("a positive process number"));
+    }
+    assert!(
+        number > 0,
+        "the held child wrote its own process number at {} once it had taken the claim over, and the command had returned before it did: {written:?}",
+        number_file.display()
+    );
+    let sentence: String = stop.message();
+    let home: PathBuf = home_folder(whole.fixture.common());
+    let prefix: std::ffi::OsString = claim_prefix(SLOT);
+    let claim_files: String = the_claim_files_of_a_slot(home.as_path(), prefix.as_os_str());
+    let owner: Option<BusyOwner> = live_owner_of(home.as_path(), prefix.as_os_str())
+        .expect("the claim answers as a second command on the slot reads it");
+    // What: the birth identity the kernel gives the held child now, which a claim that names it must carry.
+    // Why:  a second command judges the claim's owner alive only where the record's birth equals this reading,
+    //  so the message prints the reading beside the file's own `birth=` line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const birthNow = processBirthIdentity(number);
+    // ```
+    let birth_now: String = format!(
+        "{:?}",
+        crate::process_identity::process_birth_identity(i64::from(number))
+    );
+    assert!(
+        matches!(&owner, Some(busy) if busy.pid == i64::from(number) && busy.forced_act_since.is_some()),
+        "after the command returned, the slot's claim names the child {number} that took it over and still works, and a second command is refused with its process: the owner read is {owner:?}, and the kernel's birth identity of that child now is {birth_now}\nthe claim files:\n{claim_files}\nthe command printed:\n{sentence}"
+    );
+    assert!(
+        sentence.contains(THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING)
+            && sentence.contains(THE_SENTENCE_NAMES_THE_RECORD)
+            && sentence.contains(THE_SENTENCE_HOLDS_THE_CANCEL_BACK),
+        "the sentence says the act may be running, that the child's receipt and lines are the record of what it ended, and that no cancel is to be run until it has ended:\n{sentence}\nthe claim files:\n{claim_files}"
+    );
+    for false_words in THE_SENTENCES_THAT_ARE_FALSE_OF_A_RUNNING_CHILD {
+        assert!(
+            !sentence.contains(false_words),
+            "the sentence says {false_words:?} of a child that may be running:\n{sentence}"
+        );
+    }
+    // What: the child let go, and what it did once it was.
+    // Why:  the bound took nothing from it, so it ends the holder, makes the rest of the removal,
+    //  and files the lines the sentence sends a person to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hold.letTheChildGo(); expect(waitFor(number)).toBe(0); expect(holder.exited()).toBe(true);
+    // ```
+    hold.let_the_child_go();
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(
+        status, 0,
+        "the child the command gave up on went on and finished"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_some(),
+        "the child the command gave up on ended the holder that held the clone"
+    );
+    let filed_where: PathBuf = ForcedActTraces::home(whole.fixture.common()).lines_path(clone_guid);
+    let filed: String =
+        std::fs::read_to_string(filed_where.as_path()).expect("the child filed its lines");
+    assert!(
+        filed.contains("ended process"),
+        "the lines the sentence sends a person to hold the act's own ending line: {filed}"
+    );
+    assert!(
+        live_owner_of(home.as_path(), prefix.as_os_str())
+            .expect("the claim answers")
+            .is_none(),
+        "once the child has ended, its claim names no process that still runs, so the next command takes the slot"
     );
 }
 

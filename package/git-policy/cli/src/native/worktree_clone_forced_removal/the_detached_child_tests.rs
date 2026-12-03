@@ -27,13 +27,15 @@
 //! ```
 
 use super::{
-    AChildHeldBeforeItsClaim,
+    AChildHeld,
     THE_NOTHING_SAID_STEP,
     THE_OUTSIDE_DIRECTORY,
+    TheDetachRefused,
     TheHandedRequest,
     ThePlanToReread,
-    a_child_held_before_its_claim,
+    a_child_held,
     detach,
+    the_session_the_line_names,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
@@ -66,6 +68,8 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
     MAXIMUM_SESSION_LINE_BYTES,
+    THE_CHILD_STOPPED_STEP,
+    THE_FAILED_LINE,
     THE_SESSION_LINE,
     TheDetachedChild,
     read_the_session_line,
@@ -115,6 +119,11 @@ const A_CONTROLS_WINDOWS_OVER_THE_CODES: u32 = 2;
 /// so a command with no bound of its own is told apart from one that answers at its bound
 /// by a whole window rather than by the milliseconds a fork costs.
 const A_PLANTED_HOLD_OVER_THE_CODES: u32 = 3;
+
+/// Where the planted hold stands for the control of the bound:
+/// before the child takes the slot's claim over,
+/// which is the state a claim folder that blocks the takeover leaves.
+const A_HOLD_BEFORE_THE_CLAIM: bool = false;
 
 /// One canonical dataset GUID a control files under.
 fn a_dataset() -> DatasetGuid {
@@ -1372,13 +1381,14 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     let (held_on, release): (RawFd, RawFd) = a_pipe();
     let handed: TheHandedRequest<'_> = request.handed();
     let started: Instant = Instant::now();
-    let held: AChildHeldBeforeItsClaim = a_child_held_before_its_claim(
+    let held: AChildHeld = a_child_held(
         bound * A_PLANTED_HOLD_OVER_THE_CODES,
         number_file.as_path(),
         held_on,
         release,
+        A_HOLD_BEFORE_THE_CLAIM,
     );
-    let answer: Result<TheDetachedChild, ChildRefusal> = detach(
+    let answer: Result<TheDetachedChild, TheDetachRefused> = detach(
         &handed,
         |_plan: &ThePlanToReread<'_>| return Ok(()),
         |_held| return (a_done_answer(), Vec::new()),
@@ -1421,7 +1431,10 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
             child.session,
             child.directory.display()
         ),
-        Err(refusal) => refusal,
+        Err(TheDetachRefused::TheActMayBeRunning(refusal)) => refusal,
+        Err(TheDetachRefused::NoActFollows(refusal)) => panic!(
+            "a child that said nothing within {bound:?} may be running, and this refusal says no act follows: {refusal:?}"
+        ),
     };
     assert_eq!(
         refusal.calling, THE_NOTHING_SAID_STEP,
@@ -1432,4 +1445,70 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
         "the refusal says what a person meets: {}",
         refusal.said
     );
+}
+
+/// What:
+///  Of every answer a child can leave the parent once it exists,
+///  only the child's own word that a call stopped it before it acted leaves no act following.
+/// Why:
+///  A command that stopped waiting,
+///  or read an empty line,
+///  or a line that is not text,
+///  or one this build cannot read,
+///  does not know that the child did not go on,
+///  and a command that took any of them for "nothing was ended" released the slot's claim over a child
+///  that was making the act (issue 6899).
+///  The one word that proves nothing follows is the child's own failed line,
+///  so every other answer must read as "the act may be running".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theSessionTheLineNames(pid, '')).toThrow('the-act-may-be-running');
+/// expect(theSessionTheLineNames(pid, 'failed claim none')).toThrow('no-act-follows');
+/// ```
+#[test]
+fn only_the_childs_own_word_that_a_call_stopped_it_leaves_no_act_following() {
+    let the_childs_number: libc::pid_t = 4242;
+    let a_line_that_says_a_call_stopped_the_child: String = format!("{THE_FAILED_LINE} claim none");
+    let a_line_this_build_reads: String =
+        format!("{THE_SESSION_LINE} {the_childs_number} group {the_childs_number} cwd /");
+    // Two bytes no UTF-8 text holds (`0xff` never appears in it), so the line is not text whatever follows.
+    let a_line_that_is_not_text: [u8; 2] = [0xff, 0xfe];
+    let a_line_that_names_no_directory: String =
+        format!("{THE_SESSION_LINE} {the_childs_number} group {the_childs_number}");
+    let the_session: TheDetachedChild =
+        the_session_the_line_names(the_childs_number, a_line_this_build_reads.as_bytes())
+            .expect("a line this build writes names the session");
+    assert_eq!(
+        the_session.number, the_childs_number,
+        "the handle is the fork's answer"
+    );
+    let stopped: TheDetachRefused = the_session_the_line_names(
+        the_childs_number,
+        a_line_that_says_a_call_stopped_the_child.as_bytes(),
+    )
+    .expect_err("the child's own failed line is a refusal");
+    assert!(
+        matches!(&stopped, TheDetachRefused::NoActFollows(refusal) if refusal.calling == THE_CHILD_STOPPED_STEP),
+        "the child's word that a call stopped it before it acted is the one answer no act follows: {stopped:?}"
+    );
+    for (what_the_child_left, bytes) in [
+        ("it ended before it said anything", Vec::new()),
+        (
+            "it wrote a line that is not text",
+            a_line_that_is_not_text.to_vec(),
+        ),
+        (
+            "it wrote a line that names no directory",
+            a_line_that_names_no_directory.into_bytes(),
+        ),
+    ] {
+        let answer: TheDetachRefused =
+            the_session_the_line_names(the_childs_number, bytes.as_slice())
+                .expect_err("a line no session can be read from is a refusal");
+        assert!(
+            matches!(answer, TheDetachRefused::TheActMayBeRunning(_)),
+            "{what_the_child_left}, and a child that did that may be running: {answer:?}"
+        );
+    }
 }
