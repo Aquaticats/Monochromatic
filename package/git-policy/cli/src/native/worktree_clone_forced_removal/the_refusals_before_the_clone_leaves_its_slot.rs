@@ -52,7 +52,6 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
 };
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
-use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
