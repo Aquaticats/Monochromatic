@@ -16,15 +16,18 @@ use std::time::{
 
 /// The longest a control here waits for the claim to answer.
 /// Why a named window:
-///  a claim is taken without waiting, so an answer that waited for its holder would never come, and this window is
-///  what keeps such a wait from holding the whole suite rather than failing one control.
+///  a claim is taken without waiting,
+/// so an answer that waited for its holder would never come,
+/// and this window is what keeps such a wait from holding the whole suite rather than failing one control.
 const ANSWERED_AT_ONCE: Duration = Duration::from_secs(2);
 
 /// What:
-///  A folder of this control's own, under a place short enough for a socket address.
+///  A folder of this control's own,
+///  under a place short enough for a socket address.
 /// Why:
-///  A socket address holds 107 bytes of path, so a fixture that stood under the build directory could not name an
-///  address at all, and the folder is the test thread's own so its files go when the control ends.
+///  A socket address holds 107 bytes of path,
+///  so a fixture that stood under the build directory could not name an address at all,
+///  and the folder is the test thread's own so its files go when the control ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,10 +45,11 @@ fn folder(name: &str) -> PathBuf {
 }
 
 /// What:
-///  The address whose takeover is claimed here, in a folder of this test's own.
+///  The address whose takeover is claimed here,
+///  in a folder of this test's own.
 /// Why:
-///  The claim is taken on a file beside one address's file, so every control names the address it is about and
-///  never a path shared with another control.
+///  The claim is taken on a file beside one address's file,
+///  so every control names the address it is about and never a path shared with another control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,10 +72,12 @@ fn an_address(root: &Path) -> PathBuf {
 ///  and the claim is free again once the holder is done,
 ///  with no claim file left behind.
 /// Why:
-///   Two servers that both probe the same stale socket both unlink and bind unless the takeover is one process's at
-///  a time, and the second unlink removes the first's live socket (the review of `76a08c9fac`, finding 3).
-///  A claim file that stayed was a file the wrapper left in a runtime directory it served for good (the review of
-///  `55f236a0a8`, finding 3): the claim's own holder removes it as its takeover ends.
+///   Two servers that both probe the same stale socket both unlink and bind unless the takeover is one process's at a time,
+///  and the second unlink removes the first's live socket (the review of `76a08c9fac`,
+///  finding 3).
+///  A claim file that stayed was a file the wrapper left in a runtime directory it served for good (the review of `55f236a0a8`,
+///  finding 3):
+///  the claim's own holder removes it as its takeover ends.
 #[test]
 fn one_process_holds_the_claim_and_a_second_is_told_another_process_has_it() {
     let root: PathBuf = folder("claim-held");
@@ -126,8 +132,11 @@ fn one_process_holds_the_claim_and_a_second_is_told_another_process_has_it() {
 ///  A claim file whose holder is gone blocks nothing and is taken over,
 ///  and the takeover that took it over removes it.
 /// Why:
-///   A service killed inside its takeover leaves the file; a claim that had to be reasoned about (a text, an owner,
-///  a birth identity) would be one more thing to get wrong, and the kernel's own claim has no stale state at all.
+///   A service killed inside its takeover leaves the file;
+///  a claim that had to be reasoned about (a text,
+///  an owner,
+///  a birth identity) would be one more thing to get wrong,
+///  and the kernel's own claim has no stale state at all.
 #[test]
 fn a_claim_file_whose_holder_is_gone_blocks_nothing_and_is_taken_over() {
     let root: PathBuf = folder("claim-stale");
@@ -157,7 +166,8 @@ fn a_claim_file_whose_holder_is_gone_blocks_nothing_and_is_taken_over() {
 /// What:
 ///  A claim file that is another claim's is never removed by this one.
 /// Why:
-///   Two claims on one address is the defect the file exists for; a path that names another file is another claim's,
+///   Two claims on one address is the defect the file exists for;
+///  a path that names another file is another claim's,
 ///  and this one removes nothing.
 #[test]
 fn a_claim_file_that_became_another_claims_is_not_removed() {
@@ -190,8 +200,9 @@ fn a_claim_file_that_became_another_claims_is_not_removed() {
 ///  A claim is asked for and never waited for:
 ///  a process that finds it held answers at once.
 /// Why:
-///   A command may not wait on a lock. The holder is taking the address over in three system calls, and this
-///  process's caller has its own wait for the service's greeting.
+///   A command may not wait on a lock.
+///  The holder is taking the address over in three system calls,
+///  and this process's caller has its own wait for the service's greeting.
 #[test]
 fn a_claim_that_is_held_is_answered_at_once() {
     let root: PathBuf = folder("claim-no-wait");
@@ -218,9 +229,11 @@ fn a_claim_that_is_held_is_answered_at_once() {
 }
 
 /// What:
-///  A claim of an address whose folder is not there is an error, and never a claim taken on something else.
+///  A claim of an address whose folder is not there is an error,
+///  and never a claim taken on something else.
 /// Why:
-///   The caller then leaves the address as it is: a takeover that could not be claimed is no takeover.
+///   The caller then leaves the address as it is:
+///  a takeover that could not be claimed is no takeover.
 #[test]
 fn a_claim_in_a_folder_that_is_not_there_is_an_error() {
     let root: PathBuf = folder("claim-missing");
@@ -235,12 +248,18 @@ fn a_claim_in_a_folder_that_is_not_there_is_an_error() {
 
 /// What:
 ///  A claim is of the file the path names once the lock is held:
-///  a command that opened a file another command then unlinked, and locked it after that command's claim ended,
-///  is told another process has the claim, never that it holds one on a file no path names.
+///  a command that opened a file another command then unlinked,
+///  and locked it after that command's claim ended,
+///  is told another process has the claim,
+///  never that it holds one on a file no path names.
 /// Why:
-///   The lock says which file a process holds and never that the file is the address's claim: the holder that ends
-///  unlinks the file by its inode, and the next command creates another at the path. Two claims on one address, one
-///  of them on a dead file, is the defect the claim exists for (the review of `77f5d525e3`, finding 2).
+///   The lock says which file a process holds and never that the file is the address's claim:
+///  the holder that ends unlinks the file by its inode,
+///  and the next command creates another at the path.
+///  Two claims on one address,
+///  one of them on a dead file,
+///  is the defect the claim exists for (the review of `77f5d525e3`,
+///  finding 2).
 #[test]
 fn a_claim_is_of_the_file_the_path_names_when_the_lock_is_held() {
     let root: PathBuf = folder("claim-opened-before-the-unlink");
@@ -324,10 +343,12 @@ fn a_claim_is_of_the_file_the_path_names_when_the_lock_is_held() {
 }
 
 /// What:
-///  A claim on a file the path still names is held, so the check only refuses a file that went.
+///  A claim on a file the path still names is held,
+///  so the check only refuses a file that went.
 /// Why:
-///   The ordinary takeover is two opens of one file (a killed taker's, which nobody holds), and it must still be
-///  claimed.
+///   The ordinary takeover is two opens of one file (a killed taker's,
+///  which nobody holds),
+///  and it must still be claimed.
 #[test]
 fn a_claim_on_a_file_that_did_not_go_is_held() {
     let root: PathBuf = folder("claim-file-that-stayed");

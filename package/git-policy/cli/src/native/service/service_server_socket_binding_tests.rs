@@ -11,8 +11,8 @@ use std::time::Duration;
 
 /// The longest this control waits for anything of its own.
 /// Why a named window:
-///  the control's own wait is for a state its first taker reaches in a few instructions, and this window is what keeps
-///  a taker that never reaches it from holding the suite.
+///  the control's own wait is for a state its first taker reaches in a few instructions,
+/// and this window is what keeps a taker that never reaches it from holding the suite.
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// What:
@@ -23,8 +23,7 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// which is the one fact that tells two worktrees'
 ///  services apart;
 /// an abstract name has no file to look at,
-/// so naming it as a path would send the person to a file that does not
-///  exist.
+/// so naming it as a path would send the person to a file that does not exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,13 +53,19 @@ fn every_kind_of_address_is_named_in_words_a_person_can_act_on() {
 }
 
 /// What:
-///  One of two servers that meet the same stale socket takes the address over, and the other leaves that address
-///  alone.
+///  One of two servers that meet the same stale socket takes the address over,
+///  and the other leaves that address alone.
 /// Why:
-///  The review of `76a08c9fac` reproduced two live services for one worktree: the takeover was probe, unlink, bind,
-///  and two servers that both probed the same stale socket both unlinked and bound, the second unlink removing the
-///  first's live socket. The hold point here is inside the takeover, between the claim and the unlink, which is the
-///  window a tracer was needed to hold open before; nothing about it is timing.
+///  The review of `76a08c9fac` reproduced two live services for one worktree:
+///  the takeover was probe,
+///  unlink,
+///  bind,
+///  and two servers that both probed the same stale socket both unlinked and bound,
+///  the second unlink removing the first's live socket.
+///  The hold point here is inside the takeover,
+///  between the claim and the unlink,
+///  which is the window a tracer was needed to hold open before;
+///  nothing about it is timing.
 #[test]
 fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
     // What: A folder of this control's own, short enough for a socket address.
@@ -150,9 +155,12 @@ fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
 /// What:
 ///  A takeover of a stale address leaves no claim file behind.
 /// Why:
-///  The claim is the kernel's lock on a file beside the address, made for the three system calls of a takeover and
-///  for nothing else; a file that stayed was a file the wrapper left in a runtime directory it served for good (the
-///  review of `55f236a0a8`, finding 3).
+///  The claim is the kernel's lock on a file beside the address,
+///  made for the three system calls of a takeover and for nothing else;
+///  a file that stayed was a file the wrapper left in a runtime directory it served for good,
+///  which the review of `55f236a0a8`,
+///  finding 3,
+///  names.
 #[test]
 fn a_takeover_of_a_stale_address_leaves_no_claim_file() {
     // A folder of this control's own, short enough for a socket address.

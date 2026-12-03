@@ -2,37 +2,48 @@
 //!  The right to replace the socket file at one worktree's address,
 //!  held as a claim the kernel gives one process at a time for the few system calls a takeover makes.
 //! Why:
-//!   A service that was killed leaves its socket file, and the next server takes that file over:
+//!   A service that was killed leaves its socket file,
+//!  and the next server takes that file over:
 //! it asks the kernel whether anything still holds the address,
 //! a refusal of a connection is that proof,
 //! and then it unlinks the file and binds its own.
-//!  Two servers that meet one stale file both ask, both are refused, and both unlink and bind:
+//!  Two servers that meet one stale file both ask,
+//!  both are refused,
+//!  and both unlink and bind:
 //! the second unlink removes the first's live socket file,
 //! and one worktree is left with two live services,
-//! the second of them listening on a name no path holds
-//! (the review of `76a08c9fac` reproduced it with the built binary).
+//! the second of them listening on a name no path holds (the review of `76a08c9fac` reproduced it with the built binary).
 //!  The three steps cannot be made one by position alone:
 //! nothing in the file system says "unlink this file only while it is still the inode I asked about",
 //! `unlink` removes whatever the path names by then,
 //! and a rename of the path away is still a rename whatever the path names by then,
 //! so a second taker can always arrive between another taker's question and its answer.
-//!  So the claim is the kernel's own, on a file beside the address:
+//!  So the claim is the kernel's own,
+//!  on a file beside the address:
 //! one process holds it at a time,
-//! nothing is ever read from it, so it needs no owner text to be believed and has no window between being made and
-//! naming its owner,
+//! nothing is ever read from it,
+//!  so it needs no owner text to be believed and has no window between being made and naming its owner,
 //! and the kernel gives it up when the holder exits or is killed at any instruction,
 //! so a claim never outlives its holder and never has to be taken over by a decision about its text.
 //!  The claim is taken without waiting:
 //! a process that finds it held is one that another server is taking the address over at this instant,
 //! and it leaves the address alone rather than waiting for a turn.
 //!
-//! What the claim covers, and what it does not:
-//!  It covers the three system calls of one takeover, a probe, an unlink and a bind, and nothing else.
-//!  No command waits on it, and it is held for microseconds at the end of a service's start.
+//! What the claim covers,
+//!  and what it does not:
+//!  It covers the three system calls of one takeover,
+//!  a probe,
+//!  an unlink and a bind,
+//!  and nothing else.
+//!  No command waits on it,
+//!  and it is held for microseconds at the end of a service's start.
 //!  A command killed inside a takeover leaves the claim file behind,
-//!  and the next takeover opens it, takes the claim the kernel has already given up, and removes it at its own end.
+//!  and the next takeover opens it,
+//!  takes the claim the kernel has already given up,
+//!  and removes it at its own end.
 //!  Nothing else in the tree reads it.
-//!  The claim's own holder removes the file, by the inode it opened,
+//!  The claim's own holder removes the file,
+//!  by the inode it opened,
 //!  so an ordinary service's life leaves no file at all.
 //!  Removal is safe because it happens after the address is bound:
 //!  a taker that arrives once the file is gone finds the address accepting and never claims anything.
@@ -48,7 +59,8 @@
 
 /// The descriptor the kernel's claim is taken on.
 use std::os::fd::AsRawFd;
-/// The device and inode of a file, which say whether a path still names the file this process opened.
+/// The device and inode of a file,
+/// which say whether a path still names the file this process opened.
 use std::os::unix::fs::MetadataExt;
 /// The permission bits a claim file is made with.
 use std::os::unix::fs::OpenOptionsExt;
@@ -62,9 +74,11 @@ use std::path::{
 pub(crate) const CLAIM_ENDING: &str = ".taking-over";
 
 /// What:
-///  The file one address's claim is held on, beside the address's own file.
+///  The file one address's claim is held on,
+///  beside the address's own file.
 /// Why:
-///   A claim is one file per address, and its name says what it is to a person who lists the runtime directory.
+///   A claim is one file per address,
+///  and its name says what it is to a person who lists the runtime directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,14 +109,18 @@ pub(crate) fn path(address: &Path) -> PathBuf {
 }
 
 /// What:
-///  The claim on one address, held for as long as this value lives,
-///  and the file it is held on, which this value removes as it ends.
+///  The claim on one address,
+///  held for as long as this value lives,
+///  and the file it is held on,
+///  which this value removes as it ends.
 /// Why:
-///   The kernel holds it for this descriptor and no other, so the claim ends where this value does, and a process
-///  that is killed gives it up with everything else it had.
-///  The file is unlinked by the inode this claim opened, never by its path alone:
-///  a command that ended and another that started could otherwise remove each other's claim file, and two claims on
-///  one address are the defect the file exists for.
+///   The kernel holds it for this descriptor and no other,
+///  so the claim ends where this value does,
+///  and a process that is killed gives it up with everything else it had.
+///  The file is unlinked by the inode this claim opened,
+///  never by its path alone:
+///  a command that ended and another that started could otherwise remove each other's claim file,
+///  and two claims on one address are the defect the file exists for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,17 +131,20 @@ pub(crate) struct AddressTakeoverClaim {
     file: std::fs::File,
     /// The path the claim file was opened at.
     path: PathBuf,
-    /// The device and inode of the claim file this value opened, a `(device, inode)` pair rather than either number
-    /// alone, because an inode number is reused and a device number says which file system to read it in.
+    /// The device and inode of the claim file this value opened,
+    /// a `(device, inode)` pair rather than either number alone,
+    /// because an inode number is reused and a device number says which file system to read it in.
     identity: (u64, u64),
 }
 
 impl AddressTakeoverClaim {
     /// What:
-    ///  The claim on `file`, which is the file at `claim_path`, with the identity that says the path still names
-    ///  that file.
+    ///  The claim on `file`,
+    ///  which is the file at `claim_path`,
+    ///  with the identity that says the path still names that file.
     /// Why:
-    ///   The path is asked for again when the claim ends, and a path that names another file is another claim's,
+    ///   The path is asked for again when the claim ends,
+    ///  and a path that names another file is another claim's,
     ///  so this value must carry what it opened.
     ///
     /// In TS you'd write (pseudocode):
@@ -161,12 +182,15 @@ impl AddressTakeoverClaim {
 
 impl Drop for AddressTakeoverClaim {
     /// What:
-    ///  Ends the claim: removes the claim file while this value still holds it, and gives the kernel's claim up.
+    ///  Ends the claim:
+    ///  removes the claim file while this value still holds it,
+    ///  and gives the kernel's claim up.
     /// Why:
-    ///   A file left behind is a file the wrapper leaves in a runtime directory it served for good
-    ///  (the review of `55f236a0a8`, finding 3).
+    ///   A file left behind is a file the wrapper leaves in a runtime directory it served for good (the review of `55f236a0a8`,
+    ///  finding 3).
     ///  The inode comparison is what keeps two claims from being made on one address:
-    ///  a path that names another file is another claim's, and this one removes nothing.
+    ///  a path that names another file is another claim's,
+    ///  and this one removes nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -196,8 +220,10 @@ impl Drop for AddressTakeoverClaim {
 /// What:
 ///  What a claim attempt came to.
 /// Why:
-///   A claim another process holds is a normal answer, that process is taking the address over in three system
-///  calls, and not a failure, and it is never a reason to wait.
+///   A claim another process holds is a normal answer,
+///  that process is taking the address over in three system calls,
+///  and not a failure,
+///  and it is never a reason to wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,17 +232,20 @@ impl Drop for AddressTakeoverClaim {
 pub(crate) enum Claim {
     /// This process may take the address over.
     Held(AddressTakeoverClaim),
-    /// Another process either holds the claim now, or took the address over and gave the claim back between this
-    /// process's look and its own; either way this process must not unlink what is there.
+    /// Another process either holds the claim now,
+    /// or took the address over and gave the claim back between this process's look and its own;
+    /// either way this process must not unlink what is there.
     AnotherProcessTakesOver,
 }
 
 /// What:
-///  Claims the takeover of one address, or says that another process has it.
+///  Claims the takeover of one address,
+///  or says that another process has it.
 /// Why:
 ///   See the module description.
 /// A file that cannot be opened or claimed is an error rather than a claim:
-/// the caller leaves the address as it is, which is the state a takeover that could not be proven leaves it in.
+/// the caller leaves the address as it is,
+///  which is the state a takeover that could not be proven leaves it in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,15 +263,18 @@ pub(crate) fn claim(address: &Path) -> std::io::Result<Claim> {
     return claim_seamed(address, &mut do_nothing);
 }
 
-/// The call a claim makes between opening the claim file and taking the kernel's lock on it: none.
+/// The call a claim makes between opening the claim file and taking the kernel's lock on it:
+/// none.
 fn do_nothing() {}
 
 /// What:
-///  `claim` with a call between the open and the lock, where a control may let another command open the same file,
-///  let its holder unlink it, and put another file at the path.
+///  `claim` with a call between the open and the lock,
+///  where a control may let another command open the same file,
+///  let its holder unlink it,
+///  and put another file at the path.
 /// Why:
-///   A reviewer needs that stretch held open to show what this process answers when the file it opened is no longer
-///  the address's claim, and a seam is cheaper to read than a trace.
+///   A reviewer needs that stretch held open to show what this process answers when the file it opened is no longer the address's claim,
+///  and a seam is cheaper to read than a trace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,18 +355,24 @@ pub(crate) fn claim_seamed(
 }
 
 /// What:
-///  Takes the kernel's exclusive claim on an open claim file, without waiting,
+///  Takes the kernel's exclusive claim on an open claim file,
+///  without waiting,
 ///  and only while the path still names the file this call opened.
 /// Why:
-///   A claim another process holds is a normal answer, not a failure: it is taking this address over at this
-///  instant.
+///   A claim another process holds is a normal answer,
+///  not a failure:
+///  it is taking this address over at this instant.
 ///  The file this call opened can stop being the claim's file between the open and the lock:
-///  a holder that is ending unlinks the file by its inode, a command between the two steps creates another at the
-///  path, and this call's lock lands on a file no path names any more.
-///  Two takers would then hold a claim each, one of them on a dead file, and the claim would no longer be one
-///  process's for one address (the review of `77f5d525e3`, finding 2).
-///  So the lock is taken and then the path is asked again: a path that names another file is another command's
-///  claim, and this call releases its lock and answers as it does for a claim it cannot have.
+///  a holder that is ending unlinks the file by its inode,
+///  a command between the two steps creates another at the path,
+///  and this call's lock lands on a file no path names any more.
+///  Two takers would then hold a claim each,
+///  one of them on a dead file,
+///  and the claim would no longer be one process's for one address (the review of `77f5d525e3`,
+///  finding 2).
+///  So the lock is taken and then the path is asked again:
+///  a path that names another file is another command's claim,
+///  and this call releases its lock and answers as it does for a claim it cannot have.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

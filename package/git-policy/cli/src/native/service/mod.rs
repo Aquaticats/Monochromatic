@@ -129,6 +129,9 @@
 //! - `service_scratch_trees_of_queued_requests.rs`:
 //!   the commit scratch trees the requests this service holds still name,
 //!   which a collection is not to remove by age.
+//! - `service_address_takeover_claim.rs`:
+//!   the right to replace one address's socket file,
+//!   held for the three system calls of a takeover and no longer.
 //! - `service_server_socket_binding.rs`:
 //!   gets the listening socket of the commit service.
 //! - `service_shadow_pool_fill.rs`:

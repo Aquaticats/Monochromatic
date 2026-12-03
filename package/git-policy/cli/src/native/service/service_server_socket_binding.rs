@@ -90,8 +90,7 @@ pub fn bind(address: &Bind) -> std::io::Result<UnixListener> {
 }
 
 /// Whether the service manager passed this process a listening socket:
-/// the variables `LISTEN_PID` and `LISTEN_FDS` of this
-///  process's environment name this process and at least one descriptor.
+/// the variables `LISTEN_PID` and `LISTEN_FDS` of this process's environment name this process and at least one descriptor.
 pub fn socket_passed_in() -> bool {
     return ensure_socket_passed_in(
         std::env::var("LISTEN_PID").ok().as_deref(),
@@ -103,13 +102,11 @@ pub fn socket_passed_in() -> bool {
 
 /// What:
 ///  Checks the service manager's socket-activation variables:
-/// `listen_pid` must name this process (`own_pid`) and
-///  `listen_fds` must count at least one descriptor.
+/// `listen_pid` must name this process (`own_pid`) and `listen_fds` must count at least one descriptor.
 /// Why:
 ///   The descriptor the manager passes is taken over as the listening socket,
 /// so a variable set for another process,
-/// or a
-///  count of none,
+/// or a count of none,
 /// must be refused instead of adopting a descriptor that was never passed to this process.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,25 +131,30 @@ pub(crate) fn ensure_socket_passed_in(
 }
 
 /// What:
-///  Binds a socket file, taking over one that no service listens on,
+///  Binds a socket file,
+///  taking over one that no service listens on,
 ///  and makes the three system calls of that takeover one process's at a time.
 /// Why:
 ///   A service that was killed leaves its socket file behind,
-/// and the next bind of the same path then fails with
-///  "Address already in use" although nothing answers there.
-/// Only a socket that refuses a connection is replaced:
-/// one that
-///  answers belongs to a running service,
-/// and any other file is the person's.
-///  Two services that meet one stale file both ask, both are refused, and both unlink and bind:
-/// the second unlink removes the first's live socket,
-/// and one worktree is left with two live services,
-/// the second of them listening on a name no path holds (the review of `76a08c9fac`, finding 3).
-///  The claim the kernel grants one process at a time (`service_address_takeover_claim.rs`) is what makes the
-/// probe, the unlink and the bind one step,
-/// and asking again under it is what keeps a refusal that another taker acted on from being acted on here as well.
+///  and the next bind of the same path then fails with "Address already in use" although nothing answers there.
+///  Only a socket that refuses a connection is replaced:
+///  one that answers belongs to a running service,
+///  and any other file is the person's.
+///  Two services that meet one stale file both ask,
+///  both are refused,
+///  and both unlink and bind:
+///  the second unlink removes the first's live socket,
+///  and one worktree is left with two live services,
+///  the second of them listening on a name no path holds,
+///  which the review of `76a08c9fac`,
+///  finding 3,
+///  reproduced.
+///  The claim the kernel grants one process at a time (`service_address_takeover_claim.rs`) is what makes the probe,
+///  the unlink and the bind one step,
+///  and asking again under it keeps a refusal that another taker acted on from being acted on here as well.
 ///  A process that finds the claim held leaves the address alone:
-/// the holder is binding a server there now, and this one would only unlink it.
+///  the holder is binding a server there now,
+///  and this one would only unlink it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,14 +172,16 @@ pub(crate) fn bind_path(path: &std::path::Path) -> std::io::Result<UnixListener>
     return bind_path_seamed(path, &mut do_nothing);
 }
 
-/// The call a takeover makes between its probe and its unlink: none.
+/// The call a takeover makes between its probe and its unlink:
+/// none.
 fn do_nothing() {}
 
 /// What:
-///  `bind_path` with a call between the refusal and the unlink, where a control may let another server act.
+///  `bind_path` with a call between the refusal and the unlink,
+///  where a control may let another server act.
 /// Why:
-///   A control holds one server there and shows that the other leaves the address alone, which no running program
-///  can put a hold point inside.
+///   A control holds one server there and shows that the other leaves the address alone,
+///  which no running program can put a hold point inside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
