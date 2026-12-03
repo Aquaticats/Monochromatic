@@ -1015,6 +1015,13 @@ its findings that change the design are recorded here and in D135 to D139).
         but the player media3 sees reports no rows,
         so media3's play acts on an empty queue;
         the same writer round fixes that from the app's own log.
+        That fix is on branch `fix/music-player-android-app-playback-resumption-on-the-device`
+        (unapproved and non-final):
+        the snapshot reports the resumed track as its one item while the queue names no current track,
+        named by the display path the session now saves beside the track's URI,
+        and a scan batch that does not hold the resumed track no longer unloads it.
+        The repeat should see `dumpsys media_session` report `state=PLAYING` with the track's title
+        where it saw `state=NONE(0)` and no description.
         The first repeat (2026-12-03T06:16-05:00) stopped before any step:
         the phone was dozing behind its lock screen,
         and nothing on it changed;
