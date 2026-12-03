@@ -27,13 +27,16 @@
 ///  and rewriting those bytes would corrupt the script.
 ///  `title` and `textarea` are RCDATA,
 ///  where a reader sees the bytes as text too,
-///  so the same rule applies to all four.
+///  and `iframe`, `noembed`, `noframes` and `xmp` are raw text for the same reason.
+///  `plaintext` is handled apart, because everything after it to the end of the input is text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const RAW_TEXT_ELEMENTS = ['script', 'style', 'textarea', 'title'];
 /// ```
-const RAW_TEXT_ELEMENTS: &[&str] = &["script", "style", "textarea", "title"];
+const RAW_TEXT_ELEMENTS: &[&str] = &[
+    "script", "style", "textarea", "title", "iframe", "noembed", "noframes", "xmp",
+];
 
 /// What:
 ///  One attribute value as written,
@@ -194,7 +197,15 @@ fn raw_text_end(
         if bytes[at] == b'<' && bytes[at + 1] == b'/' {
             let after: &[u8] = &bytes[at + 2..];
             if after.len() >= wanted.len() && after[..wanted.len()].eq_ignore_ascii_case(wanted) {
-                return Some(at);
+                // What: the byte after the element's name, which decides whether this names that element.
+                // Why: HTML ends a raw text element only at an end tag whose name ends there,
+                //  so `</scriptx>` inside a script is code and not the end of the script.
+                let boundary: Option<&u8> = after.get(wanted.len());
+                if boundary.is_none_or(|byte: &u8| {
+                    return is_html_whitespace(*byte) || matches!(*byte, b'/' | b'>');
+                }) {
+                    return Some(at);
+                }
             }
         }
         at += 1;
@@ -207,8 +218,10 @@ fn raw_text_end(
 ///  and answer it with the offset just past it.
 /// Why:
 ///  The caller walks a fragment once,
-///  so each tag answers where the next search begins,
-///  and a tag that is never closed ends at the fragment's end instead of looping.
+///  so each tag answers where the next search begins.
+///  A tag the fragment never closes answers nothing:
+///  HTML discards an unfinished tag at the end of the input,
+///  so its attributes name no element and no fix may replace their bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,7 +231,7 @@ fn read_start_tag(
     fragment: &str,
     base_offset: usize,
     at: usize,
-) -> (HtmlStartTag, usize) {
+) -> (Option<HtmlStartTag>, usize) {
     let bytes: &[u8] = fragment.as_bytes();
     // What: the first byte after `<`, which is the name's first byte.
     // Why: the tag's name is every byte up to the first byte that cannot be in one.
@@ -233,9 +246,9 @@ fn read_start_tag(
     // Why: `<IMG>` names the same element as `<img>`, and the rule matches on that name.
     let name: String = fragment[name_start..cursor].to_ascii_lowercase();
     let mut attributes: Vec<HtmlAttribute> = Vec::<HtmlAttribute>::new();
-    // What: the offset just past the tag's `>`, or the fragment's end.
-    // Why: the caller resumes its search there, so an unclosed tag never spins the walk.
-    let mut tag_end: usize = bytes.len();
+    // What: the offset just past the tag's `>`, or nothing while the fragment has not written it yet.
+    // Why: an unfinished tag at the end of the input writes no element, so the caller reports none.
+    let mut tag_end: Option<usize> = None;
     while cursor < bytes.len() {
         cursor = skip_whitespace(bytes, cursor);
         if cursor >= bytes.len() {
@@ -245,7 +258,7 @@ fn read_start_tag(
             // What: `>` ends the tag, and the caller resumes past it.
             // Why: every attribute has been read by the time the walk reaches the tag's close.
             b'>' => {
-                tag_end = cursor + 1;
+                tag_end = Some(cursor + 1);
                 break;
             }
             // What: the `/` of `/>`, skipped so the `>` closes the tag the same way.
@@ -276,7 +289,7 @@ fn read_start_tag(
                         let (read_value, after_value): (Option<HtmlAttributeValue>, usize) =
                             read_attribute_value(fragment, base_offset, after_equals);
                         value = read_value;
-                        cursor = after_value;
+                        cursor = after_value.max(name_end + 1);
                     } else {
                         cursor = bytes.len();
                     }
@@ -298,15 +311,82 @@ fn read_start_tag(
             }
         }
     }
+    // What: where the caller resumes its search, which is the fragment's end for a tag that never closed.
+    // Why: a fragment walked once must always move forward, or the walk would spin on the same byte.
+    let Some(closed) = tag_end else {
+        return (None, bytes.len());
+    };
     return (
-        HtmlStartTag {
+        Some(HtmlStartTag {
             name,
             start: base_offset + at,
-            end: base_offset + tag_end,
+            end: base_offset + closed,
             attributes,
-        },
-        tag_end,
+        }),
+        closed,
     );
+}
+
+/// What:
+///  The offset just past the `>` that closes a tag whose name begins at `from`.
+/// Why:
+///  HTML lets an end tag carry attributes whose quoted values hold a `>` and a `<`,
+///  so only the states that started each value can say where the tag ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tagClose(fragment: string, from: number): number | undefined;
+/// ```
+fn read_tag_close(
+    fragment: &str,
+    from: usize,
+) -> Option<usize> {
+    let bytes: &[u8] = fragment.as_bytes();
+    let mut cursor: usize = from;
+    // What: the end of the tag's own name, which has no closing byte of its own.
+    // Why: the walk starts after it, so a name holding no attributes is stepped over once.
+    while cursor < bytes.len()
+        && !(is_html_whitespace(bytes[cursor]) || matches!(bytes[cursor], b'/' | b'>'))
+    {
+        cursor += 1;
+    }
+    while cursor < bytes.len() {
+        cursor = skip_whitespace(bytes, cursor);
+        if cursor >= bytes.len() {
+            return None;
+        }
+        match bytes[cursor] {
+            b'>' => return Some(cursor + 1),
+            b'/' => cursor += 1,
+            _ => {
+                // What: the end of this attribute's name.
+                // Why: the name runs to the first byte HTML does not allow in one.
+                while cursor < bytes.len()
+                    && !(is_html_whitespace(bytes[cursor])
+                        || matches!(bytes[cursor], b'/' | b'>' | b'='))
+                {
+                    cursor += 1;
+                }
+                // What: the offset of the `=` that may follow the name, past any blanks.
+                // Why: an attribute written without a value has no value state to enter.
+                let equals: usize = skip_whitespace(bytes, cursor);
+                if equals < bytes.len() && bytes[equals] == b'=' {
+                    // What: the first byte of the value, past the `=` and its blanks.
+                    // Why: the value state depends on the byte that opens it.
+                    let value_start: usize = skip_whitespace(bytes, equals + 1);
+                    if value_start >= bytes.len() {
+                        return None;
+                    }
+                    let (_value, after): (Option<HtmlAttributeValue>, usize) =
+                        read_attribute_value(fragment, 0, value_start);
+                    cursor = after.max(value_start + 1).min(bytes.len());
+                    // The span of this value is discarded: an end tag writes no attribute a rule reads.
+                    continue;
+                }
+            }
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -419,13 +499,14 @@ pub(crate) fn start_tags(
             continue;
         }
         if after.starts_with(b"</") {
-            // What: the offset of the `>` that closes an end tag.
-            // Why: an end tag writes no attribute,
-            //  and stepping over it keeps its name out of the tag list.
-            let Some(close): Option<usize> = fragment[at..].find('>') else {
+            // What: the offset just past the `>` that closes this end tag, found by the same attribute states a
+            // start tag uses.
+            // Why: HTML lets an end tag carry attributes, whose quoted values may hold a `>`,
+            //  and a search for the next `>` would resume inside such a value and read a string there as an element.
+            let Some(close): Option<usize> = read_tag_close(fragment, at + 2) else {
                 break;
             };
-            at += close + 1;
+            at = close;
             continue;
         }
         // What: the byte after `<`, which decides whether a tag name follows.
@@ -437,9 +518,19 @@ pub(crate) fn start_tags(
             at += 1;
             continue;
         }
-        let (tag, next): (HtmlStartTag, usize) = read_start_tag(fragment, base_offset, at);
-        let raw: bool = RAW_TEXT_ELEMENTS.contains(&tag.name.as_str());
+        let (read, next): (Option<HtmlStartTag>, usize) = read_start_tag(fragment, base_offset, at);
         at = next;
+        let Some(tag) = read else {
+            continue;
+        };
+        // What: whether this element opens content HTML reads as text to the end of the input.
+        // Why: `<plaintext>` writes no end tag at all, so every later byte is text and no tag follows it.
+        let plaintext: bool = tag.name == "plaintext";
+        let raw: bool = RAW_TEXT_ELEMENTS.contains(&tag.name.as_str());
+        if plaintext {
+            tags.push(tag);
+            break;
+        }
         if raw {
             // What: the offset of this element's own end tag, searched past the start tag.
             // Why: everything between them is code or text,

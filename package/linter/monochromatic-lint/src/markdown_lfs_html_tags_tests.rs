@@ -153,21 +153,75 @@ fn names_are_case_insensitive_and_the_first_duplicate_wins() {
 }
 
 /// An attribute written without `=` has no value,
-///  and an unclosed tag ends at the fragment's end.
+///  and a tag the fragment never closes writes no element,
+///  as a browser discards an unfinished tag at the end of its input.
 #[test]
-fn valueless_and_unclosed_tags_answer_without_looping() {
+fn valueless_tags_keep_their_name_and_an_unclosed_tag_writes_no_element() {
     let valueless: &str = "<img src width=1>";
     let read: Vec<HtmlStartTag> = tags(valueless);
     assert!(read[0].value("src").is_none());
     assert_eq!(value_span(&read[0], "width"), span_of(valueless, "1"));
 
     let unclosed: &str = "<img src=\"a.png\"";
-    let unclosed_tag: Vec<HtmlStartTag> = tags(unclosed);
-    assert_eq!(unclosed_tag[0].end, unclosed.len());
+    assert!(tags(unclosed).is_empty());
+    // A finished tag before an unfinished one is still read, and the unfinished one writes no element.
+    let both: &str = "<img src=\"done.png\"><img src=\"a.png\"";
+    let recovered: Vec<HtmlStartTag> = tags(both);
+    assert_eq!(recovered.len(), 1);
+    assert_eq!(recovered[0].value("src").expect("src").text, "done.png");
+}
+
+/// An end tag may carry attributes,
+///  and a `>` inside one of their values does not end it.
+#[test]
+fn an_end_tag_with_a_quoted_attribute_hides_no_less_than_a_start_tag() {
+    let fragment: &str = "</div title=\" > <img src='trap.png'>\"><img src=\"shot.png\">";
+    let read: Vec<HtmlStartTag> = tags(fragment);
+    assert_eq!(read.len(), 1);
+    assert_eq!(read[0].name, "img");
+    assert_eq!(value_span(&read[0], "src"), span_of(fragment, "shot.png"));
+}
+
+/// A raw text element ends only at an end tag that names it,
+///  and every raw text element hides its content.
+#[test]
+fn only_the_matching_end_tag_ends_raw_text() {
+    let misnamed: &str =
+        "<script>const s = \"</scriptx><img src='trap.png'>\";</script><img src=\"shot.png\">";
+    let read: Vec<HtmlStartTag> = tags(misnamed);
+    assert_eq!(read.len(), 2);
+    assert_eq!(read[1].name, "img");
     assert_eq!(
-        value_span(&unclosed_tag[0], "src"),
-        span_of(unclosed, "a.png")
+        &misnamed[read[1].start..read[1].end],
+        "<img src=\"shot.png\">"
     );
+
+    for element in [
+        "iframe", "noembed", "noframes", "xmp", "style", "textarea", "title",
+    ] {
+        // What: one element holding a tag as its text, then the real image after it.
+        // Why: HTML reads the content of each of these as text, so the inner tag is not an element.
+        let fragment: String =
+            format!("<{element}>\"<img src='trap.png'>\"</{element}><img src=\"shot.png\">");
+        let element_tags: Vec<HtmlStartTag> = tags(fragment.as_str());
+        assert_eq!(element_tags.len(), 2, "{element} hides one tag");
+        assert_eq!(element_tags[1].name, "img");
+        assert_eq!(
+            &fragment[element_tags[1].start..element_tags[1].end],
+            "<img src=\"shot.png\">",
+            "{element}"
+        );
+    }
+}
+
+/// Everything after a `plaintext` element is its text,
+///  and no tag follows it.
+#[test]
+fn plaintext_ends_the_walk() {
+    let fragment: &str = "<plaintext><img src=\"trap.png\">";
+    let read: Vec<HtmlStartTag> = tags(fragment);
+    assert_eq!(read.len(), 1);
+    assert_eq!(read[0].name, "plaintext");
 }
 
 /// A self-closing tag ends at its `>`,

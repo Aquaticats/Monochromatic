@@ -156,6 +156,11 @@ fn only_picture_elements_and_real_tags_write_destinations() {
     let commented: &str = "<!-- <img src=\"asset/readme/shot.png\"> -->\n";
     assert!(destinations(commented).is_empty());
 
+    // What: a tag the file never closes, which a browser discards at the end of its input.
+    // Why: its bytes name no element, so no fix may replace the value written in it.
+    let unfinished: &str = "<img src=\"asset/readme/shot.png\"\n";
+    assert!(destinations(unfinished).is_empty());
+
     let scripted: &str = "<script>const s = \"<img src='asset/readme/shot.png'>\";</script>\n";
     assert!(destinations(scripted).is_empty());
 
