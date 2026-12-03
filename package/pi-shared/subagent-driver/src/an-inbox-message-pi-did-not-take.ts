@@ -12,8 +12,10 @@
 
 import {
   link as linkOnDisk,
+  lstat,
   readdir,
   readFile,
+  rename,
   stat,
   unlink,
   writeFile,
@@ -103,6 +105,49 @@ async function copyUnder({
 }
 
 /**
+ Publishes an inbox entry the file system gives no hard link for under one kept name.
+
+ A message is an ordinary file, and it is published by a copy this pass creates exclusively, so no kept message replaces another. An
+ entry that is no ordinary file is not a message and cannot be copied: a folder would not reproduce as a file, and a named pipe
+ would wait for a writer. Such an entry is moved under the kept name as it always was, and a name already taken sends it to the next
+ number; a check before the move leaves a replacement unwritten in every case but two such entries of one name meeting in that
+ instant, which no message of this driver is.
+
+ @param claim - where the entry now is
+
+ @param target - the kept name this attempt makes
+
+ @returns whether the entry was published, or the name was taken by another kept entry
+ */
+async function copyOrMoveUnder({
+  claim,
+  target,
+}: {
+  readonly claim: string;
+  readonly target: string
+},): Promise<'published' | 'name-taken'> {
+  /**
+   What the claim holds, which a pass that lost it leaves nothing to read.
+   */
+  const held = await lstat(claim,);
+  if (!held.isFile()) {
+    // A name already taken is another kept entry's, and nothing of this pass may move over it.
+    if ((await namedEntryAt(target,)) !== NO_FILE) {
+      return 'name-taken';
+    }
+    await rename(
+      claim,
+      target,
+    );
+    return 'published';
+  }
+  return await copyUnder({
+    claim,
+    target,
+  },);
+}
+
+/**
  Publishes a message under one name, without ever replacing a file already there: a link fails when its name is taken, so the
  caller decides what a taken name means.
 
@@ -140,7 +185,7 @@ async function publishUnder({
       return 'name-taken';
     }
     if ((code === 'EPERM') || (code === 'EACCES')) {
-      return await copyUnder({
+      return await copyOrMoveUnder({
         claim,
         target,
       },);
@@ -298,31 +343,47 @@ async function dropItIfItHoldsNothing(path: string,): Promise<void> {
   /**
    What the name holds, or nothing when another look removed it between the listing and this read.
    */
-  const size = await sizeOrNothingAt(path,);
-  if (((typeof size) === 'symbol') || (size > 0)) {
+  const entry = await namedEntryAt(path,);
+  // A named pipe and a folder hold no bytes either, and neither is a copy this look may remove: only an ordinary file that holds
+  // nothing is a kept name a pass was ended before filling.
+  if ((typeof entry) === 'symbol') {
+    return;
+  }
+  if ((!entry.isFile) || (entry.size > 0)) {
     return;
   }
   await unlink(path,);
 }
 
 /**
- Reads the size of the file under a path, or answers nothing when no file is there.
+ Reads what stands under a name: its size in bytes and whether it is an ordinary file, which a folder, a named pipe and a symbolic
+ link are not.
 
- @param path - the file to measure
+ @param path - the name to read
 
- @returns its size in bytes, or {@link NO_FILE} when no file is there
+ @returns what stands there, or {@link NO_FILE} when nothing does
 
  @example
  ```ts
- const size = await sizeOrNothingAt('/runs/a-1/inbox/.failed-message.txt');
+ const entry = await namedEntryAt('/runs/a-1/inbox/.failed-message.txt');
  ```
  */
-async function sizeOrNothingAt(path: string,): Promise<number | typeof NO_FILE> {
+async function namedEntryAt(path: string,): Promise<{
+  readonly size: number;
+  readonly isFile: boolean
+} | typeof NO_FILE> {
   try {
-    return (await stat(path,)).size;
+    /**
+     What stands there, read without following a symbolic link, because the name is what a keep must not write over.
+     */
+    const entry = await lstat(path,);
+    return {
+      size: entry.size,
+      isFile: entry.isFile(),
+    };
   }
   catch (error) {
-    // A name another look removed holds nothing to measure; any other failure would hide a kept message it could not read.
+    // A name another look removed holds nothing to read; any other failure would hide a kept entry it could not read.
     if (codeOf(error,) === 'ENOENT') {
       return NO_FILE;
     }

@@ -1513,7 +1513,8 @@ It takes these options:
   the run folder's number.
   Without it the next number no folder of that name holds is taken,
   so a restart never writes over an earlier run's summary.
-  The folder's name is a claim, not a read:
+  The folder's name is a claim,
+  not a read:
   it is made by a directory creation that fails when the name is there,
   so two starts of one name at the same instant each get a folder of their own,
   the one that loses the number taking the next one.
@@ -3349,8 +3350,9 @@ before it makes anything
   A message Pi refused stays as `.failed-<name>`,
   and a later message of the same name that is also refused gets `.failed-<name>.<n>`,
   so no kept message replaces another.
-  A runs folder on a file system that keeps no hard links holds the same promise: the kept name is made by a copy written into a
-  name this pass creates exclusively, so a taken name sends the next message to the next number rather than over the earlier message.
+  A runs folder on a file system that keeps no hard links holds the same promise:
+  the kept name is made by a copy written into a name this pass creates exclusively,
+  so a taken name sends the next message to the next number rather than over the earlier message.
   A pass ended between that create and its write leaves a kept name holding nothing,
   and the inbox's next look removes it.
   Pi's answer that its agent is already processing is busy,
