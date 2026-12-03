@@ -21,11 +21,13 @@
 //! the mode control draws the four segments in one of three arrangements,
 //! and the window width that reaches each one follows the width its labels need.
 //! Why:
-//! that width is the platform's font's, not a number a test can name:
+//! that width is the platform's font's,
+//! not a number a test can name:
 //! a narrower font reaches the 2×2 block and the shared line in narrower windows,
 //! and can reach the one-per-row arrangement at no window width at all.
 //! So the tests search the running deck for a width,
-//! and for the sizes where no width reaches the smallest arrangement, a text scale too,
+//! and for the sizes where no width reaches the smallest arrangement,
+//! a text scale too,
 //! and say in every failure message what they searched.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
@@ -54,10 +56,12 @@ use std::cell::RefCell;
 
 /// Imports the element handle the tests read a box through.
 use i_slint_backend_testing::ElementHandle;
-/// Imports the trait that builds, shows and lays out the window under test.
+/// Imports the trait that builds,
+/// shows and lays out the window under test.
 use slint::ComponentHandle;
 
-/// Imports the window under test, one deck filling a window.
+/// Imports the window under test,
+/// one deck filling a window.
 use crate::DeckGeometryWindow;
 
 /// What:
@@ -92,7 +96,9 @@ const MIN_WINDOW_PX: f32 = 360.0;
 /// `MAX_SEARCHED_WINDOW_PX` is the widest window a search tries.
 /// Why:
 /// the widest arrangement the tests need is the shared line,
-/// and its window is the transport group's 160 px, its 24 px gap and the one-row mode control, plus the two insets;
+/// and its window is the transport group's 160 px,
+/// its 24 px gap and the one-row mode control,
+/// plus the two insets;
 /// that control measured 459 px wide at 100 percent text (a 705 px window here)
 /// and 736 px wide at 200 percent (a 982 px window),
 /// so 2560 px leaves room for a platform font half again as wide again.
@@ -132,7 +138,7 @@ const TEXT_SCALE_SEARCH_STEP: f32 = 1.1;
 const MAX_SEARCHED_TEXT_SCALE: f32 = 4.0;
 
 /// What:
-/// `DECK_TESTS_TEXT_SCALE` is the environment variable that runs this suite at a text size other than the deck's 100 percent.
+/// `DECK_TESTS_TEXT_SCALE` names the variable that runs this suite at another text size than the deck's 100 percent.
 /// Why:
 /// a platform's font is narrower or wider than the one these widths were measured with,
 /// so the arrangements move;
@@ -284,7 +290,8 @@ fn base_text_scale() -> f32 {
 struct Placement {
     /// Window width in logical pixels.
     window_px: f32,
-    /// Text scale, as a multiple of the deck's own font sizes.
+    /// Text scale,
+    /// as a multiple of the deck's own font sizes.
     text_scale: f32,
 }
 
@@ -472,13 +479,17 @@ fn near(
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Arrangement {
-    /// Four rows: one segment per row.
+    /// Four rows:
+    /// one segment per row.
     OnePerRow,
-    /// Two rows: the 2×2 block.
+    /// Two rows:
+    /// the 2×2 block.
     TwoByTwo,
-    /// One row, on a row of its own under the transport buttons.
+    /// One row,
+    /// on a row of its own under the transport buttons.
     OneRow,
-    /// One row, sharing its line with the transport group.
+    /// One row,
+    /// sharing its line with the transport group.
     SharedLine,
 }
 
@@ -635,8 +646,7 @@ fn measured_width(
 /// or `None` when no width in that range does.
 /// Why:
 /// each of the three relations holds from one width upwards and never again below it,
-/// so a binary search finds that width in about a dozen window builds
-/// instead of building one window per pixel.
+/// so a binary search finds that width in about a dozen window builds instead of building one window per pixel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -779,7 +789,8 @@ fn two_by_two_wider() -> Placement {
 }
 
 /// What:
-/// `one_per_row` is the app's smallest window, where the deck draws one segment per row.
+/// `one_per_row` is the app's smallest window,
+/// where the deck draws one segment per row.
 /// Why:
 /// D135's 200 percent capture is drawn at that window,
 /// and a narrow font can need a larger text scale before the arrangement appears there at all.
@@ -791,7 +802,8 @@ fn one_per_row() -> Placement {
 /// `one_per_row_large_text` is the arrangement one segment per row at the 200 percent capture's text size.
 /// Why:
 /// D135's capture shows the folder name using the whole cell there,
-/// and the text size is the capture's own, so it keeps its own multiplier.
+/// and the text size is the capture's own,
+/// so it keeps its own multiplier.
 fn one_per_row_large_text() -> Placement {
     return find(Arrangement::OnePerRow, LARGE_TEXT_SCALE);
 }
@@ -851,9 +863,10 @@ fn shared_line() -> Placement {
 }
 
 /// What:
-/// `shared_line_with_room` is the narrowest shared-line window whose mode control ends clear of the total label's right edge.
+/// `shared_line_with_room` is the narrowest shared-line window whose control clears the total label's right edge.
 /// Why:
-/// at the very window where the transport group and the mode control start to share a line they exactly fill the seek row,
+/// at the very window where the two start to share a line,
+/// they exactly fill the seek row,
 /// so the control's right edge lands on the total label's edge there,
 /// which is a degenerate case of the arrangement rather than the one D136's open question is about;
 /// this width is inside the same arrangement with room to spare,
@@ -977,7 +990,8 @@ fn the_mode_control_ends_on_the_total_labels_right_edge() {
 /// D135:
 /// each value the searches found draws the arrangement the tests below measure with it.
 /// Why:
-/// a search that answered a width of another arrangement would put every assertion of that test on a window of the wrong shape,
+/// a search that answered a width of another arrangement,
+/// would put every assertion of that test on a window of the wrong shape,
 /// and the pixel widths it reports are the platform's,
 /// so no test may compare them with a number written here.
 #[test]
