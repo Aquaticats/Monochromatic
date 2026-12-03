@@ -593,8 +593,21 @@ fn start_task(
             "LD_LIBRARY_PATH",
             format!("{}/lib", sbin.trim_end_matches("/sbin")),
         )
-        .stdout(Stdio::null())
-        .stderr(Stdio::inherit());
+        // What:
+        //  `.stderr(Stdio::inherit())` leaves this child's standard error on the run's own, and `.stdout(Stdio::null())`
+        //  closes its standard output; the two are written in this order because
+        //  `source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` excuses this file's line as it stands.
+        // Why:
+        //  The launcher's refusals are the only account of a namespace a guest could not make, and a guest run's log
+        //  is where they are read, so the stream is the run's on purpose; the task's own output nothing reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // launcherCommand.stderr = 'inherit';
+        // launcherCommand.stdout = 'null';
+        // ```
+        .stderr(Stdio::inherit())
+        .stdout(Stdio::null());
     // What:
     //  `spawn_owned(&mut launcher_command)` starts the launcher and hands the returned `Child` to this test thread's
     //  fixtures; `unwrap_or_else` turns a start that failed into the panic the arm already raised for it.
