@@ -416,7 +416,8 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
 ///  so a removal of the outer worktree takes those files and that record with it.
 #[test]
 fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
-    let fixture: Fixture = a_repository_with_a_worktree("second-look-nested-detached", ".claude/\n");
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-nested-detached", ".claude/\n");
     let inside: PathBuf = fixture.worktree.join(".claude/worktrees/detached");
     git(
         fixture.worktree.as_path(),
@@ -428,8 +429,11 @@ fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
             inside.to_str().expect("a UTF-8 fixture path"),
         ],
     );
-    std::fs::write(inside.join("README.md"), b"# an edit that exists nowhere else\n")
-        .expect("an edit in the nested worktree");
+    std::fs::write(
+        inside.join("README.md"),
+        b"# an edit that exists nowhere else\n",
+    )
+    .expect("an edit in the nested worktree");
     let context: crate::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -470,10 +474,11 @@ fn a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look() {
         return;
     }
     use std::os::unix::ffi::OsStringExt;
-    let fixture: Fixture = a_repository_with_a_worktree("second-look-nested-not-text", ".claude/\n");
-    let inside: PathBuf = fixture
-        .worktree
-        .join(OsString::from_vec(b".claude/worktrees/det\xffached".to_vec()));
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-nested-not-text", ".claude/\n");
+    let inside: PathBuf = fixture.worktree.join(OsString::from_vec(
+        b".claude/worktrees/det\xffached".to_vec(),
+    ));
     git(
         fixture.worktree.as_path(),
         &[

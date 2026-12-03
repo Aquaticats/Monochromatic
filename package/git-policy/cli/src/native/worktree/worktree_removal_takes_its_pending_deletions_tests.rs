@@ -95,8 +95,11 @@ fn a_subvolume_whose_name_spells_another_id_is_left_where_it_stands() {
     let other_id: u64 = subvolume_id(&other, elsewhere.as_path()).expect("its id");
     let theirs: PathBuf = target.join(format!("{DELETING_PREFIX}{other_id:016x}"));
     subvolume_create_at(theirs.as_path()).expect("a subvolume at a name of the leaving shape");
-    std::fs::write(theirs.join("kept.txt"), b"every byte of it is the person's\n")
-        .expect("a file of theirs");
+    std::fs::write(
+        theirs.join("kept.txt"),
+        b"every byte of it is the person's\n",
+    )
+    .expect("a file of theirs");
     // This program's own leftover: a subvolume whose name spells its own id.
     let mine_unnamed: PathBuf = target.join("not-yet-a-leaving-name");
     subvolume_create_at(mine_unnamed.as_path()).expect("this program's subvolume");
@@ -111,8 +114,9 @@ fn a_subvolume_whose_name_spells_another_id_is_left_where_it_stands() {
         gitdir_text: Vec::new(),
     };
     let held: Held = hold(target.as_path(), &registration).expect("the worktree is held");
-    let answer: VolumesBelow = take_the_pending_deletions_below(common.as_path(), &held, target.as_path())
-        .expect("the walk answers");
+    let answer: VolumesBelow =
+        take_the_pending_deletions_below(common.as_path(), &held, target.as_path())
+            .expect("the walk answers");
     let VolumesBelow::Foreign(found) = answer else {
         panic!("the person's subvolume is refused with every other volume: {answer:?}");
     };

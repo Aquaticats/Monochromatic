@@ -2285,8 +2285,8 @@ fn a_removal_names_each_ignored_entry_it_takes() {
     );
     assert!(removed_here(&outcome), "the worktree went: {outcome:?}");
     let log: PathBuf = common_dir.join("monochromatic-git-policy-cli-worktree-deletions.jsonl");
-    let written: String = std::fs::read_to_string(log.as_path())
-        .expect("the record names what the removal took");
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the record names what the removal took");
     assert!(
         written.contains("\"takes\":\"build/\""),
         "the record names the ignored directory it took: {written}"

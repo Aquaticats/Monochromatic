@@ -276,7 +276,9 @@ pub fn sweep_landed_worktrees(
         let Some(branch) = one.branch.clone() else {
             continue;
         };
-        if !candidates.contains(branch.as_str()) || place.current_root == Some(one.worktree.as_path()) {
+        if !candidates.contains(branch.as_str())
+            || place.current_root == Some(one.worktree.as_path())
+        {
             continue;
         }
         // A registration that was not there when the merge started belongs to work that began after it, so this merge is

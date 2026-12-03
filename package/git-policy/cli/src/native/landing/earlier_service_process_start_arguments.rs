@@ -170,7 +170,8 @@ fn journal_word_names(
         // a check that settled only absolute words answered "unsure" for a relative one whose folder went,
         // and the settle command then held for as long as that program lived (issue 6428's finding 19).
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            let named: PathBuf = match resolved_as_far_as_the_file_system_knows(resolved.as_path()) {
+            let named: PathBuf = match resolved_as_far_as_the_file_system_knows(resolved.as_path())
+            {
                 Ok(named) => named,
                 Err(unknown) => {
                     return JournalWord::Unsure {

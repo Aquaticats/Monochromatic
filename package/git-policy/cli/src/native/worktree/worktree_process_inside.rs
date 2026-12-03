@@ -298,9 +298,15 @@ pub fn process_working_inside(
     worktree_age: Option<Duration>,
 ) -> Option<WorkingProcess> {
     // Every answer keeps the worktree here, which is the rule of a sweep that keeps one.
-    return the_first_process(root, git_dir, proc_root, worktree_age, |_one: &WorkingProcess| {
-        return true;
-    });
+    return the_first_process(
+        root,
+        git_dir,
+        proc_root,
+        worktree_age,
+        |_one: &WorkingProcess| {
+            return true;
+        },
+    );
 }
 
 /// What:
@@ -331,9 +337,15 @@ pub(crate) fn process_seen_working_inside(
     proc_root: &Path,
     worktree_age: Option<Duration>,
 ) -> Option<WorkingProcess> {
-    return the_first_process(root, git_dir, proc_root, worktree_age, |one: &WorkingProcess| {
-        return matches!(one.folder, WorkingFolder::Inside | WorkingFolder::OpenFile);
-    });
+    return the_first_process(
+        root,
+        git_dir,
+        proc_root,
+        worktree_age,
+        |one: &WorkingProcess| {
+            return matches!(one.folder, WorkingFolder::Inside | WorkingFolder::OpenFile);
+        },
+    );
 }
 
 /// What:
