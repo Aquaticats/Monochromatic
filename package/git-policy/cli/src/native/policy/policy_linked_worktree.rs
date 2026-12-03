@@ -17,19 +17,6 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
-/// The abort and skip carve-out:
-/// the operation's own state is what the command lets go,
-/// and the person's own work is what it may not.
-use crate::abort_discard_guard::{
-    AbortVerdict,
-    judge_abort_discard,
-};
-/// The second measurement of an abort or a skip,
-/// owed immediately before Git starts.
-use crate::abort_recheck::{
-    AbortRecheckPlan,
-    plan_the_second_look,
-};
 /// The record of every decision.
 use crate::discard_audit::{
     AuditOutcome,
@@ -57,6 +44,9 @@ use crate::guarded_forwarded_command::GuardedForwarded;
 use crate::policy_audited::record_audited;
 /// The engine's findings and outcomes.
 use crate::policy_engine::PolicyOutcome;
+/// The abort and skip carve-out,
+///  which answers before any status of the worktree is read.
+use crate::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
 /// The refusal of a checkout or a restore that would replace a conflict's resolution,
 ///  asked of every command before the worktree's state is measured.
 use crate::policy_linked_worktree_conflicted_file_refusal::{
@@ -105,7 +95,10 @@ use crate::rule_linked_worktree_dirty_refusal::{
     dirty_worktree_message,
 };
 /// Whether a Git directory has no index file yet.
-use crate::rule_worktree_dirty::index_file_is_absent;
+use crate::rule_worktree_dirty::{
+    DirtyScope,
+    index_file_is_absent,
+};
 /// The three endings every check shares.
 use crate::the_answers_a_policy_gives::{
     clean,
@@ -126,6 +119,8 @@ use std::path::Path;
 ///   A guarded form that overwrites is rejected at once in the main worktree and outside any worktree,
 /// and in a
 ///  linked worktree only while uncommitted state exists;
+/// a `git checkout` that overwrites is the one exception in the main worktree:
+///  it runs there while the tree's status lists nothing at all.
 /// a form that only moves `HEAD` is rejected in the main or
 ///  a linked worktree only while uncommitted state exists.
 /// Only these need the worktree kind or the status.
@@ -188,24 +183,58 @@ pub(crate) fn check_linked_worktree(
     }) {
         return outcome;
     }
+    // The tokens after the subcommand, read once: which tree a forced form writes and which question a clean asks
+    //  both come from them.
+    let region: &[OsString] = match command_tokens(seen) {
+        Some((_word, tokens)) => tokens,
+        None => &[],
+    };
     if moves_head_only {
         // A `HEAD` move outside a worktree or in an exempt cache is not this policy's concern.
         if target != EffectiveTarget::MainWorktree && target != EffectiveTarget::LinkedWorktree {
             return clean();
         }
-    } else if !ends_an_operation(command)
-        && let Some(message) = resolve_linked_worktree(command, target)
-    {
+    } else if !ends_an_operation(command) {
+        // What: a `git checkout` that overwrites, in the main worktree, asks Git for the tree's status with untracked
+        //  and ignored files listed, and runs when that lists nothing.
+        // Why: a clone made seconds ago holds nobody's work, and a tool that prepares a working copy with a forced
+        //  checkout in it stopped there: `makepkg` cloned its source and forced a commit, and the refusal spoke of
+        //  edits that tree could not hold (issue 6790; the owner's answer of 2026-12-02, "Allow when empty").
+        if command == GuardedCommand::CheckoutPaths && target == EffectiveTarget::MainWorktree {
+            match facts.worktree_dirty(DirtyScope::TrackedUntrackedAndIgnored) {
+                // Nothing listed is nothing a person made: no tracked change, no untracked file and no ignored file
+                //  stands anywhere, so no entry Git did not put there waits at a path this form writes either, and the
+                //  form runs as typed with the line that says what was measured.
+                Ok(false) => {
+                    return allow_a_discarding_form(AllowedForm {
+                        facts,
+                        command,
+                        location: &location,
+                        region,
+                        seen,
+                        dirty: Some(false),
+                        discarded_limits,
+                        notices,
+                    });
+                }
+                // Anything listed, an ignored file included, leaves the refusal exactly as it was.
+                Ok(true) => {}
+                // A question Git never answered is never read as "lists nothing", so the command does not run.
+                Err(message) => return fact_unavailable(message),
+            }
+        }
         // Every abort and every skip is decided by the carve-out below, in the main worktree as in a linked one:
         //  the same reading answers both, and only the work it finds decides the command.
-        record_audit(
-            &location.identity,
-            command,
-            AuditOutcome::Rejected,
-            seen,
-            None,
-        );
-        return rejected(LINKED_WORKTREE_REQUIRED_CODE, message);
+        if let Some(message) = resolve_linked_worktree(command, target) {
+            record_audit(
+                &location.identity,
+                command,
+                AuditOutcome::Rejected,
+                seen,
+                None,
+            );
+            return rejected(LINKED_WORKTREE_REQUIRED_CODE, message);
+        }
     }
     if target == EffectiveTarget::Allowlisted {
         // The environment chose this exemption, so the person is told which variable did it and where it points,
@@ -233,47 +262,8 @@ pub(crate) fn check_linked_worktree(
     //  and the state it left makes `git status` unclean by itself: the operation's own work is what the abort is for, while
     //  the person's own work is refused and never copied. Where nothing waits, Git refuses the abort itself and discards
     //  nothing, so the command is left to Git. The exemption above runs first, because an exempt repository is one no guard reads.
-    match judge_abort_discard(facts, command) {
-        AbortVerdict::NotApplicable => {}
-        AbortVerdict::LeftToGit => {
-            // The command discards nothing this policy knows of, so it runs, and the line says the guard left it alone.
-            record_audit(
-                &location.identity,
-                command,
-                AuditOutcome::Allowed,
-                seen,
-                None,
-            );
-            return clean();
-        }
-        AbortVerdict::Allowed => {
-            // The operation's own state is all there is, so the command runs as Git runs it; one more measurement is owed
-            //  just before Git starts, because an edit that lands in between would go with the abort unseen.
-            plan_the_second_look(AbortRecheckPlan {
-                context: facts.transaction_context(),
-                command,
-                identity: location.identity.clone(),
-                seen: seen.to_vec(),
-            });
-            record_audit(
-                &location.identity,
-                command,
-                AuditOutcome::Allowed,
-                seen,
-                None,
-            );
-            return clean();
-        }
-        AbortVerdict::Refused(message) => {
-            record_audit(
-                &location.identity,
-                command,
-                AuditOutcome::Rejected,
-                seen,
-                None,
-            );
-            return rejected(LINKED_WORKTREE_REQUIRED_CODE, message);
-        }
+    if let Some(outcome) = decide_the_abort_carve_out(facts, command, &location.identity, seen) {
+        return outcome;
     }
     // A checkout that only moves `HEAD` in a Git directory with no index file is Git's own initial checkout (a clone made with
     // `--no-checkout`): there is no tracked work to carry over, so the status, which lists every file as a staged deletion, is not read.
@@ -292,12 +282,7 @@ pub(crate) fn check_linked_worktree(
         );
         return clean();
     }
-    // The tokens after the subcommand, read once: which tree a forced form writes and which question a clean asks
-    //  both come from them.
-    let region: &[OsString] = match command_tokens(seen) {
-        Some((_word, tokens)) => tokens,
-        None => &[],
-    };
+    // The tokens after the subcommand are read once above, and the form's own grammar is read from another list.
     // What: the tokens after the word the guard decided about, which is the form's own grammar.
     // Why: behind a `!` alias the caller's words stand after the alias name, so a table read of them sees global
     //  options the form has no row for; the questions about the paths a form writes read this region instead.
