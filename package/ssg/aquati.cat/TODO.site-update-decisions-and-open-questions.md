@@ -63,6 +63,50 @@ Each was answered by the owner through the question tool at 2026-12-02T20:46:51-
   "And make CloudFront and Fastly serve their own static copies."
   The certificate watch of issue 675 is not in scope.
 
+## Decisions of the third round
+
+Answered by the owner through the question tool at 2026-12-02T20:54:53-05:00,
+with the graduation answer corrected in plain text right after
+("Sorry, I meant 2026Apr. And I have no other Dean's Honor").
+
+- The mirrors' own copies are for staying up at their own names:
+  `amazon.aquati.cat`,
+  `mirror.amazon.aquati.cat` and `fastly.aquati.cat` keep serving the last published build while the Hetzner server is down.
+  `aquati.cat` itself still points only at the server;
+  no DNS failover.
+- The owner supplies a new resume PDF,
+  which replaces `public/resume-no-pii.pdf`.
+- Work since April is mentioned inside the existing about,
+  resume and contact and portfolio pages;
+  no new pages.
+  The session proposes a list from the repository for the owner to pick from.
+- The owner graduated in April 2026.
+  The Dean's Honours List of 2024 Fall stays the only honour shown.
+
+## Decisions of the fourth round
+
+Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
+
+- Design work the pages mention:
+  the music player (`package/music-player`),
+  the typeface (`package/typeface/aquaticat`)
+  and the Figma to Penpot converter (`package/figma/to-penpot` with `package/figma/kiwi`).
+  The client website work is not mentioned.
+- Engineering work the pages mention:
+  the self-hosting and CDN setup (the Hetzner server with Coolify and Caddy,
+  the npm registry at `pnpr.c.aquati.cat`,
+  the CloudFront and Fastly mirrors),
+  the agent tooling (the Claude Code,
+  Pi and Codex plugins and the subagent driver),
+  and the Git policy wrapper (`package/git-policy/cli`).
+  Translation repair is not mentioned.
+  The wrapper's README calls it unfinished,
+  so the pages describe it as work in progress.
+- The pages keep presenting the owner as a UI/UX designer and developer.
+- The resume PDF:
+  "I'm working on it and I'll give you as soon as I have it."
+  The publish at the end waits for it.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -108,13 +152,7 @@ Each was answered by the owner through the question tool at 2026-12-02T20:46:51-
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- What the mirrors' own copies are for (serving at their own names when the origin is down,
-  or also taking over `aquati.cat` itself).
-- Where the resume PDF's source lives,
-  since `public/resume-no-pii.pdf` also says "student" and the repository holds only the PDF.
-- How new work since April shows,
-  given that new pages are out of scope.
-- The graduation date and honours to state.
+- The path of the new resume PDF, once the owner has it.
 - The deploy and mirror design:
   waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
 - Which visible defects to fix:
