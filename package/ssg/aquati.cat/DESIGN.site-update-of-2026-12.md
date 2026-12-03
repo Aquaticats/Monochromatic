@@ -44,6 +44,45 @@ every one is mended here, and the mending run's own probes are named where they 
 The read's own control, `test:caddy-block`, is the durable one:
 the probe files it cites expire a day after their last change.
 
+
+## Corrections from the second gate read, to apply before building
+
+Added 2026-12-03T03:30:00-05:00 by the session that grilled the owner,
+from `REVIEW.site-update-mended-design-gate-read-on-sonnet-2026-12-03.md` (a same-vendor second pass).
+Each overrides the text it names; the first building step folds them into that text.
+
+- B1, High: the `aws` job references no environment, so GitHub's OIDC subject it presents is
+  `repo:Aquaticats/Monochromatic:ref:refs/heads/main`, not `environment:site-publish`.
+  The role's trust names the branch subject (with `job_workflow_ref` pinned to the publish workflow),
+  and an agent proves the assume on the throwaway role before the owner creates the live one.
+- B2, High: systemd before version 258 reads only `/etc/systemd/import-pubring.gpg`; 258 and later read `.pgp` first.
+  Runbook step 3 installs the same keyring under both names, checks with `gpg --no-default-keyring --keyring <file> --verify`,
+  and step 4 also checks `command -v gpg` and that `systemd-pull` exists.
+- B3, High: the signing key is made in a fresh `GNUPGHOME` and every export names its fingerprint,
+  so neither the secret nor the server's keyring holds any other key;
+  its expiry gets a renewal step in the runbook and a reminder issue.
+- B6: every job lists `version` in `needs` beside its predecessor, the `version` job declares a job-level `outputs:` map,
+  and `inputs.commit` reaches the script through `env`, checked before use.
+- B4: step 4 finds the `systemd-sysupdate` binary (`/usr/lib/systemd/systemd-sysupdate` on some distributions)
+  and the unit and runbook use its full path.
+- B5 and B8, order: the timer is enabled and the firewall reach measured only when a first release exists;
+  reach is first measured against an existing public release asset with `curl --location` printing `remote_ip`.
+  The live CloudFront switch (step 9) and the move of `fastly.aquati.cat` (step 10) come after the first publish
+  has written the bucket and a Compute collection, each followed by `publish:verify`, so neither mirror name answers empty.
+- B7: the S3 prune runs before `site-build.json` is written and skips it and `builds/` by name;
+  the role also grants `s3:GetObject` and `s3:AbortMultipartUpload`; the workflow names the bucket's region.
+- B9: error responses assert `no-store` on the origin only; what each mirror sends for an error is measured on the throwaway copies.
+- A1: a Part 2 step has an agent run `publish:aws`, the Fastly publish and `publish:verify` against the throwaway bucket,
+  distribution and service, with runbook steps for the owner to issue and revoke the short-lived role and token
+  (decisions file, seventh round); the sentence "Every step here needs a credential no agent holds" is wrong.
+- A2: the college's name is withheld in all eight content files that name it today
+  (`about`, `portfolio-website`, `portfolio-done`, `portfolio-morph-apply`, English and Catalan),
+  with a control that searches `dist/` and the PDF text for it and finds nothing.
+- A4: the `github.com/Aquaticat/Monochromatic` links are repaired in `portfolio-monochromatic` and `portfolio-website` too.
+- The old resume link: the live resume page links `/resume-no-pii.1b9eea04ad.pdf` (measured 2026-12-03),
+  and `/resume-no-pii.pdf` answers 404 on the live site today, so the URL people hold is the hashed one; see the decisions file for the owner's answer.
+- Lows B10, B11, A3: the test wrapper Caddyfile, the inverted timer sentence, and the provenance wording are fixed in the same pass.
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
