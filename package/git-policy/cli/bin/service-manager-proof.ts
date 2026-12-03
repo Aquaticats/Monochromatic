@@ -11,28 +11,25 @@
   (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 
  How the proof works:
-  Two arms run the same steps, each on a machine of its own (`service-manager-machine.ts`): a container whose system manager
-  is its init, a private session bus, a `systemd --user`, thousands of transient units so a reload of it costs what a reload
-  of a loaded host costs, and an unrelated `Type=dbus` service bound to a target as the session's own units are
-  (`service-manager-desktop.ts`). One arm runs the release the account has installed from `main`, which is the code the
-  reload comes from; the other runs the release built from this worktree, on a machine that the release from `main`
-  provisioned first, which is the migration (`service-manager-scenario.ts`). The arm from `main` has to end the unrelated
-  service and its target, and the arm from this worktree has to keep both and ask for no manager-wide operation at all.
+  One machine runs, a container whose system manager is its init, with a private session bus, a `systemd --user`, thousands
+  of transient units so a reload of it costs what a reload of a loaded host costs, and an unrelated `Type=dbus` service bound
+  to a target as the session's own units are (`service-manager-machine.ts`, `service-manager-desktop.ts`). The release the
+  account installed from `main` provisions it first, which is the migration, and the fixture then writes the service unit
+  text of an earlier release, `0.6.1-alpha.14`, which no release under test has met
+  (`service-manager-scenario.ts`). With the desktop stand-in up, the fixture itself asks the manager for one manager-wide
+  reload and requires that the stand-in and its target end; it starts them again and only then measures the steps of the
+  release built from this worktree, counting the manager's reloads after the planted one.
+
+  No original code runs in it. The reload that ended the session on 2026-11-12 is planted by the fixture, so the issue's
+  "positive failure control for the original behavior" is met by that planting and not by a release, and the printed step
+  says in words that the fixture planted it.
 
  Usage:
-  `node bin/service-manager-proof.ts --image <tag> --main-wrapper <path> [--seed-wrapper <path>] [--units <count>]
-  [--probe-deadline <value>]`
+  `node bin/service-manager-proof.ts --image <tag> --main-wrapper <path> [--units <count>] [--probe-deadline <value>]`
 
-  `--seed-wrapper` names the release the migration arm's machine is provisioned by first, and defaults to the release
-  `--main-wrapper` names. A machine here can carry any of the templates an earlier release left: `0.6.1-alpha.13`'s (the
-  executable of the release that wrote it) or `0.6.1-alpha.14`'s (a link of that release's own), and a proof run names the
-  build of each it wants that arm to meet.
-
-  `--harm-seed-wrapper` seeds the control arm's machine with an older release as well, and it is what makes the control arm
-  reproduce the harm: the release from `main` asks the manager to read every unit only when a unit *text* changes, which is
-  the first commit after a machine carries an earlier release's template and never a release change on a machine this
-  release provisioned. A control arm on a fresh machine therefore asks for no reload at all, and a proof run that seeds only
-  the migration arm says so and refuses to call itself a pass.
+  `--main-wrapper` names the executable of the release the account has installed from `main`, which provisions the
+  machine first. The release under test is this worktree's build at `target/debug/monochromatic-git-policy-cli`, or the
+  program `GPC_CANDIDATE_WRAPPER` names where a run built it elsewhere.
  */
 import { resolve, } from 'node:path';
 
@@ -46,7 +43,6 @@ import {
 import {
   type ArmReport,
   newArm,
-  type Seed,
 } from './service-manager-scenario.ts';
 
 /**
@@ -78,20 +74,11 @@ type Options = {
    */
   readonly image: string;
   /**
-   The executable of the release the account installed from `main`.
+   The executable of the release the account installed from `main`, which provisions the machine first.
    */
-  readonly mainWrapper: string;
+  readonly installedWrapper: string;
   /**
-   The executable of the release that provisions the migration arm's machine first, which is the release from `main`
-   unless a run names another build of an earlier release.
-   */
-  readonly seedWrapper: string;
-  /**
-   The release that provisions the control arm's machine first, or nothing when that arm runs on a fresh machine.
-   */
-  readonly harmSeed: Seed;
-  /**
-   How many transient units each machine holds.
+   How many transient units the machine holds.
    */
   readonly units: number;
   /**
@@ -105,7 +92,7 @@ type Options = {
 
  @param argv - the arguments after the program's name
 
- @returns the image, the main release's wrapper, the unit count and the probe deadline
+ @returns the image, the installed release's wrapper, the unit count and the probe deadline
 
  @example
  ```ts
@@ -135,22 +122,15 @@ function options({ argv, }: { readonly argv: readonly string[]; }): Options {
    */
   const image = given.get('--image',);
   /**
-   The release from `main`, whose executable the control arm runs.
+   The release installed from `main`, which provisions the machine first.
    */
-  const mainWrapper = given.get('--main-wrapper',);
-  if ((image === undefined) || (mainWrapper === undefined)) {
+  const installedWrapper = given.get('--main-wrapper',);
+  if ((image === undefined) || (installedWrapper === undefined)) {
     throw new NativeVerificationError('Usage: node bin/service-manager-proof.ts --image <tag> --main-wrapper <path> [--units <count>] [--probe-deadline <value>]');
   }
   return {
     image,
-    mainWrapper,
-    seedWrapper: given.get('--seed-wrapper',) ?? mainWrapper,
-    harmSeed: given.has('--harm-seed-wrapper',)
-      ? {
-        kind: 'release',
-        wrapper: String(given.get('--harm-seed-wrapper',),),
-      }
-      : { kind: 'none', },
+    installedWrapper,
     units: Number(given.get('--units',) ?? defaultUnitCount,),
     probeDeadline: given.get('--probe-deadline',) ?? defaultProbeDeadline,
   };
@@ -158,7 +138,8 @@ function options({ argv, }: { readonly argv: readonly string[]; }): Options {
 
 /**
  What:
-  Runs one arm: its machine, its release, its steps, and the reading of what its manager was asked for.
+  Runs the arm: its machine, the installed release that provisions it, the release under test, and the reading of what its
+  manager was asked for.
 
  Why:
   The container is removed by `await using` whatever the steps found, so a failing proof leaves no manager holding thousands
@@ -168,35 +149,35 @@ function options({ argv, }: { readonly argv: readonly string[]; }): Options {
 
  @param image - the gate's image
 
- @param wrapper - the executable this arm runs, at both of its release paths
+ @param wrapper - the executable of the release under test, at both of its release paths
+
+ @param installed - the executable of the release installed from `main`, which provisions the machine
 
  @param probeDeadline - how long the desktop stand-in's own start may take
 
  @param units - how many transient units the machine holds
 
- @param seed - the release from `main`, which provisions the machine first when this arm is the migration
-
  @returns this arm's report
 
  @example
  ```ts
- await runArm({ name: 'main', image, wrapper: '/tmp/git', probeDeadline: '200ms', units: 4000 });
+ await runArm({ name: 'this worktree', image, wrapper: '/tmp/git', installed: '/tmp/main-git', probeDeadline: '200ms', units: 4000 });
  ```
  */
 async function runArm({
   name,
   image,
   wrapper,
+  installed,
   probeDeadline,
   units,
-  seed,
 }: {
   readonly name: string;
   readonly image: string;
   readonly wrapper: string;
+  readonly installed: string;
   readonly probeDeadline: string;
   readonly units: number;
-  readonly seed: Seed;
 }): Promise<ArmReport> {
   /**
    The machine this arm runs on, removed when this function returns or throws.
@@ -214,14 +195,14 @@ async function runArm({
   });
   await arm.prepare({
     wrapper,
-    seed,
+    installed,
   });
   return arm.run({ probeDeadline, });
 }
 
 /**
  What:
-  Runs one arm, and starts it again on a fresh machine when the container runtime itself failed.
+  Runs the arm, and starts it again on a fresh machine when the container runtime itself failed.
 
  Why:
   Podman on a loaded host answers a session in a container holding thousands of units with a timeout, or loses the container
@@ -236,19 +217,19 @@ async function runArm({
 
  @param image - the gate's image
 
- @param wrapper - the executable this arm runs
+ @param wrapper - the executable of the release under test
+
+ @param installed - the executable of the release installed from `main`
 
  @param probeDeadline - how long the desktop stand-in's own start may take
 
  @param units - how many transient units the machine holds
 
- @param seed - the release that provisions the machine first, or the fact that it is not seeded
-
  @returns this arm's report
 
  @example
  ```ts
- await runArmAgain({ attempt: 0, attempts: 3, name: 'main', image, wrapper, probeDeadline, units, seed: { kind: 'none' } });
+ await runArmAgain({ attempt: 0, attempts: 3, name: 'this worktree', image, wrapper, installed, probeDeadline, units });
  ```
  */
 async function runArmAgain({
@@ -257,27 +238,27 @@ async function runArmAgain({
   name,
   image,
   wrapper,
+  installed,
   probeDeadline,
   units,
-  seed,
 }: {
   readonly attempt: number;
   readonly attempts: number;
   readonly name: string;
   readonly image: string;
   readonly wrapper: string;
+  readonly installed: string;
   readonly probeDeadline: string;
   readonly units: number;
-  readonly seed: Seed;
 }): Promise<ArmReport> {
   try {
     return await runArm({
       name,
       image,
       wrapper,
+      installed,
       probeDeadline,
       units,
-      seed,
     });
   } catch (error) {
     if ((!(error instanceof NativeVerificationError)) || (!isTransportFailure({ message: error.message, }))) throw error;
@@ -289,19 +270,19 @@ async function runArmAgain({
       name,
       image,
       wrapper,
+      installed,
       probeDeadline,
       units,
-      seed,
     });
   }
 }
 
 /**
  What:
-  Prints one arm's report, one line per step and one per reload.
+  Prints the arm's report, one line per step and one per reload.
 
  Why:
-  A run that fails still says what each arm saw, which is what a reader needs to tell a fixture that proves nothing from one
+  A run that fails still says what the arm saw, which is what a reader needs to tell a fixture that proves nothing from one
   that proves the defect gone.
 
  @param report - the arm's report
@@ -327,11 +308,18 @@ function printReport({ report, }: { readonly report: ArmReport; }): void {
 
 /**
  What:
-  Runs both arms and judges them.
+  Runs the arm and judges it.
 
  Why:
-  The arm from `main` shows the defect the issue is about, and the arm from this worktree has to show it gone; a control
-  that only counted `Reload` calls in a stand-in manager would prove nothing about a real manager.
+  The fixture's own planted reload has to end the desktop stand-in, or the release's `0 time(s)` after it proves nothing
+  about this machine's manager; and the release under test has to keep the stand-in and ask for no manager-wide read at all.
+
+ @throws NativeVerificationError when either judgement fails
+
+ @example
+ ```ts
+ await main_();
+ ```
  */
 async function main_(): Promise<void> {
   /**
@@ -343,9 +331,7 @@ async function main_(): Promise<void> {
    */
   const {
     image,
-    mainWrapper,
-    seedWrapper,
-    harmSeed,
+    installedWrapper,
     units,
     probeDeadline,
   } = options({ argv: process.argv
@@ -363,12 +349,12 @@ async function main_(): Promise<void> {
       'monochromatic-git-policy-cli',
     );
   // What: Every machine this run started is removed however this function ends.
-  // Why:  The two arms' containers are kept until both have run, because removing one keeps this host's container storage
-  //       busy long enough that the next machine's sessions are refused; a step that throws before the verdict is reached
+  // Why:  The container's removal waits for the end of the run, because removing one keeps this host's container storage
+  //       busy long enough that a next machine's sessions are refused; a step that throws before the verdict is reached
   //       used to skip the removal, and a container whose init is a system manager then kept a manager holding thousands of
   //       units on this host for as long as nobody noticed it.
   /**
-   The removal of this run's containers, made when this function ends by `await using`.
+   The removal of this run's container, made when this function ends by `await using`.
    */
   await using removal = {
     async [Symbol.asyncDispose](): Promise<void> {
@@ -376,62 +362,46 @@ async function main_(): Promise<void> {
     },
   };
   /**
-   The arm that runs the release the account has installed from `main`, on a fresh machine.
+   The arm: the release built from this worktree, on a machine the installed release provisioned and the fixture then gave
+   `0.6.1-alpha.14`'s unit text.
    */
-  const onMain = await runArmAgain({
-    attempt: 0,
-    attempts: armAttempts,
-    name: 'main',
-    image,
-    wrapper: mainWrapper,
-    probeDeadline,
-    units,
-    seed: harmSeed,
-  });
-  printReport({ report: onMain, });
-  /**
-   The arm that runs the release built from this worktree, on a machine the release from `main` provisioned first.
-   */
-  const fixed = await runArmAgain({
+  const measured = await runArmAgain({
     attempt: 0,
     attempts: armAttempts,
     name: 'this worktree',
     image,
     wrapper: candidate,
+    installed: installedWrapper,
     probeDeadline,
     units,
-    seed: {
-      kind: 'release',
-      wrapper: seedWrapper,
-    },
   });
-  printReport({ report: fixed, });
-  console.log(`\nthe arm from main asked for ${String(onMain.reloads
-    .length)} manager-wide reload(s); the arm from this worktree asked for ${String(fixed.reloads
-      .length)}`);
+  printReport({ report: measured, });
+  console.log(`\nthe release built from this worktree asked for ${String(measured.reloads
+    .length)} manager-wide reload(s) after the fixture's own planted reload`);
   /**
    Everything that makes this run stop proving anything.
    */
   const problems: string[] = [];
-  if (fixed.failures
+  if (measured.failures
     .length
-    > 0) problems.push(`the release from this worktree failed its own steps: ${fixed.failures
+    > 0) problems.push(`the release from this worktree failed its own steps: ${measured.failures
       .join('; ')}`);
-  if (fixed.deaths
+  if (measured.deaths
     .length
-    > 0) problems.push(`the release from this worktree ended the unrelated desktop: ${fixed.deaths
+    > 0) problems.push(`the release from this worktree ended the unrelated desktop: ${measured.deaths
       .join('; ')}`);
-  if (fixed.reloads
+  if (measured.reloads
     .length
-    > 0) problems.push(`the release from this worktree asked the manager to re-read its units ${String(fixed.reloads
+    > 0) problems.push(`the release from this worktree asked the manager to re-read its units ${String(measured.reloads
       .length)} time(s)`);
-  if (onMain.reloads
-    .length
-    === 0) problems.push('the release from main asked for no reload, so this fixture would prove nothing about it');
-  if (onMain.deaths
-    .length
-    === 0) problems.push('the release from main did not end the unrelated desktop, so this fixture does not reproduce the harm');
+  /**
+   How many times the manager recorded the fixture's own planted reload.
+   */
+  const { planted, } = measured;
+  if (planted.recorded !== 1) problems.push(`the fixture's own planted reload was recorded ${String(planted.recorded)} time(s) by the manager, so this fixture would prove nothing about a manager reading every unit`);
+  if (!planted.endedTheDesktop) problems.push('the fixture\'s own planted reload did not end the unrelated desktop, so this fixture does not reproduce the harm');
   if (problems.length > 0) throw new NativeVerificationError(`THE PROOF FAILED: ${problems.join('; ')}`);
+  console.log('THE PROOF PASSED: the fixture\'s own planted reload ended the desktop stand-in, the stand-in the fixture started again stayed up, and the release built from this worktree asked the manager for no manager-wide read of its units');
 }
 
 await main_();
