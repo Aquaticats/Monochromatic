@@ -252,15 +252,9 @@ This page names the label only after that read.
 
 Each on this workstation,
 in its own `systemd-run --user --scope --slice=agent-work.slice`,
-and run four times:
-after the first merge of `origin/main` (`6b10fe5a70`),
-after the second (`6958de9cb1`),
-after the third (`ebb9e32bdd`),
-and after the fourth (`2522579f81`),
-which is the last one before this page.
-The check of `e6e0bfbbb5`,
-the merge between the second and the third,
-was not made,
+and run after each merge of `origin/main` this round made,
+except the one the run was ended at (`e6e0bfbbb5`),
+which was followed by no check
 because the run was ended there and resumed.
 The crate's sources are the same at every one of those trees,
 which `git diff --stat e893a9392d..HEAD -- package/cargo-shadow/cli/src package/dependency-catalog`
@@ -293,20 +287,22 @@ answers with nothing:
 
   - `workstation-the-suite-without-the-two-mount-controls-after-the-last-merge.log`;
   - `workstation-the-suite-without-the-two-mount-controls-after-the-third-merge.log`;
-  - `workstation-the-suite-without-the-two-mount-controls-after-the-fourth-merge.log`.
+  - `workstation-the-suite-without-the-two-mount-controls-after-the-fourth-merge.log`;
+  - `workstation-the-suite-without-the-two-mount-controls-after-the-fifth-merge.log`.
 
-The checks of the two latest merges are kept under names of their own:
+The checks of the later merges are kept under names of their own:
 
 - `workstation-the-check-of-the-crate-after-the-third-merge.log`;
 - `workstation-the-checks-after-the-fourth-merge.log`,
-  which holds that merge's check,
-  its clippy,
-  and its format check;
+  and `workstation-the-checks-after-the-fifth-merge.log`,
+  each holding that merge's check and its clippy;
 - `workstation-the-clippy-of-the-crate-after-the-third-merge.log`;
-- `workstation-the-format-check-of-the-crate-after-the-third-merge.log`;
+- `workstation-the-format-check-of-the-crate-after-the-third-merge.log`,
+  and `workstation-the-format-check-after-the-fifth-merge.log`;
 - `workstation-the-linter-on-the-page.log`,
-  and `workstation-the-linter-on-the-page-after-the-third-merge.log`,
-  both empty because the linter found nothing there.
+  `workstation-the-linter-on-the-page-after-the-third-merge.log`,
+  and `workstation-the-linter-on-the-page-after-the-fourth-merge.log`,
+  all empty because the linter found nothing there.
 
 The same suite was run before the first of those merges,
 on the tree this branch held then,
