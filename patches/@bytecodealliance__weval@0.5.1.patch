@@ -1,0 +1,23 @@
+--- a/index.js
++++ b/index.js
+@@ -18,14 +18,12 @@
+ async function decompressArchive(buf, assetSuffix, exeDir, exeName) {
+   if (assetSuffix === "tar.xz") {
+     const tarBuf = await xz.decompress(buf);
+-    await pipeline(
+-      Readable.from(Buffer.from(tarBuf)),
+-      tar.extract({
+-        cwd: exeDir,
+-        strip: 1,
+-        filter: (filePath) => parse(filePath).base === exeName,
+-      })
+-    );
++    await tar.extract({
++      cwd: exeDir,
++      strip: 1,
++      filter: (filePath) => parse(filePath).base === exeName,
++      input: Readable.from(Buffer.from(tarBuf)),
++    });
+   } else {
+     const entries = unzipSync(buf);
+     const match = Object.entries(entries).find(

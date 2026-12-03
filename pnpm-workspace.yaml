@@ -264,6 +264,17 @@ nodeLinker: isolated
 
 overrides:
   '@anthropic-ai/sdk': 'catalog:'
+  # Clear the node-tar advisories Dependabot opened on tar@7.5.24 (19 alerts,
+  # 18 high and 1 medium; GHSA-xm6h-2993-3ch9 and its siblings, whose first
+  # patched versions are 8.0.0 and 8.0.2). The one consumer is
+  # @bytecodealliance/weval@0.5.1, which @fastly/js-compute@4.4.2 brings into
+  # the Fastly mirror's build; tar 8 changed extract() from a stream to an
+  # async call taking the archive as `input`, so weval's single call is patched
+  # beside this override (patches/@bytecodealliance__weval@0.5.1.patch).
+  # 8.0.5 is the newest 8.x inside the 24h minimumReleaseAge. Drop the pair when
+  # weval reads tar 8 itself.
+  # doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md
+  '@bytecodealliance/weval>tar': '8.0.5'
   # Drop @earendil-works/pi-* transitive deps that this workspace does not
   # exercise: either unused in the published dist, loaded only via lazy
   # `import()` inside provider modules, or loaded through an optional fallback.
@@ -500,6 +511,12 @@ overrides:
   # (@anthropic-ai/sdk, openai, @earendil-works/pi-ai) resolved zod 4.4.3;
   # every consumer accepts `^4` or `^3.25 || ^4`, so the floor stays in range.
   'zod': '>=4.6.6'
+
+patchedDependencies:
+  # weval 0.5.1 pipes its decompressed tar.xz release asset into
+  # tar.extract({cwd, strip, filter}); tar 8 takes it as `input` and returns a
+  # promise. The patch moves that one call, and nothing else.
+  '@bytecodealliance/weval@0.5.1': patches/@bytecodealliance__weval@0.5.1.patch
 
 packageExtensions:
   # mitata calls `import('@mitata/counters')` at runtime to add hardware
