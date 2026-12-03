@@ -3,7 +3,9 @@
 //!  the index file removed,
 //!  the commit's scratch tree emptied,
 //!  the scratch tree replaced by another directory,
-//!  and the same loss under `--amend`.
+//!  the same loss under `--amend`,
+//!  and each of those again in the window between the preparation's presence question and the tree read,
+//!  and in the amend's tree read.
 //! Why:
 //!  The private index is the wrapper's own copy of what the person staged,
 //!  and a commit's content is read from it after the staging is over.
@@ -12,8 +14,12 @@
 //!  so a commit that reads either one while the copy is gone lands a tree that holds nothing,
 //!  and it exits `0`:
 //!  the person's whole checkout is deleted from the branch by a command that reported success.
-//!  The wrapper is paused at the marker after its staging (`CLI_GIT_TEST_ONLY_PHASE_SIGNAL`),
-//!  the loss is made while it waits,
+//!  The wrapper is paused at a marker of the test-only phase signal (`CLI_GIT_TEST_ONLY_PHASE_SIGNAL`):
+//!  after its staging,
+//!  for the three states a review reproduced,
+//!  or before the tree it writes from that copy,
+//!  for the window this round closes.
+//!  The loss is made while it waits,
 //!  and it is released;
 //!  nothing here is a stand-in.
 //!  The control that changes nothing at that same marker shows the machinery of the others is sound:
@@ -61,6 +67,15 @@ const PATIENCE: Duration = Duration::from_secs(120);
 ///  and a control that removed another file there would prove nothing.
 const PRIVATE_INDEX: &str = "commit.index";
 
+/// The phase marker a commit reaches once it has staged its private index,
+/// which is before the preparation asks whether that copy is still there.
+const STAGED: &str = "service-staged";
+
+/// The phase marker a commit reaches between the preparation's presence question and the tree,
+///  which it writes from the private index,
+/// which is the window the round leaves open.
+const TREE_READ: &str = "service-tree-read";
+
 /// The commit most controls of this file run:
 /// one named path,
 /// which the wrapper stages in its own private index before anything reads it.
@@ -77,6 +92,13 @@ const THE_AMEND: &[&str] = &[
     "--",
     "a.txt",
 ];
+
+/// The amend a control of the tree read runs:
+/// an amendment of one named path whose message is attached to its own short option,
+/// because a separate `--message` word beside `--amend` is one of the lines the service refuses as a superset
+/// and such a commit never reaches the tree read this control is about.
+const THE_AMEND_WITH_A_COVERED_MESSAGE: &[&str] =
+    &["commit", "--quiet", "--amend", "-amended", "--", "a.txt"];
 
 /// What a control does to the commit's scratch tree while the wrapper waits at the marker.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -260,27 +282,50 @@ fn commit_paused(
     arguments: &[&str],
     loss: Loss,
 ) -> (Observed, PathBuf) {
+    return commit_paused_at(case, arguments, loss, STAGED);
+}
+
+/// What:
+///  The same run,
+///  paused at the phase its caller names:
+///  the staging,
+///  or the tree read that follows the preparation's presence question.
+/// Why:
+///   A marker stands where the product already reaches a phase,
+///  and the phase each control needs is the one its loss is made in,
+///  so the moment is a word of the control rather than a wait for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const seen = await runPaused(commit, { at: phase, doing: () => removeIndex() });
+/// ```
+fn commit_paused_at(
+    case: &Case,
+    arguments: &[&str],
+    loss: Loss,
+    phase: &str,
+) -> (Observed, PathBuf) {
     let mut command: Command = wrapped_commit(&case.fixture, &case.repo, arguments);
     command.env("XDG_RUNTIME_DIR", &case.service.runtime);
     command.env(
         PHASE_SIGNAL_VARIABLE,
-        format!("service-staged:pause:{}", case.markers.display()),
+        format!("{phase}:pause:{}", case.markers.display()),
     );
     let markers: PathBuf = case.markers.clone();
     return std::thread::scope(|scope| {
         let answering = scope.spawn(|| {
-            let reached: PathBuf = markers.join("service-staged-1.reached");
+            let reached: PathBuf = markers.join(format!("{phase}-1.reached"));
             let began: Instant = Instant::now();
             while !reached.exists() {
                 assert!(
                     began.elapsed() < PATIENCE,
-                    "never happened: the commit staged its index and is held there"
+                    "never happened: the commit reached {phase} and is held there"
                 );
                 std::thread::sleep(Duration::from_millis(5));
             }
             let index: PathBuf = private_index(case);
             make_the_loss(case, loss);
-            std::fs::write(markers.join("service-staged-1.release"), "").expect("release");
+            std::fs::write(markers.join(format!("{phase}-1.release")), "").expect("release");
             return index;
         });
         let seen: Observed = observe(&mut command, b"");
@@ -440,6 +485,47 @@ fn an_amendment_whose_private_index_went_refuses_and_lands_nothing() {
     let case: Case = case("index-gone-amend");
     let before: String = tip(&case);
     let (seen, index): (Observed, PathBuf) = commit_paused(&case, THE_AMEND, Loss::TheIndex);
+    assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  A commit whose private index goes after the preparation's presence question
+///  and before the tree it writes from that copy refuses and lands nothing.
+/// Why:
+///  The question stands at one instant and the tree is read later,
+///  so a copy that goes between them is gone for the read that builds what the commit lands,
+///  and `git write-tree` answers the empty tree for it:
+///  the person's whole checkout was deleted from the branch by a command that reported success.
+///  The window is the one a scratch tree taken by a sweep or by an attempt that ended leaves,
+///  and it has no marker of its own before this round's `service-tree-read`.
+#[test]
+fn a_commit_whose_private_index_went_before_the_tree_read_refuses_and_lands_nothing() {
+    let case: Case = case("index-gone-at-tree-read");
+    let before: String = tip(&case);
+    let (seen, index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, TREE_READ);
+    assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  An amendment whose private index goes after the preparation's presence question
+///  and before the tree the amend records is written from that copy refuses and lands nothing.
+/// Why:
+///  An amendment takes its tree from the private index whole,
+///  and nothing asked whether that copy was still there before this round,
+///  so a loss in this window replaced the branch's commit with one that held nothing.
+#[test]
+fn an_amendment_whose_private_index_went_before_the_tree_read_refuses_and_lands_nothing() {
+    let case: Case = case("index-gone-at-tree-read-amend");
+    let before: String = tip(&case);
+    let (seen, index): (Observed, PathBuf) = commit_paused_at(
+        &case,
+        THE_AMEND_WITH_A_COVERED_MESSAGE,
+        Loss::TheIndex,
+        TREE_READ,
+    );
     assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
     remove_settled(&case.fixture);
 }
