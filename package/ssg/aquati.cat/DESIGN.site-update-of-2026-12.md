@@ -411,9 +411,11 @@ and the RSS feeds and card dates follow the same value (`src/template/pretty-dat
 }
 ```
 
-It is produced by one walk of `dist/` after `build:compress`, because the `.zst` companions must be in the
-archive and their served originals must carry a digest.
-Three rules decide a file's class, and the same module is the only place they are written:
+It is produced by one walk of `dist/` after `build:compress`, and it lists what a visitor is served:
+no `files` entry names a `.zst` companion, because no visitor asks for one by name.
+The companions travel as archive members so the origin's `precompressed` has something to serve,
+and the archive's own digest covers them, which is the one place their bytes are accounted for.
+Three rules decide a served file's class, and the same module is the only place they are written:
 
 - a name matching `\.[0-9a-f]{10}\.` is immutable;
 - every other file is `no-cache`;
@@ -519,19 +521,26 @@ Code, in this order:
     and the distribution change written into `cloudfront/README.md`;
 4.  the Fastly Compute app under `package/ssg/aquati.cat/fastly-serve/`, after the vetting of step 11.
 
+- Control: a dispatch with `dry-run` true builds, sweeps and writes nothing;
+  the first real publish's `verify` job is the end-to-end control, and its output is the evidence
+  that the four names agree.
+
 ### 11. Technology vetting for the Fastly static publisher
 
-`D6` requires it before anything is built on it (`D6`, adopted without a question).
+The sixth round's adopted list requires it before anything is built on it (`D6`).
 It goes through `.agents/skills/choosing-technology/SKILL.md`, as a repository technology decision.
 
 - If it is rejected, the question returns to the owner with the VCL plus Object Storage route and its price,
   because that storage is an add-on (proposal, "What Fastly permits and charges").
   The design does not silently fall back (cross-vendor read, finding L5).
+- Control: the vetting record names the version it approved, and the pinned dependency in
+  `package/ssg/aquati.cat/fastly-serve/package.json` matches it.
 
 ### 12. The sweep on the artifact that will ship
 
 The survey measured a build of `main` on this workstation at `906984403c`;
-the publish builds on a runner (`AGENTS.md` rule `XIV`-free: the credential stays in GitHub).
+the publish builds on a runner instead, because that keeps every publishing credential in GitHub,
+where the owner can scope and revoke it.
 So the 480-load sweep runs again on the workflow's own artifact, served by Caddy from the release tar,
 before any live switch.
 
@@ -556,7 +565,10 @@ Last, one job asks all four hostnames which build they serve and fails loudly on
 
 ### The workflow
 
-File: `.github/workflows/site-publish.yml`. Trigger: `workflow_dispatch` only, never a push (`D5`).
+File: `.github/workflows/site-publish.yml`.
+It runs on GitHub's hosted runners in `Aquaticats/Monochromatic`:
+nothing of the publish runs on the owner's machine, and nothing runs on the server beyond the timer.
+Trigger: `workflow_dispatch` only, never a push (`D5`).
 A push to `main` publishes nothing, which is why the live site is seven months old.
 
 ```yaml
@@ -657,6 +669,10 @@ before the timer is enabled, and Part 5 names that check.
 
 `--latest` is explicit because the builds repository's whole purpose is that URL:
 `/releases/latest/download` must name the newest site build, and nothing else is released there.
+That is also how the fifth round's two rules about releases are satisfied rather than broken:
+a tag prefix selected by the timer, and never "the latest release" of this repository,
+where latest is whichever package release came last.
+Moving builds to a repository of their own made `latest` mean the site build and nothing else (`D9`).
 The release notes name the commit, the build id and the sweep report's artifact link.
 
 **`wait-origin`.** Polls `https://aquati.cat/site-build.json` every 20 seconds up to 20 minutes
@@ -667,9 +683,9 @@ and succeeds when `build` equals the version.
 for the federation itself), then runs `mise run //package/ssg/aquati.cat:publish:aws -- --build "$VERSION"`,
 which:
 
-- reads `site-build.json`, and for each file except the `.zst` companions issues
+- reads `site-build.json`, and for each file it names issues
   `aws s3 cp --cache-control <class> --content-type <type> --metadata-directive REPLACE`
-  to `s3://$BUCKET/<path>`;
+  to `s3://$BUCKET/<path>` (a mirror gets no `.zst` companion, because it compresses on its own);
 - writes `site-build.json` last, and prunes keys under the bucket's root that the manifest does not name;
 - stores the tar and manifest under `s3://$BUCKET/builds/<version>/` for rollback.
 
@@ -761,6 +777,16 @@ Every key, and what it does:
   The setting's floor is 2, and a smaller value is bumped to 2 with a warning
   (`src/sysupdate/sysupdate-transfer.c:239`), so it cannot express "keep none".
   Three builds cost about 60 MB on the server, which is why three is affordable.
+
+Two ownership facts follow from this file, and both are set up once by the runbook:
+
+- `systemd-sysupdate` runs as root and unpacks as root, so every file under `/srv/aquati.cat/releases`
+  is root's. Caddy reads it as its own user, so `/srv/aquati.cat` and its `releases` directory are `0755`,
+  and the archive is built with mode 0644 for files and 0755 for directories, which the runner's umask gives.
+- `ReadOnly=` is deliberately not set. For a directory target it sets the immutable file attribute
+  (`sysupdate.d(5)`, `[Target] ReadOnly=`), and this design needs `InstancesMax=` to be able to remove an
+  old version. That an immutable directory would refuse that removal is an inference from the attribute
+  and not a measurement; leaving the setting out avoids needing to know.
 
 **On the brief's reading of this file.** The brief's reading was that `Path=` points at
 `/releases/latest/download` and that each release's `SHA256SUMS` lists only that build, which sysupdate
@@ -991,8 +1017,11 @@ The throwaway tests come before every live switch, as the owner decided.
     and the public key to the server as `/etc/systemd/import-pubring.gpg`
     (`gpg --export > /etc/systemd/import-pubring.gpg`; `sysupdate.d(5)` names that path and
     `.../import-pubring.pgp` as the keyring).
-    Check: on the server, `gpgv --keyring /etc/systemd/import-pubring.gpg SHA256SUMS.gpg SHA256SUMS` over the
-    files of the first throwaway release answers "Good signature".
+    Check: sign one file on the workstation with the new key (`sha256sum` of it into `SHA256SUMS`,
+    then `gpg --detach-sign`), copy both to the server, and run
+    `gpgv --keyring /etc/systemd/import-pubring.gpg SHA256SUMS.gpg SHA256SUMS`:
+    it answers "Good signature". A second check happens at the first publish, where
+    `systemd-sysupdate`'s own run names no signature failure (runbook step 15).
 
 4.  **Check the server's tool and its reach.** **once**, and the first half again after any OS upgrade.
     Needs: the server's SSH.
@@ -1029,8 +1058,8 @@ The throwaway tests come before every live switch, as the owner decided.
     Check: `curl --include https://aquati.cat/` answers the old homepage **with** `Cache-Control: no-cache`,
     `curl --include https://aquati.cat/styles.ff45fb5dc8.css` answers `immutable`,
     `curl --include https://aquati.cat/en/no-such-page` answers 404 with the not-found body and `no-store`,
-    and `curl --silent https://aquati.cat/index.html.zst --output /dev/null --write-out '%{http_code}\n'`
-    answers 200 (the companions are served).
+    and `curl --include --header 'Accept-Encoding: zstd' https://aquati.cat/en/about` answers
+    `Content-Encoding: zstd` (the companions are served, not only present).
     The seed's name must satisfy the target pattern `aquati.cat_@v` and sort older than the first real build,
     which `0.0.0-seed` does under `strverscmp_improved`; step 5's `list` proves the pattern matches.
     Keep `/srv/ssg-test` until one publish has gone through, then remove it.
@@ -1263,10 +1292,12 @@ Each item is reported, never silently changed.
     and the rollback target only exists from the second publish on.
 
 6.  **`D9`'s wording about the redirect is incomplete.**
-    It records that GitHub's release downloads resolved into `185.199.108.0/22`.
-    The first hop is `github.com` itself, which resolves elsewhere (`140.82.112.0/20` in GitHub's published
-    `web` list, one of the lists `hetzner.tf:360-367` reads). Both hops must be reachable, which is why the
-    runbook's `curl` uses `--location` and prints `remote_ip` rather than testing one address.
+    It records that GitHub's release downloads resolved into `185.199.108.0/22`, which is the redirect's
+    target. The first hop is `github.com` itself, which resolves elsewhere: this run did not refetch
+    GitHub's published address list, so the claim that its range is inside one of the lists
+    `hetzner.tf:360-367` reads is not checked here.
+    Both hops must be reachable, which is why the runbook's `curl` uses `--location` and prints the
+    `remote_ip` it ended at rather than testing one address.
 
 7.  **One requirement is implemented as a gate the owner did not ask for.**
     The resume PDF blocks the publish (`D4`, "the publish at the end waits for it") with nothing that enforces it.
