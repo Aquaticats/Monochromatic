@@ -394,6 +394,8 @@ pub(crate) fn what_the_removal_has_changed(
                 "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {cancel_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
                 slot = quoted(slot),
                 cancel_slot = cancel_slot
+            )
+        }
         WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
             an_earlier_runs_plan_stands,
         } => {
