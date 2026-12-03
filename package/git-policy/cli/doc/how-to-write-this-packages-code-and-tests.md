@@ -203,6 +203,15 @@ so a control whose body reads the chain record closes the record it inherited be
 issue 6514):
 the lookup answers with the first descriptor of that name in `/proc/self/fd`,
 and a process holding two read the test process's record rather than the one the control wrote.
+A control's child that asks about the chain closes the record it inherited before it asks,
+because a marker in that record names a live process above the child,
+and the guard reads that start as the child's own chain
+(`invocation/forwarded_git_failed_start_tests.rs`,
+issue 6665):
+the threaded run of the module met it twice on 2026-11-28,
+once through a read of the repository and once through a child a test process waited for,
+and `a_child_of_this_test_reads_no_chain_record_another_test_made`
+plants each of those markers on purpose to show the answer does not depend on one.
 The switch that keeps a control's durability syncs in the page cache is one of those facts:
 it belongs to the process,
 so a control that sets it runs its body in a child,
