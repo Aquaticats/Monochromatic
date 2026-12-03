@@ -5140,8 +5140,7 @@ That width follows the window,
 never the name (D18).
 Amends D1's cap at the rendered width of "Camellia" for one row.
 
-Read by the session,
-open to the human's veto:
+Confirmed by the human on 2026-12-02T22:52-05:00 ("Same switch as today"):
 the control still chooses one row only when the four segments fit with the Shuffle label at D1's "Camellia" width,
 and otherwise falls back to 2×2 and then one per row as D1 orders;
 the extra width is given to the Shuffle segment only after one row is chosen.
@@ -5177,7 +5176,7 @@ the button shows its icon only,
 keeping its tooltip and its spoken name "Open folder"
 and its 48 px target (ATS).
 When the title would stay cut even with the label hidden,
-the label stays,
-as the human's words read;
-open to the human's veto.
+the label stays:
+asked on 2026-12-02T22:52-05:00,
+the human chose "Hide only if the title then fits" over hiding it whenever the title is cut.
 Applies to desktop and Android.

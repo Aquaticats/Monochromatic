@@ -569,7 +569,8 @@ Given through the question tool in the session that recorded the note under "Sta
   "No, I meant 1A, 2 expand, but the outside of the modes selector should always align with the outside of 0:04 and
   3:47, and 3A 4A 5 Hide label of \"Open folder\" when hiding it would cause the folder title to fit."):
   recorded as D135 to D139 in `package/music-player/design/decisions.md`,
-  with the session's readings of D136 and D139 open to veto.
+  D136's one-row switch (unchanged from today) and D139's literal reading (the label hides only when the whole title then
+  fits) were confirmed by the owner at 22:52.
 - The desktop end-to-end runner finds the compositor on `PATH` (`1d83d06e33`);
   its run without `E2E_COMPOSITOR` logged `compositor /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-nested-wayland-session`.
 
