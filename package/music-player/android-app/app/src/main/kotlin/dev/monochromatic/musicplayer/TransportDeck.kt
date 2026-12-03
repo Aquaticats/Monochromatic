@@ -865,7 +865,9 @@ private fun deckHeading(
                     )
                     Text(
                         text = "/",
-                        modifier = Modifier.padding(horizontal = HEADING_SEPARATOR_PADDING),
+                        modifier = Modifier
+                            .padding(horizontal = HEADING_SEPARATOR_PADDING)
+                            .tabletopTextHop(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
@@ -887,6 +889,15 @@ private fun deckHeading(
         }
         Text(
             text = subtitle,
+            // What:     The deck's subtitle hops the hinge band like every other text of the window (E3).
+            // Why:      The deck is one of the four text surfaces the band crosses; only the glyphs move, so the deck's
+            //           controls keep their places and their targets (D130).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <p style={{ transform: `translateY(${hop}px)` }}>{subtitle}</p>
+            // ```
+            modifier = Modifier.tabletopTextHop(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -929,7 +940,14 @@ private fun deckHeadingPart(
     Box(modifier = partModifier, contentAlignment = alignment) {
         Text(
             text = text,
-            modifier = if (onClick == null) Modifier else Modifier.padding(horizontal = HEADING_PART_TEXT_PADDING),
+            // A heading part (the folder name or the playing title) hops the hinge band as one text block (E3).
+            modifier = if (onClick == null) {
+                Modifier.tabletopTextHop()
+            } else {
+                Modifier
+                    .padding(horizontal = HEADING_PART_TEXT_PADDING)
+                    .tabletopTextHop()
+            },
             color = color,
             style = style,
             textAlign = textAlign,
@@ -960,6 +978,8 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
         val timeStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
         Text(
             text = deckClockLabel(positionSec),
+            // The elapsed clock hops the hinge band like every other text of the deck (E3).
+            modifier = Modifier.tabletopTextHop(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = timeStyle,
         )
@@ -986,6 +1006,8 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
         )
         Text(
             text = deckClockLabel(durationSec),
+            // The total clock hops the hinge band like the elapsed one (E3).
+            modifier = Modifier.tabletopTextHop(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = timeStyle,
         )
@@ -1226,6 +1248,8 @@ private fun shuffleLabelRow(
     ) {
         Text(
             text = SHUFFLE_PREFIX,
+            // The shuffle prefix hops the hinge band as its own text block (E3).
+            modifier = Modifier.tabletopTextHop(),
             maxLines = 1,
             overflow = TextOverflow.Clip,
             style = textStyle,
@@ -1237,7 +1261,10 @@ private fun shuffleLabelRow(
         )
         Text(
             text = folderName,
-            modifier = Modifier.width(with(density) { folderWidthPx.toDp() }),
+            // The shuffled folder's name hops the hinge band like the prefix beside it (E3).
+            modifier = Modifier
+                .width(with(density) { folderWidthPx.toDp() })
+                .tabletopTextHop(),
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
             style = textStyle,
@@ -1344,7 +1371,10 @@ private fun variableWidthModeSegment(
         } else {
             Text(
                 text = modeLabelFor(mode, shuffleFolderLabel),
-                modifier = Modifier.clearAndSetSemantics {},
+                // The playback-mode label hops the hinge band as its own text block (E3).
+                modifier = Modifier
+                    .clearAndSetSemantics {}
+                    .tabletopTextHop(),
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 onTextLayout = { result ->

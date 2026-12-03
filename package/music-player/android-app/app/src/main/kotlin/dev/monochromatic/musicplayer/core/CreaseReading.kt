@@ -2,7 +2,7 @@
 // Jetpack WindowManager `FoldingFeature` list is read by `CreaseDetection.kt` into plain numbers, and this file decides
 // from them, so every case runs on the JVM without Android types (a `Rect` cannot be built in a host unit test).
 // Two answers come out of one report: a vertical fold is the crease that moves text sideways (D110, E2), and a
-// separating horizontal fold is tabletop posture's hinge band, which the track list keeps its text out of (E3).
+// separating horizontal fold is tabletop posture's hinge band, which the text of every surface hops out of (E3).
 
 // What:     `package dev.monochromatic.musicplayer.core` places the rule beside the pane split that consumes it.
 // Why:      The rule takes plain values only, so it shares the core package and needs no import.
@@ -87,9 +87,9 @@ internal data class FoldReading(
 }
 
 // What:     `data class TabletopBand` is the horizontal band a half-opened device puts across the window.
-// Why:      The track list keeps its text out of this band (E3), so the band travels as one value with its two edges in
-//           window pixels, and the height is derived rather than stored twice. It is public because the player screen's
-//           own function is public and takes the band as a parameter, as it already takes the crease width.
+// Why:      Every text surface hops its text out of this band (E3), so the band travels as one value with its two
+//           edges in window pixels, and the height is derived rather than stored twice. It is public because the
+//           player screen's own function is public and takes the band as a parameter, as it already takes the width.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -122,7 +122,8 @@ data class TabletopBand(
 // };
 // ```
 /**
- * Returns the band the track list keeps its text out of: [band] widened to at least [floorPx] tall around its centre.
+ * Returns the band every text surface keeps its text out of: [band] widened to at least [floorPx] tall around its
+ * centre.
  *
  * @param band the hinge band as the platform reports it, in the pixels of the same window.
  * @param floorPx least total height of the band in physical pixels, which is the crease floor of D110.

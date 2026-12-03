@@ -602,6 +602,15 @@ private fun railCellTarget(cell: RailCell, selected: Boolean, ringed: Boolean, o
             ) {
                 Text(
                     text = cell.label,
+                    // What:     The selected cell's label hops the hinge band like every other text (E3).
+                    // Why:      The rail is one of the four text surfaces the band crosses, and its circle and fill
+                    //           stay where they are while only the glyphs move (D130).
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // <span style={{ transform: `translateY(${hop}px)` }}>{cell.label}</span>
+                    // ```
+                    modifier = Modifier.tabletopTextHop(),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 )
@@ -609,6 +618,8 @@ private fun railCellTarget(cell: RailCell, selected: Boolean, ringed: Boolean, o
         } else {
             Text(
                 text = cell.label,
+                // The rail's other cells hop the hinge band the same way the selected one does (E3).
+                modifier = Modifier.tabletopTextHop(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -636,12 +647,22 @@ private fun cellNames(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = cell.label,
-            modifier = Modifier.padding(
-                start = HEADING_START,
-                top = HEADING_TOP,
-                end = paneEndInset(HEADING_END),
-                bottom = HEADING_BOTTOM,
-            ),
+            // What:     A section heading hops the hinge band like every other text of the grid (E3).
+            // Why:      The hop is added after the padding, so the rule measures the heading's own edges rather than
+            //           the space around it: padding that reaches the band moves nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <h3 style={{ padding: ..., transform: `translateY(${hop}px)` }}>{cell.label}</h3>
+            // ```
+            modifier = Modifier
+                .padding(
+                    start = HEADING_START,
+                    top = HEADING_TOP,
+                    end = paneEndInset(HEADING_END),
+                    bottom = HEADING_BOTTOM,
+                )
+                .tabletopTextHop(),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleLarge,
         )
@@ -724,7 +745,17 @@ private fun folderNameTarget(name: String, selected: Boolean, ringed: Boolean, o
         )
         Text(
             text = name,
-            modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING),
+            // What:     A folder name hops the hinge band like every other text of the grid (E3).
+            // Why:      The hop is added after the name's padding, and every name of one wrapped line has the same
+            //           edges, so a line moves as one and its targets and selection bar stay where they are (D130).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <span style={{ padding: ..., transform: `translateY(${hop}px)` }}>{name}</span>
+            // ```
+            modifier = Modifier
+                .padding(horizontal = NAME_TEXT_PADDING)
+                .tabletopTextHop(),
             color = textColor,
             style = textStyle,
         )

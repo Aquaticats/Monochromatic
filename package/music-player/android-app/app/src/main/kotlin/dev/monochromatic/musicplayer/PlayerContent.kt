@@ -140,10 +140,12 @@ import androidx.compose.ui.unit.dp
 // import type { PlayerContentModel } from "dev.monochromatic.musicplayer/core/PlayerContentModel";
 // ```
 import androidx.compose.ui.platform.LocalDensity
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
+import dev.monochromatic.musicplayer.core.tabletopDodgeBand
 
 // What:     `private const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f` is the width below which the
 //           cover layout draws.
@@ -228,8 +230,8 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
 // What:     `fun playerContent(...)` draws the production player screen for the given model and picker state.
 // Why:      The screen is stateless: the caller owns the picker and the controller, so the same function serves
 //           the production activity and the debug host. It also carries the two fold readings: the crease width of the
-//           unfolded screen (D110, E2) and the hinge band of tabletop posture, which the track list keeps its text out
-//           of (E3).
+//           unfolded screen (D110, E2) and the hinge band of tabletop posture, which every text surface hops its text
+//           out of (E3).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -241,7 +243,7 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
  *
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110).
  * @param tabletopBandPx hinge band of tabletop posture in window pixels, or null when the device is not half-opened
- *     (E3).
+ *     (E3). It is widened here to D110's crease floor, so no surface below sees a band thinner than the floor.
  */
 @Composable
 fun playerContent(
@@ -258,10 +260,13 @@ fun playerContent(
     val canvas: Color = canvasColor(dark = dark)
     // Text and icons that set no color of their own read LocalContentColor, which is black unless a Surface or
     // Scaffold provides one; the screen paints its own canvas, so it provides the theme's on-surface color itself.
-    // The hinge band is provided beside it, so every track list in the window finds it without a new parameter (E3).
+    // The hinge band is provided beside it, widened once to the least band text keeps out of (E2, D110), so every text
+    // surface of the window finds the same band without a new parameter (E3).
     CompositionLocalProvider(
         LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-        LocalTabletopBand provides tabletopBandPx,
+        LocalTabletopBand provides tabletopBandPx?.let { band ->
+            tabletopDodgeBand(band = band, floorPx = CREASE_FLOOR_WIDTH_PX)
+        },
     ) {
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(color = canvas)) {
             if (isCoverLayout(maxWidth.value)) {
