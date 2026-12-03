@@ -36,9 +36,11 @@ pub(crate) fn without_the_paths<ChosenPath: AsRef<Path>>(
     text: &str,
     paths: &[ChosenPath],
 ) -> String {
-    // RED: the cut is not made yet, so the text a control judges still holds every path.
-    let _paths: &[ChosenPath] = paths;
-    return String::from(text);
+    let mut words: String = String::from(text);
+    for path in paths {
+        words = words.replace(path.as_ref().display().to_string().as_str(), "");
+    }
+    return words;
 }
 
 /// Controls for the cut above.
