@@ -144,6 +144,28 @@ function ended(
 }
 
 /**
+ Builds the `queue-operation` line Claude Code writes when it queues a script's end, the form most ends take.
+
+ @param evalNumber - eval number of the script that ended
+
+ @returns one JSONL line
+
+ @example
+ ```ts
+ queuedEnd(EVAL_NUMBER);
+ ```
+ */
+function queuedEnd(evalNumber: number,): string {
+  return JSON.stringify({
+    type: 'queue-operation',
+    operation: 'enqueue',
+    timestamp: '2026-12-03T09:27:27.779Z',
+    sessionId: 'test-session',
+    content: `<event kind="repl-eval" at="2026-12-03T09:27:27.778Z" eval="${String(evalNumber,)}" ms="3615201" status="settled"></event>`,
+  },);
+}
+
+/**
  Transcript in which the script that asked is still running.
  */
 const ASKED = [
@@ -199,6 +221,27 @@ await describe({
           },
         },),
         it({
+          name: 'reports none once the end of the script that asked is queued',
+          fn: async () => {
+            expect(hasOpenQuestionTool({ transcriptLines: [...ASKED, queuedEnd(EVAL_NUMBER,),], backgroundTasks: CODE_RUNNING, },),)
+              .toBe(false,);
+          },
+        },),
+        it({
+          name: 'ignores a queued status update that is not a script end',
+          fn: async () => {
+            /**
+             The status line Claude Code queues while a script runs on.
+             */
+            const statusUpdate = JSON.stringify({
+              type: 'queue-operation',
+              operation: 'enqueue',
+              content: `<event kind="repl-status" at="2026-12-03T09:26:42.634Z" pending="1">1 eval pending: #${String(EVAL_NUMBER,)}</event>`,
+            },);
+            expect(hasOpenQuestionTool({ transcriptLines: [...ASKED, statusUpdate,], backgroundTasks: CODE_RUNNING, },),).toBe(true,);
+          },
+        },),
+        it({
           name: 'reports none once the script that asked stopped at its wall-clock limit',
           fn: async () => {
             expect(hasOpenQuestionTool({
@@ -229,6 +272,15 @@ await describe({
           fn: async () => {
             expect(hasOpenQuestionTool({
               transcriptLines: [innerCall({ toolUseId: HOST, toolName: QUESTION_TOOL_NAME, },),],
+              backgroundTasks: CODE_RUNNING,
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'counts an end written before the receipt, as Claude Code writes a quick script\'s records',
+          fn: async () => {
+            expect(hasOpenQuestionTool({
+              transcriptLines: [ASKED[1], queuedEnd(EVAL_NUMBER,), ASKED[0],],
               backgroundTasks: CODE_RUNNING,
             },),).toBe(false,);
           },

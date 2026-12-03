@@ -18,12 +18,21 @@
  - the `REPL` tool result `(dispatched #N)`, which ties the call's `tool_use_id` to its eval number;
  - a `data-flow-records` record with an entry naming `AskUserQuestion`, that `tool_use_id` and an
    `inner_call_index`, written when the script calls the tool, before the user answers;
- - a `poll_events` attachment with an envelope whose opening `<event>` tag carries
-   `kind="repl-eval"`, the eval number and `status="settled"`, written when the script ends,
-   whether the user answered, the script threw, or it reached its wall-clock limit.
+ - an `<event>` tag carrying `kind="repl-eval"`, the eval number and `status="settled"`, written
+   when the script ends, whether the user answered, the script threw, or it reached its wall-clock
+   limit. It arrives as the content of a `queue-operation` enqueue record, and sometimes also as
+   an envelope of a `poll_events` attachment: in the 2026-12-03 incident transcript every one of
+   149 queued ends had the queue record, and 105 of them had no `poll_events` copy.
 
  A later receipt whose eval number is not larger also ends a script: eval numbers only grow within one
  REPL context, so a smaller or equal one means the context that ran the script is gone.
+
+ File order is not time order: a quick script's end can be written before its receipt. An end
+ therefore counts when it follows the receipt or the question call, whichever comes first.
+
+ Limit: a script that starts the question tool without awaiting it ends at once, and the answer
+ arrives later as late output, so its question reads as closed as soon as the script ends. A real
+ session met this on 2026-12-03 at 07:31:25Z; that stop was released for another reason.
 
  Evidence, limits and the blocking alternative are in
  `doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md`.
@@ -138,6 +147,7 @@ type EvalMark = {
 function mentionsQuestionEvidence(line: string,): boolean {
   return line.includes(RECEIPT_PREFIX,)
     || line.includes('"data-flow-records"',)
+    || line.includes('"queue-operation"',)
     || line.includes('"poll_events"',);
 }
 
@@ -387,18 +397,30 @@ function endedEvalNumber(envelope: string,): number | typeof NO_EVAL_NUMBER {
 }
 
 /**
- Eval numbers of the scripts one `poll_events` attachment reports as ended.
+ Eval numbers of the scripts one record reports as ended.
+
+ Claude Code queues each end as the content of a `queue-operation` enqueue record, and sometimes
+ also delivers it as an envelope of a `poll_events` attachment; both are read.
 
  @param record - parsed transcript record
 
- @returns eval number of each ended script the attachment delivers
+ @returns eval number of each ended script the record carries
 
  @example
  ```ts
- settledEvalNumbers(record); // [120]
+ settledEvalNumbers({ type: 'queue-operation', operation: 'enqueue', content: '<event kind="repl-eval" eval="120" status="settled"></event>' }); // [120]
  ```
  */
 function settledEvalNumbers(record: TranscriptRecord,): readonly number[] {
+  if ((record.type === 'queue-operation')
+    && (record.operation === 'enqueue')
+    && (record.content !== undefined)) {
+    /**
+     Eval number of the script this queued event reports as ended, or the sentinel.
+     */
+    const queued = endedEvalNumber(record.content,);
+    return ((typeof queued) === 'symbol') ? [] : [queued as number,];
+  }
   /**
    Attachment payload, absent on every other record kind.
    */
@@ -429,7 +451,8 @@ function settledEvalNumbers(record: TranscriptRecord,): readonly number[] {
 
  A question call whose receipt is not in the tail is skipped: a compaction writes the whole ledger
  again, naming question calls whose scripts ended long before, and without the receipt nothing ties
- them to a script that could still run.
+ them to a script that could still run. A compaction's copy of a question call still in the tail is
+ ignored too, since only the first line naming a call anchors it.
 
  @param transcriptLines - transcript tail, oldest first
 
@@ -463,9 +486,9 @@ function hasOpenQuestionTool(
    */
   const receipts: EvalMark[] = [];
   /**
-   `REPL` calls whose script called the question tool.
+   First line naming each `REPL` call whose script called the question tool.
    */
-  const hosts = new Set<string>();
+  const hostPositions = new Map<string, number>();
   /**
    Latest end seen per eval number.
    */
@@ -498,8 +521,14 @@ function hasOpenQuestionTool(
       );
       receipts.push(mark,);
     }
-    for (const toolUseId of questionHosts(record,))
-      hosts.add(toolUseId,);
+    for (const toolUseId of questionHosts(record,)) {
+      if (!hostPositions.has(toolUseId,)) {
+        hostPositions.set(
+          toolUseId,
+          position,
+        );
+      }
+    }
     for (const evalNumber of settledEvalNumbers(record,)) {
       lastEndByEval.set(
         evalNumber,
@@ -508,23 +537,38 @@ function hasOpenQuestionTool(
     }
   }
 
-  return [...hosts,].some(function stillOpen(toolUseId,) {
+  for (const [toolUseId, hostPosition,] of hostPositions) {
     /**
      Receipt of the `REPL` call that asked, if the tail holds it.
      */
     const receipt = receiptByCall.get(toolUseId,);
     if (receipt === undefined)
-      return false;
+      continue;
+    /**
+     Earliest line known to belong to this script; an end after it is this script's end.
+     */
+    const anchor = Math.min(
+      receipt.position,
+      hostPosition,
+    );
     /**
      Line of the latest end reported for that eval number, if any.
      */
     const lastEnd = lastEndByEval.get(receipt.evalNumber,);
-    if ((lastEnd !== undefined) && (lastEnd > receipt.position))
-      return false;
-    return !receipts.some(function contextStartedOver(later,) {
-      return (later.position > receipt.position) && (later.evalNumber <= receipt.evalNumber);
+    if ((lastEnd !== undefined) && (lastEnd > anchor))
+      continue;
+    /**
+     Whether a later receipt shows the REPL context that ran this script started over.
+     */
+    const contextStartedOver = receipts.some(function startedOver(later,) {
+      return (later !== receipt)
+        && (later.position > receipt.position)
+        && (later.evalNumber <= receipt.evalNumber);
     },);
-  },);
+    if (!contextStartedOver)
+      return true;
+  }
+  return false;
 }
 
 //endregion Detection

@@ -195,14 +195,12 @@ const QUESTION_ASKED = [
 ] as const;
 
 /**
- Transcript line delivering the end of that script.
+ Transcript line queuing the end of that script, the form most ends take.
  */
 const QUESTION_SCRIPT_ENDED = JSON.stringify({
-  type: 'attachment',
-  attachment: {
-    type: 'poll_events',
-    envelopes: [`<event nonce="n" kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="1" status="settled">\n<result>{}</result>\n</event>`,],
-  },
+  type: 'queue-operation',
+  operation: 'enqueue',
+  content: `<event kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="1" status="settled"></event>`,
 },);
 
 /**
