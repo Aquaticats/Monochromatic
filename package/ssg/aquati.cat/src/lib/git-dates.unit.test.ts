@@ -240,18 +240,6 @@ type FixtureRepository = {
   */
   readonly postPath: string;
   /**
-   Hash of the oldest commit, which added the file.
-  */
-  readonly addedHash: string;
-  /**
-   Hash of the commit that only moved the file.
-  */
-  readonly movedHash: string;
-  /**
-   Hash of the commit that changed the file's content.
-  */
-  readonly editedHash: string;
-  /**
    Hash of the commit that rewrapped the file, the one the skip list names.
   */
   readonly rewrappedHash: string;
@@ -297,10 +285,7 @@ async function buildFixtureRepository(): Promise<FixtureRepository> {
     ),
     'one\ntwo\nthree\nfour\nfive\n',
   );
-  /**
-   Hash of the commit that added the file.
-  */
-  const addedHash = await commitFixture({
+  await commitFixture({
     directory,
     message: 'add the post',
     authorDate: FIXTURE_DATES.added,
@@ -314,10 +299,7 @@ async function buildFixtureRepository(): Promise<FixtureRepository> {
       movedPath,
     ],
   },);
-  /**
-   Hash of the commit that only moved the file.
-  */
-  const movedHash = await commitFixture({
+  await commitFixture({
     directory,
     message: 'move the post',
     authorDate: FIXTURE_DATES.moved,
@@ -330,10 +312,7 @@ async function buildFixtureRepository(): Promise<FixtureRepository> {
     ),
     'one\ntwo\nthree\nfour\nFIVE\n',
   );
-  /**
-   Hash of the commit that changed the content.
-  */
-  const editedHash = await commitFixture({
+  await commitFixture({
     directory,
     message: 'edit the post',
     authorDate: FIXTURE_DATES.edited,
@@ -361,9 +340,6 @@ async function buildFixtureRepository(): Promise<FixtureRepository> {
       directory,
       movedPath,
     ),
-    addedHash,
-    movedHash,
-    editedHash,
     rewrappedHash,
   };
 }
