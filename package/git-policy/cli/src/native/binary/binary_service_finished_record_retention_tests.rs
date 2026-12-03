@@ -606,7 +606,7 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
             .args(["--instance", instance_of(git_dir.as_path()).as_str()])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::inherit())
+            .stderr(super::support::the_stream_a_fixture_service_writes_to())
             .spawn()
             .expect("a service starts");
         services.push(child);

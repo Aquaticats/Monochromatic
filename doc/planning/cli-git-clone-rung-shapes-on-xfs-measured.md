@@ -705,3 +705,92 @@ and the page carries what it takes):
   which this page does not quote:
   the `usual` one is the shallow fixture the clone rung refused,
   and one clean-twin run lost four rounds to a branch name an earlier run had left behind.
+
+## What the deciding comparison measured afterwards, 2026-12-02
+
+Recorded 2026-12-02T07:40:00-05:00.
+Every ratio on this page is the clone's time over **plain Git**,
+with no wrapper and no option of the wrapper's.
+The project's owner decided on 2026-12-02 that a limit is judged by the ratio to **the checkout a declined add runs**
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The run a clone limit is judged against"),
+which is Git with the wrapper's own `-c checkout.workers=0` and so checks out in parallel,
+with the ratio to plain Git reported beside it.
+The round of issue 6885 made that measurement on a rented `c3-16-flex` machine,
+on XFS,
+btrfs and ZFS,
+and its page is `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`.
+
+On XFS the same shapes read,
+clone over the deciding checkout first and over plain Git second
+(median,
+range,
+counted rounds at or below 1.0):
+
+- 10,002 paths of 26,002,607 bytes with three changed paths:
+  **2.486** (2.121 to 2.928),
+  0 of 8,
+  and 0.943 (0.855 to 1.050),
+  6 of 8;
+- the same with 260,026,007 bytes:
+  **2.060** (1.791 to 2.260),
+  0 of 8,
+  and 0.556 (0.526 to 0.599),
+  8 of 8;
+- this repository's tree,
+  33,994 paths and 878,333,266 bytes,
+  with three changed paths:
+  **0.910** (0.849 to 0.960),
+  8 of 8,
+  and 0.356 (0.351 to 0.395),
+  8 of 8;
+- the clean 2,600-byte shape:
+  **2.119** (1.748 to 2.552),
+  0 of 8,
+  and 0.767 (0.734 to 0.929),
+  8 of 8;
+- a clean tree of 10,002 paths averaging 26,000 bytes a file:
+  **1.773** (1.589 to 2.068),
+  0 of 8,
+  and 0.522 (0.468 to 0.596),
+  8 of 8.
+
+That answers the question this page leaves open under "What the measurement would support for XFS"
+("whether the arm the limits are judged against should be Git's own checkout with the wrapper's own configuration,
+since that is what a declined add actually runs"):
+it is,
+and the answer moves two limits.
+The whole-tree size does not move,
+because the shapes below 762,000,000 bytes lose on both comparisons and the one
+above it wins on both,
+so the bracket the pin sits in is the same.
+The mean edge and the changed-path cut do move,
+because on the deciding comparison plain Git's parity at 6,000 changed
+paths and at 26 KB a file is a loss,
+and the values which rested on that parity are now pinned above the losses
+(the source holds each value with its measurement).
+For the cut that round measured this repository's tree at 250,
+500,
+1,000,
+2,000 and 4,249 changed paths on XFS
+(1.028,
+1.089,
+1.151,
+1.223 and 1.236 of the deciding checkout) and on ZFS
+(0.717,
+0.923,
+0.880,
+0.956 and 0.936),
+so XFS takes a hundredth of the tracked paths with a floor of 500,
+and ZFS keeps the quarter it stood at before the round,
+whose own measurement ran only up to 4,249 changed paths,
+an eighth of that tree,
+with the span from 4,250 to 8,498 unmeasured;
+the cut is now per filesystem,
+as the mean edge already was.
+The page's other open point,
+whether XFS takes a whole-tree rule or none,
+keeps its answer:
+it takes one,
+and on the deciding comparison the rule's ground is stronger than this page could show,
+because the copy loses by 2.1 to 2.5 times where plain Git showed only 1.3.
