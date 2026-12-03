@@ -171,6 +171,44 @@ found these, so they are fixed unless the owner says otherwise:
 Issue 2582 (Firefox console errors from the subset fonts) shows only in a browser's developer console,
 so it is not counted as visible to a visitor.
 
+## Decisions of the sixth round
+
+Answered by the owner through the question tool at 2026-12-02T22:33:01-05:00.
+
+- The server's Caddy site block stays hand-kept:
+  the repository documents the exact block the server must hold,
+  and the owner pastes it when it changes.
+  The session had recommended importing a public snippet shipped with each build,
+  so the block cannot drift from the repository as it has now;
+  the owner's choice keeps every byte of the private file off the build.
+- The theme toggle remembers its setting in the browser's `localStorage`,
+  applied before the page paints.
+- The footer ticker's lines get Catalan and Chinese versions,
+  adapted where wordplay does not translate.
+- Tags get Catalan and Chinese display names;
+  their URLs stay as they are.
+
+## Adopted without a question, sixth round
+
+Each follows from an earlier answer or from the research proposal's measured constraints;
+the owner may veto any.
+
+- CloudFront serves its own copy from a private S3 bucket behind origin access control,
+  with one viewer-request function for clean URLs and the cache headers in object metadata,
+  staying on the Free flat-rate plan (proposal, question 2, option 1).
+- The server's timer checks for a new site release every five minutes,
+  which keeps unauthenticated GitHub API reads well inside GitHub's hourly limit for one address
+  (to be confirmed from GitHub's documentation when the timer is built).
+- The build keeps writing `.zst` companions,
+  since the origin serves them with `precompressed`;
+  the mirrors compress on their own.
+- The one-time setup steps (the AWS role and bucket,
+  the Fastly Compute service and token,
+  the server's timer and Caddy block)
+  are the owner's to run from a runbook,
+  since no host, AWS, Fastly or DNS credential is shared with agents.
+- Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -217,9 +255,6 @@ Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
 - The path of the new resume PDF, once the owner has it.
-- How the site's own part of the Caddy configuration reaches the server.
-- Whether the theme toggle should remember its setting across pages.
-- Whether the footer ticker and tag names stay English on Catalan and Chinese pages.
 
 ## Stated without a question
 
