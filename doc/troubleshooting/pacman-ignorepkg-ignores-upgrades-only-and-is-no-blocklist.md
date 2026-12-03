@@ -99,6 +99,8 @@ so for that name the dependency failure is what applies.
 
 On this machine the list holds one entry:
 `IgnorePkg   = nfs-utils` at `/etc/pacman.conf:27`,
+(since 2026-12-03T05:55:40-05:00 the line reads `IgnorePkg   = nfs-utils plymouth plymouth-git` at line 28,
+recorded in [remove-plymouth-from-the-workstation-and-keep-it-off.md](../decision/remove-plymouth-from-the-workstation-and-keep-it-off.md)),
 added on 2026-11-29 at 06:13 (read at 2026-11-29T22:39:31-05:00,
 with `pacman --query nfs-utils` answering `error: package 'nfs-utils' was not found`);
 the copy of the file from before the edit,

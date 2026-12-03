@@ -1,16 +1,62 @@
 # Remove plymouth from the workstation and keep it off
 
-Status at 2026-12-03T05:51:34-05:00:
-agent-written proposal,
-not reviewed or approved by the owner,
-nothing on the machine changed.
-The owner asked whether uninstalling and blocklisting `plymouth` would be a good idea;
-this page holds the evidence,
-the ranking and the risks behind the answer.
+Status at 2026-12-03T05:56:37-05:00:
+decided by the owner and carried out by an agent session;
+the owner has not reviewed the result or called it complete.
+The owner asked whether uninstalling and blocklisting `plymouth` would be a good idea,
+and at 2026-12-03T05:53:45-05:00 answered the two questions under "Options":
+remove all four packages,
+and list `plymouth` and `plymouth-git` in `IgnorePkg` (not the hook).
+"What was done" records the change and its checks.
 Open:
-the owner's choice on both questions under "Options".
+the next boot is the first real test of the rebuilt images
+(the ZFS passphrase prompt,
+then the login screen).
 
-## What plymouth does on this machine now
+## What was done
+
+- `pacman --remove --noconfirm plymouth cachyos-plymouth-bootanimation cachyos-plymouth-theme plymouth-kcm`
+  ran as the transient system unit `remove-plymouth-and-its-themes-2026-12-03.service`,
+  so a restart of the session could not stop it halfway.
+  It ended at 2026-12-03T05:55:05-05:00 (`/var/log/pacman.log`) with `status=0/SUCCESS` after 34 s.
+  Its hooks rebuilt both initramfs images,
+  rewrote `/boot/limine.conf`,
+  and removed the stale AppArmor profile files `kauth-plymouthhelper`,
+  `kplymouththemeinstaller`,
+  `plymouth`,
+  `plymouth-set-default-theme`
+  and `plymouthd`.
+  `/usr/lib/plymouth` is gone,
+  so `cachyos-plymouth-initramfs.hook` left no stray link.
+- Checks after it:
+  `pacman --query` finds none of the four,
+  and no `plymouth*` unit file is left.
+  For both kernels the BLAKE2b sum (`b2sum`) of `initramfs` and of `vmlinuz`
+  equals the hash after `#` in its `/boot/limine.conf` path,
+  which Limine checks at boot.
+  `sudo lsinitcpio` lists the same number of paths in each image as before the change (1077 and 1056),
+  with no `plymouth` path and the same `zfs` paths,
+  and both `cmdline` lines are unchanged.
+  The build printed `==> WARNING: consolefont: no font found in configuration` for both kernels;
+  `/var/log/pacman.log` holds that warning since 2026-11-16,
+  so it predates this change.
+- `/etc/pacman.conf` was copied to `/etc/pacman.conf.before-plymouth-was-ignored-2026-12-03`,
+  and since 2026-12-03T05:55:40-05:00 its `IgnorePkg` line reads `IgnorePkg   = nfs-utils plymouth plymouth-git`,
+  after a dated comment line that points to this page.
+- Print-only checks with the new file,
+  which install nothing:
+  `plymouth-kcm`,
+  `breeze-plymouth`
+  and `--needed plasma` each fail with `unable to satisfy dependency 'plymouth'` and exit 1.
+  The same `plymouth-kcm` run with the old file selects `plymouth-26.134.222-5`,
+  which is the control.
+  An explicit `pacman --sync --print plymouth` still selects it,
+  because an explicit install of an ignored package asks a question whose default answer is yes.
+- In use this means:
+  installing the `plasma` group fails until `plymouth-kcm` and `breeze-plymouth` are left out of the selection,
+  and `pacman -S plymouth` typed on purpose still installs it after one question.
+
+## What plymouth did on this machine before its removal
 
 Almost nothing,
 measured on 2026-12-03 between 05:36 and 05:42 (-05:00):
