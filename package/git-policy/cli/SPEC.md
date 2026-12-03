@@ -15127,6 +15127,15 @@ and
   The owner chose this on 2026-11-04 ("A:
   fail,
   retry (Recommended)").
+  A service asked to retire leaves without waiting for the syncs of the landings it already answered,
+  so what the wait above meets is a landing in flight and not the queue of its answers:
+  a batch of those syncs waits on the whole volume's dirty data,
+  it reaches the disk with the operating system's write-back,
+  and a power cut loses it as it loses any write the page cache held,
+  which is the trade the commit protocol already makes for a landing that publishes a commit
+  (`landing/service_durable.rs`,
+  "Force at leaving,
+  else background").
   A git that is older than the service that answers it,
   which is what a rollback to an earlier release leaves running,
   cannot ask it to retire at all,

@@ -270,9 +270,22 @@ fn start_background() -> UnboundedSender<Job> {
     return sender;
 }
 
-/// Waits until every sync handed to the background task so far is done.
-///  A control uses it to see the queue empty;
-/// the service does not wait for it on a commit's path.
+/// What:
+///  Waits until every sync handed to the background task so far is done.
+/// Why:
+///   A control uses it to see the queue empty;
+/// the service does not wait for it on a commit's path,
+/// and not on its way out either:
+/// a batch of a landing's syncs takes the disk's time,
+///  the client that asked the service to retire waits `RETIREMENT_WAIT` for it to go,
+///  and a queue that still holds a batch reaches the disk with the operating system's write-back
+/// (`service_server.rs`,
+/// `leave`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function drain() { const answered = askTheBackgroundForABarrier(); if (answered) answered.recv(); }
+/// ```
 pub fn drain() {
     let (done, answered) = channel::<()>();
     if sender().send(Job::Barrier(done)).is_ok() {

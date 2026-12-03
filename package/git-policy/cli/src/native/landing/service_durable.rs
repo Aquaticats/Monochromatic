@@ -29,6 +29,15 @@
 //!  which a machine crash loses as it loses any write the page cache held,
 //! and a forced write on the commit's thread would be the whole
 //!  device's wait on the person's path.
+//! A service's way out waits for that queue neither,
+//!  not even for the batches of the landings it already answered:
+//! the client that asked it to retire gives it `RETIREMENT_WAIT` and then goes on without it,
+//!  a batch takes the whole volume's dirty data with it,
+//!  and what is still queued reaches the disk with the write-back above
+//! (`service_server.rs`,
+//! `leave`;
+//! the owner's "Force at leaving,
+//! else background").
 //! Git's own object,
 //! reference
 //!  and index writes follow `core.fsync` as they do for native Git:
