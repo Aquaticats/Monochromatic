@@ -109,6 +109,25 @@ class PlayerControllerResumeTest {
         assertTrue("it plays on", engine.playing)
     }
 
+    /** A resumed track the library does not list yet is shown under the display path the session saved for it. */
+    @Test
+    fun aResumedTrackOutsideTheLibraryIsShownUnderItsSavedName() {
+        controller.beginLoad()
+        controller.resumeTrack(uri = savedUri, positionSecs = 5.461, displayPath = "Beta/Three.mp3")
+        val row = controller.snapshot().items.single()
+        assertEquals("the row is the saved track", savedUri, row.uri)
+        assertEquals("the row is named as the library names that file", "Three", row.title)
+        assertEquals("the row is the current one", 0, controller.snapshot().currentIndex)
+    }
+
+    /** A saved session from before the name was stored shows the file's URI segment until the scan names the track. */
+    @Test
+    fun aResumedTrackWithNoSavedNameShowsItsUriSegment() {
+        controller.beginLoad()
+        controller.resumeTrack(uri = savedUri, positionSecs = 5.461)
+        assertEquals("the row falls back to the last segment of the URI", "3", controller.snapshot().items.single().title)
+    }
+
     /** A track resumed before the scan delivers anything still plays, and the scan that lands later adopts it. */
     @Test
     fun aResumeBeforeTheScanPlaysAndTheScanAdoptsTheTrack() {
