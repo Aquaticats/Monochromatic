@@ -9806,7 +9806,9 @@ and a copy that ended always leaves its record.
       6788,
       6791 and 6808.
       That round left one thing for the owner,
-      which the questions round at order 137 already carries:
+      which the questions round at order 152 carries
+      (the session first wrote here that the round at order 137 carried it,
+      without having read that round's prompt for it):
       two lines of the wrapper's SPEC that still say a process whose working folder cannot be read keeps its worktree,
       against the age rule.
     - The round on issue 6373 was held by the second merge owner:
@@ -9893,6 +9895,28 @@ and a copy that ended always leaves its record.
       The round on issue 6901 merged as `34fef09111` at 19:24:39 and closed its issue;
       the round on issue 6358 merged as `7cf834f9a5` at 19:27:18,
       and that issue stays open for the measurement it asks for.
+    - After a review of the session's own setup
+      (written at 2026-12-02T19:35:47-05:00):
+      a round at order 151 (prefix `zj`) checks `main` once on a rented machine,
+      because about fifteen merges of the day reached it with no merged tree built;
+      a read-only round at order 152 drafts questions for three more places where a recorded answer and the code disagree
+      (issue 6440's folder-level answers against the unit-age removal,
+      the saved copy of a nested repository against "Delete and log",
+      and two SPEC lines against the age rule);
+      the session waits by itself on the resumed runs of round E1 and of the round on issue 6373,
+      and the second merge owner ends instead of waiting for them;
+      both merge owners now hand over at 200,000 tokens and name at once any round that had to mend a failure coming from `main`;
+      and the unit `keep-the-merge-toolkits-and-kept-evidence-from-the-day-old-cleaner-2026-12-02` touches the merge toolkits,
+      the kept survey tables and the gate review every six hours,
+      never a reference-time file.
+      The two reference-time files carry the time 11:47 of 2026-12-02 and are deleted by the sweep of 2026-12-04:
+      before then each is set by hand to a time after the newest round its owner has read.
+      The round on issue 6885 merged as `d799eb3fd4` at 19:29:54 with the first check and clippy on a tree that holds both High mends
+      (both exit 0;
+      its tests were one filter of fourteen),
+      so issues 6899 and 6900 stay open for a run of the forced-removal and lock modules on such a tree,
+      which the round at order 151 and the resumed run of round E1 both give.
+      The two rounds on the Low findings merged as `bc757c7c5c` at 19:29:33 and `fc9621ef6a` at 19:33:47.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9941,7 +9965,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 151;
+    The next free order is 153;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02

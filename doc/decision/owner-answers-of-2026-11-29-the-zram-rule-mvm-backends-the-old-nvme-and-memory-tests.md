@@ -6976,7 +6976,9 @@ it counts twenty-four states,
 twelve of which `main` does not meet.
 So the branch is not merged:
 its states are rebuilt on `main` by rounds,
-laid out first on a plan page that a reader of another model family reads before any round starts.
+laid out first on a plan page,
+written by a Pi run on DeepSeek,
+that a reader on Claude Sonnet reads before any round starts.
 The branch stays where it is.
 What this gives up:
 the branch's own commits and its review history do not reach `main`.
@@ -7003,8 +7005,12 @@ Five questions through the question tool,
 in two calls.
 The time in the heading is the session's first clock read after the second call came back.
 Each chosen option is quoted whole.
-Three of the questions were read before they were asked by a reader of another model family,
-whose file names the corrections it made to each.
+Three of the questions were drafted by a Pi run on DeepSeek and read before they were asked by a reader on Claude Sonnet,
+whose file names the corrections it made to each;
+the session,
+which is a Claude model too,
+reworded them after that read,
+so the reader is another model family than the drafts' writer and not than the session.
 
 #### Issue 6286: the proof of the reload remedy plants one reload
 
