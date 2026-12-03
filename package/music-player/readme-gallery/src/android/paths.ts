@@ -42,6 +42,11 @@ export const IME_HIDE_TIMEOUT_MS = 5_000;
 export const LONG_PRESS_MS = 800;
 
 /**
+ How much of the device state service's dump a failed posture check quotes, which is its committed and base state.
+ */
+export const DEVICE_STATE_QUOTED_CHARS = 600;
+
+/**
  How many of the app's accessibility nodes a timed-out wait quotes, so a reader can see what the app drew instead.
  */
 export const LABEL_DUMPED_NODES = 24;

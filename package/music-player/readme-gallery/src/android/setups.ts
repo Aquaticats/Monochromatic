@@ -142,7 +142,6 @@ export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
   },
   'fold-tabletop': {
     densityDpi: 390,
-    baseState: 2,
     device: 'fold',
     display: 'inner',
     posture: 2,

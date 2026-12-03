@@ -54,16 +54,15 @@ import {
 } from './paths.ts';
 import { runOneAndroidSession, } from './session.ts';
 import {
+  ANDROID_SESSIONS,
   type AndroidLibrary,
   type AndroidSession,
-  expectedAndroidImages,
   sessionsOfDevice,
 } from './sessions.ts';
 import {
   ANDROID_DEVICES,
   SETUPS,
 } from './setups.ts';
-import { assertTabletopBand, } from './tabletop.ts';
 
 /**
  Captures the Android gallery and returns the PNGs it wrote, in the order the table shot them.
@@ -196,14 +195,6 @@ export async function captureAndroidGallery(
        */
       let rotations = 0;
       for (const entry of sessions) {
-        if (entry.setup === 'fold-tabletop') {
-          // oxlint-disable-next-line eslint/no-await-in-loop -- the check starts the app once, before its sessions
-          await assertTabletopBand({
-            adb: emulator.adb,
-            rotations,
-            setup: SETUPS[entry.setup],
-          },);
-        }
         // oxlint-disable-next-line eslint/no-await-in-loop -- each session's state follows the one before it
         rotations = await applySetup({
           adb: emulator.adb,
@@ -270,11 +261,12 @@ export function sessionsToRun(
     return entry.label === only;
   },);
   /**
-   Whether the name belongs to a session of another device, which is not this device's to run.
+   Whether the name belongs to a session of another device, which is not this device's to run: the caller asked for one
+   session, and this device has nothing to do.
    */
-  const elsewhere = expectedAndroidImages()
-    .some(function isNamed(image,): boolean {
-      return image.name === only;
+  const elsewhere = ANDROID_SESSIONS
+    .some(function isNamed(entry,): boolean {
+      return entry.label === only;
     },);
   if ((named.length === 0) && elsewhere)
     return [];

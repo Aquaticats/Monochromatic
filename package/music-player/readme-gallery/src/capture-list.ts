@@ -144,6 +144,7 @@ const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
  */
 const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>> = {
   library: 'the cover library with a track playing, its rows carrying their lengths and true peaks',
+  menu: 'the row menu of the playing track, opened by holding its row, with the six actions and their access keys',
   folders: 'the folder picker of the cover layout, open over the track list',
 
   search: 'the Search page over a query that matches several invented titles and folders',
@@ -162,6 +163,7 @@ const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>> = {
  */
 const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'library',
+  'menu',
   'folders',
   'search',
   'settings',

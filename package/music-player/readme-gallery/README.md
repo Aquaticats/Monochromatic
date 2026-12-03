@@ -112,13 +112,23 @@ the Fold's inner display,
 a 360 dp phone,
 the same phone in landscape by the emulator's own `rotate`,
 and the Fold half-opened in tabletop posture by `adb emu posture 2`,
-which is confirmed with `cmd device_state`.
+whose committed state is read back from `dumpsys device_state`,
+because `cmd device_state print-state` prints the state's identifier rather than its name.
 
-The tabletop views wait for E3,
-the tabletop layout,
-which is not on main:
-`capture:android` shoots them only when the app it installs logs a hinge band,
-so the images are declared and recorded here rather than missing from the table.
+The tabletop views are E3's own visual check,
+and the layout is on main:
+a session that runs on the half-opened Fold fails when the app it installed logs no hinge band,
+so a build without E3 stops the run instead of shooting a layout the README does not describe.
+
+The row menu is opened the way a person opens it on a phone,
+by holding the playing row for 800 ms;
+the key binding's own route reached nothing through `adb shell input`.
+
+Search is typed by the app's own clear control and checked against the field's `EditText` node,
+and the keyboard is closed by Back and checked against `dumpsys input_method` before any frame is shot,
+because a frame with the system keyboard over it is not a frame of the app.
+A deck that still offers Play fails the session too,
+so every playing frame shows Pause.
 
 Every step names a control by the text or the accessibility description the app publishes,
 never by a coordinate,
@@ -128,7 +138,10 @@ and `session.ts` turns each into a tap or a wait.
 
 ## What is not here yet
 
-The Android capture has run against a live emulator only in the round that built it, and that round's launch was
-blocked by the emulator's crash-consent dialog before any image was shot
-(`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`).
-So `capture:android` is written, linted and unit-tested, and its first real run is still owed.
+`capture:android` has run end to end on this machine: 30 frames across the Fold's cover and inner displays, the
+whole-open inner display in tabletop posture, the 360 dp phone and that phone in landscape, in both colour schemes.
+The landscape frames cut the app's own header, because the app draws its header under the status bar there and the
+crop removes the measured status bar; the list states each file's crop.
+
+The task drives an APK the caller built: it refuses a missing one and names the build task, and it installs whatever
+that file holds, so a stale APK is a stale frame set. Build `//package/music-player/android-app:build` first.

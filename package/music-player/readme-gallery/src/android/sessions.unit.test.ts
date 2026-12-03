@@ -325,6 +325,7 @@ await describe({
               },);
             expect(shots,).toEqual([
               'library',
+              'menu',
               'folders',
               'search',
               'settings',

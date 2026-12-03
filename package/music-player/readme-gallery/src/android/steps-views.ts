@@ -19,6 +19,7 @@ import {
   description,
   descriptionPrefix,
   LABEL_WAIT_MS,
+  MENU_FIRST_ACTION,
   PANEL_SETTLE_MS,
   PLAY_TRACK,
   playSteps,
@@ -142,11 +143,11 @@ export function emptySteps(): readonly AndroidStep[] {
 }
 
 /**
- Every view the main device shows: the playing library, its folder picker, the track menu, Search, and Settings.
+ Every view the main device shows: the playing library, its row menu, its folder picker, Search, and Settings.
 
- The track menu acts on the row the track list has its ring on, and a layout that opened the folder through the picker
- leaves the ring wherever the tap put it, so the session selects the track list first (D106) and then asks for the
- menu, which is the menu of the playing row.
+ Nothing else taps the playing row: a second tap on a row that is already playing stops it, and the shot after it would
+ show the deck's Play control. The menu is opened by holding the row, so no focus ring is needed first, and the state is
+ read again after the seek in case the position bar's tap stops the deck.
 
  @returns the steps, in order
 
@@ -158,18 +159,38 @@ export function emptySteps(): readonly AndroidStep[] {
 export function mainDeviceSteps(): readonly AndroidStep[] {
   return [
     ...playSteps(),
+    ...seekSteps(),
     {
-      does: 'tap',
+      does: 'ensurePlaying',
+    },
+    {
+      does: 'shot',
+      view: 'library',
+    },
+    {
+      does: 'longPress',
       label: text(PLAY_TRACK,),
+    },
+    {
+      does: 'waitFor',
+      label: text(MENU_FIRST_ACTION,),
+      timeoutMs: LABEL_WAIT_MS,
     },
     {
       does: 'wait',
       ms: PANEL_SETTLE_MS,
     },
-    ...seekSteps(),
     {
       does: 'shot',
-      view: 'library',
+      view: 'menu',
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
     },
     {
       does: 'tap',
@@ -216,6 +237,9 @@ export function playerAndSearchSteps(): readonly AndroidStep[] {
   return [
     ...playSteps(),
     ...seekSteps(),
+    {
+      does: 'ensurePlaying',
+    },
     {
       does: 'shot',
       view: 'player',

@@ -83,6 +83,7 @@ import {
   waitForLabel,
 } from './labels.ts';
 import { shoot, } from './shoot.ts';
+import { expectTabletopBand, } from './tabletop.ts';
 
 /**
  Runs one Android session: starts the app from cold, runs each step, and returns the PNGs it wrote.
@@ -145,12 +146,24 @@ export async function runOneAndroidSession(
   if (displayId === undefined)
     throw new CheckFailureError(`${entry.label} names a display this guest does not report`,);
 
+  /**
+   Whether this session runs on a half-opened Fold, which is the only state whose build must draw a hinge band.
+   */
+  const tabletop = SETUPS[entry.setup]
+    .posture
+    !== undefined;
   for (const args of [
     [
       'am',
       'force-stop',
       APP_ID,
     ],
+    ...(tabletop
+      ? [[
+        'logcat',
+        '-c',
+      ],]
+      : []),
     [
       'am',
       'start',
@@ -165,6 +178,12 @@ export async function runOneAndroidSession(
     },);
   }
   await wait(START_SETTLE_MS,);
+  if (tabletop) {
+    await expectTabletopBand({
+      adb,
+      sessionLabel: entry.label,
+    },);
+  }
 
   /**
    Every PNG this session wrote.

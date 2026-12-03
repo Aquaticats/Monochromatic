@@ -204,6 +204,59 @@ export async function adbShell(
 }
 
 /**
+ Runs one emulator console command through the adb host program and returns what it printed.
+
+ `adb emu` is the host's own route to the console port: `adb shell emu` asks the guest's shell for a program called
+ `emu`, which no system image has. The call is checked, because the console answers `KO` and a nonzero status when it
+ refuses a command.
+
+ @param target - which device, and through which server
+
+ @param args - the console command's words, such as `posture 2`
+
+ @returns what the console printed
+
+ @throws CheckFailureError when the console refuses the command
+
+ @example
+ ```ts
+ await adbEmu({ target, args: ['posture', '2'], },);
+ ```
+ */
+export async function adbEmu(
+  {
+    target,
+    args,
+  }: {
+    readonly args: readonly string[];
+    readonly target: AdbTarget;
+  },
+): Promise<string> {
+  /**
+   What the console printed and how the call ended.
+   */
+  const answer = await adbRun({
+    target,
+    args: [
+      'emu',
+      ...args,
+    ],
+  },);
+  /**
+   What the console printed, trimmed.
+   */
+  const printed = answer.stdout
+    .trim()
+    .concat(answer.stderr
+      .trim(),);
+  if (answer.status !== 0)
+    throw new CheckFailureError(
+      `adb emu ${args.join(' ',)} failed with status ${String(answer.status,)}: ${printed}`,
+    );
+  return printed;
+}
+
+/**
  Replaces the XML entities the dump escapes its text with.
 
  @param text - the attribute value as the dump printed it

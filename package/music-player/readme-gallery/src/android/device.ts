@@ -26,12 +26,14 @@ import {
 import type { Scheme, } from '../capture-plan.ts';
 import {
   type AdbTarget,
+  adbEmu,
   adbRun,
   adbShell,
 } from './driver.ts';
 import {
   APP_ID,
   DEVICE_LIBRARY_PATH,
+  DEVICE_STATE_QUOTED_CHARS,
   DISPLAY_SETTLE_MS,
   MODE_SETTLE_MS,
   OWNED_CORPUS_PATH,
@@ -256,52 +258,29 @@ export async function applySetup(
     },);
     await wait(DISPLAY_SETTLE_MS,);
   }
-  if (setup.posture !== undefined) {
-    await adbShell({
-      target: adb,
-      args: [
-        'emu',
-        'posture',
-        String(setup.posture,),
-      ],
-    },);
-    await wait(DISPLAY_SETTLE_MS,);
-    /**
-     What the device state manager says the posture is now.
-     */
-    const state = await adbShell({
-      target: adb,
-      args: [
-        'cmd',
-        'device_state',
-        'print-state',
-      ],
-    },);
-    expect({
-      condition: state.includes('HALF_OPENED',),
-      message: `the platform did not take the half-opened posture: ${state}`,
-    },);
-    rl.info(`posture confirmed as HALF_OPENED for ${String(setup.widthPx,)} by ${String(setup.heightPx,)}`,);
-  }
   /**
-   The rotations the setup asks for, or the ones already given when it asks for none.
+   The rotations the setup asks for, which is upright when it asks for none: a setup that names no rotation is a session
+   whose display must not carry the rotation the session before it left behind.
    */
-  const wanted = setup.rotations ?? rotations;
+  const wanted = setup.rotations ?? 0;
   if (wanted !== rotations) {
     for (let turn = rotations; turn !== wanted; turn = (turn + 1) % ROTATION_CYCLE) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- each rotation moves the display before the next
-      await adbShell({
+      await adbEmu({
         target: adb,
-        args: [
-          'emu',
-          'rotate',
-        ],
+        args: ['rotate',],
       },);
       // oxlint-disable-next-line eslint/no-await-in-loop -- the display settles between two rotations
       await wait(DISPLAY_SETTLE_MS,);
     }
     rotations = wanted;
   }
+  if (setup.posture !== undefined)
+    await applyPosture({
+      adb,
+      setup,
+      rl,
+    },);
   await adbShell({
     target: adb,
     args: [
@@ -314,3 +293,106 @@ export async function applySetup(
   await wait(MODE_SETTLE_MS,);
   return rotations;
 }
+
+/**
+ Puts the Fold in the posture a setup names, after the rotations, and proves the platform committed it.
+
+ The rotations come first because `emu rotate` makes the platform commit the fully-opened state again, so a posture set
+ before a rotation is gone by the time the app starts. The posture command is skipped when the platform already reports
+ the half-opened state, because the console accepts a repeated command without changing anything.
+
+ @param adb - the target that reaches the emulator
+
+ @param setup - the setup whose posture is applied
+
+ @param rl - the logger that names the posture it confirmed
+
+ @throws CheckFailureError when the platform does not report the half-opened state afterwards
+
+ @example
+ ```ts
+ await applyPosture({ adb, setup: SETUPS['fold-tabletop'], rl, },);
+ ```
+ */
+async function applyPosture(
+  {
+    adb,
+    setup,
+    rl,
+  }: {
+    readonly adb: AdbTarget;
+    readonly rl: ReturnType<typeof tagged>;
+    readonly setup: AndroidSetup;
+  },
+): Promise<void> {
+  /**
+   What the device state manager says about itself before the command, whose committed state is the fold the app will
+   see.
+   */
+  const before = await deviceState(adb,);
+  if (!(before.includes(HALF_OPENED_STATE,) || before.includes(HALF_OPENED_REPORT,))) {
+    /**
+     What the console answered, which is `OK` when it accepted the command and nothing about the platform.
+     */
+    const answered = await adbEmu({
+      target: adb,
+      args: [
+        'posture',
+        String(setup.posture,),
+      ],
+    },);
+    rl.debug(`the console answered the posture command with "${answered}"`,);
+    await wait(DISPLAY_SETTLE_MS,);
+  }
+  /**
+   What the device state manager says after the command.
+   */
+  const after = await deviceState(adb,);
+  expect({
+    condition: after.includes(HALF_OPENED_STATE,) || after.includes(HALF_OPENED_REPORT,),
+    message: `the platform did not take the half-opened posture: ${
+      after.slice(
+        0,
+        DEVICE_STATE_QUOTED_CHARS,
+      )
+    }`,
+  },);
+  rl.info(`posture confirmed as ${HALF_OPENED_STATE} for ${String(setup.widthPx,)} by ${String(setup.heightPx,)}`,);
+}
+
+/**
+ Reads the device state service's own dump, which is the only report that names the committed fold state.
+
+ `cmd device_state print-state` prints the state's identifier instead, and `posture` means what the console accepted, not
+ what the platform committed.
+
+ @param adb - the target that reaches the emulator
+
+ @returns the dump
+
+ @example
+ ```ts
+ await deviceState(adb,);
+ ```
+ */
+function deviceState(adb: AdbTarget,): Promise<string> {
+  return adbShell({
+    target: adb,
+    args: [
+      'dumpsys',
+      'device_state',
+    ],
+  },);
+}
+
+/**
+ The half-opened state's own name, as the device state service's dump prints it.
+ */
+const HALF_OPENED_STATE = "name='HALF_OPENED'";
+
+/**
+ The fold the emulator reports to the platform, which is `1` for the half-opened state in the provider's own line: the
+ committed state can name the fully opened state while the device reports a half-open fold, and the app lays itself out
+ from the fold.
+ */
+const HALF_OPENED_REPORT = 'mLastReportedState = 1';

@@ -1,15 +1,19 @@
 /**
- The check the tabletop sessions run before they shoot: does the app under test draw the hinge band E3 adds?
+ The check a tabletop session makes of the app it drives: does the installed build draw the hinge band E3 adds?
 
- E3 keeps every row's text off the hinge band, and its own reading of the fold is what the app logs. An app that logs no
- band is an app without E3, and a session that shot it would show a layout the README does not describe, so the check
- fails the run instead.
+ E3 keeps every row's text off the hinge band, and its own reading of the fold is what the app logs. A build without E3
+ logs no band, and a session that shot it would show a layout the README does not describe, so the check fails the run
+ instead of shooting the frame.
+
+ The check reads the app's own log after the session has started it, rather than starting the app itself: a second
+ start would need a second posture command, and the emulator's console commits the half-opened state once per boot, so
+ a second `emu posture 2` leaves the platform reporting the fully opened state.
 
  @example
  ```ts
- import { drawsTabletopBand, } from './tabletop.ts';
+ import { expectTabletopBand, } from './tabletop.ts';
 
- await drawsTabletopBand({ adb, setup },); // false on an app without E3
+ await expectTabletopBand({ adb, sessionLabel: 'fold-tabletop-light', },);
  ```
 
  @packageDocumentation
@@ -23,97 +27,43 @@ import {
   type AdbTarget,
   adbShell,
 } from './driver.ts';
-import { applySetup, } from './device.ts';
 import {
-  APP_ID,
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
+
+import {
   CREASE_SETTLE_MS,
-  DISPLAY_SETTLE_MS,
   LABEL_DUMPED_NODES,
-  MAIN_COMPONENT,
-  ROTATION_CYCLE,
   TABLETOP_MARKER,
 } from './paths.ts';
-import type { AndroidSetup, } from './setups.ts';
 
 /**
- Proves the app under test draws the tabletop hinge band, by starting it in the tabletop posture and reading its own
- crease line.
+ Proves the app on screen draws the tabletop hinge band, by reading the crease line it logs.
 
  @param adb - the target that reaches the emulator
 
- @param setup - the tabletop setup, which the guest is put into before the app starts
+ @param sessionLabel - the session's label, which a failure names
 
  @throws CheckFailureError when the app logs no hinge band, which means the installed build has no E3
 
  @example
  ```ts
- await assertTabletopBand({ adb, rotations: 0, setup: SETUPS['fold-tabletop'], },);
+ await expectTabletopBand({ adb, sessionLabel: 'fold-tabletop-light', },);
  ```
  */
-export async function assertTabletopBand(
+export async function expectTabletopBand(
   {
     adb,
-    setup,
-    rotations,
+    sessionLabel,
   }: {
     readonly adb: AdbTarget;
-    readonly rotations: number;
-    readonly setup: AndroidSetup;
+    readonly sessionLabel: string;
   },
 ): Promise<void> {
-  /**
-   The rotations the tabletop setup asks for, which the guest is left at afterwards.
-   */
-  const wanted = setup.rotations ?? rotations;
-  await applySetup({
-    adb,
-    rotations,
-    scheme: 'light',
-    setup,
-  },);
-  /**
-   Puts the guest back the way the caller had it, so a check that finds no hinge band leaves nothing changed.
-   */
-  async function restore(): Promise<void> {
-    for (let turn = wanted; turn !== rotations; turn = (turn + 1) % ROTATION_CYCLE) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each rotation moves the display before the next
-      await adbShell({
-        target: adb,
-        args: [
-          'emu',
-          'rotate',
-        ],
-      },);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the display settles between two rotations
-      await wait(DISPLAY_SETTLE_MS,);
-    }
-  }
-  for (const args of [
-    [
-      'logcat',
-      '-c',
-    ],
-    [
-      'am',
-      'force-stop',
-      APP_ID,
-    ],
-    [
-      'am',
-      'start',
-      '-n',
-      MAIN_COMPONENT,
-    ],
-  ]) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the guest answers one command at a time
-    await adbShell({
-      target: adb,
-      args,
-    },);
-  }
   await wait(CREASE_SETTLE_MS,);
   /**
-   What the app logged about the crease.
+   What the app logged about the crease since the session cleared its log.
    */
   const log = await adbShell({
     target: adb,
@@ -124,11 +74,24 @@ export async function assertTabletopBand(
       'PlayerCrease',
     ],
   },);
-  await restore();
+  /**
+   The crease line the app logged, which names the band's own pixels so a reader can judge the frame against it.
+   */
+  const crease = log
+    .split('\n',)
+    .filter(function holdsMarker(line,): boolean {
+      return line.includes(TABLETOP_MARKER,);
+    },)
+    .join('\n',);
+  tagged({
+    tag: expectTabletopBand.name,
+    l: logger,
+  },)
+    .info(`session ${sessionLabel}: the app logged ${crease}`,);
   expect({
     condition: log.includes(TABLETOP_MARKER,),
-    message: `the app logged no "${TABLETOP_MARKER}", so the installed build draws no hinge band; `
-      + `build it from a tree that holds E3. What the crease tag logged: ${
+    message: `session ${sessionLabel}: the app logged no "${TABLETOP_MARKER}", so the installed build draws no hinge `
+      + `band; build it from a tree that holds E3. What the crease tag logged: ${
         log.slice(
           0,
           LABEL_DUMPED_NODES,

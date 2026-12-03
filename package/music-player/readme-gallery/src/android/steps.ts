@@ -27,14 +27,13 @@
  The Android app draws the deck on every page, so it has no separate player page: the `player` view is the playing
  library on a setup other than the main device, and the `library` view is the same screen on the main device.
 
- The track menu is not among them. The app opens it from `KeyOpenRowMenu`, bound to the `ContextMenu` key and to Enter
- with Alt while the track list holds focus (`core/KeyBindings.kt`), and no key sequence a run can send with
- `adb shell input` reached that binding in four attempts: `KEYCODE_MENU` and Alt+Enter, each after a tap that gave the
- row the focus ring, opened nothing. The README's Android section therefore shows no menu until a sequence that works is
- recorded.
+ The track menu is opened the way a person opens it on a phone: a long press on the row. The key bindings' own route
+ (`KeyOpenRowMenu` on `ContextMenu` or Alt+Enter, `core/KeyBindings.kt`) reached nothing when a run sent it with
+ `adb shell input`, while the row's long press is a gesture the platform delivers.
  */
 export const ANDROID_VIEWS = [
   'library',
+  'menu',
   'folders',
   'search',
   'settings',
@@ -283,6 +282,12 @@ export const SEARCH_QUERY = 'lan';
 export const PLAY_TRACK_QUERY = 'paper';
 
 /**
+ The first action of the row menu, which every track offers and which the track list shows nowhere else: a session waits
+ on it to know the menu opened, rather than on a sleep.
+ */
+export const MENU_FIRST_ACTION = 'Start shuffle from here';
+
+/**
  A folder the track list of the playing folder cannot show, which the folder picker does show. A session waits on it
  to know the picker is open, not on a sleep.
  */
@@ -290,6 +295,10 @@ export const PICKER_ONLY_FOLDER = 'Brindle Moss';
 
 /**
  The steps that start the playing track, by finding it in Search.
+
+ The keyboard is closed twice: once after the query, so the results are visible on the two-pane layouts where the Search
+ field keeps the focus, and once after the result opens the track, because a layout that keeps the field alive would
+ otherwise shoot the system's keyboard over the deck.
 
  Search is the one way to a known track that every setup offers: the cover layout keeps its folders behind a picker that
  opens on the folder the app last had, so the gallery's folder is only where the app already was, while the Search
@@ -321,6 +330,9 @@ export function playSteps(): readonly AndroidStep[] {
       ms: TYPE_SETTLE_MS,
     },
     {
+      does: 'closeKeyboard',
+    },
+    {
       does: 'waitFor',
       label: text(PLAY_TRACK,),
       timeoutMs: LABEL_WAIT_MS,
@@ -331,6 +343,9 @@ export function playSteps(): readonly AndroidStep[] {
     },
     {
       does: 'ensurePlaying',
+    },
+    {
+      does: 'closeKeyboard',
     },
   ];
 }
