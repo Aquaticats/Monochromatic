@@ -9779,6 +9779,17 @@ and a copy that ended always leaves its record.
       and the first mended its own held list.
       The session's task list was cut to open work:
       the finished entries were deleted.
+    - Round E1 of the unmount build plan was held by the second merge owner at 19:13:
+      its branch,
+      based on `main` of the morning,
+      no longer merges
+      (two conflicting files,
+      the package's README and the weighing's test file).
+      It is returned with a note and resumed as its second run at order 144;
+      the resumed run is the second merge owner's to read,
+      because the round stands on the first owner's held list.
+      Its merged tree holds both High mends and round C5,
+      so its logs are asked for as the first build on both.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9827,7 +9838,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 144;
+    The next free order is 145;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
