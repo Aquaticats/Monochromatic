@@ -209,6 +209,34 @@ the owner may veto any.
   since no host, AWS, Fastly or DNS credential is shared with agents.
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Decisions of the seventh round, on the design reviews
+
+Answered by the owner through the question tool at 2026-12-02T23:13:45-05:00,
+on findings of the gate read kept at `package/ssg/aquati.cat/REVIEW.site-update-design-gate-read-on-sonnet-2026-12-02.md`.
+
+- A post's updated date counts only commits that changed the file's content,
+  so a pure move is skipped by itself,
+  and a checked-in list names mechanical commits to skip as well
+  (the bulk rename `ece5b7553f` and the line-wrapping commit `72c435aedf` among them).
+  The README's rule "Every commit touching the file bumps `updated`" changes to match.
+- The owner gives agents short-lived access limited to throwaway resources:
+  an AWS role for one test bucket and one test distribution,
+  and a Fastly token for one test service.
+  Agents build and test on those;
+  the owner makes every live switch from a runbook.
+- If the server's outbound firewall does not reach GitHub's release downloads,
+  an agent widens `package/config/tofu/hetzner.tf` in a commit and the owner applies it.
+- The client website work is listed on the about page,
+  the resume and contact page and in both PDFs,
+  with no portfolio page of its own.
+- What program runs on the server:
+  the owner asked "Surely there is something already out there and we don't need to own new code?"
+  instead of choosing,
+  so existing tools are researched before anything is written.
+- The owner recovered the server's site block,
+  the same one recorded in the fifth round:
+  `aquati.cat { log; import tls13; root * /srv/ssg-test; try_files {path} {path}.html {path}/index.html; file_server { precompressed } }`.
+
 ## Decisions of the seventh round, on the resume and CV
 
 Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
@@ -299,7 +327,7 @@ and no Frontend Masters line.
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- The design review findings put to the owner in the seventh round.
+- Which existing tool fetches, verifies and swaps a site release on the server.
 
 ## Stated without a question
 
