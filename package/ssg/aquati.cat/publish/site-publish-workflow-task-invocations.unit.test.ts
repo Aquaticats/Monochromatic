@@ -3,25 +3,30 @@
 
  The workflow (`.github/workflows/site-publish.yml`) and this package's publish tasks were written by two separate
  rounds against one design, and nothing compared them: the `aws` job ran `publish:aws -- --build <id>` while that
- task refuses to run without `--bucket` and `--release-assets`, the artifact carrying the build was uploaded from a
- folder the build never writes, and the sweep's report was uploaded from a folder the sweep never writes. Each of
- those stops the first real publish, which is the owner's, so this suite makes the comparison instead: it reads the
- workflow and asserts, call by call, the options the called task requires and the files it reads.
+ task refuses to run without `--bucket` and `--release-assets`, every artifact carried the build from a folder the
+ build never writes, the sweep's report was uploaded from a folder the sweep never writes, and `task-run` loads a
+ package's tasks from a `task.ts` this package did not have. Each of those stops the first real publish, which is
+ the owner's, so this suite makes the comparison instead: it reads the workflow and asserts, call by call, the
+ options the called task requires, the task file the CLI loads, and the files each job hands the next.
 
  Where a requirement can be read from the task's own code it is read from there rather than restated here, so a task
- that gains a required option reddens this suite. `publish:aws` goes further: its own parser is imported from the
- built artifact and run, which is what proves the reading below finds exactly what that parser enforces.
+ that gains a required option reddens this suite. `publish:aws` goes further: its own parser is imported from the built
+ artifact and run against a complete call and against the same call with one flag removed, which is what proves the
+ reading below finds exactly what that parser enforces.
 
- The task definitions are read from the package's own `task.ts`, which is the file `task-run` loads
- (`package/monorepo-task/cli/src/load.ts`, `loadPackageTasks`), so this suite reads the artifact CI runs and not a
- copy of it.
+ The package's task definitions are read from its own `task.ts`, which is the file `task-run` loads
+ (`package/monorepo-task/cli/src/load.ts`, `loadPackageTasks`), so this suite reads the artifact CI runs.
+
+ Every assertion carries the sentence a failure should print, because the harness reports a thrown error's message
+ and takes no second argument to `expect`. The readers use string scans rather than regular expressions: the
+ workflow is a file this suite reads in one pass, and `no-restricted-syntax/no-regex` asks a reader for a scan or a
+ parser rather than a pattern.
 
  @module
  */
 
 import {
   describe,
-  expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { readFile, } from 'node:fs/promises';
@@ -30,6 +35,7 @@ import {
   join,
 } from 'node:path/posix';
 import { fileURLToPath, } from 'node:url';
+import { isDeepStrictEqual, } from 'node:util';
 
 import {
   UsageError,
@@ -41,19 +47,19 @@ import {
 /**
  The folder of the package this suite belongs to, which every path in the task sources is written against.
  */
-const PACKAGE_FOLDER = fileURLToPath(new URL('../', import.meta.url),);
+const PACKAGE_FOLDER = fileURLToPath(new URL('../', import.meta.url,),);
 
 /**
  The repository root, four folders above this suite.
  */
-const REPOSITORY_FOLDER = fileURLToPath(new URL('../../../../', import.meta.url),);
+const REPOSITORY_FOLDER = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 /**
- The built tree every publish task reads, as this repository spells it.
+ The built tree every publish task reads, as the workflow spells it.
 
  Each publish task resolves `dist` against the package folder (`publish/manifest-task.ts` `DEFAULT_DIST_DIR`,
  `publish/aws-task.ts` `PACKAGE_ROOT`), and `task-run` runs a package task with the package as its working
- directory, so a tree one job hands another has this path on both sides.
+ directory, so a tree one job hands another has the same path on both sides.
  */
 const SITE_TREE = join(
   'package',
@@ -73,14 +79,228 @@ const WORKFLOW_PATH = join(
 );
 
 /**
- The whole workflow, read once.
+ The workflow's whole text, read once.
  */
 const workflowText = await readFile(
   WORKFLOW_PATH,
   'utf8',
 );
 
+/**
+ The characters a flag word is written with after its two dashes.
+ */
+const FLAG_WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz-';
+
+/**
+ The characters a workflow key, an input name or a task name is written with.
+ */
+const KEY_WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789-';
+
+/**
+ The word every call of this package's tasks starts with, as the workflow writes it.
+ */
+const CALL_PREFIX = 'task-run //package/ssg/aquati.cat:';
+
+/**
+ The `with:` key of a step, at the depth dprint gives it.
+ */
+const WITH_KEY_LINE = '      with:';
+
+/**
+ The depth an input of a step's `with:` block stands at.
+ */
+const INPUT_KEY_DEPTH = 8;
+
 //endregion Where the two sides live
+
+//region Reading text without a pattern
+
+/**
+ Counts the spaces a line starts with.
+
+ @param line - the line to read
+
+ @returns how many spaces stand before its first other character
+ */
+function leadingSpaces(line: string,): number {
+  /**
+   The spaces counted so far.
+   */
+  let count = 0;
+  while (line[count] === ' ') count += 1;
+  return count;
+}
+
+/**
+ Whether a word holds only characters it may hold, and holds some.
+
+ @param text - the word to read
+
+ @param allowed - every character the word may hold
+
+ @returns true when the word is not empty and holds nothing else
+ */
+function isWordOf({
+  text,
+  allowed,
+}: {
+  readonly text: string;
+  readonly allowed: string;
+},): boolean {
+  if (text === '') return false;
+  for (const character of text) {
+    if (!allowed.includes(character,)) return false;
+  }
+  return true;
+}
+
+/**
+ Reads the words of one line of text, which are separated by single spaces.
+
+ @param text - the text to split
+
+ @returns the words, in order, with no empty word
+ */
+function wordsOf({ text }: { readonly text: string; },): readonly string[] {
+  return text.split(' ',)
+    .filter(function isWord(word,) {
+      return word !== '';
+    },);
+}
+
+/**
+ Reads the quoted word that stands after one anchor in a module's text.
+
+ @param source - the module's text
+
+ @param anchor - the text that introduces the word
+
+ @returns the word between the quotes after the anchor, or undefined when the anchor or its quotes are absent
+ */
+function quotedAfter({
+  source,
+  anchor,
+}: {
+  readonly source: string;
+  readonly anchor: string;
+},): string | undefined {
+  /**
+   Where the anchor stands, or -1 when it is absent.
+   */
+  const at = source.indexOf(anchor,);
+  if (at === (-1)) return undefined;
+  /**
+   Where the word inside the quotes starts.
+   */
+  const from = at + anchor.length;
+  /**
+   Where it ends.
+   */
+  const to = source.indexOf('\'', from,);
+  return to === (-1) ? undefined : source.slice(
+    from,
+    to,
+  );
+}
+
+//endregion Reading text without a pattern
+
+//region Assertions that carry their reason
+
+/**
+ Fails the test with the sentence a reader needs, when the condition does not hold.
+
+ @param condition - what must be true
+
+ @param message - what was compared, and why it must hold
+
+ @throws Error when the condition is false
+ */
+function requireTrue({
+  condition,
+  message,
+}: {
+  readonly condition: boolean;
+  readonly message: string;
+},): void {
+  if (!condition) throw new Error(message,);
+}
+
+/**
+ Fails the test unless two values are deeply equal, printing both and the reason.
+
+ @param actual - what the workflow or a module says
+
+ @param expected - what it must say
+
+ @param message - what was compared, and why it must hold
+
+ @throws Error when the two differ
+ */
+function requireEqual({
+  actual,
+  expected,
+  message,
+}: {
+  readonly actual: unknown;
+  readonly expected: unknown;
+  readonly message: string;
+},): void {
+  if (!isDeepStrictEqual(
+    actual,
+    expected,
+  )) {
+    throw new Error(
+      `${message}. It has ${JSON.stringify(actual,)} and must have ${JSON.stringify(expected,)}.`,
+    );
+  }
+}
+
+/**
+ Fails the test unless a list holds one value, printing the list and the reason.
+
+ @param list - what the workflow or a module says
+
+ @param item - what the list must hold
+
+ @param message - what was compared, and why it must hold
+
+ @throws Error when the list does not hold the value
+ */
+function requireIncludes({
+  list,
+  item,
+  message,
+}: {
+  readonly list: readonly string[];
+  readonly item: string;
+  readonly message: string;
+},): void {
+  if (!list.includes(item,)) {
+    throw new Error(
+      `${message}. It holds ${JSON.stringify(list,)} and must hold ${JSON.stringify(item,)}.`,
+    );
+  }
+}
+
+/**
+ Runs one call and answers what it threw, or undefined when it returned.
+
+ @param call - the call expected to throw
+
+ @returns the thrown value, or undefined when the call returned
+ */
+function thrownBy({ call }: { readonly call: () => void; },): unknown {
+  try {
+    call();
+  }
+  catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+//endregion Assertions that carry their reason
 
 //region Reading a task's own option contract
 
@@ -112,8 +332,8 @@ type TaskContract = {
  The contract of every task the workflow calls, read from the module that states it.
 
  A publish task states an option it refuses to run without through `requireOption`, and the options it accepts
- through its own spec map (`parseOptions`); the sweep states them as the flag words its reader looks for; the
- Caddy block suite reads no flag and takes one optional positional path.
+ through its own spec map (`parseOptions`); the sweep states them as the flag words its reader looks for; the Caddy
+ block suite reads no flag and takes one optional positional path.
  */
 const TASK_CONTRACTS: readonly TaskContract[] = [
   {
@@ -197,31 +417,87 @@ async function packageModuleText(path: string,): Promise<string> {
 /**
  Reads the flags a module states through `requireOption`, which is how a task refuses to run without one.
 
+ The flag is the one written after each `requireOption({` and before that call's closing bracket, so a flag a module
+ only mentions in a message is not read.
+
  @param source - the module's text
 
  @returns the flags, in source order
  */
 function requiredFlagsOf(source: string,): readonly string[] {
-  return [...source.matchAll(/requireOption\(\{[\s\S]{0,300}?flag: '(--[a-z-]+)'/g,),].map(
-    function flagOf(match,) {
-      return match[1] ?? '';
-    },
-  );
+  /**
+   Every flag read so far.
+   */
+  const flags: string[] = [];
+  /**
+   The call each reading starts after.
+   */
+  const anchor = 'requireOption({';
+  /**
+   The text that introduces the flag inside that call.
+   */
+  const introducer = 'flag: \'';
+  /**
+   How far past the call's start its flag may stand.
+   */
+  const window = 300;
+  for (let at = source.indexOf(anchor,); at !== (-1); at = source.indexOf(anchor, at + anchor.length,)) {
+    /**
+     Where this call names its flag, or -1 when the next call's flag came first.
+     */
+    const introduced = source.indexOf(introducer, at,);
+    if (introduced === (-1)) break;
+    /**
+     How far past the call's start its flag stands.
+     */
+    const distance = introduced - at;
+    if (distance > window) continue;
+    /**
+     Where the flag's own text starts.
+     */
+    const from = introduced + introducer.length;
+    /**
+     Where it ends.
+     */
+    const to = source.indexOf('\'', from,);
+    if (to === (-1)) break;
+    flags.push(source.slice(
+      from,
+      to,
+    ),);
+  }
+  return flags;
 }
 
 /**
- Reads the flags a module's own `parseOptions` spec map declares, and what each takes.
+ Reads the flags a module's own `parseOptions` spec map declares.
+
+ The map is the region from its `_OPTIONS: ReadonlyMap` declaration to the `new Map([` block's close, which is the
+ `],` that starts its own line, and a flag is a quoted word starting with two dashes inside that region.
 
  @param source - the module's text
 
  @returns the flags, in source order
  */
 function specMapFlagsOf(source: string,): readonly string[] {
-  return [...source.matchAll(/'(--[a-z-]+)',\s*'(?:value|repeat|switch)'/g,),].map(
-    function flagOf(match,) {
-      return match[1] ?? '';
-    },
-  );
+  /**
+   Where the map's declaration starts, or -1 when the module declares none.
+   */
+  const declared = source.indexOf('_OPTIONS: ReadonlyMap',);
+  if (declared === (-1)) return [];
+  /**
+   Where the map's own entries start.
+   */
+  const opened = source.indexOf('new Map([', declared,);
+  /**
+   Where they end: the map's own close stands at the start of a line, while each flag's array closes deeper.
+   */
+  const closed = opened === (-1) ? -1 : source.indexOf('\n],', opened,);
+  if ((opened === (-1)) || (closed === (-1))) return [];
+  return quotedFlagsOf({ text: source.slice(
+    opened,
+    closed,
+  ), },);
 }
 
 /**
@@ -232,9 +508,69 @@ function specMapFlagsOf(source: string,): readonly string[] {
  @returns the flags, in source order
  */
 function lookedForFlagsOf(source: string,): readonly string[] {
-  return [...source.matchAll(/flag: '(--[a-z-]+)'/g,),].map(function flagOf(match,) {
-    return match[1] ?? '';
-  });
+  /**
+   Every flag read so far.
+   */
+  const flags: string[] = [];
+  /**
+   The text that introduces a flag inside a reader's own call.
+   */
+  const introducer = 'flag: \'';
+  for (let at = source.indexOf(introducer,); at !== (-1); at = source.indexOf(introducer, at + introducer.length,)) {
+    /**
+     Where the flag's own text starts.
+     */
+    const from = at + introducer.length;
+    /**
+     Where it ends.
+     */
+    const to = source.indexOf('\'', from,);
+    if (to === (-1)) break;
+    /**
+     The word between the quotes.
+     */
+    const word = source.slice(
+      from,
+      to,
+    );
+    if (word.startsWith('--',)) flags.push(word,);
+  }
+  return flags;
+}
+
+/**
+ Reads every quoted flag word in one region of a module's text.
+
+ @param text - the region to read
+
+ @returns each word between a quote that introduces a flag and the quote that closes it, in source order
+ */
+function quotedFlagsOf({ text }: { readonly text: string; },): readonly string[] {
+  /**
+   Every flag read so far.
+   */
+  const flags: string[] = [];
+  /**
+   The quote and dashes that introduce a flag.
+   */
+  const introducer = '\'--';
+  for (let at = text.indexOf(introducer,); at !== (-1); at = text.indexOf(introducer, at + 1,)) {
+    /**
+     Where the flag's own text starts.
+     */
+    const from = at + 1;
+    /**
+     Where it ends.
+     */
+    const to = text.indexOf('\'', from,);
+    if (to === (-1)) break;
+    flags.push(text.slice(
+      from,
+      to,
+    ),);
+    at = to;
+  }
+  return flags;
 }
 
 /**
@@ -263,6 +599,37 @@ type WorkflowStep = {
 };
 
 /**
+ Reads the job key a line opens, when it opens one.
+
+ A job is a two-space key under `jobs:` whose name is lowercase letters, digits and dashes.
+
+ @param line - the line to read
+
+ @returns the job's name, or undefined when the line opens no job
+ */
+function jobOfLine({ line }: { readonly line: string; },): string | undefined {
+  /**
+   Whether the line is indented exactly as a job key is.
+   */
+  const indented = leadingSpaces(line,) === 2;
+  if (!indented) return undefined;
+  if (!line.endsWith(':',)) return undefined;
+  /**
+   The name between the line's indentation and its colon.
+   */
+  const name = line.slice(
+    2,
+    -1,
+  );
+  return isWordOf({
+    text: name,
+    allowed: KEY_WORD_CHARACTERS,
+  },)
+    ? name
+    : undefined;
+}
+
+/**
  Splits the workflow into its steps, each keeping the job it belongs to.
 
  Only what this suite reads is parsed: a job is a two-space key under `jobs:`, and a step starts with a four-space
@@ -289,6 +656,17 @@ function stepsOf({ workflow }: { readonly workflow: string; },): readonly Workfl
    The lines of the step being read, or nothing between steps.
    */
   let current: string[] | undefined;
+  /**
+   Closes the step being read, when one is open.
+   */
+  function closeStep(): void {
+    if (current === undefined) return;
+    steps.push({
+      job,
+      lines: current,
+    },);
+    current = undefined;
+  }
   for (const line of workflow.split('\n',)) {
     if (line === 'jobs:') {
       insideJobs = true;
@@ -298,30 +676,20 @@ function stepsOf({ workflow }: { readonly workflow: string; },): readonly Workfl
     /**
      The job name this line opens, when it opens one.
      */
-    const jobMatch = /^ {2}([a-z][a-z0-9-]*):$/.exec(line,);
-    if (jobMatch !== null) {
-      if (current !== undefined) steps.push({
-        job,
-        lines: current,
-      },);
-      current = undefined;
-      job = jobMatch[1] ?? '';
+    const opened = jobOfLine({ line, },);
+    if (opened !== undefined) {
+      closeStep();
+      job = opened;
       continue;
     }
-    if (/^ {4}- /.test(line,)) {
-      if (current !== undefined) steps.push({
-        job,
-        lines: current,
-      },);
+    if (line.startsWith('    - ',)) {
+      closeStep();
       current = [line,];
       continue;
     }
     if (current !== undefined) current.push(line,);
   }
-  if (current !== undefined) steps.push({
-    job,
-    lines: current,
-  },);
+  closeStep();
   return steps;
 }
 
@@ -343,7 +711,42 @@ function unquoted(value: string,): string {
 }
 
 /**
- Reads the `with:` inputs of one step, joining a block scalar into its lines.
+ Reads one input of a step's `with:` block, when a line opens one.
+
+ @param line - the line to read
+
+ @returns the input's name and its value, or undefined when the line opens no input
+ */
+function inputOfLine({ line }: { readonly line: string; },): { readonly name: string; readonly value: string } | undefined {
+  if (leadingSpaces(line,) !== INPUT_KEY_DEPTH) return undefined;
+  /**
+   The line after its indentation.
+   */
+  const rest = line.slice(INPUT_KEY_DEPTH,);
+  /**
+   Where the input's name ends.
+   */
+  const colon = rest.indexOf(': ',);
+  if (colon === (-1)) return undefined;
+  /**
+   The name before the colon.
+   */
+  const name = rest.slice(
+    0,
+    colon,
+  );
+  if (!isWordOf({
+    text: name,
+    allowed: KEY_WORD_CHARACTERS,
+  },)) return undefined;
+  return {
+    name,
+    value: rest.slice(colon + 2,),
+  };
+}
+
+/**
+ Reads the `with:` inputs of one step.
 
  @param step - the step to read
 
@@ -357,10 +760,8 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
   /**
    Where the `with:` block starts, or -1 when the step has none.
    */
-  let index = step.lines.findIndex(function isWith(line,) {
-    return /^ {6}with:$/.test(line,);
-  },);
-  if (index === -1) return fields;
+  const opensAt = step.lines.indexOf(WITH_KEY_LINE,);
+  if (opensAt === (-1)) return fields;
   /**
    The input name a block scalar belongs to, while one is being read.
    */
@@ -369,54 +770,53 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
    The lines of that block scalar.
    */
   let blockLines: string[] = [];
-  index += 1;
-  for (; index < step.lines.length; index += 1) {
+  /**
+   Closes the block scalar being read, when one is open.
+   */
+  function closeBlock(): void {
+    if (blockName === undefined) return;
+    fields.set(
+      blockName,
+      blockLines.join('\n',),
+    );
+    blockName = undefined;
+    blockLines = [];
+  }
+  for (let index = opensAt + 1; index < step.lines.length; index += 1) {
     /**
      The line being read.
      */
     const line = step.lines[index] ?? '';
     /**
+     The line without its indentation.
+     */
+    const trimmed = line.trim();
+    // A block scalar's own lines stand deeper than its key, and a blank or comment line inside one belongs to it.
+    if ((blockName !== undefined)
+      && ((trimmed === '') || trimmed.startsWith('#',) || (leadingSpaces(line,) > INPUT_KEY_DEPTH))) {
+      blockLines.push(trimmed,);
+      continue;
+    }
+    closeBlock();
+    /**
      The input this line opens, when it opens one.
      */
-    const fieldMatch = /^ {8}([a-z][a-z0-9-]*): ?(.*)$/.exec(line,);
-    if (fieldMatch !== null) {
-      if (blockName !== undefined) {
-        fields.set(
-          blockName,
-          blockLines.join('\n',),
-        );
-        blockName = undefined;
-        blockLines = [];
+    const input = inputOfLine({ line, },);
+    if (input !== undefined) {
+      if (input.value === '|') {
+        blockName = input.name;
+        continue;
       }
-      /**
-       The input's name.
-       */
-      const name = fieldMatch[1] ?? '';
-      /**
-       The input's value, or the start of a block scalar.
-       */
-      const value = fieldMatch[2] ?? '';
-      if (value === '|') blockName = name;
-      else fields.set(
-        name,
-        unquoted(value,),
+      fields.set(
+        input.name,
+        unquoted(input.value,),
       );
       continue;
     }
-    if (blockName !== undefined) {
-      blockLines.push(line.trim(),);
-      continue;
-    }
-    // A comment inside the block belongs to the block's own inputs, so it never ends the read.
-    if ((line.trim() === '') || line.trim().startsWith('#',)) continue;
-    if (!/^ {9}/.test(line,)) break;
+    if ((trimmed === '') || trimmed.startsWith('#',)) continue;
+    break;
   }
-  if (blockName !== undefined) {
-    fields.set(
-      blockName,
-      blockLines.join('\n',),
-    );
-  }
+  closeBlock();
   return fields;
 }
 
@@ -440,15 +840,16 @@ function stepValueOf({
   readonly key: string;
 },): string | undefined {
   /**
-   The two ways one step-level key is written.
+   The key written on the line that opens the step.
    */
-  const pattern = new RegExp(`^ {4}- ${key}: (.*)$|^ {6}${key}: (.*)$`, 'u',);
+  const withDash = `    - ${key}: `;
+  /**
+   The key written on a later line of the step.
+   */
+  const later = `      ${key}: `;
   for (const line of step.lines) {
-    /**
-     The value this line writes for the key, when it writes one.
-     */
-    const match = pattern.exec(line,);
-    if (match !== null) return unquoted((match[1] ?? match[2] ?? '').trim(),);
+    if (line.startsWith(withDash,)) return unquoted(line.slice(withDash.length,).trim(),);
+    if (line.startsWith(later,)) return unquoted(line.slice(later.length,).trim(),);
   }
   return undefined;
 }
@@ -486,12 +887,18 @@ function artifactMovesOf({ steps }: { readonly steps: readonly WorkflowStep[]; }
     },);
     if (uses === undefined) continue;
     /**
-     Which artifact action this is, or undefined for any other action.
+     Whether the step uploads, when it is an artifact action at all.
      */
-    const action = uses.includes('upload-artifact',)
-      ? 'upload'
-      : (uses.includes('download-artifact',) ? 'download' : undefined);
-    if (action === undefined) continue;
+    const uploads = uses.includes('upload-artifact',);
+    /**
+     Whether the step downloads an artifact instead of uploading one.
+     */
+    const downloads = uses.includes('download-artifact',);
+    /**
+     Whether the step touches an artifact at all.
+     */
+    const movesArtifact = uploads || downloads;
+    if (!movesArtifact) continue;
     /**
      The step's `with:` inputs.
      */
@@ -503,7 +910,7 @@ function artifactMovesOf({ steps }: { readonly steps: readonly WorkflowStep[]; }
     if (name === undefined) continue;
     moves.push({
       job: step.job,
-      action,
+      action: uploads ? 'upload' : 'download',
       name,
       path: fields.get('path',),
       stepName: stepValueOf({
@@ -537,34 +944,43 @@ function invocationsOf({ steps }: { readonly steps: readonly WorkflowStep[]; },)
    Every call read so far.
    */
   const invocations: Invocation[] = [];
-  /**
-   The task CLI word, which every call of this package's tasks starts with.
-   */
-  const callPattern = /task-run \/\/package\/ssg\/aquati\.cat:([a-z0-9:._-]+)(.*)$/;
   for (const step of steps) {
     for (const line of step.lines) {
       /**
-       The task name and the rest of the line, when this line is such a call.
+       Where this line calls the task CLI, or -1 when it does not.
        */
-      const call = callPattern.exec(line,);
-      if (call === null) continue;
+      const at = line.indexOf(CALL_PREFIX,);
+      if (at === (-1)) continue;
       /**
-       Everything written after the task name, which is the option words and their values.
+       Everything written after the task CLI's package prefix.
        */
-      const rest = (call[2] ?? '').trim();
+      const after = line.slice(at + CALL_PREFIX.length,);
+      /**
+       Where the task name ends.
+       */
+      const spaceAt = after.indexOf(' ',);
+      /**
+       The task name, which runs to the first space or to the line's end.
+       */
+      const task = spaceAt === (-1) ? after : after.slice(
+        0,
+        spaceAt,
+      );
+      /**
+       Everything written after the task name.
+       */
+      const rest = spaceAt === (-1) ? '' : after.slice(spaceAt + 1,).trim();
       /**
        The words with the separating `--` removed.
        */
       const afterSeparator = rest.startsWith('--',) ? rest.slice(2,).trim() : rest;
       invocations.push({
         job: step.job,
-        task: call[1] ?? '',
-        words: afterSeparator === ''
-          ? []
-          : afterSeparator.split(/\s+/u,)
-            .map(function withoutQuotes(word,) {
-              return unquoted(word,);
-            },),
+        task,
+        words: afterSeparator === '' ? [] : wordsOf({ text: afterSeparator, },)
+          .map(function withoutQuotes(word,) {
+            return unquoted(word,);
+          },),
         line: line.trim(),
       },);
     }
@@ -581,7 +997,11 @@ function invocationsOf({ steps }: { readonly steps: readonly WorkflowStep[]; },)
  */
 function flagsAmong({ words }: { readonly words: readonly string[]; },): readonly string[] {
   return words.filter(function isFlag(word,) {
-    return /^--[a-z][a-z-]*$/u.test(word,);
+    return word.startsWith('--',)
+      && isWordOf({
+        text: word.slice(2,),
+        allowed: FLAG_WORD_CHARACTERS,
+      },);
   },);
 }
 
@@ -605,7 +1025,7 @@ function valueOf({
    Where the flag stands among the words, or -1 when it is absent.
    */
   const index = words.indexOf(flag,);
-  return index === -1 ? undefined : words[index + 1];
+  return index === (-1) ? undefined : words[index + 1];
 }
 
 /**
@@ -625,7 +1045,7 @@ const artifactMoves = artifactMovesOf({ steps, },);
 
 //endregion Reading the workflow
 
-//region The contract rows are still the modules' own
+//region The suite
 
 await describe({
   name: '',
@@ -638,10 +1058,11 @@ await describe({
             name: `${contract.task}: the module still states the flags this suite holds it to`,
             fn: async () => {
               if (contract.optionsModule === '') {
-                expect(
-                  contract.requiredByRequireOption,
-                  `${contract.task} reads no option, so it can hold no required flag`,
-                ).toHaveLength(0,);
+                requireEqual({
+                  actual: contract.requiredByRequireOption,
+                  expected: [],
+                  message: `${contract.task} reads no option, so it can hold no required flag`,
+                },);
                 return;
               }
               /**
@@ -650,19 +1071,26 @@ await describe({
               const source = await packageModuleText(contract.optionsModule,);
               // Read rather than listed here, so a task that gains a required option reddens this suite instead of
               // failing on the first real publish.
-              expect(
-                requiredFlagsOf(source,),
-                `${contract.optionsModule} states through requireOption`,
-              ).toEqual(contract.requiredByRequireOption,);
-              for (const guard of contract.requiredByGuard) {
+              requireEqual({
+                actual: requiredFlagsOf(source,),
+                expected: contract.requiredByRequireOption,
+                message: `${contract.optionsModule} must refuse to run without exactly these flags, read from its own requireOption calls`,
+              },);
+              /**
+               Every module this row's guards are written into, read once rather than inside the loop that reads them.
+               */
+              const guardedTexts = await Promise.all(contract.requiredByGuard.map(function moduleOf(guard,) {
+                return packageModuleText(guard.module,);
+              },),);
+              for (const [index, guard,] of contract.requiredByGuard.entries()) {
                 /**
-                 The text of the module the guard is written into.
+                 The text of the module that guard is written into.
                  */
-                const guarded = await packageModuleText(guard.module,);
-                expect(
-                  guarded,
-                  `${guard.module} must still refuse to run without ${guard.flag}`,
-                ).toContain(guard.text,);
+                const guarded = guardedTexts[index] ?? '';
+                requireTrue({
+                  condition: guarded.includes(guard.text,),
+                  message: `${guard.module} must still refuse to run without ${guard.flag}, and the refusal's own words are '${guard.text}'`,
+                },);
               }
             },
           },);
@@ -688,20 +1116,27 @@ await describe({
             const complete = requiredValues.flatMap(function pairOf([flag, value,],) {
               return [flag, value,];
             },);
+            /**
+             The flags the parser refuses to run without, as its own source states them.
+             */
+            const required = requiredValues.map(function flagOf([flag,],) {
+              return flag;
+            },);
             // The control this suite rests on: the parser accepts a complete call, so a refusal below is about the
             // flag that was left out and not about the call's shape.
-            expect(function parseComplete() {
-              awsPublishOptions({ argv: complete, },);
-            },).not.toThrow();
-            const contract = TASK_CONTRACTS.find(function isAws(candidate,) {
-              return candidate.task === 'publish:aws';
+            requireTrue({
+              condition: thrownBy({
+                call: function parseComplete() {
+                  awsPublishOptions({ argv: complete, },);
+                },
+              },) === undefined,
+              message: `publish:aws must accept the complete call the workflow makes (${complete.join(' ',)})`,
             },);
-            expect(contract,).toBeDefined();
-            expect(requiredFlagsOf(await packageModuleText('publish/aws-publish.ts',),),).toEqual(
-              requiredValues.map(function flagOf([flag,],) {
-                return flag;
-              },),
-            );
+            requireEqual({
+              actual: requiredFlagsOf(await packageModuleText('publish/aws-publish.ts',),),
+              expected: required,
+              message: 'publish/aws-publish.ts must refuse to run without exactly the flags this suite gives it',
+            },);
             for (const [flag, value,] of requiredValues) {
               /**
                The same call with this one flag and its value left out.
@@ -710,19 +1145,21 @@ await describe({
                 return (word !== flag) && (word !== value);
               },);
               /**
-               What the parser threw, or undefined when it accepted the call.
+               What the parser threw for that call.
                */
-              let caught: unknown;
-              try {
-                awsPublishOptions({ argv: without, },);
-              }
-              catch (error) {
-                caught = error;
-              }
-              expect(caught, `publish:aws must refuse a call without ${flag}`,).toBeInstanceOf(
-                UsageError,
-              );
-              expect((caught as Error).message,).toContain(flag,);
+              const caught = thrownBy({
+                call: function parseWithout() {
+                  awsPublishOptions({ argv: without, },);
+                },
+              },);
+              requireTrue({
+                condition: caught instanceof UsageError,
+                message: `publish:aws must refuse a call without ${flag}, and the workflow's call must give it that flag`,
+              },);
+              requireTrue({
+                condition: (caught as Error).message.includes(flag,),
+                message: `publish:aws's refusal for a call without ${flag} must name ${flag}: '${(caught as Error).message}'`,
+              },);
             }
           },
         },),
@@ -748,21 +1185,23 @@ await describe({
              The task names that file declares.
              */
             const declared = Object.keys((taskFile as { readonly default: Readonly<Record<string, unknown>> })
-              .default,)
-              .toSorted();
+              .default,);
             /**
              The task names the workflow calls.
              */
             const called = invocations.map(function taskOf(invocation,) {
               return invocation.task;
-            },)
-              .toSorted();
-            expect(called.length,).toBeGreaterThan(0,);
+            },);
+            requireTrue({
+              condition: called.length > 0,
+              message: 'the workflow must call this package\'s tasks, and it calls none',
+            },);
             for (const task of called) {
-              expect(
-                declared,
-                `${task} is called by the workflow, so package/ssg/aquati.cat/task.ts must declare it: task-run refuses a package task file that does not hold the task`,
-              ).toContain(task,);
+              requireIncludes({
+                list: declared,
+                item: task,
+                message: `the workflow calls ${task}, so package/ssg/aquati.cat/task.ts must declare it: task-run refuses a package whose task file does not hold the task`,
+              },);
             }
           },
         },),
@@ -776,7 +1215,10 @@ await describe({
               const calls = invocations.filter(function isThisTask(invocation,) {
                 return invocation.task === contract.task;
               },);
-              expect(calls.length, `${contract.task} is called by the workflow`,).toBeGreaterThan(0,);
+              requireTrue({
+                condition: calls.length > 0,
+                message: `the workflow must call ${contract.task}, which is a task of this package`,
+              },);
               /**
                The flags this task cannot run without: the parse's own, then the guards inside the task.
                */
@@ -788,10 +1230,11 @@ await describe({
               ];
               for (const invocation of calls) {
                 for (const flag of required) {
-                  expect(
-                    flagsAmong({ words: invocation.words, },),
-                    `${contract.task} refuses to run without ${flag}, and the ${invocation.job} job must give it: ${invocation.line}`,
-                  ).toContain(flag,);
+                  requireIncludes({
+                    list: flagsAmong({ words: invocation.words, },),
+                    item: flag,
+                    message: `${contract.task} refuses to run without ${flag}, and the ${invocation.job} job's call must give it: ${invocation.line}`,
+                  },);
                 }
               }
             }
@@ -800,19 +1243,26 @@ await describe({
         it({
           name: 'giving each task only the options its own parser accepts',
           fn: async () => {
-            for (const contract of TASK_CONTRACTS) {
+            /**
+             The flags each task accepts, read from the module that states them, once for every row.
+             */
+            const acceptedByTask = await Promise.all(TASK_CONTRACTS.map(function flagsOf(contract,) {
+              return acceptedFlagsOf(contract,);
+            },),);
+            for (const [row, contract,] of TASK_CONTRACTS.entries()) {
               /**
-               The flags this task accepts, read from the module that states them.
+               The flags this task accepts.
                */
-              const accepted = await acceptedFlagsOf(contract,);
+              const accepted = acceptedByTask[row] ?? [];
               for (const invocation of invocations.filter(function isThisTask(candidate,) {
                 return candidate.task === contract.task;
               },)) {
                 for (const flag of flagsAmong({ words: invocation.words, },)) {
-                  expect(
-                    accepted,
-                    `${contract.task} refuses ${flag}, which the ${invocation.job} job gives it: ${invocation.line}`,
-                  ).toContain(flag,);
+                  requireIncludes({
+                    list: accepted,
+                    item: flag,
+                    message: `${contract.task} refuses an option it does not declare, and the ${invocation.job} job gives it ${flag}: ${invocation.line}`,
+                  },);
                 }
               }
             }
@@ -836,18 +1286,22 @@ await describe({
             const moves = artifactMoves.filter(function isTheBuild(move,) {
               return move.name === 'site-dist';
             },);
-            expect(moves.length, 'the build artifact is moved by the workflow',).toBeGreaterThan(0,);
+            requireTrue({
+              condition: moves.length > 0,
+              message: 'the workflow must move the build artifact, and it names none',
+            },);
             for (const move of moves) {
-              expect(
-                move.path,
-                `the ${move.stepName} step of the ${move.job} job must name ${SITE_TREE}: every publish task resolves dist against the package folder, so a tree left at the workspace root is a tree no task reads`,
-              ).toBe(SITE_TREE,);
+              requireEqual({
+                actual: move.path,
+                expected: SITE_TREE,
+                message: `the ${move.stepName} step of the ${move.job} job must name ${SITE_TREE}: every publish task resolves dist against the package folder, so a tree left at the workspace root is a tree no task reads`,
+              },);
             }
             // The release job packs the archive from the same tree, so its constant is held to the same path.
-            expect(
-              workflowText,
-              'the release job packs its archive from the tree the publish tasks read',
-            ).toContain(`const DIST_DIRECTORY = '${SITE_TREE}'`,);
+            requireTrue({
+              condition: workflowText.includes(`const DIST_DIRECTORY = '${SITE_TREE}';`,),
+              message: `the release job packs its archive from the tree the publish tasks read, so it must hold const DIST_DIRECTORY = '${SITE_TREE}';`,
+            },);
           },
         },),
         it({
@@ -863,23 +1317,21 @@ await describe({
                 return move.name;
               },);
             /**
-             Whether any job uploads one artifact name.
-             */
-            function isUploaded(name: string,): boolean {
-              return uploaded.includes(name,);
-            }
-            /**
              Every move that downloads one.
              */
             const downloads = artifactMoves.filter(function isDownload(move,) {
               return move.action === 'download';
             },);
-            expect(downloads.length, 'the workflow downloads an artifact',).toBeGreaterThan(0,);
+            requireTrue({
+              condition: downloads.length > 0,
+              message: 'the workflow must download an artifact, and it downloads none',
+            },);
             for (const move of downloads) {
-              expect(
-                isUploaded(move.name,),
-                `the ${move.stepName} step of the ${move.job} job downloads ${move.name}, which no job uploads`,
-              ).toBe(true,);
+              requireIncludes({
+                list: uploaded,
+                item: move.name,
+                message: `the ${move.stepName} step of the ${move.job} job downloads ${move.name}, so some job must upload an artifact by that name`,
+              },);
             }
           },
         },),
@@ -893,15 +1345,24 @@ await describe({
             /**
              The folder name that module defaults to, read from the module rather than repeated here.
              */
-            const folderMatch = /const DEFAULT_OUTPUT_FOLDER_NAME = '([^']+)';/.exec(sweepSource,);
-            expect(folderMatch, 'the sweep still defaults its report folder by name',).not.toBeNull();
+            const reportFolderName = quotedAfter({
+              source: sweepSource,
+              anchor: 'const DEFAULT_OUTPUT_FOLDER_NAME = \'',
+            },);
+            requireTrue({
+              condition: reportFolderName !== undefined,
+              message: 'sweep/read-the-sweep-command-line.ts must still default its report folder by name, which is what the upload step is held to',
+            },);
             /**
              The call that sweeps the downloaded build.
              */
             const sweepCall = invocations.find(function isTheSweep(invocation,) {
               return invocation.task === 'test:sweep';
             },);
-            expect(sweepCall, 'the workflow sweeps a build',).toBeDefined();
+            requireTrue({
+              condition: sweepCall !== undefined,
+              message: 'the workflow must sweep a build through test:sweep',
+            },);
             /**
              The tree the sweep was pointed at, which it resolves against the package folder.
              */
@@ -909,13 +1370,16 @@ await describe({
               words: sweepCall?.words ?? [],
               flag: '--dist',
             },);
-            expect(distWord, 'the workflow names the tree to sweep',).toBeDefined();
+            requireTrue({
+              condition: distWord !== undefined,
+              message: 'the call of test:sweep must name the tree to sweep with --dist',
+            },);
             /**
              Where the sweep writes its report: beside the tree it swept.
              */
             const expected = join(
               dirname(SITE_TREE,),
-              folderMatch?.[1] ?? '',
+              reportFolderName ?? '',
             );
             /**
              Every upload of the sweep's report.
@@ -923,12 +1387,79 @@ await describe({
             const uploads = artifactMoves.filter(function isTheReport(move,) {
               return (move.action === 'upload') && (move.name === 'site-sweep-report');
             },);
-            expect(uploads.length, 'the workflow uploads the sweep report',).toBeGreaterThan(0,);
+            requireTrue({
+              condition: uploads.length > 0,
+              message: 'the workflow must upload the sweep report, which the release notes link',
+            },);
             for (const upload of uploads) {
-              expect(
-                upload.path,
-                `the ${upload.stepName} step of the ${upload.job} job must name ${expected}: test:sweep writes its report beside the tree it sweeps, and the workflow pointed it at ${String(distWord)} inside the package`,
-              ).toBe(expected,);
+              requireEqual({
+                actual: upload.path,
+                expected,
+                message: `the ${upload.stepName} step of the ${upload.job} job must name ${expected}: test:sweep writes its report beside the tree it sweeps, and the workflow pointed it at ${String(distWord,)} inside the package`,
+              },);
+            }
+          },
+        },),
+        it({
+          name: 'handing the mirror job the release assets its publish copies',
+          fn: async () => {
+            /**
+             The publish:aws task's own module, whose rollback copy names the files it needs.
+             */
+            const source = await packageModuleText('publish/aws-publish.ts',);
+            requireTrue({
+              condition: source.includes('options.releaseAssets',),
+              message: 'publish:aws must still read the release assets folder the workflow hands it',
+            },);
+            /**
+             The step that gives publish:aws its --release-assets folder.
+             */
+            const awsCall = invocations.find(function isTheAwsCall(invocation,) {
+              return invocation.task === 'publish:aws';
+            },);
+            requireTrue({
+              condition: awsCall !== undefined,
+              message: 'the workflow must publish the AWS mirror through publish:aws',
+            },);
+            /**
+             The path the call hands over, which the task resolves against the package folder when relative.
+             */
+            const assetsWord = valueOf({
+              words: awsCall?.words ?? [],
+              flag: '--release-assets',
+            },);
+            /**
+             Whether the call names any word for the folder at all.
+             */
+            const isGiven = assetsWord !== undefined;
+            /**
+             Whether that word is a workflow expression the task cannot resolve.
+             */
+            const isRawExpression = (assetsWord ?? '').startsWith('${{',);
+            requireTrue({
+              condition: isGiven,
+              message: 'the call of publish:aws must give --release-assets a word that names the folder the release assets were downloaded into',
+            },);
+            requireTrue({
+              condition: !isRawExpression,
+              message: `the call of publish:aws must give --release-assets a word the task can resolve, and ${String(assetsWord,)} is a workflow expression the shell never expands`,
+            },);
+            /**
+             Every download of the release assets artifact, into the folder the call names.
+             */
+            const downloads = artifactMoves.filter(function isReleaseAssets(move,) {
+              return (move.action === 'download') && (move.name === 'site-release-assets');
+            },);
+            requireTrue({
+              condition: downloads.length > 0,
+              message: 'some job must download the site-release-assets artifact that carries the release\'s three files to publish:aws',
+            },);
+            for (const download of downloads) {
+              requireEqual({
+                actual: download.job,
+                expected: awsCall?.job,
+                message: `the ${download.stepName} step must run in the job that calls publish:aws, which is the job that copies these assets into the bucket's rollback prefix`,
+              },);
             }
           },
         },),
@@ -937,3 +1468,5 @@ await describe({
     //endregion The files the workflow hands between jobs
   ],
 },);
+
+//endregion The suite

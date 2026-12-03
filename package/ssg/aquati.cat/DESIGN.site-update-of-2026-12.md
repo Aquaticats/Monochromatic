@@ -123,6 +123,50 @@ Where each correction lives:
   per Part 5 item 6;
 - the assumptions and the unchecked list narrow to what the record measured and what it left open.
 
+## Corrections from the round that made the workflow agree with its tasks
+
+Folded into the text they override on 2026-12-03,
+with no building step after them,
+by a Pi run on DeepSeek in the worktree
+`.claude/worktrees/ssg-aquati-cat-workflow-and-publish-tasks-agree-2026-12-03`.
+The workflow and the publish tasks were written by two separate rounds against this design's names,
+and nothing compared them,
+so the first real publish would have stopped at the `aws` job.
+Every disagreement below was measured on the branch before it was mended,
+and the durable control is the suite named under each one;
+no run dispatched a workflow, called AWS, Fastly or the server,
+or wrote a release.
+A task this design writes as `mise run //package/ssg/aquati.cat:<task>` is a `task.ts` task, which CI starts with
+`task-run //package/ssg/aquati.cat:<task>`: the decision `doc/decision/mise-free-ci.md` took mise out of every
+workflow on 2026-10-25, and a local `mise run` still reaches the same body through `mise.toml`.
+
+Where each correction lives:
+
+- `publish:aws` refuses to run without `--bucket` and `--release-assets`
+  (`publish/aws-publish.ts`, `requireOption`),
+  so the `aws` job gives both, and the release's three assets reach it as the `site-release-assets`
+  workflow artifact the `release` job uploads rather than a `curl` of the builds repository's release;
+  that choice is the artifact branch of the two this section's Part 3 leaves open,
+  and it keeps `publish/README.md`'s sentence about the caller placing the files true
+  (Part 3, "The workflow"; Part 2 step 10);
+- the site tree is `package/ssg/aquati.cat/dist` on both sides of every artifact and in the release job's
+  archive, because a publish task resolves `dist` against the package folder and `task-run` runs a package
+  task with the package as its working directory,
+  so a tree at the workspace root is a tree no task reads (Part 3, "The workflow");
+- the sweep's report is uploaded from `package/ssg/aquati.cat/sweep-report`, which is where `test:sweep`
+  writes it when `--dist` names a tree inside the package (Part 2 step 10, Part 3);
+- every task the workflow calls is declared in `package/ssg/aquati.cat/task.ts`,
+  because `task-run` loads a package's tasks from that file and from no `mise.toml`
+  (`doc/decision/mise-free-ci.md`), which is what every one of this design's `mise run` examples
+  has to read as (Part 2 step 10, Part 3);
+- `publish:fastly` is one task running the publish, the promotion and the cleanup in that order,
+  and no `publish:fastly:clean` exists, because the publisher's own help forbids a cleanup beside a publish
+  and both then sit in one job under the workflow's one concurrency group (Part 3, "The workflow", `fastly`);
+- the control over all of it is
+  `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`,
+  which reads the workflow, holds each call to the options the called task refuses to run without,
+  and holds each artifact path to the tree or folder the task itself reads (Part 3).
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
@@ -1078,20 +1122,25 @@ and succeeds when `build` equals `needs.version.outputs.build`.
 **`aws`.** Assumes the role through `aws-actions/configure-aws-credentials` with the OIDC token
 (`https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws`
 for the federation itself), then runs
-`mise run //package/ssg/aquati.cat:publish:aws -- --build "${{ needs.version.outputs.build }}"`,
-which:
+`mise run //package/ssg/aquati.cat:publish:aws -- --build "${{ needs.version.outputs.build }}"
+--bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"`,
+where `$RELEASE_ASSETS` is the absolute folder the job downloaded the `site-release-assets` artifact into
+(the correction above: the task refuses to run without both options), and which:
 
 - reads the bucket name from `vars.AWS_SITE_BUCKET`, whose value runbook step 7 creates:
   `aquaticats-aquati-cat-site` (consolidated-design read, M2: nothing in the design named a bucket,
   so `s3://$BUCKET/...` addressed `s3:///...` and the first upload failed),
   and the region from `vars.AWS_SITE_REGION`, which `configure-aws-credentials` needs and which the runbook step
   names, because CloudFront's own "global" is not a region any S3 call accepts (second gate read, B7);
-  `--bucket` and `--region` override both, which is how Part 2 step 12 points the task at a test bucket;
+  `--bucket` and `--region` override both, which is how Part 2 step 12 points the task at a test bucket,
+  and the job passes the variable as `--bucket` rather than relying on the environment alone,
+  so a missing variable stops the task with its own refusal instead of addressing `s3:///...`;
   reads `site-build.json`, and for each file it names issues
   `aws s3 cp --cache-control <class> --content-type <type>` to `s3://aquaticats-aquati-cat-site/<path>`
   (a mirror gets no `.zst` companion, because it compresses on its own);
   `--metadata-directive REPLACE` is a copy-time option and is inert on an upload from disk, so it is not used;
-- stores the tar and manifest under `s3://aquaticats-aquati-cat-site/builds/<version>/` for rollback,
+- stores the release's three assets, which `--release-assets` names, and the dist manifest under
+  `s3://aquaticats-aquati-cat-site/builds/<version>/` for rollback,
   then prunes keys under the bucket's root that the new manifest does not name, skipping `site-build.json` and
   the `builds/` prefix by name
   (`builds/` is under that root and in no manifest, so an unfiltered prune would delete the rollback copy this
@@ -1107,14 +1156,16 @@ which:
 The `fastly` job publishes first and cleans afterwards,
 and the two sit in one job and in the workflow's one `site-publish` concurrency group,
 which is what the publisher's help asks for and what no overlap between them needs.
-The first runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`.
-That task publishes the build's files into the `live` collection of the service named by `vars.FASTLY_SERVICE`,
+It runs one task, `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`,
+which publishes the build's files into a collection named for the build, promotes that collection to `live`,
+and then runs the cleanup, in that order and inside that one program
+(`publish/fastly-task.ts`; the correction above says why there is no second task).
+The service is the one named by `vars.FASTLY_SERVICE`,
 which is runbook step 10's service,
 and `--service` names another service,
 which is how Part 2 step 12 points it at a test one.
-The second runs `mise run //package/ssg/aquati.cat:publish:fastly:clean`,
-which runs the publisher's `clean --delete-expired-collections` against the same service.
-Both are in one job and in the workflow's one `site-publish` concurrency group,
+The task's last step is the publisher's `clean --delete-expired-collections` against the same service.
+That cleanup sits in the same job and in the workflow's one `site-publish` concurrency group,
 and that is what the cleanup needs:
 the tool's own help says:
 "Do not run clean while publish-content can run for the same storage",
