@@ -454,6 +454,48 @@ Given through the question tool in the session that recorded the note under "Sta
   and linked from `.cache/toolchain-bin/`,
   so the runner and its README's install text need updating.
 
+- Measured on 2026-12-02 for the visual round (each probe ran on a throwaway setup and was removed):
+  - GitHub's README column is at most 1012 CSS px wide (window 1440 to 2560 CSS px wide,
+    blob and tree views alike) and 861 at 1280;
+    a Markdown image displays at the smaller of its natural width and the column,
+    so a scale-3 capture of a narrow window,
+    the 360 px smallest window,
+    the portrait monitor,
+    a phone or the cover display would display stretched to the column;
+    only an explicit HTML width or a composite canvas keeps three image pixels per displayed pixel for those.
+  - On github.com (throwaway branch `test/music-player-readme-html-image-probe`,
+    deleted afterwards) `<img width="400">` displayed at 400 CSS px,
+    and a `<picture>` with `prefers-color-scheme` sources showed the dark AVIF to a dark-scheme browser and the light
+    one to a light-scheme browser,
+    both through GitHub's image proxy.
+  - `lint:monochromatic-lint` reports no finding for `<img>` or `<picture>`,
+    and its `markdown/lfs-image-url` rule and the `markdown/autofix` policy read Markdown images only:
+    a relative `<img src>` naming an LFS file was neither reported nor rewritten (control:
+    a relative Markdown image on the same page was reported and rewritten).
+    HTML images therefore need that rule extended.
+    The task's Dylint warm step fails to compile `dylint_linting` 6.4.0 on nightly-2026-11-30
+    (`ErrorOutputType` is private), and the task goes on without it.
+  - The nested compositor 0.6.3 renders at an output scale (`--scale`, 0.5 to 3) and serves a private appearance
+    portal (`--color-scheme`, `--accent-color`);
+    `--size 1000x800 --scale 3` gave a 3000 by 2400 capture of the release build,
+    with CJK names drawn by Noto CJK.
+  - The desktop window's smallest width is 360 px (`desktop-app/ui/app_window.slint`,
+    `min-width`),
+    with no smallest height.
+  - The desktop end-to-end suite with `E2E_COMPOSITOR` naming the installed compositor:
+    120 passed,
+    3 failed,
+    1 not injectable;
+    each of the three failed again when run alone (`E2E_ONLY`):
+    `row/ctrl-shift-c` (the nested clipboard stayed empty),
+    `browse/ctrl-shift-o` (no folder dialog window appeared,
+    with `zenity` and the portal both found),
+    and `click-through/toast-wide` (timed out).
+    The suite's default library generator is `~/temp/agent/agent-scale/make-scale-library.ts`
+    (`desktop-e2e/src/config.ts`),
+    a scratch path that expires;
+    the suite then falls back to its built-in library.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
