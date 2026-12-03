@@ -9,9 +9,11 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
-  mkdtemp,
+  access,
   mkdir,
+  mkdtemp,
   readdir,
   rm,
   writeFile,
@@ -28,10 +30,12 @@ import {
   UNCLAIMED_WORKTREE_BOUND_MILLISECONDS,
   decideSighting,
   dropSighting,
+  dropStaleSightings,
   lineOfDroppedSighting,
   lineOfSightingDecision,
   readSighting,
   sightingNamesIn,
+  sightingOf,
   sightingRecordPathOf,
   sightingsFolderOf,
   sightingsToDrop,
@@ -170,8 +174,13 @@ await describe({
              */
             const written = recordIn({ folder: folder.path, runName: 'written-by-something-else', },);
             await writeFile(written, 'not the JSON a record holds\n',);
-            expect(await readSighting({ file: written, },),)
-              .toEqual({ problem: `${written} does not hold the JSON a record holds` },);
+            /**
+             What the record written by something else answered: the file is named, and so is what about it is no record. The
+             rest of the text is the JSON reader's own words, which are no claim of this package's to hold a test to.
+             */
+            const notAJsonRecord = await readSighting({ file: written, },);
+            expect(('problem' in notAJsonRecord) ? notAJsonRecord.problem : '',)
+              .toContain(`${written} does not hold the JSON a record holds`,);
             /**
              The record of a name whose path holds a folder.
              */
@@ -516,6 +525,256 @@ await describe({
             },),).toBe(
               'a-run: dropped the record of when a pass first saw its worktree, because its worktree is gone',
             );
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: sightingOf.name,
+      children: [
+        it({
+          name: 'records a worktree no run folder claims at its first sighting, and leaves the worktree standing one moment before the bound',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The folder that stands for the worktree no run folder claims.
+             */
+            const worktree = join(folder.path, 'pi-a-run',);
+            await mkdir(worktree,);
+            /**
+             The records of this test's own.
+             */
+            const sightingsFolder = join(folder.path, 'unclaimed-worktree-sightings',);
+            /**
+             What the first pass did, which may remove nothing because it is handed no --apply.
+             */
+            const first = await sightingOf({
+              runName: 'a-run',
+              worktree,
+              claimed: false,
+              now: FIRST_SEEN,
+              sightingsFolder,
+              workingFolders: [],
+              apply: false,
+              checkoutFolder: folder.path,
+            },);
+            expect(first.claimed,).toBe(false,);
+            expect(first.removed,).toBe(false,);
+            expect(await readdir(sightingsFolder,),).toEqual(['a-run.json',],);
+            /**
+             What a later pass read one moment before the bound ran out.
+             */
+            const later = await sightingOf({
+              runName: 'a-run',
+              worktree,
+              claimed: false,
+              now: AT_THE_BOUND - 1,
+              sightingsFolder,
+              workingFolders: [],
+              apply: true,
+              checkoutFolder: folder.path,
+            },);
+            expect(later.claimed,).toBe(false,);
+            expect(later.removed,).toBe(false,);
+            expect(later.lines,).toEqual([
+              lineOfSightingDecision({
+                runName: 'a-run',
+                decision: {
+                  action: 'keep-before-bound',
+                  firstSeenAtMilliseconds: FIRST_SEEN,
+                },
+              },),
+            ],);
+            expect(await access(worktree,).then(function there() {
+              return true;
+            },),).toBe(true,);
+            expect(await readSighting({ file: recordIn({ folder: sightingsFolder, runName: 'a-run', },), },),)
+              .toEqual({ firstSeenAtMilliseconds: FIRST_SEEN, },);
+          },
+        },),
+        it({
+          name: 'removes the worktree at the bound, and the line it prints names the worktree and why it went',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The checkout of this test's own, whose worktree no run folder claims.
+             */
+            const checkoutFolder = join(folder.path, 'repository',);
+            await mkdir(checkoutFolder,);
+            /**
+             The worktree git makes under the folder the launcher uses.
+             */
+            const worktree = join(folder.path, '.claude', 'worktrees', 'pi-a-run',);
+            /**
+             The file the fixture's worktree checks out.
+             */
+            const file = join(checkoutFolder, 'a-file.txt',);
+            await writeFile(file, 'the file a worktree of this test checks out\n',);
+            for (const words of [
+              ['init', '--quiet',],
+              ['add', '--', 'a-file.txt',],
+              [
+                '-c',
+                'user.name=a fixture',
+                '-c',
+                'user.email=fixture@example.invalid',
+                'commit',
+                '--quiet',
+                '--no-gpg-sign',
+                '--no-verify',
+                '--message=the file a worktree of this test checks out',
+                '--',
+                'a-file.txt',
+              ],
+            ]) {
+              /**
+               What the fixture's own git answered.
+               */
+              const git = spawnSync('git', words, { cwd: checkoutFolder, encoding: 'utf8', },);
+              if (git.status !== 0) {
+                throw new Error(`the fixture's own repository could not be made: git ${words.join(' ',)} answered ${String(git.status,)}: ${git.stderr}`,);
+              }
+            }
+            /**
+             The worktree git registers for the fixture, which is the state a start killed after its registration leaves.
+             */
+            const added = spawnSync('git', ['worktree', 'add', '--quiet', '--detach', worktree,], { cwd: checkoutFolder, encoding: 'utf8', },);
+            if (added.status !== 0) {
+              throw new Error(`the fixture's worktree could not be made: git worktree add answered ${String(added.status,)}: ${added.stderr}`,);
+            }
+            /**
+             The records of this test's own.
+             */
+            const sightingsFolder = join(folder.path, '.claude', 'unclaimed-worktree-sightings',);
+            await writeSighting({
+              sightingsFolder,
+              runName: 'a-run',
+              firstSeenAtMilliseconds: FIRST_SEEN,
+            },);
+            /**
+             What the pass did at the bound.
+             */
+            const sighting = await sightingOf({
+              runName: 'a-run',
+              worktree,
+              claimed: false,
+              now: AT_THE_BOUND,
+              sightingsFolder,
+              workingFolders: [],
+              apply: true,
+              checkoutFolder,
+            },);
+            expect(sighting.claimed,).toBe(false,);
+            expect(sighting.removed,).toBe(true,);
+            expect(sighting.lines,).toEqual([
+              lineOfSightingDecision({
+                runName: 'a-run',
+                decision: {
+                  action: 'removed',
+                  firstSeenAtMilliseconds: FIRST_SEEN,
+                  status: 0,
+                  complaint: '',
+                },
+              },),
+            ],);
+            /**
+             The folder the launcher makes run worktrees under, which the removal empties.
+             */
+            const worktreesFolder = join(folder.path, '.claude', 'worktrees',);
+            expect(await readdir(worktreesFolder,),).toEqual([],);
+            // The record goes with the worktree it counted from, so a later start of that name is a first sighting again.
+            expect(await readdir(sightingsFolder,),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'records nothing for a worktree a run folder claims, and asks git nothing about it',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The records of this test's own, which the pass would have to make to write one.
+             */
+            const sightingsFolder = join(folder.path, 'unclaimed-worktree-sightings',);
+            /**
+             What the pass answered about a worktree a run folder claims. The checkout folder it is handed is not there, so
+             a pass that asked git anything about the worktree would fail rather than answer this.
+             */
+            const sighting = await sightingOf({
+              runName: 'a-run',
+              worktree: join(folder.path, 'pi-a-run',),
+              claimed: true,
+              now: FIRST_SEEN,
+              sightingsFolder,
+              workingFolders: [],
+              apply: true,
+              checkoutFolder: join(folder.path, 'nowhere',),
+            },);
+            expect(sighting,).toEqual({
+              claimed: true,
+              lines: [],
+              removed: false,
+            },);
+            expect(await readdir(folder.path,),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: dropStaleSightings.name,
+      children: [
+        it({
+          name: 'drops the record of a name a run folder claims now and of a name whose worktree is gone, and says why each went',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The records of this test's own.
+             */
+            const sightingsFolder = join(folder.path, 'unclaimed-worktree-sightings',);
+            /**
+             The runs folder of this test's own, which holds one attempt of the claimed name.
+             */
+            const runsFolder = join(folder.path, 'runs',);
+            await mkdir(join(runsFolder, 'claimed-now-1',), { recursive: true, },);
+            await Promise.all(['claimed-now', 'gone', 'still-there',].map(async function record(runName,) {
+              await writeSighting({
+                sightingsFolder,
+                runName,
+                firstSeenAtMilliseconds: FIRST_SEEN,
+              },);
+            },));
+            /**
+             What the pass printed about the records it dropped.
+             */
+            const lines = await dropStaleSightings({
+              sightingsFolder,
+              runsFolder,
+              worktreesShown: [
+                'worktree /repo',
+                'branch refs/heads/main',
+                '',
+                `worktree ${join(folder.path, 'pi-claimed-now',)}`,
+                'detached',
+                '',
+                `worktree ${join(folder.path, 'pi-still-there',)}`,
+                'detached',
+                '',
+              ].join('\n',),
+              worktreeFolder: folder.path,
+            },);
+            expect(lines,).toEqual([
+              lineOfDroppedSighting({
+                dropped: {
+                  runName: 'claimed-now',
+                  because: 'claimed',
+                },
+              },),
+              lineOfDroppedSighting({
+                dropped: {
+                  runName: 'gone',
+                  because: 'gone',
+                },
+              },),
+            ],);
+            expect(await readdir(sightingsFolder,),).toEqual(['still-there.json',],);
           },
         },),
       ],
