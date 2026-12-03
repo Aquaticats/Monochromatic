@@ -118,7 +118,8 @@ Where each correction lives:
   per Part 3's `fastly` job;
 - rollback republishes the older build to `live` and is no `collections promote`,
   per Part 3 "Rollback";
-- the not-found question closes by measurement and keeps its number,
+- the not-found item closes as a measurement question and keeps its number,
+  while the one difference it leaves for the owner is written inside it,
   per Part 5 item 6;
 - the assumptions and the unchecked list narrow to what the record measured and what it left open.
 
@@ -1103,8 +1104,9 @@ which:
   `s3:DeleteObject`, `s3:ListBucket` and `s3:AbortMultipartUpload` (second gate read, B7;
   runbook step 7 lists the same five actions).
 
-The `fastly` job has two steps in this order,
-because the publisher's own help refuses the other one.
+The `fastly` job publishes first and cleans afterwards,
+and the two sit in one job and in the workflow's one `site-publish` concurrency group,
+which is what the publisher's help asks for and what no overlap between them needs.
 The first runs `mise run //package/ssg/aquati.cat:publish:fastly -- --build "${{ needs.version.outputs.build }}"`.
 That task publishes the build's files into the `live` collection of the service named by `vars.FASTLY_SERVICE`,
 which is runbook step 10's service,
@@ -1460,7 +1462,9 @@ and `@fastly/cli` 17.2.0.
   and which stops the mirror serving a double-compressed copy at a public URL that the origin never serves;
 - the app sets all three cache classes itself,
   because the publisher can express none (Part 1),
-  and the rule it applies is the manifest's rule rather than a second copy of it (the check below);
+  and the rule it applies is the manifest's rule,
+  written a second time in the app because no build module reaches the Wasm bundle,
+  with `test:fastly-serve` comparing the two (Part 2 step 8);
 - each publish writes the `live` collection,
   which is the one visitors get,
   and writes that collection's index and settings last,
@@ -1505,11 +1509,10 @@ with `ERROR` stamped on the fallback that `serveFallbackStreaming()` answers.
 The publisher's own `staticItems` TTL and its `no-store` on the 404 page are then overwritten rather than relied on,
 so the class a visitor gets is the app's and never the configuration's.
 The publisher's response cache is off unless an app turns it on,
-and this app leaves it off,
-because a cached copy would carry the header from the moment of the fill and not the app's stamp.
-If a later builder turns that cache on,
-the stamp belongs inside the fill,
-and the check below is what proves it either way.
+and this app leaves it off because nothing here needs it.
+Whether a cache hit would still carry the app's stamp is unmeasured,
+since the stamp runs on the response the app returns and a hit is one of those responses,
+so the check below is what settles it if a later builder turns that cache on.
 Neither the vetting nor this run wrote or ran that code,
 so the assumption list at the end of this document carries it.
 
@@ -1766,10 +1769,12 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     Check: the agent's assume succeeds on the throwaway role and `aws s3 ls` lists the throwaway bucket and nothing
     else; a call against the live bucket from that role is refused; `aws iam get-role-policy` names the five live
     actions; and the throwaway Fastly token reaches the throwaway service and no other.
-    The throwaway service itself answers its default domain with status 500 and the publisher's own text
-    `Settings not found`,
-    which is what a deployed service with a bound store says before any content is published,
-    and the throwaway publish of step 10 turns that into a build id.
+    The throwaway service itself answers its default domain with the publisher's own `Settings not found` error,
+    which its source returns with status 500,
+    and which is what a deployed service with a bound store answers before any content is published.
+    The throwaway publish of step 10 turns that into a build id.
+    The exact status and body a deployed Compute service returns for that error are unmeasured,
+    which is what this check reads.
     The live role's own first assume is the first publish's `aws` job, because no dry run reaches it and the agent
     holds no live credentials (second gate read, B1).
     Then step 12 revokes the throwaway access and deletes the throwaway AWS resources.
@@ -1835,9 +1840,11 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     and its disagreement 6).
     The checks are three:
     `gh secret list` names the token,
-    the service's default domain answers status 500 with the publisher's own text `Settings not found`,
-    and the first publish's `fastly` job then succeeds with that text replaced by a build id.
-    That 500 is a deployed app with a bound store and nothing published yet.
+    the service's default domain answers the publisher's `Settings not found` error,
+    and the first publish's `fastly` job then succeeds with that error replaced by a build id.
+    That error is a deployed app with a bound store and nothing published yet,
+    and the status and body the deployed service returns for it are what this step reads,
+    because no run has seen them.
 
 12. **Revoke the throwaway access.** **once**, as soon as the agent's throwaway runs of steps 9 and 10 pass.
     Needs: the AWS console and the Fastly panel.
@@ -2026,8 +2033,12 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     and a request for a missing image answers 404 with nine bytes of plain text,
     as that record's serving section says.
     The number stays 6 because the vetting cites this item by it.
-    What remains is the confirmation on a real service,
-    which the throwaway domain of runbook step 10 gives:
+    One difference from the origin stays open for the owner,
+    because the origin's `handle_errors` answers the site's not-found page for an error of any kind,
+    whereas the Fastly service answers nine bytes of plain text to a request that does not accept HTML.
+    The owner accepts that difference or asks for app code that closes it,
+    which is a new code path and returns to the owner as a design change.
+    The confirmation on a real service is the throwaway domain of runbook step 10:
     `curl --include https://<test-domain>/en`,
     and the same request for a missing image at that domain.
 
@@ -2210,7 +2221,10 @@ Facts, read or measured:
   measured under Fastly's local Compute server on this build's `dist/` (the vetting record,
   which kept every response header it read in files that expire a day after their last change).
 - The same publisher indexes 432 files and 706 variants of this build with no filter,
-  and 246 files and 519 variants with `.zst` excluded (same record).
+  and 246 files and 519 variants with `.zst` excluded.
+  The 432 are the build's 245 files without a companion plus its 187 `.zst` companions,
+  and the 246 are those 245 plus the stand-in `/404.html` the probe wrote,
+  because the build has no not-found page until Part 2 step 4 adds one (same record).
 - The same publisher's `clean` help says it must not run while a publish can run for the same storage,
   because it can delete files a publish uses before that publish writes its index (its `clean.ts` at 8.1.1).
 - The same publisher's default collection never expires,
