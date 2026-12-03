@@ -19,7 +19,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const said = theLineNamingAChild(request, reasons, child, receipt);
+//! const said = theLineNamingAChild(request, reasons, child);
 //! expect(said).toContain('had already unmounted the clone');
 //! ```
 
@@ -251,16 +251,21 @@ fn the_child() -> TheDetachedChild {
 /// What:
 ///  The line says what this command already changed,
 ///  what the child does,
+///  where the two files it leaves stand,
 ///  and the status the command ends with.
 /// Why:
 ///  A stranger reading it has to know that the clone is already unmounted and the plan already stands,
 ///  because "changed nothing else" was false of that slot and named no record to read next.
+///  And a person looking for the report of a finished handed-on removal has to be told the two files by name:
+///  the answer alone is not the whole record,
+///  and a line calling the answer's file a `receipts folder` sent them to a folder root owns
+///  (the second-pass read of 0.6.1-alpha.60,
+///  finding L3).
 #[test]
 fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
-    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
-    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
     // What: the words the line ends the sentence with,
     //       which name the status the command path answers with.
     // Why:  a line naming another status sends a script's reader to another conclusion than the command's.
@@ -270,12 +275,24 @@ fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
     // const statusSays = `ends here with status ${REFUSED_EXIT_CODE}`;
     // ```
     let status_says: String = format!("ends here with status {REFUSED_EXIT_CODE}");
+    // What: the two files the child leaves, each named by the path the act handed it rather than by a path this
+    //       control made up.
+    // Why:  the line's own claim is that a person can open each where it says, so a control that stated its own
+    //  paths would pass on a line naming somewhere else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const receiptSays = `receipt file ${act.trace.receipt}`; const linesSays = `lines file ${act.trace.lines}`;
+    // ```
+    let receipt_says: String = format!("receipt file {}", act.trace.receipt.display());
+    let lines_says: String = format!("lines file {}", act.trace.lines.display());
     for expected in [
         "went on in a child of its own session",
         "process 4242",
         "had already unmounted the clone from its slot and written the destruction plan",
         "that plan stands",
-        "files its own answer in the receipts folder at /run/git-worktree-clone-mount-results/0000000000000007",
+        receipt_says.as_str(),
+        lines_says.as_str(),
         status_says.as_str(),
         "`git worktree remove -- fix-flaky-test` adopts the plan",
     ] {
@@ -284,6 +301,10 @@ fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
             "the line says {expected:?}: {said}"
         );
     }
+    assert!(
+        !said.contains("receipts folder"),
+        "the line calls the answer's own file a folder, which sends a person to a folder of the handler's: {said}"
+    );
     assert!(
         !said.contains("changed nothing else"),
         "the line claims nothing else was changed, which is false of a slot whose clone was already \
@@ -308,18 +329,15 @@ fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = theLineNamingAChild(act, child, receipt);
+/// const said = theLineNamingAChild(act, reasons, child);
 /// const answer = theAnswerOfAStop({ kind: 'the-act-went-to-a-child-of-its-own-session', said });
 /// expect(said).toContain(`status ${answer.code}`);
 /// ```
 #[test]
 fn the_line_names_the_status_the_command_path_ends_with() {
-    let receipt: PathBuf = PathBuf::from(
-        "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
-    );
     let act: TheActTheArmMakes<'_> = the_act();
     let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
-    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
     // What: the stop the act's own line travels in, copied so the assertion below can read the line too.
     // Why:  the answer takes the stop's line by value, and the control needs it for its own sentence.
     //
@@ -353,10 +371,9 @@ fn the_line_names_the_status_the_command_path_ends_with() {
 ///  and a line naming another slot would send a person to a folder this command never touched.
 #[test]
 fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
-    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
-    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
     assert!(said.contains(SLOT), "the line names the slot: {said}");
     assert!(said.contains(DATASET), "the line names the clone: {said}");
 }
@@ -414,7 +431,6 @@ fn a_weighed_holder(
 ///  which sends a person to look for an ancestor that is not there.
 #[test]
 fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
-    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(
         false,
@@ -428,11 +444,11 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
     // In TS you'd write (pseudocode):
     // ```ts
     // const reasons = theReasonsTheWeighingGave(weighed);
-    // const said = theLineNamingAChild(act, reasons, child, receipt);
+    // const said = theLineNamingAChild(act, reasons, child);
     // ```
     let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
         .expect("a holder of the command's own group is a reason the act hands the removal on for");
-    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
     assert!(
         said.contains("unit or control group"),
         "the line names the unit or control group the holder is in: {said}"
@@ -469,12 +485,11 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
 ///  which is the same defect in the other direction.
 #[test]
 fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_session() {
-    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(true, None, "")];
     let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
         .expect("a process this command may not end is a reason the act hands the removal on for");
-    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
     assert!(
         said.contains("may not end from where it stands"),
         "the line names the process this command may not end: {said}"
@@ -505,7 +520,6 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_session() {
 ///  and the group is the one fact of the second that a person acts on.
 #[test]
 fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
-    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let weighed: Vec<AHolderTheActWeighed> = vec![
         a_weighed_holder(true, None, ""),
@@ -513,7 +527,7 @@ fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
     ];
     let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
         .expect("two holders that ask for a child are a reason the act hands the removal on for");
-    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
     // What: the first reason's own words, in the two parts a person acts on: what the process is and why
     //       the command may not end it.
     // Why:  one part without the other names a process without saying why it stops the command, and a
@@ -875,7 +889,7 @@ fn the_child_files_the_line_of_a_task_the_act_could_not_weigh() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// for (const value of everyValue()) {
-///   const said = theLineNamingAChild(theActFor(value.toString('utf8')), reasons, theChild(), receipt);
+///   const said = theLineNamingAChild(theActFor(value.toString('utf8')), reasons, theChild());
 ///   expect(wordsOf(commandOf(said, 'git worktree remove'))).toEqual([...'git worktree remove --'.split(' '), value]);
 /// }
 /// ```
@@ -886,9 +900,6 @@ fn the_command_the_line_prints_names_the_slot_as_one_word() {
         every_value,
         expect_words,
     };
-    let receipt: PathBuf = PathBuf::from(
-        "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
-    );
     let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
     for value in every_value() {
         // What: the slot as the line's own parameter carries it, a text.
@@ -901,7 +912,7 @@ fn the_command_the_line_prints_names_the_slot_as_one_word() {
         // ```
         let slot: String = String::from_utf8_lossy(value.as_slice()).into_owned();
         let act: TheActTheArmMakes<'_> = the_act_for(slot.as_str());
-        let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+        let said: String = the_line_naming_a_child(&act, &reasons, &the_child());
         let command: String = command_of(said.as_str(), "git worktree remove");
         // What: the words that command must present: the program, the two words that end its options, and the slot.
         // Why:  one list says the whole set, and its last entry is the value's own bytes rather than a text.

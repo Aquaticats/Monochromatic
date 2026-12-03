@@ -109,7 +109,7 @@ description = "Name every launcher still running although its unit has ended, an
 run = "node src/list-launchers-whose-unit-has-ended.ts"
 
 [tasks."remove-finished-worktrees"]
-description = "Remove the worktree of every finished Pi run, saying why each other one is left alone; without --apply it only lists them"
+description = "Remove the worktree of every finished Pi run and, by force and with its uncommitted entries, each worktree no run has claimed since it was first seen a day earlier, saying why each other one is left alone; without --apply it only lists them"
 run = "node src/remove-finished-worktrees.ts"
 
 [tasks."start-a-batch-in-its-own-unit"]

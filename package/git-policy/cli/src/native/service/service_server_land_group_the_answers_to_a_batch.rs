@@ -270,6 +270,7 @@ impl<'a> TheAnswersToABatch<'a> {
                 stream.send(&ServiceMessage::Failed {
                     id: request.id.clone(),
                     code: FailureCode::BranchMoved,
+                    cause: None,
                 });
                 // Nothing landed on this tree, and the client reads the change it prepared from it to make the
                 //  commit on the branch as it is now.

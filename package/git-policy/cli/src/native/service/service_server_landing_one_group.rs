@@ -122,27 +122,49 @@ pub(super) fn land_the_group(
             refusal.why
         );
     }
-    // A dropped request is not answered here; an unavailable one is answered with a failure; the rest are landed.
-    let mut unavailable: Vec<Queued> = Vec::new();
+    // What: `unavailable` holds each request the group could not admit beside the cause its client is told.
+    // Why:  the cause is what the group's admission already worked out, so the answer is built from it and needs no
+    //       second look for the same request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unavailable: [Queued, string | undefined][] = [];
+    // ```
+    let mut unavailable: Vec<(Queued, Option<String>)> = Vec::new();
     let mut admitted: Vec<Queued> = Vec::new();
     for queued in queued_group {
         if admission.dropped.contains(&queued.0.id) {
             continue;
         }
-        if admission
+        // What: the refusal of this request, where the group could not admit it.
+        // Why:  the same refusal names the journal line above and the sentence the client reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const refusal = admission.unavailable.find((one) => one.id === queued[0].id);
+        // ```
+        let refusal = admission
             .unavailable
             .iter()
-            .any(|refusal| return refusal.id == queued.0.id)
-        {
-            unavailable.push(queued);
-        } else {
-            admitted.push(queued);
+            .find(|refusal| return refusal.id == queued.0.id);
+        match refusal {
+            Some(refused) => unavailable.push((queued, refused.cause.clone())),
+            None => admitted.push(queued),
         }
     }
-    for (request, stream, _) in &unavailable {
+    for ((request, stream, _), cause) in &unavailable {
         stream.send(&ServiceMessage::Failed {
             id: request.id.clone(),
             code: FailureCode::Unavailable,
+            // What: the sentence this request's client prints in place of the words its code always had.
+            // Why:  the service knows the folder and the system's answer, and the client can only say them if they
+            //       travel in this answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cause,
+            // ```
+            cause: cause.clone(),
         });
     }
     let group: Vec<Queued> = admitted;

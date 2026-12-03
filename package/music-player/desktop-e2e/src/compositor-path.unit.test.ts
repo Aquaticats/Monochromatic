@@ -1,8 +1,21 @@
 /**
- Tests for finding the installed compositor: what is made of the answer of `mise where`, and a real lookup.
+ Tests for finding the installed compositor: the candidates a search path gives, a lookup in stand-in folders, and a
+ real lookup on the run's own PATH.
  
  @module
  */
+
+import {
+  chmod,
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  delimiter,
+  join,
+} from 'node:path';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   describe,
@@ -11,46 +24,38 @@ import {
 
 import {
   COMPOSITOR_EXECUTABLE,
-  COMPOSITOR_TOOL,
-  compositorPathFromMiseResult,
+  compositorCandidates,
   installedCompositorPath,
 } from './compositor-path.ts';
 import { pathExists, } from './files.ts';
 
+/**
+ Mode bits of an executable stand-in.
+ */
+const EXECUTABLE_MODE = 0o755;
+
+/**
+ Mode bits of a stand-in that is present but not executable.
+ */
+const PLAIN_MODE = 0o644;
+
 await describe({
-  name: compositorPathFromMiseResult.name,
+  name: compositorCandidates.name,
   children: [
     it({
-      name: 'joins the printed install directory with the executable, whatever version the directory names',
+      name: 'gives one candidate per absolute entry, in order, and skips empty and relative entries',
       fn: async ({ expect, }) => {
-        expect(compositorPathFromMiseResult({ status: 0, stdout: '/m/installs/nested/0.4.0', stderr: '', },),).toBe(
-          `/m/installs/nested/0.4.0/bin/${COMPOSITOR_EXECUTABLE}`,
-        );
-        expect(compositorPathFromMiseResult({ status: 0, stdout: '/m/installs/nested/9.9.9\n', stderr: 'WARN', },),)
-          .toBe(`/m/installs/nested/9.9.9/bin/${COMPOSITOR_EXECUTABLE}`,);
+        const searchPath = ['/first', '', 'relative/bin', '/second',].join(delimiter,);
+        expect(compositorCandidates(searchPath,),).toEqual([
+          join('/first', COMPOSITOR_EXECUTABLE,),
+          join('/second', COMPOSITOR_EXECUTABLE,),
+        ],);
       },
     },),
     it({
-      name: 'refuses a failed lookup, naming the install command and the override',
+      name: 'gives nothing for an empty search path',
       fn: async ({ expect, }) => {
-        expect(() => compositorPathFromMiseResult({ status: 1, stdout: '', stderr: 'not installed', },),).toThrow(
-          `mise install ${COMPOSITOR_TOOL}`,
-        );
-        expect(() => compositorPathFromMiseResult({ status: -1, stdout: '', stderr: 'spawn mise ENOENT', },),).toThrow(
-          'E2E_COMPOSITOR',
-        );
-      },
-    },),
-    it({
-      name: 'refuses an empty answer and an answer that is not one absolute directory',
-      fn: async ({ expect, }) => {
-        expect(() => compositorPathFromMiseResult({ status: 0, stdout: '', stderr: '', },),).toThrow('E2E_COMPOSITOR',);
-        expect(() => compositorPathFromMiseResult({ status: 0, stdout: 'relative/dir', stderr: '', },),).toThrow(
-          'not one absolute directory',
-        );
-        expect(() => compositorPathFromMiseResult({ status: 0, stdout: '/a\n/b', stderr: '', },),).toThrow(
-          'not one absolute directory',
-        );
+        expect(compositorCandidates('',),).toEqual([],);
       },
     },),
   ],
@@ -60,11 +65,41 @@ await describe({
   name: installedCompositorPath.name,
   children: [
     it({
-      name: 'asks mise from the given directory and gives the executable of the active install',
+      name: 'takes the first folder whose compositor is executable, passing a folder where it is not',
       fn: async ({ expect, }) => {
-        // Where mise has the compositor installed (and active at the repository), the answer is an absolute path to it.
-        const path = await installedCompositorPath({ cwd: import.meta.dirname, },);
-        expect(path.endsWith(`/bin/${COMPOSITOR_EXECUTABLE}`,),).toBe(true,);
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'e2e-compositor-path-',),);
+        const plain = join(directory.path, 'plain',);
+        const runnable = join(directory.path, 'runnable',);
+        const later = join(directory.path, 'later',);
+        await Promise.all([
+          [plain, PLAIN_MODE,],
+          [runnable, EXECUTABLE_MODE,],
+          [later, EXECUTABLE_MODE,],
+        ].map(async ([folder, mode,],) => {
+          await mkdir(String(folder,),);
+          await writeFile(join(String(folder,), COMPOSITOR_EXECUTABLE,), '',);
+          await chmod(join(String(folder,), COMPOSITOR_EXECUTABLE,), Number(mode,),);
+        },),);
+        const searchPath = [plain, runnable, later,].join(delimiter,);
+        expect(await installedCompositorPath({ searchPath, },),).toBe(join(runnable, COMPOSITOR_EXECUTABLE,),);
+      },
+    },),
+    it({
+      name: 'refuses a search path without the compositor, naming the folders, the install command and the override',
+      fn: async ({ expect, }) => {
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'e2e-compositor-path-',),);
+        await expect(installedCompositorPath({ searchPath: directory.path, },),).rejects.toThrow(directory.path,);
+        await expect(installedCompositorPath({ searchPath: directory.path, },),).rejects.toThrow(
+          'mise run toolchain:install',
+        );
+        await expect(installedCompositorPath({ searchPath: '', },),).rejects.toThrow('E2E_COMPOSITOR',);
+      },
+    },),
+    it({
+      name: 'finds the toolchain\'s compositor on the PATH that mise run gives this run',
+      fn: async ({ expect, }) => {
+        const path = await installedCompositorPath({ searchPath: process.env.PATH ?? '', },);
+        expect(path.endsWith(`/${COMPOSITOR_EXECUTABLE}`,),).toBe(true,);
         expect(await pathExists(path,),).toBe(true,);
       },
     },),

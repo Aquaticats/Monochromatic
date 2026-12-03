@@ -99,10 +99,7 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
 };
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// What:
 ///  Take the act out of this command's session and make it in a child of its own.
@@ -225,13 +222,12 @@ where
             });
         }
     };
-    let receipt: PathBuf = request.trace.receipt.to_path_buf();
     return Ok(WhereTheActWasMade::InAChildOfItsOwnSession {
         number: child.number,
         session: child.session,
         group: child.group,
-        receipt: receipt.clone(),
-        said: the_line_naming_a_child(request, reasons, &child, receipt.as_path()),
+        receipt: request.trace.receipt.to_path_buf(),
+        said: the_line_naming_a_child(request, reasons, &child),
     });
 }
 
@@ -242,6 +238,7 @@ where
 ///  what this command had already done,
 ///  what the child does,
 ///  what a person can do about the holder,
+///  where the two files the child leaves stand,
 ///  the status the command ends with,
 ///  and where a person reads what the act came to.
 /// Why:
@@ -249,6 +246,12 @@ where
 ///  by this call the clone is already unmounted from its slot and its destruction plan already stands,
 ///  and a line saying the command "changed nothing else" was false of the slot and sent nobody to the
 ///  receipt (the alpha.58 read's Findings 6 and 10).
+///  The answer is a file and not the handler's receipts folder,
+///  which is a folder root owns and where no answer of this act is ever filed,
+///  and the lines of what the child ended and destroyed are a second file,
+///  so the line names each by what it is
+///  (the second-pass read of 0.6.1-alpha.60,
+///  finding L3).
 ///  The status is named because this command ends while the removal is unfinished,
 ///  so the line carries the status every unfinished removal answers with,
 ///  read from `REFUSED_EXIT_CODE` rather than written out.
@@ -267,7 +270,6 @@ fn the_line_naming_a_child(
     request: &TheActTheArmMakes<'_>,
     reasons: &TheReasonTheChildIsAsked,
     child: &TheDetachedChild,
-    receipt: &Path,
 ) -> String {
     // What: the slot as one shell word, quoted where the text becomes a command and nowhere earlier, and the `--`
     //       that ends `git worktree remove`'s options before it.
@@ -290,7 +292,7 @@ fn the_line_naming_a_child(
     let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
-         This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its own answer in the receipts folder at {receipt}.\n\
+         This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its answer in the receipt file {receipt} and the lines of what it ended and destroyed in the lines file {lines}.\n\
          {can_do}\n\
          This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove -- {quoted_slot}` adopts the plan and finishes the removal.\n",
         reasons.why(),
@@ -299,7 +301,8 @@ fn the_line_naming_a_child(
         number = child.number,
         session = child.session,
         group = child.group,
-        receipt = receipt.display(),
+        receipt = request.trace.receipt.display(),
+        lines = request.trace.lines.display(),
         can_do = reasons.what_a_person_can_do(),
         status = REFUSED_EXIT_CODE
     );

@@ -55,13 +55,18 @@ Run it alone:
    ImageMagick (`magick`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
-  installed through mise (`"cargo:monochromatic-nested-wayland-session" = "latest"` in the root `mise.toml`),
+  installed by `mise run toolchain:install` (`cargo:monochromatic-nested-wayland-session` in `toolchain.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
-  The run starts the install that mise reports for `mise where cargo:monochromatic-nested-wayland-session`,
+  The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
+  which `mise run` gives `.cache/toolchain-bin`,
   whatever its version:
   the runner pins no version,
   and the path it uses is absolute,
-  because the mise shim needs a trusted config that the compositor's systemd unit does not have.
+  because the compositor's systemd unit does not get the task's `PATH`.
+  The path is used as found:
+  the toolchain's link is a launcher that picks the locked version by the name it was started under.
+  Before 2026-12-02 the run asked `mise where`,
+  which stopped working when the toolchain moved its installs out of mise.
   Before it starts,
   the run asks the compositor for `--version` and requires 0.6.0 or newer for a headless run (`FIRST_VERSION_WITH_HEADLESS_GPU_CHOICE` in `src/compositor-version.ts`,
   the first version with `--headless` together with `--gpu` and `--list-gpus`) and 0.4.0 or newer for a visible one (`FIRST_VERSION_WITH_RUNNER_CONTROLS`,
@@ -71,7 +76,7 @@ Run it alone:
   is always accepted.
   An older version,
   or output with no version,
-  is refused with a plain message that names `mise upgrade cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
+  is refused with a plain message that names `mise run toolchain:update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
   Version 0.4.0 added the key names the checks press (Menu,
   F10 and the other F keys,
   chords,
@@ -193,8 +198,8 @@ and the run goes on with the next session instead of ending without a report.
   used instead of the `--list-gpus` probe.
 - `E2E_COMPOSITOR`:
    path of the compositor executable;
-   default the active mise install,
-  found with `mise where` from the app directory.
+   default the first `monochromatic-nested-wayland-session` on `PATH`,
+  the toolchain's link when the run starts through `mise run`.
    Use it to run against a build that is not installed yet,
    such as `package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session`.
 - `E2E_LIBRARY_GENERATOR`:
@@ -219,7 +224,7 @@ and the run goes on with the next session instead of ending without a report.
   `--visible` and the environment,
   runs the suite,
   and fails the command when checks fail.
-- `src/compositor-path.ts` finds the installed compositor with `mise where`,
+- `src/compositor-path.ts` finds the installed compositor on `PATH`,
    and `src/compositor-version.ts` refuses one without the controls the checks use.
 - `src/gpu-choice.ts` decides where the compositor draws and,
   for a headless run,

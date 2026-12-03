@@ -405,8 +405,23 @@ fn service_messages_round_trip() {
         return ServiceMessage::Failed {
             id: String::from("x"),
             code,
+            cause: None,
         };
     }));
+    // What: a refusal whose cause the service states itself, which is the one a person acts on.
+    // Why:  the sentence travels in the answer, so the encoding must carry it whole and the reading must bring it back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // messages.push({ type: 'failed', id: 'x', code: 'unavailable', cause: 'The record ...' });
+    // ```
+    messages.push(ServiceMessage::Failed {
+        id: String::from("x"),
+        code: FailureCode::Unavailable,
+        cause: Some(String::from(
+            "The record of this commit was to be written in /s/monochromatic-git-policy-cli/service/0123456789abcdef/busy, and the operating system answered: No space left on device.",
+        )),
+    });
     for message in messages {
         assert_eq!(
             decode_service(encode_service(&message).as_str()),
@@ -414,6 +429,32 @@ fn service_messages_round_trip() {
             "{message:?}"
         );
     }
+}
+
+/// What:
+///  A refusal line of a release that states no cause still decodes,
+///  as a refusal with none.
+/// Why:
+///   A client of this release may meet a service of an older one until that service retires;
+///  the field was added without a new protocol version,
+///  so its absence must read as no cause and never as an error,
+///  which keeps the sentence that code always had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(decodeService('{"type":"failed","id":"x","code":"unavailable"}')).toEqual({ ..., cause: undefined });
+/// ```
+#[test]
+fn a_refusal_without_a_cause_decodes_as_none() {
+    let line: String = String::from("{\"type\":\"failed\",\"id\":\"x\",\"code\":\"unavailable\"}");
+    assert_eq!(
+        decode_service(line.as_str()),
+        Ok(ServiceMessage::Failed {
+            id: String::from("x"),
+            code: FailureCode::Unavailable,
+            cause: None,
+        })
+    );
 }
 
 /// What:

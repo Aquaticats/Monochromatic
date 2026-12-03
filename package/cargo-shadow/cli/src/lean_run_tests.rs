@@ -172,6 +172,7 @@ fn report(
     return tree_report_with_the_folders_not_listed(
         &listing.trees,
         &listing.folders_not_listed,
+        &listing.directories_left_alone,
         0,
         &options,
         &Deadline::after(Duration::from_secs(120)),
@@ -1301,5 +1302,173 @@ fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_
             return line.contains("could not be listed");
         }),
         "a base with nothing missing names no folder: {alone:?}"
+    );
+}
+
+/// What:
+/// `fn a_pass_over(base: &Path) -> MechanismReport` runs the trees mechanism over one fixture base,
+/// as the run's own dispatch runs it,
+/// and answers the lines and position it reported.
+/// Why:
+/// The control below is about what a pass does to a directory of a person's beside a build tree,
+/// so it takes the pass the run takes and not one step of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aPassOver = (base: string): MechanismReport => runMechanism('trees', { options: { dryRun: false, only: ['trees'], deadline: 120, start: dirname(base), whyTrees: [] }, deadline: Deadline.after(120), environment: realEnvironment(), checkouts: [dirname(base)], pinned: new Pins([]), base, cargoHome: join(dirname(base), '.cargo'), rustupHome: dirname(base), progress: new Progress() });
+/// ```
+fn a_pass_over(base: &Path) -> MechanismReport {
+    let options: RunOptions = RunOptions {
+        dry_run: false,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(120),
+        start: base.to_path_buf(),
+        why_trees: Vec::new(),
+    };
+    let environment: GuardEnvironment = real_environment();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
+    let checkouts: Vec<PathBuf> = vec![base.to_path_buf()];
+    let context: RunContext = RunContext {
+        options: &options,
+        deadline: Deadline::after(options.deadline),
+        environment: &environment,
+        checkouts: &checkouts,
+        pinned: &pinned,
+        base: Some(base),
+        cargo_home: &base.join(".cargo"),
+        rustup_home: base,
+        progress: &Progress::default(),
+    };
+    return run_mechanism(Mechanism::Trees, &context);
+}
+
+/// The bytes of the file Cargo writes at a build directory's top to mark it as a cache.
+/// Why:
+/// A tree whose build was cut short holds this file and nothing else,
+/// and the control of the state beside it needs one,
+/// so the file is the real one: copied from a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this
+/// round rented.
+const CARGOS_CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n# For information about cache directory tags see https://bford.info/cachedir/\n";
+
+/// The state issue 6440's fifteenth row is about:
+/// a directory of a person's under a shard of the base,
+/// holding nothing Cargo writes and nothing of this tool's,
+/// was listed as a build tree,
+/// judged as a tree nothing identifies,
+/// and removed once it had been idle longer than that bar,
+/// with no copy of what it held.
+/// The control is that directory in both layouts of the base,
+/// each beside a real build tree of the same age:
+/// the directory stays and a line names it as one this pass leaves alone,
+/// and the tree beside it goes as it did.
+/// A third directory holding only the tag Cargo writes is the arm that still goes,
+/// so the question is about what a tree holds and not about names or emptiness.
+#[test]
+fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layouts_while_the_tree_beside_it_goes()
+ {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: the two shards the base's trees are read below, one in each of its layouts:
+    // Cargo's own two-hex-digit folder and the toolchain folder the shadow keys.
+    // Why: the two layouts take different code paths, so a question asked of one and not the other would go unseen by a control of one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shards: string[] = ['ab', 'toolchain/nightly-x/cd'];
+    // ```
+    let shards: [&str; 2] = ["ab", "toolchain/nightly-x/cd"];
+    let mut persons: Vec<PathBuf> = Vec::new();
+    let mut trees: Vec<PathBuf> = Vec::new();
+    for (index, shard) in shards.iter().enumerate() {
+        // What: the directory of a person's, holding one file inside one subfolder and nothing else.
+        // Why: it is the state itself, and the file is what the control shows was never removed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const person = join(base, shard, 'notes-of-mine'); mkdirSync(join(person, 'subfolder'), { recursive: true }); writeFileSync(join(person, 'subfolder', 'todo.txt'), 'a note of my own\n');
+        // ```
+        let person: PathBuf = base.join(shard).join("notes-of-mine");
+        fs::create_dir_all(person.join("subfolder")).expect("the person's subfolder");
+        fs::write(
+            person.join("subfolder").join("todo.txt"),
+            b"a note of my own\n",
+        )
+        .expect("the person's file");
+        // What: `age_everything(&person, now - 30 days)` dates the directory and the file in it past every idle bar this tool has.
+        // Why: the bar is not what the control is about, so it may not be what the directory was kept by.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ageEverything(person, nowSeconds() - 30 * DAY);
+        // ```
+        age_everything(&person, now_seconds() - 30 * DAY);
+        persons.push(person);
+        // What: a real build tree of the same age beside it, made as a build makes one and named by the key of nothing.
+        // Why: it is the control that the pass still removes what it removed before, in the same layout and at the same age.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tree = makeTree(base, `${shard}/0000000000001${index}`, undefined); ageEverything(tree, nowSeconds() - 30 * DAY); trees.push(tree);
+        // ```
+        let tree: PathBuf = make_tree(&base, &format!("{shard}/0000000000001{index}"), None);
+        age_everything(&tree, now_seconds() - 30 * DAY);
+        trees.push(tree);
+    }
+    // What: a tree whose build was cut short after Cargo made the directory, holding `CACHEDIR.TAG` and nothing else:
+    // the bytes of that file are the ones Cargo writes, copied from a build of a throwaway crate on the machine this round
+    // rented.
+    // Why: such a directory holds something of Cargo's and is still a build tree this pass judges and removes, which is the
+    // arm that keeps the question above from being a rule about names or about emptiness.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tagged = join(base, 'ab', '00000000000019'); mkdirSync(tagged, { recursive: true }); writeFileSync(join(tagged, 'CACHEDIR.TAG'), CARGOS_CACHEDIR_TAG); ageEverything(tagged, nowSeconds() - 30 * DAY);
+    // ```
+    let tagged: PathBuf = base.join("ab").join("00000000000019");
+    fs::create_dir_all(&tagged).expect("the tree Cargo made and wrote nothing else into");
+    fs::write(tagged.join("CACHEDIR.TAG"), CARGOS_CACHEDIR_TAG).expect("the tag Cargo writes");
+    age_everything(&tagged, now_seconds() - 30 * DAY);
+    let report: MechanismReport = a_pass_over(&base);
+    for (person, tree) in persons.iter().zip(trees.iter()) {
+        assert!(
+            person.join("subfolder").join("todo.txt").exists(),
+            "a directory of a person's that holds nothing of Cargo's is not this pass's to remove: {person:?} {:?}",
+            report.lines
+        );
+        assert!(
+            report.lines.iter().any(|line| {
+                return line.contains(&person.display().to_string())
+                    && line.contains("not a build tree")
+                    && line.contains("left alone");
+            }),
+            "a line names the directory it left alone: {:?}",
+            report.lines
+        );
+        assert!(
+            !tree.exists(),
+            "a build tree beside it, as idle, goes as it did: {tree:?} {:?}",
+            report.lines
+        );
+    }
+    assert!(
+        !tagged.exists(),
+        "a directory holding only the tag Cargo writes is still a build tree and goes: {tagged:?} {:?}",
+        report.lines
+    );
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains("3 of 3 trees judged");
+        }),
+        "the three build trees are judged and no directory of a person's is: {:?}",
+        report.lines
+    );
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains("removed 3");
+        }),
+        "all three build trees are removed: {:?}",
+        report.lines
     );
 }

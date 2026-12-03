@@ -62,6 +62,15 @@ installAtomically(binaryPath, path => {
 })
 installAtomically(desktopPath, path => writeFileSync(path, desktopEntry))
 refreshDesktopDatabase()
+
+// Make the picker the default handler for every type its desktop entry declares, so a local .html file
+// goes to it and not to whichever other application declares text/html with a higher preference
+// (KDE opened Calibre for an .html file on 2026-12-02 while no default was set).
+// `gio mime` writes the [Default Applications] group of ~/.config/mimeapps.list, which KDE also reads.
+const declaredTypes = (template.match(/^MimeType=(.*)$/m)?.[1] ?? '').split(';').filter(type => type !== '')
+for (const type of declaredTypes) {
+  execFileSync('gio', ['mime', type, desktopName], { stdio: ['ignore', 'ignore', 'inherit'] })
+}
 '''
 
 [tasks.uninstall]

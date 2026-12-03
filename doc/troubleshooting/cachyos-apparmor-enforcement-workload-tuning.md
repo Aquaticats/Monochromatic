@@ -4195,3 +4195,43 @@ Afterwards `ffmpeg -f lavfi -i sine=d=1 -c:a flac` wrote a FLAC file into the sc
 ### What it leaves
 
 `ffmpeg` may read and write only under `~/temp/agent` beyond what the stock profile grants.
+
+## GitHub CLI may open a browser, copy to the clipboard and keep its refresh lock (2026-12-02T22:24-05:00)
+
+`gh` printed `fork/exec /usr/bin/xdg-open: permission denied` (seen by the owner),
+and `/var/log/audit/audit.log` held three denials for `profile="gh"`:
+`operation="exec"` of `/usr/bin/xdg-open` (record 1088037) and of `/usr/bin/wl-copy` (1088036),
+and `mknod` and `open` of `~/.local/state/gh/refresh.lock` (1088107).
+The installed apparmor.d profiles route an opener through a `child-open*` profile
+(`/etc/apparmor.d/aa-notify`:
+`@{open_path} rpx -> child-open-help`),
+and `wl-copy` has a profile of its own,
+so the lines hand off rather than run those programs under `gh`.
+
+```text
+# /etc/apparmor.d/local/gh (appended)
+@{open_path} rPx -> child-open,
+@{bin}/wl-copy rPx,
+owner @{HOME}/.local/state/gh/ rw,
+owner @{HOME}/.local/state/gh/** rwk,
+```
+
+`sudo apparmor_parser --skip-kernel-load --skip-cache /etc/apparmor.d/gh` parsed it,
+and `sudo apparmor_parser --replace /etc/apparmor.d/gh` loaded it at 22:24:23.
+
+### Proof
+
+`gh browse --repo Aquaticats/Monochromatic package/music-player/README.md` exited 0,
+and the user manager logged `Started Browser Selector.` at 22:24:33,
+the handler for `x-scheme-handler/https`;
+the audit log held no denial for `gh`,
+`child-open` or `wl-copy` after the reload.
+The `wl-copy` and `refresh.lock` lines were not exercised by a command:
+no `gh` command that copies or refreshes was run.
+
+### What it leaves
+
+`gh` starts openers only into `child-open`,
+whose `abstractions/app-open` lists the programs it may launch,
+and `wl-copy` only into its own profile;
+under `~/.local/state` it may write only its own `gh` folder.
