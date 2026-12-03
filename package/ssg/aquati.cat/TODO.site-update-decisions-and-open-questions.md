@@ -5,8 +5,8 @@ Started 2026-12-02T20:22:00-05:00 by a Claude Code session grilling the owner on
 "Update my site /grill-me".
 The owner has not declared any of it complete.
 This file holds the decisions taken so far, the facts they rest on, and the questions still open.
-Nothing has been built yet:
-the owner confirms shared understanding before any change.
+The owner confirmed a shared understanding at 2026-12-03T04:27:27-05:00 (section "Decisions of the final round");
+building follows the design.
 
 ## Decisions
 
@@ -215,6 +215,28 @@ the owner may veto any.
   (amended by the seventh round: the owner gives agents short-lived access limited to throwaway AWS and Fastly resources;
   every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
+
+## Decisions of the final round, and the owner's confirmation
+
+Answered by the owner through the question tool at 2026-12-03T04:27:27-05:00.
+
+- The old hashed resume link `/resume-no-pii.1b9eea04ad.pdf` answers the site's not-found page after the publish;
+  no redirect.
+  (The session had said in the seventh round that `/resume-no-pii.pdf` was the URL people hold;
+  it answers 404 on the live site, and the live page links the hashed name. Corrected in the same round.)
+- The design's own choices stand
+  (the builds repository `Aquaticats/aquati.cat-builds`, public with a starter README;
+  the bucket `aquaticats-aquati-cat-site`;
+  one approval prompt, on the release job;
+  the sweep blocking a publish on any failure;
+  `InstancesMax=3`;
+  a signing key with a two-year expiry and a renewal reminder;
+  a public `/site-build.json`;
+  an English-only not-found page),
+  and the gate that held the publish for a new resume PDF is dropped.
+- The owner confirmed a shared understanding of the plan:
+  this file plus `DESIGN.site-update-of-2026-12.md`, with its section "Corrections from the second gate read".
+  Building starts; nothing live changes except through the owner's runbook steps.
 
 ## Decisions of the ninth round, on where the server reads builds
 
@@ -435,9 +457,8 @@ and no Frontend Masters line.
 
 ## Open questions
 
-Asked in the next round of grilling;
-this list is replaced by the answers as they arrive.
-
+None for the owner now.
+The design's Part 5 lists the unknowns found out while building, each with who finds it out and an exit.
 
 ## Stated without a question
 
