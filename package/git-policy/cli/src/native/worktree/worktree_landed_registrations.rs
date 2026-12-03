@@ -29,6 +29,15 @@
 
 use crate::worktree_registration_proof::read_record_here;
 use std::collections::HashSet;
+// What:     `use std::os::unix::ffi::OsStrExt as _;` imports the trait that turns the bytes of a
+//           path record into a path without a text conversion in between.
+// Why:      A worktree path is bytes, and a text conversion loses any byte that is not UTF-8.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { pathFromBytes } from '../path_bytes';
+// ```
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -106,16 +115,28 @@ pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWo
     return Ok(found);
 }
 
-/// The worktree root a registration's `gitdir` file names,
-/// when that root is still a directory.
+/// What:
+///  The worktree root a registration's `gitdir` file names,
+///  when that root is still a directory.
+/// Why:
+///  The record holds the path as bytes and the caller needs the path those bytes name,
+///  so they are kept as they are:
+///  a reader that turned them into text put a replacement character where a byte that is not UTF-8
+///  stood,
+///  canonicalized a path that names nothing,
+///  and skipped the registration as one to read (issue 6428's finding 4).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recorded = Buffer.from(bytes.subarray(0, trimEnd)).toString('latin1'); // the bytes, never a lossy decode
+/// ```
 fn registered_worktree(admin: &Path) -> Option<PathBuf> {
     let text: Vec<u8> = read_record_here(
         admin.join("gitdir").as_path(),
         "the record that names its worktree",
     )
     .ok()?;
-    let recorded: PathBuf =
-        PathBuf::from(String::from_utf8_lossy(text.trim_ascii_end()).into_owned());
+    let recorded: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(text.trim_ascii_end()));
     let pointer: PathBuf = if recorded.is_absolute() {
         recorded
     } else {
