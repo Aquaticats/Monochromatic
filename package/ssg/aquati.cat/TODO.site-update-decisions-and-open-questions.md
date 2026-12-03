@@ -248,7 +248,7 @@ and that one weval call is patched,
 which is what clears the 19 node-tar advisories on the Fastly app's build;
 both go when weval 0.5.2 or later resolves
 (`doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md`).
-Not checked: the workflow on a runner, the release step's real `gpg` (this machine's confinement refused `gpg-agent` to the run that wrote it),
+Not checked: the workflow on a runner, the release step's real `gpg` (an AppArmor denial, since widened, stopped the run that wrote it),
 and anything on AWS, Fastly or the server.
 
 - 2026-12-03T07:38:12-05:00, answered by the owner through the question tool:
@@ -266,6 +266,32 @@ and anything on AWS, Fastly or the server.
 - 2026-12-03T07:41-05:00: merging the Fastly app added `tar@7.5.24` to the lock through `@bytecodealliance/weval@0.5.1`
   (from `@fastly/js-compute` 4.4.2), and Dependabot opened alerts 87 to 105 on it at 12:26Z (18 high, 1 medium; patched in 8.0.0 and 8.0.2).
   A fix round is clearing them; no alert is dismissed.
+
+- 2026-12-03T08:18:47-05:00, the owner, on the runbook handed over through the question tool:
+  "I just looked through it, and I believe you can do a lot of it yourself."
+  Then, in plain text at 2026-12-03T08:19-05:00: "I'm granting you permission to do everything you wrote."
+  This reverses two earlier decisions of this file: that agents hold no AWS, Fastly or server access,
+  and that the owner makes every live switch from a runbook. The session now runs the runbook's steps,
+  keeping the design's order (throwaway publishes before anything live),
+  and leaves each publish's one approval in GitHub to the owner, because approving with the owner's own account would empty that check.
+- 2026-12-03T08:21-05:00, the owner, in plain text: "Not agent confinement. Widen apparmor instead for gpg."
+  The earlier reading that "this machine's confinement refused `gpg-agent`" was wrong.
+  Measured: the AppArmor `gpg` profile denied `mknod` of gpg's dotlock in a throwaway `GNUPGHOME` under `~/temp/agent`,
+  then reading files there; the `gpg-agent` profile denied `mkdir` of `private-keys-v1.d/` in such a home.
+  Both profiles' `local/` files now allow the scratch tree, recorded in
+  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`; key generation, export, signing and verification then ran with no denial.
+- 2026-12-03T08:36:22-05:00, the owner's answers on access:
+  AWS "I just signed in to AWS." (an `aws login` console session);
+  Fastly "I just logged in to fastly." (a stored CLI token);
+  the server: "I keep the server steps" (steps 4 to 6, 15, 16 and 20 stay the owner's);
+  the publishing token of step 2: "Done." (`SITE_BUILDS_TOKEN` set at 2026-12-03T13:36:12Z).
+- 2026-12-03T08:20-05:00, done by the session before the grant arrived, on "you can do a lot of it yourself":
+  step 1 (`Aquaticats/aquati.cat-builds` created public with a README, release immutability on, `{"enabled":true}`)
+  and step 8's environment (`site-publish`, one required reviewer, the owner).
+- Found while checking step 3: the runbook installed the armored public key as `/etc/systemd/import-pubring.{pgp,gpg}`,
+  and `systemd-pull` copies that file and passes it to `gpg --keyring=` (systemd `src/import/pull-common.c`, `verify_gpg`),
+  which reads no armored file: measured, `--keyring <armored>` answers `Can't check signature: No public key`
+  and `--keyring <binary export>` answers `Good signature`. The server's keyring is the binary export (`gpg --export`, no `--armor`).
 
 ## Found while building
 
