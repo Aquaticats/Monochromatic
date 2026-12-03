@@ -134,7 +134,7 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
       setup: MAIN_DEVICE_SETUP,
       scheme,
       library: 'gallery',
-      steps: mainDeviceSteps(MAIN_DEVICE_SETUP,),
+      steps: mainDeviceSteps(),
     },);
   },),
   ...ANDROID_SETUPS.filter(function isAnOtherSetup(setup,): boolean {
@@ -148,7 +148,7 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
           setup,
           scheme,
           library: 'gallery',
-          steps: playerAndSearchSteps(setup,),
+          steps: playerAndSearchSteps(),
         },);
       },);
     },),
@@ -177,7 +177,7 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
         setup,
         scheme,
         library: 'gallery',
-        steps: playerAndSearchSteps(setup,),
+        steps: playerAndSearchSteps(),
       },);
     },);
   },),

@@ -26,11 +26,16 @@
 
  The Android app draws the deck on every page, so it has no separate player page: the `player` view is the playing
  library on a setup other than the main device, and the `library` view is the same screen on the main device.
+
+ The track menu is not among them. The app opens it from `KeyOpenRowMenu`, bound to the `ContextMenu` key and to Enter
+ with Alt while the track list holds focus (`core/KeyBindings.kt`), and no key sequence a run can send with
+ `adb shell input` reached that binding in four attempts: `KEYCODE_MENU` and Alt+Enter, each after a tap that gave the
+ row the focus ring, opened nothing. The README's Android section therefore shows no menu until a sequence that works is
+ recorded.
  */
 export const ANDROID_VIEWS = [
   'library',
   'folders',
-  'menu',
   'search',
   'settings',
   'template-none',
@@ -244,61 +249,48 @@ export const PLAY_TRACK = '03 Paper Lanterns';
 export const SEARCH_QUERY = 'lan';
 
 /**
+ The Search query that reaches the playing track, which the desktop gallery uses for the same reason: it matches
+ `03 Paper Lanterns` and nothing else, so the first result is the track the gallery plays.
+ */
+export const PLAY_TRACK_QUERY = 'paper';
+
+/**
  A folder the track list of the playing folder cannot show, which the folder picker does show. A session waits on it
  to know the picker is open, not on a sleep.
  */
 export const PICKER_ONLY_FOLDER = 'Brindle Moss';
 
 /**
- The key that selects the track list (D106), reached on Android through a hardware keyboard.
- */
-export const TRACK_LIST_CHORD = {
-  key: 'KEYCODE_2',
-  mods: ['KEYCODE_ALT_LEFT',],
-} as const;
+ The steps that start the playing track, by finding it in Search.
 
-/**
- The steps that open the folder picker where the layout has one, choose the playing folder, and play its third track.
-
- A layout with two panes shows the folder list beside the track list, so there the folder row is tapped directly; the
- cover layout keeps the list behind the header's folder button, which the picker opens.
-
- @param picker - whether the layout keeps the folder list behind a picker
+ Search is the one way to a known track that every setup offers: the cover layout keeps its folders behind a picker that
+ opens on the folder the app last had, so the gallery's folder is only where the app already was, while the Search
+ field is in the top row of every layout and the result opens the track's own folder and plays it.
 
  @returns the steps, in order
 
  @example
  ```ts
- playSteps({ picker: true, },);
+ playSteps();
  ```
  */
-export function playSteps({ picker, }: { readonly picker: boolean },): readonly AndroidStep[] {
-  /**
-   What the session does before it can tap the playing folder: open the picker and wait for a folder only the picker
-   lists, or wait for the folder row a two-pane layout already shows.
-   */
-  const open: readonly AndroidStep[] = picker
-    ? [
-      {
-        does: 'tap',
-        label: descriptionPrefix('Folder: ',),
-      },
-      {
-        does: 'waitFor',
-        label: text(PICKER_ONLY_FOLDER,),
-        timeoutMs: LABEL_WAIT_MS,
-      },
-    ]
-    : [{
-      does: 'waitFor',
-      label: text(PLAY_FOLDER,),
-      timeoutMs: LABEL_WAIT_MS,
-    },];
+export function playSteps(): readonly AndroidStep[] {
   return [
-    ...open,
     {
       does: 'tap',
-      label: text(PLAY_FOLDER,),
+      label: description('Search music',),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'text',
+      text: PLAY_TRACK_QUERY,
+    },
+    {
+      does: 'wait',
+      ms: TYPE_SETTLE_MS,
     },
     {
       does: 'waitFor',

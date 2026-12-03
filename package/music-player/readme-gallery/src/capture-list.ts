@@ -125,6 +125,7 @@ const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
   search: 'the Search page over a query that matches several invented titles and folders',
   settings: 'the Settings page, with its templates, the Auto-play on select switch and the Text size group',
   menu: 'the track menu opened from the keyboard',
+
   hints: 'the key hint badges, held visible with Ctrl down',
   empty: 'the first-run pane of a library that holds nothing',
   player: 'the player with a track playing and its seek position moved',
@@ -139,7 +140,7 @@ const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
 const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>> = {
   library: 'the cover library with a track playing, its rows carrying their lengths and true peaks',
   folders: 'the folder picker of the cover layout, open over the track list',
-  menu: 'the track menu opened from the keyboard',
+
   search: 'the Search page over a query that matches several invented titles and folders',
   settings: 'the Settings page, with its templates, the Auto-play on select switch and the Licenses row',
   'template-none':

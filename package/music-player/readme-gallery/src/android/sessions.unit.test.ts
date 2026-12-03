@@ -31,7 +31,7 @@ import {
   mainDeviceSteps,
   playerAndSearchSteps,
 } from './steps-views.ts';
-import { ANDROID_VIEWS, } from './steps.ts';
+import { ANDROID_VIEWS, PLAY_TRACK_QUERY, } from './steps.ts';
 
 /**
  The setups the table shoots, with the one that waits for another round left out.
@@ -275,29 +275,34 @@ await describe({
       name: 'the steps each setup runs',
       children: [
         it({
-          name: 'opens the folder picker where the layout keeps the folders behind it',
+          name: 'starts the playing track from Search, which every layout offers',
           fn: async () => {
             /**
-             The cover layout's steps, which need the picker.
+             Any setup's steps; Search is the one route that does not depend on the layout.
              */
-            const cover = mainDeviceSteps('fold-cover',);
+            const steps = playerAndSearchSteps();
+            expect(steps.some(function isSearch(step,): boolean {
+              return (step.does === 'tap')
+                && (step.label.kind === 'description')
+                && (step.label.value === 'Search music');
+            },),).toBe(true,);
+            expect(steps.some(function isQuery(step,): boolean {
+              return (step.does === 'text') && (step.text === PLAY_TRACK_QUERY);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'opens the folder picker only in the main device\'s own steps',
+          fn: async () => {
+            /**
+             The main device's steps, which shot the picker.
+             */
+            const cover = mainDeviceSteps();
             expect(cover.some(function isPicker(step,): boolean {
               return (step.does === 'tap')
                 && (step.label.kind === 'description')
                 && step.label.value.startsWith('Folder: ',);
             },),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'taps no folder button where the two panes already show the folders',
-          fn: async () => {
-            /**
-             The two-pane layout's steps.
-             */
-            const inner = playerAndSearchSteps('fold-inner',);
-            expect(inner.some(function isPicker(step,): boolean {
-              return (step.does === 'tap') && step.label.value.startsWith('Folder: ',);
-            },),).toBe(false,);
           },
         },),
         it({
@@ -314,7 +319,7 @@ await describe({
             /**
              The main device's shots, in order.
              */
-            const shots = mainDeviceSteps('fold-cover',)
+            const shots = mainDeviceSteps()
               .filter(function isShot(step,): boolean {
                 return step.does === 'shot';
               },)
@@ -324,7 +329,6 @@ await describe({
             expect(shots,).toEqual([
               'library',
               'folders',
-              'menu',
               'search',
               'settings',
             ],);

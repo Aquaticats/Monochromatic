@@ -16,20 +16,17 @@
  */
 
 import {
-  type AndroidSetupName,
-  usesCoverLayout,
-} from './setups.ts';
-import {
   description,
   descriptionPrefix,
   LABEL_WAIT_MS,
   PANEL_SETTLE_MS,
+  PLAY_TRACK,
   playSteps,
   PICKER_ONLY_FOLDER,
   searchSteps,
   seekSteps,
-  TRACK_LIST_CHORD,
   text,
+  textContaining,
   type AndroidStep,
 } from './steps.ts';
 
@@ -151,18 +148,24 @@ export function emptySteps(): readonly AndroidStep[] {
  leaves the ring wherever the tap put it, so the session selects the track list first (D106) and then asks for the
  menu, which is the menu of the playing row.
 
- @param setup - the setup the session runs on, which decides whether the folder list is behind a picker
-
  @returns the steps, in order
 
  @example
  ```ts
- mainDeviceSteps('fold-cover',);
+ mainDeviceSteps();
  ```
  */
-export function mainDeviceSteps(setup: AndroidSetupName,): readonly AndroidStep[] {
+export function mainDeviceSteps(): readonly AndroidStep[] {
   return [
-    ...playSteps({ picker: usesCoverLayout(setup,), },),
+    ...playSteps(),
+    {
+      does: 'tap',
+      label: text(PLAY_TRACK,),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
     ...seekSteps(),
     {
       does: 'shot',
@@ -193,35 +196,6 @@ export function mainDeviceSteps(setup: AndroidSetupName,): readonly AndroidStep[
       does: 'wait',
       ms: PANEL_SETTLE_MS,
     },
-    {
-      does: 'chord',
-      ...TRACK_LIST_CHORD,
-    },
-    {
-      does: 'key',
-      key: 'KEYCODE_MENU',
-    },
-    {
-      does: 'waitFor',
-      label: text('Start shuffle from here',),
-      timeoutMs: LABEL_WAIT_MS,
-    },
-    {
-      does: 'wait',
-      ms: PANEL_SETTLE_MS,
-    },
-    {
-      does: 'shot',
-      view: 'menu',
-    },
-    {
-      does: 'key',
-      key: 'KEYCODE_BACK',
-    },
-    {
-      does: 'wait',
-      ms: PANEL_SETTLE_MS,
-    },
     ...searchSteps(),
     ...settingsSteps(),
   ];
@@ -231,18 +205,16 @@ export function mainDeviceSteps(setup: AndroidSetupName,): readonly AndroidStep[
  The views every other setup shows: its player and its Search page, which is what the owner asked for on every shape
  other than the main one.
 
- @param setup - the setup the session runs on
-
  @returns the steps, in order
 
  @example
  ```ts
- playerAndSearchSteps('phone-360',);
+ playerAndSearchSteps();
  ```
  */
-export function playerAndSearchSteps(setup: AndroidSetupName,): readonly AndroidStep[] {
+export function playerAndSearchSteps(): readonly AndroidStep[] {
   return [
-    ...playSteps({ picker: usesCoverLayout(setup,), },),
+    ...playSteps(),
     ...seekSteps(),
     {
       does: 'shot',

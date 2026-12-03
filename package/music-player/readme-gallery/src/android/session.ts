@@ -34,6 +34,7 @@ import {
   ANDROID_SHOT_DIRECTORY,
   APP_ID,
   DEVICE_SHOT_PATH,
+  LABEL_DUMPED_NODES,
   LABEL_POLL_MS,
   MAIN_COMPONENT,
   START_SETTLE_MS,
@@ -372,8 +373,18 @@ async function waitForLabel(
   },);
   if (arrived)
     return;
+  /**
+   What the tree held instead, which says whether the app is on another page or drew nothing.
+   */
+  const instead = (await uiNodes({ target: adb, },))
+    .map(function textOf(node,): string {
+      return node.description === '' ? node.text : `[${node.description}]`;
+    },)
+    .slice(0, LABEL_DUMPED_NODES,);
   throw new CheckFailureError(
-    `session ${sessionLabel}: no "${label.value}" appeared within ${String(timeoutMs,)} ms`,
+    `session ${sessionLabel}: no "${label.value}" appeared within ${String(timeoutMs,)} ms; the tree held: ${
+      instead.join(' | ',)
+    }`,
   );
 }
 

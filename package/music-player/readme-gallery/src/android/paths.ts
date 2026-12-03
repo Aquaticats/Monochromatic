@@ -21,6 +21,11 @@
 export const LABEL_POLL_MS = 500;
 
 /**
+ How many of the app's accessibility nodes a timed-out wait quotes, so a reader can see what the app drew instead.
+ */
+export const LABEL_DUMPED_NODES = 24;
+
+/**
  Milliseconds the app is given to draw its first frame after a cold start, before its own labels are looked for.
  */
 export const START_SETTLE_MS = 1_500;
