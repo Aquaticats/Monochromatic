@@ -167,3 +167,116 @@ The owner gave all of it to this session.
   section "Two answers of 2026-12-02 on the guardrail's block of polls").
   A count of that day's transcripts found 6,209 identical consecutive tool calls with nothing between them but the first call's own result,
   which is the shape the block denies.
+
+## The block of polls is merged and does not fire in a live session yet, measured at 2026-12-03T01:44:57-05:00
+
+The round that makes the guardrail deny a poll merged on 2026-12-03 as `c99c6d28ca`,
+after a merge owner on Claude Sonnet rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and ran its own pipe tests of the built bundle.
+The coordinating session then tried it in its own session,
+Claude Code 2.1.335,
+at 01:37 on 2026-12-03:
+two Bash calls with the same command and the same description,
+one straight after the other,
+with nothing said between them.
+The second call came back with its result.
+It was not denied.
+
+The rows of that session's transcript from the first call to the second,
+by kind,
+read by a script that prints kinds and never a message's text:
+
+- the first call's own `tool_use` row;
+- two `attachment` rows of kind `hook_success` for `PreToolUse` that name the first call;
+- the first call's `tool_result` row;
+- one row of type `api-request`;
+- one row of type `data-flow-records`;
+- the second call's `tool_use` row.
+
+The merged block counts every row kind it does not know as an entry,
+and `data-flow-records` is a kind it does not know.
+The row holds no message:
+its keys are `type`,
+`v`,
+`sessionId` and `records`.
+The last 40 MB of that transcript hold 2,591 such rows against 674 `api-request` rows,
+so one stands between almost any two calls,
+and in such a session the block denies nothing.
+It denies no call wrongly either:
+every other call of the session went through as before.
+
+What is done about it:
+a follow-up round is queued,
+`claude-code-plugin-guardrail-the-block-of-polls-denies-a-poll-in-a-live-session-whatever-rows-the-harness-adds`.
+It turns the block's question round,
+from "is this row known as part of the call" to "is this row an entry",
+gives a row kind the block has never seen one warning line instead of the power to switch the block off,
+and takes out of the denial's words the advice to change the call's `description`,
+which named the way round the block.
+The reading that a harness row holding no message is no entry is the session's,
+open to the owner's veto,
+as the merged round's same reading of `api-request` rows is.
+
+Not established:
+whether subagent transcripts carry the same row kind;
+the merged round's survey of the transcripts of 2026-12-02 did not name it.
+
+## The cost-dismissal log is still written by Pi runs older than the turn-off, measured at 2026-12-03T01:44:57-05:00
+
+A new `shadow.jsonl` stands beside the log that was set aside,
+1,461,034 bytes at that time.
+Its records carry Pi's event names (`tool_call`,
+`tool_result`,
+`turn_end`) and Pi's tool names,
+so they come from the Pi extension and not from the Claude Code hook,
+which no settings file names any more.
+A Pi run loads its extensions when it starts,
+so a run that started before the extension was emptied on 2026-12-02 keeps the old one until it ends;
+one such round had been running for more than six hours at this reading.
+At this size the old extension's reading of the log costs little.
+The file stops growing when the last such run has ended.
+
+## The watcher sees every session and the host's memory, and its positive control fired, measured at 2026-12-03T02:05:45-05:00
+
+The round that makes the watcher of `package/claude-cpu-cap/daemon` see each Claude Code session's descendants,
+a hook run that stays open,
+and the host's memory running short merged on 2026-12-03 as `f80349d61d`.
+Its limits stand in `src/paths.ts`,
+each beside the measurement that set it:
+600 descendants of one session,
+8,192 MiB summed over them,
+30 seconds for the oldest hook run,
+and 85 percent of the host's memory taken.
+It ends,
+signals and limits no watched process;
+whether it may end a stuck hook run is an open question for the owner.
+
+The coordinating session then followed `doc/runbook/claude-cpu-cap.md`.
+It stopped the user unit `claude-cpu-watch.service` at 02:04:20,
+ran one pass by hand with the limits for a hook run's age and for memory taken set to 0,
+and started the unit again at 02:05:05.
+The pass printed five `ALERT` lines within seven seconds of its start:
+one for each of the four Claude Code sessions then running,
+each with its count of descendants and their resident memory,
+and one for the host,
+`memory-taken-percent=45.9 (limit 0)`,
+which counts the ZFS cache above its minimum as room.
+It printed no `NOTIFICATION-NOT-SENT` line,
+so the one desktop notification of that episode was handed to the desktop;
+nobody has yet said they saw it.
+The restarted unit's first journal line is `WATCHER-STARTED` with the session limits in it,
+so the unit runs the merged code.
+
+Two things this showed that are not defects of the watcher.
+Each session's line says "no hook run could be told":
+at that moment no hook run was open.
+And the unit's definition on disk is newer than the one the user manager holds
+(`NeedDaemonReload=yes`,
+the file last changed on 2026-11-17),
+so the manager runs the older definition until its next reload or the next login;
+this session reloads no manager.
+
+Not established:
+an alert from ordinary work,
+since none has fired by itself yet.

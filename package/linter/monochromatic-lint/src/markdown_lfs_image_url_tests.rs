@@ -297,3 +297,179 @@ fn alt_text_markers_do_not_capture_the_destination() {
         format!("![a \\](b) c]({})\n", gallery_url())
     );
 }
+
+/// The positive control of this round's change:
+///  every HTML form below is reported and rewritten,
+///  and each one answered nothing before the attributes were tokenized.
+///  Measured on 2026-12-02:
+///  the same relative `<img src>` on the same page was neither reported nor rewritten twice,
+///  while the Markdown image beside it was.
+#[test]
+fn relative_lfs_html_attributes_are_rewritten_in_place() {
+    let url: String = gallery_url();
+    assert_eq!(
+        fix("<img src=\"asset/readme/shot.png\" width=\"400\">\n"),
+        format!("<img src=\"{url}\" width=\"400\">\n")
+    );
+    assert_eq!(
+        fix("<img alt=\"Shot\" src='asset/readme/shot.png'>\n"),
+        format!("<img alt=\"Shot\" src='{url}'>\n")
+    );
+    assert_eq!(
+        fix("<IMG SRC=\"asset/readme/shot.png\">\n"),
+        format!("<IMG SRC=\"{url}\">\n")
+    );
+    assert_eq!(
+        fix(
+            "<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"asset/readme/shot.png\">\n  <img src=\"asset/readme/shot.png\">\n</picture>\n"
+        ),
+        format!(
+            "<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"{url}\">\n  <img src=\"{url}\">\n</picture>\n"
+        )
+    );
+    assert_eq!(
+        fix("Inline <img src=\"asset/readme/shot.png\"> in a sentence.\n"),
+        format!("Inline <img src=\"{url}\"> in a sentence.\n")
+    );
+}
+
+/// A `srcset` writes several destinations in one attribute:
+///  each LFS-tracked one is rewritten,
+///  and every descriptor,
+///  separator and other candidate stays as written.
+#[test]
+fn srcset_keeps_descriptors_and_other_candidates() {
+    let url: String = gallery_url();
+    assert_eq!(
+        fix(
+            "<img srcset=\"asset/readme/shot.png 1x, asset/readme/plain.svg 2x\" src=\"asset/readme/plain.svg\">\n"
+        ),
+        format!(
+            "<img srcset=\"{url} 1x, asset/readme/plain.svg 2x\" src=\"asset/readme/plain.svg\">\n"
+        )
+    );
+    assert_eq!(
+        fix("<source srcset=\"asset/readme/shot.png, asset/readme/shot.png\">\n"),
+        format!("<source srcset=\"{url}, {url}\">\n")
+    );
+    assert_eq!(
+        fix("<source srcset=\"asset/readme/shot.png 640w, asset/readme/shot.png 1280w\">\n"),
+        format!("<source srcset=\"{url} 640w, {url} 1280w\">\n")
+    );
+    let findings: Vec<Diagnostic> = lint(
+        "<source srcset=\"asset/readme/shot.png 1x, asset/readme/shot.png 2x\">\n",
+        false,
+    );
+    assert_eq!(findings.len(), 2);
+}
+
+/// An HTML destination that names a plain,
+///  a missing,
+///  an external,
+///  a site-absolute,
+///  a fragment or a data URL is left to other rules,
+///  and a `>` inside another attribute's value does not hide the destination after it.
+#[test]
+fn html_destinations_outside_the_rule_are_left_alone() {
+    assert!(
+        lint(
+            "<img src=\"asset/readme/plain.svg\">\n<img src=\"asset/readme/gone.png\">\n<img src=\"https://example.com/a.png\">\n<img src=\"/a.png\">\n<img src=\"#a\">\n<img src=\"data:image/png;base64,AA==\">\n<img src=\"../../../outside/shot.png\">\n",
+            false
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        fix("<img alt=\"wide > tall\" src=\"asset/readme/shot.png\">\n"),
+        format!("<img alt=\"wide > tall\" src=\"{}\">\n", gallery_url())
+    );
+}
+
+/// An attribute written twice reaches only its first value,
+///  and a tag written in a comment or in a script is not rewritten.
+#[test]
+fn only_the_first_attribute_and_only_real_tags_are_rewritten() {
+    assert_eq!(
+        fix("<img src=\"asset/readme/shot.png\" src=\"asset/readme/plain.svg\">\n"),
+        format!(
+            "<img src=\"{}\" src=\"asset/readme/plain.svg\">\n",
+            gallery_url()
+        )
+    );
+    assert!(lint("<!-- <img src=\"asset/readme/shot.png\"> -->\n", false).is_empty());
+    assert!(
+        lint(
+            "<script>const s = \"<img src='asset/readme/shot.png'>\";</script>\n",
+            false
+        )
+        .is_empty()
+    );
+}
+
+/// An object URL written in an attribute is accepted when current,
+///  refreshed when stale,
+///  reported when its file is gone,
+///  and returned to a relative link when its file left LFS.
+#[test]
+fn html_object_urls_track_the_current_oid() {
+    let url: String = gallery_url();
+    assert!(lint(format!("<img src=\"{url}\">\n").as_str(), false).is_empty());
+    assert_eq!(
+        fix(format!("<source srcset=\"{BASE}/{STALE_OID}/{GALLERY} 2x\">\n").as_str()),
+        format!("<source srcset=\"{url} 2x\">\n")
+    );
+    let gone: Vec<Diagnostic> = lint(
+        format!("<img src=\"{BASE}/{CURRENT_OID}/package/player/asset/readme/gone.png\">\n")
+            .as_str(),
+        false,
+    );
+    assert_eq!(gone.len(), 1);
+    assert!(gone[0].fix.is_none());
+    assert_eq!(
+        gone[0].message,
+        "Object URL names package/player/asset/readme/gone.png, which no longer exists in the repository."
+    );
+    assert_eq!(
+        fix(format!("<img src=\"{BASE}/{CURRENT_OID}/{PLAIN}\">\n").as_str()),
+        "<img src=\"asset/readme/plain.svg\">\n"
+    );
+}
+
+/// One fix pass reaches a fixed point in HTML too,
+///  and a finding is anchored at the tag that writes the attribute.
+#[test]
+fn html_fixes_settle_and_anchor_at_the_tag() {
+    let once: String = fix("<img src=\"asset/readme/shot.png\">\n");
+    assert_eq!(fix(once.as_str()), once);
+    assert!(lint(once.as_str(), false).is_empty());
+
+    let findings: Vec<Diagnostic> = lint(
+        "# Title\n\n<picture>\n  <img src=\"asset/readme/shot.png\">\n</picture>\n",
+        false,
+    );
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].labels[0].span.line, 4);
+    assert_eq!(findings[0].labels[0].span.column, 3);
+    assert_eq!(findings[0].code, "markdown/lfs-image-url");
+}
+
+/// A leading BOM and astral characters before and after an HTML tag leave every other byte identical.
+#[test]
+fn html_bom_and_astral_text_keep_exact_byte_edits() {
+    let url: String = gallery_url();
+    let source: &str = "🚀 <img alt=\"🚀\" src=\"asset/readme/shot.png\"> 🚀\n";
+    assert_eq!(
+        fix(source),
+        format!("🚀 <img alt=\"🚀\" src=\"{url}\"> 🚀\n")
+    );
+    let findings: Vec<Diagnostic> = lint(source, false);
+    assert_eq!(findings.len(), 1);
+    let edit = &findings[0].fix.as_ref().expect("fix").edits[0];
+    assert_eq!(&source[edit.start..edit.end], "asset/readme/shot.png");
+    let with_bom: String = format!("\u{feff}{source}");
+    let shifted: Vec<Diagnostic> = lint(with_bom.as_str(), false);
+    let shifted_edit = &shifted[0].fix.as_ref().expect("fix").edits[0];
+    assert_eq!(
+        &with_bom[shifted_edit.start..shifted_edit.end],
+        "asset/readme/shot.png"
+    );
+}

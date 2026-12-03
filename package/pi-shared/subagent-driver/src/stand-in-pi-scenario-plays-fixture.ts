@@ -102,6 +102,14 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'empty-answer',
+    function finishWithAnEmptyReply(id,): void {
+      // A model that answers with no text, as a turn cut by the provider leaves it: the run's last assistant message says nothing.
+      answer({ id, },);
+      finishRun('',);
+    },
+  ],
+  [
     'reject-inbox',
     function rejectLaterMessages(id,): void {
       if (seen.prompts > 1) {

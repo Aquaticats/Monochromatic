@@ -506,6 +506,10 @@ export function codeFilesAmong({ paths, }: { readonly paths: readonly string[] }
  Reads what a review of one change reads: the diff of every range under the source folder, the code files and build decisions
  among what those ranges touched that the reviewed commit still holds, and the tests among them it still holds.
 
+ Both lists of names are asked for with `-z`, which makes git answer each name as the file system holds it, ended by a zero byte: a
+ path with a byte outside ASCII, a quote or a newline in it is otherwise quoted and octal-escaped, and a brief built from that
+ answer names a file no checkout holds.
+
  @param git - how one git question is run
 
  @param checkoutFolder - the checkout the ranges are read from
@@ -566,11 +570,12 @@ export async function materialOfAReview({
         'diff',
         '--name-only',
         '--diff-filter=AM',
+        '-z',
         range,
         '--',
         source,
       ],
-    },)).split('\n',)) {
+    },)).split('\0',)) {
       if ((path !== '') && (!touched.includes(path,))) {
         touched.push(path,);
       }
@@ -587,11 +592,12 @@ export async function materialOfAReview({
       'ls-tree',
       '--name-only',
       '-r',
+      '-z',
       commit,
       '--',
       source,
     ],
-  },)).split('\n',)
+  },)).split('\0',)
     .filter(function isPath(line,) {
       return line !== '';
     },),);

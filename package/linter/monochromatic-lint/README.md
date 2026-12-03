@@ -3205,6 +3205,37 @@ At `error` the same finding would fail the run with `1`.
 
 `markdown/lfs-image-url` rewrites a relative image link to an LFS-tracked file into the object URL built from the repository's `.lfsconfig` endpoint,
 and reports an object URL whose target is missing or stale.
+It reads every form a reader sees as an image in a Markdown file:
+a Markdown image,
+a reference definition some image reference resolves to,
+and an image element written as HTML.
+A `<picture>` offers one image per condition through `<source srcset>`,
+and an `<img>` names its image through `src` or through the candidates of `srcset`,
+so an `<img src>`,
+an `<img srcset>` and a `<source srcset>` are each checked and rewritten.
+An HTML block and inline HTML are both read,
+because both reach the tree as raw HTML.
+The attributes of one HTML node are read by a tokenizer rather than matched by a pattern:
+a `>` inside a quoted value does not end the tag,
+a tag written in a comment or inside a `script`,
+`style`,
+`textarea` or `title` element is not an element,
+an element and attribute name is compared without case,
+the first of two attributes with one name is the one a browser keeps,
+and a value may be written in double quotes,
+in single quotes or bare.
+A `srcset` holds several URLs separated by commas,
+each followed by an optional descriptor:
+a URL is the run of bytes before the first blank,
+so a comma inside such a run is part of the URL,
+and a rewrite replaces the URL alone and leaves `1x`,
+`640w` and the separating comma as written.
+An attribute value is read exactly as written,
+so a path written with an entity reference (`&amp;` for `&`) names no repository file and is left alone.
+An attribute value written without quotes may hold no slash:
+the parser mirrors micromark there,
+so `<img src=asset/readme/shot.png>` is text and not an element,
+and the rule leaves it alone.
 The repository root is the nearest ancestor holding `.lfsconfig`,
 and the search stops at the top of the checkout the file belongs to:
 every checkout top carries `.git`,

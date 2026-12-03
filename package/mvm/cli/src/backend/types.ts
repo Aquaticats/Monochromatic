@@ -53,7 +53,7 @@ export type CreatedMachine = {
  
  @example
  ```ts
- const outcome: RunOutcome = { created: { sizeLine: '...' }, result: { exitCode: 0, stderr: '', stdout: 'x' } };
+ const outcome: RunOutcome = { created: { sizeLine: '...' }, machineGone: true, result: { exitCode: 0, stderr: '', stdout: 'x' } };
  ```
  */
 export type RunOutcome = {
@@ -61,6 +61,19 @@ export type RunOutcome = {
    What the ephemeral machine was made with, before it is destroyed.
    */
   readonly created: CreatedMachine;
+  /**
+   Whether this run confirmed that the machine it made is gone.
+
+   Absent when the backend did not say, which a caller must read as not
+   confirmed, and false when the destroy failed: either way the machine may still
+   stand, and a rented one that stands still bills. Before it answered, such a run
+   printed the sentence naming that machine and the two commands that end it.
+
+   Optional because a backend outside this package implements `run` too, and one
+   that never says leaves a machine whose fate is unknown rather than gone. Every
+   backend here says.
+   */
+  readonly machineGone?: boolean;
   /**
    Captured stdout, stderr, and exit code of the command the guest ran.
    */
