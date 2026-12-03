@@ -106,39 +106,43 @@ fn unfolded_window(title: &str) -> AppWindow {
 }
 
 /// What:
+/// `pill` is the Open folder button's root element in one header.
+/// Why:
+/// the root box is the button's 48 px target with or without the label, and every other reading starts from it.
+fn pill(
+    app: &AppWindow,
+    header: &str,
+) -> ElementHandle {
+    let id = format!("{header}::open-pill");
+    let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, id.as_str()).collect();
+    assert_eq!(found.len(), 1, "exactly one Open folder pill in {header}");
+    return found.remove(0);
+}
+
+/// What:
 /// `pill_width` is the Open folder pill's root box width in one header.
 /// Why:
-/// the root box is the button's 48 px target with or without the label, so its width says which form was drawn.
+/// the width says which form was drawn: the labelled pill is wider than the glyph-only 48 px target.
 fn pill_width(
     app: &AppWindow,
     header: &str,
 ) -> f32 {
-    let id = format!("{header}::open-pill");
-    let mut boxes = collapsed(app, id.as_str());
-    assert_eq!(boxes.len(), 1, "exactly one Open folder pill in {header}");
-    return boxes.remove(0).2;
+    return box_of(&pill(app, header)).2;
 }
 
 /// What:
 /// `label_count` is how many drawn Open folder labels one header holds.
 /// Why:
-/// the label is a text element of the pill, and D139 removes it only in the glyph-only form.
+/// the label is a text element inside the pill, and D139 removes it only in the glyph-only form.
 fn label_count(
     app: &AppWindow,
     header: &str,
 ) -> usize {
-    let found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, "OpenPill::open-label").collect();
-    // Both headers of the two-pane layout share the component, so a count is taken per header by position below.
-    let header_boxes = collapsed(app, format!("{header}::open-pill").as_str());
-    let header_x = header_boxes.first().map(|found| return found.0).unwrap_or(0.0);
-    let mut inside = 0;
-    for element in found {
-        let position = element.absolute_position();
-        if (position.x - header_x).abs() < 2.0 || position.x >= header_x - 2.0 {
-            inside += 1;
-        }
-    }
-    return inside;
+    return pill(app, header)
+        .query_descendants()
+        .match_id("OpenPill::open-label")
+        .find_all()
+        .len();
 }
 
 /// What:
@@ -228,10 +232,9 @@ fn a_title_that_fits_only_with_the_glyph_takes_the_label_away() {
 #[test]
 fn the_glyph_only_pill_keeps_its_48_px_target() {
     let app = folded_window(FITS_ONLY_WITH_GLYPH_FOLDER);
-    let mut boxes = collapsed(&app, "CoverTopRow::open-pill");
-    let pill = boxes.remove(0);
-    assert_eq!(pill.2, TARGET_PX, "the target's width");
-    assert_eq!(pill.3, TARGET_PX, "the target's height");
+    let target = box_of(&pill(&app, "CoverTopRow"));
+    assert_eq!(target.2, TARGET_PX, "the target's width");
+    assert_eq!(target.3, TARGET_PX, "the target's height");
 }
 
 /// D139: a title that stays cut even with the glyph alone keeps the label.
