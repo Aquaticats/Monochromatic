@@ -24,6 +24,8 @@ import {
   type FileChangeRequest,
 } from './guardrail-file-change.ts';
 
+import { pollReasonOf, } from './guardrail-poll-verdict.ts';
+
 import {
   makeHookInputParser,
   makeJsonWriter,
@@ -186,6 +188,19 @@ function agentResumeDenyOutput(resume: string,): GuardrailOutput {
 async function guardrailHandler(
   event: ReadonlyDeep<PreToolUseInput>,
 ): Promise<GuardrailOutput> {
+  /**
+   Reason this call is a poll of its thread's previous call, when it is one.
+   */
+  const pollReason = await pollReasonOf(event,);
+  if (pollReason !== undefined)
+    return {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: pollReason,
+      },
+    };
+
   if (event.tool_name === 'Bash') {
     /**
      Bash command string extracted defensively; `undefined` when field is absent.
