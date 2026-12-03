@@ -2254,6 +2254,10 @@ fn a_removal_names_each_ignored_entry_it_takes() {
         &["commit", "--quiet", "--message=the ignore rule"],
     );
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    // A checkout writes the rule in the index's own second, and Git's racy rule then says its stat fields prove
+    //  nothing, so the fixture ages the rule as `clean_worktree` ages the tracked file and refreshes the index.
+    age(worktree.join(".gitignore").as_path());
+    git(worktree.as_path(), &["update-index", "--refresh"]);
     std::fs::create_dir(worktree.join("build").as_path()).expect("the ignored directory");
     std::fs::write(
         worktree.join("build/output.bin"),
