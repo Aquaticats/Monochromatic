@@ -2245,6 +2245,9 @@ fn a_removal_names_each_ignored_entry_it_takes() {
     let root: PathBuf = fixture("remove-guard-ignored-entries-named");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     std::fs::write(repo.join(".gitignore"), b"build/\n").expect("the ignore rule");
+    // The proof of cleanliness reads a file whose whole-second modification time is not older than the index's as one Git's
+    //  racy rule refuses, so the fixture writes the rule in the past, as it writes the tracked file.
+    age(repo.join(".gitignore").as_path());
     git(repo.as_path(), &["add", ".gitignore"]);
     git(
         repo.as_path(),
