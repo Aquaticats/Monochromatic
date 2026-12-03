@@ -349,6 +349,11 @@ jobs:
       MUSIC_PLAYER_THIRD_PARTY_LICENSES: ${{ github.workspace }}/notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
       MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES: 'true'
     steps:
+    # Several tracked paths under doc/ run past Windows' 260-character limit once the runner's workspace prefix is
+    # added, and Git for Windows writes them only with core.longpaths (dry run 47217363381 failed at checkout without it).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -824,6 +829,11 @@ jobs:
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
       NOTICES: notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
     steps:
+    # Several tracked paths under doc/ run past Windows' 260-character limit once the runner's workspace prefix is
+    # added, and Git for Windows writes them only with core.longpaths (dry run 47217363381 failed at checkout without it).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -1659,6 +1669,11 @@ jobs:
       FLAVOR: ${{ matrix.flavor }}
       JOB_NAME: ${{ matrix.name }}
     steps:
+    # Several tracked paths under doc/ run past Windows' 260-character limit once the runner's workspace prefix is
+    # added, and Git for Windows writes them only with core.longpaths (dry run 47217363381 failed at checkout without it).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:

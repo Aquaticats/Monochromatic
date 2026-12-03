@@ -1121,6 +1121,26 @@ its findings that change the design are recorded here and in D135 to D139).
     a dry run of `music-player-release.yml` on that branch (run 47212339548),
     and a Claude Sonnet release-gate review are running;
     merging the branch to `main` publishes the release (immutable).
+    The Claude Sonnet release-gate review (a second pass, same vendor) found three blockers,
+    all seen in the first dry run:
+    colon-named evidence files that fail every Windows checkout (renamed,
+    `b608c23bb7`),
+    unauthenticated GitHub lookups in the Android job's toolchain install,
+    and `bundle:macos` reading no version (both fixed in `f32d472df3`,
+    with the release notes' tested-platform text corrected).
+    Open from it:
+    the Windows code against the newer `windows` crate,
+    and the Android release variant on the new stack (both proven by the next dry run),
+    and a media Play key reaching the app with nothing saved,
+    which may exceed Android's foreground-service start window
+    (nobody has met it;
+    no data is lost;
+    test on the Pixel 6:
+    clear the app's data,
+    kill it,
+    press Play,
+    read logcat for `ForegroundServiceDidNotStartInTimeException`).
+    The second dry run runs on `2df097b89b`.
 5d. State at 2026-12-03T14:24-05:00:
     the gallery package (desktop and Android capture tasks,
     root folder `Music`) merged as `a065c5a1c7`,
