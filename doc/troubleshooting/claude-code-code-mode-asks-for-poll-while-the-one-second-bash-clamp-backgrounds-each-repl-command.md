@@ -200,7 +200,8 @@ with exit code 0.
 ### Shapes that come back with the command's result
 
 - A command that ends within a second.
-- The exit-marker wait in "Verified workarounds",
+- The exit-marker wait that "Verified workarounds" once held,
+  since withdrawn,
   run on the same 3-second command:
   3881 ms,
   exit status 0,
@@ -234,42 +235,11 @@ rule `RPW` of `CLAUDE.md` now says that.
 The guardrail's block of polls,
 once merged,
 denies this helper's second `cat`.
-The text of the helper stays here as the record of what was withdrawn.
-
-The script appends the exit status to the command's own output file and reads the file until the marker is there:
-
-```js
-// a REPL script; S names a private scratch folder under ~/temp/agent
-let runN = 0;
-async function run(cmd, maxMs = 600000) {
-  const f = `${S}/run-${Date.now()}-${runN++}.out`;
-  const wrapped = `{ ${cmd}\n} > ${f} 2>&1; echo "__EXIT=$?" >> ${f}`;
-  await $(wrapped).nothrow();
-  const t0 = Date.now();
-  while (Date.now() - t0 < maxMs) {
-    const r = await $`cat ${f}`.nothrow();
-    const m = r.stdout.match(/__EXIT=(\d+)\s*$/);
-    if (m) {
-      await $`rm -- ${f}`.nothrow();
-      return { exit: Number(m[1]), out: r.stdout.replace(/__EXIT=\d+\s*$/, '') };
-    }
-    await sleep(1000);
-  }
-  return { exit: null, out: `(still running; output at ${f})` };
-}
-```
-
-Tradeoffs:
-standard error is merged into the output,
-which arrives whole at the end rather than streamed;
-the script's own `timeout` parameter has to cover the wait,
-and the REPL stops a script at 600000 ms;
-a command killed before the `echo` leaves no marker,
-so the loop runs to `maxMs`;
-the clamp still moves the command,
-so its task notification still arrives and starts a turn,
-which the model has to recognise as already handled;
-and the command shows in the transcript inside the wrapper.
+The helper's code and its list of tradeoffs were taken out of this page at 2026-12-02T23:05:12-05:00,
+after the owner asked whether the helper had been removed:
+a page of verified workarounds that still showed it would have had the next session copy it.
+What it was is said in the sentences of this section,
+and the code is in this file's history before that time.
 
 ### Wait inside the script for another script
 
