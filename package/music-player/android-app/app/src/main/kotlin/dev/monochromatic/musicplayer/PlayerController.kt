@@ -144,6 +144,7 @@ import dev.monochromatic.musicplayer.core.LoadOrigin
 import dev.monochromatic.musicplayer.core.UnplayableReport
 import dev.monochromatic.musicplayer.core.UnplayableWalk
 import dev.monochromatic.musicplayer.core.resumesLoadedTrack
+import dev.monochromatic.musicplayer.core.sitsAtItsEnd
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 // What:     `import dev.monochromatic.musicplayer.core.trackTitleFor` imports the pure rule that turns a display path
 //           into the title the app shows for it.
@@ -1263,10 +1264,54 @@ class PlayerController(private val engine: AudioEngine) {
         }
     }
 
+    // What:     `private fun playLoadedTrack()` plays the track the engine holds, seeking it to its start first when
+    //           the playhead already sits at that track's end.
+    // Why:      A play at the end only opens the engine's gate: its ring is empty and its decoder is done, so nothing
+    //           is heard and the engine reports no second end (`RustEngine` fires `onTrackEnded` once per load or
+    //           seek).
+    //           The resumed session reaches exactly that state when its track plays to its last frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private playLoadedTrack(): void {
+    //   if (sitsAtItsEnd(this.engine.positionSec(), this.engine.durationSec())) this.engine.seekTo(0);
+    //   this.engine.play();
+    // }
+    // ```
+    /** Plays the loaded track, from its start when its playhead already sits at its end. */
+    private fun playLoadedTrack() {
+        // What:     `if (sitsAtItsEnd(positionSecs = engine.positionSec(), durationSecs =
+        //           engine.durationSec()))` asks the pure rule whether this play would only reach the end the playhead
+        //           sits at.
+        // Why:      One rule for the deck's Play and the media session's Play, so neither can keep the silent play.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (sitsAtItsEnd(this.engine.positionSec(), this.engine.durationSec())) this.engine.seekTo(0);
+        // ```
+        if (sitsAtItsEnd(positionSecs = engine.positionSec(), durationSecs = engine.durationSec())) {
+            // What:     `engine.seekTo(0.0)` moves the playhead back to the start of the loaded track.
+            // Why:      Only a seek (or a load) clears the engine's ended state, so the play that follows is audible.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.engine.seekTo(0);
+            // ```
+            engine.seekTo(0.0)
+        }
+        // What:     `engine.play()` starts the loaded track from wherever its playhead now is.
+        // Why:      That is the play the request (or the toggle) asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.engine.play();
+        // ```
+        engine.play()
+    }
+
     // What:     `fun togglePlay() { ... }` declares a public method, block body, `Unit`.
     // Why:      Toggle play/pause: pause if playing, resume the loaded track, else load and
     //           play the current track.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // togglePlay(): void { ... }
@@ -1302,15 +1347,17 @@ class PlayerController(private val engine: AudioEngine) {
             // ```
             engine.pause()
         } else if (resumesLoadedTrack(loadedUri = loadedUri, currentUri = currentUri())) {
-            // What:     `engine.play()` resumes the already-loaded track.
+            // What:     `playLoadedTrack()` resumes the already-loaded track, from its start when its playhead sits at
+            //           the end of the file.
             // Why:      The current track is loaded, or a resumed saved track is loaded and no scan has made one
-            //           current yet, so just resume it (no reload).
+            //           current yet, so resume it without reloading; a track that has reached its end must start over,
+            //           because a play there is silent.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.engine.play();
+            // this.playLoadedTrack();
             // ```
-            engine.play()
+            playLoadedTrack()
         } else {
             // What:     `playCurrent()` loads and plays the current track.
             // Why:      Nothing relevant is loaded, so load and play from scratch.
@@ -1356,26 +1403,28 @@ class PlayerController(private val engine: AudioEngine) {
         // if (play) { ... } else { this.engine.pause(); }
         // ```
         if (play) {
-            // What:     `if (resumesLoadedTrack(loadedUri, currentUri())) { engine.play() } else { playCurrent() }` is
-            //           the same "already-loaded?" rule as in `togglePlay`: resume the engine's track if it is the
+            // What:     `if (resumesLoadedTrack(loadedUri, currentUri())) { playLoadedTrack() } else { playCurrent() }`
+            //           is the same "already-loaded?" rule as in `togglePlay`: resume the engine's track if it is the
             //           current one, or if no scan has made one current yet, else load and play.
             // Why:      Resume cheaply when possible; otherwise load and play. URI identity
-            //           (not index) survives a rescan reshuffling the load order.
+            //           (not index) survives a rescan reshuffling the load order, and a track whose playhead sits at
+            //           its end is started over, because a play there is silent.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (resumesLoadedTrack(this.loadedUri, this.currentUri())) this.engine.play();
+            // if (resumesLoadedTrack(this.loadedUri, this.currentUri())) this.playLoadedTrack();
             // else this.playCurrent();
             // ```
             if (resumesLoadedTrack(loadedUri = loadedUri, currentUri = currentUri())) {
-                // What:     `engine.play()` resumes the loaded track.
-                // Why:      The current track is already loaded.
+                // What:     `playLoadedTrack()` resumes the loaded track, from its start when its playhead sits at the
+                //           end of the file.
+                // Why:      The current track is already loaded, and this is the play the media key sends.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.engine.play();
+                // this.playLoadedTrack();
                 // ```
-                engine.play()
+                playLoadedTrack()
             } else {
                 // What:     `playCurrent()` loads and plays the current track.
                 // Why:      The current track is not loaded, so load and play.
@@ -2011,11 +2060,10 @@ class PlayerController(private val engine: AudioEngine) {
     // private stopAtScopeEnd(): void {
     //   this.engine.pause();
     //   const first = this.queue.rewindScope();
-    //   if (first !== null) {
-    //     this.loadedUri = this.uris[first];
-    //     this.engine.load(this.uris[first], false);
-    //     this.onTrackLoaded?.(this.uris[first]);
-    //   }
+    //   if (first === null) { this.readyLoadedTrackAtItsStart(); this.refresh(); return; }
+    //   this.loadedUri = this.uris[first];
+    //   this.engine.load(this.uris[first], false);
+    //   this.onTrackLoaded?.(this.uris[first]);
     //   this.refresh(true);
     // }
     // ```
@@ -2025,12 +2073,59 @@ class PlayerController(private val engine: AudioEngine) {
         /** Load-order index of the scope's first track, or null when nothing is queued. */
         val first: Int? = queue.rewindScope()
         if (first == null) {
+            // What:     The `if (first == null)` arm runs when no queue track can be readied, which is the resumed
+            //           session whose library scan has not listed the saved track yet: `readyLoadedTrackAtItsStart()`
+            //           puts the engine's playhead back at the start of the track it still holds.
+            // Why:      Without it the app stays parked at the last frame of the resumed track, where the engine's
+            //           ended state makes every later Play silent (the Pixel 6 run of 2026-12-03).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (first === null) { this.readyLoadedTrackAtItsStart(); this.refresh(); return; }
+            // ```
+            readyLoadedTrackAtItsStart()
             refresh()
             return
         }
         // The readied first track is the loaded track, so its artist tag is read like that of any other load.
         loadTrack(index = first, play = false, origin = LoadOrigin.FORWARD)
         refresh(followCurrent = true)
+    }
+
+    // What:     `private fun readyLoadedTrackAtItsStart()` seeks the track the engine still holds back to its first
+    //           frame, unless no track is loaded.
+    // Why:      The engine reports its natural end once and keeps it until a load or a seek, so a track left at its
+    //           last frame can never be played again: setting every later Play at the start is what makes the deck's
+    //           Play and the media key audible after the resumed track has run out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private readyLoadedTrackAtItsStart(): void {
+    //   if (this.loadedUri === null) return;
+    //   this.engine.seekTo(0);
+    // }
+    // ```
+    /** Seeks the loaded track back to its start so the next Play starts it instead of ending at once. */
+    private fun readyLoadedTrackAtItsStart() {
+        // What:     `if (loadedUri == null) { return }` leaves the engine alone when it holds no track, which is the
+        //           ordinary empty-queue case.
+        // Why:      A seek would name a position in a track that is not there; nothing is readied then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.loadedUri === null) return;
+        // ```
+        if (loadedUri == null) {
+            return
+        }
+        // What:     `engine.seekTo(0.0)` moves the playhead of the loaded track back to its first frame.
+        // Why:      That also clears the engine's ended state, so the following Play produces sound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.engine.seekTo(0);
+        // ```
+        engine.seekTo(0.0)
     }
 
     // What:     `private fun loadTrack(index: Int, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean = false)`
