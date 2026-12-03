@@ -1,4 +1,8 @@
 allowBuilds:
+  # Its postinstall only fetches Wasmtime for local `fastly compute serve` testing; the site's
+  # Fastly app builds and publishes without it (package/ssg/aquati.cat/fastly-serve/README.md),
+  # and an unlisted script fails the install with ERR_PNPM_IGNORED_BUILDS.
+  '@fastly/js-compute': false
   '@vscode/ripgrep': false
   core-js: false
   esbuild: false
