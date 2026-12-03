@@ -1054,8 +1054,11 @@ and none of them is a file this round wrote.
 ### The merge and the last checks
 
 `origin/main` was merged into the branch twice in this resume:
-once before the first edit (commit `086c175b32`),
-and once before the end (`53e9c44544`, its own commit time `2026-12-02T20:12:35-05:00`).
+once before the first edit,
+at commit `086c175b32`,
+and once before the end,
+at commit `53e9c44544`,
+whose own commit time is `2026-12-02T20:12:35-05:00`.
 After the last merge,
 `mise run //package/pi-shared/subagent-driver:lint:types` exits 0 with no `error TS` line,
 `lint:oxlint` answers `Found 0 warnings and 0 errors.`,
