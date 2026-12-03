@@ -303,6 +303,9 @@ What bounds a request's waiting is now the time Pi's own retry would have spent 
 Both are read from Pi's effective settings each time a wait is decided,
 through the host's `getSettings`,
 as the one ceiling was read before.
+A host whose settings name no count of tries gets the count Pi's own settings manager resolves from its defaults,
+`SettingsManager.inMemory().getRetrySettings()`,
+read at run time.
 No number of this package is in the bound.
 Pi's own loop takes `policy.maxRetries` as its count of attempts,
 in `retryAssistantCall` of `@earendil-works/pi-ai` 1.7.0 `dist/utils/retry.js`,
