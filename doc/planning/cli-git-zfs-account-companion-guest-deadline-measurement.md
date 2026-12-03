@@ -313,7 +313,7 @@ and the module's controls are the ones it can move.
 ## The merges of `main` these figures rest on
 
 The branch was made from `main` at `04c18d982a`,
-and three merges of `main` landed under it while the round ran:
+and four merges of `main` landed under it while the round ran:
 
 - `7a41d479fd`,
   which brought crate sources,
@@ -325,11 +325,19 @@ and three merges of `main` landed under it while the round ran:
 - `89425c2e56`,
   which brought the `claude-cpu-cap` watcher round,
   under `package/claude-cpu-cap/`,
-  with two runbook pages.
+  with two runbook pages;
+- `03ec7d49db`,
+  which brought the music-player Android round,
+  the `lfs-r2-worker` change,
+  and five files of this crate from another round's stop-report work,
+  none of them in the companion's folder.
 
-`git diff 057761818a HEAD -- package/git-policy/ doc/planning/` prints nothing,
-so the tree the guest's checks ran on and the tree this page describes hold the same crate,
-and the same planning pages.
+Because the last merge did bring crate files,
+the round rented a second machine of its own and ran the three checks there on the merged tip:
+`check` exit 0,
+`clippy` exit 0,
+and `test` with the filter `account_companion::` exit 0 with 38 tests run and 38 passed,
+and then destroyed it.
 
 ## The commands, and where the lines were read from
 
