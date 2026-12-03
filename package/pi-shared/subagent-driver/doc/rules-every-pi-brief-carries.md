@@ -592,8 +592,8 @@ a `tee`,
 a `touch`,
 an in-place `sed`,
 a `git -C` that changes the checkout,
-or a write reached after a change into the checkout
-is refused the same way,
+or a write reached after a change into the checkout,
+which is refused the same way,
 while a command that only reads the checkout stays allowed
 (issue 6378;
 `package/pi-shared/subagent-driver/README.md`,

@@ -636,23 +636,33 @@ which `path.resolve` would have read as this folder's own `x`.
 
 #### A shell command that writes the main checkout
 
-A `bash` call is read too, because the two tools left the loudest hole open:
+A `bash` call is read too,
+because the two tools left the loudest hole open:
 on 2026-11-27 a round's command wrote the main checkout's `package/git-policy/cli/README.md` without its own `cd`,
-and on 2026-11-30 another round wrote three untracked files into the checkout's root (issue 6378, both sightings in its body).
+and on 2026-11-30 another round wrote three untracked files into the checkout's root (issue 6378,
+both sightings in its body).
 A command that only reads the checkout stays what most briefs tell a run to do,
-so the guard reads the shell grammar with the analyzer this repository ships
-(`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`,
-`src/paths-a-shell-command-writes.ts`)
-and refuses the call before any program runs.
+so the guard reads the shell grammar with the analyzer this repository ships,
+`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`,
+and refuses the call before any program runs (`src/paths-a-shell-command-writes.ts`).
 
-What it refuses, each a test of its own in
+What it refuses,
+each a test of its own in the file beside this one,
 `src/refusal-of-a-shell-command-that-writes-to-the-main-checkout.unit.test.ts`:
 
-- a redirect that writes a file, `>` and `>>` alike, whose target lies there;
-- the destination of `cp` or `mv`, including the one a `-t` or `--target-directory` names;
+- a redirect that writes a file,
+  `>` and `>>` alike,
+  whose target lies there;
+- the destination of `cp` or `mv`,
+  including the one a `-t` or `--target-directory` names;
 - every operand of `tee` and of `touch`;
-- the files an in-place `sed` rewrites, in each spelling of the option (`--in-place`, `-i`, `-i.bak`, a cluster holding `i`);
-- the folder of a `git -C` whose subcommand changes the repository, which is the analyzer's own reading of a mutating
+- the files an in-place `sed` rewrites,
+  in each spelling of the option (`--in-place`,
+  `-i`,
+  `-i.bak`,
+  a cluster holding `i`);
+- the folder of a `git -C` whose subcommand changes the repository,
+  which is the analyzer's own reading of a mutating
   subcommand (`mutatesRepository` in its `src/git-subcommand-mutation.ts`);
 - any of those the command reaches after changing into the checkout itself,
   as in `cd <main checkout> && printf x > written.txt`.
@@ -664,8 +674,10 @@ Words are read with the quotes removed,
 and each is resolved the way the `edit` and `write` guard resolves a path,
 so `../../../package/x.ts` from a worktree is refused as the checkout's copy.
 
-What it allows, each a test of its own in the same file:
-`cat`, `grep` and every other command that only reads,
+What it allows,
+each a test of its own in the same file:
+`cat`,
+`grep` and every other command that only reads,
 `git -C <main checkout> status`,
 `sed` without in-place,
 `cp <main checkout>/x <worktree>/y`,
@@ -677,20 +689,30 @@ and every command of a session that is not a run started in a worktree.
 What it still does not refuse,
 named so a reader does not trust it further than it goes:
 
-- a word the shell computes, `> "$HOME/x"` and `> "$(cat a-path)"` alike,
+- a word the shell computes,
+  `> "$HOME/x"` and `> "$(cat a-path)"` alike,
   which names no path this guard can compare;
-- a `cd` whose folder the shell computes (`cd "$WHERE" && printf x > y`)
-  or which names no folder (`cd`, `cd -`), after which every relative write is left unjudged;
-- a command the analyzer's parser rejected, or one whose syntax it names rather than walks
+- a `cd` whose folder the shell computes,
+  as `cd "$WHERE" && printf x > y` does,
+  or which names no folder (`cd`,
+  `cd -`),
+  after which every relative write is left unjudged;
+- a command the analyzer's parser rejected,
+  or one whose syntax it names rather than walks
   (`analyzeShellCommand(...).notUnderstoodNodeKinds`);
 - a plain `git commit` in the session's own folder,
   and every program this reading does not name as a writer:
-  a program of the run's own, `install`, `truncate`, `dd` and the rest;
-- a command that runs a script file, whose own words the analyzer would have to open;
+  a program of the run's own,
+  `install`,
+  `truncate`,
+  `dd` and the rest;
+- a command that runs a script file,
+  whose own words the analyzer would have to open;
 - a `bash` call in a Pi the driver did not start as a run in a worktree,
   which loads no guard at all.
 
-The refusal is one sentence, shared with the `edit` and `write` refusal
+The refusal is one sentence,
+shared with the `edit` and `write` refusal
 (`src/the-words-of-a-refusal-of-a-write-to-the-main-checkout.ts`),
 so a person reads one shape and not two:
 
@@ -1594,7 +1616,8 @@ one line per finding under the unit it belongs to,
 as soon as it has read its options and before its first refusal,
 so even a start that is refused names them
 (the section "What names a run with no watch running").
-That read is no part of the start: a runs folder or a unit listing it cannot read is printed as what could not be read,
+That read is no part of the start:
+a runs folder or a unit listing it cannot read is printed as what could not be read,
 and the start goes on.
 
 `--provider` and `--model` name the pool the run takes.
@@ -4649,7 +4672,8 @@ and a session that reads a journal meets a stuck run there,
 without opening a folder or starting a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
 which costs this machine's runs folder 2,882 ms a reading
-(3,128 finished runs and 191,119 finished calls, read with `evidenceFromRunsFolder` on 2026-11-30),
+(3,128 finished runs and 191,119 finished calls,
+read with `evidenceFromRunsFolder` on 2026-11-30),
 and a folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
 the five minutes the watch leaves between two of its looks,
 rather than on every look.
