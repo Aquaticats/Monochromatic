@@ -13795,7 +13795,7 @@ and the push it was deciding waits with it.
 No source guard follows a stop's own writes,
 so a new unbounded wait on that path is found by a review rather than by a run.
 Each of the three loses nothing a run has met;
-they are stated here because a reader of this section is the one who would add the fourth.
+they are stated here because a reader of this section is the one who would add the next.
 
 The owner,
 said in the session at about 2026-11-03T12:37-05:00 (quoted):
@@ -16299,7 +16299,7 @@ and the upstream a push follows comes from that one read.
   a destination written as a URL answers with its own host,
   and a remote name with one bounded `git remote get-url --push` query.
   The server a stopped push waited for is named by one query of its own after the stop,
-  which can add its bound to the stop's measured time,
+  which can add its bound to the stop's measured time.
   The upload is the exception,
   because its server is not the push's destination:
   a stop of an upload names the LFS endpoint git-lfs itself picks for a push
