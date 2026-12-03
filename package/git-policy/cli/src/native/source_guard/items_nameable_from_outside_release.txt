@@ -11925,7 +11925,7 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 #   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
 #   publishes how long they took, which the stop sentence names
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::waited
-worktree_clone_removal_proof_and_plan::removal_head_destroy enum CloneAbsence
+worktree_clone_removal_proof_and_plan::the_clones_absence enum CloneAbsence
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::device
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::folder
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::plan
@@ -11934,8 +11934,8 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::head
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::settled
 worktree_clone_removal_proof_and_plan::removal_head_destroy fn destroy_the_head
-worktree_clone_removal_proof_and_plan::removal_head_destroy fn the_clone_absence
-worktree_clone_removal_proof_and_plan::removal_head_destroy fn the_pinned_parent
+worktree_clone_removal_proof_and_plan::the_clones_absence fn the_clone_absence
+worktree_clone_removal_proof_and_plan::the_clones_absence fn the_pinned_parent
 worktree_clone_removal_proof_and_plan::removal_head_destroy struct HeadDestroyRequest
 worktree_clone_removal_proof_and_plan::removal_head_destroy struct HeadDestroyed
 worktree_clone_removal_proof_and_plan::removal_head_destroy trait DatasetDestroyDevice

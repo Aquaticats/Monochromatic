@@ -110,6 +110,11 @@
 //!   the decided rule `A: Live or planned`.
 //! - `removal_snapshot_settlement.rs`:
 //!   the names settled by their GUIDs and the amended plan a new own snapshot takes.
+//! - `the_clones_absence.rs`:
+//!   the absence proof a head destroy's word rests on:
+//!   the clone's name read back as its GUID,
+//!   the parent dataset that pins it,
+//!   and every child of that parent that could carry its GUID.
 //! - `removal_head_destroy.rs`:
 //!   the head destroy with its absence proof.
 //! - `removal_head_destroy_the_act_asks_again.rs`:
@@ -301,6 +306,7 @@ pub mod removal_stop_sentences;
 pub mod removal_stop_sentences_for_the_holders;
 
 pub mod started_moment;
+pub mod the_clones_absence;
 pub mod the_clones_own_objects;
 pub mod the_failed_acts_receipt_line;
 pub mod the_failed_acts_receipt_sentence;
@@ -414,10 +420,8 @@ pub use removal_entry::{
 pub use removal_force::RemovalForce;
 pub use removal_forced_acts::ForcedActs;
 pub use removal_head_destroy::{
-    CloneAbsence,
     DatasetDestroyDevice,
     HeadDestroyed,
-    the_clone_absence,
 };
 pub use removal_identities::{
     RecordedBinding,
@@ -472,6 +476,10 @@ pub use removal_stop::{
 pub use started_moment::{
     is_seconds_with_offset,
     now_with_offset,
+};
+pub use the_clones_absence::{
+    CloneAbsence,
+    the_clone_absence,
 };
 pub use the_self_cancelling_seam::{
     THE_ROLLBACK_STEPS,
