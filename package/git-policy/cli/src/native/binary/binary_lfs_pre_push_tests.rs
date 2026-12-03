@@ -581,8 +581,9 @@ fn a_missing_git_lfs_blocks_the_push_and_names_the_remedies() {
 /// Why:
 ///   The record the service leaves promises that the push goes by itself at a later try once the program is found
 ///  (the session's choice of 2026-12-02),
-///  so the promise is true only if the program's presence is all that try needs:
-///  the commit, the remote and the refs are the refused push's own.
+///  so the promise is true only if the program's presence is all that try needs,
+///  and the commit,
+///  the remote and the refs are the refused push's own.
 #[test]
 fn a_later_try_with_the_program_present_pushes_the_commit_the_refused_push_named() {
     let fixture: Fixture = fixture("lfs-push-then-program");

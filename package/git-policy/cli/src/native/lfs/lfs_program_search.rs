@@ -181,8 +181,8 @@ impl ProgramSearch {
 
 /// What:
 ///  The words of the refusal that say the program was not found,
-///  so the service's failure record can tell this refusal from one whose program was found and would not
-///  start.
+///  which the service's failure record reads,
+///  so a program that was found and would not start is not read as a missing one.
 /// Why:
 ///   The record a retried push leaves adds its own promise to a refusal it knows,
 ///  and a promise about a missing program must not be printed over a program that is there.

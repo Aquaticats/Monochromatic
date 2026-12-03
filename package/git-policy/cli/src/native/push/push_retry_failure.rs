@@ -343,8 +343,9 @@ pub(crate) fn record_words(
 }
 
 /// What:
-///  Whether a failed push's words are the LFS step refusing because `git-lfs` is not in the folders the push
-///  searches, or because the upload plan could not be worked out.
+///  Whether a failed push's words are the LFS step's refusal,
+///  because `git-lfs` is not in the folders the push searches,
+///  or because the upload plan could not be worked out.
 /// Why:
 ///   Neither cause is final (the session's choice of 2026-12-02,
 ///  open to the owner's veto),
