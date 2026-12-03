@@ -312,6 +312,11 @@ rendered width of `Camellia`.
  Longer subdirectory names use a middle ellipsis in the
 name only;
  the `Shuffle` prefix remains complete.
+ D135 and D136 amend that cap (2026-12-02):
+ in the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
+ and in a one-row control that has a row of its own the label takes the width the other three segments leave,
+ while one row is still chosen only when that label holds the `Camellia` width.
+ The shared transport line keeps the cap as written here.
  Accessibility descriptions retain the full
 subdirectory name and expand only where that adds meaning:
  `Repeat track`,
@@ -652,6 +657,12 @@ slider row with elapsed and duration anchors;
 Material icon buttons with the recommended 8dp target spacing.
  The one-row mode control hugs its
 content instead of stretching edge to edge.
+ D136 amends that (2026-12-02):
+ where the mode control has a row of its own,
+ the control spans the seek row and its outer edges line up with the elapsed and total time labels,
+ and only its Shuffle segment takes the width left.
+ The control keeps hugging its content where it shares a line with the transport buttons,
+ because the edge alignment cannot hold on a line that also holds those buttons.
  The earlier left-hugging version was
 called "un-balanced."
  The earlier 24dp button gaps and full-width segmented control
