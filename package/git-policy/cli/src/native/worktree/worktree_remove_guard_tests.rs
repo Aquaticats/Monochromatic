@@ -2186,6 +2186,163 @@ fn a_removal_marks_its_record_before_it_calls_the_destroy() {
 }
 
 /// What:
+///  A commit made while the removal proves the worktree clean keeps it.
+/// Why:
+///  The proof of cleanliness starts Git and walks every tracked file,
+///  so a commit made on a detached `HEAD` in that window is Git work the destroy would leave named by nothing.
+///  The person needs no force for it:
+///  the sweep and the service remove a landed worktree whenever its branch landed.
+///  The question is asked again where the removal already asks its caller's last look,
+///  which is the moment before the destroy,
+///  so this control plants the commit exactly there.
+#[test]
+fn a_commit_made_while_the_proof_runs_keeps_the_worktree() {
+    let root: PathBuf = fixture("remove-guard-commit-while-proving");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let planted: PathBuf = worktree.clone();
+    *stand.after_proof.borrow_mut() = Some(Box::new(move || {
+        git(planted.as_path(), &["checkout", "--quiet", "--detach"]);
+        std::fs::write(
+            planted.join("tracked.txt"),
+            b"a commit made while the proof ran\n",
+        )
+        .expect("an edit to a tracked file");
+        git(
+            planted.as_path(),
+            &[
+                "commit",
+                "--quiet",
+                "--all",
+                "--message=made while the proof ran",
+            ],
+        );
+    }));
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        matches!(outcome, RemoveOutcome::Refused(_)),
+        "the worktree whose commit nothing else names is kept: {outcome:?}"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree and the commit made in it are still there"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An edit written behind a mark while the removal proves the worktree clean keeps it.
+/// Why:
+///  The same window holds a file written after the proof read it,
+///  and a mark hides it from every later command of Git,
+///  so the destroy would delete bytes nothing has seen.
+#[test]
+fn a_hidden_edit_written_while_the_proof_runs_keeps_the_worktree() {
+    let root: PathBuf = fixture("remove-guard-hidden-edit-while-proving");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let planted: PathBuf = worktree.clone();
+    *stand.after_proof.borrow_mut() = Some(Box::new(move || {
+        git(
+            planted.as_path(),
+            &["update-index", "--assume-unchanged", "--", "tracked.txt"],
+        );
+        std::fs::write(
+            planted.join("tracked.txt"),
+            b"written while the proof ran\n",
+        )
+        .expect("an edit to a tracked file");
+    }));
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        matches!(outcome, RemoveOutcome::Refused(_)),
+        "the worktree whose edit no command of Git sees is kept: {outcome:?}"
+    );
+    assert_eq!(
+        std::fs::read(worktree.join("tracked.txt")).expect("the bytes written in the window"),
+        b"written while the proof ran\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A typed unforced `git worktree remove` of a worktree holding Git work is refused,
+///  and the words name real Git's own forced command,
+///  while the forced removal is Git's as it always was.
+/// Why:
+///  The two landed routes ask what Git work a destroy would leave named by nothing;
+///  the person's own command reached Git with no question at all,
+///  so a commit only the worktree's `HEAD` names went with it.
+///  The decision says the same rule holds for both
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+///  "Same rule for both"),
+///  and real Git's `--force` is the instruction that deletes what Git would keep,
+///  so nothing here does more than Git does without it.
+#[test]
+fn a_typed_unforced_removal_of_git_work_is_refused_and_the_forced_one_is_gits() {
+    let root: PathBuf = fixture("remove-guard-typed-git-work");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    git(worktree.as_path(), &["checkout", "--quiet", "--detach"]);
+    std::fs::write(
+        worktree.join("tracked.txt"),
+        b"a commit of this worktree's own\n",
+    )
+    .expect("an edit to a tracked file");
+    git(
+        worktree.as_path(),
+        &["commit", "--quiet", "--all", "--message=its own commit"],
+    );
+    let shown: Vec<u8> = git(worktree.as_path(), &["rev-parse", "HEAD"]).stdout;
+    let commit: String = String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+    let stand: Stand = Stand::new(Vec::new());
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    let RemoveOutcome::Refused(report) = outcome else {
+        panic!("an unforced removal of Git work is refused, and this one answered {outcome:?}");
+    };
+    assert!(
+        report.contains(&commit[..12]),
+        "the report names the commit: {report}"
+    );
+    assert!(
+        report.contains("--force"),
+        "the report names real Git's own forced command: {report}"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree and its commit are still there"
+    );
+    // The forced removal is real Git's own instruction, and this program stands down for it.
+    assert_eq!(
+        run(
+            &stand,
+            repo.as_path(),
+            &forced_plan_named(worktree.as_path(), "../wt")
+        ),
+        RemoveOutcome::LeftToGit,
+        "a forced removal is handed to Git, which deletes what Git would keep"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A worktree a process is working in is refused by the removal a person typed,
 ///  and the words name that process.
 /// Why:

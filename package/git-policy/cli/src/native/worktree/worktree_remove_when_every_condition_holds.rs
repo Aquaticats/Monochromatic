@@ -337,6 +337,26 @@ pub fn remove_with(
         warn(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }
+    // The Git work a removal would leave named by nothing is asked before anything is handed to Git: a form this
+    // removal does not serve goes on to real Git, whose own removal deletes a commit only the worktree's `HEAD` names
+    // and an edit a mark hides without a word. An unforced removal is refused here, and the forced one is the person's
+    // own instruction, which deletes the same set Git's own does.
+    if !request.plan.force
+        && let Some(reason) =
+            crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+                request.context,
+                request.common_dir,
+                target,
+                registration.admin.as_path(),
+            )
+    {
+        let report: String = crate::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            reason.as_str(),
+        );
+        warn(TAG, report.as_str());
+        return RemoveOutcome::Refused(report);
+    }
     if !operations.is_subvolume_root(target) {
         debug(TAG, format!("{} is not a subvolume; Git removes it file by file unless a volume it did not make stands below it", target.display()).as_str());
     }
@@ -500,6 +520,21 @@ pub fn remove_with(
     // added inside this one, or a record written into its Git directory, can arrive while that proof runs, and a caller
     // that read them before it proved this one clean has read them too early. Nothing is changed when it refuses.
     if let Err(reason) = last_look::before_the_destroy(request, target) {
+        return RemoveOutcome::Refused(reason);
+    }
+    // The proof of cleanliness above starts Git and walks every tracked file, and the caller's own last look came after
+    // it: a commit made on a detached `HEAD`, or a file written behind an `assume-unchanged` mark, in that window is Git
+    // work this destroy would leave named by nothing. An unforced removal may not destroy it, and a forced one is the
+    // person's own `--force`, which deletes the same set Git's own does.
+    if !request.plan.force
+        && let Some(reason) =
+            crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+                request.context,
+                request.common_dir,
+                target,
+                registration.admin.as_path(),
+            )
+    {
         return RemoveOutcome::Refused(reason);
     }
     // The entries this removal is about to take from the worktree are named in the repository's own log before anything of

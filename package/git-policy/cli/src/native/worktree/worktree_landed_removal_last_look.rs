@@ -26,13 +26,10 @@
 
 use crate::worktree_landed_registrations::{
     RegisteredWorktree,
-    registered_worktrees,
+    registrations_a_removal_takes,
 };
 use crate::worktree_removal_rescue::snapshot_one;
-use crate::worktree_removal_second_look::{
-    nested_worktree_reason,
-    worktrees_inside,
-};
+use crate::worktree_removal_second_look::nested_worktree_reason_of_every_registration;
 use crate::worktree_remove::LastLook;
 use std::path::Path;
 
@@ -117,7 +114,10 @@ pub(super) fn nothing_new_would_go_with_it(
             unsaved.as_slice(),
         ));
     }
-    let registered_now: Vec<RegisteredWorktree> = match registered_worktrees(common_dir) {
+    let inside_now: Vec<RegisteredWorktree> = match registrations_a_removal_takes(
+        common_dir,
+        one.worktree.as_path(),
+    ) {
         Ok(found) => found,
         Err(reason) => {
             return Err(format!(
@@ -125,10 +125,11 @@ pub(super) fn nothing_new_would_go_with_it(
             ));
         }
     };
-    let inside_now: Vec<&RegisteredWorktree> =
-        worktrees_inside(one.worktree.as_path(), registered_now.as_slice());
     if !inside_now.is_empty() {
-        return Err(nested_worktree_reason(inside_now.as_slice()));
+        let named: Vec<&RegisteredWorktree> = inside_now.iter().collect();
+        return Err(nested_worktree_reason_of_every_registration(
+            named.as_slice(),
+        ));
     }
     return Ok(());
 }
