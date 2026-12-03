@@ -4122,6 +4122,8 @@ read from `/var/log/audit/audit.log` with `sudo --non-interactive grep` the same
   the stock profile and the twelfth batch grant only `~/Plain`.
 
 `pdfinfo` and `pdftoppm` had no `local/` file before this batch.
+Minutes later `pdffonts` met the same two refusals (one under `~/Plain`, one under `~/temp/agent`),
+and had no `local/` file either.
 
 ### What was applied
 
@@ -4139,20 +4141,25 @@ owner @{HOME}/temp/agent/** r,
 owner @{HOME}/Plain/** r,
 owner @{HOME}/temp/agent/ r,
 owner @{HOME}/temp/agent/** rw,
+# /etc/apparmor.d/local/pdffonts (new)
+owner @{HOME}/Plain/** r,
+owner @{HOME}/temp/agent/** r,
 # /etc/apparmor.d/local/pdftotext (appended)
 owner @{HOME}/temp/agent/ r,
 owner @{HOME}/temp/agent/** rw,
 ```
 
 `sudo apparmor_parser --replace` loaded `/etc/apparmor.d/pdfinfo`,
-`/etc/apparmor.d/pdftoppm` and `/etc/apparmor.d/pdftotext`.
+`/etc/apparmor.d/pdftoppm` and `/etc/apparmor.d/pdftotext`,
+and then `/etc/apparmor.d/pdffonts`.
 
 ### Proof
 
 Afterwards `pdfinfo` printed the page count,
 title and author of the scratch PDF and of a PDF under `~/Plain`,
 `pdftoppm` wrote a page image into the scratch folder,
-and `pdftotext` printed the first page of the cloned PDF.
+and `pdftotext` printed the first page of the cloned PDF;
+`pdffonts` listed the fonts of a PDF in each tree.
 
 ### What it leaves
 
