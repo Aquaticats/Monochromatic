@@ -252,13 +252,14 @@ This page names the label only after that read.
 
 Each on this workstation,
 in its own `systemd-run --user --scope --slice=agent-work.slice`,
-and run three times:
+and run four times:
 after the first merge of `origin/main` (`6b10fe5a70`),
 after the second (`6958de9cb1`),
-and after the last (`ebb9e32bdd`),
-which is the merge this page is committed after.
-The check of the third of the four merges,
-`e6e0bfbbb5`,
+after the third (`ebb9e32bdd`),
+and after the fourth (`2522579f81`),
+which is the last one before this page.
+The check of `e6e0bfbbb5`,
+the merge between the second and the third,
 was not made,
 because the run was ended there and resumed.
 The crate's sources are the same at every one of those trees,
@@ -288,13 +289,19 @@ answers with nothing:
   `1455 tests run: 1455 passed, 31 skipped`,
   exit 0,
   kept whole as `workstation-the-suite-without-the-two-mount-controls.log`,
-  and as `workstation-the-suite-without-the-two-mount-controls-after-the-last-merge.log`
-  and `workstation-the-suite-without-the-two-mount-controls-after-the-third-merge.log`
-  for the two merges after it.
+  and for each merge after it under its own name:
 
-The checks of the last merge are kept under names of their own:
+  - `workstation-the-suite-without-the-two-mount-controls-after-the-last-merge.log`;
+  - `workstation-the-suite-without-the-two-mount-controls-after-the-third-merge.log`;
+  - `workstation-the-suite-without-the-two-mount-controls-after-the-fourth-merge.log`.
+
+The checks of the two latest merges are kept under names of their own:
 
 - `workstation-the-check-of-the-crate-after-the-third-merge.log`;
+- `workstation-the-checks-after-the-fourth-merge.log`,
+  which holds that merge's check,
+  its clippy,
+  and its format check;
 - `workstation-the-clippy-of-the-crate-after-the-third-merge.log`;
 - `workstation-the-format-check-of-the-crate-after-the-third-merge.log`;
 - `workstation-the-linter-on-the-page.log`,
