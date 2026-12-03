@@ -477,6 +477,23 @@ pins the other half:
 `attempt` builds the environment its scope and its cache place are read from with `environment_with_overlay`,
 so a name the caller's overlay sets wins over this process's own.
 
+A body handed to `run_the_body_in_a_child_of_its_own`,
+`run_the_body_where_no_thread_can_start` or `run_the_body_under_umask`
+inherits this account's `HOME` and `XDG_CACHE_HOME`,
+so a body that resolves Git from the process's environment would write this account's own cache;
+a control that needs either place names both through `run_the_body_with_an_environment_of_its_own`.
+
+## A scenario fixture keeps its own arrangement
+
+Each `scenario-*-fixture.ts` under `e2e/` keeps its own repository declaration,
+its own seeding and its own run body,
+and copies the arrangement from the fixture beside it rather than sharing it:
+the two rename projections still disagree,
+`changeIds` feeding a range check in `commit-shape-trace-fixture.ts`
+and `selectedPaths` filling a set in `trace-replay-fixture.ts`,
+so the order they disagree about cannot change a scenario's outcome,
+and what the copying costs is the next author's time.
+
 ## A control of a migrated tree expects the program's own record folder to change
 
 Every start of this program writes one record per process under
