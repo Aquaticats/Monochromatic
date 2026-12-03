@@ -17,7 +17,7 @@
 /// Import configuration reads,
 ///  the tracked-path matcher,
 ///  object ids and destination classification.
-/// Import the parsed document whose images and definitions name candidate paths.
+/// Import the one list of destinations the rule checks.
 use crate::{
     markdown_lfs_config::{
         LFS_CONFIG_FILENAME,
@@ -25,6 +25,7 @@ use crate::{
         read_lfs_object_base,
         read_optional_text,
     },
+    markdown_lfs_destinations::image_urls,
     markdown_lfs_oid::lfs_oid_of_bytes,
     markdown_lfs_patterns::{
         PathPatterns,
@@ -38,12 +39,6 @@ use crate::{
         repo_relative,
     },
     markdown_source::MarkdownSource,
-};
-/// Import node kinds and the typed image and definition payload decoders.
-use satteri_ast::mdast::{
-    MdastNodeType,
-    decode_definition_data,
-    decode_image_data,
 };
 /// Import an ordered map (deterministic iteration) and a lock for the shared per-run cache.
 use std::{
@@ -477,12 +472,14 @@ impl LfsImageRepo {
 }
 
 /// What:
-///  Prepare one file's context by resolving every path an image or image definition may name.
+///  Prepare one file's context by resolving every path a written destination may name.
 /// Why:
 ///  The rule then decides fixes synchronously;
 ///  a fix only swaps a destination between the
 /// relative and object forms of the same path,
 ///  so the candidate set is stable across fix passes.
+///  The destinations are the same list the rule walks,
+///  so a form added there is resolved here too.
 /// `file_path` is absolute;
 ///  `.` and `..` components are resolved lexically first.
 ///
@@ -498,15 +495,10 @@ pub fn prepare_lfs_image_context(
 ) -> Result<LfsImageContext, LfsConfigError> {
     let normal: PathBuf = lexical_normal(file_path);
     let mut targets: BTreeMap<String, LfsImageTarget> = BTreeMap::<String, LfsImageTarget>::new();
-    for id in document.visible_nodes() {
-        let kind: MdastNodeType = document.kind(*id);
-        let url: &str = if kind == MdastNodeType::Image {
-            document.text(decode_image_data(document.data(*id)).url)
-        } else if kind == MdastNodeType::Definition {
-            document.text(decode_definition_data(document.data(*id)).url)
-        } else {
-            continue;
-        };
+    for written in image_urls(document) {
+        // What: the destination text both classifications below read.
+        // Why: the rule classifies the same written text, so a path resolved here is the path it reports.
+        let url: &str = written.url.as_str();
         if let Some(parts) = object_url_parts(url, repo.object_base.as_str()) {
             let target: LfsImageTarget =
                 repo.resolve_target(parts.repo_relative_path.as_str(), max_image_bytes)?;

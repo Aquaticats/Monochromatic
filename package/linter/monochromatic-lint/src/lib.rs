@@ -270,9 +270,15 @@ pub mod markdown_lfs_config;
 /// Repository discovery and per-file LFS target resolution.
 #[doc(hidden)]
 pub mod markdown_lfs_context;
+/// Every image destination a Markdown file writes,
+///  in the forms a reader sees as an image.
+mod markdown_lfs_destinations;
 /// The single LFS endpoint normalizer.
 #[doc(hidden)]
 pub mod markdown_lfs_endpoint;
+/// HTML start tags of one Markdown fragment,
+///  with each attribute value's own byte range.
+mod markdown_lfs_html_tags;
 /// Object URLs for images whose target is LFS-tracked.
 #[doc(hidden)]
 pub mod markdown_lfs_image_url;
@@ -283,6 +289,9 @@ mod markdown_lfs_oid;
 pub mod markdown_lfs_patterns;
 /// SHA-256 of smudged file bytes.
 mod markdown_lfs_sha256;
+/// The URLs of one HTML `srcset` value,
+///  each with its own byte range.
+mod markdown_lfs_srcset;
 /// Lexical classification of image destinations.
 mod markdown_lfs_target;
 /// The kinds of line break that decide whether the class at no boundary reports.
