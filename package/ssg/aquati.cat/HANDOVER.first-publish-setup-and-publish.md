@@ -41,51 +41,48 @@ these are the facts a visitor's browser and a check can see:
   once every two years,
   the signing key's renewal.
 
-## Why a person runs this
+## Who runs each step
 
-Every live step needs an authority no agent holds,
-and the bridges were tried before this runbook was written.
+On 2026-12-03 the owner granted the session the runbook's steps
+("I'm granting you permission to do everything you wrote.",
+recorded in `TODO.site-update-decisions-and-open-questions.md`)
+and handed over access:
+an `aws login` console session,
+a stored Fastly CLI token,
+and the publishing token of step 2,
+which the owner made in the browser,
+because GitHub makes fine-grained tokens only there.
 
-- **The server and DNS.**
-  The owner's decision recorded in `doc/runbook/deploy-pnpr-registry.md` ("Why a
-  person runs this") is that no host SSH access,
-  Coolify API token or DNS token is shared with agents.
-  So the server steps here (4,
+- **The session** runs steps 1 to 3 except step 3's server half,
+  7 to 13,
+  step 14's dispatch,
+  17 to 19,
+  and step 21's workstation half,
+  with the owner's own AWS and Fastly sessions.
+  Step 8's throwaway role and throwaway Fastly token are not made:
+  they existed to give an agent narrow access,
+  and the session holds the owner's sessions instead.
+  The throwaway bucket,
+  distribution and Compute service are still made,
+  and step 12 deletes them.
+- **The owner** keeps the server steps ("I keep the server steps"):
+  step 3's items 6 to 10,
+  steps 4,
   5,
   6,
   15,
-  16, 20) are yours.
-- **AWS and Fastly.**
-  No agent holds an AWS credential,
-  a CloudFront console session or a Fastly token;
-  the decisions file's sixth round says the one-time setup steps "are the owner's to run from a runbook".
-  Steps 7 to 12,
-  17 and 18 are yours for that reason.
+  16 and 20,
+  and step 21's key copy,
+  because no SSH access to the server is shared.
+- **The owner** gives each publish its one approval in step 14:
+  an approval made from the session with the owner's own account would empty that check.
 - **The signing key.**
-  This machine's confinement refused `gpg-agent` to the run that wrote this file,
-  so the key of step 3 must be made in your own terminal.
-  The run's recorded error is
-  `gpg: can't connect to the gpg-agent: Permission denied` beside `gpg: key generation failed: No agent running`.
-- **The tools themselves are not the obstacle.**
-  Measured on this machine on 2026-12-03,
-  `git`,
-  `gh`,
-  `aws`,
-  `fastly`,
-  `jq`,
-  `dig`,
-  `curl`,
-  `gpg`,
-  `tar` and `mise` are all on `PATH`.
-  What is missing is the authority to use them against your live resources,
-  not the programs.
-- **The one exception is step 8's throwaway access.**
-  The owner gives agents short-lived access limited to one throwaway bucket,
-  one throwaway distribution and one throwaway Fastly service,
-  and revokes it in step 12.
-  That is how steps 9 and 10,
-  the throwaway publishes,
-  are run by an agent rather than by you.
+  The first try was stopped by an AppArmor denial,
+  not by an agent's confinement:
+  the `gpg` profile refused gpg's lock file in a throwaway home under `~/temp/agent`.
+  The profiles were widened
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`),
+  and the session made the key on 2026-12-03.
 
 ## The machines, and what runs where
 
@@ -271,10 +268,14 @@ TODO | DONE
 **Runs on your workstation for the key and on the server for the checks.**
 The key is made in your own terminal.
 
-An agent's confinement on this machine refuses `gpg-agent`,
-so this step cannot be run by an agent:
-it fails with
-`gpg: can't connect to the gpg-agent: Permission denied` and `gpg: key generation failed: No agent running`.
+The session made this key on 2026-12-03:
+fingerprint `890E1591DEC6CCAE41F1C301D636EEEFA98CEAD6`,
+expiring 2028-12-02,
+with `SITE_BUILDS_GPG_KEY` and `SITE_BUILDS_GPG_PASSPHRASE` set.
+Items 6 to 10 are the owner's,
+on the server,
+and use `site-builds-public.pgp`,
+the binary export of item 2.
 
 1.  In your own terminal,
     create a private keyring and the key:
@@ -296,10 +297,14 @@ it fails with
     printf '%s\n' "$FINGERPRINT"
     gpg --armor --export-secret-keys "$FINGERPRINT" > site-builds-secret.asc
     gpg --armor --export "$FINGERPRINT" > site-builds-public.asc
+    # The server's keyring: binary, because systemd-pull hands the file to gpg --keyring=,
+    # which reads no armored file.
+    gpg --export "$FINGERPRINT" > site-builds-public.pgp
     ```
     Expected:
     the fingerprint prints as forty hexadecimal characters in groups,
-    and both files exist and begin with `-----BEGIN PGP`.
+    the two `.asc` files begin with `-----BEGIN PGP`,
+    and `file site-builds-public.pgp` names `OpenPGP Public Key`.
     Write the fingerprint into your values file as `<fingerprint>`.
 3.  Read the key's expiry,
     for the reminder issue of the next step:
@@ -324,7 +329,7 @@ it fails with
     A GitHub secret cannot be read back,
     and step 21 re-imports this file to extend the same fingerprint.
 6.  Copy the public key to the server:
-    `scp site-builds-public.asc <server>:/tmp/site-builds-public.asc`.
+    `scp site-builds-public.pgp <server>:/tmp/site-builds-public.pgp`.
     Expected:
     no output and exit 0.
 7.  On the server,
@@ -332,10 +337,10 @@ it fails with
     ```sh
     # systemd before 258 reads only .gpg, and 258 and later read .pgp first.
     sudo install --owner=root --group=root --mode=0644 \
-      /tmp/site-builds-public.asc /etc/systemd/import-pubring.pgp
+      /tmp/site-builds-public.pgp /etc/systemd/import-pubring.pgp
     sudo install --owner=root --group=root --mode=0644 \
-      /tmp/site-builds-public.asc /etc/systemd/import-pubring.gpg
-    sudo rm /tmp/site-builds-public.asc
+      /tmp/site-builds-public.pgp /etc/systemd/import-pubring.gpg
+    sudo rm /tmp/site-builds-public.pgp
     ```
     Expected:
     no output,
@@ -396,7 +401,7 @@ it fails with
     `ls` on that path answers `No such file or directory`.
     Never delete it through the variable.
 13. Delete the exported files and the check folder you no longer need:
-    `rm site-builds-public.asc signature-check/check.txt signature-check/SHA256SUMS signature-check/SHA256SUMS.gpg`.
+    `rm site-builds-public.asc site-builds-public.pgp signature-check/check.txt signature-check/SHA256SUMS signature-check/SHA256SUMS.gpg`.
     Expected:
     the files are gone and `site-builds-secret.asc` is not in your checkout;
     move or delete it too once the password-manager copy is proven.
@@ -943,8 +948,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
 8.  Give the agent the commands of its part,
     which it runs from the repository root with the access of step 8:
     ```sh
-    # The archive, its checksum manifest, and a stand-in signature: the publishing key is a GitHub secret
-    # no agent holds, and this machine's confinement refuses gpg-agent to an agent.
+    # The archive, its checksum manifest, and a stand-in signature (the 2026-12-03 run signed it
+    # with the real key instead, which the session then held).
     mise run //package/ssg/aquati.cat:build
     # The id must have the shape the version job stamps: 2026.12.03.041500-4f3a1b2c9d0e.
     mise run //package/ssg/aquati.cat:publish:manifest -- --build <build id for this throwaway run>
@@ -1461,14 +1466,14 @@ an expired key stops every install with no build arriving.
 3.  Re-export the public key over both files on the server,
     as step 3 did:
     ```sh
-    gpg --armor --export "$FINGERPRINT" > site-builds-public.asc
-    scp site-builds-public.asc <server>:/tmp/site-builds-public.asc
+    gpg --export "$FINGERPRINT" > site-builds-public.pgp
+    scp site-builds-public.pgp <server>:/tmp/site-builds-public.pgp
     ```
     then,
     on the server,
-    `sudo install --owner=root --group=root --mode=0644 /tmp/site-builds-public.asc /etc/systemd/import-pubring.pgp`
+    `sudo install --owner=root --group=root --mode=0644 /tmp/site-builds-public.pgp /etc/systemd/import-pubring.pgp`
     and the same line for `/etc/systemd/import-pubring.gpg`,
-    then `sudo rm /tmp/site-builds-public.asc`.
+    then `sudo rm /tmp/site-builds-public.pgp`.
     Expected:
     no output from any of them.
 4.  Repeat step 3's verification with both keyrings,
