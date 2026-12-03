@@ -349,6 +349,21 @@ pub fn start_failed_message(
 }
 
 /// What:
+///  The words of the refusal that say the upload plan could not be worked out,
+///  so the service's failure record can tell this refusal from one that names a program.
+/// Why:
+///   The record a retried push leaves adds its own promise to a refusal it knows,
+///  and these words are how it knows this one.
+/// The message below writes them,
+/// so the reading and the refusal cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLAN_NOT_WORKED_OUT = 'could not work out which refs this push sends';
+/// ```
+pub(crate) const PLAN_NOT_WORKED_OUT: &str = "could not work out which refs this push sends";
+
+/// What:
 ///  The refusal printed when the wrapper cannot work out which objects a push needs uploaded.
 /// Why:
 ///   Running the push without an upload could publish pointers whose objects the server lacks,
@@ -363,7 +378,7 @@ pub fn plan_failed_message(why: &str) -> String {
     return format!(
         "monochromatic-git-policy-cli: this push was stopped before it sent anything. The Git configuration of this repository has Git LFS \
          keys, so the wrapper uploads the large files the pushed commits point to before it publishes the pointer \
-         files, but it could not work out which refs this push sends ({why}). Pushing without that upload could \
+         files, but it {PLAN_NOT_WORKED_OUT} ({why}). Pushing without that upload could \
          publish pointers whose content the LFS server does not have. Ways forward: push again, because the cause may \
          be transient; or upload by hand with `git lfs push --all <remote>` and push with `git push --no-verify`.\n"
     );

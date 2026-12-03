@@ -521,6 +521,11 @@ Read-only commands,
   install Git LFS,
   remove the
    LFS configuration or use `git push --no-verify`.
+  The commit service keeps its usual retry schedule for such a refusal,
+   and for an upload plan it cannot work out;
+  the record it leaves names what was missing and where the push looked when the program is the cause,
+   and says the push goes by itself at a later try once the program is found or the plan can be worked out,
+  so no new commit is needed.
   A push the commit service runs searches the list the command that asked for it gave:
   the five values it needs (`PATH`,
   `GIT_EXEC_PATH`,
