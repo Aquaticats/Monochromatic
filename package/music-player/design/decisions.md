@@ -661,9 +661,7 @@ slider row with elapsed and duration anchors;
  and next are centred
 Material icon buttons with the recommended 8dp target spacing.
  The one-row mode control hugs its
-content instead of stretching edge to edge
- (amended by D136: the mode control now spans the seek row's outer edges,
- and the one-row Shuffle segment takes the width the other segments leave).
+content instead of stretching edge to edge.
  D136 amends that (2026-12-02):
  where the mode control has a row of its own,
  the control spans the seek row and its outer edges line up with the elapsed and total time labels,
