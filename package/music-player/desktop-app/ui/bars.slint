@@ -402,7 +402,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-icon;
 
     height: 56px;
-    Text {
+    title-text := Text {
         x: 16px;
         y: 0px;
         width: max(0px, root.width - 16px - 8px - open-pill.width - 8px);
