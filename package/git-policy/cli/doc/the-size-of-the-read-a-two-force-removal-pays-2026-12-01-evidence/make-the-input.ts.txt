@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// What:
+//  The script that makes round C9's input: one Git repository and one slot folder
+//  nothing holds, on the rented machine, which is the same input for both arms.
+// Why:
+//  The read's input is a repository's own path and this account's process table,
+//  so the fixture has to be a repository and not a bare folder, and it has to be
+//  made by words a reader can run again.
+//  It is idempotent: a repository that already answers `rev-parse` keeps its one
+//  empty commit, so running it against the measured copy changes nothing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// mkdir(`${root}/repository/.claude/worktrees/${slot}`);
+// if (noHead(root)) { git init; git commit --allow-empty; }
+// ```
+
+import {execFileSync} from 'node:child_process';
+
+/** The backend the machine was made on, which every call must name. */
+const BACKEND = 'ovh';
+
+/** The slot's name, which is the folder a mounted clone would stand at. */
+const SLOT = 'read-size-slot-2026-12-02';
+
+/**
+ One call inside the machine.
+
+ `mvm exec` joins several words into one command and the guest's shell reads that
+ line again, so every word here is plain: no quote, no glob, no separator.
+ */
+function onTheMachine({machine, words}) {
+  return execFileSync(
+    'mise',
+    ['exec', '--', 'mvm', '--backend', BACKEND, 'exec', machine, '--', ...words],
+    {
+      encoding: 'utf8',
+      timeout: 300_000,
+    },
+  );
+}
+
+const [machine, root] = process.argv.slice(2);
+if (machine === undefined || root === undefined) {
+  throw new Error('name the machine and the root, as: make-the-input.ts <machine> <root>');
+}
+const repository = `${root}/repository`;
+const slot = `${repository}/.claude/worktrees/${SLOT}`;
+process.stdout.write(`${onTheMachine({
+  machine,
+  words: ['mkdir', '--parents', slot],
+})}`);
+process.stdout.write(`${onTheMachine({
+  machine,
+  words: ['git', '-C', repository, 'init', '--quiet', '--initial-branch=main'],
+})}`);
+let head = '';
+try {
+  head = onTheMachine({
+    machine,
+    words: ['git', '-C', repository, 'rev-parse', 'HEAD'],
+  }).trim();
+} catch {
+  head = '';
+}
+if (head === '') {
+  process.stdout.write(`${onTheMachine({
+    machine,
+    words: [
+      'git',
+      '-C',
+      repository,
+      '-c',
+      'user.name=round-c9',
+      '-c',
+      'user.email=round-c9@example.invalid',
+      'commit',
+      '--allow-empty',
+      '--quiet',
+      '--message',
+      'fixture',
+    ],
+  })}`);
+}
+process.stdout.write(`repository ${repository}\n`);
+process.stdout.write(`slot ${slot}\n`);
+process.stdout.write(`${onTheMachine({
+  machine,
+  words: ['git', '-C', repository, 'log', '--oneline'],
+})}`);
+process.stdout.write(`${onTheMachine({
+  machine,
+  words: ['ls', '--almost-all', slot],
+})}`);
+process.stdout.write('INPUT MADE\n');
