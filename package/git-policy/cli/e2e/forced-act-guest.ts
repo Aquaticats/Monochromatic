@@ -96,6 +96,9 @@ import {
 import {
   measureTheStop,
 } from './forced-act-guest-measurement.ts';
+import {
+  runTheStopsReportPhase,
+} from './forced-act-guest-stops-report.ts';
 
 /**
  The backend this run drives, read from the one place every guest step reads it from.
@@ -137,6 +140,7 @@ const EXPECTED_MARKERS = [
   'FORCEDACT phase=namespace-way7-shared',
   'FORCEDACT phase=locked-holder-refused',
   'FORCEDACT phase=locked-holder-stopped-through-its-unit',
+  'FORCEDACT phase=locked-unit-report-names-the-stop',
   // The taskless namespace's one marker covers both kernels: a kernel without `listns` writes
   // `phase=taskless-namespace-unlistable`, which holds this text and states the refusal word.
   'FORCEDACT phase=taskless-namespace',
@@ -509,6 +513,7 @@ const steps: Record<string, (chosen: GuestDriverOptions,) => Promise<void>> = {
   create,
   prepare,
   'user-manager': measureTheStop,
+  'stops-report': runTheStopsReportPhase,
   run,
   arm: runTheArm,
   release: runTheReleasePhases,
@@ -537,7 +542,7 @@ const chosen = guestDriverOptions({
 const step = steps[chosen.step];
 
 if (step === undefined)
-  throw new Error(`unknown step '${chosen.step}'; use create, prepare, user-manager, run, arm, release, destroy or all`,);
+  throw new Error(`unknown step '${chosen.step}'; use create, prepare, user-manager, stops-report, run, arm, release, destroy or all`,);
 await mkdir(
   chosen.logDir,
   {
