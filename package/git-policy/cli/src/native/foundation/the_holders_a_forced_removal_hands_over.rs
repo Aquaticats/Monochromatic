@@ -165,7 +165,7 @@ pub struct TheHoldersAForceAsksAbout<'a> {
 /// type WhatTheRemovalChangedBeforeTheRefusal = 'nothing-yet' | { kind: 'the-clone-stands-at-its-slot'; anEarlierRunsPlanStands: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum WhatTheRemovalChangedBeforeTheRefusal {
+pub(crate) enum WhatTheRemovalChangedBeforeTheRefusal {
     /// Nothing was unmounted,
     /// no plan was written and no process was ended,
     /// and this removal made no act of force.

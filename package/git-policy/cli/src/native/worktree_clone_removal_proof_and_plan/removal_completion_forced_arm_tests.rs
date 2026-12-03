@@ -36,6 +36,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::single_owner_claim::{
     BusyOwner,
     live_owner_of,
@@ -343,6 +344,19 @@ const A_BOOKMARK_NOTHING_EXPLAINS: &str = "from-a-gone-snapshot";
 const A_BOOKMARK_GUID: u64 = 42;
 /// The transaction group that bookmark carries.
 const A_BOOKMARK_CREATETXG: u64 = 19;
+/// What:
+///  How long a control waits for a child of its own it has just ended.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and a wait with a ceiling of its own is what keeps a control that the kernel delays from holding the
+///  run open with nothing to report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// How many clones the pool says pin the origin snapshot,
 /// which is what leaves the origin cleanup blocked:
 /// one clone,
@@ -3678,5 +3692,6 @@ fn a_removal_refused_after_a_persons_lock_was_deleted_names_that_lock() {
         &stop,
     );
     let _ended: std::io::Result<()> = holder.kill();
-    let _waited: std::io::Result<std::process::ExitStatus> = holder.wait();
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(holder, THE_CEILING_OF_A_CONTROLS_WAIT);
 }

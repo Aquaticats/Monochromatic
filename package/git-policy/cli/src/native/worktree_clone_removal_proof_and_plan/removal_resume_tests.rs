@@ -25,6 +25,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
@@ -107,6 +108,19 @@ use std::process::Child;
 
 /// The slot every control removes.
 const SLOT: &str = "fix-flaky-test";
+
+/// What:
+///  How long a control waits for a child of its own it has just ended.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and a wait with a ceiling of its own is what keeps a control that the kernel delays from holding the
+///  run open with nothing to report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// One fixture whose plan the entry wrote.
 fn a_written_plan(name: &str) -> (RemovalFixture, ScriptedPool) {
@@ -1304,7 +1318,8 @@ fn a_resumed_removal_refuses_a_holder_it_may_not_end_by_name_and_says_the_plan_s
     let after: Vec<u8> = std::fs::read(plan.as_path()).expect("the standing plan still reads");
     assert_eq!(after, before, "the standing plan is not rewritten");
     let _ended: std::io::Result<()> = holder.kill();
-    let _waited: std::io::Result<std::process::ExitStatus> = holder.wait();
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(holder, THE_CEILING_OF_A_CONTROLS_WAIT);
 }
 
 /// What:
