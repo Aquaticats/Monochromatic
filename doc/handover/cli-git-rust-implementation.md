@@ -9755,6 +9755,10 @@ and a copy that ended always leaves its record.
       The unit `hold-round-c7-of-the-unmount-build-until-round-e3-has-merged-2026-12-02` holds it,
       and queues it at order 142 when round E3's branch is merged on `main`;
       the plan's hand notes of 2026-12-02T19:04 say what was narrowed.
+    - An mvm round at order 143 makes a one-shot run whose destroy could not confirm the machine gone say so and end non-zero
+      (issue 6902;
+      nobody has run that state,
+      so the round confirms it first).
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9803,7 +9807,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 143;
+    The next free order is 144;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
