@@ -9941,6 +9941,38 @@ and a copy that ended always leaves its record.
       the service's own retry after a pause was not run end to end.
       The second run of the round on issue 6373 was ended by a model's server error after 27 turns,
       and the resume loop restarted it at 19:59:59 as its third run.
+    - The owner asked "Can we parallelize better?"
+      (written at 2026-12-02T20:24:19-05:00).
+      Measured then:
+      23 rounds ran against the owner's bound of 64,
+      the queue was empty,
+      and the runs that ended since 18:00 had met 2 rate-limit refusals in all,
+      against 110 in the 10:00 hour,
+      so the limit was neither the machine nor the writer pool but that the session writes every brief itself.
+      The change:
+      read-only Pi rounds write briefs in a fixed shape into `keep/briefs.json`,
+      the session reads each brief,
+      and `queue-the-briefs-a-brief-writing-round-wrote.py` in the session's script folder adds the frame and queues it.
+      Three such rounds are queued at orders 154 to 156:
+      the states the round on issue 6383 left unbuilt with the window issue 6380's merge left,
+      the two decided driver mechanisms of issue 6425,
+      and the splits of the wrapper's files over the line limit.
+      A merge lane is added whenever more than about four rounds wait unread,
+      and `main` is checked by a small round after each batch of merges.
+      The first lane's owner changed again at 20:20:
+      agent `a26d4a2cb97d1e7bb`,
+      whose start prompt holds the hand-over mark of 200,000 tokens,
+      because its predecessor,
+      told the new mark by message while past it,
+      ran on to 258,000.
+    - Three more brief-writing rounds are queued at orders 157 to 159
+      (written at 2026-12-02T20:25:28-05:00):
+      the routing of the morning left 31 issues with the verdict `ROUND` and 29 with `PART`
+      (`doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/issues-left-open-after-routing-with-their-verdicts.tsv.txt`),
+      and each round takes twenty of them:
+      it reads what merged or was briefed since,
+      and writes a brief only for what is still owed.
+      Each file of briefs is read by the session before its briefs are queued.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9989,7 +10021,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 154;
+    The next free order is 160;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
