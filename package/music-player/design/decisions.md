@@ -5218,3 +5218,14 @@ the label stays:
 asked on 2026-12-02T22:52-05:00,
 the human chose "Hide only if the title then fits" over hiding it whenever the title is cut.
 Applies to desktop and Android.
+
+### D140. Audio focus after a phone call is out of scope (2026-12-03)
+
+The human, 2026-12-03,
+on the audio focus check after a phone call that the targetSdk 37 device runs had left for them:
+"not in scope, ever".
+No check,
+test,
+capture or release step covers audio focus after a call,
+on Android or desktop,
+and no brief or plan lists it as open.

@@ -532,8 +532,11 @@ Given through the question tool in the session that recorded the note under "Sta
   The owner heard the background playback.
   Not covered:
   the next track starting by itself at a track's end in the background,
-  audio focus regained after a call,
   and the notification or lock screen buttons after the process was killed.
+  (Audio focus regained after a call was listed here too;
+  the owner ruled it out on 2026-12-03:
+  "not in scope, ever",
+  D140.)
   So `targetSdk` moves to 37 in the update,
   and those paths are run on the Pixel 6 with a debug build installed beside the release
   (`-PdebugApplicationIdSuffix=.debug`),
@@ -993,8 +996,9 @@ its findings that change the design are recorded here and in D135 to D139).
         (`music-player-android-app-playback-resumption-after-process-death-2026-12-03`);
         the session repeats the run after its merge.
     -   Audio focus after a call:
-        needs a real call,
-        so it stays for the owner.
+        not checked and never to be;
+        the owner, 2026-12-03:
+        "not in scope, ever" (D140).
     Two lessons for the script,
     kept here because they cost runs:
     `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
