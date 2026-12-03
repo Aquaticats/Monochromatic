@@ -7376,3 +7376,57 @@ and the records of the hooks that ran for it.
 Otherwise `cat done.txt` twice in a row,
 the example of the option the owner chose,
 would never be denied.
+
+### Issue 6386: the commit server is the one exception to the rule on a program starting itself, read at 2026-12-02T22:43:15-05:00
+
+One question,
+put through the question tool by the coordinating session.
+The time is the session's first clock read after the answer came back;
+the answer's own time is not on record.
+It is the one question the plan for the commit service without a service manager leaves for the owner
+(`doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`),
+in the words a reader on Claude Sonnet gave it after checking the plan,
+which a Pi run on DeepSeek wrote,
+against the records.
+
+The question set three things side by side.
+The owner's rule of 2026-11-03:
+"We should never invoke ourselves recursively.
+That's bad design.
+Audit,
+remove,
+and ban that design aggressively."
+The owner's two answers of 2026-11-12.
+The first:
+"Remove systemd as a hard dependency.
+Bazel doesn't need it."
+The second:
+"Progressively enhance."
+The record reads them to mean that the wrapper starts,
+finds,
+replaces and stops its commit service itself.
+And the owner's answer of 2026-11-23,
+"One program only,
+ever",
+by which a second program was not offered.
+The unmerged branch meets the second by having a command fork twice and run the wrapper's own file as the server,
+which would be the first time the wrapper starts its own executable.
+
+The owner chose "One exception (Recommended)":
+
+ + wrap(O) + 
+
+The other options were "Fork,
+no exec",
+where the grandchild runs the server code from its copy of the commit command,
+and "Keep today's start".
+
+What follows.
+The rule of 2026-11-03 stands for every other file,
+and the exception is this one start and nothing wider:
+the allowed list of the guard gains the one entry the option names.
+The plan's rounds are briefed with the reader's corrections,
+after each has been checked against `main`:
+the reader's file is in the session's scratch,
+which expires,
+and gave a verdict for each of the plan's fourteen rounds.
