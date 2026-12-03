@@ -9,7 +9,7 @@ const en: Record<Label, string> = {
   chooseALang: 'choose a language',
   searchPlaceholder: 'Search keyword, topic, text',
   postNotInLang: "Post doesn't exist in specified language",
-  redirectingToLangChooser: 'Choose a language for',
+  postNotInLangBody: 'This post exists in the languages below. Choose one to read it:',
   themeToggle: 'Invert theme',
   langSwitcher: 'Switch language',
   published: 'Published',

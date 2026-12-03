@@ -20,7 +20,7 @@ export type Label =
     | 'chooseALang'
     | 'searchPlaceholder'
     | 'postNotInLang'
-    | 'redirectingToLangChooser'
+    | 'postNotInLangBody'
     | 'themeToggle'
     | 'langSwitcher'
     | 'published'

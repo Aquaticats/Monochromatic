@@ -9,7 +9,7 @@ const zh: Record<Label, string> = {
   chooseALang: '语言选择',
   searchPlaceholder: '搜索关键词，话题，或文段',
   postNotInLang: '无该语言的页面',
-  redirectingToLangChooser: '的语言选择',
+  postNotInLangBody: '这篇文章有以下语言的版本，请选择一种阅读：',
   themeToggle: '反转主题',
   langSwitcher: '切换语言',
   published: '发布',

@@ -31,7 +31,7 @@ const LABEL_KEYS = [
   'chooseALang',
   'searchPlaceholder',
   'postNotInLang',
-  'redirectingToLangChooser',
+  'postNotInLangBody',
   'themeToggle',
   'langSwitcher',
   'published',

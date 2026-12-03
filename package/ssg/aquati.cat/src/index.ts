@@ -330,7 +330,10 @@ export { namePage, } from './page/name.ts';
 
  @internal
  */
-export { postPage, } from './page/post.ts';
+export {
+  postPage,
+  type PostTranslation,
+} from './page/post.ts';
 
 /**
  Per-tag post listing page.

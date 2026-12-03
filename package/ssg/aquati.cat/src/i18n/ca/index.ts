@@ -9,7 +9,7 @@ const ca: Record<Label, string> = {
   chooseALang: 'tria un idioma',
   searchPlaceholder: 'Cerca paraula clau, tema, text',
   postNotInLang: 'La publicació no existeix en l\'idioma especificat',
-  redirectingToLangChooser: 'Tria un idioma per a',
+  postNotInLangBody: 'Aquesta publicació existeix en els idiomes següents. Tria\'n un per llegir-la:',
   themeToggle: 'Inverteix el tema',
   langSwitcher: 'Canvia d\'idioma',
   published: 'Publicat',
