@@ -4,7 +4,8 @@
 //!  so the client that asked it to retire is answered inside the wait it gives.
 //! Why:
 //!   The exit of the serving loop waited for the background queue of the landing's records
-//!  (`service_durable::drain`, with no deadline),
+//!  (`service_durable::drain`,
+//!  with no deadline),
 //!  so a service asked to retire while a batch of those syncs still waited stayed until the queue emptied.
 //!  The client that asked gives the service `RETIREMENT_WAIT` and then goes on without it
 //!  (`service_provision_instance_unloaded.rs`,
@@ -27,9 +28,9 @@ use crate::service_durable::{
 use crate::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
 use crate::service_protocol::{
     ClientMessage,
+    HEARTBEAT_EVERY,
     ServiceMessage,
     encode_client,
-    HEARTBEAT_EVERY,
 };
 use crate::service_provision::RETIREMENT_WAIT;
 use crate::test_support::{
@@ -104,7 +105,8 @@ fn socket_folder() -> PathBuf {
 ///   The state the exit must not wait for is a batch that is still waiting,
 ///  and a sync's own length is the disk's;
 ///  a hold turns that length into a state the control states and then lets go.
-/// The flag is set by a task of the runtime, so the control's own thread waits for it with a bound.
+/// The flag is set by a task of the runtime,
+///  so the control's own thread waits for it with a bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

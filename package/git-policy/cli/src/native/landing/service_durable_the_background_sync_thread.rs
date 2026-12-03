@@ -195,11 +195,13 @@ fn say_once_if_inline<T>(started: &[Started<'_, T>]) {
 /// What:
 ///  The point the background task reaches before it makes a batch of a landing's syncs,
 ///  which a control holds to keep that queue from emptying;
-///  inert unless a control asks for it, and absent from the release executable.
+///  inert unless a control asks for it,
+///  and absent from the release executable.
 /// Why:
 ///   A service on its way out must not wait for the syncs of the landings it answered,
 ///  and a control of that promise needs a batch that is still waiting when the service is asked to retire:
-/// a sync takes the disk's time, which a control cannot state.
+/// a sync takes the disk's time,
+///  which a control cannot state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

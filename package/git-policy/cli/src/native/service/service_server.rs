@@ -424,7 +424,8 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
 /// What is still queued reaches the disk with the operating system's write-back,
 ///  which a power cut loses as it loses any write the page cache held
 ///  (`landing/service_durable.rs`,
-///  the owner's "Force at leaving, else background").
+///  the owner's "Force at leaving,
+///  else background").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
