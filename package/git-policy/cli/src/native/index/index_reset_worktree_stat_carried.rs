@@ -109,16 +109,16 @@ use std::path::Path;
 ///  which is the same work for a commit of one path as for a commit of a thousand,
 ///  and what it spares is one open,
 ///  one read and one hash of each path the landing writes.
-///  Measured on 2026-12-02 on one rented `c3-16-flex` machine,
-///  the two arms alternating pass by pass in three rounds over a fixture of 34,036 tracked files
-///  whose index is 5.5 MiB:
-///  the carry's whole cost was 23.0 and 21.5 ms,
-///  and one path's proof cost 88,
-///  114 and 130 microseconds,
-///  so the two are equal at 165 to 261 paths,
-///  which is one path for every 130 to 206 entries of an index that size.
-///  This stands below all three,
+///  Measured on 2026-12-02 on one rented `c3-16-flex` machine in three rounds
+///  over a fixture of 34,036 tracked files whose index is 5.5 MiB:
+///  that read cost 9.3 to 16.2 ms whatever the change list's length,
+///  and one path's proof cost 88 to 130 microseconds,
+///  so the read pays for itself at 76 to 142 paths,
+///  which is one path for every 239 to 448 entries of an index that size.
+///  This stands below all of them,
 ///  so the read starts at 266 paths for an index of that size.
+///  The landing-level arms cannot separate an effect that size on this machine,
+///  so the read's own figure is the one this rests on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

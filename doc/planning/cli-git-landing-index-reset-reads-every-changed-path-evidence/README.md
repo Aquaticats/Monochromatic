@@ -134,6 +134,26 @@ an account or a key.
   The second has the two-second settle before each timed pair and times the staging index's read after both landings,
   and the third is the mended tree's,
   where the one-path landing reads no staging index.
+- `measured-2026-12-02-the-count-of-256-paths-control-one-failed.out`:
+  the first test run of the mend,
+  a count of 256 paths,
+  322 tests run of which 7 passed and 1 failed,
+  the failure being the carry's own happy-path control,
+  whose fixture's index is three entries.
+- `measured-2026-12-02-the-figure-control-red-with-the-gate-removed.out`:
+  the figure's control over a tree whose gate is removed while the share was 160,
+  1 failed of 2,
+  `left: 0`,
+  `right: 2` on "a change list short of the figure proves every path it writes".
+- `measured-2026-12-02-the-figure-control-red-at-128.out`:
+  the same control shown red at the share that ships,
+  128,
+  over a tree whose gate is `let carried_from: Option<&Path> = staging;`:
+  1 failed of 2,
+  `left: 0`,
+  `right: 3`,
+  with the many-path control passing in the same run.
+  The two reds are the control shown failing without its code (`AGENTS.md` rule `GFP`).
 - `gate-read-of-2026-11-30-a-second-pass-read.md`:
   the gate read of the page,
   written by a Claude Sonnet reviewer that is not independent of the run that asked for it.

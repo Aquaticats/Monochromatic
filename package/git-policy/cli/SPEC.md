@@ -22008,12 +22008,14 @@ for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
 which is 128,
 because that read costs the same for one path as for a thousand
 while what a carried record spares grows by a path at a time.
-Measured on 2026-12-02 over an index of 34,036 entries,
-the carry's whole cost was 23.0 and 21.5 ms
+Measured on 2026-12-02 in three rounds over an index of 34,036 entries,
+that read cost 9.3 to 16.2 ms whatever the change list's length
 and one path's proof cost 88 to 130 microseconds,
-so a change list of 165 to 261 paths is where the two are equal,
-which is one path for every 130 to 206 entries;
-the figure stands below all three and starts that read at 266 paths for an index of that size.
+so a change list of 76 to 142 paths is where the two are equal,
+which is one path for every 239 to 448 entries;
+the figure stands below all of them and starts that read at 266 paths for an index of that size.
+The landing's own two arms cannot separate an effect that size,
+so that read's own figure is the one this rests on.
 A shorter change list keeps the proof even when the request names the index.
 A carried record is the stat data Git's own add took from the file when the commit was staged,
 which is not always the record the proof would have written:
@@ -27163,7 +27165,8 @@ and compare each commit line with native Git field by field.
 Each of those services is handed neither road into this machine's journal:
 a standard error of its own rather than the one the run was given,
 no `$JOURNAL_STREAM`,
-and, as the name of the socket its own entries go to,
+and,
+as the name of the socket its own entries go to,
 `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` at an abstract name nothing listens at,
 so a control's service writes into a record no other session reads,
 and a run of the suite under a unit leaves the machine's journal untouched (`binary/binary_support_fixture_service_start.rs`).

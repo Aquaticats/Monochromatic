@@ -1441,14 +1441,15 @@ the staging index's read alone: 9.6 to 13.7 ms, median 9.9 ms, 24 passes
 What the figures are,
 and are not:
 
-- The landing's own time is noisy on this machine,
+- The landing's own time cannot separate the effect this section is about:
   119 to 136 percent of its median within one arm,
-  because both arms rewrite and flush a 5.5 MiB index on the machine's loop-mounted btrfs image.
-  Each landing also flushes the index it wrote,
+  with paired differences whose ranges cross zero,
+  because both arms rewrite and flush a 5.5 MiB index on the machine's loop-mounted btrfs image,
   and the service's own line for that flush reads 1 to 121 ms in the logs,
   which is most of the 180 ms a landing takes and most of the spread.
-  The paired differences' medians agree in sign in both rounds and both shapes,
-  and their ranges are reported rather than smoothed.
+  The figures this section rests on are the two components timed on their own;
+  the landing-level differences are reported beside them as what they are,
+  and nothing here reads a difference of theirs as a measurement of the carry.
 - The reading that resolves the finding is the staging index's own read,
   which measures exactly the work the carry adds:
   9.9 to 16.2 ms over the two rounds,
@@ -1462,8 +1463,11 @@ and are not:
   over 4,096 paths,
   which is 88,
   114 and 130 microseconds a path.
-- Two rounds disagree on the read's own time (16.2 and 9.9 ms)
-  because the second round times it after both landings have read the staging index,
+- The rounds disagree on the read's own time:
+  16.2 ms in the first round,
+  9.9 ms in the second,
+  and 9.3 ms in the round after the mend,
+  because the later rounds time it after both landings have read the staging index,
   so its bytes are in the page cache;
   the first round's figure is closer to what a landing that reads it cold pays.
 
@@ -1485,8 +1489,8 @@ For one path the two arms are now the same work:
 `content_read` counts one file for each of them,
 and their medians differ by 2.5 ms inside a spread of 121 to 180 percent,
 which is the landing's own noise.
-Before the mend that median difference was +21.5 and +23.0 ms,
-in the same direction in both rounds.
+Before the mend those two arms' medians differed by +21.5 and +23.0 ms,
+which is that same cost seen through a noise that cannot resolve it.
 For 4,096 paths the carry still pays for itself:
 it reads no file and is 358.0 ms faster than the proof,
 87 microseconds a path.
@@ -1497,24 +1501,42 @@ it is there to show what the carry no longer pays on a one-path landing.
 
 ### What it settled, and what was done
 
-For a change list of one path the carry pays 21.5 to 23.0 ms
-and spares a proof of 88 to 130 microseconds,
-so it costs about 170 to 260 times what it saves,
-and the two are equal at 165 to 261 paths for an index of this repository's 34,036 entries.
-So the landing reads the staging index only when the change list holds one path
+The two components put the point where the read pays for itself:
+the staging index's read costs 9.3 to 16.2 ms whatever the change list's length,
+and one path's proof costs 88 to 130 microseconds,
+so the read pays for itself at 76 to 142 paths in the three rounds
+(9.9 ms against 130 microseconds is 76,
+16.2 ms against 88 is 184,
+and each round's own pair gives 142,
+76 and 106),
+which is one path for every 239 to 448 entries of an index of 34,036.
+The landing reads the staging index only when the change list holds one path
 for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
-which is 128,
-and starts that read at 266 paths for an index of that size;
-a shorter change list keeps the proof and reads no whole index under the lock.
-The constant is written beside the measurement in `index_reset_worktree_stat_carried.rs`,
-and the figure is a share rather than a count because the read is paid per entry of the index
+which is 128.
+That is below the lowest of those shares,
+so the read starts later than any of those equal points:
+a change list of 127 paths names the index only for an index of at most 16,256 entries,
+one of 128 paths for at most 16,384,
+and one of 129 paths for at most 16,512,
+and for an index of this repository's 34,036 entries the first list that names it is 266 paths.
+What that delay costs is small and it is the safe side:
+at 265 paths the carry would have saved 23.3 ms of a proof against a 16.2 ms read,
+so a change list the gate leaves to the proof pays at most about 7 ms more than the carry would have.
+The share is a share rather than a count because the read is paid per entry of the index
 and the saving per path of the change list.
+The constant is written beside the measurement in `index_reset_worktree_stat_carried.rs`.
 The controls hold both of its sides over one index of 480 entries,
 where the figure is four paths:
 `a_change_list_short_of_the_figure_proves_and_one_at_it_carries` lands three paths and proves all three,
 then four and carries all four without reading a file,
 and `a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for` keeps its
 count of the read the carry spares.
+The first of those was shown red with the gate removed at the share that ships:
+over a tree whose gate is `let carried_from: Option<&Path> = staging;` it failed 1 of 2,
+`left: 0`,
+`right: 3` on "a change list short of the figure proves every path it writes",
+while the many-path control passed in the same run
+(`measured-2026-12-02-the-figure-control-red-at-128.out`).
 `SPEC.md` states the gate beside the conditions a carried record is asked for.
 
 What the figure does not settle:
@@ -1522,16 +1544,24 @@ What the figure does not settle:
 - The share is measured on one machine and one mix of file sizes.
   A workload that proves larger files spends more a path and reaches its own equal point at fewer paths,
   so this share keeps the proof longer than such a workload needs.
-- The carry's 21.5 and 23.0 ms include reading the staged entries into a list of their own,
-  which was not timed apart from the read;
-  the read alone,
-  9.9 to 16.2 ms,
-  is the part a share of the index explains,
-  and the rest is the entry list a landing pays whether or not the gate opens.
+- The carry also reads the staged entries into a list of their own,
+  which was not timed apart from the read:
+  the landing-level medians of 21.5 and 23.0 ms are that list and the read together,
+  and the read alone,
+  9.3 to 16.2 ms,
+  is the part a share of the index explains.
+  Both are paid when the gate opens and neither when it does not,
+  but the share is measured on the read,
+  and the projection from 34,036 entries to an index of another size holds for the read and not for the list.
 - One path's proof cost 88 to 130 microseconds across the three rounds,
-  which is a factor of 1.5 and moves the equal point by as much;
-  the share stands below the lowest of the three,
-  so the gate opens later than any round's equal point.
+  and the read 9.3 to 16.2 ms,
+  which moves the equal point between 76 and 142 paths a round,
+  or 184 at the widest mix of the two;
+  the share stands below all of those,
+  so the gate opens later than any reading of it,
+  and by up to about 7 ms of proof a landing between 143 and 265 paths.
+- The landing-level arms are the reason this section rests on the two components and not on their difference:
+  a difference of 10 to 20 ms is inside their spread on this machine.
 - Not measured here:
   a file system whose flushes are cheap,
   where the landing's own noise would be smaller and the read's share larger.
