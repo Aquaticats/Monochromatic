@@ -175,6 +175,17 @@ git diff --stat 65f31d9abe 1677a20e47 -- \
 That is why the old arm is a fair interleaved control for the scan,
 and why the difference between the arms is round C1's pass alone.
 
+The code this page measures stands unchanged at the branch's later merge of `origin/main`,
+`1af1b51985`.
+`git diff --quiet 1677a20e47 HEAD -- <each of the six paths>` answers nothing for
+`the_path_holders_in_the_commands_namespace.rs`,
+`the_path_holders_the_commands_namespace_has.rs`,
+`the_reads_of_one_process_of_the_commands_namespace.rs`,
+`clone_holder_scan`,
+`mount_namespace_scan`
+and `fresh_holder_scan.rs`,
+so the number describes the branch as it stands and not only the tree the machine unpacked.
+
 ### The build commands
 
 Each arm was built on the rented machine,
@@ -664,12 +675,15 @@ Then,
 on the machine:
 
 1. the fixture is made by `node make-the-input.ts /home/ubuntu/readsize/fixture`;
-2. the build before round C1 is unpacked from an archive of the paths the crate needs,
-   `git archive --format=tar.gz <65f31d9abe> -- package/git-policy/cli package/zfs \
-   package/jsonc-edit package/catalog-specifier package/forbidden-strings \
-   package/linter/monochromatic-lint`
-   plus `package/forbidden-strings/core`,
-   which that archive's first list misses,
+2. the build before round C1 is unpacked from two archives of the paths the crate needs,
+   which are `package/git-policy/cli`,
+   `package/zfs`,
+   `package/jsonc-edit`,
+   `package/catalog-specifier`,
+   `package/forbidden-strings`,
+   `package/linter/monochromatic-lint`,
+   and `package/forbidden-strings/core`,
+   the last of which the first archive's list misses,
    pushed and extracted at `/home/ubuntu/readsize-old-tree`;
 3. each arm's crate directory holds `src/main.rs` from the evidence folder
    and a `Cargo.toml` whose dependency names its own tree,
