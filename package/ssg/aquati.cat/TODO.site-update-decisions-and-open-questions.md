@@ -239,10 +239,18 @@ the owner may veto any.
   lists the program as 2023 to 2026,
   and says the owner is looking for opportunities.
   `public/resume-no-pii.pdf` was last modified 2026-04-16 on disk.
-- Git dates cannot date the content:
-  every post's oldest and newest author date is 2026-07-15
-  (one is 2026-07-31),
-  the date of the bulk rename commit `ece5b7553f`.
+- Corrected 2026-12-02T22:49:00-05:00:
+  an earlier line here said git dates cannot date the content,
+  because every post's oldest author date read 2026-07-15.
+  That reading came from `git log --follow --reverse`, which stops following at the first rename;
+  `git log --follow` without `--reverse`, which `src/lib/git-dates.ts` runs, follows the history back
+  (for `src/content/en/magicbread.mdx` its oldest commit is `616bd6a8d5`, 2025-02-02, across the moves
+  from `packages/webapp-content/ssg-test` and `packages/ssg/aquati.cat`).
+  So published dates are right.
+  What the survey saw is the updated date:
+  the README's rule counts every commit that touches a file,
+  so the bulk rename `ece5b7553f` (2026-07-15, 9,312 files, every content file an exact rename)
+  became nearly every post's "Updated" date and the date on its card.
 - Catalan has 17 posts beside English's 18 (no `guess-the-tagline`);
   Chinese has one (`mdx.mdx`).
 - The public page `src/content/en/todo.mdx` says the site "was hastily constructed"
