@@ -1065,9 +1065,20 @@ Read-only commands,
      Three provisional limit rules send an add to Git's own checkout instead:
      a source with changes whose clones would copy fewer than 762,000,000 bytes on ZFS
      (and on a filesystem nobody measured),
-     a source with more changed tracked files than a quarter of its tracked paths,
+     a source with more changed tracked files than a quarter of its tracked paths on ZFS,
+     and than a hundredth of them,
+     and more than 500,
+     on every other filesystem,
      and a source with no tracked change whose mean tracked file is under its filesystem's measured edge,
-     which is 2,600 bytes on ZFS and the same value on a filesystem nobody measured.
+     which is 8,001 bytes on ZFS and 26,001 on every other filesystem.
+     Every one of them is judged by the ratio to the checkout a declined add runs,
+     which is Git with the wrapper's
+     own `-c checkout.workers=0`,
+     and the ratio to plain Git is reported beside it
+     (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`,
+     and the project's answer of 2026-12-02,
+     `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+     "The run a clone limit is judged against").
      The whole-tree sum counts the bytes the fence would carry and leaves out every path an attribute rule hands to Git,
      so a `filter=lfs` path's own bytes are not in it.
      A source whose only difference is an untracked file,
@@ -1089,6 +1100,12 @@ Read-only commands,
      a clean btrfs source clones as `main` does,
      whatever its files average.
      All are pinned in `src/native/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
+     and the measurement of 2026-12-02 against the declined add's own checkout moved the mean edge and the cut
+     on every filesystem but ZFS,
+     where the round measured up to an eighth of the tree's paths changed and the quarter it keeps is the value that
+     stood before,
+     with the span between them unmeasured,
+     and left the whole-tree size where it was,
      and all are open to the project's veto,
      and the edge an unmeasured filesystem takes is itself open to the project's veto.
      It shares disk,
@@ -1108,7 +1125,8 @@ Read-only commands,
      a different arm in a different
      comparison.
      A source whose data was written moments before the add can wait once for the pool to write it out
-     (`zfs_bclone_wait_dirty`),
+     (while the pool's `zfs_bclone_wait_dirty` is 1,
+     its default),
      by up to the pool's transaction timeout.
      A ZFS destination whose pool has block cloning off (`zfs_bclone_enabled` reads 0) is declined before the proof,
      because every clone into that dataset would be refused.
@@ -1348,7 +1366,9 @@ Read-only commands,
     the whole-tree limit says `copying the tracked files of <source> would have been slower than Git writing them:
    they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`;
     the mean-file limit says the same with `they average <mean> bytes a file, and a copy needs <edge> bytes a file or
-   more to be quicker (an edge measured on ZFS)`;
+   more to be quicker (an edge measured on ZFS)`,
+     and names the filesystem whose measurement the edge is,
+   which is `XFS with reflink` for every source that is not on ZFS;
     and the changed-path cut says `<changed> of its <tracked> tracked files have changes, and a copy needs no more
    than <cut> of them changed to be quicker`.
   Such an add exits 0 and its worktree is whole:
@@ -1767,6 +1787,9 @@ A worktree that no longer meets one of them stays,
  with the path,
  the branch and the reason,
  so nothing is kept in silence.
+A worktree whose registration cannot be read is named the same way,
+ with that reading as the reason and with no branch,
+ because the registration is what would say which branch it had.
 The record names one worktree and not a path:
  it is keyed by the path and by the identity of the registration standing beside it,
  and the service recomputes that name before it removes anything.
@@ -2605,8 +2628,10 @@ What this tree does today,
 count by count,
 and where it differs from that record:
 
-- two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion names the lock it left gone,
+- two forces read this account's holders of the clone and make every refusal that read can make,
+  and only then delete a person's lock file and run the removal,
+  so a refusal at that read leaves the lock where the person wrote it;
+  every stop after the deletion names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
   a stop before that deletion says nothing about the lock,
   which stands where the person wrote it;
@@ -2998,9 +3023,10 @@ which are the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
-the removal's order asks the forced arm twice.
-Before it asks the root handler for the unmount it makes the refusals a read can make
-(`before_the_clone_leaves_its_slot`,
+the removal's order asks the forced arm three times,
+twice before it asks the root handler for the unmount and once after the plan.
+The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
+(`the_read_and_its_refusals_before_the_locks_answer`,
 over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
 a command whose own control-group line could not be read,
@@ -3009,15 +3035,25 @@ a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers.
-A refusal there leaves the worktree mounted at its slot,
-with no plan written and no process ended
+That read stands before the removal answers a person's lock,
+so a refusal there leaves the worktree mounted at its slot,
+the person's lock standing where they wrote it,
+no plan written and no process ended
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
 no never-end set,
-no requester and no plan,
-so the removal reads the holders twice for two forces,
-once before the unmount and once after the plan.
+no requester and no plan.
+The second position is the endings in place
+(`end_the_holders_the_read_passed`),
+which stand after the last refusal the removal can make from a read and before the unmount,
+because a shell standing in the clone keeps that unmount refused:
+it weighs the rows the first position read again from each holder's own record,
+so it never ends a holder the first position refused by name,
+and the lines of what it ended are printed in the removal's report beside the line of a lock two forces deleted.
+One scan of the mount namespaces answers both positions,
+and the act after the plan makes a fresh one,
+so a two-force removal reads this account's holders twice before the unmount and once after the plan.
 A holder the removal may not end is not handed to a program of its own:
 the command names that process by its number and its command word,
 says which of the four kinds it is,
@@ -3188,6 +3224,35 @@ files its receipt,
 while the command stops with the line naming the child and the receipt's file,
 and ends `1`,
 the status every removal that did not finish answers with.
+The command waits a bounded time for the child's first line,
+which names the session the child started.
+When that time runs out,
+or the line is empty,
+not text or not one this build reads,
+the child may already be making the act,
+so the command stops with a line of its own:
+it says that the act may be running,
+that the child's receipt and its lines are the record of what it ended and destroyed,
+and that no `cancel-worktree-removal` is to be run until the child has ended,
+and it does not say that nothing was ended
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+`the_line_naming_a_child_that_may_be_running`).
+A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
+and it keeps the sentence that says nothing was ended.
+In that state the command leaves the slot's claim as it stands,
+so its return rewrites nothing:
+a child that has taken the claim keeps the slot,
+because its record names its own process number and the birth identity the kernel gives that process
+(read afresh,
+and never the copy the command made before it forked),
+and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
+a child that has not taken the claim yet takes it unless another command took the slot first,
+in which case the child stops without acting;
+and a child that never comes leaves a claim that names the command that forked it,
+which the next command takes over once that command has ended,
+under the claim's own rule that an owner gone with its birth identity holds nothing
+(`src/native/lock/single_owner_claim_liveness.rs`,
+`live_owner`).
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
@@ -3804,6 +3869,12 @@ an entry is rewritten only when Git could trust it (its time is earlier than the
  the original file still has the stat fields the entry records,
 so a file edited behind Git's back stays dirty;
  release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
+A step that fails after the locks are taken gives them back before the command returns,
+so a failed migration leaves no `.git/index.lock` for real Git to trip over;
+a lock that holds another command's text is never removed.
+A file turned into a named pipe after the folder listing is counted as one that changed and left where it is,
+never waited for,
+so no pass waits for a writer while it holds those locks.
 The original tree is never deleted by the migration.
 One measured run,
 on a synthetic checkout of 121,260 entries (forty thousand tracked files in the checkout and in one
@@ -3918,6 +3989,19 @@ Before it deletes the new subvolume,
  reaches the deletion,
  so a run resumed after the exchange was recorded keeps a subvolume another process put there
  and names both identities.
+Before it exchanges the two directories it proves that every byte the checkout still holds stands in the original
+tree,
+the same reading a deletion makes,
+and moves what it cannot place into `<root>.kept-from-the-deletion` and names it.
+It says which entries the restored tree holds that the checkout no longer does:
+the rollback puts the original directory back as it was and deletes nothing from it,
+so every file deleted from the checkout since the migration is there again,
+and the command names those paths (up to ten of them,
+then how many more).
+It also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
+and says the value each of them had:
+Git reads a loose file before a packed value,
+so a `git pack-refs` since the migration would otherwise put a branch back at the commit it held then.
 `--remove-old` first carries into the checkout what was written to the original after the catch-up (files newer than
  their copy,
 and files the checkout lacks that are no older than the catch-up;
@@ -3946,6 +4030,32 @@ those records are this program's bookkeeping of the commands it started in a tre
 and a record the checkout no longer holds is one a later command of this program swept there,
 never a file you deleted or unpacked
 (issue 6827).
+Before either deletion removes a tree it proves that every byte the tree still holds stands in the tree that is kept,
+by reading the bytes:
+a modification time is not that proof,
+because `touch`,
+`cp --preserve`,
+`tar --extract` and `rsync --archive` all set one,
+so a file put back into the original tree from a backup has an old time and new bytes.
+Every entry the proof cannot place is moved beside the checkout,
+under the path it held,
+into `<root>.kept-from-the-deletion`,
+and the command names each one and finishes;
+nothing deletes that folder later.
+An entry the folder cannot take holds the deletion back,
+and the refusal names it and both ways on.
+The index and its lock,
+this program's partial copy and its lock-holder records are this program's own bookkeeping and are neither proved nor
+kept,
+because a migration rewrites the stat fields of every index on purpose.
+The proof reads a file only when its change time is at or after the moment the migration began,
+and the change time is the kernel's and no program can set it,
+so a quiet checkout is proved without reading it.
+A checkout migrated by a release that has no such proof
+(up to and including `0.6.1-alpha.59`)
+while other programs were writing into it should be compared against a backup:
+those releases decided by modification time alone,
+and a file whose time went backwards was deleted with the original tree.
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -4354,6 +4464,10 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
   Write it directly after the subcommand,
    for example `git restore --no-enforce-worktree -- <path>` or
   `git remote --no-enforce-worktree set-url origin <url>`.
+  The ignored-files transform is applied before the opt-out is read,
+  so a `git checkout` or a `git switch` under this option still carries `--no-overwrite-ignore`,
+  and Git may refuse it where the person asked the guard to step aside;
+  `--overwrite-ignore` is the spelling that gets past it.
 - `--no-enforce-worktree-branch` skips `branch-worktree-only`.
 - `--no-enforce-bulk-add` skips `add-explicit`.
 - `--no-worktree-copy` skips the ignored-state copy into a new linked worktree and the whole worktree ladder:
@@ -4439,6 +4553,28 @@ The rule is:
 - A form that only moves `HEAD` (`git checkout <branch>`,
   `git switch <branch>`) is rejected in any worktree
    only while it holds uncommitted tracked changes.
+- A `git rm`,
+  a `git mv` and a `git checkout-index` read a force by its first spelling,
+  so `git rm -f --no-force <path>` and `git checkout-index -f --no-force <path>` are refused with
+  the message below where Git refuses the command or runs it itself;
+  a `git checkout` and a `git switch` read theirs by the last spelling,
+  as Git's own option table does.
+- A forced form reads its first positional word as the tree it writes,
+  so `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` are refused where Git itself
+  refuses them without writing anything
+  (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
+  measured with Git 2.56.1);
+  the words the guard must read are `HEAD`,
+  a branch name,
+  and a revision that names a commit.
+- Every fact the guard asks Git is bounded,
+  and the two file-system reads beside it are not:
+  whether `<git dir>/index` exists (`symlink_metadata` in
+  `src/native/command/rule_worktree_dirty.rs`) and the walk of a directory a clean would delete
+  (`read_dir` and `symlink_metadata` in
+  `src/native/command/command_clean_nested_repositories.rs`).
+  A mount whose server stopped answering holds the command there until the mount answers or the
+  person ends it.
 - A `git checkout` or `git switch` that changes any file is forwarded with `--no-overwrite-ignore`,
   so Git itself refuses a switch that would replace an ignored file the target branch tracks,
   and names the file instead.
@@ -7771,9 +7907,11 @@ and `native:perf` enforces both:
   alternating with it,
   in the same repository and under the same conditions,
   and never compares a wrapper time with a read-only native Git query.
-  The `native:perf` judge still fails a commit whose paired delta reaches `5,000 ms`,
-  which is stricter than this requirement for any commit whose real Git time is over 2.5 s;
-  its judge is to be changed to this rule.
+  The `native:perf` judge holds each round to that round's own bound:
+  it fails a commit round whose added time reaches `max(5,000 ms, 2 x native time)`,
+  names the round and what real Git took in it,
+  and leaves a round real Git needed 3 seconds for alone until it adds 6 seconds,
+  so the printed figures and the judged ones are the same rule.
 
 No wrapped command is required to finish within a fixed time,
 and there is no 5-second bound on wrapped commands.
@@ -7785,6 +7923,21 @@ which the rule above replaced as the measure of a commit:
 
 The rule's size changed on 2026-11-12 to `max(5,000 ms, 2 x native time)`;
 the measure stayed the paired one.
+
+A pass that corrects many files is the shape that was over the rule for the longest:
+every corrected file cost four Git starts (an original blob name,
+a settled index-entry listing,
+a `hash-object` and an `update-index`),
+and a pass of a thousand files was measured at 12,181 ms against real Git's 136 ms on 2026-11-16
+(issue 6358).
+A pass now costs one `git ls-files --stage` listing for every settled entry it asks about,
+`ITEMS_BYTES_LIMIT` of pathspecs per start,
+one `git hash-object -w --no-filters --stdin-paths` for every corrected blob,
+and one `git update-index --add -z --index-info` for their entries,
+with the original blob names computed in process under the repository's object format.
+A pass Git refuses is written one correction at a time,
+which names the path it refused.
+`correction_pass::*` in the executable's own tests holds the corrected tree of one file and of a thousand.
 
 The 5-second `timeout --signal=KILL` of the binary tests is a hang guard of the test harness
 (`TIME_BOUND_SECONDS` in `src/native/binary/binary_support.rs`),
@@ -7986,8 +8139,10 @@ never a slow commit.
 A tree no request ever named,
 because its command was killed before it submitted,
 goes once nothing has written it for two hours,
-and its command renews it every hour while it lives,
-so a running command never loses it;
+and its command marks it as its own the moment it holds it
+and renews it every hour while it lives,
+so a running command never loses it,
+except when a wall clock steps forward past that age;
 the trees a machine makes while no service answers are bounded by that rule (about 9 MiB each)
  and by at most eight removed per command sweep;
  other entries of the directory go once they are a day old.
@@ -8687,7 +8842,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   which this crate's own row names and no note repeats (see "Requirements"),
   and every locked package whose version moved between them.
 - `native:test:container` is the authority.
-  It builds the crate and runs the tests and Clippy in bounded containers with pacman's current Git and no network.
+  It builds the crate and runs the tests in bounded containers with the Rust toolchain `toolchain.lock.json` records,
+  pacman's current Git and no network,
+  and it runs Clippy from that same toolchain mounted read-only.
   The test run and Clippy start together,
   one container each,
   and the gate waits for both:
@@ -8839,14 +8996,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   p95 and maximum of the paired deltas (the wrapped time minus the direct time of the
   same round).
   It fails when a forwarded command's added p95 reaches the 2,000 ms bound,
-  when any commit's paired delta reaches the 5,000 ms bound (the owner's measure,
+  when any commit round's added time reaches `max(5,000 ms, 2 x native time)` of that round (the owner's measure,
   see "Latency requirements"),
   or when any sample fails.
+  A broken commit round is named with its round number and what real Git took in it,
+  so the line says which round and against which bound.
   The reasons are the text of a thrown error (`bin/native-perf-verdict.ts`),
   so a failed run needs no separately assigned exit status.
   `-- --output <file>` stores the raw samples (baselines live in `perf/`;
   `schemaVersion` 2 adds the paired deltas and
-  names each scenario's `kind`).
+  names each scenario's `kind`,
+  and `schemaVersion` 3 adds each scenario's `pairedRounds`,
+  the two times of every round the commit requirement is judged on).
   The judging lives in `bin/native-perf-judge.ts`,
   and `bin/native-perf-judge.unit.test.ts` runs it on the recorded
   baseline,
@@ -9807,7 +9968,8 @@ Two derived base images carry what the network-free image builds need:
 
 - `native-test-base.Containerfile` builds `localhost/git-policy-native-test-base`:
   CachyOS,
-  the distribution's Rust (Cargo and Clippy) and build tools,
+  the Rust toolchain `toolchain.lock.json` records,
+  the build tools,
   and the tools the tests start:
   Git (at
   `/usr/bin/git`,
@@ -9833,7 +9995,36 @@ That is an exception to the repository rule that containers install locked tools
 for
 these test images only.
 Pacman checks every package signature (`SigLevel = Required DatabaseOptional` in the CachyOS image).
-`mise run //package/git-policy/cli:test:git-image` prints the release of each tool the base image got;
+The one tool the distribution has no dated name for is Rust:
+`pacman --sync --info rust` names `1:1.100.0-1` and there is no nightly package,
+so the gate's base installs the name `toolchain.lock.json` records with pacman's `rustup`,
+which carries cargo,
+rustc,
+rustdoc and Clippy,
+and which conflicts with pacman's `rust`,
+`cargo` and `rustfmt`,
+so it is the only Rust package there
+(owner decision of 2026-11-15:
+"Everything nightly.
+This doesn't break "pacman for everything it has" if you're implying pacman doesn't have nightly.
+And the lock's nightly is always the latest nightly anyway.").
+The name arrives as the build argument `RUST_TOOLCHAIN`,
+read from `.tools.rust.version` by `bin/native-test-base.ts`,
+so no date is written in this package's sources,
+and a lock that moves the date builds a new base
+(issue 6435).
+Every workflow that builds this crate's release installs that same name,
+through `.github/actions/rust-toolchain-setup`:
+`cargo-publish.yml`'s `gpc-publish-crate` and `gpc-build-binary`,
+`crate-release.yml` and `npm-release.yml`.
+The compiler a release is built with is therefore the one the gate ran,
+and each job's log carries the compiler's own version line.
+`mise run //package/git-policy/cli:test:git-image` prints that compiler's version line,
+and the release of each tool the base image got.
+Measured on 2026-12-02,
+that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
+`nightly-2026-11-30`,
+and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
 the wrapper's
 `MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
 The CachyOS x86-64 image is a slimmed copy:
@@ -9910,7 +10101,8 @@ a registry that cannot be reached is reported and the copy the host holds is use
 The derived base is tagged `<first digits of the pulled image ID>-<first digits of a hash of the Containerfile text and
 the build arguments>`,
 so a new CachyOS image,
-an edited Containerfile or a changed browserslist data lock builds a new base (with network,
+an edited Containerfile,
+a changed browserslist data lock or a lock that moved the Rust toolchain's date builds a new base (with network,
 once) and every run after that finds it.
 The gate image then builds from the base's ID with no network,
 exactly as before,
@@ -10735,6 +10927,17 @@ the second reaches the same layout as the third at a
 smaller cost,
 and the third only adds moves that nothing requires.
 
+## The branches the wrapper effort kept
+
+The finished work branches of 2026-11-04 to 2026-11-12 that `main` does not hold
+are kept on `origin` as records of the work they did,
+and none of them is to be merged:
+21 of them,
+between 16,634 and 18,293 commits behind `main` on 2026-12-02,
+each conflicting with `main` in a dry merge,
+and where a topic did land it landed through an integration pass,
+not through these tips.
+
 ## License
 
 `LGPL-3.0-or-later`.
@@ -11435,6 +11638,10 @@ journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --pri
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).
+A service this package's tests start is given neither half: a standard error of its own, no `JOURNAL_STREAM`,
+and a journal socket name nothing listens at,
+so no test's words reach the journal of the machine running it
+(`doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`).
 The journal then dates the line by the moment it was sent,
 not by the moment it got round to reading it,
 which on a loaded machine could be seconds later and out of order with the manager's own lines.

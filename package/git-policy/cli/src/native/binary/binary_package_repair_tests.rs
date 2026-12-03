@@ -305,6 +305,89 @@ fn wait_for_pnpm_runs(
     }
 }
 
+/// Every state a work record is filed in.
+/// Why the states `service_handoff` and `promote` move records between are listed too:
+///  a control that reads a queue at one moment names every state,
+///  or a record it means could sit in a state the listing never asked about.
+const WORK_STATES: &[&str] = &[
+    git_policy_cli::work_item::PENDING,
+    git_policy_cli::work_item::RECOVERING,
+    git_policy_cli::work_item::CLAIMED,
+    git_policy_cli::work_item::HELD,
+    git_policy_cli::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
+    git_policy_cli::work_item::DONE,
+    git_policy_cli::work_item::FAILED,
+];
+
+/// What:
+///  Every record of a repository's work directory,
+///  as the state that holds it and the path it is filed at.
+/// Why:
+///  A control that reads what an add handed over reads the queue itself,
+///  and a queue read by one state's folder would miss a record the service has already claimed.
+fn queue_at(work: &Path) -> Vec<(String, PathBuf)> {
+    let mut found: Vec<(String, PathBuf)> = Vec::new();
+    for &state in WORK_STATES {
+        let Ok(listing) = std::fs::read_dir(work.join(state)) else {
+            continue;
+        };
+        for entry in listing.flatten() {
+            found.push((String::from(state), entry.path()));
+        }
+    }
+    return found;
+}
+
+/// What:
+///  The add has written the record of the work it hands over before it returns,
+///  and the record is the one for this worktree.
+/// Why:
+///   A control that read the service's work right after an add found none of it,
+///  and the question was whether the add answers before its record exists:
+///  that would be a window every command after the add shares,
+///  because a command asking then whether the work is done would be told yes with nothing written down.
+///  The record, the wake and the return are one path in that order
+///  (`repair::package_repair_relink::hand_over_with` writes the record and then wakes the service).
+///  This control reads the queue at the moment the add returns,
+///  waiting for nothing,
+///  and it is what makes a wait on that queue
+///  (`settle_service_work`) a reading of work that exists.
+///  A record's modification time is no measure of when it was written:
+///  a claim stamps it again,
+///  so what this control reads is the record's presence and not its time.
+/// What it proves: a command cannot be told that work the add handed over is done while no record of it exists.
+#[test]
+fn the_add_writes_the_record_it_hands_over_before_it_returns() {
+    let fixture: Fixture = fixture("repair-record-at-return");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = fake_pnpm(&fixture, 0);
+    let work: PathBuf = repo
+        .join(".git")
+        .join(git_policy_cli::work_item::WORK_DIRECTORY);
+    add_without_waiting_for_the_after_commit_work(&fixture, repo.as_path(), &[], "one", "../one");
+    // No wait of any kind stands between the add's answer and this reading.
+    let queued: Vec<(String, PathBuf)> = queue_at(work.as_path());
+    let one: PathBuf = fixture.root.join("one");
+    let handed: Vec<&(String, PathBuf)> = queued
+        .iter()
+        .filter(|(_state, path)| {
+            return std::fs::read_to_string(path).is_ok_and(|text: String| {
+                return text.contains(one.to_str().expect("utf8"));
+            });
+        })
+        .collect();
+    assert_eq!(
+        handed.len(),
+        1,
+        "the add answered with no record of the relink it handed over for {} in {}: {queued:?}",
+        one.display(),
+        work.display()
+    );
+    // The work is the service's from here, so the fixture goes only once the tool has run.
+    wait_for_pnpm_runs(record.as_path(), 1);
+    remove(&fixture);
+}
+
 /// Add a worktree from the repository and require success.
 fn add(
     fixture: &Fixture,
