@@ -351,6 +351,20 @@ Given through the question tool in the session that recorded the note under "Sta
   as before;
   no macOS or Windows captures.
 
+- README audience (answered 2026-12-02T20:28:53-05:00):
+  people deciding whether to try the app come first.
+  The first screen holds a short pitch,
+  a hero image,
+  a few highlights and a link to the downloads;
+  the gallery follows,
+  then the detailed behaviour,
+  with build,
+  architecture and contributing last.
+- Staleness check (same time):
+  none.
+  The capture tasks are run again when someone notices the gallery is out of date;
+  the session had recommended a recapture check before each release.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
