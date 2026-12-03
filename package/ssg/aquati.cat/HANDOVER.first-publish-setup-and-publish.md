@@ -642,7 +642,7 @@ the site must never answer empty.
     with the four classes:
     ```sh
     curl --include https://aquati.cat/
-    curl --include https://aquati.cat/styles.ff45fb5dc8.css
+    curl --include https://aquati.cat/styles.e19e90530e.css
     curl --include https://aquati.cat/en/no-such-page
     curl --include --header 'Accept-Encoding: zstd' https://aquati.cat/en/about
     ```
@@ -650,7 +650,10 @@ the site must never answer empty.
     in order:
     the old homepage with `Cache-Control: no-cache`;
     the stylesheet with `Cache-Control: public, max-age=31536000, immutable`;
-    `404` with the not-found body and `Cache-Control: no-store`;
+    `404` with `Cache-Control: no-store` and an empty body,
+    because the seed (today's tree) holds no `404.html`:
+    measured 2026-12-03, `https://aquati.cat/404.html` answered `404`,
+    and the not-found body arrives with the first publish;
     `Content-Encoding: zstd` on the about page,
     which proves the companions are served and not only present.
     If the first answers anything but the old homepage,
