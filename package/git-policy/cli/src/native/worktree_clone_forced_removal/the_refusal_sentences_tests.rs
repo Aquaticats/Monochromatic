@@ -580,3 +580,79 @@ fn a_component_that_holds_a_line_break_cannot_rewrite_the_sentence() {
         "{sentence}"
     );
 }
+
+/// What:
+///  The clause a refusal made at an entry that met a destruction plan an earlier run left:
+///  it says the clone stands mounted at its slot,
+///  that the plan an earlier run left stands and that this removal did not rewrite it,
+///  and it claims no change it did not make.
+/// Why:
+///  A resumed removal and the entry past a plan that could not be read both stand over a plan file
+///  an earlier run wrote,
+///  and the clause every refusal of theirs appends is this one.
+///  The second-pass read of `0.6.1-alpha.60` found the sentence saying no plan was written while one
+///  stood (its finding M2),
+///  and the two states beside this one are unchanged, which the assertions here hold too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(whatTheRemovalHasChanged(slot, { kind: 'the-clone-stands-at-its-slot', anEarlierRunsPlanStands: true })).toContain('the destruction plan an earlier run left stands, and this removal did not rewrite it');
+/// ```
+#[test]
+fn the_clause_over_a_plan_that_stands_says_that_plan_stands_and_was_not_rewritten() {
+    let slot: &str = "-rf";
+    let clause: String = what_the_removal_has_changed(
+        slot,
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands: true,
+        },
+    );
+    for part in [
+        "Nothing was destroyed and nothing was ended",
+        "the clone, its snapshots and the Git registration are as they were",
+        "the worktree stands mounted at '-rf'",
+        "the destruction plan an earlier run left stands, and this removal did not rewrite it",
+    ] {
+        assert!(clause.contains(part), "the clause says {part}: {clause}");
+    }
+    for absent in [
+        "no destruction plan was written",
+        "Nothing was changed",
+        "had already unmounted",
+    ] {
+        assert!(
+            !clause.contains(absent),
+            "the clause does not say {absent}: {clause}"
+        );
+    }
+}
+
+/// What:
+///  The same clause at the entry that wrote no plan at all,
+///  which is the shape a removal refused after the last refusal a read can make is in.
+/// Why:
+///  A removal two forces deleted a person's lock for and then refused must not say nothing was changed,
+///  and the acts it made are named in front of its sentence by the stop that carries them
+///  (`a_stops_first_act.rs`).
+///  So this shape says no plan was written and claims no other change.
+#[test]
+fn the_clause_with_no_plan_written_claims_no_other_change() {
+    let clause: String = what_the_removal_has_changed(
+        A_SLOT,
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands: false,
+        },
+    );
+    assert!(
+        clause.contains("no destruction plan was written"),
+        "the clause says no plan was written: {clause}"
+    );
+    assert!(
+        !clause.contains("Nothing was changed"),
+        "the clause claims no change it did not make: {clause}"
+    );
+    assert!(
+        clause.starts_with("Nothing was destroyed and nothing was ended: "),
+        "the clause names what it did not do: {clause}"
+    );
+}

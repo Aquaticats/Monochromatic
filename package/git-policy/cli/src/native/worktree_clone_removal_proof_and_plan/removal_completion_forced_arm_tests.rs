@@ -34,6 +34,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
     TheHoldersAForceEnds,
+    WhatTheRemovalChangedBeforeTheRefusal,
 };
 use crate::single_owner_claim::{
     BusyOwner,
@@ -124,6 +125,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::t
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
+    AnArmThatRefusesOverTheStateItWasHanded,
     ClearingDevice,
     EpochProbe,
     LivePool,
@@ -3602,3 +3604,79 @@ fn the_threads_at_the_hand_over_fork() {
 }
 
 //endregion
+
+/// What:
+///  A removal that two forces deleted a person's lock for,
+///  refused at the position that ends the holders,
+///  prints the lock it deleted in front of its own sentence and does not say that nothing was changed.
+/// Why:
+///  The endings stand after the lock's answer on the order's own placement,
+///  so the refusal that position makes comes after an act of force the person has to know about:
+///  a sentence that said nothing was changed while their lock was gone is what round C5 left named
+///  and round C6 mends from the list the removal already keeps
+///  (`a_stops_first_act.rs`,
+///  `the_stop_naming_what_force_did`).
+///  The arm builds its clause from the state the removal hands it,
+///  so the second half of this control reads the release's own decision about that state,
+///  and the first half reads the line the deletion built.
+#[test]
+fn a_removal_refused_after_a_persons_lock_was_deleted_names_that_lock() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let children_before_the_call: String = the_children_of_this_thread();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-lock-deleted-before-the-endings",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let lock: PathBuf = whole.fixture.registration.join("locked");
+    std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
+    let refusal: String = String::from("the stage could not prove the holder's own pin");
+    let arm: AnArmThatRefusesOverTheStateItWasHanded =
+        AnArmThatRefusesOverTheStateItWasHanded::at_the_endings(refusal.clone());
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a refusal at the endings stops the removal");
+    let said: String = stop.message();
+    let deleted: String = format!(
+        "two forces were given, so this removal deleted the lock at {} that this add did not write",
+        lock.display()
+    );
+    assert!(
+        !lock.exists(),
+        "two forces deleted the person's lock before the position that refused"
+    );
+    assert!(
+        said.contains(deleted.as_str()),
+        "the sentence names the lock this removal deleted: {said}"
+    );
+    assert!(
+        said.contains(refusal.as_str()),
+        "the sentence carries the read that refused: {said}"
+    );
+    assert!(
+        !said.contains("Nothing was changed"),
+        "the sentence does not say nothing was changed while the person's lock is gone: {said}"
+    );
+    assert!(
+        said.contains("no destruction plan was written"),
+        "the sentence says the state this removal is in, with the plan it never wrote: {said}"
+    );
+    assert_eq!(
+        arm.changes.borrow().as_slice(),
+        &[
+            // The first position stands before the lock's answer, so nothing was changed there yet.
+            WhatTheRemovalChangedBeforeTheRefusal::NothingYet,
+            WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+                an_earlier_runs_plan_stands: false,
+            },
+        ],
+        "the read was asked before the lock and the endings after it, with no plan written at either"
+    );
+    assert_that_nothing_was_ended(
+        "a removal refused at the endings after a deleted lock",
+        &mut holder,
+        children_before_the_call.as_str(),
+        &stop,
+    );
+    let _ended: std::io::Result<()> = holder.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> = holder.wait();
+}

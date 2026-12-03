@@ -45,8 +45,8 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
+use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHeldMount,
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
@@ -1066,7 +1066,7 @@ fn the_resume_of(
     fixture: &RemovalFixture,
     pool: &ScriptedPool,
     request: Option<MountIntent>,
-    holders: Option<&dyn crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan>,
+    holders: Option<&dyn FreshHolderScan>,
     arm: Option<&dyn TheHoldersAForceEnds>,
     force: RemovalForce,
 ) -> (
@@ -1104,6 +1104,28 @@ fn the_resume_of(
 }
 
 /// What:
+///  The stop a scene's removal answered,
+///  or a panic naming the start it made instead.
+/// Why:
+///  `TheStart` is a removal's whole entry and carries no debug form,
+///  so a scene that read its stop through `expect_err` would print a value it cannot print;
+///  this says what the scene expected instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = theResumeRefused(started, 'a holder the read refuses stops the removal');
+/// ```
+fn the_resume_refused(
+    started: Result<TheStart, RemovalStop>,
+    expected: &str,
+) -> RemovalStop {
+    return match started {
+        Ok(_) => panic!("{expected}, and this removal entered instead"),
+        Err(stop) => stop,
+    };
+}
+
+/// What:
 ///  The plan file this fixture's clone is recorded against.
 /// Why:
 ///  A control that says the standing plan was not rewritten reads the file's own bytes,
@@ -1138,6 +1160,16 @@ fn a_resumed_removal_whose_holder_refuses_ends_nothing_and_leaves_the_standing_p
     let (fixture, pool) = a_written_plan("resume-c6-holder-refuses");
     let plan: PathBuf = the_plan_file(&fixture);
     let before: Vec<u8> = std::fs::read(plan.as_path()).expect("the standing plan reads");
+    // What: a lock a person put on the registration, which two forces delete where the order answers it.
+    // Why:  the resumed entry's read stands before that answer, so a refusal at the read leaves the lock
+    //  where the person wrote it, and this file's own presence is the observation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(fixture.registration, 'locked'), "a person's words\n");
+    // ```
+    let lock: PathBuf = fixture.registration.join("locked");
+    std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
     let holders: ScriptedHolders = ScriptedHolders::in_order(vec![a_scan_with_a_holder()]);
     let refusal: String =
         String::from("the read before the second unmount refused, in the arm's own words");
@@ -1150,7 +1182,7 @@ fn a_resumed_removal_whose_holder_refuses_ends_nothing_and_leaves_the_standing_p
         Some(&arm),
         RemovalForce::of_count(2),
     );
-    let stop: RemovalStop = started.expect_err("a holder the read refuses stops the resumed removal");
+    let stop: RemovalStop = the_resume_refused(started, "a holder the read refuses stops the resumed removal");
     assert_eq!(
         stop.message(),
         refusal,
@@ -1182,6 +1214,10 @@ fn a_resumed_removal_whose_holder_refuses_ends_nothing_and_leaves_the_standing_p
         staging.asked.get(),
         0,
         "the staging folder the handler binds was never made"
+    );
+    assert!(
+        lock.exists(),
+        "the person's lock stands, because the read refused before the removal answered it"
     );
     let after: Vec<u8> = std::fs::read(plan.as_path()).expect("the standing plan still reads");
     assert_eq!(
@@ -1227,9 +1263,11 @@ fn a_resumed_removal_refuses_a_holder_it_may_not_end_by_name_and_says_the_plan_s
         Some(&TheForcedArmThisBuildHas),
         RemovalForce::of_count(2),
     );
-    let said: String = started
-        .expect_err("a holder this command may not end stops the resumed removal")
-        .message();
+    let said: String = the_resume_refused(
+        started,
+        "a holder this command may not end stops the resumed removal",
+    )
+    .message();
     let number: String = holder.id().to_string();
     for part in [
         "two forces were given",
@@ -1291,7 +1329,7 @@ fn a_resumed_removal_whose_read_passes_and_whose_live_intent_refuses_ends_nothin
         Some(&arm),
         RemovalForce::of_count(2),
     );
-    let stop: RemovalStop = started.expect_err("a plan with no live request proves no unmount");
+    let stop: RemovalStop = the_resume_refused(started, "a plan with no live request proves no unmount");
     assert!(
         matches!(stop, RemovalStop::NoLiveIntent { .. }),
         "the clone's own request is what this removal needs next: {stop:?}"
@@ -1422,9 +1460,7 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
             holders: Some(&holders),
             forced_arm: Some(&arm),
         });
-    let said: String = started
-        .expect_err("the read that refuses stops the removal")
-        .message();
+    let said: String = the_resume_refused(started, "the read that refuses stops the removal").message();
     assert_eq!(
         arm.changes.borrow().as_slice(),
         &[WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
@@ -1479,8 +1515,9 @@ fn a_holder_the_scan_names(name: &str) -> (Child, HolderScan) {
         .into_owned();
     let mut scan: HolderScan = a_clear_scan();
     scan.own_namespace = Some(namespace);
-    scan.own_mounts = vec![AHeldMount {
+    scan.own_mounts = vec![HeldMount {
         mount_id: 41,
+        root: PathBuf::from("/"),
         mount_point: mount,
     }];
     return (child, scan);

@@ -871,9 +871,6 @@ pub struct ScriptedForcedArm {
     /// when a control plants one,
     /// which is a sentence the forced folder builds and this arm only carries.
     pub refuses_at_the_read: Option<String>,
-    /// The refusal the position that ends the holders answers,
-    /// when a control plants one there and not at the read.
-    pub refuses_at_the_endings: Option<String>,
     /// What the removal had already changed at each ask before the unmount,
     /// in the order it asked,
     /// which is the state a refusal's sentence is built over and a control of the entry reads.
@@ -905,7 +902,6 @@ impl ScriptedForcedArm {
             endings_asks: std::cell::Cell::new(0),
             refuses: None,
             refuses_at_the_read: None,
-            refuses_at_the_endings: None,
             early_changes: std::cell::RefCell::new(Vec::new()),
             ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
@@ -938,7 +934,6 @@ impl ScriptedForcedArm {
             endings_asks: std::cell::Cell::new(0),
             refuses: Some(said),
             refuses_at_the_read: None,
-            refuses_at_the_endings: None,
             early_changes: std::cell::RefCell::new(Vec::new()),
             ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
@@ -956,7 +951,6 @@ impl ScriptedForcedArm {
             endings_asks: std::cell::Cell::new(0),
             refuses: None,
             refuses_at_the_read: None,
-            refuses_at_the_endings: None,
             early_changes: std::cell::RefCell::new(Vec::new()),
             ends_with: Vec::new(),
             bounds: the_release_s_own_bounds(),
@@ -975,23 +969,6 @@ impl ScriptedForcedArm {
     pub fn refusing_at_the_read(said: String) -> ScriptedForcedArm {
         let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
         arm.refuses_at_the_read = Some(said);
-        return arm;
-    }
-
-    /// What:
-    ///  An arm whose read passes and whose position that ends the holders refuses with one sentence.
-    /// Why:
-    ///  A control of what a removal says when it is refused after the last refusal a read can make
-    ///  needs the second position to refuse and the first to pass,
-    ///  and a lock two forces deleted stands between the two.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const arm = ScriptedForcedArm.refusingAtTheEndings('the stage could not prove the pin');
-    /// ```
-    pub fn refusing_at_the_endings(said: String) -> ScriptedForcedArm {
-        let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
-        arm.refuses_at_the_endings = Some(said);
         return arm;
     }
 
@@ -1060,7 +1037,7 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
     ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
         self.record_the_ask(over);
         self.endings_asks.set(self.endings_asks.get() + 1);
-        return match &self.refuses_at_the_endings {
+        return match &self.refuses_at_the_read {
             Some(said) => Err(AHolderItCannotEnd {
                 said: said.clone(),
             }),
