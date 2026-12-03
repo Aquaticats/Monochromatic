@@ -3695,6 +3695,11 @@ with the reply that worked,
 no `retry` line,
 and `rateLimitErrors` counting the failed attempts it took.
 
+`fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429` and
+`feat/pi-shared-subagent-driver-run-management` are kept on `origin` as records,
+and the owner's rule is that 429 retries are Pi's native retry's to make,
+so the first branch's approach is not to be merged.
+
 ### The driver's own retry, for what Pi leaves alone
 
 A model error that is not a 429 is the driver's,
