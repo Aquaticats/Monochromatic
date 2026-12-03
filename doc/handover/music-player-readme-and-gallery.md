@@ -1108,6 +1108,19 @@ its findings that change the design are recorded here and in D135 to D139).
     then the row merges and `mise run toolchain:install` runs.
     Until then the gallery's AVIFs come from the package's own search with a scorer built by that same flagged command,
     and the gallery branch merges with its own `ssimulacra2_rs` row left out of the plan and lock.
+5f. State at 2026-12-03T16:58-05:00:
+    the final gallery (34 desktop and 30 Android views,
+    AVIFs by SSIMULACRA 2) is committed;
+    the README merged and its image URLs were written by the linter built from main
+    (75 of 75 Worker URLs verified,
+    67 images load on github.com logged out);
+    the October gallery's 20 PNGs are deleted;
+    E3 covers every text surface (`831cb36203`).
+    The pre-release:
+    version 0.1.14 on branch `chore/music-player-release-0-1-14` (`205afeb705`),
+    a dry run of `music-player-release.yml` on that branch (run 47212339548),
+    and a Claude Sonnet release-gate review are running;
+    merging the branch to `main` publishes the release (immutable).
 5d. State at 2026-12-03T14:24-05:00:
     the gallery package (desktop and Android capture tasks,
     root folder `Music`) merged as `a065c5a1c7`,
