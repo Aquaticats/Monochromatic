@@ -565,6 +565,45 @@ Given through the question tool in the session that recorded the note under "Sta
   its install task now makes it the default for every type its desktop entry declares (`0abc9309ea`),
   and at 22:21:45 the form went through the selector to Helium.
 
+- UI fixes (owner, 2026-12-02T22:49-05:00, answering `package/music-player/design/questions/ui-fix.html` in plain text:
+  "No, I meant 1A, 2 expand, but the outside of the modes selector should always align with the outside of 0:04 and
+  3:47, and 3A 4A 5 Hide label of \"Open folder\" when hiding it would cause the folder title to fit."):
+  recorded as D135 to D139 in `package/music-player/design/decisions.md`,
+  D136's one-row switch (unchanged from today) and D139's literal reading (the label hides only when the whole title then
+  fits) were confirmed by the owner at 22:52.
+- The desktop end-to-end runner finds the compositor on `PATH` (`1d83d06e33`);
+  its run without `E2E_COMPOSITOR` logged `compositor /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-nested-wayland-session`.
+
+- Desktop end-to-end failures, diagnosed 2026-12-02T22:55-05:00 from the run without `E2E_COMPOSITOR`
+  (120 passed, 3 failed, 1 not injectable):
+  - `row/ctrl-shift-c` is an app defect on Wayland sessions without X11:
+    the app logged `feedback message shown in the window id=error-1 kind=Error` at the copy.
+    `copy_text` (`desktop-app/src/ui_files.rs`) uses `arboard` 3.7.0 with no features,
+    and `arboard`'s `Clipboard::new` (`src/platform/linux/mod.rs` lines 132 to 149 of that release) tries the Wayland
+    data-control clipboard only under its `wayland-data-control` feature,
+    else X11,
+    which the nested session (and a desktop without XWayland) does not have.
+    With the feature its default wait is `foreground(false)` (`wayland.rs` line 65),
+    so the copied text outlives the `Clipboard`.
+    Planned fix:
+    `arboard` with `features = ["wayland-data-control"]` for the Linux build.
+  - `click-through/toast-wide` follows from the clipboard failure:
+    the check raises its toast with `Ctrl+Shift+C` and waits `NOTICE_GONE_MS`,
+    5,200 ms (`desktop-e2e/src/wide-interaction.ts` line 71),
+    sized for the "Copied" toast,
+    before its control click on the row under it;
+    the failed copy raised an Error toast instead (`id=error-6 duration_ms=10760` at 03:49:59),
+    still showing at the control click,
+    so the row could not answer.
+    A run after the clipboard fix is the check of that.
+  - `browse/ctrl-shift-o`:
+    `rfd` found no `org.freedesktop.portal.FileChooser` on the nested session's private bus (`UnknownInterface`),
+    fell back to `zenity`,
+    which returned no folder after 2.4 s,
+    and the app reported a cancel.
+    A gap of the nested test session;
+    why `zenity` ended at once is not in the log.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit

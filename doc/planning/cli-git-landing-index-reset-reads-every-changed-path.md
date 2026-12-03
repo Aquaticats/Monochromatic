@@ -25,8 +25,13 @@ and mended a fourth time on 2026-12-01 by the run of
 `fix/git-policy-cli-issue-6744-a-landing-reads-the-commits-tree-once-and-not-once-for-every-changed-path`,
 which mended the walk the first three runs measured,
 gave it a control that counts what it reads,
-and measured it beside the build it mends in one round on a rented machine.
-That run changed code and left the questions below alone:
+and measured it beside the build it mends in one round on a rented machine;
+and mended a fifth time on 2026-12-02 by the run of
+`perf/git-policy-cli-the-landings-carry-of-stat-data-is-measured-for-a-commit-of-one-path-and-its-one-racy-test-is-stated`,
+which measured the carry's own read of the staging index for a commit of one path and for a commit of many,
+found it slower for one path than the proof it replaces,
+and had the landing read that index only when the change list is long enough for that read to pay for itself.
+The fourth run changed code and left the questions below alone:
 what a landing **writes** for a path is still the proof's business and the owner's question,
 and only what the landing **works out** before it writes changed.
 No code of the wrapper was changed by the first four runs;
@@ -1338,6 +1343,230 @@ so no fixer touches them.
   (`service_land_follow.rs`),
   so on every other platform Git's own reset always runs and none of these figures applies.
 
+## The carry's own read, measured for a commit of one path and for a commit of many
+
+Recorded 2026-12-02T15:03:29-05:00 by the run of branch
+`perf/git-policy-cli-the-landings-carry-of-stat-data-is-measured-for-a-commit-of-one-path-and-its-one-racy-test-is-stated`,
+unapproved and non-final:
+the owner declares completion.
+It answers the Low finding that the carry reads,
+checksums and parses the whole staging index inside the landing's index lock
+and that no record measures what that costs a small commit.
+Every file it used is in the evidence folder:
+the three rounds' logs,
+the harness,
+the runner and the summary script.
+
+### The method
+
+- **One machine,
+  the run's own**:
+  one rented `c3-16-flex` machine,
+  made and destroyed by the run,
+  with nothing else of the run on it while a round ran.
+- **One fixture of this repository's index size**:
+  34,036 tracked files at this repository's own path depth and length,
+  whose `.git/index` is 5,537,804 bytes against this repository's 5,223,496 bytes.
+  Its base commit holds every file,
+  and a second commit changes 4,096 of them,
+  which is `MAX_CHANGES`.
+- **Two arms of one build**,
+  both the landing's own seam as the service calls it
+  (`landing_reset_carrying`,
+  which names the staging index,
+  and `landing_reset`,
+  which names none,
+  in `src/native/index/index_reset_support_landing.rs`),
+  each taking the live index's lock as the landing does.
+  The arm without the carry is the control `a_landing_that_names_no_staging_index_keeps_the_proof`.
+- **Passes alternate which arm goes first.**
+  A pass copies the fixture twice,
+  writes the landed bytes into both copies,
+  ages them,
+  stages them into an index of each copy's own,
+  lets the copies settle for two seconds,
+  and then times the two landings with a pause between them,
+  because the copies write 34,036 files and that write can still be running under a timer.
+- **Two shapes**:
+  a change list of one path,
+  and a change list of 4,096 paths.
+- **What is timed**:
+  the whole landing call in microseconds,
+  the file content each arm read (`content_read`),
+  and in the same pass the staging index's own read
+  (`read_index`:
+  the read,
+  the checksum and the parse),
+  which is the work the carry adds.
+- **The harness** is `harness-appended-to-index_reset_worktree_stat_carried_tests.rs.txt`,
+  one test appended to the crate's own controls file and never committed;
+  `run-the-measurement-of-the-staging-index-read-on-the-rented-machine.sh` runs it
+  and `summarize-the-staging-index-read.py` reads its lines out.
+  The three rounds' logs are `measured-2026-12-02-staging-index-read-first-round.out`,
+  `measured-2026-12-02-staging-index-read-second-round.out`
+  and `measured-2026-12-02-staging-index-read-after-the-mend.out`;
+  the second round is the one with the settle and the read-alone timing,
+  and the third is the mended tree's.
+  The repository's own linter reports three findings over these files,
+  all of them `markdown/semantic-line-breaks-at-no-boundary` warnings on lines this run did not write;
+  every line this run wrote is clean.
+  Its `cargo fmt --check` prints nothing and the crate's clippy over the merged tree reports no finding.
+
+### The readings
+
+Round one,
+24 passes of the one-path shape and 8 of the many-path shape
+(each arm's figures sorted on their own,
+so a reader cannot pair one arm's line with another's):
+
+```text
+one path     carried median 201.5 ms (57.6 to 682.0 ms)   proved median 175.6 ms (39.1 to 207.6 ms)
+             paired difference -122.4 to +512.7 ms, median +23.0 ms; ratio 0.34 to 9.45, median 1.16
+4,096 paths  carried median 353.1 ms (233.2 to 407.7 ms)  proved median 773.0 ms (716.5 to 836.3 ms)
+             paired difference -575.1 to -308.8 ms, median -443.8 ms; ratio 0.29 to 0.57
+the staging index's read alone: 14.5 to 21.6 ms, median 16.2 ms, 24 passes
+```
+
+Round two,
+the same shapes with the settle:
+
+```text
+one path     carried median 203.2 ms (140.9 to 382.8 ms)  proved median 182.0 ms (43.5 to 290.6 ms)
+             paired difference -148.6 to +339.4 ms, median +21.5 ms; ratio 0.49 to 8.81, median 1.12
+4,096 paths  carried median 301.6 ms (232.2 to 354.9 ms)  proved median 798.4 ms (723.7 to 848.2 ms)
+             paired difference -605.9 to -368.8 ms, median -511.4 ms; ratio 0.28 to 0.49
+the staging index's read alone: 9.6 to 13.7 ms, median 9.9 ms, 24 passes
+```
+
+What the figures are,
+and are not:
+
+- The landing's own time cannot separate the effect this section is about:
+  119 to 136 percent of its median within one arm,
+  with paired differences whose ranges cross zero,
+  because both arms rewrite and flush a 5.5 MiB index on the machine's loop-mounted btrfs image,
+  and the service's own line for that flush reads 1 to 121 ms in the logs,
+  which is most of the 180 ms a landing takes and most of the spread.
+  The figures this section rests on are the two components timed on their own;
+  the landing-level differences are reported beside them as what they are,
+  and nothing here reads a difference of theirs as a measurement of the carry.
+- The reading that resolves the finding is the staging index's own read,
+  which measures exactly the work the carry adds:
+  9.9 to 16.2 ms over the two rounds,
+  24 passes each.
+  For a change list of one path that read buys nothing:
+  the wrapper's own `content_read` counter shows the carried arm reading no file and the proved arm one.
+- What one path's proof costs is read from the many-path shape:
+  the proof was 466.8 ms slower than the carry in round one,
+  532.9 ms slower in round two
+  and 358.0 ms slower in the round after the mend,
+  over 4,096 paths,
+  which is 88,
+  114 and 130 microseconds a path.
+- The rounds disagree on the read's own time:
+  16.2 ms in the first round,
+  9.9 ms in the second,
+  and 9.3 ms in the round after the mend,
+  because the later rounds time it after both landings have read the staging index,
+  so its bytes are in the page cache;
+  the first round's figure is closer to what a landing that reads it cold pays.
+
+### The readings after the mend
+
+The same shapes over the mended tree,
+on the same machine,
+24 passes of the one-path shape and 8 of the many-path shape:
+
+```text
+one path     carried median 183.7 ms (39.4 to 370.4 ms)   proved median 186.3 ms (39.1 to 264.2 ms)
+             paired difference -147.3 to +331.3 ms, median +2.5 ms; ratio 0.21 to 9.47, median 1.01
+4,096 paths  carried median 356.9 ms (232.2 to 406.6 ms)  proved median 742.3 ms (622.4 to 846.3 ms)
+             paired difference -614.1 to -328.8 ms, median -358.0 ms; ratio 0.27 to 0.55
+the staging index's read alone: 9.2 to 13.4 ms, median 9.3 ms, 24 passes
+```
+
+For one path the two arms are now the same work:
+`content_read` counts one file for each of them,
+and their medians differ by 2.5 ms inside a spread of 121 to 180 percent,
+which is the landing's own noise.
+Before the mend those two arms' medians differed by +21.5 and +23.0 ms,
+which is that same cost seen through a noise that cannot resolve it.
+For 4,096 paths the carry still pays for itself:
+it reads no file and is 358.0 ms faster than the proof,
+87 microseconds a path.
+The read-alone line is the harness's own direct timing of `read_index`,
+which the gate does not touch,
+so it is the same 9.3 ms in both trees:
+it is there to show what the carry no longer pays on a one-path landing.
+
+### What it settled, and what was done
+
+The two components put the point where the read pays for itself:
+the staging index's read costs 9.3 to 16.2 ms whatever the change list's length,
+and one path's proof costs 88 to 130 microseconds,
+so the read pays for itself at 76 to 142 paths in the three rounds
+(9.9 ms against 130 microseconds is 76,
+16.2 ms against 88 is 184,
+and each round's own pair gives 142,
+76 and 106),
+which is one path for every 239 to 448 entries of an index of 34,036.
+The landing reads the staging index only when the change list holds one path
+for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
+which is 128.
+That is below the lowest of those shares,
+so the read starts later than any of those equal points:
+a change list of 127 paths names the index only for an index of at most 16,256 entries,
+one of 128 paths for at most 16,384,
+and one of 129 paths for at most 16,512,
+and for an index of this repository's 34,036 entries the first list that names it is 266 paths.
+What that delay costs is small and it is the safe side:
+at 265 paths the carry would have saved 23.3 ms of a proof against a 16.2 ms read,
+so a change list the gate leaves to the proof pays at most about 7 ms more than the carry would have.
+The share is a share rather than a count because the read is paid per entry of the index
+and the saving per path of the change list.
+The constant is written beside the measurement in `index_reset_worktree_stat_carried.rs`.
+The controls hold both of its sides over one index of 480 entries,
+where the figure is four paths:
+`a_change_list_short_of_the_figure_proves_and_one_at_it_carries` lands three paths and proves all three,
+then four and carries all four without reading a file,
+and `a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for` keeps its
+count of the read the carry spares.
+The first of those was shown red with the gate removed at the share that ships:
+over a tree whose gate is `let carried_from: Option<&Path> = staging;` it failed 1 of 2,
+`left: 0`,
+`right: 3` on "a change list short of the figure proves every path it writes",
+while the many-path control passed in the same run
+(`measured-2026-12-02-the-figure-control-red-at-128.out`).
+`SPEC.md` states the gate beside the conditions a carried record is asked for.
+
+What the figure does not settle:
+
+- The share is measured on one machine and one mix of file sizes.
+  A workload that proves larger files spends more a path and reaches its own equal point at fewer paths,
+  so this share keeps the proof longer than such a workload needs.
+- The carry also reads the staged entries into a list of their own,
+  which was not timed apart from the read:
+  the landing-level medians of 21.5 and 23.0 ms are that list and the read together,
+  and the read alone,
+  9.3 to 16.2 ms,
+  is the part a share of the index explains.
+  Both are paid when the gate opens and neither when it does not,
+  but the share is measured on the read,
+  and the projection from 34,036 entries to an index of another size holds for the read and not for the list.
+- One path's proof cost 88 to 130 microseconds across the three rounds,
+  and the read 9.3 to 16.2 ms,
+  which moves the equal point between 76 and 142 paths a round,
+  or 184 at the widest mix of the two;
+  the share stands below all of those,
+  so the gate opens later than any reading of it,
+  and by up to about 7 ms of proof a landing between 143 and 265 paths.
+- The landing-level arms are the reason this section rests on the two components and not on their difference:
+  a difference of 10 to 20 ms is inside their spread on this machine.
+- Not measured here:
+  a file system whose flushes are cheap,
+  where the landing's own noise would be smaller and the read's share larger.
+
+
 ## What a commit's staging index records, measured on both routes
 
 Recorded 2026-11-30T20:02:43-05:00 by the run of
@@ -1721,6 +1950,14 @@ It would write that stat data only where all of these hold:
   which applies no racy test,
   would read the entry as clean too.
 
+Reading that index is a cost the option pays whatever the change list holds,
+so the landing names it only when the change list holds one path
+for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
+which is 160 since 2026-12-02,
+and starts the read at 213 paths for an index of this repository's size;
+the section "The carry's own read,
+measured for a commit of one path and for a commit of many" holds the measurement.
+
 Every other path keeps the all-zero value.
 
 What that can and cannot hide from `git status`:
@@ -1812,9 +2049,20 @@ What that can and cannot hide from `git status`:
   and the reconciliation's own index update.
   Both keep today's proof or the zero value,
   so two paths through the landing exist.
-- The racy rule has to be applied twice,
-  once against the staging index's own time and once against the copy's,
-  and the copy's times are already the live index's for that reason.
+- The racy rule is applied once,
+  against the copy's own time,
+  and not a second time against the staging index's own time,
+  because the staging index carries the live index's times
+  (`package/git-policy/cli/src/native/commit/commit_index_bytes.rs`,
+  `write_index_bytes`),
+  so a test against that date would refuse every file the person edited since their last `git add`
+  and the carry would reach almost nothing.
+  What the one application leaves uncovered is the wrapper's own staleness question,
+  `matches_recorded` in `commit_index_stat_staleness_worktree_file.rs`,
+  which applies no racy test,
+  so a same-size rewrite inside one timestamp tick reads there as no change;
+  Git's own commit tests each entry against the installed index's date,
+  and that is the backstop.
 - The differential controls against `git reset` would have to be stated again:
   the installed index already differs from Git's by carrying stat data,
   and this widens which entries differ.

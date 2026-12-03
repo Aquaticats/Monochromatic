@@ -210,6 +210,32 @@ with exit code 0.
 
 ### Wait inside the script on an exit marker
 
+Withdrawn on 2026-12-02T22:53:14-05:00.
+The owner,
+asked what a block of polls does with this helper,
+wrote:
+"What wait helper?
+Why is there a wait helper?
+I believe the wait helper shouldn't be there and the problem is non-existent or can be solved better."
+The helper is a poll:
+each `cat` of its loop is a tool call that starts hooks,
+once a second,
+and loops of that shape from four sessions filled this machine's memory on 2026-12-02
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+What it worked around is not missing either.
+The decision that clamps REPL commands says where a slow command's result arrives:
+"the result arrives with the task notification"
+(`doc/decision/claude-code-bash-blocking-timeout.md`,
+the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00),
+and this page's own verification saw that notification come by itself with exit code 0.
+So a script that starts a slow command ends,
+and the session acts when the notification starts its next turn;
+rule `RPW` of `CLAUDE.md` now says that.
+The guardrail's block of polls,
+once merged,
+denies this helper's second `cat`.
+The text of the helper stays here as the record of what was withdrawn.
+
 The script appends the exit status to the command's own output file and reads the file until the marker is there:
 
 ```js
