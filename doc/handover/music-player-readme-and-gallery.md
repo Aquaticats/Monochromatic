@@ -1019,7 +1019,14 @@ its findings that change the design are recorded here and in D135 to D139).
         the empty player reported idle,
         and the streaming scan's first batch unloaded the resumed track;
         now the resumed track stays loaded and the player shows it while the scan runs.
-        The device repeat waits for the phone to be on USB and unlocked.
+        The device repeat at 2026-12-03T08:12-05:00 (through the Android capture round's adb server,
+        which had claimed the phone;
+        `doc/troubleshooting/adb-server-of-an-emulator-run-claims-the-owners-usb-phone.md`):
+        the restarted session now shows the saved track,
+        paused,
+        but the Play key still plays nothing;
+        the log shows media3's resumption ran and no play followed.
+        The same round takes that log.
         That fix is on branch `fix/music-player-android-app-playback-resumption-on-the-device`
         (unapproved and non-final):
         the snapshot reports the resumed track as its one item while the queue names no current track,
