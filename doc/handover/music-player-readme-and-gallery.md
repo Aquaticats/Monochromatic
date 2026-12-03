@@ -1032,6 +1032,25 @@ its findings that change the design are recorded here and in D135 to D139).
     `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
     and `am kill` leaves a process with a foreground service alive,
     so the kill is `run-as <package> kill -9 <pid>`.
+5a. The toolchain round for `ssimulacra2_rs` (2026-12-03T08:05-05:00):
+    its decoder half merged as `99faab99d3`
+    (a cargo row may set `cargoNoDefaultFeatures`,
+    honoured by mpm-shadow's `cargo-binstall` route and CI's cargo installs);
+    a scratch install with the flag built `ssimulacra2_rs` 0.5.2 and scored a lossless pair 100.00.
+    The row itself (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`) waits for an `mpm-shadow` release
+    whose tag contains `99faab99d3`:
+    the installed 0.2.7-alpha.32 refuses the unknown field,
+    so merging the row first makes every `toolchain:*` task exit 2
+    (the round's report;
+    `doc/troubleshooting/mpm-shadow-0-2-0-rejects-the-tagprefix-plan-field-in-an-existing-checkout.md`, the 2026-12-03 section).
+    The session does not release `mpm-shadow` itself:
+    `main` carries 192 commits of other sessions' `mpm-shadow` work since alpha.32,
+    which go out after their own release reads.
+    Unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` checks the tags every 30 minutes for 24 hours
+    and writes the tag to `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`;
+    then the row merges and `mise run toolchain:install` runs.
+    Until then the gallery's AVIFs come from the package's own search with a scorer built by that same flagged command,
+    and the gallery branch merges with its own `ssimulacra2_rs` row left out of the plan and lock.
 5b. The gallery tooling (branch `feat/music-player-readme-gallery-tooling`, unmerged at 2026-12-03T07:01-05:00):
     package `package/music-player/readme-gallery`,
     34 desktop views captured from the merged D135 to D139 build,
