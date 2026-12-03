@@ -1031,7 +1031,18 @@ its findings that change the design are recorded here and in D135 to D139).
         so `stopAtScopeEnd` readied nothing,
         and the engine keeps its ended state until a load or a seek,
         so every later Play opened its gate into an empty ring, silently.
-        The same writer round takes that log and fixes it.
+        The same writer round read that log:
+        the play was honoured
+        (the resumed 8 s tone played from 5.45 s to its end before the check looked),
+        and the defect was every later Play into an ended engine;
+        fixed by `b007c1b257`
+        (the combined Android check after it is green:
+        build,
+        1,441 unit tests,
+        lint,
+        detekt).
+        The device repeat now uses a 60 s second track,
+        and waits for the phone to be on USB again (none at 2026-12-03T08:47-05:00).
         `a517c1c38d` had already made the player show the resumed track:
         the snapshot reports it as its one item while the queue names no current track,
         named by the display path the session saves beside the track's URI,
