@@ -71,7 +71,7 @@ fn start(
         .args(["--abstract", name])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit())
+        .stderr(super::support::the_stream_a_fixture_service_writes_to())
         .spawn()
         .expect("the service starts");
     let began: Instant = Instant::now();

@@ -333,9 +333,15 @@ fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_a
                 .env("HOME", home.as_path())
                 .env("GIT_CONFIG_NOSYSTEM", "1")
                 .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+                // The road of the service's own entries to the journal's native socket, which this environment clears
+                //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
+                .env(
+                    git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                    super::support::journal_nobody_listens_at(),
+                )
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
-                .stderr(Stdio::inherit());
+                .stderr(super::support::the_stream_a_fixture_service_writes_to());
             let child: Child = command
                 .spawn()
                 .expect("the service the stand-in manager starts");

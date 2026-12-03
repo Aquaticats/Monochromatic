@@ -78,6 +78,10 @@ pub(crate) struct ScriptedFacts {
     pub(crate) ignored_and_tracked: Result<Vec<String>, String>,
     /// The answer to `untracked_files_the_tree_tracks`.
     pub(crate) untracked_and_tracked: Result<Vec<String>, String>,
+    /// The answer to `untracked_files_the_tree_writes`.
+    pub(crate) untracked_at_the_tree: Result<Vec<String>, String>,
+    /// The answer to `entries_those_forms_write_over`.
+    pub(crate) entries_in_the_way: Result<Vec<String>, String>,
     /// The paths the dry run of the clean as typed names,
     ///  which is the one carrying the clean's own exclusion patterns.
     pub(crate) clean_deletes: Result<Vec<Vec<u8>>, String>,
@@ -204,6 +208,29 @@ impl RepositoryFacts for ScriptedFacts {
             revision.to_string_lossy()
         ));
         return self.untracked_and_tracked.clone();
+    }
+
+    fn untracked_files_the_tree_writes(
+        &mut self,
+        revision: Option<&OsStr>,
+    ) -> Result<Vec<String>, String> {
+        self.asked.push(format!(
+            "untracked-at-the-tree:{}",
+            revision.unwrap_or(OsStr::new("HEAD")).to_string_lossy()
+        ));
+        return self.untracked_at_the_tree.clone();
+    }
+
+    fn entries_those_forms_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<Vec<String>, String> {
+        self.asked.push(format!(
+            "entries-in-the-way:{command:?}:{}",
+            region.join(OsStr::new(" ")).to_string_lossy()
+        ));
+        return self.entries_in_the_way.clone();
     }
 
     fn repository_holds_a_stash(&mut self) -> Result<bool, String> {
@@ -354,6 +381,8 @@ pub(crate) fn scripted_facts() -> ScriptedFacts {
         main_worktree: Ok(PathBuf::from("/r")),
         ignored_and_tracked: Ok(Vec::<String>::new()),
         untracked_and_tracked: Ok(Vec::<String>::new()),
+        untracked_at_the_tree: Ok(Vec::<String>::new()),
+        entries_in_the_way: Ok(Vec::<String>::new()),
         clean_deletes: Ok(Vec::<Vec<u8>>::new()),
         clean_deletes_without_exclusions: Ok(Vec::<Vec<u8>>::new()),
         asked: Vec::<String>::new(),

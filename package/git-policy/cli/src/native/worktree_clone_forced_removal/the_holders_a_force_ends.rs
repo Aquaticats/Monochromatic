@@ -17,11 +17,15 @@
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
 //!  and the value is threaded down from the crate root that builds this arm.
 //!  What is built here is the arm such a removal is answered by:
-//!  `before_the_clone_leaves_its_slot` makes the refusals the account's own reads can make,
-//!  before the removal asks for the unmount,
-//!  then ends in place the path holders of the command's own namespace that force may end,
-//!  so a refusal leaves the worktree mounted where it stands with no plan written,
-//!  and a holder that command may not end is refused by name with the line to run again,
+//!  `the_read_and_its_refusals_before_the_locks_answer` makes the refusals the account's own reads can make,
+//!  before the removal answers a person's lock and before it asks for the unmount,
+//!  so a refusal leaves the worktree mounted where it stands,
+//!  the person's lock where they wrote it and no plan written,
+//!  and a holder that command may not end is refused by name,
+//!  with the line to run again;
+//!  `end_the_holders_the_read_passed` ends in place,
+//!  after the last refusal,
+//!  the path holders of the command's own namespace that force may end;
 //!  and `before_the_removal_acts` asks the act's own caller,
 //!  which weighs every holder the fresh scan named and ends the ones the table ends,
 //!  and it answers the removal with what the act did or with its sentence.
@@ -57,8 +61,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const beforeThePlan = arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, ownNamespace, ownMounts });
-//! const made = arm.beforeTheRemovalActs({ slot, dataset, commonDir, datasetGuid, holders, reread, rest });
+//! arm.theReadAndItsRefusalsBeforeTheLocksAnswer({ slot, dataset, holders, ownNamespace, ownMounts });
+//! const made = arm.endTheHoldersThatReadPassed({ slot, dataset, holders, ownNamespace, ownMounts });
+//! const act = arm.beforeTheRemovalActs({ slot, dataset, commonDir, datasetGuid, holders, reread, rest });
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -79,7 +84,8 @@ use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the
 use crate::worktree_clone_forced_removal::the_detached_child::THE_RECORDS_ROOT;
 use crate::worktree_clone_forced_removal::the_holders_the_arm_ends_before_the_plan::{
     TheQuestionTheArmIsAsked,
-    the_holders_the_arm_ends_before_the_plan,
+    the_endings_after_the_last_refusal,
+    the_read_and_its_refusals_before_the_locks_answer,
 };
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
@@ -90,13 +96,15 @@ use std::path::Path;
 
 /// What:
 ///  The arm this build has:
-///  it makes the refusals a read can make before the unmount,
+///  it makes the refusals a read can make before a person's lock is answered,
+///  ends the holders that read passed after the last refusal and before the unmount,
 ///  and it asks the act's own caller once per removal at two forces.
 /// Why:
 ///  The first call decides whether the removal can finish at all,
 ///  while nothing outside this process
 ///  has changed yet;
-///  the second weighs every holder a fresh scan named after the plan,
+///  the second ends the holders of the command's own namespace that keep the clone from unmounting;
+///  the third weighs every holder a fresh scan named after the plan,
 ///  ends the ones the table ends by ending their blockers through their own pins,
 ///  and sends the command to a child of its own session where one holder is its own session leader or an ancestor.
 ///  A run with no holder answers nothing and the removal goes on as it did,
@@ -105,34 +113,62 @@ use std::path::Path;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class TheForcedArmThisBuildHas implements TheHoldersAForceEnds {
-///   beforeTheCloneLeavesItsSlot(request) { return theHoldersTheArmEndsBeforeThePlan({ ...request, recordsRoot: '/proc', nonce: freshNonce(), line: theCommandOwnLine(), window: theWindow, namespaces: '/proc' }); }
+///   theReadAndItsRefusalsBeforeTheLocksAnswer(request) { return theReadAndItsRefusalsBeforeTheLocksAnswer({ ...request, recordsRoot: '/proc', nonce: freshNonce(), line: theCommandOwnLine(), window: theWindow, namespaces: '/proc' }); }
+///   endTheHoldersThatReadPassed(request) { return theEndingsAfterTheLastRefusal({ ...request, recordsRoot: '/proc', nonce: freshNonce(), line: theCommandOwnLine(), window: theWindow, namespaces: '/proc' }, sleep); }
 ///   beforeTheRemovalActs(request) { return makeTheAct({ ...request }); }
 /// }
 /// ```
 pub struct TheForcedArmThisBuildHas;
 
-impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
+/// What:
+///  The four answers both positions of one pre-plan ask are made over:
+///  the request the endings' lines carry,
+///  the window the signal stage keeps,
+///  the command's own control-group answers,
+///  and the reads of a holder namespace's tasks.
+/// Why:
+///  The two positions answer the same questions of the same command,
+///  so one place reads the build's constants and the command's own file,
+///  and the position that ends reads them again rather than borrowing the first position's,
+///  because a command's own line can change between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheNumbersBothPositionsAskBy = { nonce; window; line; namespaces };
+/// ```
+struct TheNumbersBothPositionsAskBy {
+    ///  The request the lines of these endings carry,
+    ///  which this act makes for itself because the plan's own does not exist yet.
+    nonce: RequestNonce,
+    ///  The wait the signal stage keeps between a signal and its look.
+    window: TimeoutWindow,
+    ///  The two answers of the command's own control-group file,
+    ///  which the refusals and the never-end set are both measured from.
+    line: TheCommandOwnLine,
+    ///  The reads of a holder namespace's tasks,
+    ///  which a release answers from the kernel's own tree.
+    namespaces: TheLiveProcessTable<'static>,
+}
+
+impl TheForcedArmThisBuildHas {
     /// What:
-    ///  Make the refusals the account's own reads can make,
-    ///  before the removal asks for the unmount,
-    ///  and then end in place the holders of the command's own namespace that force may end.
+    ///  Read the four answers one position of this ask is made over,
+    ///  or the sentence of a build that left one of them unset.
     /// Why:
-    ///  The removal's order calls this before the clone leaves its slot,
-    ///  so a refusal here leaves the worktree mounted where it stands and writes no plan,
-    ///  and a holder the command may not end is named with the line to run again rather than handed to a program
-    ///  of the removal's own.
-    ///  The endings' lines travel back through the arm because the removal's folder may not read this one's shapes.
-    ///  The act after the plan ends whatever appears in between,
-    ///  and reads every refusal here again.
+    ///  Both positions read them the same way,
+    ///  so a build that leaves the window's constants unset answers the same refusal at either position.
+    ///
+    /// # Throws
+    /// A build whose waits are unset,
+    /// and a request nonce the kernel's own source of them refused.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const made = theHoldersTheArmEndsBeforeThePlan({ ...over, recordsRoot: '/proc', nonce: freshNonce(), line: theCommandOwnLine(), window, namespaces });
+    /// const numbers = arm.theNumbersBothPositionsAskBy();   // throws AHolderItCannotEnd
     /// ```
-    fn before_the_clone_leaves_its_slot(
-        &self,
-        over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+    fn the_numbers_both_positions_ask_by(
+        &self
+    ) -> Result<TheNumbersBothPositionsAskBy, AHolderItCannotEnd> {
         // What: the request this act's own lines carry, made here because the plan's request does not exist yet.
         // Why:  a `blocker-ended` line without a request could not be tied to what asked for it, and the plan's nonce is
         //  written only after the unmount this act makes possible.
@@ -167,10 +203,76 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
         // const line = theCommandOwnLine();
         // ```
         let line: TheCommandOwnLine = the_command_own_line();
-        let namespaces = TheLiveProcessTable {
+        return Ok(TheNumbersBothPositionsAskBy {
+            nonce,
+            window,
+            line,
+            namespaces: TheLiveProcessTable {
+                records_root: Path::new(THE_RECORDS_ROOT),
+            },
+        });
+    }
+}
+
+impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
+    /// What:
+    ///  Make the refusals the account's own reads can make,
+    ///  before the removal's entry answers a person's lock,
+    ///  and end nothing.
+    /// Why:
+    ///  A refusal here leaves the worktree mounted where it stands,
+    ///  the person's lock where they wrote it and no plan written,
+    ///  and a holder the command may not end is named,
+    ///  with the line to run again rather than handed to a program of the removal's own.
+    ///  The endings belong to the second position,
+    ///  which reads the same rows again,
+    ///  so nothing this call decides is carried into a signal.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theReadAndItsRefusalsBeforeTheLocksAnswer({ ...over, recordsRoot: '/proc', nonce: freshNonce(), line: theCommandOwnLine(), window, namespaces });
+    /// ```
+    fn the_read_and_its_refusals_before_the_locks_answer(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        let prepared: TheNumbersBothPositionsAskBy = self.the_numbers_both_positions_ask_by()?;
+        return the_read_and_its_refusals_before_the_locks_answer(&TheQuestionTheArmIsAsked {
+            slot: over.slot,
+            dataset: over.dataset,
+            holders: over.holders,
+            own_namespace: over.own_namespace,
+            own_mounts: over.own_mounts,
             records_root: Path::new(THE_RECORDS_ROOT),
-        };
-        return the_holders_the_arm_ends_before_the_plan(
+            nonce: &prepared.nonce,
+            line: &prepared.line,
+            window: prepared.window,
+            namespaces: &prepared.namespaces,
+        });
+    }
+
+    /// What:
+    ///  End in place the holders of the command's own namespace that force may end,
+    ///  after every refusal a read can make and before the removal asks for the unmount.
+    /// Why:
+    ///  A shell standing in the clone keeps its unmount refused,
+    ///  so the removal ends that process before it asks for the unmount and before its plan.
+    ///  The rows are the ones the first position read,
+    ///  and every holder is weighed again from its own record,
+    ///  so a holder the first position refused by name is refused here too and never ended.
+    ///  The endings' lines travel back through the arm because the removal's folder may not read this one's shapes.
+    ///  The act after the plan ends whatever appears in between.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const made = theEndingsAfterTheLastRefusal({ ...over, recordsRoot: '/proc', nonce: freshNonce(), line: theCommandOwnLine(), window, namespaces }, sleep);
+    /// ```
+    fn end_the_holders_the_read_passed(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        let prepared: TheNumbersBothPositionsAskBy = self.the_numbers_both_positions_ask_by()?;
+        return the_endings_after_the_last_refusal(
             &TheQuestionTheArmIsAsked {
                 slot: over.slot,
                 dataset: over.dataset,
@@ -178,10 +280,10 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 own_namespace: over.own_namespace,
                 own_mounts: over.own_mounts,
                 records_root: Path::new(THE_RECORDS_ROOT),
-                nonce: &nonce,
-                line: &line,
-                window,
-                namespaces: &namespaces,
+                nonce: &prepared.nonce,
+                line: &prepared.line,
+                window: prepared.window,
+                namespaces: &prepared.namespaces,
             },
             &mut std::thread::sleep,
         );

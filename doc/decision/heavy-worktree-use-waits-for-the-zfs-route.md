@@ -259,3 +259,18 @@ the hold stands for rounds outside the ZFS route,
 which would have stopped every round the owner ordered on 2026-11-29.
 
 Undone by saying so.
+
+## The owner's answer of 2026-12-02: the hold is over
+
+Asked on 2026-12-02 whether the sentence of 2026-11-18 still binds issues 6377,
+6386,
+6425 and 6440,
+the owner chose "Hold is over (Recommended)".
+The session's reading of 2026-11-29 on this page is thereby the owner's own for those four,
+and its veto is spent.
+The answer,
+with the option's whole text,
+is in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under "Three answers of 2026-12-02".
+What the option said stays true:
+a `git worktree add` on this machine is still a plain checkout plus an entry-by-entry copy of ignored files.

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- Build the gate's base image: the newest CachyOS image on its `latest` tag with the Rust toolchain, Git, Node, pnpm, `strace` and
- cargo-nextest, all current pacman packages, and report which release of each the image got.
+ Build the gate's base image: the newest CachyOS image on its `latest` tag with the Rust toolchain `toolchain.lock.json`
+ names, Git, Node, pnpm, `strace` and cargo-nextest, and report that compiler's own version line beside the release of
+ each pacman package the image got.
 
  `native:test:container` does the same before it builds the gate image, so this runner exists to build the base ahead of
  time, to rebuild it after a CachyOS update with chosen limits, and to prove what it holds. It pulls the `latest` tag and
@@ -36,6 +37,9 @@ const jsonIndent = 2;
 /**
  Pacman packages whose installed releases the build reports: the tools the tests run, taken from the distribution as
  it is (the owner chose no pins, 2026-11-04), so the release each run got is evidence worth keeping.
+
+ Rust is not one of them, and no pacman package replaces it: the image installs the toolchain the lock names with
+ pacman's `rustup`, so the compiler is reported by its own version line below rather than as a package release.
  */
 const reportedPackages = [
   'git',
@@ -47,7 +51,6 @@ const reportedPackages = [
   'pnpm',
   'strace',
   'cargo-nextest',
-  'rust',
 ] as const;
 
 /**
@@ -138,6 +141,38 @@ const version = gitReported.stdout
   .trim();
 if (!version.startsWith('git version '))
   throw new NativeVerificationError(`The base image returned an unexpected Git version line: ${version}`);
+/**
+ Result of asking the base's compiler for its version line, in a container without network: the toolchain the lock
+ names, as `rustc` itself answers it.
+ */
+const compilerReported = await runCommand({
+  command: 'podman',
+  args: [
+    'run',
+    '--rm',
+    '--init',
+    '--network=none',
+    ...runLimitArguments({
+      limits: containerLimits,
+      withPidsLimit: true,
+    }),
+    base.id,
+    'rustc',
+    '--version',
+  ],
+  capture: true,
+});
+/**
+ The version line the base's compiler printed.
+ */
+const compiler = compilerReported.stdout
+  .trim();
+/**
+ Whether that line is a nightly's, which is the only kind the lock records: a release number here means the image compiled
+ with a distribution compiler, and the gate's evidence would then say nothing about the compiler the releases use.
+ */
+if (!compiler.includes('-nightly'))
+  throw new NativeVerificationError(`The base image's compiler answered ${compiler || 'nothing'}, which is no nightly toolchain; it installs the name toolchain.lock.json records and nothing else.`);
 await writeFile(
   join(
     evidence,
@@ -147,10 +182,11 @@ await writeFile(
     {
       ...base,
       version,
+      compiler,
       packages,
     },
     null,
     jsonIndent,
   )}\n`,
 );
-console.log(`${base.built ? 'Built' : 'Found'} the gate base ${base.tag} (${base.id}) on ${base.cachyosImage} (${base.cachyosImageId}); ${version}; ${packages.join(', ')}; evidence ${evidence}`);
+console.log(`${base.built ? 'Built' : 'Found'} the gate base ${base.tag} (${base.id}) on ${base.cachyosImage} (${base.cachyosImageId}); ${compiler}; ${version}; ${packages.join(', ')}; evidence ${evidence}`);

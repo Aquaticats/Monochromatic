@@ -345,7 +345,25 @@ where
         let tasks: Vec<PathBuf> = namespaces
             .the_processes_of(holder.namespace.as_str())
             .map_err(|reason| return cannot_end(&holder.namespace, reason.as_str()))?;
-        let locked: bool = namespaces.is_locked(holder.task.as_path());
+        // What: the answer "locked", asked only where the one process the scan kept as evidence is read to be in the
+        //  holder's mount namespace now.
+        //  `the_namespace_of(..) == Ok(..)` is true only when that read succeeded and named the holder's namespace,
+        //  and `&&` stops at the first `false`, so the lock is never asked about a process that is not shown to be here.
+        // Why:  whether the kernel locked a copy is a fact of the namespace that holds it, asked through one process,
+        //  and a process that has left the namespace since the scan, or a number the kernel gave another process,
+        //  would answer for a namespace that is not the holder's (issue 6900).
+        //  A read that fails is `Err`, which is never equal to `Ok(..)`, so the namespace is read as not locked,
+        //  the answer that ends only a task a read shows to hold the clone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let here = false;
+        // try { here = namespaces.theNamespaceOf(holder.task) === holder.namespace; } catch { /* not shown to be here */ }
+        // const locked = here && namespaces.isLocked(holder.task);
+        // ```
+        let locked: bool = namespaces.the_namespace_of(holder.task.as_path())
+            == Ok(holder.namespace.clone())
+            && namespaces.is_locked(holder.task.as_path());
         let mount_points: Vec<PathBuf> = holder
             .mounts
             .iter()

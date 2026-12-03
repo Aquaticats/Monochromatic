@@ -416,7 +416,17 @@ pub enum RemovalStop {
         incomplete: usize,
     },
 
+    /// The act went to a child of its own session,
+    /// or may have:
+    /// the child did not say which session it started.
+    /// Either way the child holds the slot's claim or may yet take it,
+    /// so the order leaves the claim as it stands and this command's return rewrites nothing.
     TheActWentToAChildOfItsOwnSession {
+        /// The line a person reads:
+        /// the child,
+        /// what this command had done,
+        /// where the record of what the child ended is,
+        /// and the status this command ends with.
         said: String,
     },
 

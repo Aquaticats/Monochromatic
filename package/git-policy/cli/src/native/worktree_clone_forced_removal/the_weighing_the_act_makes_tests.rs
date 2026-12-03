@@ -97,6 +97,10 @@ const A_HOLDER_PID: i32 = 4242;
 /// which is no process of this machine.
 const A_REFUSED_TASK_PID: i32 = 4243;
 
+/// The process number of a task of the holder's namespace that holds nothing of the clone,
+/// which is no process of this machine.
+const A_BYSTANDER_PID: i32 = 4244;
+
 /// The start time every control's holder record carries.
 const A_START: u64 = 900;
 
@@ -313,6 +317,71 @@ impl AHolderNamespacesTasks for AStatedNamespaces {
     }
 }
 
+/// What:
+///  A namespace read in which the kernel calls `ANOTHER_NAMESPACE` locked and no other namespace.
+/// Why:
+///  The stated read answers one lock for every task it is asked about,
+///  so a control whose evidence task stands in a locked namespace,
+///  with the holder's own namespace not locked,
+///  would have the stated read call the holder's own tasks locked too,
+///  which no kernel does:
+///  the owner of a mount namespace is a fact of that namespace and of no task.
+///  Every answer but the lock's is the stated read's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namespaces = { ...stated, isLocked: (task) => stated.theNamespaceOf(task) === ANOTHER_NAMESPACE };
+/// ```
+struct AKernelThatLocksOnlyAnotherNamespace<'a> {
+    /// The stated read every answer but the lock's comes from.
+    stated: &'a AStatedNamespaces,
+}
+
+impl AHolderNamespacesTasks for AKernelThatLocksOnlyAnotherNamespace<'_> {
+    fn the_processes_of(
+        &self,
+        namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return self.stated.the_processes_of(namespace);
+    }
+
+    fn why_this_task_holds(
+        &self,
+        task: &Path,
+        mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return self.stated.why_this_task_holds(task, mount_points);
+    }
+
+    fn the_namespace_of(
+        &self,
+        task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return self.stated.the_namespace_of(task);
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return self.stated.the_control_group_line_of(task);
+    }
+
+    fn is_locked(
+        &self,
+        task: &Path,
+    ) -> bool {
+        // What: whether the namespace the task stands in is the one this stand-in calls locked.
+        // Why:  the kernel's answer follows the namespace a task is in, so a task that moved answers for where it is now.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return stated.theNamespaceOf(task) === ANOTHER_NAMESPACE;
+        // ```
+        return self.stated.the_namespace_of(task) == Ok(String::from(ANOTHER_NAMESPACE));
+    }
+}
+
 /// The holder the scan names,
 /// with the mount the control states.
 fn the_holder(task: &Path) -> AHolderTheScanNamed {
@@ -331,7 +400,7 @@ fn the_holder(task: &Path) -> AHolderTheScanNamed {
 /// over one process table and one stated namespace read.
 fn the_act<'a>(
     table: &'a AProcessTable,
-    namespaces: &'a AStatedNamespaces,
+    namespaces: &'a dyn AHolderNamespacesTasks,
     holders: &'a [AHolderTheScanNamed],
 ) -> TheActTheArmMakes<'a> {
     return TheActTheArmMakes {
@@ -654,6 +723,104 @@ fn a_number_reused_between_the_scan_and_the_signal_is_not_weighed() {
         "the sentence says nothing was ended: {}",
         refused.said
     );
+}
+
+/// What:
+///  A holder namespace is not called locked because the process the scan kept as evidence
+///  now stands in a namespace the kernel locked,
+///  and no task of the holder's namespace is counted as a locked holder.
+/// Why:
+///  Whether a copy is locked is a fact of the namespace that holds it,
+///  and the act asks the kernel about one process,
+///  which says nothing of the holder's namespace once that process has left it
+///  or its number names another process
+///  (issue 6900).
+///  A task of the holder's namespace that holds nothing of the clone is then no holder,
+///  so the act refuses with the sentence for a namespace nothing holds
+///  and ends nothing,
+///  where it used to count that task a locked holder
+///  and end it with no read that shows it holds the clone.
+///  The stated kernel calls the evidence task's new namespace locked
+///  and the holder's own namespace not,
+///  and the control states both answers before it asks the act,
+///  so a control that passes by the stated read calling every task locked is not this one.
+#[test]
+fn a_holder_namespace_is_not_called_locked_by_an_evidence_task_that_now_stands_in_a_locked_one() {
+    let table: AProcessTable =
+        AProcessTable::under("the-weighing-evidence-task-in-a-locked-namespace");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sandbox-launcher",
+    );
+    table.holding(
+        A_BYSTANDER_PID,
+        1,
+        A_BYSTANDER_PID,
+        A_BYSTANDER_PID,
+        A_START,
+        "bystander",
+    );
+    let evidence: PathBuf = table.task_of(A_HOLDER_PID);
+    let bystander: PathBuf = table.task_of(A_BYSTANDER_PID);
+    let stated = AStatedNamespaces {
+        tasks: vec![bystander.clone()],
+        holds: vec![(bystander.clone(), TaskHolds::DoesNotHold)],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-4.scope\n"),
+        locked: false,
+        moved: vec![(evidence.clone(), String::from(ANOTHER_NAMESPACE))],
+        tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
+    };
+    let kernel: AKernelThatLocksOnlyAnotherNamespace<'_> = AKernelThatLocksOnlyAnotherNamespace {
+        stated: &stated,
+    };
+    assert!(
+        kernel.is_locked(evidence.as_path()),
+        "the stated kernel calls the namespace the evidence task now stands in locked"
+    );
+    assert!(
+        !kernel.is_locked(bystander.as_path()),
+        "the stated kernel does not call the holder's own namespace locked"
+    );
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(evidence.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    // What: the act's answer, which must be a refusal and no list of tasks to end.
+    // Why:  a list that names the bystander is the list the act ends,
+    //  and the failing run prints it, so the kind and the read that counted the task are read from the failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = expectErr(theWeighingTheActMakes(act, read, chain, set, kernel));
+    // ```
+    let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
+        &the_act(&table, &kernel, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &kernel,
+    )
+    .expect_err("a namespace that is not locked and whose tasks hold nothing of the clone ends none of them");
+    for part in [
+        "no task of that namespace is shown to hold it",
+        "Nothing was ended",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
 }
 
 /// What:

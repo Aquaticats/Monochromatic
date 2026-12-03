@@ -184,11 +184,16 @@ fn keep_the_nested_repositories_a_clean_would_delete(
     };
     let deleted: Vec<Vec<u8>> = match facts.clean_deleted_paths(as_typed) {
         Ok(answer) => answer,
-        // Git refuses this clean itself, so it deletes nothing and Git's own refusal is the answer the person gets.
-        Err(message) if message.starts_with(UNREADABLE_CLEAN_DELETION) => {
+        // Git refuses one clean region itself, `-x` written with `-X` (measured with Git 2.56.1:
+        //  `fatal: options '-x' and '-X' cannot be used together`, exit 128). That clean deletes nothing, and Git's
+        //  own refusal is the answer the person gets.
+        Err(message)
+            if parsed.both_ignored_modes && message.starts_with(UNREADABLE_CLEAN_DELETION) =>
+        {
             return NestedRepositories::Nothing;
         }
-        // A reading that never answered could hide a repository, so the clean stops here.
+        // Every other failed reading answered nothing about what the clean would delete, so a repository can
+        //  stand behind it and the clean stops here rather than deleting it unseen.
         Err(message) => {
             return NestedRepositories::Refused {
                 message,

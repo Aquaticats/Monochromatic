@@ -12,6 +12,11 @@
 //! with no lock and no record of the process,
 //! and the renewal stops the moment the value that started it goes,
 //! however the command ends.
+//! The first renewal is made at once and never after a whole span:
+//! a tree is somebody's from the moment it is held,
+//! and a tree that arrived already old
+//! (a drawn tree carries the age of the pool member it was drawn from)
+//! would otherwise sit at the sweep's own age for a whole span before its holder first renewed it.
 //! `SCRATCH_REFRESH_EVERY` is a twenty-fourth of the stale age,
 //! so a sweep that runs at any moment finds a live tree at most an hour old.
 //!
@@ -64,11 +69,17 @@ pub struct ScratchRenewal {
 
 impl ScratchRenewal {
     /// What:
-    ///  Starts renewing `path` every `every`.
+    ///  Starts renewing `path` every `every`,
+    ///  the first renewal made before this call returns.
     /// Why:
     ///   A caller that cannot start a thread keeps the tree without a renewal,
     ///  which is what the wrapper did for its whole life until now;
-    ///  the tree then ages out as an unrenewed one does.
+    ///  the tree then ages out as an unrenewed one does,
+    ///  and the one renewal made here still says the tree is somebody's.
+    ///  The first renewal is made here rather than inside the thread,
+    ///  because a tree that arrived already old is a tree a sweep takes while its holder waits out the first span:
+    ///  the mark is the whole of what says the tree is somebody's,
+    ///  and a thread's first beat is a scheduling delay away.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -78,6 +89,8 @@ impl ScratchRenewal {
         path: &Path,
         every: Duration,
     ) -> Self {
+        // The tree is somebody's from this moment, whatever age it arrived with.
+        renew(path);
         let (stop, waited): (Sender<()>, Receiver<()>) = channel();
         let renewed: PathBuf = path.to_path_buf();
         let started = std::thread::Builder::new()

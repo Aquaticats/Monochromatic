@@ -96,10 +96,15 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
     // ```
     let mut done: TheRemovalDone = match the_ordered_removal(input, &claim) {
         Ok(done) => done,
-        // What: a stop that hands the act to a child of its own session leaves the claim to that child.
-        // Why:  the child rewrote the claim file to name itself before it said which session it started,
+        // What: a stop that hands the act to a child of its own session leaves the claim to that child,
+        //       whether or not the child said which session it started.
+        // Why:  the child renames its own record over the claim file before it says which session it started,
         //  so a release here would put a released record over the child's own claim and let a second
-        //  command destroy the same clone while the child still works (the alpha.58 read's finding 4).
+        //  command destroy the same clone while the child still works (the alpha.58 read's finding 4),
+        //  and a command that stopped waiting for that line cannot tell a child that has renamed from one that has not
+        //  (issue 6899). Left alone, the file names this command until the child takes it, and the child takes it
+        //  only while this file is still the newest generation; a child that never comes leaves a claim naming
+        //  a process that has gone, which the next command takes over under the claim's own rule.
         //
         // In TS you'd write (pseudocode):
         // ```ts

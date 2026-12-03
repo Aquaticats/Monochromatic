@@ -207,13 +207,26 @@ impl Pass<'_> {
         {
             return Ok(());
         }
-        let mut input: File = match File::open(&source) {
+        // What: the source is opened without waiting for a writer and without following a link.
+        // Why: the listing said this name held a regular file, and the name may be a named pipe by now; `File::open` on a
+        //  pipe waits for a writer that may never come, and the last delta runs while the migration holds
+        //  `.git/index.lock`, so that wait blocks every Git command in the checkout with nothing said and no end
+        //  (issue 6420). A name that is a link now is not followed either: another file's bytes are not this entry's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const input = openWithoutBlocking(source); // O_NONBLOCK | O_NOFOLLOW
+        // ```
+        let mut input: File = match crate::plain_file::open_without_blocking(&source) {
             Ok(opened) => opened,
             Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
                 self.stats.unreadable.push(relative.to_path_buf());
                 return Ok(());
             }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err(error)
+                if error.kind() == std::io::ErrorKind::NotFound
+                    || error.raw_os_error() == Some(libc::ELOOP) =>
+            {
                 self.stats.vanished += 1;
                 return Ok(());
             }
@@ -224,6 +237,8 @@ impl Pass<'_> {
             attempt += 1;
             let before: Metadata =
                 MigrateError::from_io_result(input.metadata(), "examine", source.as_path())?;
+            // The handle answers what the name holds now: a pipe, a device or a directory there is no file to copy, and
+            //  the entry is taken for one that changed while the pass ran.
             if !before.is_file() {
                 self.stats.vanished += 1;
                 return Ok(());
