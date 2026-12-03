@@ -9585,6 +9585,11 @@ and a copy that ended always leaves its record.
       (the decision record's section "A plain `!git` alias stays judged"),
       so that state of the round does not merge as briefed:
       if the round took the judging out it is returned with a note to put it back.
+      The session read the round's report and branch at 2026-12-02T18:47:52-05:00:
+      it stopped at that state by itself,
+      the alias control file is not in its diff,
+      and the hold is lifted,
+      so the round merges on its bar in its turn.
       Its other state from the same answers,
       a forced clean that deletes a nested repository and logs it,
       may merge:
@@ -9630,6 +9635,77 @@ and a copy that ended always leaves its record.
       The shadow tools have a merge owner again,
       agent `ae4d0ffd92b046680`,
       started when the fourth run of the round on issue 6895 ended idle.
+    - The round on issue 6900 merged as `f80b731579`
+      (written at 2026-12-02T18:36:59-05:00),
+      so both High findings of the read of `0.6.1-alpha.60` are mended on `main`.
+      Issues 6899 and 6900 stay open on purpose:
+      neither merged tree was rebuilt after `main` moved,
+      and no guest or threaded run was made.
+      Each is closed by the session,
+      with the evidence in its closing comment,
+      when the wrapper's merge owner names the first round whose branch holds both merges
+      and that round's check and suite are green;
+      its merge message then carries a line that begins `FIRST BUILD ON BOTH HIGH MENDS:`.
+      The two merged branches are deleted,
+      local and on origin.
+      One visible change to state when they close:
+      a namespace that is locked,
+      whose evidence process has moved away,
+      now reads as not locked,
+      so the removal refuses after the plan and ends nothing.
+    - The cargo-shadow round on issue 6895 merged as `d03b034dee`
+      (written at 2026-12-02T18:42:04-05:00),
+      and its new control is red on this workstation:
+      the whole suite on the merged tree ran 1457 tests,
+      passed 1456 and failed
+      `lean_size_caps_tests::a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure`.
+      The fixture measures the unit before it makes its two mount-point folders,
+      and on ZFS a directory's size follows its entries;
+      the mend of issue 6895 itself holds.
+      Issue 6903 is filed and a test-only round is queued at order 136 (prefix `za`).
+      The next cargo-shadow alpha waits for that round by the session's choice.
+      The shadow tools' merge owner ended by itself after the merge,
+      with its brief current,
+      because no shadow round was running;
+      a successor is started when the round on issue 6903 ends.
+    - Three surveys of the branches the old hold kept ended at about 18:50
+      (written at 2026-12-02T18:56:28-05:00;
+      their tables and reports are copied to `~/temp/agent/kept-survey-tables-2026-12-02/`,
+      which is scratch and expires a day after its last change).
+      Issue 6386:
+      twenty-four states,
+      twelve to build;
+      the session chose to rebuild them on `main` in rounds,
+      and a read-only round at order 138 lays that out as a plan page in its `keep/` folder,
+      which the session commits as an unapproved proposal and gives to a gate reader.
+      Issue 6440:
+      eighteen states,
+      four to build;
+      three of them are one mechanism that rests on answers of 2026-11-13 and 2026-11-15,
+      older than the unit-age removal `main` has since 2026-11-28,
+      so no round is briefed from them until the age of those answers against the code is settled;
+      the fourth,
+      a person's directory under the build base that a pass would remove after twenty-one idle days,
+      gets the cheapest safe change and one control.
+      Issue 6425:
+      thirty-five states,
+      ten to build;
+      four are one-line changes,
+      three are mechanisms,
+      and the bound for a worktree nobody claims waits for the owner's number.
+      None of these rounds is briefed yet except the plan round.
+    - A read-only round at order 137 drafts the owner's questions from the survey of issue 6381,
+      the merge of issue 6296 and entry 8 of the survey of issue 6428,
+      with a check of each answer's age against the code.
+      A gate reader on Claude Sonnet checks three questions drafted earlier (issues 6286,
+      574 and 492);
+      its file is `~/temp/agent/gate-read-of-three-drafted-owner-questions-issues-6286-574-492-2026-12-02/keep/review.md`.
+    - The wrapper's merge owner reaches its context bound after two or three rounds
+      (the tenth read 243,000 tokens after two merges and 14.5 million in all),
+      which is why merges are the slowest step.
+      The mend in hand:
+      two merge owners at once,
+      each with its own copy of the toolkit folder and its own list of rounds.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9679,7 +9755,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 136;
+    The next free order is 139;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
