@@ -1,0 +1,323 @@
+name: site-publish
+
+# Publishes aquati.cat, its two AWS names and its Fastly name, end to end.
+# Design: package/ssg/aquati.cat/DESIGN.site-update-of-2026-12.md, Part 3 ("The shape, in one paragraph",
+# "The workflow", "The order of a publish, and what makes each step visible") and Part 2 step 10.
+# Decisions: package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md.
+#
+# - Trigger: workflow_dispatch only, never a push. A push to main publishes nothing, which is why the live site
+#   stayed seven months old.
+# - dry-run defaults to true: it builds and sweeps, and every job after `sweep` carries `if: ${{ ! inputs.dry-run }}`,
+#   so a dry run creates no release and writes no mirror.
+# - One approval gates the publish: `environment: site-publish` sits on `release` alone, the origin's commit point.
+#   Nothing downstream of it can start until it finishes, so no other job needs an environment (design, "The workflow").
+# - One job writes to a repository from a token stored in this one: `release`, through SITE_BUILDS_TOKEN, which carries
+#   write on Aquaticats/aquati.cat-builds and nothing else. Its own `contents: read` is deliberate: the release it creates
+#   belongs to another repository.
+# - The order is the design's: one release with every asset at once, then the origin is asked to answer the new build,
+#   and only then are the two mirrors written. A failed first publish therefore leaves the mirrors serving what they
+#   served before.
+# - Step programs live in package/ssg/aquati.cat/src/publish-steps/, because a shell step of more than two code lines is
+#   refused by monochromatic-lint (doc/planning/workflow-shell-line-limit.md) and those programs are type-checked with
+#   the package.
+# - The repositories' tools come from `task-run`, the node task CLI .github/actions/task-cli-setup exposes; no workflow
+#   here runs `mise` (the action's own description: it replaces `mise run` in every workflow).
+# - The `sweep` job runs on the runner itself and not in ghcr.io/aquaticats/monochromatic-playwright, although the
+#   design says "ubuntu-latest in the repository's Playwright image": measured 2026-12-03 in
+#   monochromatic-playwright (localhost image of playwright.Dockerfile, `command -v` in a podman run with no network),
+#   that image carries git, node, npm, npx, tar and gpg and carries no caddy, no podman and no agent-browser, which are
+#   the three programs `test:caddy-block` and `test:sweep` need. What the sweep drives and how it gets its browser is
+#   the sweep task's, not this file's.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Full commit hash to publish (must be on main)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Build and sweep only, no release, no mirror write'
+        type: boolean
+        default: true
+
+permissions: {}
+
+# Serialize runs: two publishes at once would write one KV Store and one bucket from two artifacts, and the Fastly
+# publisher's own `clean` must never overlap a publish (VETTING.fastly-static-publisher-2026-12-03, condition 4).
+# cancel-in-progress=false keeps a running publish alive; the second run queues.
+concurrency:
+  group: site-publish
+  cancel-in-progress: false
+
+jobs:
+  version:
+    # Resolves the commit and stamps the build id once, so the manifest, the release and every check carry one string.
+    # The input arrives through `env`, so no value is interpolated into a step before it is checked.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.stamp.outputs.commit }}
+      build: ${{ steps.stamp.outputs.build }}
+    env:
+      INPUT_COMMIT: ${{ inputs.commit }}
+    steps:
+      - name: Checkout the history the ancestry check reads
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          # fetch-depth: 0 fetches every branch, so origin/main exists for `git merge-base --is-ancestor` even
+          # when the run was dispatched from another branch.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/task-cli-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Stamp the commit and the build id
+        id: stamp
+        run: node package/ssg/aquati.cat/src/publish-steps/stamp-build-id.ts
+
+  build:
+    # Builds the site once and writes the manifest every later step reads. No other job calls `date` or derives a
+    # version from anything else: `build` is the string `version` stamped.
+    needs: [version]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the commit to publish, with the history the post dates come from
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          # Every post's dates come from `git log --follow` (package/ssg/aquati.cat/README.md, src/lib/git-dates.ts),
+          # so a shallow checkout would date every page from its first fetched commit.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+
+      - name: Build the site
+        run: task-run //package/ssg/aquati.cat:build
+
+      - name: Write the build manifest
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: task-run //package/ssg/aquati.cat:publish:manifest -- --build "$BUILD"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          # The archive root is dist/, so every job that downloads it to `path: dist` gets dist/index.html and not
+          # dist/dist/index.html. The release job checks dist/site-build.json is there, so a change in that layout
+          # fails the publish instead of publishing an empty tree.
+          name: site-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  sweep:
+    # Serves the artifact that will ship with the checked-in Caddy block, then runs the 480 loads (120 pages at 320px
+    # and 1280px in light and dark). It runs on a dry run too, which is why it carries no `! inputs.dry-run` condition.
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download the build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+
+      - name: Serve the checked-in Caddy block
+        run: task-run //package/ssg/aquati.cat:test:caddy-block
+
+      - name: Sweep the build
+        run: task-run //package/ssg/aquati.cat:test:sweep -- --dist dist
+
+      - name: Upload the sweep report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          # The directory `test:sweep` writes its report into, which the release notes then link.
+          name: site-sweep-report
+          path: sweep-report
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    # The origin's commit point: one release in the builds repository, holding every asset at once, because immutable
+    # releases forbid adding files later. Only this job asks for approval.
+    needs: [version, sweep]
+    if: ${{ ! inputs.dry-run }}
+    runs-on: ubuntu-latest
+    environment: site-publish
+    permissions:
+      # Read on this repository, deliberately: the release belongs to Aquaticats/aquati.cat-builds and is created with
+      # SITE_BUILDS_TOKEN, which the job's own GITHUB_TOKEN cannot reach.
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/task-cli-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Download the build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Create the build release with every asset at once
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+          COMMIT: ${{ needs.version.outputs.commit }}
+          GH_TOKEN: ${{ secrets.SITE_BUILDS_TOKEN }}
+          SITE_BUILDS_GPG_KEY: ${{ secrets.SITE_BUILDS_GPG_KEY }}
+          SITE_BUILDS_GPG_PASSPHRASE: ${{ secrets.SITE_BUILDS_GPG_PASSPHRASE }}
+        run: node package/ssg/aquati.cat/src/publish-steps/create-build-release.ts
+
+  wait-origin:
+    # Polls the origin's manifest every 20 seconds for up to 20 minutes and succeeds when it answers this build. That
+    # answer is the proof the origin is ready, and it is what lets the mirrors be written only after it.
+    needs: [version, release]
+    if: ${{ ! inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/task-cli-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Wait for the origin to answer the new build
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: node package/ssg/aquati.cat/src/publish-steps/wait-for-origin.ts
+
+  aws:
+    # Writes the S3 copy both AWS names serve, through Origin Access Control. No stored key: the job assumes
+    # vars.AWS_SITE_ROLE_ARN with the OIDC token, and the role's trust names
+    # repo:Aquaticats/Monochromatic:ref:refs/heads/main with job_workflow_ref pinned to this file on main
+    # (design, runbook step 7).
+    needs: [version, wait-origin]
+    if: ${{ ! inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # The two repository variables `publish:aws` reads. Its own --bucket and --region override both, which is how
+      # Part 2 step 12 points it at a throwaway bucket.
+      AWS_SITE_BUCKET: ${{ vars.AWS_SITE_BUCKET }}
+      AWS_SITE_REGION: ${{ vars.AWS_SITE_REGION }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+
+      - name: Download the build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Assume the site role through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_SITE_REGION }}
+
+      - name: Write the mirror's own copy
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD"
+
+  fastly:
+    # Publishes a new named collection through the static publisher, points the service's `live` collection at it, and
+    # then deletes the collections that expired. The three run in one task, one after another, so the cleanup can never
+    # overlap a publish (VETTING.fastly-static-publisher-2026-12-03, condition 4).
+    needs: [version, aws]
+    if: ${{ ! inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # The token travels as an environment variable and never as --fastly-api-token, which would put it in `ps`
+      # (VETTING, condition 6).
+      FASTLY_API_TOKEN: ${{ secrets.FASTLY_API_TOKEN }}
+      FASTLY_SERVICE: ${{ vars.FASTLY_SERVICE }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+
+      - name: Download the build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Publish the mirror's own copy
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: task-run //package/ssg/aquati.cat:publish:fastly -- --build "$BUILD"
+
+  verify:
+    # Asks all four names which build they serve, so "the same build in four places" is a measurement and not an
+    # intention. On the first publish this fails on the three mirror names, because their live switches are the owner's
+    # runbook steps 17 and 18; the owner's own `publish:verify` in step 19 is what then closes it (design, Part 3).
+    needs: [version, fastly]
+    if: ${{ ! inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+
+      - name: Ask all four names which build they serve
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat
