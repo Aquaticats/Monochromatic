@@ -37,7 +37,14 @@ Three merges of `origin/main` happened on it:
   and it brought the unreadable record's sentence its own constant in
   `worktree_copying/a_bound_slots_removal_sentences.rs`,
   two control files and one record page,
-  and none of this round's four files.
+  and none of this round's four files;
+- the fifth is merge commit `bd0f1c51a8` (`git log --format=%cI` of it:
+  `2026-12-03T01:57:17-05:00`),
+  merging `origin/main` at `c9bf81662c`'s descendant,
+  and it brought 32 files,
+  none of them under `package/git-policy`,
+  so the tree it leaves for this crate is the tree the end runs of step 5 measured
+  (`git diff --name-only $(git merge-base HEAD origin/main)..origin/main | rg '^package/git-policy'` answers nothing).
 
 None of the four files this round changed is among them:
 `git log --oneline -1 origin/main -- <each of the four>` answers `c345754d4b` and `74be85bfaf`,
@@ -248,6 +255,7 @@ their environment and their output trimming.
 
 All of these ran on the machine of prefix `zm-`,
 on the tree of merge commit `e0fee2abad`,
+which the fifth merge leaves unchanged for this crate,
 and each printed its own `DONE=` status line with exit 0.
 The logs are in `keep/`:
 
