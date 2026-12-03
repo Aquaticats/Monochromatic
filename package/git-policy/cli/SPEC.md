@@ -29106,10 +29106,24 @@ Before release readiness:
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
   (`mise run //package/git-policy/cli:native:test:container`),
-  with Clippy running the Rust toolchain `toolchain.lock.json` records
+  which compiles with the Rust toolchain `toolchain.lock.json` records:
+  the container image installs `.tools.rust.version` through pacman's `rustup`
+  (`native-test-base.Containerfile`),
+  `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
+  `mise run //package/git-policy/cli:test:git-image` prints the compiler's own version line,
+  and the image tag covers the name,
+  so a lock that moves the date builds a new base;
+  Clippy also runs the Rust toolchain `toolchain.lock.json` records
   (the gate refuses,
   naming the missing component,
   when that toolchain has no Clippy);
+- every workflow that builds this crate's release installs that same toolchain through
+  `.github/actions/rust-toolchain-setup`,
+  which reads `.tools.rust.version`,
+  exports `RUSTUP_TOOLCHAIN` to the job,
+  and prints the compiler it got,
+  so a release is built by the compiler the gate ran
+  (issue 6435);
 - the btrfs controls pass on this host,
   which a release that is not an alpha waits for before it dispatches
   (`mise run //package/git-policy/cli:native:release:host-controls`):
