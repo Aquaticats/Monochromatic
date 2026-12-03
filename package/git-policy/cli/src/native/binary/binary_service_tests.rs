@@ -1103,6 +1103,26 @@ fn unrelated_journal_program(
     fixture: &Fixture,
     journal: &Path,
 ) -> Child {
+    return unrelated_journal_program_started_in(fixture, fixture.root.as_path(), journal);
+}
+
+/// What:
+///  The same program, started in the working folder the control names,
+///  with the `--journal` word it hands it.
+/// Why:
+///   A program started with a relative word keeps that word,
+///  and the folder it names is the one in the working folder the program was started in,
+///  so a control of that state has to start its program there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = spawn(program, ['--journal', 'gone/journal'], { cwd: fixture.root, stdin: 'pipe' });
+/// ```
+fn unrelated_journal_program_started_in(
+    fixture: &Fixture,
+    working: &Path,
+    journal: &Path,
+) -> Child {
     let program: PathBuf = fixture.root.join("unrelated-tool");
     std::fs::write(
         program.as_path(),
@@ -1116,6 +1136,7 @@ fn unrelated_journal_program(
     .expect("an executable program");
     let mut command: Command = Command::new(program.as_path());
     command
+        .current_dir(working)
         .arg("--journal")
         .arg(journal)
         .stdin(Stdio::piped())
@@ -1173,6 +1194,67 @@ fn the_settle_command_is_not_held_by_an_unrelated_program_whose_journal_folder_i
             .expect("the unrelated program's state")
             .is_none(),
         "the unrelated program runs while the command looks at the processes"
+    );
+    let settled = run_settle_past_a_refusal(&fixture, &repo);
+    let stdout: String = String::from_utf8_lossy(settled.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(settled.stderr.as_slice()).into_owned();
+    drop(unrelated.stdin.take());
+    let _ended = unrelated.wait();
+    assert_eq!(settled.code, Some(0), "{stdout}{stderr}");
+    assert!(
+        stdout.contains("finished batch 1"),
+        "{stdout} (standard error: {stderr})"
+    );
+    assert!(
+        !open.exists() && finished.exists(),
+        "the open batch of the earlier journal was finished"
+    );
+    remove_settled(&fixture);
+}
+
+/// Review of the class the absolute-word control above states, for a word that is relative:
+/// a program of this account alive with a relative `--journal` whose folder went holds nothing.
+/// Why:
+///   The look resolved a relative word in the working folder of the program that carries it,
+///  and then settled it only when the word was absolute:
+///  a relative word whose folder was gone answered "unsure",
+///  which the settle command reads as a service that may be running,
+///  so `git … settle` refused and changed nothing for as long as that program lived
+///  (four `service::the_settle_command_*` controls failed once that way, issue 6428's finding 19).
+///  A folder that is not there holds no batch of this worktree,
+///  whichever way its word was spelled.
+#[test]
+fn the_settle_command_is_not_held_by_a_program_whose_relative_journal_folder_is_gone() {
+    let fixture: Fixture = fixture("service-settle-beside-a-relative-journal");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let instance: String = instance_of(repo.join(".git").as_path());
+    let earlier: PathBuf = fixture
+        .root
+        .join("home/.local/state/cli-git/service")
+        .join(instance.as_str());
+    let (open, finished) = leave_a_batch_open(
+        &fixture,
+        &repo,
+        instance.as_str(),
+        earlier.as_path(),
+        "relative-journal",
+    );
+    // The word as the program carries it, which is what the look reads from its command line.
+    let word: PathBuf = PathBuf::from("gone/journal");
+    let mut unrelated: Child =
+        unrelated_journal_program_started_in(&fixture, fixture.root.as_path(), word.as_path());
+    let begun: Instant = Instant::now();
+    while !a_process_names(word.as_path()) {
+        assert!(
+            begun.elapsed() < PATIENCE,
+            "the program never showed its relative journal word"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let gone: PathBuf = fixture.root.join(word.as_path());
+    assert!(
+        !gone.exists(),
+        "the program's folder is not there, as a stale folder is not"
     );
     let settled = run_settle_past_a_refusal(&fixture, &repo);
     let stdout: String = String::from_utf8_lossy(settled.stdout.as_slice()).into_owned();
