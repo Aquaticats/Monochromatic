@@ -179,3 +179,11 @@ console.log(`Fastly serves build ${build} from collection ${LIVE_COLLECTION}; th
 [tasks."test:caddy-block"]
 description = "Serve the checked-in Caddy site block over a throwaway dist/ and assert every cache class and the not-found page as a response; pass another Caddyfile path to read that one by the same assertions"
 run = "node src/build/caddy-block.integration.test.ts"
+
+[tasks."test:sweep"]
+description = "Serve a built tree on loopback and sweep every page at 320px and 1280px in both colour schemes, writing a report; fails on any finding the publish blocks on"
+run = "node sweep/run-the-sweep-over-a-build.ts"
+
+[tasks."test:sweep:control"]
+description = "Prove the sweep can fail and pass: red on a tree with two planted defects (a 900px box and a 2.85:1 date), green on a clean one"
+run = "node sweep/run-the-control-of-the-sweep.ts"

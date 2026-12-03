@@ -121,6 +121,8 @@ jniLibs/
 # Runtime outputs, caches, and temporary files
 cache/
 .cache/
+# What `test:sweep` writes beside the tree it swept: per-arm records, summary and report.
+sweep-report/
 .wrangler/
 temp/
 tmp/
