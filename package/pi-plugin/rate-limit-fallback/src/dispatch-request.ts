@@ -217,6 +217,15 @@ export async function* dispatchRequest({
       yield settled;
       return;
     }
+    /**
+     The reasons this round found, kept because the pass below reports the state as it stands now and a
+     seat that freed in between would otherwise leave the failure with no member to name.
+     */
+    const roundStops = [...unavailable.admissionStops,];
+    /**
+     The provider windows this round found, kept for the same reason.
+     */
+    const roundWindows = [...unavailable.retryWindows,];
     // What every member's own state is right now, without asking any of them: a member this round asked
     // and that answered a refusal is held by it, and only an admission says so. The wait and the failure
     // are both decided from this one view, so the failure names the same state the wait was measured
@@ -298,13 +307,27 @@ export async function* dispatchRequest({
       yield lastRefusal;
       return;
     }
-    if (unavailable.admissionStops
-      .length
-      > 0)
+    /**
+     Reasons the pass just written found, and the provider windows among them.
+     */
+    const reportedStops = unavailable.admissionStops;
+    /**
+     Provider windows the pass just written found.
+     */
+    const reportedWindows = unavailable.retryWindows;
+    /**
+     Reasons the failure names: the state now, and the state this round found when that pass saw nothing.
+     */
+    const stopped = reportedStops.length > 0 ? reportedStops : roundStops;
+    /**
+     Provider windows the failure names, by the same rule.
+     */
+    const windowsNamed = reportedWindows.length > 0 ? reportedWindows : roundWindows;
+    if (stopped.length > 0)
       throw new PoolDispatchError(noEligibleMemberMessage({
         poolId: id,
-        admissionStops: unavailable.admissionStops,
-        retryWindows: unavailable.retryWindows,
+        admissionStops: stopped,
+        retryWindows: windowsNamed,
         budget,
         waited: progress.waited,
       },),);
