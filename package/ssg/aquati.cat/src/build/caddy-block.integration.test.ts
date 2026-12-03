@@ -839,7 +839,15 @@ import ${blockConfig}
     }
   }
 
-  await waitUntilAnswers({ deadline: Date.now() + STARTUP_DEADLINE_MS, },);
+  try {
+    await waitUntilAnswers({ deadline: Date.now() + STARTUP_DEADLINE_MS, },);
+  }
+  catch (error) {
+    // The server is the caller's only through the object returned below, so a start
+    // that fails must stop it here or the process outlives the run.
+    await stopServer();
+    throw error;
+  }
 
   /**
    Stops the server and waits for it to be gone, so no process outlives the suite.
