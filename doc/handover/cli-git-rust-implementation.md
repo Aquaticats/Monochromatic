@@ -9822,6 +9822,31 @@ and a copy that ended always leaves its record.
     - Round C9 of the unmount build plan,
       the measurement of what the read costs,
       is queued at order 145.
+    - The gate read of three drafted questions ended
+      (written at 2026-12-02T19:18:43-05:00;
+      its file is `~/temp/agent/gate-read-of-three-drafted-owner-questions-issues-6286-574-492-2026-12-02/keep/review.md`,
+      scratch).
+      To ask,
+      with its corrections:
+      how the proof `test:service-manager` gets its harm (issue 6286);
+      where the name check of issue 574 runs;
+      and with which severity that check ships.
+      Not to ask:
+      the second question of issue 6286,
+      where the cheapest safe change is taken
+      (the fixture writes a recorded earlier unit text);
+      which names count as understood for issue 574,
+      which is not ready until a word list is named and the repository's own names are counted against it;
+      and the three parts of issue 492 as drafted.
+      The session asks one question on issue 492 all the same,
+      because the issue carries the label `ready-for-human` and an answer of the owner of 2026-09-06 tracks it:
+      close it as a stated limit,
+      keep it open,
+      or build the stage.
+      The read also found that issue 492's design rests on plugin policies the wrapper retired on 2026-10-13.
+      The round on issue 6385 merged as `f9b2614c77` at 19:16:35;
+      that issue stays open,
+      and its list of branches is the session's to correct.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
