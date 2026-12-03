@@ -2227,3 +2227,54 @@ fn a_process_working_in_the_worktree_is_refused_by_its_number() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A removal names each ignored entry it is about to take,
+///  and a whole ignored directory is one entry and not one line per file.
+/// Why:
+///  The owner's answer of 2026-11-12T13:04:14 is that everything a person put into the worktree
+///  goes with it "and is logged",
+///  ignored files and whole ignored directories among them,
+///  and afterwards nothing else names them:
+///  the files are gone and no command can say what stood there.
+///  One entry per line is what makes the record readable,
+///  and one name for a whole directory is what keeps a `node_modules` from burying the one file a
+///  person wrote beside it.
+#[test]
+fn a_removal_names_each_ignored_entry_it_takes() {
+    let root: PathBuf = fixture("remove-guard-ignored-entries-named");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    std::fs::write(repo.join(".gitignore"), b"build/\n").expect("the ignore rule");
+    git(repo.as_path(), &["add", ".gitignore"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the ignore rule"],
+    );
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    std::fs::create_dir(worktree.join("build").as_path()).expect("the ignored directory");
+    std::fs::write(
+        worktree.join("build/output.bin"),
+        b"a file of the person's\n",
+    )
+    .expect("the file inside it");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(removed_here(&outcome), "the worktree went: {outcome:?}");
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let log: PathBuf = common_dir.join("monochromatic-git-policy-cli-worktree-deletions.jsonl");
+    let written: String = std::fs::read_to_string(log.as_path())
+        .expect("the record names what the removal took");
+    assert!(
+        written.contains("\"takes\":\"build/\""),
+        "the record names the ignored directory it took: {written}"
+    );
+    assert!(
+        !written.contains("output.bin"),
+        "a whole ignored directory is one entry: {written}"
+    );
+    remove(root.as_path());
+}
