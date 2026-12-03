@@ -33,8 +33,18 @@
  ```
  */
 export function cleanResultUrl(url: string,): string {
+  /**
+   Index where the URL's query string starts, or `-1` when it carries none.
+   */
   const queryStart = url.indexOf('?',);
+  /**
+   Index where the URL's fragment starts, or `-1` when it carries none.
+   */
   const fragmentStart = url.indexOf('#',);
+  /**
+   Index where the part the rewrite keeps verbatim starts: the earlier of the
+   query and the fragment, or `-1` when the URL carries neither.
+   */
   const suffixStart = queryStart === (-1)
     ? fragmentStart
     : fragmentStart === (-1) ? queryStart : Math.min(

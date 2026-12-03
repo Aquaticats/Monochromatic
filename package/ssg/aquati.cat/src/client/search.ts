@@ -114,12 +114,18 @@ const searchHost = input?.closest<HTMLElement>('site-search',) ?? null;
  Read from the host's `data-no-results`, which `src/component/site-search.ts`
  writes from the locale table, so this module carries no translations of its own.
  */
-const NO_RESULTS_LINE = searchHost?.dataset['noResults'] ?? '';
+const NO_RESULTS_LINE = searchHost
+  ?.dataset
+  .noResults
+  ?? '';
 
 /**
  Line shown when the search index or a result's fragment could not be read.
  */
-const FAILED_LINE = searchHost?.dataset['failed'] ?? '';
+const FAILED_LINE = searchHost
+  ?.dataset
+  .failed
+  ?? '';
 
 //endregion DOM references
 
@@ -236,17 +242,28 @@ async function executeSearch(query: string,): Promise<void> {
     MAX_RESULTS,
     );
 
-  /**
-   Per-result metadata fetched in parallel before rendering; a fragment of the
-   index that cannot be read leaves the visitor a line saying so.
-   */
-  let loaded: readonly PagefindResultData[];
+  await loadAndRender(topResults,);
+}
+
+/**
+ Fetches every result's metadata in parallel and renders the dropdown.
+ 
+ A fragment of the index that cannot be read leaves the visitor the failure line
+ instead of an empty dropdown (issue 3483: the fetch rejected uncaught).
+ 
+ @param results - the capped result entries whose metadata to load
+ */
+async function loadAndRender(results: readonly PagefindResult[],): Promise<void> {
   try {
-    loaded = await Promise.all(
-      topResults.map(function loadResultData(result,) {
+    /**
+     Per-result metadata, fetched in parallel before anything is drawn.
+     */
+    const loaded = await Promise.all(
+      results.map(function loadResultData(result,) {
         return result.data();
       },),
     );
+    renderResults(loaded,);
   }
   catch (error) {
     console.warn(
@@ -254,10 +271,7 @@ async function executeSearch(query: string,): Promise<void> {
       error,
     );
     showStatus(FAILED_LINE,);
-    return;
   }
-
-  renderResults(loaded,);
 }
 
 //endregion Search execution

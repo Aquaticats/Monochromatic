@@ -74,14 +74,15 @@ const STYLES = siteSearchStyles();
  Reads the declarations of one rule out of an emitted stylesheet.
  
  The rule's own body ends at its first closing brace; declared rules in this
- package hold no nested block a test reads through.
+ package hold no nested block a test reads through. A stylesheet that holds no
+ such rule is a missing-behaviour defect, so it throws rather than returning a
+ stand-in the caller could compare against.
  
  @param styles - emitted stylesheet
  
  @param selector - selector whose rule body is wanted
  
- @returns the text between the selector and its first closing brace, or `null`
- when the stylesheet holds no such rule
+ @returns the text between the selector and its first closing brace
  */
 function ruleBody({
   styles,
@@ -89,13 +90,15 @@ function ruleBody({
 }: {
   readonly styles: string;
   readonly selector: string;
-},): string | null {
+},): string {
   const start = styles.indexOf(`${selector}{`,);
   if (start === (-1))
-    return null;
+    throw new Error(`the emitted stylesheet holds no rule for ${selector}`,);
 
   const bodyStart = start + selector.length + 1;
   const bodyEnd = styles.indexOf('}', bodyStart,);
+  if (bodyEnd === (-1))
+    throw new Error(`the rule for ${selector} never closes`,);
 
   return styles.slice(
     bodyStart,
@@ -170,7 +173,6 @@ await describe({
           selector: 'site-search .search-input',
         },);
 
-        expect(body,).not.toBeNull();
         expect(body,).toContain(`font-family:var(${BODY_FONT_TOKEN})`,);
       },
     },),
@@ -228,21 +230,31 @@ await describe({
     it({
       name: 'carries the no-results line in the visitor\'s language',
       fn: async function carriesNoResults(): Promise<void> {
-        for (const lang of ['en', 'ca', 'zh'] as const)
-          expect(siteSearchHtml(lang,),).toContain(escapeHtml(i18n.label(
+        for (const lang of ['en', 'ca', 'zh'] as const) {
+          /**
+           The label this locale's page carries, as the markup escapes it.
+           */
+          const line = escapeHtml(i18n.label(
             lang,
             'searchNoResults',
-          ),),);
+          ),);
+          expect(siteSearchHtml(lang,),).toContain(line,);
+        }
       },
     },),
     it({
       name: 'carries the failure line in the visitor\'s language',
       fn: async function carriesFailure(): Promise<void> {
-        for (const lang of ['en', 'ca', 'zh'] as const)
-          expect(siteSearchHtml(lang,),).toContain(escapeHtml(i18n.label(
+        for (const lang of ['en', 'ca', 'zh'] as const) {
+          /**
+           The label this locale's page carries, as the markup escapes it.
+           */
+          const line = escapeHtml(i18n.label(
             lang,
             'searchFailed',
-          ),),);
+          ),);
+          expect(siteSearchHtml(lang,),).toContain(line,);
+        }
       },
     },),
     it({
