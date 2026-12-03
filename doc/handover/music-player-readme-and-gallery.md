@@ -1123,6 +1123,22 @@ its findings that change the design are recorded here and in D135 to D139).
     runs `markdown/autofix` and the URL check,
     looks at the rendered page logged out,
     and cuts the one pre-release.
+5e. The README round (branch `docs/music-player-readme-rewrite-around-the-gallery`, 2026-12-03T14:47-05:00):
+    the rewrite follows the owner's order (pitch,
+    hero `<picture>` pair,
+    highlights,
+    the gallery,
+    behaviour,
+    install,
+    build,
+    architecture),
+    links its images by relative paths,
+    and lints clean.
+    It merges after the final gallery run,
+    because its Android images do not exist yet and github.com would show them broken.
+    The installed `monochromatic-lint` 0.5.2-alpha.31 predates `3dfe64d621`,
+    so autofix cannot write Worker URLs for HTML images until a linter release carries it;
+    the package's own `run` task builds the current linter for that one step.
 5c. The Android capture task (branch `feat/music-player-readme-gallery-android-captures`, built on 5b,
     2026-12-03T12:23-05:00):
     `capture:android` exists and starts its adb server with `--one-device`;
