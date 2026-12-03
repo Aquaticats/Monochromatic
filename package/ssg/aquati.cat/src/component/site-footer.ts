@@ -27,45 +27,99 @@ import {
   hHtml as h,
 } from '@monochromatic-dev/hyperscript-core/ts';
 
+import type { Locale, } from '../i18n/index.ts';
+
 //region Ticker quotes
 
 /**
- Ticker quotes displayed one at a time in the footer.
+ Ticker quotes displayed one at a time in the footer, one list per locale.
 
- @example
- ```ts
- TICKER_QUOTES.length // 9
- ```
+ Each list holds the English list's lines in the same order, so line `n` of any
+ locale says what line `n` of the English list says. Wordplay that does not
+ survive translation is adapted rather than rendered literally, and the comment
+ above each translated line names the English line it stands for.
+
+ Every list carries the same number of lines on purpose: the animation's cycle
+ length, its keyframes and its per-line delays are generated once from that
+ count, so one stylesheet drives the ticker on every page. A locale whose list
+ grew a tenth line would need keyframes of its own, and the suite fails first.
  */
-const TICKER_QUOTES = [
-  // Cookie Clicker: the game's newsticker has this news
-  'flavor text flavored flavorless',
-  // AI slop: "slop" as slang for low-effort AI-generated content
-  'sloppiest sloppy slop',
-  // SpongeBob, the Krusty Krab training video: "the finest dining establishment ever established for dining"
-  'programmable blogging program programmed for blogging',
-  // Recursive error message: an error handler that errors while handling errors
-  'ErrorError: ErrorError in erroring Error to ErrorError',
-  // TC39 pipeline operator proposal: stuck in the standardization pipeline since 2017
-  'pipeline operator stuck in pipeline',
-  // Mafumafu: "すーぱーぬこになれんかった" (Super Nuko ni Narenkatta, 2019)
-  `I wasn't able to become a super cat after all.`,
-  // Francis Bacon: "Of Studies" (1597), with the literal food reading swapped in
-  'Bacon: Some ... are to be tasted, others to be swallowed, and some few to be chewed and digested.',
-  // Viral video: Exotic Black TV cleaning a Himalayan marmot with a paint roller (2025)
-  'Marmots can be cleaned with paint rollers.',
-  // Phil Karlton: "There are only two hard things in Computer Science: cache invalidation and naming things."
-  'There are only 10 hard problems in computer science: cache invalidation, naming things, and off by one.',
-] as const;
+const TICKER_QUOTES = {
+  en: [
+    // Cookie Clicker: the game's newsticker has this news
+    'flavor text flavored flavorless',
+    // AI slop: "slop" as slang for low-effort AI-generated content
+    'sloppiest sloppy slop',
+    // SpongeBob, the Krusty Krab training video: "the finest dining establishment ever established for dining"
+    'programmable blogging program programmed for blogging',
+    // Recursive error message: an error handler that errors while handling errors
+    'ErrorError: ErrorError in erroring Error to ErrorError',
+    // TC39 pipeline operator proposal: stuck in the standardization pipeline since 2017
+    'pipeline operator stuck in pipeline',
+    // Mafumafu: "すーぱーぬこになれんかった" (Super Nuko ni Narenkatta, 2019)
+    `I wasn't able to become a super cat after all.`,
+    // Francis Bacon: "Of Studies" (1597), with the literal food reading swapped in
+    'Bacon: Some ... are to be tasted, others to be swallowed, and some few to be chewed and digested.',
+    // Viral video: Exotic Black TV cleaning a Himalayan marmot with a paint roller (2025)
+    'Marmots can be cleaned with paint rollers.',
+    // Phil Karlton: "There are only two hard things in Computer Science: cache invalidation and naming things."
+    'There are only 10 hard problems in computer science: cache invalidation, naming things, and off by one.',
+  ],
+  ca: [
+    // "flavor text flavored flavorless": the same triple, with "sabor" carrying it
+    'text de sabor, amb sabor, sense sabor',
+    // "sloppiest sloppy slop": "brossa" is the Catalan word for AI slop
+    'la brossa més brossa de totes les brosses',
+    // "programmable blogging program programmed for blogging"
+    'programa de blogs programable, programat per programar blogs',
+    // "ErrorError: ErrorError in erroring Error to ErrorError"
+    'ErrorError: ErrorError en errar Error cap a ErrorError',
+    // "pipeline operator stuck in pipeline"
+    "l'operador pipeline encallat al pipeline",
+    // "I wasn't able to become a super cat after all."
+    'Al final no he pogut convertir-me en un supergat.',
+    // "Bacon: Some ... are to be tasted, others to be swallowed, and some few to be chewed and digested."
+    "Bacon: alguns ... s'han de tastar, d'altres empassar, i uns quants mastegar i pair.",
+    // "Marmots can be cleaned with paint rollers."
+    'Les marmotes es poden netejar amb corrons de pintura.',
+    // "There are only 10 hard problems in computer science: ...", keeping the ten
+    "Només hi ha 10 problemes difícils en informàtica: invalidar la memòria cau, posar noms, i el desfasament d'un.",
+  ],
+  zh: [
+    // "flavor text flavored flavorless": the same triple, with 风味 carrying it
+    '风味文本，有风味，无风味',
+    // "sloppiest sloppy slop": 烂 carries the same slide into "AI slop"
+    '最烂的烂，烂到底',
+    // "programmable blogging program programmed for blogging"
+    '可编程的博客程序，专为写博客而编程',
+    // "ErrorError: ErrorError in erroring Error to ErrorError"
+    '错误错误：在把错误弄错时出现的错误错误',
+    // "pipeline operator stuck in pipeline"
+    '管道运算符卡在管道里',
+    // "I wasn't able to become a super cat after all."
+    '结果我还是没能变成超级猫。',
+    // "Bacon: Some ... are to be tasted, others to be swallowed, and some few to be chewed and digested.",
+    // in the reading of Bacon's essay Chinese readers know
+    '培根：有些……应当浅尝，有些可以吞咽，少数则须咀嚼消化。',
+    // "Marmots can be cleaned with paint rollers."
+    '土拨鼠可以用油漆滚筒来清洗。',
+    // "There are only 10 hard problems in computer science: ...", keeping the ten
+    '计算机科学里只有 10 个难题：缓存失效、命名，以及差一错误。',
+  ],
+} satisfies Record<Locale, readonly string[]>;
 
+//endregion Ticker quotes
 //endregion Ticker quotes
 
 //region Animation constants
 
 /**
- Number of quotes in the ticker.
+ Number of quotes in the ticker, read from the base locale's list.
+
+ Every locale's list holds this many lines; the generated keyframes and delays
+ count on it, so a list that broke the rule would draw lines with no timing.
  */
-const QUOTE_COUNT = TICKER_QUOTES.length;
+const QUOTE_COUNT = TICKER_QUOTES.en.length;
 
 /**
  Seconds each quote is held visible before scrolling.
@@ -282,7 +336,7 @@ function tickerKeyframeStops(): string[] {
  ```
  */
 function tickerDelayRules(): string[] {
-  return TICKER_QUOTES.map(function delayRule(
+  return TICKER_QUOTES.en.map(function delayRule(
     _quote: string,
     index: number,
   ): string {
@@ -398,14 +452,16 @@ export function css(): string {
 /**
  Renders the site footer with a rolling newsticker.
 
+ @param lang - locale whose ticker lines the footer shows
+
  @returns HTML string for the `<site-footer>` element
 
  @example
  ```ts
- const markup = html();
+ const markup = html('ca');
  ```
  */
-export function html(): string {
+export function html(lang: Locale,): string {
   return h({
     tag: 'site-footer',
     attrs: { 'data-is': '', },
@@ -416,7 +472,7 @@ export function html(): string {
           h({
             tag: 'div',
             class: 'ticker-stack',
-            children: TICKER_QUOTES.map(function tickerLine(quote,) {
+            children: TICKER_QUOTES[lang].map(function tickerLine(quote,) {
               return h({
                 tag: 'p',
                 text: quote,
