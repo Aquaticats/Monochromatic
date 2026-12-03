@@ -6,6 +6,7 @@
 
 import { DEFAULT_MAX_AGENT_RETRY_DELAY_MS, } from '@earendil-works/pi-ai';
 import { sleep, } from '@earendil-works/pi-ai/utils/sleep';
+import { SettingsManager, } from '@earendil-works/pi-coding-agent';
 import type { Member, } from './model-pools.ts';
 import {
   DAY_MS,
@@ -98,15 +99,29 @@ export type RequestWaitBudget = Readonly<{
 }>;
 
 /**
- How many times Pi's own retry asks a failed request again when its settings name no retry policy.
+ How many times Pi's own retry asks a failed request again when the settings Pi reports name no count
+ of tries.
 
- Pi holds this as `maxRetries: 3` in `SETTINGS_DEFAULTS.retry` (`@earendil-works/pi-coding-agent`
- dist/core/settings-defaults.js), a file that release does not export, so the suite
- `src/provider-window-wait.unit.test.ts` reads the installed file and fails when the two part company.
- A policy Pi reports always wins over this value, and a policy that names `maxRetries: 0`, which is a
- host asking Pi never to retry, leaves a request no wait at all.
+ The count is never a number of this package: `SettingsManager.inMemory().getRetrySettings()`, which
+ `@earendil-works/pi-coding-agent` exports at run time, fills every field from Pi's defaults, so asking
+ it answers what Pi's own retry would do. A policy Pi reports always wins over it, and a policy that
+ names `maxRetries: 0`, which is a host asking Pi never to retry, leaves a request no wait at all.
+
+ The settings manager is built in memory and reads no file, and one is built per request that reaches
+ this point, which is only a request whose host's settings name no count of tries.
+
+ @returns Pi's own count of tries, as the installed release resolves it
+
+ @example
+ ```ts
+defaultRetryTries(); // Pi's own count of tries
+ ```
  */
-export const PI_DEFAULT_RETRY_MAX_RETRIES = 3;
+function defaultRetryTries(): number {
+  return SettingsManager.inMemory()
+    .getRetrySettings()
+    .maxRetries;
+}
 
 //endregion The budget Pi owns
 
@@ -215,9 +230,9 @@ function retryTries(settings: RetryWaitSettings,): number {
    */
   const { retry, } = settings;
   /**
-   Count the policy states, absent when it states none.
+   Count the policy states, or the one Pi's own defaults state when it states none.
    */
-  const stated = retry?.maxRetries ?? PI_DEFAULT_RETRY_MAX_RETRIES;
+  const stated = retry?.maxRetries ?? defaultRetryTries();
   if (!Number.isSafeInteger(stated,))
     return 0;
   if (stated < 1)

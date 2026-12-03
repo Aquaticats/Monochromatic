@@ -188,4 +188,131 @@ export type WatchState = Readonly<{
    Local date of the last sample file, to prune once per day.
    */
   sampleDay: string;
+  /**
+   Streaks of the session watch: one per session and kind, plus the host's memory.
+   */
+  sessionWatch: SessionWatchState;
 }>;
+
+/**
+ Streaks of the session watch carried from one pass to the next.
+ */
+export type SessionWatchState = Readonly<{
+  /**
+   Streak per session and kind, keyed `<pid>:<start ticks>:<kind>`; a key that disappears is a session that ended.
+   */
+  sessions: Readonly<Record<string, Streak>>;
+  /**
+   Streak of the host's memory taken percent.
+   */
+  memory: Streak;
+  /**
+   Whether the pass has already said that it cannot tell a hook run from a tool command on this host, so it says it once
+   instead of every 2 seconds.
+   */
+  toldCannotTell: boolean;
+}>;
+
+/**
+ Limits of the session watch, each bad at or above its value, so a limit of 0 is the positive control that makes it fire.
+ */
+export type SessionLimits = Readonly<{
+  /**
+   Descendant processes of one Claude Code process.
+   */
+  processes: number;
+  /**
+   Summed resident memory of one Claude Code process's descendants, in MiB.
+   */
+  residentMib: number;
+  /**
+   Age in seconds of the oldest hook run of one Claude Code process.
+   */
+  hookRunAgeSeconds: number;
+  /**
+   Percent of the host's memory that is not available, counting the ZFS ARC above its minimum as available.
+   */
+  memoryTakenPercent: number;
+}>;
+
+/**
+ What one pass saw of one Claude Code process: how many descendants it holds, how much they hold, and its oldest hook run.
+ */
+export type SessionReading = Readonly<{
+  /**
+   Process id of the Claude Code process.
+   */
+  pid: number;
+  /**
+   Start time of the Claude Code process in clock ticks since boot; with the pid it tells one session from a later one that
+   reuses the pid.
+   */
+  startTicks: number;
+  /**
+   Descendant processes, of every depth.
+   */
+  processes: number;
+  /**
+   Summed resident memory of the descendants in MiB.
+   */
+  residentMib: number;
+  /**
+   Descendants that are not in the tool cgroup, the ones with no memory limit of Claude Code's over them.
+   */
+  outsideToolProcesses: number;
+  /**
+   Summed resident memory of the descendants outside the tool cgroup, in MiB.
+   */
+  outsideToolResidentMib: number;
+  /**
+   The oldest hook run among the descendants; absent when none is old enough to tell or none can be told from a tool command.
+   */
+  oldestHookRun?: Readonly<{
+    /**
+     Process id of that hook run.
+     */
+    pid: number;
+    /**
+     Program the run is, by its executable's base name or the kernel's own name for it.
+     */
+    program: string;
+    /**
+     How long it has lived, in seconds.
+     */
+    ageSeconds: number;
+  }>;
+}>;
+
+/**
+ What one pass saw of the host's memory.
+ */
+export type MemoryReading = Readonly<{
+  /**
+   Percent of `MemTotal` that is not available.
+   */
+  takenPercent: number;
+  /**
+   Available memory in MiB, with the ZFS ARC above its minimum counted as available.
+   */
+  roomMib: number;
+  /**
+   `MemTotal` in MiB.
+   */
+  totalMib: number;
+  /**
+   `MemAvailable` in MiB, as `<procRoot>/meminfo` reports it.
+   */
+  availableMib: number;
+  /**
+   ZFS ARC size above its `c_min`, in MiB, counted as available because the kernel reclaims it (0 when this host has no ZFS).
+   */
+  arcAboveMinMib: number;
+}>;
+
+/**
+ Delivers one desktop notification; the pass never waits for it and never fails by it.
+ */
+export type NotifyDesktop = (notification: Readonly<{
+  title: string;
+  body: string;
+}>) => void;

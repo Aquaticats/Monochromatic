@@ -141,6 +141,9 @@ function recordingOps(): { readonly ops: EphemeralOps; readonly recorded: Record
         recorded.execs.push(args,);
         return EXEC_RESULT;
       },
+      // The local backend, whose word a sentence naming a command a person can
+      // type has to carry.
+      kind: 'libvirt',
     },
     recorded,
   };

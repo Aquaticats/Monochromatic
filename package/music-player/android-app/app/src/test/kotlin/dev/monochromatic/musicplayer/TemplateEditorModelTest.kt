@@ -49,16 +49,16 @@ import androidx.compose.ui.text.input.TextFieldValue
 /** Verifies the pure helpers behind the template editor without a Compose runtime. */
 class TemplateEditorModelTest {
     // What:     `fun emptyValueIsNamed` checks the wording for a field with no value.
-    // Why:      A blank value must say that nothing is there yet rather than draw an empty line.
+    // Why:      D137 makes an empty field say the example track has no such value, not that the value is loading.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("empty value", () => expect(fieldValueText("")).toBe("No value yet"));
+    // test("empty value", () => expect(fieldValueText("")).toBe("None for this track"));
     // ```
-    /** An empty field value is shown as the words no value yet. */
+    /** An empty field value is shown as the words none for this track (D137). */
     @Test
     fun emptyValueIsNamed() {
-        assertEquals("No value yet", templateEditorFieldValueText(""))
+        assertEquals("None for this track", templateEditorFieldValueText(""))
     }
 
     // What:     `fun presentValueIsKeptAsIs` checks that a value with text passes through unchanged.

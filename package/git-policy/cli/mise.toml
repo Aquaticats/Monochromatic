@@ -5,7 +5,7 @@ description = "Run native wrapper tests and Clippy together in bounded container
 run = ["cargo-shadow lean records target/verification", "node bin/test-native-container.ts"]
 
 [tasks."test:service-manager"]
-description = "Prove against a real user manager in a disposable container that a Git command never makes it read every unit it holds, and that an unrelated `Type=dbus` service bound to a target survives first provisioning, an upgrade, a downgrade, two releases used in turn from two worktrees, several callers at once, and a machine that has the earlier release's template installed; `-- --image <tag> --main-wrapper <path>` names the gate image and the executable of the release from `main`, which this task copies into both arms' containers (the candidate is this worktree's build, made first here). The arm from `main` has to end the unrelated service and its target, and the arm from this worktree has to keep them and ask for no reload, so a run that proves neither fails"
+description = "Prove against a real user manager in a disposable container that a Git command never makes it read every unit it holds, and that an unrelated `Type=dbus` service bound to a target survives first provisioning, an upgrade, a downgrade, two releases used in turn from two worktrees, several callers at once, and a machine that has an earlier release's template installed; `-- --image <tag> --main-wrapper <path>` names the gate image and the executable of the release the account installed from `main`, which provisions the task's one machine and makes its first commit there (the candidate is this worktree's build, made first here). No original code runs in it: after the desktop stand-in is up the fixture itself asks the manager for one manager-wide reload, requires that the stand-in and its target end, and starts them again, and the release built here then has to keep them and ask for no reload of its own, counted after that planted one, so a planted reload that ended nothing and a release step that asks for a reload both fail the run. The fixture also writes `0.6.1-alpha.14`'s service unit text into the machine before the stand-in starts, so the steps meet a text no release under test wrote, and no older release binary is fetched for it"
 # No sweep of target/verification here: neither this task's proof nor the install proof writes a run record (the gate,
 #  the image build and the mutation runners are what write them), so there is nothing of this task's to sweep.
 run = ["node bin/native-build-fresh.ts", "node bin/service-manager-proof.ts"]
@@ -167,8 +167,13 @@ description = "Run native unit tests matching `-- <filter>...` on the host while
 run = "cargo nextest run --locked --offline --lib --features test-only-switches"
 
 [tasks."native:test:archive"]
-description = "Archive the native unit tests for a guest that has cargo-nextest but not this toolchain, so the btrfs controls run where a btrfs fixture root exists; the archive carries the controls' test-only switches, as the gate's build does"
-run = "cargo nextest archive --locked --offline --lib --features test-only-switches --archive-file target/verification/native-tests.tar.zst"
+description = "Archive the native tests for a guest that has cargo-nextest but not this toolchain, so the btrfs controls run where a btrfs fixture root exists; the archive carries every target `native:test:host:btrfs` runs, the executable's own controls included, and the controls' test-only switches, as the gate's build does"
+# Every target, because the btrfs host task runs `--all-targets` and a guest must run the same population: with `--lib`
+# alone the archive carried no executable and no binary test target, so the executable's own btrfs controls ran on a host
+# and in no guest, which is the gap the page `doc/btrfs-controls-in-a-guest-2026-11-30.md` recorded in "What was not
+# verified". `bin/native-rented-machine-command.unit.test.ts` holds this task's target selection to that task's, so a
+# guest archive cannot narrow again without a red control.
+run = "cargo nextest archive --locked --offline --all-targets --features test-only-switches --archive-file target/verification/native-tests.tar.zst"
 
 [tasks."native:test:binary:host"]
 description = "Run the native binary-level tests matching `-- <filter>...` on the host against the host's Git; the gate's Git stays the authority; both the executable and the controls carry the test-only switches every one of them arms"

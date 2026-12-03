@@ -14,10 +14,12 @@ import {
   ABSENT,
   INTERVAL_MS,
 } from './constants.ts';
+import { desktopNotifier, } from './desktop-notification.ts';
 import { discoverSensors, } from './hwmon.ts';
 import {
   resolveLimits,
   resolvePaths,
+  resolveSessionLimits,
   resolveThermalTuning,
 } from './paths.ts';
 import { NO_READING, } from './power.ts';
@@ -167,11 +169,15 @@ export async function main(env: Readonly<NodeJS.ProcessEnv>,): Promise<void> {
    */
   const limits = resolveLimits(env,);
   /**
+   Limits of the session watch and of the host's memory.
+   */
+  const sessionLimits = resolveSessionLimits(env,);
+  /**
    Ends the watch loop when SIGTERM arrives.
    */
   const controller = new AbortController();
   l.info(
-    `WATCHER-STARTED limits ${JSON.stringify(limits,)} temperature ${
+    `WATCHER-STARTED limits ${JSON.stringify(limits,)} session limits ${JSON.stringify(sessionLimits,)} temperature ${
       sensors.temperatureFile === ABSENT ? 'unavailable' : sensors.temperatureFile
     }`,
   );
@@ -188,6 +194,8 @@ export async function main(env: Readonly<NodeJS.ProcessEnv>,): Promise<void> {
         ...resolveThermalTuning(env,),
         totalThreads: cpus()
           .length,
+        sessionLimits,
+        notify: desktopNotifier({ l, },),
         l,
       },
       l,

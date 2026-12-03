@@ -31,6 +31,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,
     UnitNotStopped,
     stop_the_unit,
+    the_pause_before_the_next_look,
     the_units_state_after_the_last_signal,
 };
 use crate::worktree_clone_forced_removal::blocker_end::{
@@ -64,7 +65,9 @@ pub(super) struct TheSeamsOfAStop<'a> {
     pub(super) line_of: Box<dyn Fn(&Path) -> Result<String, String> + 'a>,
     /// The tasks one unit's control group lists.
     pub(super) tasks_of: Box<dyn Fn(&str) -> Result<Vec<Blocker>, TheFallbackThisCannotRun> + 'a>,
-    /// The pause between a signal and the look that follows it.
+    /// The pause between a signal and the look that follows it,
+    /// which the stop of a locked holder's unit takes on the thread it runs on
+    /// (`the_pause_before_the_next_look`).
     pub(super) wait: Box<dyn Fn(Duration) + 'a>,
     /// Whether the process that asked for this removal still lives.
     pub(super) caller_alive: Box<dyn Fn() -> bool + 'a>,
@@ -106,7 +109,16 @@ impl TheSeamsOfAStop<'_> {
             tasks_of: Box::new(|cgroup| {
                 return the_tasks_the_unit_holds(the_tasks_file_of(cgroup).as_path());
             }),
-            wait: Box::new(|pause| return std::thread::sleep(pause)),
+            // What: the release's own pause, which the stop of a locked holder's unit makes on the thread it runs on.
+            // Why:  a control states this seam so no wait of the shipped lengths is spent, and the release answers it
+            //       from the one function that owns every pause of that stop, so no second sleeping clock stands here
+            //       (the runtime guard reads a `thread::sleep` in this file as a wait that could hold a worker).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // wait: (pause) => thePauseBeforeTheNextLook(pause),
+            // ```
+            wait: Box::new(|pause| return the_pause_before_the_next_look(pause)),
             caller_alive: Box::new(move || {
                 return Blocker::read(requester.pid)
                     .is_some_and(|now| return now.started == requester.started);
