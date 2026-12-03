@@ -5165,6 +5165,12 @@ Confirmed by the human on 2026-12-02T22:52-05:00 ("Same switch as today"):
 the control still chooses one row only when the four segments fit with the Shuffle label at D1's "Camellia" width,
 and otherwise falls back to 2×2 and then one per row as D1 orders;
 the extra width is given to the Shuffle segment only after one row is chosen.
+The human answered on 2026-12-03 (asked through the question tool after the cross-vendor review found the conflict):
+"Align only on its own row".
+So in very wide windows,
+where the transport buttons and the mode control share one line,
+that line stays as it was (the one-row control hugs its content beside the transport, D18),
+and the edge alignment applies whenever the mode control has a row of its own.
 Applies to desktop and Android.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)

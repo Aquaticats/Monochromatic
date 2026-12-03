@@ -922,7 +922,10 @@ its findings that change the design are recorded here and in D135 to D139).
     and the unit tests render on Robolectric's API 36 jar,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`)
     and the Android D135 to D139 round (`438bb118c7`;
-    the shared transport line untouched until the owner answers).
+    the shared transport line untouched,
+    which the owner then chose:
+    "Align only on its own row",
+    recorded in D136).
     Still running:
     Pi writer rounds,
     each in its own worktree under `.claude/worktrees/` and its own unit `pi-<name>`:
@@ -954,8 +957,8 @@ its findings that change the design are recorded here and in D135 to D139).
     phone landscape by `adb emu rotate` on that phone;
     the tabletop posture by `adb emu posture 2`,
     confirmed with `dumpsys device_state`,
-    only if the owner has E3 built
-    (asked 2026-12-03).
+    after E3 (tabletop-c) is built on Android:
+    the owner answered "Build E3, then capture" on 2026-12-03.
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
