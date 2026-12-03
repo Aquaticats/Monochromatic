@@ -6884,7 +6884,8 @@ that path publishes the plan's own lines and destroys the origin snapshot,
 so a person's lock refuses it before either.
 Two forces delete the lock file and then run the removal,
 and every stop after that deletion names the lock it left gone,
-as the force section above states;
+as the force section above states,
+and so does the line a hand-over to a child of its own session prints;
 a stop before the deletion names nothing about the lock.
 
 What this release does not do:
@@ -7522,9 +7523,12 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   rereads the plan the order wrote,
   makes the act and the rest of the removal,
   and files its receipt,
-  and the command stops with the line that names the child,
+  and the command stops with the line that names the acts of force it had already made,
+  each in the order it was made,
+  where it made any,
+  the child,
   what this command had already changed,
-  the receipt's file,
+  the answer's file and the file the lines of what the child ended and destroyed go to,
   and the status it ends with.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
@@ -7536,7 +7540,10 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   or the line is empty,
   not text or not one this build reads,
   the child may already be making the act:
-  the command stops with a line that says the act may be running,
+  the command stops with a line that names what force did before it,
+  each act in the order it was made,
+  where it made any,
+  that says the act may be running,
   that the child's receipt and its lines are the record of what it ended and destroyed,
   and that no `cancel-worktree-removal` is to be run until the child has ended,
   and it does not say that nothing was ended.
@@ -7656,14 +7663,17 @@ a task the kernel lists in the unit that command's own line names,
 or a task of the control group the removal itself runs in,
 and the child rereads the plan the order wrote through the reader the order handed it
 (`src/native/worktree_clone_forced_removal/the_childs_act.rs`).
-The command then stops with the line that names the reason the weighing found
+The command then stops with the line that names the acts of force it had already made
+(each in the order it was made,
+where it made any),
+the reason the weighing found
 (`TheReasonTheChildIsAsked`,
 which the act's own caller and the line both read),
 the child,
 the session and the group it leads,
-the receipt's file,
 what the command had already done,
 what a person can do about the holder,
+the answer's file and the file the lines of what the child ended and destroyed go to,
 and the status it ends with,
 which is `1`,
 the status every removal that did not finish answers with.
