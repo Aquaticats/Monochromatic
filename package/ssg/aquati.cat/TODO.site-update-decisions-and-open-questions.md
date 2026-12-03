@@ -359,9 +359,10 @@ Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
 
 ## The resume and CV the owner supplied
 
-Given by the owner at 2026-12-02T23:05-05:00 as two paths:
-`/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
-and `/home/user/Plain/Text/Docs/Algonquin/MTM6461/cv-aquaticat.pdf` (six pages),
+Given by the owner at 2026-12-02T23:05-05:00 as two paths on this machine
+(a folder outside the repository; its name is not recorded here, because it names the college the owner chose to withhold):
+`resume-aquaticat.pdf` (one page)
+and `cv-aquaticat.pdf` (six pages),
 both made with Typst 0.15.1 and dated 2026-12-01.
 Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
 each is marked "Sanitized copy: identifying details removed. Full version on request: an@aquati.cat",

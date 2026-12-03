@@ -117,8 +117,8 @@ and every place the site lists work names the client engagement,
 which today appears nowhere (`D7`).
 
 **The two PDFs replace and join `public/resume-no-pii.pdf`.**
-The owner supplied `/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
-and `.../cv-aquaticat.pdf` (six pages), both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
+The owner supplied `resume-aquaticat.pdf` (one page)
+and `cv-aquaticat.pdf` (six pages), from a folder on the owner's machine, both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
 `public/resume-no-pii.pdf` on disk was last modified 2026-04-16 (decisions file, measured facts),
 so the new resume lands at that path over the old file.
 Both PDFs keep their plain names.
