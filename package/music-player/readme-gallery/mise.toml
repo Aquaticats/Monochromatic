@@ -49,8 +49,8 @@ run = "node src/cli.ts avif"
 [tasks.gallery]
 description = "Build the invented library, capture both galleries, and write their AVIFs into ../asset/readme"
 run = [
-  "library",
-  "capture:desktop",
-  "capture:android",
-  "avif",
+  { tasks = ["library"] },
+  { tasks = ["capture:desktop"] },
+  { tasks = ["capture:android"] },
+  { tasks = ["avif"] },
 ]
