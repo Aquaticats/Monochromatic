@@ -608,7 +608,8 @@ fn a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree() {
 ///  with the two counts and the cut it compared,
 ///  and leaves a whole worktree in status 0.
 /// Why:
-///   The cut applies on every filesystem, so this is the reason a person meets on a btrfs root,
+///   The cut applies on every filesystem,
+///  so this is the reason a person meets on a btrfs root,
 /// where the two size limits have no value:
 /// the arm runs where the fixture root's filesystem gives the whole-tree limit nothing,
 /// because a small tree with changes would otherwise be declined by the size first.
@@ -630,7 +631,12 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
         return;
     }
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    let files: usize = 8;
+    // The cut has a floor of changed paths, so this tree must hold more tracked paths than that floor.
+    // The control runs on a root that can reflink and has no whole-tree limit, which is btrfs, so it takes the
+    // cut every filesystem but ZFS takes.
+    let cut: usize =
+        git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(0, FilesystemKind::Other);
+    let files: usize = cut + 2;
     for index in 0..files {
         tracked(
             repo.as_path(),
@@ -638,8 +644,7 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
             b"the commit's bytes\n",
         );
     }
-    commit_all(&fixture, repo.as_path(), "a tree of eight files");
-    let cut: usize = git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(files);
+    commit_all(&fixture, repo.as_path(), "a tree of the cut's paths");
     for index in 0..cut + 1 {
         std::fs::write(
             repo.join(format!("file-{index}.txt").as_str()),
