@@ -450,21 +450,23 @@ fn service_process(fixture: &Fixture) -> u32 {
 }
 
 /// What:
-///  A commit whose service stopped before it greeted fails at the wait the greeting is given,
-/// says the commit was not made and that the staged work is untouched,
-/// and leaves nothing that stops the next command.
+///  A commit whose service stopped before it greeted is served by a fresh service of this release,
+///  within the wait a start is given,
+///  and the staged work it carried is committed.
 /// Why:
-///  The audit of release 0.6.1-alpha.12 stopped the service during a commit and read the failure this control reads;
-/// the person is owed the step that ends it,
-/// which is what this checks the words for.
+///  The audit of release 0.6.1-alpha.12 stopped the service during a commit and read the failure this control read before
+///  this release answered it:
+/// a service frozen between its bind and its greeting (a debugger, a kernel stall) made every commit fail after the start
+///  wait, 10,164 ms in issue 6386's own record, and the person's change stayed uncommitted.
+/// The service is the wrapper's own, so this command ends the frozen one through its note and starts a fresh one, once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// process.kill(service.pid, 'SIGSTOP'); const ran = await observe(wrappedCommit(...));
-/// expect(ran.code).toBe(1); expect(ran.stderr).toMatch(/was not made/);
+/// expect(ran.code).toBe(0); expect(head).not.toBe(before);
 /// ```
 #[test]
-fn a_commit_whose_service_stopped_names_the_wait_and_leaves_the_staged_work() {
+fn a_commit_whose_service_stopped_is_served_by_a_fresh_one() {
     let fixture: Fixture = fixture("service-stopped-before-the-greeting");
     let repo: PathBuf = staged_repository(&fixture, "repo", 1);
     let before: String = head_of(&fixture, repo.as_path());
@@ -485,63 +487,32 @@ fn a_commit_whose_service_stopped_names_the_wait_and_leaves_the_staged_work() {
         b"",
     );
     let took: Duration = began.elapsed();
-    // SAFETY: as above, with the signal that lets the fixture's service run again.
-    assert_eq!(
-        unsafe { libc::kill(pid.cast_signed(), libc::SIGCONT) },
-        0,
-        "the fixture's service runs again"
-    );
+    // SAFETY: as above, with the signal that lets the frozen service run again if the command did not end it.
+    let _resumed: libc::c_int = unsafe { libc::kill(pid.cast_signed(), libc::SIGCONT) };
     let words: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     assert_eq!(
         ran.code,
-        Some(1),
-        "a commit whose service stopped fails: {words}"
+        Some(0),
+        "the commit is served by the service this command started: {words}"
+    );
+    assert_ne!(
+        head_of(&fixture, repo.as_path()),
+        before,
+        "and the commit is on the branch"
     );
     assert!(
-        took >= Duration::from_secs(10),
-        "the greeting is waited for no less than the start wait: {took:?}"
+        took >= START_WAIT,
+        "the frozen service is waited for no less than the start wait: {took:?}"
     );
-    assert!(took < PATIENCE, "and the wait ends: {took:?}");
+    assert!(took < PATIENCE, "and the command ends after it: {took:?}");
     assert!(
-        words.contains("was not made"),
-        "the commit says it was not made: {words}"
-    );
-    assert!(
-        words.contains("staged changes and your working files are as they were"),
-        "it says the staged work is untouched: {words}"
-    );
-    assert!(
-        words.contains("service status"),
-        "it names the step that shows the service's state: {words}"
-    );
-    assert!(
-        words.contains("restart"),
-        "it names the step that restarts the service: {words}"
-    );
-    assert!(
-        words.contains("Run the same commit again"),
-        "it says running it again is safe: {words}"
+        !words.contains("restart"),
+        "the words a person reads never name the manager's restart: {words}"
     );
     assert!(
         !index_locked(repo.as_path()),
         "no index lock is left: {}",
         index_locked(repo.as_path())
-    );
-    assert_eq!(
-        head_of(&fixture, repo.as_path()),
-        before,
-        "no commit was made"
-    );
-    // The same command lands once the service answers again, so nothing of the failure outlives it.
-    let again: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice()),
-        b"",
-    );
-    assert_eq!(
-        again.code,
-        Some(0),
-        "the retry lands: {}",
-        String::from_utf8_lossy(again.stderr.as_slice())
     );
     remove_settled(&fixture);
 }
@@ -940,28 +911,23 @@ fn a_held_index_carries_the_client_past_the_silence_bound_by_the_code_s_own_noti
 }
 
 /// What:
-///  A service that wakes after the commit failed makes no commit,
-///  and the staged work is where it was,
-///  so the next commit is the one that makes it.
+///  A service that wakes after the commit landed makes no second commit:
+///  the request the first command sent is never landed twice,
+///  and nothing is left staged.
 /// Why:
-///  A commit a person was told had failed must not appear afterwards.
-/// Nothing of the request is left for a service that wakes:
-/// the whole line never reached it,
-/// or the request was dropped because the command on its connection is gone
-///  (`service_land_requests_whose_client_is_gone.rs`).
-/// This control stops the service of the worktree before the commit asks it anything,
-/// watches the commit fail,
-/// and lets the service run again before looking at the branch.
+///  A service frozen before it greeted is ended and a fresh one of this release lands the commit, so the frozen program
+///  never read the request; the journal's record of the request makes a second send safe (`SPEC.md`). This control stops
+///  the service of the worktree before the commit asks it anything, watches the commit land, lets the frozen program run
+///  again, and reads that the branch did not move a second time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.kill(service.pid, 'SIGSTOP'); await fails(); process.kill(service.pid, 'SIGCONT'); await settled; expect(head).toBe(before);
+/// process.kill(service.pid, 'SIGSTOP'); await lands(); process.kill(service.pid, 'SIGCONT'); await settled; expect(count).toBe(once);
 /// ```
 #[test]
-fn a_service_that_wakes_after_the_failure_makes_no_commit() {
+fn a_service_that_wakes_after_the_commit_lands_makes_no_second_commit() {
     let fixture: Fixture = fixture("service-wakes-after-the-failure");
     let repo: PathBuf = staged_repository(&fixture, "repo", 1);
-    let before: String = head_of(&fixture, repo.as_path());
     let _runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves its worktree");
     let pid: u32 = service_process(&fixture);
     // SAFETY: `kill` takes a process identifier and a signal, and this one is the fixture's own service, which the check above
@@ -973,28 +939,37 @@ fn a_service_that_wakes_after_the_failure_makes_no_commit() {
     );
     let arguments: Vec<String> = commit_arguments(&fixture, "repo");
     let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let failed: Observed = observe(
+    let ran: Observed = observe(
         &mut wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice()),
         b"",
     );
+    let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    // SAFETY: as above, with the signal that lets the frozen service run again if the command did not end it.
+    let _resumed: libc::c_int = unsafe { libc::kill(pid.cast_signed(), libc::SIGCONT) };
     assert_eq!(
-        failed.code,
-        Some(1),
-        "the commit whose service is stopped fails: {}",
-        String::from_utf8_lossy(failed.stderr.as_slice())
+        ran.code,
+        Some(0),
+        "the commit is served by the service this command started: {said}"
     );
-    // SAFETY: as above, with the signal that lets the fixture's service run again.
-    assert_eq!(
-        unsafe { libc::kill(pid.cast_signed(), libc::SIGCONT) },
-        0,
-        "the fixture's service runs again"
-    );
+    let once: String = String::from_utf8_lossy(
+        git(&fixture, repo.as_path(), &["rev-list", "--count", "HEAD"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
     // What a service that woke with a request to land would do within a second of running again.
     std::thread::sleep(Duration::from_secs(6));
+    let later: String = String::from_utf8_lossy(
+        git(&fixture, repo.as_path(), &["rev-list", "--count", "HEAD"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
     assert_eq!(
-        head_of(&fixture, repo.as_path()),
-        before,
-        "the waking service made no commit"
+        later, once,
+        "the count is the same after the frozen service woke, so nothing landed twice"
     );
     let staged: String = String::from_utf8_lossy(
         git(&fixture, repo.as_path(), &["status", "--porcelain=v1"])
@@ -1002,35 +977,17 @@ fn a_service_that_wakes_after_the_failure_makes_no_commit() {
             .as_slice(),
     )
     .into_owned();
-    assert!(
-        staged.contains(long_name(0).as_str()),
-        "the staged edit is still staged: {staged}"
-    );
+    assert!(staged.is_empty(), "and nothing is left staged: {staged}");
     assert!(
         !index_locked(repo.as_path()),
         "no index lock is left behind"
-    );
-    // The next command of the worktree is not stopped by anything the failure left.
-    let again: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice()),
-        b"",
-    );
-    assert_eq!(
-        again.code,
-        Some(0),
-        "the retry lands: {}",
-        String::from_utf8_lossy(again.stderr.as_slice())
-    );
-    assert_ne!(
-        head_of(&fixture, repo.as_path()),
-        before,
-        "and it is the commit the person asked for once"
     );
     remove_settled(&fixture);
 }
 
 /// What:
-///  A commit that finds an instance holding its socket and answering nothing ends within the wait a start is granted,
+///  A commit that finds an instance holding its socket and answering nothing ends within the wait a live service is given,
+///  names the command that ends a service this one cannot,
 ///  and the same commit reaches a live service when it is run again.
 /// Why:
 ///  A service that was told to stop keeps its socket until it ends,
@@ -1049,7 +1006,7 @@ fn a_service_that_wakes_after_the_failure_makes_no_commit() {
 /// const standIn = standIn(fixture, repo, 'say-nothing'); await fails(); drop(standIn); await wrappedCommit(fixture); expect(landed)
 /// ```
 #[test]
-fn a_commit_that_finds_a_dying_instance_ends_within_the_start_wait() {
+fn a_commit_that_finds_a_dying_instance_ends_within_the_wait_a_live_service_is_given() {
     let fixture: Fixture = fixture("dying-instance");
     let repo: PathBuf = staged_repository(&fixture, "repo", 1);
     let before: String = head_of(&fixture, repo.as_path());
@@ -1093,6 +1050,14 @@ fn a_commit_that_finds_a_dying_instance_ends_within_the_start_wait() {
     assert!(
         words.contains("was not made"),
         "and that the commit was not made: {words}"
+    );
+    assert!(
+        words.contains("service stop"),
+        "the words name the command that ends a service this one could not: {words}"
+    );
+    assert!(
+        !words.contains("restart"),
+        "and never the manager's restart: {words}"
     );
     // The instance that held the socket is gone, which is what the manager waits for before it starts the next one.
     drop(stand_in);
