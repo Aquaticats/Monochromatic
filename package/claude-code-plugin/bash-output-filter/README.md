@@ -342,7 +342,7 @@ straight after the merge:
   ending "(x3750 repeated lines)",
   then the last 20 copies whole,
   then one line on standard error,
-  "bash-output-filter: output passed the filter's 120000-byte bound, forwarding 640 bytes after it unfiltered".
+  `bash-output-filter: output passed the filter's 120000-byte bound, forwarding 640 bytes after it unfiltered`.
 
 The hook entry beside it,
 `bundle/node/index.mjs`,
