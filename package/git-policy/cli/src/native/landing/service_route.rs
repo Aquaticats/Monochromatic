@@ -435,7 +435,7 @@ pub(crate) fn starting_the_server_of(inputs: &RouteInputs<'_>) -> Option<Service
             .unwrap_or_else(|| return runtime_dir.to_path_buf()),
         // What: `filter` keeps only a program that is a file, and `?` gives up where there is none.
         // Why: the server is a mode of this program, and a path that is not a file starts nothing.
-        service_binary: PathBuf::from(inputs.own_executable.filter(|file| file.is_file())?),
+        service_binary: PathBuf::from(inputs.own_executable.filter(|path| return path.is_file())?),
         git: inputs.real_git.to_path_buf(),
         instance: try_instance_of(inputs.git_dir).ok()?,
         git_dir: inputs.git_dir.to_path_buf(),
