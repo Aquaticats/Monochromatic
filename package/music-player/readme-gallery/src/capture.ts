@@ -142,11 +142,13 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
       request.scratchRoot,
       TRASH_LIBRARY_DIRECTORY,
       'light',
+      LIBRARY_DIRECTORY,
     ),
     'trash-dark': join(
       request.scratchRoot,
       TRASH_LIBRARY_DIRECTORY,
       'dark',
+      LIBRARY_DIRECTORY,
     ),
   };
   await Promise.all([

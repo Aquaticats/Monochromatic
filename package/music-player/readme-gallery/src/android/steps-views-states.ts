@@ -19,7 +19,8 @@ import {
   DECK_PLAY,
   description,
   descriptionPrefix,
-  DISMISS_NOTICE,
+  DISMISS_PREFIX,
+  FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
   MENU_FIRST_ACTION,
   MODE_SHUFFLE_FOLDER_PREFIX,
@@ -37,8 +38,10 @@ import {
  The steps of one notice a row menu action shows: hold the playing row, wait for the menu, tap the action, wait for the
  card's own dismiss control, shoot it, and dismiss it.
 
- The dismiss control is waited on rather than the message's wording, because the card is the same one for every kind and
- its dismiss description names the kind.
+ The action is matched on the part of its label it starts with, because the File details row carries the track's true
+ peak after its name (`"File details · -3.5 dBTP"`). The card is waited on by the dismiss description its kind carries,
+ which names the kind rather than the message's wording, and it is then left to expire: a tap on the dismiss control
+ after the shot raced the four seconds a card stays and found nothing.
 
  @param action - the menu row to run
 
@@ -72,11 +75,11 @@ export function menuNoticeSteps(
     },
     {
       does: 'tap',
-      label: text(action,),
+      label: textContaining(action,),
     },
     {
       does: 'waitFor',
-      label: description(DISMISS_NOTICE,),
+      label: descriptionPrefix(DISMISS_PREFIX,),
       timeoutMs: LABEL_WAIT_MS,
     },
     {
@@ -88,12 +91,8 @@ export function menuNoticeSteps(
       view,
     },
     {
-      does: 'tap',
-      label: description(DISMISS_NOTICE,),
-    },
-    {
       does: 'wait',
-      ms: PANEL_SETTLE_MS,
+      ms: FEEDBACK_EXPIRY_MS,
     },
   ];
 }

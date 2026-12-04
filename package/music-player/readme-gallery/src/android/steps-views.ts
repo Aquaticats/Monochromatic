@@ -18,7 +18,8 @@
 import {
   description,
   descriptionPrefix,
-  DISMISS_UNDO,
+  DISMISS_PREFIX,
+  FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
   LICENSES_BACK,
   MENU_COPY_ACTION,
@@ -188,6 +189,40 @@ export function licensesSteps(): readonly AndroidStep[] {
 }
 
 /**
+ The steps of the platform's media card: play the track, then shoot the card the platform draws from the app's media
+ session on the notification shade and on the lock screen.
+
+ The track plays while both are shot, because the card carries the transport controls only for a session that is
+ active, and the lock screen is woken over the app rather than over a cold start.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ mediaCardSteps();
+ ```
+ */
+export function mediaCardSteps(): readonly AndroidStep[] {
+  return [
+    ...playSteps(),
+    ...seekSteps(),
+    {
+      does: 'ensurePlaying',
+    },
+    {
+      does: 'shootCard',
+      surface: 'notification',
+      view: 'notification',
+    },
+    {
+      does: 'shootCard',
+      surface: 'lock-screen',
+      view: 'lock-screen',
+    },
+  ];
+}
+
+/**
  The steps of the trash confirmation: play the session's own track, hold its row, open the row menu's Move to trash,
  confirm the platform's own sheet, wait for the app's Undo message, shoot it, and dismiss the message.
 
@@ -246,7 +281,7 @@ export function trashSteps(
     },
     {
       does: 'waitFor',
-      label: description(DISMISS_UNDO,),
+      label: descriptionPrefix(DISMISS_PREFIX,),
       timeoutMs: LABEL_WAIT_MS,
     },
     {
@@ -258,8 +293,8 @@ export function trashSteps(
       view: 'trash',
     },
     {
-      does: 'tap',
-      label: description(DISMISS_UNDO,),
+      does: 'wait',
+      ms: FEEDBACK_EXPIRY_MS,
     },
   ];
 }

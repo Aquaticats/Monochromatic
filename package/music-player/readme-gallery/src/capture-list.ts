@@ -129,6 +129,15 @@ export type CaptureSection<Image> = {
 };
 
 /**
+ The Android views the platform draws inside a card of the app's own, whose crop is the card's rectangle rather than
+ the app's content rectangle below the system bars.
+ */
+const CARD_VIEWS: ReadonlySet<AndroidViewName> = new Set([
+  'notification',
+  'lock-screen',
+],);
+
+/**
  Renders the whole list as Markdown.
 
  @param desktop - the desktop half, absent when only the Android capture ran
@@ -321,7 +330,11 @@ export function renderCaptureList(
         `- View: ${ANDROID_VIEW_DESCRIPTIONS[image.view as AndroidViewName]}`,
         `- Setup: ${image.setup}, ${String(image.displayWidthPx,)} by ${String(image.displayHeightPx,)} pixels`,
         `- Colour scheme: ${image.scheme as Scheme}`,
-        `- Crop: \`${image.crop}\`, which removes the status bar, the display cutout and the navigation bar`,
+        `- Crop: \`${image.crop}\`, ${
+          CARD_VIEWS.has(image.view,)
+            ? 'the rectangle the platform draws the app\'s media card in'
+            : 'which removes the status bar, the display cutout and the navigation bar'
+        }`,
         `- README width: ${
           readmeWidthSentence({
             displayWidthCss: image.displayWidthCss,

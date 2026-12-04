@@ -35,6 +35,7 @@ import {
 import {
   emptySteps,
   mainDeviceSteps,
+  mediaCardSteps,
   playerAndSearchSteps,
   templateNoneSteps,
   trashSteps,
@@ -158,6 +159,15 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
         },);
       },);
     },),
+  ...SCHEMES_OF_THE_GALLERY.map(function cardsOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-cards-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: mediaCardSteps(),
+    },);
+  },),
   ...SCHEMES_OF_THE_GALLERY.map(function trashOf(scheme,) {
     return session({
       label: `${MAIN_DEVICE_SETUP}-trash-${scheme}`,
@@ -194,6 +204,14 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
     },);
   },),
 ];
+
+/**
+ The two step kinds that write one Android image: a shot of the app's own rectangle, and a shot of the media card the
+ platform draws for the app's session.
+
+ A record rather than a union of its own, because both steps name the view they shoot and nothing else a shot needs.
+ */
+type AndroidShotStep = Extract<AndroidStep, { readonly does: 'shot' | 'shootCard' }>;
 
 /**
  One image the Android capture produces: the view, the setup, the colour scheme, and the display it was shot from.
@@ -269,8 +287,8 @@ export function expectedAndroidImages(): readonly AndroidImage[] {
      */
     const own = SETUPS[entry.setup];
     return entry.steps
-      .filter(function isShot(step,): step is Extract<AndroidStep, { readonly does: 'shot' }> {
-        return step.does === 'shot';
+      .filter(function isShot(step,): step is AndroidShotStep {
+        return (step.does === 'shot') || (step.does === 'shootCard');
       },)
       .map(function imageOf(step,) {
         return {

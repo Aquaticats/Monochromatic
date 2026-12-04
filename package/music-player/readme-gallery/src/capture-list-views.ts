@@ -66,6 +66,10 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   trash: 'the Undo message after the playing track\'s file was moved to the platform\'s trash',
   'mode-shuffle-folder':
     'the mode control with the Shuffle segment that carries the folder\'s name selected',
+  notification:
+    'the media notification the platform draws from the app\'s media session, cropped to the app\'s own card',
+  'lock-screen':
+    'the lock screen\'s media card, drawn from the same session and cropped to the app\'s own card',
 };
 
 /**
@@ -90,6 +94,8 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'copy',
   'trash',
   'mode-shuffle-folder',
+  'notification',
+  'lock-screen',
 ];
 
 /**

@@ -82,6 +82,7 @@ import {
   findLabel,
   waitForLabel,
 } from './labels.ts';
+import { shootOneCard, } from './shoot-card-surface.ts';
 import { shoot, } from './shoot.ts';
 import { expectTabletopBand, } from './tabletop.ts';
 
@@ -328,6 +329,17 @@ async function runAndroidStep(
       entry,
       pngDirectory,
       shotDirectory,
+      view: step.view,
+    },),];
+  }
+  if (step.does === 'shootCard') {
+    return [await shootOneCard({
+      adb,
+      displayId,
+      entry,
+      pngDirectory,
+      shotDirectory,
+      surface: step.surface,
       view: step.view,
     },),];
   }

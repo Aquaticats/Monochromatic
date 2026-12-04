@@ -47,6 +47,8 @@ export const ANDROID_VIEWS = [
   'copy',
   'trash',
   'mode-shuffle-folder',
+  'notification',
+  'lock-screen',
 ] as const;
 
 /**
@@ -229,6 +231,15 @@ export type AndroidStep =
     | {
       readonly does: 'shot';
       readonly view: AndroidViewName;
+    }
+    | {
+      /**
+       Opens one platform surface, crops the display to the media card the platform draws for the app's session, shoots
+       it, and puts the platform back the way it was.
+       */
+      readonly does: 'shootCard';
+      readonly surface: CardSurface;
+      readonly view: AndroidViewName;
     };
 
 /**
@@ -257,6 +268,27 @@ export const TYPE_SETTLE_MS = 2_500;
  Time after a panel opens or closes before the next step, so the frame behind it has been redrawn.
  */
 export const PANEL_SETTLE_MS = 800;
+
+/**
+ Time the guest is given to finish turning its display off before it is woken again, so the lock screen is the surface
+ that answers the wake rather than the app that was on screen.
+ */
+export const SLEEP_SETTLE_MS = 1_500;
+
+/**
+ Time the platform is given to draw its media card after a surface opens: the shade animates in, and the lock screen is
+ composed after the wake.
+ */
+export const CARD_SETTLE_MS = 2_500;
+
+/**
+ Time a feedback card is given to expire on its own before the next step.
+
+ Every kind of message stays four seconds (`core/FeedbackQueue.kt`, the three `FEEDBACK_*_DURATION_MS` rows), and the
+ capture shoots within the first two; waiting the message out rather than tapping its dismiss control keeps the next
+ notice from stacking on a card the shot already holds.
+ */
+export const FEEDBACK_EXPIRY_MS = 5_000;
 
 /**
  Where along the seek bar the player views tap, so the deck's position is not the beginning of the track. A fifth of
@@ -312,6 +344,16 @@ export const MENU_COPY_ACTION = 'Copy filename';
 export const MENU_TRASH_ACTION = 'Move to trash';
 
 /**
+ The beginning every feedback card's dismiss description carries: "Dismiss message" for an error, "Dismiss notice" for a
+ notice, and "Dismiss Undo message" for Undo. A capture waits on this prefix, so a card whose kind differs from the one
+ the step expected is still shot and read in the image rather than failing the wait.
+
+ Producer: `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt`,
+ `feedbackDismissDescription`.
+ */
+export const DISMISS_PREFIX = 'Dismiss ';
+
+/**
  The spoken label of the feedback card's dismiss control on a plain notice. Producer:
  `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt`, `feedbackDismissDescription`.
  */
@@ -345,6 +387,29 @@ export const MODE_SHUFFLE_FOLDER_PREFIX = 'Shuffle ';
 export const SEARCH_NONE_QUERY = 'qqq';
 
 /**
+ The phrase the platform puts in the accessibility description of the media card it draws from the app's media session.
+
+ Measured on 2026-12-04T02:34-05:00 from a dump of the running emulator's notification shade: the card is one
+ `android.view.View` whose description reads `03 Paper Lanterns is playing from Music Player`. The capture finds the
+ card by this phrase, so it crops to the rectangle the platform gives the app's own card rather than to a guess.
+ */
+export const MEDIA_CARD_DESCRIPTION_MARKER = ' is playing from ';
+
+/**
+ The two platform surfaces the media card is captured from: the notification shade the app's playback notification
+ fills, and the lock screen the same media session is drawn on.
+ */
+export const CARD_SURFACES = [
+  'notification',
+  'lock-screen',
+] as const;
+
+/**
+ One surface the media card is shot from.
+ */
+export type CardSurface = typeof CARD_SURFACES[number];
+
+/**
  The track the second colour scheme's trash session moves, and the query that reaches it.
 
  The two schemes take two different files out of the one library the guest is pushed once per device, so the second
@@ -359,10 +424,13 @@ export const TRASH_TRACK_QUERY_SECOND = 'last crossing';
 
 /**
  The positive button of the platform's own trash confirmation, which the capture taps after the row menu's Move to
- trash. Producer: the AOSP `MediaStore` trash-request dialog; the capture's first Android run is what confirms the
- string, and the run fails at the tap rather than shooting a frame with the sheet over the app if it changes.
+ trash.
+
+ Measured on 2026-12-04T02:15:45-05:00 from the dump of the running emulator: the sheet reads "Allow Music Player to move
+ this audio file to trash?" with the buttons "Deny" and "Allow". A run that cannot find this label fails at the tap and
+ prints the labels on screen, rather than shooting a frame with the sheet over the app.
  */
-export const TRASH_CONFIRM = 'Move to trash';
+export const TRASH_CONFIRM = 'Allow';
 
 /**
  The headline the Search page shows when a completed query matched nothing. Producer:

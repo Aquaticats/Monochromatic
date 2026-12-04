@@ -28,8 +28,10 @@ export const LIBRARY_DIRECTORY: string = LIBRARY_ROOT_NAME;
 export const LOOSE_LIBRARY_DIRECTORY = 'loose-library';
 
 /**
- Directory of the library copies the trash view opens, one per colour scheme below it. Move to trash takes its file out
- of the library, so that session opens a copy of the gallery library and no other session sees a track missing.
+ Directory of the library copies the trash view opens, one per colour scheme below it, each holding a folder named as the
+ gallery library's root is. Move to trash takes its file out of the library, so that session opens a copy of the gallery
+ library and no other session sees a track missing; the copy keeps the root's name because the window's header shows the
+ opened folder's name.
  */
 export const TRASH_LIBRARY_DIRECTORY = 'trash-library';
 
