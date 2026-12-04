@@ -2534,8 +2534,11 @@ which holds each failing assertion and both arms after):
   so neither rung serves an add",
   and that held on the ZFS fixture root only through the mean-file limit a clean source takes there,
   which the project gives no btrfs root.
-  The fixture now carries one tracked file with an uncommitted change,
-  which the clone rung's changed-path cut declines on every filesystem,
+  The fixture carries more changed tracked paths than the clone rung's changed-path cut allows on the
+  fixture root's own filesystem,
+  asked of the build's own cut (`a_source_the_cut_declines`),
+  because one tracked file was declined only while that cut was a quarter of the tracked paths everywhere,
+  and the floor of 500 the cut took on 2026-12-02 (`58ecc42008`) serves it,
   so Git's own checkout is the line the stand-in records;
 - `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned` was reached where the clone rung
   has no whole-tree limit at all,
