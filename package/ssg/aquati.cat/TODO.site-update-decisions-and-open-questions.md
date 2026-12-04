@@ -451,10 +451,29 @@ and anything on AWS, Fastly or the server.
   it now answers with the Compute hostname's `etag` and `last-modified`,
   and `publish:verify --mirrors-only` on it exited 0 with 11 `ok` lines.
 
-- Where the work stands, 2026-12-04T08:15:11-05:00: the first publish is live on all four names (build `2026.12.04.124636-e3b3f06f8575`),
-  each checked by `publish:verify`.
-  Open: the owner retires the seed a week after the first publish (runbook step 20);
-  the timer is enabled and `current` names the new build (the owner's pasted output).
+- 2026-12-04T08:50:00-05:00, found by the session while answering the owner's "What do you think of this site?
+  I think it's still not good enough." (verbatim):
+  every raster image of the first publish is its Git LFS pointer, on all four names.
+  `https://aquati.cat/portfolio-website-homepage.2ea16bb0a7.avif` answers 200, `image/avif`, 131 bytes beginning
+  `version https://git-lfs.github.com/spec/v1`, and every photo page shows alternative text.
+  The build job checked out without LFS (`actions/checkout`'s `lfs` defaults to false),
+  and no check read an image's bytes: `publish:verify` compares served files with the build's manifest,
+  and the sweep reads requests and console messages, where a pointer answers 200 and logs nothing.
+  Record: `doc/troubleshooting/actions-checkout-leaves-git-lfs-pointers-and-a-site-build-ships-them.md`.
+  - Commit `515f014eed`: the build job runs `git lfs pull --include="package/ssg/aquati.cat/**"`
+    (the site needs 20 of the repository's 1689 LFS-pattern files; the LFS server answers anonymous downloads),
+    and the build refuses any static file that is a pointer, naming it and that command.
+    Its suite failed when the check was forced off, and passes with it.
+  - Commit `eb0dbe5522`: the sweep fails a page whose image does not decode,
+    and its control plants this pointer as an `image/avif` data URL; `test:sweep:control` holds all 10 checks.
+  - Run 47346111961 publishes commit `515f014eed` (dispatched 2026-12-04T13:40:42Z, `dry-run=false`);
+    its release waits for the owner's approval.
+
+- Where the work stands, 2026-12-04T08:50:00-05:00: the first publish (build `2026.12.04.124636-e3b3f06f8575`) is live on all four names,
+  with every image broken as recorded in the entry before this one.
+  Open: the owner approves run 47346111961, which publishes the build with real images;
+  the session then checks the images on all four names in a browser;
+  the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
 

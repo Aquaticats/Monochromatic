@@ -263,6 +263,21 @@ What passed on systemd 255, each with a control that failed:
   and read back as `nobody`
   (a newer build signed by another key: refused, and `current` did not move).
 
+## Corrections from the images the first publish served
+
+Recorded 2026-12-04T08:50:00-05:00.
+The first publish served every raster image as its Git LFS pointer,
+because the build job's checkout did not fetch LFS objects and no check read an image's bytes
+(record: `doc/troubleshooting/actions-checkout-leaves-git-lfs-pointers-and-a-site-build-ships-them.md`).
+Part 3's build job gains a step after the checkout that runs `git lfs pull` for this package alone,
+and the build refuses a pointer among the files it copies (`src/build/refuse-git-lfs-pointer-files.ts`).
+Step 13's sweep gains a fifth measurement beside the failure list this document gave it
+(console errors, overflow, contrast and failed internal requests):
+an image that does not decode is a fatal finding,
+and the control plants one.
+The survey measured broken images on a workstation build, where LFS files were present,
+and the port of its probe into `sweep/` left that measurement out.
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
