@@ -27,7 +27,7 @@ use crate::push_failure_notice_record_text::{
     NO_REASON,
     clean_reason,
 };
-use crate::service_messages::RESTART_COMMAND;
+use crate::service_messages::STOP_THE_SERVICE_COMMAND;
 
 /// What:
 ///  What a push that left a record came to.
@@ -115,7 +115,8 @@ pub(crate) fn worded(
          Fix what Git names, then run `git push`. If it says the remote has commits you do not have, run `git pull` first. \
          The commit service runs with its own settings, not your terminal's, so a push that works in your terminal can \
          fail here when it needs a variable only your terminal has; give the service such a variable with \
-         `systemctl --user set-environment NAME=value` and then `{RESTART_COMMAND}`.\n{PUSH_FAILED_NOTE}"
+         `systemctl --user set-environment NAME=value`, then stop the service with `{STOP_THE_SERVICE_COMMAND}` so the next \
+         command starts one with it.\n{PUSH_FAILED_NOTE}"
     );
 }
 

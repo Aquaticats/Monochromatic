@@ -3,7 +3,7 @@
 use super::*;
 
 /// In a terminal the variable is the remedy;
-/// in the service the user manager's command and the restart are,
+/// in the service the user manager's command and the stop are,
 /// and the
 ///  service text never tells a person to set a variable in a terminal.
 #[test]
@@ -20,7 +20,7 @@ fn the_service_advice_reaches_the_service_and_the_terminal_advice_names_the_vari
         ),
         "{service}"
     );
-    assert!(service.contains(RESTART_COMMAND), "{service}");
+    assert!(service.contains(STOP_THE_SERVICE_COMMAND), "{service}");
     assert!(
         !service.contains(format!("set {PUSH_DEADLINE_VARIABLE} to allow longer").as_str()),
         "{service}"
