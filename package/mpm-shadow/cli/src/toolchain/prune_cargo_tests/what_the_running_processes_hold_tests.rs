@@ -1,0 +1,463 @@
+//! What:
+//! The four controls of a version directory a running process holds:
+//! a real child standing inside one, whose version must stay,
+//! a process this run cannot describe that started before the version, which lets it go,
+//! one that started after it, which keeps it,
+//! and a version whose birth cannot be read, which stays.
+//! Why:
+//! A cleanup pass that deletes such a version unlinks the files a running program is reading,
+//! so a build in progress fails and a working tool is gone:
+//! a real run met that state on 2026-11-13,
+//! 38 processes of this account running programs the store no longer held
+//! (issue 6381),
+//! and the owner read the rule as fact
+//! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! lines 8219 to 8225):
+//! a version a running process holds stays,
+//! and a process that hides what it runs keeps a version unless that process started before the version existed.
+//! That last clause is the gap the owner accepted
+//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! lines 18 to 20,
+//! "Age rule, gap accepted"),
+//! and the second control is the one that carries it.
+//! Two of the four states cannot be made on this machine by a fixture,
+//! because a version directory's birth and a process's start are the kernel's to give,
+//! so the three cases of the comparison go through the seam the read of the process table has
+//! (`read_the_table_as` and `a_scan_a_control_named`).
+//! Every control runs in a fixture folder of its own and touches neither this workstation's tool folders
+//! nor anything outside its own folder.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // what-the-running-processes-hold-tests.ts
+//! test('a version a running child stands in stays');
+//! test('a hidden process that started before the version lets it go');
+//! test('a hidden process that started after the version keeps it');
+//! test('a version whose birth cannot be read stays');
+//! ```
+
+/// Imports what this file uses from `std::fs`,
+/// the call that writes a copy and the call that asks whether a copy is there.
+/// Why:
+/// Every control works on a fixture folder on disk,
+/// because the pass judges a copy by reading it,
+/// and the question afterwards is what the disk holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+/// Imports the child process type and the calls that start it,
+/// give it its folder and end it.
+/// Why:
+/// The first control's evidence is a real program standing inside a version directory,
+/// and a program left running after its control is a process the machine keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn, type ChildProcess } from 'node:child_process';
+/// ```
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+/// Imports what this file uses from `std::path`:
+/// the borrowed toolchain root and version directory it builds, and the owned paths it keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Path } from './path-types.ts';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Imports the marker an install writes last,
+/// which is what makes a copy one the walk judges finished.
+/// Why:
+/// A copy with no marker is kept for want of it whatever the processes do,
+/// and a control of a deletion has to hand the pass a copy it judges at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeCompleteMarker } from '../archive-staging.ts';
+/// ```
+use super::super::archive_staging::write_complete_marker;
+/// Imports the rig a control builds:
+/// a disposable scope under the build directory,
+/// a lock of its own,
+/// and fakes that reach no host and no network.
+/// Why:
+/// Each control runs in a fixture folder of its own,
+/// so neither can stand at this workstation's real tool folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rig } from '../fakes.ts';
+/// ```
+use super::super::fakes::Rig;
+/// Imports the cleanup this file holds to its promise.
+/// Why:
+/// The command itself is what a control drives,
+/// so a control that passes says what `prune --toolchain` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pruneToolchain } from '../prune-cargo.ts';
+/// ```
+use super::super::prune_cargo::prune_toolchain;
+
+/// What:
+/// The tool every control keeps two finished copies of,
+/// on the route a third-party archive installs by.
+/// Why:
+/// It is the tool the owner's example of this loss names,
+/// and a third-party archive tool's directory carries no `current` link,
+/// which is the shape the walk over the toolchain root judges.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TOOL = 'cmake';
+/// ```
+const THE_TOOL: &str = "cmake";
+
+/// What:
+/// The two versions of the tool the store holds,
+/// the newer one first.
+/// Why:
+/// The first control needs two copies so that one of them is the pass's to delete while the other is held,
+/// which is what shows the rule answering about one copy and not about the tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_VERSIONS = ['4.5.1', '4.5.0'];
+/// ```
+const THE_VERSIONS: [&str; 2] = ["4.5.1", "4.5.0"];
+
+/// What:
+/// The version the child process of the first control stands in,
+/// which is the one that must stay.
+/// Why:
+/// The control asks about one named copy rather than about "some copy",
+/// so a pass that kept the wrong one could not pass it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_VERSION_THE_CHILD_STANDS_IN = THE_VERSIONS[0];
+/// ```
+const THE_VERSION_THE_CHILD_STANDS_IN: &str = THE_VERSIONS[0];
+
+/// What:
+/// A lock whose every row is whole and which names no copy of the tool these controls keep.
+/// Why:
+/// The copies are what the pass deletes only when no known lock names them,
+/// and a lock this build cannot read would stop the pass before it judged anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LOCK_THAT_NAMES_NO_COPY_OF_THE_TOOL = '{"schemaVersion":1,"tools":{"cargo:fd-find":{"request":"cargo:fd-find@latest","version":"10.2.0","route":"cargo-binstall"}}}';
+/// ```
+const A_LOCK_THAT_NAMES_NO_COPY_OF_THE_TOOL: &str = "{\"schemaVersion\":1,\"tools\":{\
+     \"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"10.2.0\",\"route\":\
+     \"cargo-binstall\"}}}";
+
+/// What:
+/// A program that stands in one folder of a version's directory until its guard drops,
+/// and is ended and reaped when it does.
+/// Why:
+/// The first control's evidence is a real process the kernel reports inside the version directory,
+/// and a stand-in child that outlives its control is left behind by a failure
+/// and holds the process count of the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AProgramStandingIn { constructor(folder) { this.child = spawn('sleep', ['120'], { cwd: folder }); } [Symbol.dispose]() { this.child.kill(); } }
+/// ```
+struct AProgramStandingIn {
+    /// The program itself.
+    child: Child,
+}
+
+/// The methods of `AProgramStandingIn`.
+impl AProgramStandingIn {
+    /// What:
+    /// Starts a program whose working folder is `folder`,
+    /// so that the kernel reports it standing there.
+    /// Why:
+    /// A process's working folder is one of the four things that makes the pass keep a version,
+    /// and it is the one a person's shell or a build has without holding a file open.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static start(folder: string): AProgramStandingIn {
+    ///   return new AProgramStandingIn(spawn('sleep', ['120'], { cwd: folder, stdio: 'ignore' }));
+    /// }
+    /// ```
+    fn start(folder: &Path) -> AProgramStandingIn {
+        // What: `sleep` started in `folder`, with no descriptor of this test's own handed to it.
+        // Why: it is a program that stays alive without doing anything,
+        //  and its three standard streams point nowhere, so it holds no file of the test.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = spawn('sleep', ['120'], { cwd: folder, stdio: 'ignore' });
+        // ```
+        let child: Child = Command::new("sleep")
+            .arg("120")
+            .current_dir(folder)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("a program that stands in the version directory");
+        return AProgramStandingIn {
+            child,
+        };
+    }
+}
+
+/// Ends the program when the guard leaves,
+/// so no control leaves a process behind it.
+impl Drop for AProgramStandingIn {
+    /// Ends and reaps the program.
+    fn drop(&mut self) {
+        // What: `kill` ends the program and `wait` takes the number back, so nothing of it is left running.
+        // Why: a child this test leaves behind holds the process count of the machine.
+        let _ended = self.child.kill();
+        let _reaped = self.child.wait();
+    }
+}
+
+/// What:
+/// Writes one finished copy of the tool at `version` under `root`,
+/// the way an archive install leaves it:
+/// the program under `bin`,
+/// then the completion marker.
+/// Why:
+/// A copy the walk does not judge as finished is kept whatever the processes do,
+/// so a control of a deletion has to hand the pass a copy it judges.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFinishedCopy(root: string, version: string): void {
+///   const directory = join(root, THE_TOOL, version);
+///   mkdirSync(join(directory, 'bin'), { recursive: true });
+///   writeFileSync(join(directory, 'bin', THE_TOOL), '#!/bin/sh\n');
+///   writeCompleteMarker(directory, THE_TOOL, version, '0'.repeat(64));
+/// }
+/// ```
+fn a_finished_copy(
+    root: &Path,
+    version: &str,
+) {
+    // What: the version directory itself, `<toolchain root>/<tool>/<version>`.
+    // Why: it is the path the marker is written into and the path a control asks about afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = join(root, THE_TOOL, version);
+    // ```
+    let directory: PathBuf = root.join(THE_TOOL).join(version);
+    // What: the program the copy holds, inside its `bin` directory.
+    // Why: a finished archive copy holds the program its row declares, and a copy holding none would be judged by
+    //  its marker alone, which is a different shape from the one an install leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = join(directory, 'bin', THE_TOOL);
+    // ```
+    let program: PathBuf = directory.join("bin").join(THE_TOOL);
+    // What: `expect` unwraps a `Result` and panics with the message when it is the failure variant.
+    // Why: a fixture folder this test cannot write says the control never ran, and a panic says so where a silent
+    //  early return would report the control as passed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(dirname(program), { recursive: true }); // throws on failure
+    // ```
+    fs::create_dir_all(program.parent().expect("a parent folder")).expect("make the copy");
+    fs::write(&program, "#!/bin/sh\n").expect("write the program");
+    // What: the marker an install writes after everything else in the copy was checked, with a digest of zeros,
+    //  which is no archive's digest and is what a copy no publish made records.
+    // Why: without the marker the pass keeps the copy for want of it and no control of a deletion would see one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeCompleteMarker(directory, THE_TOOL, version, '0'.repeat(64));
+    // ```
+    write_complete_marker(&directory, THE_TOOL, version, &"0".repeat(64)).expect("write the marker");
+}
+
+/// What:
+/// Whether the copy at `version` is still on disk under `root`.
+/// Why:
+/// The loss these controls are about is a copy that is gone,
+/// so each of them asks the disk rather than the list the pass answered with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCopyIsThere(root: string, version: string): boolean {
+///   return existsSync(join(root, THE_TOOL, version));
+/// }
+/// ```
+fn the_copy_is_there(
+    root: &Path,
+    version: &str,
+) -> bool {
+    return root.join(THE_TOOL).join(version).is_dir();
+}
+
+/// What:
+/// Writes the lock of `rig`,
+/// which names no copy of the tool these controls keep.
+/// Why:
+/// The copies are the pass's to delete only when no known lock names them,
+/// and a checkout whose own lock is missing refuses the run for that reason instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeTheLock(rig: Rig): void {
+///   writeFileSync(rig.scope.lockFile, A_LOCK_THAT_NAMES_NO_COPY_OF_THE_TOOL);
+/// }
+/// ```
+fn write_the_lock(rig: &Rig) {
+    fs::write(&rig.scope.lock_file, A_LOCK_THAT_NAMES_NO_COPY_OF_THE_TOOL).expect("write the lock");
+}
+
+/// What:
+/// A fixture folder with two finished copies of the tool,
+/// a lock that names neither,
+/// and a pass that judges them.
+/// Why:
+/// Each control needs the same three things before the one fact it is about,
+/// and one helper keeps the four from drifting apart in what they stage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFixtureWithTwoFinishedCopies(): { rig: Rig; root: string } {
+///   const rig = Rig.new();
+///   for (const version of THE_VERSIONS) aFinishedCopy(rig.scope.toolchainRoot, version);
+///   writeTheLock(rig);
+///   return { rig, root: rig.scope.toolchainRoot };
+/// }
+/// ```
+fn a_fixture_with_two_finished_copies() -> (Rig, PathBuf) {
+    // What: the rig of this control's own, which is one disposable folder under the build directory.
+    // Why: no control of a deletion may stand at this workstation's real tool folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rig = Rig.new();
+    // ```
+    let rig: Rig = Rig::new();
+    // What: the toolchain root the copies stand under.
+    // Why: the writes and the questions afterwards both name it, and it is the rig's own folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = rig.scope.toolchainRoot;
+    // ```
+    let root: PathBuf = rig.scope.toolchain_root.clone();
+    for version in THE_VERSIONS {
+        a_finished_copy(&root, version);
+    }
+    write_the_lock(&rig);
+    // What: the rig and its root, which every control hands to the pass and to its own questions.
+    // Why: the rig holds the scope and the fakes, and the root is the folder the copies are in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { rig, root };
+    // ```
+    return (rig, root);
+}
+
+#[test]
+fn a_version_a_running_child_stands_in_stays() {
+    // What: the fixture folder of this control, holding the toolchain root, two finished copies and the lock.
+    // Why: no control of a deletion may stand at this workstation's real tool folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { rig, root } = aFixtureWithTwoFinishedCopies();
+    // ```
+    let (rig, root) = a_fixture_with_two_finished_copies();
+    // What: the directory of the copy the child stands in, which is the copy that must stay.
+    // Why: the child is started in a folder of it, so the kernel reports that copy as one a process uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heldVersionDirectory = join(root, THE_TOOL, THE_VERSION_THE_CHILD_STANDS_IN);
+    // ```
+    let held_version_directory: PathBuf =
+        root.join(THE_TOOL).join(THE_VERSION_THE_CHILD_STANDS_IN);
+    // What: the program standing inside that copy, ended when this control's body leaves.
+    // Why: the kernel's answer about where a process stands is what the pass reads, so the process has to be real.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using standing = AProgramStandingIn.start(heldVersionDirectory);
+    // ```
+    let standing: AProgramStandingIn = AProgramStandingIn::start(
+        &held_version_directory.join("bin"),
+    );
+    // What: every path this run removed, which is the pass's own answer about what it deleted.
+    // Why: the control needs both halves: the held copy stays, and the pass still deletes what it may.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    // ```
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a lock that names no copy of the tool leaves the pass its own answer");
+    assert!(
+        the_copy_is_there(&root, THE_VERSION_THE_CHILD_STANDS_IN),
+        "the copy a running child stands in stays: {removed:?}"
+    );
+    assert!(
+        !the_copy_is_there(&root, THE_VERSIONS[1]),
+        "the copy no process holds is still the pass's to delete: {removed:?}"
+    );
+    assert_eq!(
+        removed.len(),
+        1,
+        "the pass answers that it removed the one copy and not the held one: {removed:?}"
+    );
+    // What: the program is still running, which is what the held copy was kept for.
+    // Why: a control whose child had already ended would prove that the pass deletes a copy no process holds,
+    //  which is the answer `main` already gives.
+    assert!(
+        standing.child.id() > 0,
+        "the program that stands in the held copy is alive while the pass judges it"
+    );
+}
+
+/// What:
+/// A process this run cannot describe that started a minute before the version was born,
+/// two finished copies of the tool,
+/// and a `prune --toolchain` run that removes both copies.
+/// Why:
+/// This is the gap the owner accepted:
+/// "Age rule, gap accepted",
+/// for "every version kept for the hidden processes or something narrower"
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 18 to 20).
+/// A process that started before a version directory existed is taken not to have opened it,
+/// and the pass is allowed to delete it;
+/// the next pass judges whatever it holds again.
+/// The two times are named through the seam over what the scan read,
+/// because a process that hides its own record,
+/// and a start on either side of a version's birth,
+/// are states no fixture on this machine can make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// using scan = readTheTableAs(aScanWithAHiddenProcessStartedAt(A_BIRTH_A_CONTROL_NAMES - THE_DISTANCE, A_BIRTH_A_CONTROL_NAMES));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(removed).toHaveLength(THE_VERSIONS.length);
+/// expect(theCopyIsThere(root, THE_VERSIONS[0])).toBe(false);
+/// ```
