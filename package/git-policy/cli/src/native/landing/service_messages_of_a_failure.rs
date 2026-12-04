@@ -46,11 +46,6 @@ pub fn failure_code(failure: &ClientFailure) -> &'static str {
             ..
         } => "nothing-answered",
         ClientFailure::NoActivation(_) => "no-activation",
-        // Nothing answered and no manager did either, which is a different end from a bus that said no manager owns
-        //  its name: this one cannot be told apart from a program that could not load, so it keeps a word of its own.
-        ClientFailure::NoServiceAndNoManager {
-            ..
-        } => "no-service-and-no-manager",
         ClientFailure::ManagerDidNotAnswer {
             ..
         } => "manager-did-not-answer",

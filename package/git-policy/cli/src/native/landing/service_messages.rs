@@ -132,16 +132,6 @@ pub fn render(failure: &ClientFailure) -> String {
             "This computer cannot start the commit service on demand, so this commit was not made. {} {NOTHING_CHANGED}",
             platform_remedy(*platform)
         ),
-        // What: A session that names a place and a program, where nothing answered and no manager did either, is not
-        //       shown to be an account without user services, and the sentence says so instead.
-        // Why:  The sentence leads with the account's own way to a manager, because a manager this command could not ask is
-        //       what the state lacks; the limit on open files follows it as what a manager's own start of the program can
-        //       still meet (issue 6815).
-        ClientFailure::NoServiceAndNoManager {
-            program,
-        } => crate::service_messages_of_no_service_and_no_manager::no_service_and_no_manager(
-            program.as_str(),
-        ),
         ClientFailure::ManagerDidNotAnswer {
             waited,
         } => crate::service_messages_of_a_manager_that_did_not_answer::did_not_answer(*waited),

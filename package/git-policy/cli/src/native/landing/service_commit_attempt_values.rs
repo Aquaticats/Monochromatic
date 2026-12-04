@@ -40,6 +40,7 @@ use crate::service_commit_input_notes_and_embedded_commit::{
     route_for_this_worktree,
     standard_input_for,
 };
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_provision::ProvisionHost;
 use crate::service_replay::Captured;
 use crate::service_server::Bind;
@@ -54,6 +55,10 @@ pub(crate) struct TheAttempt {
     /// The host this command is to provision the service on,
     /// when none answers.
     pub(crate) provisioning: Option<ProvisionHost>,
+    /// What starting the service's server itself needs,
+    /// where no service manager may be asked;
+    /// absent where a manager provisions, and where an address another program made is used as it is.
+    pub(crate) host: Option<ServiceHost>,
     /// The arguments after the subcommand,
     /// which every reader of the person's line asks for.
     pub(crate) after: Vec<OsString>,
@@ -139,7 +144,7 @@ pub(crate) fn the_attempt(
     invocation: &CommitInvocation<'_>,
     timing: &mut CommitTiming,
 ) -> Result<TheAttempt, TransactionStop> {
-    let (address, provisioning): (Bind, Option<ProvisionHost>) =
+    let (address, provisioning, host): (Bind, Option<ProvisionHost>, Option<ServiceHost>) =
         route_for_this_worktree(invocation, timing)?;
     // The line's own arguments are copied once here, so every later step reads them from the record this command carries
     //  instead of borrowing them from the invocation.
@@ -166,6 +171,7 @@ pub(crate) fn the_attempt(
     return Ok(TheAttempt {
         address,
         provisioning,
+        host,
         after,
         id,
         standard_input,

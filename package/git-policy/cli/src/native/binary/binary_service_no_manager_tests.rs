@@ -104,7 +104,11 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
     let output: Output = command.output().expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
-    assert_eq!(newest_subject(&fixture, &repo), "second", "the commit was made: {stderr}");
+    assert_eq!(
+        newest_subject(&fixture, &repo),
+        "second",
+        "the commit was made: {stderr}"
+    );
     assert_eq!(
         git_text(&fixture, &repo, &["diff", "--name-only"]).trim(),
         "",
@@ -121,10 +125,18 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
     let runtime: PathBuf = home.join(".run");
     let instance: String = instance_of(repo.join(".git").as_path());
     let address: Bind = socket_address_of(runtime.as_path(), instance.as_str());
-    assert!(the_address_is_there(&address), "the address under the home answers: {address:?}");
+    assert!(
+        the_address_is_there(&address),
+        "the address under the home answers: {address:?}"
+    );
     let log: PathBuf = super::service_starts::the_log_beside(runtime.as_path(), repo.as_path());
-    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output is beside its address");
-    assert_eq!(written.matches("started release=").count(), 1, "one service started: {written}");
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the service's output is beside its address");
+    assert_eq!(
+        written.matches("started release=").count(),
+        1,
+        "one service started: {written}"
+    );
     for internal in ["XDG_RUNTIME_DIR", "socket", "D-Bus", "dbus"] {
         assert!(
             !stderr.contains(internal),

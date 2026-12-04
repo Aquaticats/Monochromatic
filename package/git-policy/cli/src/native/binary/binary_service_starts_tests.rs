@@ -77,7 +77,8 @@ pub(super) fn commit(
     repo: &Path,
     runtime: &Path,
 ) -> Output {
-    let mut command: std::process::Command = wrapped_commit(fixture, repo, &["commit", "-m", "subject", "--", "a.txt"]);
+    let mut command: std::process::Command =
+        wrapped_commit(fixture, repo, &["commit", "-m", "subject", "--", "a.txt"]);
     command.env("XDG_RUNTIME_DIR", runtime);
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
     return command.output().expect("the wrapped commit runs");
@@ -88,7 +89,9 @@ pub(super) fn subject(
     fixture: &Fixture,
     repo: &Path,
 ) -> String {
-    return git_text(fixture, repo, &["log", "-1", "--format=%s"]).trim_end().to_string();
+    return git_text(fixture, repo, &["log", "-1", "--format=%s"])
+        .trim_end()
+        .to_string();
 }
 
 /// The address this worktree's service listens at under `runtime`.
@@ -124,10 +127,15 @@ pub(super) fn the_log_beside(
             return entry.path();
         })
         .filter(|path| {
-            return path.to_string_lossy().ends_with(".log") && path.to_string_lossy().contains(instance.as_str());
+            return path.to_string_lossy().ends_with(".log")
+                && path.to_string_lossy().contains(instance.as_str());
         })
         .collect();
-    assert_eq!(found.len(), 1, "one log beside the address, named after the instance: {found:?}");
+    assert_eq!(
+        found.len(),
+        1,
+        "one log beside the address, named after the instance: {found:?}"
+    );
     return found.remove(0);
 }
 
@@ -203,9 +211,13 @@ fn a_first_commit_starts_the_service_itself_and_writes_no_unit_file() {
     );
     assert_eq!(subject(&fixture, repo.as_path()), "subject");
     let address: Bind = address_of(runtime.as_path(), repo.as_path());
-    assert!(the_address_is_there(&address), "the address the service listened at is there: {address:?}");
+    assert!(
+        the_address_is_there(&address),
+        "the address the service listened at is there: {address:?}"
+    );
     let log: PathBuf = the_log_beside(runtime.as_path(), repo.as_path());
-    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output has a home beside its address");
+    let written: String = std::fs::read_to_string(log.as_path())
+        .expect("the service's output has a home beside its address");
     assert_eq!(
         written.matches("started release=").count(),
         1,
@@ -215,7 +227,10 @@ fn a_first_commit_starts_the_service_itself_and_writes_no_unit_file() {
         .into_iter()
         .chain(unit_files_under(fixture.root.join("home").as_path()))
         .collect();
-    assert!(units.is_empty(), "no unit file is written anywhere: {units:?}");
+    assert!(
+        units.is_empty(),
+        "no unit file is written anywhere: {units:?}"
+    );
     leave(&address, runtime.as_path(), &fixture);
 }
 
@@ -228,12 +243,20 @@ fn a_first_commit_starts_the_service_itself_and_writes_no_unit_file() {
 fn the_next_command_finds_the_service_the_first_one_started() {
     let (fixture, repo, runtime) = prepared("starts-finds");
     let first: Output = commit(&fixture, repo.as_path(), runtime.as_path());
-    assert!(first.status.success(), "{}", String::from_utf8_lossy(first.stderr.as_slice()));
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
     let log: PathBuf = the_log_beside(runtime.as_path(), repo.as_path());
     let started: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
     std::fs::write(repo.join("a.txt"), "base\nmore\nagain\n").expect("second edit");
     let second: Output = commit(&fixture, repo.as_path(), runtime.as_path());
-    assert!(second.status.success(), "{}", String::from_utf8_lossy(second.stderr.as_slice()));
+    assert!(
+        second.status.success(),
+        "{}",
+        String::from_utf8_lossy(second.stderr.as_slice())
+    );
     assert_eq!(subject(&fixture, repo.as_path()), "subject");
     let after: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
     assert_eq!(
@@ -241,9 +264,77 @@ fn the_next_command_finds_the_service_the_first_one_started() {
         1,
         "the second commit reached the service the first one started, and started nothing: {after}"
     );
-    assert_eq!(after, started, "the service that served both commits wrote its start once");
+    assert_eq!(
+        after, started,
+        "the service that served both commits wrote its start once"
+    );
     let address: Bind = address_of(runtime.as_path(), repo.as_path());
-    assert!(the_address_is_there(&address), "the same service is still there");
+    assert!(
+        the_address_is_there(&address),
+        "the same service is still there"
+    );
+    leave(&address, runtime.as_path(), &fixture);
+}
+
+/// What:
+///  Two commands that both find no service start one service between them, and the one that loses waits.
+/// Why:
+///   The start is coordinated by one exclusive publication (`service_server_start_by_the_wrapper.rs`),
+///  and the address itself is the ownership:
+///  a lost race costs a wait and never two services.
+///  What the two leave is one line in the service's own log and one address, and the marker of the start is gone once
+///  a start is over.
+#[test]
+fn two_starts_at_once_leave_one_service() {
+    let (fixture, repo, runtime) = prepared("starts-race");
+    let instance: String = instance_of(repo.join(".git").as_path());
+    let address: Bind = address_of(runtime.as_path(), repo.as_path());
+    let server = git_policy_cli::service_server_start_by_the_wrapper::ServerToStart {
+        address: address.clone(),
+        directory: runtime.join(git_policy_cli::service_instance::SOCKET_DIRECTORY),
+        runtime_dir: runtime.clone(),
+        instance: instance.clone(),
+        git_dir: repo.join(".git"),
+        journal: fixture.root.join("journal"),
+        git: PathBuf::from("/usr/bin/git"),
+        program: PathBuf::from(super::support::service_executable()),
+    };
+    let one = server.clone();
+    let two = server.clone();
+    let first = std::thread::spawn(move || {
+        return git_policy_cli::service_server_start_by_the_wrapper::start(&one);
+    });
+    let second = std::thread::spawn(move || {
+        return git_policy_cli::service_server_start_by_the_wrapper::start(&two);
+    });
+    let outcomes: Vec<git_policy_cli::service_server_start_by_the_wrapper::StartAttempt> = vec![
+        first.join().expect("the first start ends"),
+        second.join().expect("the second start ends"),
+    ];
+    assert!(
+        outcomes.iter().any(|outcome| {
+            return matches!(
+                outcome,
+                git_policy_cli::service_server_start_by_the_wrapper::StartAttempt::Greeted
+            );
+        }),
+        "one of the two starts greeted: {outcomes:?}"
+    );
+    assert!(
+        the_address_is_there(&address),
+        "a service is there: {address:?}"
+    );
+    assert!(
+        !server.starter_marker().exists(),
+        "the marker of the start is gone once a start is over"
+    );
+    let log: PathBuf = the_log_beside(runtime.as_path(), repo.as_path());
+    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
+    assert_eq!(
+        written.matches("started release=").count(),
+        1,
+        "one server's lines are in the log, not two: {written}"
+    );
     leave(&address, runtime.as_path(), &fixture);
 }
 
@@ -256,13 +347,26 @@ fn the_next_command_finds_the_service_the_first_one_started() {
 fn a_start_that_cannot_greet_names_its_log() {
     let (fixture, repo, runtime) = prepared("starts-no-greeting");
     // A folder where the service would bind its address: the bind fails, so nothing can greet.
-    let socket: PathBuf = git_policy_cli::service_instance::socket_path(runtime.as_path(), instance_of(repo.join(".git").as_path()).as_str());
+    let socket: PathBuf = git_policy_cli::service_instance::socket_path(
+        runtime.as_path(),
+        instance_of(repo.join(".git").as_path()).as_str(),
+    );
     std::fs::create_dir_all(socket.as_path()).expect("a directory where the address goes");
     let committed: Output = commit(&fixture, repo.as_path(), runtime.as_path());
-    assert!(!committed.status.success(), "a service that never comes up does not land a commit");
+    assert!(
+        !committed.status.success(),
+        "a service that never comes up does not land a commit"
+    );
     let stderr: String = String::from_utf8_lossy(committed.stderr.as_slice()).to_string();
-    assert!(stderr.contains(".log"), "the message names the file the service's output went to: {stderr}");
-    assert_eq!(subject(&fixture, repo.as_path()), "base", "nothing was committed");
+    assert!(
+        stderr.contains(".log"),
+        "the message names the file the service's output went to: {stderr}"
+    );
+    assert_eq!(
+        subject(&fixture, repo.as_path()),
+        "base",
+        "nothing was committed"
+    );
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(runtime.as_path());
     remove_settled(&fixture);
 }

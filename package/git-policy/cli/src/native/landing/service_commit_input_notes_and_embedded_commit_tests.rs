@@ -55,48 +55,38 @@ fn a_session_that_names_no_place_or_no_program_keeps_the_platform_message() {
 }
 
 /// What:
-///  A session that names a runtime directory and a program,
-///  where nothing listened and no manager answered,
-///  is answered with the program and the limit,
-///  and never with the account's manager.
+///  A session that names neither a runtime directory nor a home has the platform's sentence,
+///  and that is the only absence left: a session with a runtime directory and a program has a route,
+///  because the wrapper starts the server itself.
 /// Why:
-///   The state is the one a program that cannot load under the limit on open files it is given leaves,
-///  so the platform's own sentence sends that person after a manager they have (measured 2026-11-30).
+///  The round ended the state that named a program a manager would start,
+///  so the words a person reads must not promise one:
+///  a place to listen in is the one thing a session can lack, and this command says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(refusalWithoutRoute({ kind: 'no-service-and-no-manager', program }, gitDir)).toContain('/usr/local/bin/git')
+/// expect(render(stopOf(refusalWithoutRoute({ kind: 'no-runtime-directory' }, gitDir)))).toContain(LINGER_COMMAND)
 /// ```
 #[test]
-fn a_session_that_names_a_program_says_which_program_and_which_limit() {
-    let root: PathBuf = fixture("route-refusal-no-service");
+fn the_only_absence_left_is_a_session_with_no_place_of_its_own() {
+    let root: PathBuf = fixture("route-refusal-no-place");
     let git_dir: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
-    let program: PathBuf = PathBuf::from("/usr/local/bin/monochromatic-git-policy-cli");
-    let TransactionStop::Client(failure) = refusal_without_route(
-        NoRoute::NoServiceAndNoManager {
-            program: program.clone(),
-        },
-        git_dir.as_path(),
-    ) else {
-        panic!("a failure expected")
-    };
-    let words: String = crate::service_messages::render(&failure);
-    assert!(
-        words.contains(program.to_string_lossy().as_ref()),
-        "the program a manager would start is named: {words}"
-    );
-    assert!(
-        words.contains(crate::service_messages::DEFAULT_OPEN_FILES_COMMAND),
-        "the command that reads the service's limit is named: {words}"
-    );
-    assert!(
-        words.contains(crate::service_messages::LINGER_COMMAND),
-        "the account's own way to a manager is still offered: {words}"
-    );
-    assert!(
-        !words.contains("This account has no user service manager"),
-        "the account's manager is not called absent, because this command did not establish that: {words}"
-    );
+    for reason in [NoRoute::NoRuntimeDirectory, NoRoute::ProgramIsNoFile] {
+        let TransactionStop::Client(failure) = refusal_without_route(reason, git_dir.as_path())
+        else {
+            panic!("a failure expected")
+        };
+        let words: String = crate::service_messages::render(&failure);
+        assert!(
+            words.contains(crate::service_messages::LINGER_COMMAND),
+            "the account's own way to a manager is named: {words}"
+        );
+        assert!(words.contains("this commit was not made"), "{words}");
+        assert!(
+            !words.contains("ulimit -n"),
+            "no program and no limit is named, because no program was offered: {words}"
+        );
+    }
     remove(root.as_path());
 }
