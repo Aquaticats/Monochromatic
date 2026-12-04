@@ -43,6 +43,26 @@ impl Target {
         };
     }
 
+    /// What:
+    ///  Whether something is there to receive an entry at this address.
+    /// Why:
+    ///   A service the wrapper starts has its standard output and standard error in a file of its own,
+    ///  never on the journal's stream,
+    ///  so the journal is asked for by one look at its socket rather than by the environment;
+    ///  an abstract name has no file to look at,
+    ///  and a control that names one has bound it itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// target.exists() // a path: existsSync(path); an abstract name: true
+    /// ```
+    pub(crate) fn exists(&self) -> bool {
+        return match self {
+            Self::Path(path) => std::path::Path::new(path).exists(),
+            Self::Abstract(_name) => true,
+        };
+    }
+
     /// The socket address,
     /// or nothing when the name does not fit one.
     pub fn address(&self) -> Option<SocketAddr> {

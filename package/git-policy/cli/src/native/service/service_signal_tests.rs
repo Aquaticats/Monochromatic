@@ -15,6 +15,7 @@
 use super::{
     HANDLED,
     LINE_CAPACITY,
+    plain_beside_the_datagram,
     signal_datagram,
     signal_line,
 };
@@ -58,6 +59,42 @@ fn the_extremes_fit_the_buffer() {
         std::str::from_utf8(&largest[..largest_length])
             .expect("text")
             .ends_with(format!("uptime_ms={} at_ms={}\n", u64::MAX / 1_000_000, u64::MAX).as_str())
+    );
+}
+
+/// What:
+///  The exit line goes to the file beside the journal's entry when the service's standard error is a file,
+///  and only where the datagram could not be sent when it is the journal's stream.
+/// Why:
+///   A run of the unmerged branch of this rebuild (issue 6386) read a service's own file holding `started` and `ready`
+///  and no exit line,
+///  because the handler sent the exit to the journal alone;
+///  the file is what a person reads after a failed commit,
+///  and the journal must not hold the exit of a stream twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(plainBesideTheDatagram(true, true)).toBe(true);  // a file keeps the exit beside the journal's entry
+/// expect(plainBesideTheDatagram(false, true)).toBe(false); // the stream holds the exit once
+/// expect(plainBesideTheDatagram(false, false)).toBe(true); // a datagram nobody took leaves the line to the stream
+/// ```
+#[test]
+fn the_exit_line_is_written_beside_the_datagram_where_the_error_is_a_file() {
+    assert!(
+        plain_beside_the_datagram(true, true),
+        "a file of the service's own keeps the exit beside the journal's entry"
+    );
+    assert!(
+        plain_beside_the_datagram(true, false),
+        "a file keeps the exit where the journal took nothing either"
+    );
+    assert!(
+        !plain_beside_the_datagram(false, true),
+        "a stream that took the datagram writes the exit once, so the journal holds it once"
+    );
+    assert!(
+        plain_beside_the_datagram(false, false),
+        "a datagram nobody took leaves the line to the stream"
     );
 }
 
