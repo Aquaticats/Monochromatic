@@ -36,6 +36,8 @@ use crate::merge_isolation_a_directory_the_merge_replaces::{
     a_directory_the_merge_would_replace,
     the_line,
 };
+/// The merge that is open in this checkout.
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// A named pipe,
 /// a socket or a device at a path the merge writes or deletes,
 /// and the sentence that stops the merge instead.
@@ -61,6 +63,13 @@ use crate::merge_isolation_git_reads::{
 use crate::merge_isolation_marks_the_status_hides::paths_the_status_hides;
 /// The merge messages.
 use crate::merge_isolation_message::describe_merge_source;
+/// The merge another command left open in this checkout,
+/// the bounded wait for it,
+/// and the checks that this merge may not write under it.
+use crate::merge_isolation_open_merge::{
+    the_merge_that_outlasted_its_wait,
+    the_paths_the_open_merge_holds_refusal,
+};
 /// Recovery of the merges a dead process left,
 /// before this merge reads the checkout.
 use crate::merge_isolation_recovery_before_the_merge::recover_dead_merges;
@@ -150,11 +159,6 @@ pub(crate) fn attempt_round(
             return Err(Bail::Forward(None));
         }
     };
-    for name in IN_PROGRESS_MARKERS {
-        if git_dir.join(name).exists() {
-            return Err(Bail::Forward(None));
-        }
-    }
     let session: Session = Session {
         context: GitContext {
             real_git: input.real_git.to_path_buf(),
@@ -168,6 +172,21 @@ pub(crate) fn attempt_round(
     let Some(reference) = shape.reference.to_str().map(String::from) else {
         return Err(Bail::Forward(None));
     };
+    // What: the merge another command left open in this checkout is waited for before this one reads anything.
+    // Why:  native Git refuses every merge of a checkout that holds unmerged files, and that merge's commit moves the
+    //       branch this one would be computed on (`merge_isolation_open_merge.rs`).
+    let open_merge: Option<AnOpenMerge> =
+        the_merge_that_outlasted_its_wait(reference.as_str(), &session, git_dir);
+    for name in IN_PROGRESS_MARKERS {
+        if git_dir.join(name).exists() {
+            // The merge that is open is this command's to save, and it was waited for above; every other operation in
+            //  progress is native Git's to report.
+            if open_merge.is_some() && *name == "MERGE_HEAD" {
+                continue;
+            }
+            return Err(Bail::Forward(None));
+        }
+    }
     // Exit 1 means another session has staged work, 0 means the index equals `HEAD`; the merge is completed here in both
     //  cases, because native Git's merge stashes first (`git stash create`), dies when `index.lock` is held, and moves the
     //  branch only after it changed the checkout. What native Git does better stays its own: a conflict that the person
@@ -300,7 +319,11 @@ pub(crate) fn attempt_round(
     //  it refuses such a checkout before the editor opens (`doc/planning/cli-git-merge-with-staged-index.md`), so the
     //  merge is completed here and the editor is opened here, on the message the merge would carry (`SPEC.md`, "A merge
     //  whose paths hold the person's own work carries it forward").
-    if opens_editor && !staged_work && !carrying {
+    // A merge another command left open makes the checkout unusable for native Git exactly as the person's own work in
+    //  these paths does: its merge refuses the checkout before it opens anything, so what is judged here is judged here for
+    //  both (`judging_here`).
+    let judging_here: bool = carrying || open_merge.is_some();
+    if opens_editor && !staged_work && !judging_here {
         return Err(Bail::Forward(None));
     }
     // The merge tree and the word pass over its conflicts run at the top of the work tree too, so the same pair is
@@ -312,7 +335,7 @@ pub(crate) fn attempt_round(
         (common_dir, root, input.environment),
         repository.as_slice(),
         staged_work,
-        carrying,
+        judging_here,
     )?;
     let incoming: Vec<Vec<u8>> = diff_paths(
         session
@@ -328,6 +351,16 @@ pub(crate) fn attempt_round(
             .stdout
             .as_slice(),
     );
+    // What: a merge whose own paths the merge that is open holds unmerged stops before the first write.
+    // Why:  those bytes are a resolution in progress: no layer of this command's carry may take them, so in this state the
+    //       merge can be neither carried nor held, and without this refusal it would be left to native Git, which ends it
+    //       with status 128 and its own conflict words (measured, `resume-binary-red-01` in the round's report).
+    if let Some(open) = open_merge.as_ref()
+        && let Some(line) =
+            the_paths_the_open_merge_holds_refusal(reference.as_str(), open, incoming.as_slice())
+    {
+        return Err(refused(2, line));
+    }
     let overlap: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), incoming.as_slice());
     // A named pipe, a socket or a device at a path this merge writes or deletes holds no bytes for the carry, and Git's update
     //  of the checkout would remove it without a copy; reading one could wait for a writer that never comes, so the merge stops
@@ -352,6 +385,7 @@ pub(crate) fn attempt_round(
         opens_editor,
         edited,
         second_pass_files.as_slice(),
+        open_merge.as_ref(),
     );
 }
 
