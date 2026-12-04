@@ -39,9 +39,20 @@ export component FeedbackOverlay inherits Rectangle {
         spacing: 16px;
 
         for item[index] in root.items : card := Rectangle {
-            // Error uses the error container and error content; Undo uses the surface-high token (capture-measured).
-            property <color> container: item.kind == 0 ? Theme.error-container : Theme.surface-high;
-            property <color> content: item.kind == 0 ? Theme.on-error-container : Theme.on-surface;
+            // Error keeps the error container and the content on it (D83). Every other kind is the Undo and notice pill,
+            // which takes the theme's inverse surface and inverse on-surface (D8 as amended on 2026-12-04), the pair
+            // Material 3's own snackbar uses, so the pill stands out against the list in both schemes.
+            property <color> container: item.kind == 0 ? Theme.error-container : Theme.inverse-surface;
+            property <color> content: item.kind == 0 ? Theme.on-error-container : Theme.inverse-on-surface;
+            // Colour of the action button's label: an error's error colour, the pill's inverse primary.
+            property <color> action: item.kind == 0 ? Theme.error : Theme.inverse-primary;
+            // Colors of the two rings a control on this card draws (D117). The error card keeps the theme's primary and
+            // on-primary pair, which contrasts with its container. The pill draws the inverse primary near, the accent
+            // colour its Undo label takes, and the pill's own fill around it, which is D117's amendment of 2026-12-04:
+            // primary reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one, while the inverse primary
+            // holds 4.5 to 1 on the pill at rest under every accent the theme tests sweep.
+            property <color> ring-near: item.kind == 0 ? Theme.primary : Theme.inverse-primary;
+            property <color> ring-outer: item.kind == 0 ? Theme.on-primary : Theme.inverse-surface;
 
             horizontal-stretch: 0;
             // Content width, capped by the caller's width.
@@ -87,32 +98,38 @@ export component FeedbackOverlay inherits Rectangle {
                     }
                 }
 
-                // Message text: two lines maximum, elided beyond that.
-                Text {
+                // Message text: two lines maximum, elided beyond that. The column centres the two-line box on the row, so a
+                // one-line message sits level with the 48 px Undo and dismiss controls rather than at the top of the row.
+                VerticalLayout {
                     horizontal-stretch: 1;
-                    text: item.text;
-                    color: card.content;
-                    font-size: Theme.body-medium;
-                    wrap: word-wrap;
-                    // Slint 1.17 has no max-lines; a two-line height clips a third line.
-                    overflow: clip;
-                    height: Theme.body-medium * 2.5;
-                    vertical-alignment: center;
+                    alignment: center;
+                    message-text := Text {
+                        horizontal-stretch: 1;
+                        text: item.text;
+                        color: card.content;
+                        font-size: Theme.body-medium;
+                        wrap: word-wrap;
+                        // Slint 1.17 has no max-lines; a two-line height clips a third line.
+                        overflow: clip;
+                        height: Theme.body-medium * 2.5;
+                        vertical-alignment: center;
+                    }
                 }
 
                 // Action button, 48px target, only when the item carries a label.
                 if item.action-label != "" : action-target := Rectangle {
                     width: max(48px, action-text.preferred-width + 16px);
                     height: 48px;
-                    // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target, in the card's content color. The
-                    // pill leaves 4 px above and below, more than the 3 px the keyboard ring reaches, so the ring stays
-                    // inside the card.
+                    // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target. On the pill it is tinted with the
+                    // action's own colour, the one its label is drawn in, as Material 3's snackbar tints the action it wraps;
+                    // the error card keeps the content colour D83 draws it in. The pill leaves 4 px above and below, more
+                    // than the 3 px the keyboard ring reaches, so the ring stays inside the card.
                     StateLayer {
                         y: 4px;
                         width: parent.width;
                         height: 40px;
                         radius: 20px;
-                        tint: card.content;
+                        tint: item.kind == 0 ? card.content : card.action;
                         hovered: action-touch.has-hover;
                         pressed: action-touch.pressed;
                     }
@@ -120,7 +137,7 @@ export component FeedbackOverlay inherits Rectangle {
                         text: item.action-label;
                         font-size: Theme.label-large;
                         font-weight: 700;
-                        color: item.kind == 0 ? Theme.error : Theme.primary;
+                        color: card.action;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -142,6 +159,8 @@ export component FeedbackOverlay inherits Rectangle {
                         height: 40px;
                         round: true;
                         active: action-stop.ring;
+                        near-color: card.ring-near;
+                        outer-color: card.ring-outer;
                     }
                 }
 
@@ -190,6 +209,8 @@ export component FeedbackOverlay inherits Rectangle {
                         height: 40px;
                         round: true;
                         active: dismiss-stop.ring;
+                        near-color: card.ring-near;
+                        outer-color: card.ring-outer;
                     }
                 }
             }

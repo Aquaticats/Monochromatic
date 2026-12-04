@@ -23,6 +23,21 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+
+## Open: whether the Garage sync keeps its settle pass now that it compares checksums (recorded 2026-12-04T09:28:17-05:00)
+
+Each sync on this PC and the Mac runs bisync twice.
+The second pass existed to settle the time stamps an upload left behind
+(`doc/planning/garage-bisync-run-on-file-change.md`, round 8);
+since both passes compare size and checksum (round 9),
+an upload leaves nothing to settle,
+and the second pass finds no change after one.
+Keeping it costs one more bucket listing per sync,
+a few seconds;
+dropping it means editing the Linux unit and the Mac's plist,
+and a sync then ends after one pass.
+No action until the owner answers.
+
 ## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 
 A round on issue 6381 built the owner's words of 2026-11-15,

@@ -9,7 +9,10 @@ use std::collections::{
     BTreeSet,
 };
 use std::fs;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 use super::cargo_installs::{
     current_link,
@@ -29,6 +32,53 @@ use super::prune_cargo::{
     prune_toolchain,
 };
 use super::worktrees::worktree_lock_files;
+
+/// What:
+/// One version directory of `crate_name` under `root` whose install never finished,
+/// which is a directory cargo's record does not name.
+/// Why:
+/// A crate with no finished version is the only state in which a pass judges the crate's `current` link at all,
+/// because a crate that keeps a finished version has the link moved to it instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anUnfinishedVersion(root: string, crateName: string, version: string): void
+/// ```
+fn an_unfinished_version(
+    root: &Path,
+    crate_name: &str,
+    version: &str,
+) {
+    let directory: PathBuf = version_directory(root, crate_name, version);
+    fs::create_dir_all(directory.join("bin")).expect("make the version directory");
+    fs::write(directory.join("bin").join("leftover"), "").expect("leave something in it");
+}
+
+/// What:
+/// Two finished versions newer than any version a control stages,
+/// so the version a control stages is one the keep rule leaves for the pass to remove.
+/// Why:
+/// The owner's answer keeps the two newest version names of a tool
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
+/// so a fixture holding one or two versions keeps them all and a control of a removal would see nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function twoNewerVersions(root: string, crateName: string): void
+/// ```
+fn two_newer_versions(
+    root: &Path,
+    crate_name: &str,
+) {
+    for version in ["1000.0.1", "1000.0.2"] {
+        finish_install(
+            &version_directory(root, crate_name, version),
+            crate_name,
+            version,
+            &[],
+        );
+    }
+}
 
 fn present(entries: &[(&str, &[&str])]) -> BTreeMap<String, Vec<PresentVersion>> {
     let mut map = BTreeMap::new();
@@ -63,13 +113,109 @@ fn named(entries: &[(&str, &[&str])]) -> BTreeMap<String, BTreeSet<String>> {
     return map;
 }
 
+/// What:
+/// One finished copy of a crate no lock names,
+/// with two newer names whose install never finished,
+/// and the finished copy still there after a pass.
+/// Why:
+/// An unfinished name is not a version of a tool:
+/// it is the leftover of a killed install or one still writing,
+/// and letting it count toward the names that stay would plan the working copy for deletion while nothing
+/// between the rule and the removal rescues it (`the_names_that_stay`'s own doc, and the arm `main` has for a
+/// crate this repository publishes).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = finishInstall(versionDirectory(root, 'fd-find', '1.1.0'), 'fd-find', '1.1.0', ['fd']);
+/// for (const newer of ['1.2.0', '1.3.0']) anUnfinishedVersion(root, 'fd-find', newer);
+/// gitWorktree(fixture); pruneToolchain(scope, runner, [], false);
+/// expect(finished.isDirectory()).toBe(true);
+/// ```
 #[test]
-fn a_third_party_version_survives_only_when_some_lock_names_it() {
+fn a_finished_copy_of_a_third_party_crate_stays_beneath_two_unfinished_names() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let finished: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&finished, "fd-find", "1.1.0", &["fd"]);
+    for newer in ["1.2.0", "1.3.0"] {
+        an_unfinished_version(&root, "fd-find", newer);
+    }
+    fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        finished.is_dir(),
+        "the only finished copy of the crate went, and the tool is gone until an install finishes: {removed:?}"
+    );
+}
+
+/// What:
+/// The same state for a crate this repository publishes.
+/// Why:
+/// Its rule is stricter still, `main`'s own arm,
+/// and an unfinished name must not take the working copy with it there either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = finishInstall(versionDirectory(root, 'monochromatic-lint', '0.4.4'), 'monochromatic-lint', '0.4.4', ['monochromatic-lint']);
+/// for (const newer of ['0.5.0', '0.6.0']) anUnfinishedVersion(root, 'monochromatic-lint', newer);
+/// writeFileSync(lockFile, THE_LOCK_NAMING_THE_CRATE_AT_0_5_0); pruneToolchain(scope, runner, [], false);
+/// expect(finished.isDirectory()).toBe(true);
+/// ```
+#[test]
+fn a_finished_copy_of_a_repository_crate_stays_beneath_two_unfinished_names() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let finished: PathBuf = version_directory(&root, "monochromatic-lint", "0.4.4");
+    finish_install(
+        &finished,
+        "monochromatic-lint",
+        "0.4.4",
+        &["monochromatic-lint"],
+    );
+    for newer in ["0.5.0", "0.6.0"] {
+        an_unfinished_version(&root, "monochromatic-lint", newer);
+    }
+    // What: the lock names the crate at the version whose install is still writing, which is the row an install
+    //  writes before its version arrives.
+    // Why: that is the state in which an unfinished name can displace the finished copy a person runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(lockFile, JSON.stringify({ tools: { 'cargo:monochromatic-lint': { request: 'cargo:monochromatic-lint@latest', version: '0.5.0', route: 'cargo-binstall' } } }));
+    // ```
+    fs::write(
+        rig.scope.root.join("toolchain.lock.json"),
+        "{\"tools\":{\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"0.5.0\",\"route\":\"cargo-binstall\"}}}",
+    )
+    .expect("write");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        finished.is_dir(),
+        "the newest finished copy of the repository's crate went: {removed:?}"
+    );
+}
+
+#[test]
+fn a_third_party_crate_keeps_its_two_newest_versions_and_every_version_a_lock_names() {
     let found = present(&[("fd-find", &["1.1.0", "1.2.3", "1.3.0"])]);
     let removals = plan_prune(&found, &named(&[("fd-find", &["1.2.3", "1.3.0"])]));
     assert_eq!(removals, vec![("fd-find".to_string(), "1.1.0".to_string())]);
     let unnamed = plan_prune(&found, &named(&[]));
-    assert_eq!(unnamed.len(), 3, "a crate no lock names goes entirely");
+    assert_eq!(
+        unnamed,
+        vec![("fd-find".to_string(), "1.1.0".to_string())],
+        "with no lock naming the crate the two newest names stay and the older one goes"
+    );
 }
 
 #[test]
@@ -248,6 +394,7 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
         "1.1.0",
         &["fd"],
     );
+    two_newer_versions(&root, "fd-find");
     fs::remove_file(&rig.scope.lock_file).expect("the checkout's lock is gone");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
@@ -364,6 +511,7 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
     );
     // The control: the same link with its target in place is read, so the lock's silence is its own and the version
     // it does not name is planned for deletion.
+    two_newer_versions(&root, "fd-find");
     fs::write(&target, "{\"tools\":{}}").expect("write the target");
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("the same link with its target in place is read");
@@ -459,7 +607,8 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
         "0.9.1",
         &["cargo-nextest"],
     );
-    for version in ["0.4.0", "0.4.4"] {
+    two_newer_versions(&root, "cargo-nextest");
+    for version in ["0.3.0", "0.4.0", "0.4.4"] {
         finish_install(
             &version_directory(&root, "monochromatic-lint", version),
             "monochromatic-lint",
@@ -486,14 +635,23 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
     );
 
     let planned = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
-    assert_eq!(planned.len(), 3, "{planned:?}");
+    assert_eq!(planned.len(), 4, "{planned:?}");
     assert!(
         version_directory(&root, "fd-find", "1.1.0").is_dir(),
         "a dry run deletes nothing"
     );
 
     let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed.len(), 3, "{removed:?}");
+    // What: four versions go, not three.
+    // Why: the lock names `monochromatic-lint` at 0.4.0, and a crate this repository publishes keeps only its newest
+    //  finished copy, so the pinned 0.4.0 goes with 0.3.0
+    //  (`doc/decision/file-enforcer-rust-rewrite.md`, lines 261 to 267).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(removed.length).toBe(4);
+    // ```
+    assert_eq!(removed.len(), 4, "{removed:?}");
     assert!(
         !version_directory(&root, "fd-find", "1.1.0").exists(),
         "named by no lock"
@@ -507,12 +665,20 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
         "named by the other worktree"
     );
     assert!(
-        !root.join("cargo").join("cargo-nextest").exists(),
-        "a crate no lock names goes with its directory"
+        version_directory(&root, "cargo-nextest", "0.9.1").is_dir() == false,
+        "the older version of a crate no lock names goes"
+    );
+    assert!(
+        root.join("cargo").join("cargo-nextest").is_dir(),
+        "and the crate keeps its two newest names, so its directory stays"
+    );
+    assert!(
+        !version_directory(&root, "monochromatic-lint", "0.3.0").exists(),
+        "of a repository crate the two newest names stay, so the third goes"
     );
     assert!(
         !version_directory(&root, "monochromatic-lint", "0.4.0").exists(),
-        "only the newest repository version stays"
+        "the older version a lock pins goes too: this repository's own tools keep the newest finished copy alone"
     );
     assert_eq!(
         running_version(&root, "monochromatic-lint").as_deref(),
@@ -578,11 +744,9 @@ fn a_repository_published_crate_keeps_the_longer_alpha_number_as_its_newest_vers
     );
 }
 
-/// A crate directory goes only when it is empty:
-/// whatever another run left in it,
-/// which the scan does not count as a version,
-/// is not carried away
-/// with the directory.
+/// A crate directory keeps the two newest versions of its crate,
+/// so it is not removed with what another run left in it:
+/// a name the scan does not count as a version stays in the directory.
 #[test]
 fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
     let rig = Rig::new();
@@ -593,7 +757,8 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
         "1.1.0",
         &["fd"],
     );
-    // The lock names a version that is not installed, so `1.1.0` is the only deletion and nothing remains.
+    two_newer_versions(&root, "fd-find");
+    // The lock names a version that is not installed, so `1.1.0` is the only version the rule removes.
     fs::write(
         rig.scope.root.join("toolchain.lock.json"),
         "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.2.0\",\"route\":\"cargo-binstall\"}}}",
@@ -639,8 +804,10 @@ fn a_version_another_prune_removed_before_this_one_reached_it_is_no_failure() {
     // ```
     let taken_by_the_other_run: PathBuf = version_directory(&root, "fastmod", "0.2.0");
     finish_install(&taken_by_the_other_run, "fastmod", "0.2.0", &["fastmod"]);
+    two_newer_versions(&root, "fastmod");
     let still_here: PathBuf = version_directory(&root, "fd-find", "1.1.0");
     finish_install(&still_here, "fd-find", "1.1.0", &["fd"]);
+    two_newer_versions(&root, "fd-find");
     fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
     // What: whether the other run has taken its copy, so the effect runs once.
     // Why: the effect runs on every worktree listing, and the version can be taken only once.
@@ -686,6 +853,7 @@ fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
     let root = rig.scope.toolchain_root.clone();
     let victim = version_directory(&root, "fd-find", "1.1.0");
     finish_install(&victim, "fd-find", "1.1.0", &["fd"]);
+    two_newer_versions(&root, "fd-find");
     // A directory the removal cannot empty: without its write bit, `remove_dir_all` stops partway through.
     let locked = victim.join("locked");
     fs::create_dir(&locked).expect("make");
@@ -828,6 +996,22 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
         "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.1.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
+    // What: two finished names newer than the crate's two, so `1.0.0` is outside the two the owner's answer keeps.
+    // Why: a third-party crate keeps its two newest finished versions, so a crate holding two would prune nothing and
+    //  the control could not show an unnamed version going while the named one stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['1000.0.1', '1000.0.2']) finishInstall(versionDirectory(root, 'fd-find', newer), 'fd-find', newer, []);
+    // ```
+    for newer in ["1000.0.1", "1000.0.2"] {
+        finish_install(
+            &version_directory(&root, "fd-find", newer),
+            "fd-find",
+            newer,
+            &[],
+        );
+    }
     // Another run finishes installing 1.2.0 while this prune lists worktrees, before it reads any lock.
     let installed_into = root.clone();
     rig.runner.on(
@@ -984,19 +1168,29 @@ fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
     }
     std::os::unix::fs::symlink("0.9.0", current_link(&root, crate_name))
         .expect("current at the older version");
-    // The lock names the crate, so the plan keeps only the newest finished version, 1.0.0, and deletes 0.9.0.
+    two_newer_versions(&root, crate_name);
+    // The owner's answer keeps the two newest names, so 0.9.0 goes and `current` must move off it.
     fs::write(
         rig.scope.root.join("toolchain.lock.json"),
         "{\"tools\":{\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"1.0.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
-    // Another command retires 1.0.0 while this run lists worktrees.
+    // What: another command retires every version this run keeps, while it lists worktrees.
+    // Why: the owner's answer keeps the two newest names beside the pinned one, so the version the link must be
+    //  repointed to has to be gone for the link to have nowhere to go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const version of ['1.0.0', '1000.0.1', '1000.0.2']) rmSync(versionDirectory(root, crateName, version), { recursive: true });
+    // ```
     let installed_into = root.clone();
     rig.runner.on(
         "git -C",
         Box::new(move |_request| {
-            fs::remove_dir_all(version_directory(&installed_into, crate_name, "1.0.0"))
-                .expect("retire the kept version");
+            for version in ["1.0.0", "1000.0.1", "1000.0.2"] {
+                fs::remove_dir_all(version_directory(&installed_into, crate_name, version))
+                    .expect("retire a kept version");
+            }
         }),
     );
     rig.runner.answer(
@@ -1023,15 +1217,12 @@ fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
 fn a_repointing_failure_after_another_link_says_what_was_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    // No lock names `monochromatic-a`, so its only version goes and its link goes with it.
-    finish_install(
-        &version_directory(&root, "monochromatic-a", "1.0.0"),
-        "monochromatic-a",
-        "1.0.0",
-        &["monochromatic-a"],
-    );
-    std::os::unix::fs::symlink("1.0.0", current_link(&root, "monochromatic-a")).expect("current");
-    // The lock names `monochromatic-b` at 1.0.0, so 0.9.0 goes and `current` must move to 1.0.0.
+    // `monochromatic-a` holds one version whose install has not finished, so no finished version of it stays,
+    // and its link names a version an earlier command removed: this run removes that dangling link.
+    an_unfinished_version(&root, "monochromatic-a", "1.0.0");
+    std::os::unix::fs::symlink("0.0.9", current_link(&root, "monochromatic-a"))
+        .expect("a link whose version is gone");
+    // The two newest names of `monochromatic-b` stay, and the link is on an older one it must be moved off.
     for version in ["0.9.0", "1.0.0"] {
         finish_install(
             &version_directory(&root, "monochromatic-b", version),
@@ -1040,6 +1231,7 @@ fn a_repointing_failure_after_another_link_says_what_was_removed() {
             &["monochromatic-b"],
         );
     }
+    two_newer_versions(&root, "monochromatic-b");
     std::os::unix::fs::symlink("0.9.0", current_link(&root, "monochromatic-b"))
         .expect("current at the older version");
     fs::write(
@@ -1077,13 +1269,19 @@ fn a_link_removal_failure_after_another_link_says_what_was_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     for crate_name in ["monochromatic-a", "monochromatic-b"] {
-        finish_install(
-            &version_directory(&root, crate_name, "1.0.0"),
-            crate_name,
-            "1.0.0",
-            &[crate_name],
-        );
-        std::os::unix::fs::symlink("1.0.0", current_link(&root, crate_name)).expect("current");
+        // What: one version whose install has not finished, so no finished version of the crate stays,
+        //  and a link naming a version an earlier command removed.
+        // Why: a crate with a finished version keeps it and its link is repointed rather than removed,
+        //  so this is the state in which this run removes a link at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // anUnfinishedVersion(root, crateName, '1.0.0');
+        // symlink('0.0.9', currentLink(root, crateName));
+        // ```
+        an_unfinished_version(&root, crate_name, "1.0.0");
+        std::os::unix::fs::symlink("0.0.9", current_link(&root, crate_name))
+            .expect("a link whose version is gone");
     }
     fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}")
         .expect("a lock that names nothing");
