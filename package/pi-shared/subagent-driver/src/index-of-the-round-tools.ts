@@ -202,6 +202,12 @@ export {
   roundStandingNow,
 } from './a-resume-of-one-ended-round.ts';
 export {
+  batchListNameOf,
+  batchListPatternOf,
+  batchListsCarrying,
+  batchNameOfAList,
+} from './name-of-a-batch-list.ts';
+export {
   type RoundEntryRequest,
   entryOfARound,
 } from './entry-of-a-rounds-batch-list.ts';
