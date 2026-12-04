@@ -362,6 +362,46 @@ fn leftover_transaction_state_refuses_guarded_commands() {
     remove(&fixture);
 }
 
+/// A push from a bare repository runs the content checks and publishes it:
+///  a bare clone names no top of a working tree,
+///  so its candidates are asked for their own pathnames,
+///  and the push ends 0 with the pushed branch on the remote.
+#[test]
+fn a_push_from_a_bare_repository_is_scanned_and_published() {
+    let fixture: Fixture = fixture("frontier-push-bare");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    // A file whose bytes are not canonical asks the pushed candidates for their attributes.
+    std::fs::write(repo.join("no-newline.txt"), b"no final newline").expect("file");
+    git(&fixture, repo.as_path(), &["add", "--", "no-newline.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message", "content"],
+    );
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &["init", "--quiet", "--bare", "remote.git"],
+    );
+    let remote: PathBuf = fixture.root.join("remote.git");
+    // The bare clone carries the commit and no working tree to name.
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &["clone", "--quiet", "--bare", "repo", "bare.git"],
+    );
+    let bare: PathBuf = fixture.root.join("bare.git");
+    git(
+        &fixture,
+        bare.as_path(),
+        &["remote", "add", "origin", "../remote.git"],
+    );
+    let pushed: Observed = run_wrapped(&fixture, bare.as_path(), &["push", "origin", "main"]);
+    assert_eq!(pushed.code, Some(0), "{pushed:?}");
+    assert_eq!(refs(&fixture, remote.as_path()), "refs/heads/main\n");
+    remove(&fixture);
+}
+
 /// A real push whose new commit breaks a manual-push policy is refused with exit 1 and publishes nothing.
 #[test]
 fn a_real_push_of_a_nonconforming_commit_is_refused_and_publishes_nothing() {
