@@ -182,6 +182,36 @@ const WAIT_PAST_THE_RUN_SECONDS = 600;
  */
 const RESTING_IDLE_SECONDS = (POLL_MILLISECONDS / 2) / MILLISECONDS_PER_SECOND;
 
+/**
+ The line that names the work a control's run left running, in the shape the `process` tool records one: its name, the number it
+ started with, and the command it runs.
+ */
+const WORK_LINE_TEXT = 'proc_7adb (native-build-2) 486667 systemd-run --user --scope';
+
+/**
+ Seconds of silence a run here waits out before it may ask about the work it left running, for the control of a read that fails
+ while such a window stands: the failure's own feed line puts the silence back to nothing.
+ */
+const IDLE_WINDOW_SECONDS = 1;
+
+/**
+ That window in milliseconds, which the record's clock counts in.
+ */
+const IDLE_WINDOW_MILLISECONDS = IDLE_WINDOW_SECONDS * MILLISECONDS_PER_SECOND;
+
+/**
+ The failure a control's read of the run's work ends with: the text a read of a process folder that is not one answers, which is what
+ `drive-pi-subagent.unit.test.ts` produces by naming `/dev/null` as the folder, and the shape a real run of 2026-11-14 recorded
+ under `workProblem` (`ESRCH: no such process`).
+ */
+const UNREADABLE_WORK_TEXT = "ENOTDIR: not a directory, scandir '/proc'";
+
+/**
+ Milliseconds the reads of a run's work may fail for before the run ends, which is shorter than the shipped span so no control waits
+ one out: the span is counted on a clock the control moves, so the length is spent in the count alone.
+ */
+const UNREADABLE_WORK_SPAN_MILLISECONDS = 4 * POLL_MILLISECONDS;
+
 type DisposableFolder = {
   readonly path: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
@@ -279,12 +309,46 @@ async function startRun(now?: () => number,): Promise<RunUnderTest> {
 }
 
 /**
+ A run's record whose clock the test moves, and the reads of a run's work that move it.
+
+ A span of failed reads is counted on the record's own clock, so a control that moves that clock reaches the span in a few looks
+ instead of waiting the span out.
+
+ @returns the clock the record reads, and a way to move it on
+
+ @example
+ ```ts
+ const clock = clockOfTheTest();
+ clock.advance(2 * POLL_MILLISECONDS,);
+ ```
+ */
+function clockOfTheTest(): {
+  readonly now: () => number;
+  readonly advance: (milliseconds: number) => void;
+} {
+  /**
+   Where the clock stands, which the reads move on.
+   */
+  const at: { milliseconds: number } = { milliseconds: 0, };
+  return {
+    now: function now() {
+      return at.milliseconds;
+    },
+    advance: function advance(milliseconds,) {
+      at.milliseconds += milliseconds;
+    },
+  };
+}
+
+/**
  Starts a run whose Pi is at work on the prompt the driver sent.
+
+ @param now - where the run's record reads the time, which a control of a span of failed reads moves itself
 
  @returns the run, and the folder that goes with it
  */
-async function startRunAtWork(): Promise<RunUnderTest> {
-  const run = await startRun();
+async function startRunAtWork(now?: () => number,): Promise<RunUnderTest> {
+  const run = await startRun(now,);
   run.record.observe({
     event: { type: 'agent_start', },
     declineDialog: refuseDialog,
@@ -306,6 +370,8 @@ async function startRunWithAMessage(): Promise<RunUnderTest> {
 /**
  Starts a run whose Pi ended its turn with nothing open, which is the state a run may end from.
 
+ @param now - where the run's record reads the time, which a control of a span of failed reads moves itself
+
  @returns the run, and the folder that goes with it
 
  @example
@@ -313,8 +379,8 @@ async function startRunWithAMessage(): Promise<RunUnderTest> {
  await using run = await startRunThatSettled();
  ```
  */
-async function startRunThatSettled(): Promise<RunUnderTest> {
-  const run = await startRunAtWork();
+async function startRunThatSettled(now?: () => number,): Promise<RunUnderTest> {
+  const run = await startRunAtWork(now,);
   run.record.observe({
     event: { type: 'agent_settled', },
     declineDialog: refuseDialog,
@@ -2243,6 +2309,219 @@ await describe({
         const feed = await wholeFeedOf(run,);
         expect(feed.some((entry,) => entry.kind === 'waiting'),).toBe(false,);
         expect(feed.some((entry,) => entry.kind === 'wake'),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'ends the run as a failed one once the reads of its work have failed for the span, naming the work it knew of',
+      fn: async () => {
+        /**
+         The clock the record reads, moved on by each failed read so the span is counted rather than waited out.
+         */
+        const clock = clockOfTheTest();
+        await using run = await startRunThatSettled(clock.now,);
+        /**
+         The messages the watch sent, which a kept or failed run sends none of.
+         */
+        const sent: string[] = [];
+        /**
+         How many times the work was read: one look that found it running, then the reads that fail.
+         */
+        let looks = 0;
+        const bound = patienceOf({ looks: 4, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({ runFolder: run.runFolder, milliseconds: bound, },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+          unreadableWorkMilliseconds: UNREADABLE_WORK_SPAN_MILLISECONDS,
+          workLeftRunning: async function workLeftRunning() {
+            looks += 1;
+            // The first look finds the work, and the run is kept for it; every failure after that stands in for the same scan of a
+            // process folder that cannot be read, and moves the clock on by the span so the next look spends it.
+            if (looks === 1) {
+              return [WORK_LINE_TEXT,];
+            }
+            clock.advance(UNREADABLE_WORK_SPAN_MILLISECONDS,);
+            throw new Error(UNREADABLE_WORK_TEXT,);
+          },
+        },);
+        // The reads failed for the whole span, so nothing says the work of the run ended: the run is a failed one, and it was kept
+        // until the span passed rather than ending on its first failed read.
+        expect(endReason,).toBe('driver-failed',);
+        expect(sent,).toEqual([],);
+        expect(looks,).toBe(3,);
+        /**
+         What the run's summary says, which names the work the driver knew of and the read that last failed.
+         */
+        const summary = run.record.summarize({
+          endReason,
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(String(summary.driverError,),).toContain(WORK_LINE_TEXT,);
+        expect(String(summary.driverError,),).toContain(UNREADABLE_WORK_TEXT,);
+        expect(String(summary.workProblem,),).toContain(UNREADABLE_WORK_TEXT,);
+        /**
+         What the run's feed holds: the work named once, the failure named once, and the driver's own failure beside them.
+         */
+        const feed = await wholeFeedOf(run,);
+        expect(feed.filter((entry,) => entry.kind === 'waiting').length,).toBe(1,);
+        expect(feed.filter((entry,) => entry.kind === 'work-unreadable').length,).toBe(1,);
+        expect(feed.filter((entry,) => entry.kind === 'driver-failed').length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'keeps the run when a read answers again inside the span, and counts a later failure from its own instant',
+      fn: async () => {
+        /**
+         The clock the record reads, moved on by each failed read.
+         */
+        const clock = clockOfTheTest();
+        await using run = await startRunThatSettled(clock.now,);
+        /**
+         The messages the watch sent, which no look here sends one.
+         */
+        const sent: string[] = [];
+        /**
+         How many times the work was read, which says which read each look took.
+         */
+        let looks = 0;
+        const bound = patienceOf({ looks: 6, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({ runFolder: run.runFolder, milliseconds: bound, },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+          unreadableWorkMilliseconds: UNREADABLE_WORK_SPAN_MILLISECONDS,
+          workLeftRunning: async function workLeftRunning() {
+            looks += 1;
+            // Two reads fail for less than the span between them, the third answers with the work, and the fourth and fifth fail
+            // again. The clock has moved on by more than the span since the first failure, so a span counted from that one would
+            // end the run on the fourth read; a span counted from the failure that now stands keeps it until the fifth.
+            if (looks === 3) {
+              return [WORK_LINE_TEXT,];
+            }
+            clock.advance(UNREADABLE_WORK_SPAN_MILLISECONDS / 2,);
+            if ((looks === 4) || (looks === 5)) {
+              clock.advance(UNREADABLE_WORK_SPAN_MILLISECONDS / 2,);
+            }
+            throw new Error(UNREADABLE_WORK_TEXT,);
+          },
+        },);
+        expect(endReason,).toBe('driver-failed',);
+        expect(sent,).toEqual([],);
+        expect(looks,).toBe(5,);
+        /**
+         What the run's feed holds: a failure that repeats one already reported is news again once a read that answered stood
+         between them.
+         */
+        const feed = await wholeFeedOf(run,);
+        expect(feed.filter((entry,) => entry.kind === 'work-unreadable').length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'reads the work again on every look while a read fails, so the idle silence the failure resets cannot stretch the span',
+      fn: async () => {
+        /**
+         The clock the record reads, moved on past the run's idle window before the watch starts and by that window on each failed
+         read.
+         */
+        const clock = clockOfTheTest();
+        await using run = await startRunThatSettled(clock.now,);
+        // Two windows of silence after the run's own last record, so the watch's first look is one a run may ask about its work
+        // from: with no window passed, nothing would be read to fail.
+        clock.advance(2 * IDLE_WINDOW_MILLISECONDS,);
+        /**
+         The messages the watch sent, which no look here sends one.
+         */
+        const sent: string[] = [];
+        /**
+         How many times the work was read.
+         */
+        let looks = 0;
+        const bound = patienceOf({ looks: 2, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+            idleSeconds: IDLE_WINDOW_SECONDS,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+          unreadableWorkMilliseconds: POLL_MILLISECONDS,
+          workLeftRunning: async function workLeftRunning() {
+            looks += 1;
+            // The failure's own feed line puts the run's silence back to nothing, so a look that waited the window out before asking
+            // again would never reach the span: the clock only moves on when a read is made.
+            clock.advance(IDLE_WINDOW_MILLISECONDS,);
+            throw new Error(UNREADABLE_WORK_TEXT,);
+          },
+        },);
+        expect(endReason,).toBe('driver-failed',);
+        expect(looks,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'keeps a settled run up after one failed read, and leaves the failure in the summary beside the end the run earned',
+      fn: async () => {
+        /**
+         The clock the record reads, moved on by the one failed read.
+         */
+        const clock = clockOfTheTest();
+        await using run = await startRunThatSettled(clock.now,);
+        /**
+         The messages the watch sent, which no look here sends one.
+         */
+        const sent: string[] = [];
+        /**
+         How many times the work was read: the look that failed, and the looks whose reads answered with nothing running.
+         */
+        let looks = 0;
+        const bound = patienceOf({ looks: 4, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({ runFolder: run.runFolder, milliseconds: bound, },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+          unreadableWorkMilliseconds: UNREADABLE_WORK_SPAN_MILLISECONDS,
+          workLeftRunning: async function workLeftRunning() {
+            looks += 1;
+            if (looks === 1) {
+              clock.advance(UNREADABLE_WORK_SPAN_MILLISECONDS,);
+              throw new Error(UNREADABLE_WORK_TEXT,);
+            }
+            return [];
+          },
+        },);
+        // One failed read never ends a settled run at once: the run was kept, the reads that followed answered, and the run ended
+        // as the run it was.
+        expect(endReason,).toBe('idle',);
+        expect(sent,).toEqual([],);
+        // The look that failed is not the look the run ended on: the failure kept it, and two more looks read the work before its
+        // end, which is what a run ended on its first failed read never takes.
+        expect(looks,).toBe(3,);
+        /**
+         What the run's summary says, which keeps the failure beside the end reason rather than in its place.
+         */
+        const summary = run.record.summarize({
+          endReason,
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(String(summary.workProblem,),).toContain(UNREADABLE_WORK_TEXT,);
+        expect(summary.driverError,).toBeUndefined();
+        /**
+         What the run's feed holds.
+         */
+        const feed = await wholeFeedOf(run,);
+        expect(feed.filter((entry,) => entry.kind === 'work-unreadable').length,).toBe(1,);
       },
     },),
   ],
