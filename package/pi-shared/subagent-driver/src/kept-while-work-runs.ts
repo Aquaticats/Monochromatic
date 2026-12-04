@@ -13,6 +13,10 @@
  message now asks to be steered into the running turn, and the busy error is read as the agent being awake, never as a refusal of
  the message (`a-busy-answer-of-pi.ts`).
 
+ A read of that work can fail while it is asked, and then nothing says whether the work ended: the failure is kept beside the run
+ rather than ending it, the read is asked again on every look, and reads that keep failing for `UNREADABLE_WORK_MILLISECONDS` end
+ the run `driver-failed`, with the work the driver knew of and the last failure named in its summary.
+
  @module
  */
 

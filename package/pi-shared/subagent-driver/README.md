@@ -3986,16 +3986,17 @@ the agent finished its turn and Pi exited 0,
 so the run did its work,
 and only the driver's knowledge of the work left behind is missing.
 
-A failure that does not clear is a different matter:
-after `UNREADABLE_WORK_MILLISECONDS` (30 seconds,
-`src/kept-while-work-runs.ts`)
-of reads that have failed since the last that answered,
+A failure that does not clear is a different matter.
+`UNREADABLE_WORK_MILLISECONDS` is 30 seconds in `src/kept-while-work-runs.ts`,
+and the reads of the work a run left running may fail for that long.
+After it the run ends `driver-failed`:
 nothing says whether the work the run left running ended,
-so the run ends `driver-failed`.
-`driverError` names the work the driver knew of and the last read that failed,
+so it is no run that finished.
+`driverError` names the work the driver knew of,
+and the last read that failed.
 `workProblem` keeps that failure,
-the feed keeps its `work-unreadable` line,
-and the worktree is kept,
+and the feed keeps its `work-unreadable` line.
+The worktree is kept,
 because a run that did not end `idle` keeps it.
 The span is counted by the clock,
 so the rest the run has had never stretches it,
