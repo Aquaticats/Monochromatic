@@ -10354,7 +10354,8 @@ and a copy that ended always leaves its record.
       its first pass has not been read against the dry run's list.
     - State at 2026-12-04T05:56:05-05:00.
       The owner answered nine questions on the morning of 2026-12-04;
-      each answer is in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+      each answer is in the decision record of the owner's answers,
+      `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
       with the chosen option's text whole,
       under the headings that carry that date.
       Issue 6908,
@@ -10415,7 +10416,8 @@ and a copy that ended always leaves its record.
       by the watcher of `package/claude-cpu-cap/daemon`;
       the first round makes the watcher's test for a hook run exact and measures real hook runs,
       it ends nothing,
-      and the window and the number of bytes go to the owner with its figures before a second round builds the ending.
+      and the window and the number of bytes go to the owner with its figures;
+      a second round then builds the ending.
       Pi moved to 1.8.0 in the daily update of 2026-12-04,
       and the type checks of several packages fail on it
       (issues 6909 to 6916);
@@ -10426,13 +10428,14 @@ and a copy that ended always leaves its record.
       `doc/troubleshooting/pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md` holds it,
       and a plugin round is queued so that it ends no run.
       Of the open issues a merge was said to have met,
-      a line-by-line check found two met
-      (6298 and 6438,
-      closed)
-      and the others stay open with a comment each.
+      a line-by-line check found two met,
+      6298 and 6438,
+      both closed;
+      the others stay open with a comment each.
       Both merge lanes have an owner,
       and the shadow tools have theirs.
-      The two units that start queued rounds and start ended ones again were renewed on 2026-12-04 under their own names;
+      The two units that start queued rounds and start ended ones again were renewed on 2026-12-04,
+      each under its own name;
       each ends by its bound three days after its start,
       and the session's task on them holds the command.
       The `cargo-shadow` cleanup's first pass is still not read against the dry run's list.
