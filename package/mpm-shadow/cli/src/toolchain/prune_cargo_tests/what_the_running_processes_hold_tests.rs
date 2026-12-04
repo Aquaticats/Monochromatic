@@ -1,6 +1,9 @@
 //! What:
-//! The first control of a version directory a running process holds:
-//! a real child standing inside one, whose version must stay.
+//! The four controls of a version directory a running process holds:
+//! a real child standing inside one, whose version must stay,
+//! a process this run cannot describe that started before the version, which lets it go,
+//! one that started after it, which keeps it,
+//! and a version whose birth cannot be read, which stays.
 //! Why:
 //! A cleanup pass that deletes such a version unlinks the files a running program is reading,
 //! so a build in progress fails and a working tool is gone:
@@ -17,9 +20,10 @@
 //! lines 18 to 20,
 //! "Age rule, gap accepted"),
 //! and the second control is the one that carries it.
-//! This file holds the first of them so far:
-//! the child whose working folder the kernel reports inside a copy,
-//! which the pass has to read from the machine itself.
+//! Two of the four states cannot be made on this machine by a fixture,
+//! because a version directory's birth and a process's start are the kernel's to give,
+//! so the three cases of the comparison go through the seam the read of the process table has
+//! (`read_the_table_as` and `a_scan_a_control_named`).
 //! Every control runs in a fixture folder of its own and touches neither this workstation's tool folders
 //! nor anything outside its own folder.
 //!
@@ -27,6 +31,9 @@
 //! ```ts
 //! // what-the-running-processes-hold-tests.ts
 //! test('a version a running child stands in stays');
+//! test('a hidden process that started before the version lets it go');
+//! test('a hidden process that started after the version keeps it');
+//! test('a version whose birth cannot be read stays');
 //! ```
 
 /// Imports what this file uses from `std::fs`,
@@ -92,16 +99,23 @@ use super::super::archive_staging::write_complete_marker;
 /// import { Rig } from '../fakes.ts';
 /// ```
 use super::super::fakes::Rig;
-/// Imports the cleanup this file holds to its promise.
+/// Imports the cleanup this file holds to its promise,
+/// and the two answers a control names in place of this machine's process table,
+/// and the guard that arms them.
 /// Why:
 /// The command itself is what a control drives,
-/// so a control that passes says what `prune --toolchain` does.
+/// so a control that passes says what `prune --toolchain` does,
+/// and the seam is how a state no fixture can make is still held to the rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { pruneToolchain } from '../prune-cargo.ts';
+/// import { pruneToolchain, aScanAControlNamed, readTheTableAs } from '../prune-cargo.ts';
 /// ```
-use super::super::prune_cargo::prune_toolchain;
+use super::super::prune_cargo::{
+    a_scan_a_control_named,
+    prune_toolchain,
+    read_the_table_as,
+};
 
 /// What:
 /// The tool every control keeps two finished copies of,
@@ -156,6 +170,50 @@ const THE_VERSION_THE_CHILD_STANDS_IN: &str = THE_VERSIONS[0];
 const A_LOCK_THAT_NAMES_NO_COPY_OF_THE_TOOL: &str = "{\"schemaVersion\":1,\"tools\":{\
      \"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"10.2.0\",\"route\":\
      \"cargo-binstall\"}}}";
+
+/// What:
+/// The second a control names as a version directory's birth,
+/// in whole seconds of the wall clock.
+/// Why:
+/// The comparison is made of two times and this is the one that belongs to the version,
+/// which a control has to name because the file system of a fixture folder answers its own.
+/// The value is a moment of no day in particular,
+/// and it is not read from anything:
+/// what the controls hold is the order of two times and not either of their sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BIRTH_A_CONTROL_NAMES = 1_000_000;
+/// ```
+const A_BIRTH_A_CONTROL_NAMES: i64 = 1_000_000;
+
+/// What:
+/// The moment a control names as this machine's boot, in whole seconds of the wall clock.
+/// Why:
+/// A process's start is read in seconds counted from the boot,
+/// so a control that names both times names a boot for them to be counted from,
+/// and zero leaves the seconds a process started as the times themselves.
+/// The value stands for no machine's boot;
+/// it makes the two numbers of a control the two times the comparison reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BOOT_A_CONTROL_NAMES = 0;
+/// ```
+const A_BOOT_A_CONTROL_NAMES: i64 = 0;
+
+/// What:
+/// How far from the version's birth a control places the start of the process it cannot describe.
+/// Why:
+/// The rule is about the order of two times and not about how close they are,
+/// and this distance is wide enough that no reading of either at a whole second could turn the order around,
+/// which is what makes the two cases of the comparison differ in one fact alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_DISTANCE_A_CONTROL_PLACES_A_START_AT = 60;
+/// ```
+const THE_DISTANCE_A_CONTROL_PLACES_A_START_AT: i64 = 60;
 
 /// What:
 /// A program that stands in one folder of a version's directory until its guard drops,
@@ -368,6 +426,63 @@ fn a_fixture_with_two_finished_copies() -> (Rig, PathBuf) {
     return (rig, root);
 }
 
+/// What:
+/// The scan a control names for a process this run cannot describe,
+/// whose start is `the_distance_from_the_birth` seconds from `A_BIRTH_A_CONTROL_NAMES`.
+/// Why:
+/// The three cases of the comparison differ in two facts alone,
+/// when that process started and whether the version's birth can be read,
+/// so one builder states what each of them holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aScanWithAHiddenProcessStartedAt(theStart: number, birth: number | undefined) { ... }
+/// ```
+fn a_scan_with_a_hidden_process_started_at(
+    the_start: i64,
+    the_birth: Option<i64>,
+) -> super::super::prune_cargo::WhatTheRunningProcessesHold {
+    // What: one answer for a whole pass: no path any process holds, one process this run cannot describe whose
+    //  start is `the_start` seconds from the boot the control names, that boot, and the birth the control names.
+    // Why: it is every answer the comparison reads, named once, so the differences between the controls are the
+    //  facts each of them is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return aScanAControlNamed([], [theStart], A_BOOT_A_CONTROL_NAMES, birth === undefined ? undefined : birth);
+    // ```
+    return a_scan_a_control_named(
+        Vec::new(),
+        vec![Some(the_start)],
+        Some(A_BOOT_A_CONTROL_NAMES),
+        Some(the_birth),
+    );
+}
+
+/// What:
+/// A real child standing inside one version directory,
+/// two finished copies of the tool,
+/// and a `prune --toolchain` run.
+/// The copy the child stands in is still there,
+/// the other copy is gone,
+/// and the pass says it removed that one alone.
+/// Why:
+/// A removal unlinks the files the program is reading,
+/// so a build in progress fails and a working tool is gone;
+/// this is the state a real run met on 2026-11-13 (issue 6381),
+/// and no control on `main` drove it.
+/// This control is the rule's first half with nothing named by hand:
+/// the kernel reports the child's working folder inside the copy,
+/// and the pass reads that answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// using child = AProgramStandingIn.start(join(root, THE_TOOL, THE_VERSION_THE_CHILD_STANDS_IN, 'bin'));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(theCopyIsThere(root, THE_VERSION_THE_CHILD_STANDS_IN)).toBe(true);
+/// expect(theCopyIsThere(root, THE_OTHER_VERSION)).toBe(false);
+/// ```
 #[test]
 fn a_version_a_running_child_stands_in_stays() {
     // What: the fixture folder of this control, holding the toolchain root, two finished copies and the lock.
@@ -426,4 +541,188 @@ fn a_version_a_running_child_stands_in_stays() {
         standing.child.id() > 0,
         "the program that stands in the held copy is alive while the pass judges it"
     );
+}
+
+/// What:
+/// A process this run cannot describe that started a minute before the version was born,
+/// two finished copies of the tool,
+/// and a `prune --toolchain` run that removes both copies.
+/// Why:
+/// This is the gap the owner accepted:
+/// "Age rule, gap accepted",
+/// for "every version kept for the hidden processes or something narrower"
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 18 to 20).
+/// A process that started before a version directory existed is taken not to have opened it,
+/// and the pass is allowed to delete it;
+/// the next pass judges whatever it holds again.
+/// The two times are named through the seam over what the scan read,
+/// because a process that hides its own record,
+/// and a start on either side of a version's birth,
+/// are states no fixture on this machine can make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// using scan = readTheTableAs(aScanWithAHiddenProcessStartedAt(A_BIRTH_A_CONTROL_NAMES - THE_DISTANCE, A_BIRTH_A_CONTROL_NAMES));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(removed).toHaveLength(THE_VERSIONS.length);
+/// expect(theCopyIsThere(root, THE_VERSIONS[0])).toBe(false);
+/// ```
+#[test]
+fn a_hidden_process_that_started_before_the_version_lets_it_go() {
+    // What: the fixture folder of this control, of its own, so no other control's copies are read.
+    // Why: one control's deletion must not be readable as another's decision.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { rig, root } = aFixtureWithTwoFinishedCopies();
+    // ```
+    let (rig, root) = a_fixture_with_two_finished_copies();
+    // What: the armed answer of the process table, dropped when this control's body leaves.
+    // Why: the read is what the pass asks, so the case is one the pass cannot tell from a real hidden process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanWithAHiddenProcessStartedAt(...));
+    // ```
+    let _scan = read_the_table_as(a_scan_with_a_hidden_process_started_at(
+        A_BIRTH_A_CONTROL_NAMES - THE_DISTANCE_A_CONTROL_PLACES_A_START_AT,
+        Some(A_BIRTH_A_CONTROL_NAMES),
+    ));
+    // What: every path the pass removed, which must be both copies.
+    // Why: a process that started before the version existed is no reason to keep it, and that is the gap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    // ```
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a lock that names no copy of the tool leaves the pass its own answer");
+    assert_eq!(
+        removed.len(),
+        THE_VERSIONS.len(),
+        "a process that started before the version existed keeps no copy: {removed:?}"
+    );
+    for version in THE_VERSIONS {
+        assert!(
+            !the_copy_is_there(&root, version),
+            "the copy whose birth is later than the hidden process's start goes, which is the accepted gap: \
+             {version} {removed:?}"
+        );
+    }
+}
+
+/// What:
+/// A process this run cannot describe that started a minute after the version was born,
+/// two finished copies of the tool,
+/// and a `prune --toolchain` run that removes nothing.
+/// Why:
+/// Such a process may have opened the version after its own start,
+/// so the files it might be reading have to stay:
+/// this is the half of the owner's answer that the gap does not cover
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// lines 8219 to 8225).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// using scan = readTheTableAs(aScanWithAHiddenProcessStartedAt(A_BIRTH_A_CONTROL_NAMES + THE_DISTANCE, A_BIRTH_A_CONTROL_NAMES));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(removed).toHaveLength(0);
+/// expect(theCopyIsThere(root, THE_VERSIONS[0])).toBe(true);
+/// ```
+#[test]
+fn a_hidden_process_that_started_after_the_version_keeps_it() {
+    // What: the fixture folder of this control, of its own.
+    // Why: the copies it asks about are its own, so the answer cannot come from another control's folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { rig, root } = aFixtureWithTwoFinishedCopies();
+    // ```
+    let (rig, root) = a_fixture_with_two_finished_copies();
+    // What: the armed answer of the process table, whose one hidden process started after the version was born.
+    // Why: such a process may hold the version, so the pass must keep it and say it removed nothing.
+    let _scan = read_the_table_as(a_scan_with_a_hidden_process_started_at(
+        A_BIRTH_A_CONTROL_NAMES + THE_DISTANCE_A_CONTROL_PLACES_A_START_AT,
+        Some(A_BIRTH_A_CONTROL_NAMES),
+    ));
+    // What: every path the pass removed, which must be none.
+    // Why: a copy a process may hold is no copy this pass deletes, and the list is how the pass says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    // ```
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a lock that names no copy of the tool leaves the pass its own answer");
+    assert!(
+        removed.is_empty(),
+        "a process that may hold the copy keeps it, so nothing is removed: {removed:?}"
+    );
+    for version in THE_VERSIONS {
+        assert!(
+            the_copy_is_there(&root, version),
+            "the copy a hidden process may hold stays: {version} {removed:?}"
+        );
+    }
+}
+
+/// What:
+/// A version directory whose birth cannot be read,
+/// a process this run cannot describe that started long before it,
+/// two finished copies of the tool,
+/// and a `prune --toolchain` run that removes nothing.
+/// Why:
+/// The comparison needs both times,
+/// and a version nobody can place in time is not one an older process is proved not to hold:
+/// the owner's answer keeps what it cannot judge,
+/// as this command already does for a copy whose finish does not show.
+/// A file system that reports no birth is a state no fixture folder on this machine can make,
+/// so the seam names the answer that read gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// using scan = readTheTableAs(aScanWithAHiddenProcessStartedAt(A_BIRTH_A_CONTROL_NAMES - THE_DISTANCE, undefined));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(removed).toHaveLength(0);
+/// ```
+#[test]
+fn a_version_whose_birth_cannot_be_read_stays() {
+    // What: the fixture folder of this control, of its own.
+    // Why: one control's copies and one control's armed answer never meet another's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { rig, root } = aFixtureWithTwoFinishedCopies();
+    // ```
+    let (rig, root) = a_fixture_with_two_finished_copies();
+    // What: the armed answer of the process table, whose hidden process started before the version,
+    //  and whose birth nothing reports.
+    // Why: the start alone would let the copies go, so what keeps them is the missing birth and nothing else.
+    let _scan = read_the_table_as(a_scan_with_a_hidden_process_started_at(
+        A_BIRTH_A_CONTROL_NAMES - THE_DISTANCE_A_CONTROL_PLACES_A_START_AT,
+        None,
+    ));
+    // What: every path the pass removed, which must be none.
+    // Why: a version whose birth cannot be read is a version this pass keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    // ```
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a lock that names no copy of the tool leaves the pass its own answer");
+    assert!(
+        removed.is_empty(),
+        "a version whose birth cannot be read stays, so nothing is removed: {removed:?}"
+    );
+    for version in THE_VERSIONS {
+        assert!(
+            the_copy_is_there(&root, version),
+            "the copy whose birth nothing reports stays: {version} {removed:?}"
+        );
+    }
 }
