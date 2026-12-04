@@ -22,6 +22,11 @@
 //!  and the journal is the copy they read across every worktree of the machine with `journalctl`.
 //!  The copy costs one write that never waits for room,
 //!  and a file that takes nothing costs the journal nothing.
+//!  A wrapper command's own process asks the same socket,
+//!  and what that costs is one state nobody has met:
+//!  the line such a command falls back to this sink with,
+//!  once its own queue of 256 lines is full,
+//!  reaches the journal under the service's identifier.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
