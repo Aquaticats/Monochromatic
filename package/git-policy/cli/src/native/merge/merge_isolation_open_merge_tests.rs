@@ -396,8 +396,8 @@ fn a_forwarded_commands_wait_says_what_becomes_of_that_command() {
     );
     assert!(
         text.contains(
-            "so this command stops waiting and is passed to Git exactly as it was typed, with nothing saved; that merge was \
-             left exactly as it was."
+            "so git merge --ff-only ahead stops waiting and is passed to Git exactly as it was typed, with nothing saved; \
+             that merge was left exactly as it was."
         ),
         "the line the bound writes says the command goes to Git as typed, that nothing is saved and that the open merge was \
          left alone: {text}"

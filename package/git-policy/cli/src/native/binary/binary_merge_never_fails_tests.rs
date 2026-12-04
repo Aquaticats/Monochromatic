@@ -2668,8 +2668,10 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
     //       the same refusal comes later, so the line that ends the wait has to say so.
     assert!(
         said.contains("is still open after ")
-            && said.contains("so this command stops waiting and is passed to Git exactly as it was typed, with nothing \
-                             saved")
+            && said.contains(
+                "so git merge --ff-only ahead stops waiting and is passed to Git exactly as it was typed, with nothing \
+                 saved"
+            )
             && said.contains("that merge was left exactly as it was"),
         "the line the bound writes says the command goes to Git as typed, that nothing is saved and that the open merge \
          was left alone: {said}"

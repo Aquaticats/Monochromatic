@@ -335,6 +335,7 @@ fn the_open_merge_outlasted_a_completed_merges_wait(
 ///  what follows is Git's own ending on a checkout that still holds the open merge,
 ///  which is a refusal,
 ///  and the person has to know that running the same command again after that merge ends is what lands it.
+///  The line names the command as it was typed, so it says which of several typed merges this is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,7 +348,7 @@ fn the_open_merge_outlasted_a_forwarded_commands_wait(
 ) -> String {
     return format!(
         "monochromatic-git-policy-cli: the merge that is open in this checkout ({heads}; {paths}) is still open after \
-         {seconds} seconds, so this command stops waiting and is passed to Git exactly as it was typed, with nothing saved; \
+         {seconds} seconds, so {command} stops waiting and is passed to Git exactly as it was typed, with nothing saved; \
          that merge was left exactly as it was. Git refuses a merge on a checkout that holds a merge that has not concluded, \
          so this command ends as Git ends it: run this command again once that merge has ended.\n",
         heads = the_heads_named(open),
