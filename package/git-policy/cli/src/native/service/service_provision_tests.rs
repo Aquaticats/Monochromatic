@@ -974,9 +974,7 @@ fn template_of(
         "0.6.1-alpha.13" => String::from(
             "/home/someone/.local/share/toolchain/cargo/cli/0.6.1-alpha.13/bin/monochromatic-git-policy-cli",
         ),
-        "0.6.1-alpha.14" => runtime_unit_dir(runtime_dir)
-            .join(crate::service_units_of_removed_worktrees::NOTES_FOLDER)
-            .join("service-program")
+        "0.6.1-alpha.14" => crate::service_instance::earlier_releases_program_pointer(runtime_dir)
             .to_string_lossy()
             .into_owned(),
         other => panic!("{other} is no release this control knows"),
@@ -1031,8 +1029,7 @@ fn a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a
         std::fs::write(directory.join(SOCKET_UNIT_NAME), SOCKET_UNIT)
             .expect("the earlier release's socket template");
         // The record those releases kept: one file for the whole runtime directory, which this release never reads.
-        let notes: PathBuf =
-            directory.join(crate::service_units_of_removed_worktrees::NOTES_FOLDER);
+        let notes: PathBuf = directory.join(crate::service_instance::EARLIER_RELEASES_NOTES_FOLDER);
         std::fs::create_dir_all(&notes).expect("the notes folder");
         std::fs::write(
             notes.join("units-the-manager-was-told"),

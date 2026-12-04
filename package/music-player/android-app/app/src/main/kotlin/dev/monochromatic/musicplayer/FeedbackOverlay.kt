@@ -488,18 +488,21 @@ private fun feedbackMessageSurface(
     // ```
     /** The newest callback that reports whether this message is in use. */
     val reportInUse: (id: String, inUse: Boolean) -> Unit by rememberUpdatedState(onInUseChange)
-    // What:     `LaunchedEffect(message.id, inUse)` reports each change, and `DisposableEffect` reports the surface
-    //           leaving the screen.
-    // Why:      A pill dismissed or expired while the pointer was over it would otherwise leave the caller holding a
-    //           stop that nothing ever releases.
+    // What:     `LaunchedEffect(message, inUse)` reports each change of the message and of the two signals, and
+    //           `DisposableEffect` reports the surface leaving the screen.
+    // Why:      A message that appears again under the same id (File details keeps one id for every track) keeps this
+    //           surface and changes nothing else, so the caller's fresh entry for that id would expire under the
+    //           pointer or the focus that is still on it; keying on the message itself reports the stop again for it. A
+    //           pill dismissed or expired while the pointer was over it would otherwise leave the caller holding a stop
+    //           that nothing ever releases.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { if (message.kind.isPill) report.current(message.id, inUse); }, [message.id, inUse]);
+    // useEffect(() => { if (message.kind.isPill) report.current(message.id, inUse); }, [message, inUse]);
     // useEffect(() => () => { if (message.kind.isPill) report.current(message.id, false); }, [message.id]);
     // ```
     if (message.kind.isPill) {
-        LaunchedEffect(message.id, inUse) {
+        LaunchedEffect(message, inUse) {
             reportInUse(message.id, inUse)
         }
         DisposableEffect(message.id) {

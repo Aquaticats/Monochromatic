@@ -2222,9 +2222,11 @@ no argument at all is the clone-mount sweep ZED's own start runs,
 `boot-reconcile` is the boot unit's own checks and that same sweep and this
 boot's readiness,
 `start-probe` is the root probe's arms and its record,
-`shutdown-unmount` is the shutdown unit's verified unmount,
-whose pass is built and whose mode refuses,
-naming the unit that runs it,
+`shutdown-unmount` is the shutdown unit's verified unmount:
+it withdraws this boot's readiness,
+closes admission to new attaches,
+and unmounts the mounts this boot verified,
+which the gate's `ExecStopPost` runs,
 and `holder-scan` is the all-namespace holder scan of one dataset under a nonce
 of its own,
 which reads and changes nothing.
@@ -2943,9 +2945,12 @@ mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
 because removing it needs the staging claim beside it and no release code writes one yet.
-No command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+`doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry.
+Nothing removes them yet
 (issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
@@ -3589,16 +3594,30 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once plan step 18
-wires its checks.
-The route's checks are built in `src/native/health/doctor_zfs_route/` and no command reaches them in this
-release,
-and the gather of the machine's own route facts is built in `src/native/machine_route_facts/`,
-reached by no command either:
-`doctor` reaches none of them,
-except the add route's own call to the delegation and the dataset checks,
-so a receipt,
-readiness record or clone record is not printed by `doctor` yet,
+`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
+that gathers a clone's removal facts lands.
+The route's checks are built in `src/native/health/doctor_zfs_route/`,
+and `doctor` reaches them in this release:
+it gathers the machine's own route facts once in `src/native/machine_route_facts/`
+and prints one line per check on standard error,
+after the filesystem section and its group-drop report,
+where the checkout Git reports stands on a ZFS dataset.
+A check this machine refuses to prove answers unknown with that read's own words,
+a command a check holds is printed as that check words it and never run,
+and the section's only change to the machine is the two known staging forms a killed writer left in the slot
+identity store,
+which it names.
+No clone's group is gathered yet,
+so one line says so in place of a clone's state,
+registration,
+managed lock,
+binding record,
+removal plan,
+snapshots,
+origin,
+retention,
+blocked removal and holders;
+a receipt and a slot's claim are therefore not printed by `doctor` yet,
 and the sentences that name one say so.
 The library target publishes that gather,
 so another crate can call it and,
@@ -3703,8 +3722,8 @@ The migration,
 the property changes and the install are your own act too,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
 `doctor` prints the root-once commands and runs none,
-and `zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it.
+and `zfs-root shutdown-unmount` runs the pass the gate's `ExecStopPost` stops
+the machine with.
 The texts themselves are read by a real manager in a throwaway guest only:
 `e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
@@ -3818,13 +3837,16 @@ a start of the checkout provider,
 the boot unit's reconcile,
 or a lever you fire.
 
-#### The shutdown pass, built and reached by no command
+#### The shutdown pass the gate's stop line runs
 
 The pass the gate's `ExecStopPost` runs is built in `src/native/worktree_clone_shutdown_unmount_pass/`,
-and no command reaches it in this build:
-`zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it,
-and the round that wires the mode calls the pass from there.
+and `zfs-root shutdown-unmount` runs it:
+the mode hands the pass the installed places,
+the live store,
+the pool and this process's mount table,
+and the store and the device are opened when the pass's own turn first needs
+them,
+so a shutdown with nothing to unmount opens neither.
 What it does,
 in the order the design gives
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -3866,16 +3888,24 @@ a busy one's is kept and named,
 this boot's readiness is withdrawn before either,
 no attach is admitted afterwards,
 and both clones' durable intent is exactly what it was.
+The mode's own answer and its refusal are the pass's:
+its lines go to standard output and it ends zero,
+and a pass that refuses is printed on standard error with the refusal status.
 
-#### The private-propagation step, built and reached by no command
+#### The private-propagation step, reached by both sweeps
 
 Plan step 19's step is built in `src/native/checkout_propagation/`,
-and nothing reaches it:
-its call at the head of `boot-reconcile` and of the default sweep is that step's
-wiring,
-which this release does not have,
-so `zfs-root boot-reconcile` and the ZED event's own run change nothing about
-propagation.
+and the two modes that decide about attaches run it at their head:
+`boot-reconcile`,
+after it reads the configuration and resolves the checkout,
+and the default sweep.
+It runs before any clone's intent is read,
+before the first attach and before this boot's readiness is published,
+so a refusal from it publishes nothing and admits nothing,
+and its sentence is the first line the run reports.
+The propagation service's reload reaches it too,
+because that service asks the boot gate to reload,
+and the gate's `ExecReload=` runs `boot-reconcile`.
 
 A mount that replaces the checkout's mount comes up shared again,
 and a clone mounted under a shared checkout is copied into every other mount
@@ -5944,6 +5974,10 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `--edit`,
   an abbreviation Git accepts,
   a merge of several commits,
+  `git merge` or `git merge --ff-only` typed with no commit at all,
+  which merges the branch's upstream,
+  a commit word that is not UTF-8 text,
+  after which Git says the word is not something it can merge,
   and every other option `src/native/merge/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -5951,9 +5985,17 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   the wrapper waits for the open merge first,
   naming what it waits for,
   and then passes the whole command to native Git unchanged.
-  It waits under the same bound and with the same lines as a merge the wrapper completes,
+  It waits under the same bound as a merge the wrapper completes,
   and nothing of it is saved,
-  so the ending differs in one way:
+  so its lines say what becomes of that command rather than of a saved merge:
+  they name the merge that stands and its own `MERGE_HEAD` and unmerged paths,
+  they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+  they say that Git runs this command on the checkout that merge leaves when it ends within the wait,
+  and that Git refuses it on the checkout the open merge still holds when it does not;
+  neither ending promises the merge itself,
+  because Git can refuse the whole command for a reason of its own,
+  as it does for a commit word it cannot resolve.
+  The ending differs in one way:
   a merge that ends inside the wait lands as Git lands it on a free checkout,
   which is what the person asked for,
   and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
@@ -5963,21 +6005,30 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `fatal: Exiting because of an unresolved conflict.` and nothing changed.
   No side reference and no record keep such a command,
   because the wrapper never made its merge.
-- A command on the merge that is open does not wait for it:
+- A line whose FIRST word makes no merge of its own does not wait:
   `git merge --abort`,
   `git merge --continue`,
-  and `git merge --quit` name no commit to merge,
-  so they reach native Git at once,
-  as they do without the wait.
+  and `git merge --quit` act on the merge that is open rather than merging anything,
+  and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+  which is what a person in the middle of a merge asks for.
+  A word in another position is a value,
+  as `-h` in `git merge -m -h <branch>` is the message,
+  so that line merges and waits.
+  One of the first three beside any other word waits the minute and then meets Git's own refusal,
+  `fatal: --abort expects no arguments` with status 129,
+  because the wrapper reads the first word alone and Git refuses the shape as a whole.
 
 The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute their second merge is saved beside the checkout:
+and after the minute a second merge this wrapper completes is saved beside the checkout:
 it lands once they abort their own,
 and once they conclude it the next command merges the branch they typed again on the head their merge made,
 keeping the saved commit on its side ref and naming it only where what they typed would conflict there.
+A second merge the wrapper passes to Git is saved nowhere:
+it waits for at most the minute,
+and then Git ends the whole command as Git ends it.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock

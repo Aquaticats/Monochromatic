@@ -6,6 +6,10 @@
 
  The systemd user service `toolchain-daily-update` runs it once a day (`mise run toolchain:timer:install` installs the
  units). A step that fails lands nothing from its group and the owner is told, on the desktop and in the journal.
+ A toolchain update that ends with the status `mpm-shadow` uses for a tool it held is no failed step: the lock it wrote
+ lands, the install and the checks after the update run, and each held tool is named to the owner by its id and the
+ reason the command printed, with its first night kept in an issue of this repository. A night whose lookups all failed
+ is the step's failure instead, told once, because naming every tool of the plan would say less than naming that event.
  The sequencing rules are in {@link runDailyUpdate}; the steps are in {@link dailyUpdateGroups}.
 
  Options: `--repository <path>` (default: the current directory) and `--global-lock <path>` (default: the machine-global

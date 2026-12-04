@@ -290,7 +290,8 @@
 //!   because their index entry carries the `assume-unchanged` or `skip-worktree` mark.
 //! - `merge_options.rs`:
 //!   the `git merge` command lines the wrapper completes in isolation,
-//!   and those it leaves to native Git.
+//!   those it leaves to native Git,
+//!   and which of those commands act on the merge that is already open rather than merge anything.
 //! - `merge_isolation_run_types.rs`:
 //!   the values an isolated merge passes between its steps.
 //! - `merge_isolation_git_reads.rs`:

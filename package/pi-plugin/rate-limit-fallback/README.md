@@ -274,6 +274,21 @@ unless a refusal it met named no window:
 that refusal is handed back as it arrived,
 so Pi's own retry keeps seeing the status that caused it.
 
+The failure is raised only when no member can be asked any more.
+A round reads each member's state twice:
+the pass that asks them,
+and the pass that reports it without asking anyone.
+A window can end between those two passes,
+and the member it held is then free while the second pass names the others as held.
+On 2026-12-04 three runs ended that way,
+one millisecond after the window a request had just waited for had ended,
+so a member the second pass finds outside a window sends the request back to the head to ask it.
+A refusal the request met is likewise handed back whenever a member is free now,
+which covers the member that refused without naming a time and is therefore free by its own answer,
+not only the request that has spent no wait yet.
+Only a window this round watched end sends the request back,
+so one finding cannot send it back twice.
+
 Pi's own waiting and the pool's are the same budget spent two ways:
 a refusal that names no window is handed back as it arrived,
 so Pi's retry sees the status that caused it,

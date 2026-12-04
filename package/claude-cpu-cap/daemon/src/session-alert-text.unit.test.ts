@@ -43,6 +43,7 @@ const PILE: SessionReading = {
     program: 'node',
     ageSeconds: 300,
   },
+  judgedRuns: [],
 };
 
 /**

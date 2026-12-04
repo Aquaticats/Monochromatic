@@ -89,11 +89,16 @@
 //!   one value of every fact above,
 //!   the checks a failed read leaves unproven,
 //!   and the one entry a report calls.
+//! - `the_route_section.rs`:
+//!   the `doctor` section the checks print from that one value,
+//!   one line per check,
+//!   and the line that says which group this build gathers nothing for.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const gathered = gatherTheMachineRouteFacts(); // { route, unread } | { why }
 //! const report = routeChecks(gathered.route);
+//! const section = theMachinesRouteSection(); // what `doctor` prints
 //! ```
 
 /// What one look at one path answered.
@@ -128,6 +133,8 @@ mod the_readiness_record_read;
 mod the_route_layout;
 /// Every path a machine fact is read from.
 mod the_route_places;
+/// The `doctor` section the checks print from one gather.
+mod the_route_section;
 /// The staging folders under the account's cache.
 mod the_staging_folders_read;
 /// The store,
@@ -152,4 +159,14 @@ pub use the_machines_route_facts::{
     MachineFactsRefusal,
     MachineRouteFacts,
     gather_the_machine_route_facts,
+};
+/// The `doctor` section the checks print from one gather of these facts,
+/// and the one call `doctor` makes on this machine.
+pub(crate) use the_route_section::the_machines_route_section;
+/// The section's marker and the section a control builds from its own facts,
+/// which only controls read.
+#[cfg(test)]
+pub(crate) use the_route_section::{
+    ROUTE_SECTION_MARKER,
+    the_route_section,
 };

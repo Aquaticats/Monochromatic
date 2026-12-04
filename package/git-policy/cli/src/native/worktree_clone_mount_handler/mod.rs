@@ -3,7 +3,6 @@
 //!  the words `monochromatic-git-policy-cli zfs-root <mode>`,
 //!  the name the ZED history event selects,
 //!  the paths one root-owned build serves,
-//!  the modes whose plan steps have not landed,
 //!  the administrator's parent adoption,
 //!  the checkout record and the nested dataset the route places under it,
 //!  and the refusal both root modes answer a caller that is not root with.
@@ -35,8 +34,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `mode_awaiting_its_step.rs`:
-//!   the refusal of a mode whose plan step has not landed.
 //! - `per_slot_root_claim.rs`:
 //!   the root-owned directory of one claim file per slot,
 //!   and the exclusive lock a sweep holds while it acts.
@@ -70,9 +67,6 @@
 //! - `adopt_worktree_parent_mode.rs`:
 //!   the administrator's adoption,
 //!   decided by step 4's table and recorded here.
-//! - `shutdown_unmount_mode.rs`:
-//!   the shutdown unit's verified unmount,
-//!   which step 9 builds.
 //! - `sweep_checkout_mount.rs`:
 //!   the checkout's own mount,
 //!   its dataset and its propagation,
@@ -96,6 +90,11 @@
 //!   the checks one child of the pinned parent passes before it is attached.
 //! - `sweep_dataset_reader.rs`:
 //!   the pool reads one sweep makes and the parent's child listing.
+//! - `shutdown_unmount_live_calls.rs`:
+//!   the store and the device that pass opens when it first needs them.
+//! - `shutdown_unmount_mode.rs`:
+//!   the shutdown unit's verified unmount,
+//!   which runs the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`.
 //! - `holder_scan_mode.rs`:
 //!   the all-namespace holder scan of one clone,
 //!   which step 9 builds.
@@ -218,6 +217,10 @@
 //!   one clone's whole turn of the sweep.
 //! - `sweep_run.rs`:
 //!   one whole sweep run and the lines it reports.
+//! - `propagation_step_before_a_sweep.rs`:
+//!   the checkout's private-propagation step at the head of the two modes that
+//!   decide about attaches,
+//!   and the seam a control hands its own step in through.
 //! - `attaching_sweep_mode.rs`:
 //!   the default invocation's sweep,
 //!   which step 8 builds.
@@ -267,9 +270,6 @@ pub mod handler_mode_arguments_write_boot_units_read;
 /// and the words each mode takes.
 pub mod handler_mode_arguments;
 
-/// The refusal of a mode whose step has not landed.
-pub mod mode_awaiting_its_step;
-
 /// The refusal a root mode answers a caller that is not root with.
 pub mod root_mode_caller;
 
@@ -305,6 +305,11 @@ pub mod sweep_slot_first_observation;
 /// The default invocation:
 /// the clone-mount sweep.
 pub mod attaching_sweep_mode;
+
+/// The checkout's private-propagation step,
+/// which both modes that decide about attaches run at their head,
+/// and the seam a control hands its own step in through.
+pub(crate) mod propagation_step_before_a_sweep;
 
 /// The checkout's own mount,
 /// its dataset and its propagation.
@@ -401,6 +406,9 @@ pub mod boot_reconcile_mode;
 /// The shutdown unit's verified unmount.
 pub mod shutdown_unmount_mode;
 
+/// The two calls of that pass this build opens late.
+mod shutdown_unmount_live_calls;
+
 /// The all-namespace holder scan of one clone,
 /// and the line that counts what it found.
 pub mod holder_scan_mode;
@@ -478,6 +486,15 @@ pub mod handler_mode_dispatch;
 #[path = "root_mode_names_tests.rs"]
 mod root_mode_names_tests;
 
+/// The propagation step a control hands to the two modes' controls:
+/// a fixture record place,
+/// a stated boot,
+/// and the step's acts answered from a script;
+/// never part of the release executable.
+#[cfg(test)]
+#[path = "the_propagation_step_a_control_answers_tests.rs"]
+pub(crate) mod the_propagation_step_a_control_answers_tests;
+
 /// The administrator's adoption and why it recorded nothing.
 pub use adopt_worktree_parent_mode::AdoptFailure;
 /// The paths one root-owned build serves,
@@ -510,8 +527,6 @@ pub use handler_mode_dispatch::{
     refuse_root_mode_misuse,
     run,
 };
-/// The refusal of a mode whose step has not landed.
-pub use mode_awaiting_its_step::AwaitingItsStep;
 /// The per-slot claim and its refusal.
 pub use per_slot_root_claim::{
     ClaimRefusal,

@@ -1,13 +1,16 @@
 /**
- The held batches one pass of the starter starts: the claim it takes on each held file, the start, the count of failed starts, and the
- set-aside once that count reaches the bound.
+ The held batches one pass of the starter starts: the claim it takes on each held file, the start, and the count of an entry's failed
+ starts.
 
  A pass reads the queue and asks the gate before this module is reached, so the work here is one held file at a time: claim it, read
  the batch it names, start that batch through the launcher the caller hands in, and then either move the file to the folder of started
- batches, count the failed start, or set the entry aside. A file another pass has claimed is no batch of this pass, so it takes none
- of the pace the caller allows, and the files behind it are reached by this same pass.
+ batches or count the failed start. A file another pass has claimed is no batch of this pass, so it takes none of the pace the caller
+ allows, and the files behind it are reached by this same pass. A start that failed takes none of the pace either: the entry keeps its
+ file, its place and its count, and the entries behind it are tried by this same pass
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "The session's determination of 2026-12-04T10:10:34-05:00: a failed start never makes the entries behind it wait").
 
- Every line the pass prints comes from the module that owns it: the claim's lines and the set-aside's from their own modules, and the
+ Every line the pass prints comes from the module that owns it: the claim's lines and the count's from their own modules, and the
  start's and the failed start's from `a-pass-of-held-batches.ts`, which the starter prints its other lines from too.
 
  @module
@@ -24,15 +27,11 @@ import {
 } from './a-claim-on-a-held-file.ts';
 import {
   type FailedStarts,
-  batchInASetAsideRecord,
   failedStartsOf,
   failedStartsUnreadableLineOf,
   removedFailedStarts,
-  setAsideAHeldFile,
-  setAsideLineOf,
-  setAsideMovedBackLineOf,
   wroteFailedStarts,
-} from './a-held-file-set-aside.ts';
+} from './a-held-files-failed-starts.ts';
 import {
   notStartedLineOf,
   reasonInAFailedLauncher,
@@ -50,7 +49,7 @@ import type { CommandOutput, } from './run-command.ts';
 
 /**
  Everything one pass of the starter works with: the held files it read, the pace it allows, the folders of the queue, the process it
- claims as, the gate's reason, the bound, and how it starts a batch and prints a line.
+ claims as, the gate's reason, and how it starts a batch and prints a line.
  */
 export type HeldBatchesOfOnePass = {
   /**
@@ -74,11 +73,6 @@ export type HeldBatchesOfOnePass = {
   readonly startedFolder: string;
 
   /**
-   The folder a set-aside batch's file is written in.
-   */
-  readonly setAsideFolder: string;
-
-  /**
    This pass as a claim's holder.
    */
   readonly holder: ClaimHolder;
@@ -87,11 +81,6 @@ export type HeldBatchesOfOnePass = {
    The line the gate answered with, which a pass prints beside the batch it starts.
    */
   readonly why: string;
-
-  /**
-   How many failed starts of one held file make this pass set it aside.
-   */
-  readonly failedStartsBeforeSetAside: number;
 
   /**
    How one batch is started, which the starter hands in already naming the launcher, the runs folder and the environment.
@@ -115,23 +104,19 @@ export type HeldBatchesOfOnePass = {
 
  @param startedFolder - the folder a started batch's file moves to
 
- @param setAsideFolder - the folder a set-aside batch's file is written in
-
  @param holder - this pass as a claim's holder
 
  @param why - the line the gate answered with
-
- @param failedStartsBeforeSetAside - how many failed starts of one held file make this pass set it aside
 
  @param startOneBatch - how one batch is started
 
  @param say - how this pass writes one line
 
- @returns how many batches this pass took, which is how many held files it claimed and started
+ @returns how many batches this pass took, which is how many of its starts succeeded
 
  @example
  ```ts
- const taken = await startedTheHeldBatchesOfOnePass({ held, most: 4, waitingFolder: '/w', startedFolder: '/s', setAsideFolder: '/a', holder, why: 'the pool cut 0 run(s)', failedStartsBeforeSetAside: 7, startOneBatch, say },);
+ const taken = await startedTheHeldBatchesOfOnePass({ held, most: 4, waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', startOneBatch, say },);
  ```
  */
 export async function startedTheHeldBatchesOfOnePass({
@@ -139,10 +124,8 @@ export async function startedTheHeldBatchesOfOnePass({
   most,
   waitingFolder,
   startedFolder,
-  setAsideFolder,
   holder,
   why,
-  failedStartsBeforeSetAside,
   startOneBatch,
   say,
 }: HeldBatchesOfOnePass,): Promise<number> {
@@ -153,6 +136,8 @@ export async function startedTheHeldBatchesOfOnePass({
   /* oxlint-disable eslint/no-await-in-loop -- one held file follows another, which is what a pass is. See
      doc/lint/sequential-awaits.md. */
   for (const heldFile of held) {
+    // A pass ends once it has started as many batches as its pace allows, or when it has tried every entry once: an entry whose start
+    // failed is no batch taken, so a queue of failing entries ends this pass rather than its pace.
     if (taken >= most) {
       break;
     }
@@ -160,10 +145,8 @@ export async function startedTheHeldBatchesOfOnePass({
       file: heldFile.file,
       waitingFolder,
       startedFolder,
-      setAsideFolder,
       holder,
       why,
-      failedStartsBeforeSetAside,
       startOneBatch,
       say,
     },)) {
@@ -183,44 +166,36 @@ export async function startedTheHeldBatchesOfOnePass({
 
  @param startedFolder - the folder a started batch's file moves to
 
- @param setAsideFolder - the folder a set-aside batch's file is written in
-
  @param holder - this pass as a claim's holder
 
  @param why - the line the gate answered with
-
- @param failedStartsBeforeSetAside - how many failed starts of one held file make this pass set it aside
 
  @param startOneBatch - how one batch is started
 
  @param say - how this pass writes one line
 
- @returns whether this entry took one of the batches the pass's pace allows: a start it spent a launcher run on did, and an entry
- set aside did not, because it has left the queue and the entry behind it is started by this same pass
+ @returns whether this entry took one of the batches the pass's pace allows: a start that succeeded did, and one whose start failed
+ did not, because its file stays in the queue and the entry behind it is tried by this same pass
 
  @example
  ```ts
- const started = await startedAFileOfTheQueue({ file: '98-a', waitingFolder: '/w', startedFolder: '/s', setAsideFolder: '/a', holder, why: 'the pool cut 0 run(s)', failedStartsBeforeSetAside: 7, startOneBatch, say },);
+ const started = await startedAFileOfTheQueue({ file: '98-a', waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', startOneBatch, say },);
  ```
  */
 async function startedAFileOfTheQueue({
   file,
   waitingFolder,
   startedFolder,
-  setAsideFolder,
   holder,
   why,
-  failedStartsBeforeSetAside,
   startOneBatch,
   say,
 }: {
   readonly file: string;
   readonly waitingFolder: string;
   readonly startedFolder: string;
-  readonly setAsideFolder: string;
   readonly holder: ClaimHolder;
   readonly why: string;
-  readonly failedStartsBeforeSetAside: number;
   readonly startOneBatch: (batch: string) => Promise<CommandOutput>;
   readonly say: (line: string) => void;
 },): Promise<boolean> {
@@ -278,17 +253,7 @@ async function startedAFileOfTheQueue({
     say(heldFileLeftLineOf({ file, },),);
     return false;
   }
-  /**
-   The batch's name, and whether a person put a set-aside record back into the waiting folder.
-   */
-  const readBack = batchInASetAsideRecord({ text: named.batch, },);
-  if (readBack.movedBack === true) {
-    say(setAsideMovedBackLineOf({
-      file,
-      batch: readBack.batch,
-    },),);
-  }
-  if (readBack.batch === '') {
+  if (named.batch === '') {
     say(withdrewEmptyHeldFileLineOf({ heldFile: file, },),);
     await markBatchStarted({
       waitingFolder,
@@ -298,13 +263,13 @@ async function startedAFileOfTheQueue({
     return false;
   }
   say(startingHeldBatchLineOf({
-    batch: readBack.batch,
+    batch: named.batch,
     why,
   },),);
   /**
    What the launcher ended with, having started this batch.
    */
-  const started = await startOneBatch(readBack.batch,);
+  const started = await startOneBatch(named.batch,);
   if (started.status === 0) {
     // A batch whose launcher answered nothing went ahead: the launcher's own lines say which of its rounds started, and its status
     // says the start itself did not fail. Its file moves, which is what tells the next pass not to start it again.
@@ -324,7 +289,7 @@ async function startedAFileOfTheQueue({
       file,
     },);
     say(startedHeldBatchLineOf({
-      batch: readBack.batch,
+      batch: named.batch,
       heldFile: file,
     },),);
     return true;
@@ -355,38 +320,23 @@ async function startedAFileOfTheQueue({
    */
   const record: FailedStarts = {
     file,
-    batch: readBack.batch,
+    batch: named.batch,
     failedStarts: (((counted.kind === 'record') ? counted.record
       .failedStarts : 0) + 1),
     reason,
   };
-  if (record.failedStarts >= failedStartsBeforeSetAside) {
-    // The entry has failed the bound number of starts, so it leaves the queue with its reason and its count, and the entries behind
-    // it are reached by this same pass: a set-aside entry is no batch of the pass's pace, because the queue no longer holds it.
-    await setAsideAHeldFile({
-      waitingFolder,
-      setAsideFolder,
-      record,
-    },);
-    say(setAsideLineOf({
-      record,
-      setAsideFolder,
-    },),);
-    return false;
-  }
   await wroteFailedStarts({
     folder: waitingFolder,
     record,
   },);
   // A start that failed says so, once, and the file stays: the next pass takes the same batch again, which is what the queue is for,
-  // until the count of its failed starts reaches the bound and it is set aside. On 2026-12-02 eleven batches left the queue with
-  // nothing said (`gh issue view 6893`).
+  // and the entries behind it are tried by this same pass, because a start that failed took none of its pace. On 2026-12-02 eleven
+  // batches left the queue with nothing said (`gh issue view 6893`).
   say(notStartedLineOf({
-    batch: readBack.batch,
+    batch: named.batch,
     heldFile: file,
     reason,
     failedStarts: record.failedStarts,
-    bound: failedStartsBeforeSetAside,
   },),);
-  return true;
+  return false;
 }

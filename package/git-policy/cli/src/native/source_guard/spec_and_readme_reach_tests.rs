@@ -49,6 +49,9 @@ struct ReachPassage {
 /// The forced arm's entry is the third shape of that kind:
 /// two forces reach the arm and the arm makes no ending,
 /// so both documents say that rather than that no command reaches it.
+/// The private-propagation step's entry is the fourth:
+/// `boot-reconcile` and the default sweep call the step at their head now,
+/// so both documents say which two modes reach it.
 const REACH_PASSAGES: &[ReachPassage] = &[
     ReachPassage {
         topic: "the cancel command",
@@ -65,10 +68,12 @@ const REACH_PASSAGES: &[ReachPassage] = &[
         in_spec: "#### The forced arm, reached by two forces and ending the holders it names\n",
         in_readme: "The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.",
     },
+    // What:     the route's `doctor` checks, which `doctor` reaches now.
+    // Why:      The round that wired them says so in both documents, and a passage that went back to saying nothing reaches them is a finding.
     ReachPassage {
         topic: "the route's `doctor` checks",
-        in_spec: "#### The ZFS route's checks, built and reached by no command",
-        in_readme: "The route's checks are built in `src/native/health/doctor_zfs_route/`",
+        in_spec: "#### The ZFS route's checks\n",
+        in_readme: "and `doctor` reaches them in this release:",
     },
     ReachPassage {
         topic: "the boot and shutdown units",
@@ -77,13 +82,13 @@ const REACH_PASSAGES: &[ReachPassage] = &[
     },
     ReachPassage {
         topic: "the private-propagation step",
-        in_spec: "#### The private-propagation step, built and reached by no command",
-        in_readme: "#### The private-propagation step, built and reached by no command",
+        in_spec: "#### The private-propagation step, reached by both sweeps",
+        in_readme: "#### The private-propagation step, reached by both sweeps",
     },
     ReachPassage {
-        topic: "the shutdown pass the gate's `ExecStopPost` will run",
-        in_spec: "##### The shutdown pass, built and reached by no command",
-        in_readme: "#### The shutdown pass, built and reached by no command",
+        topic: "the shutdown pass the gate's stop line runs",
+        in_spec: "##### The shutdown pass the gate's stop line runs",
+        in_readme: "#### The shutdown pass the gate's stop line runs",
     },
     ReachPassage {
         topic: "Sanoid coverage and the space guard's scope",
