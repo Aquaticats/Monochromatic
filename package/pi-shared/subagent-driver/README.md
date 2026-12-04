@@ -2573,7 +2573,7 @@ it is the order the helper the session hands its prefixes out from walked on 202
 and the handover's line that the next free machine prefix is `up`
 is that walk's answer for the prefixes it had handed out by then
 (`doc/handover/cli-git-rust-implementation.md`,
-line 10504).
+whose state entry of 2026-12-03 names it).
 A caller that wants another series names it,
 and a walk with no free prefix left is a refusal naming the series and the places that took every prefix,
 never a guess.
