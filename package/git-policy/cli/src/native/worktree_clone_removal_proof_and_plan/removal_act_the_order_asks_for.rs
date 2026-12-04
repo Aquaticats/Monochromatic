@@ -43,6 +43,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::Rem
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::{
+    the_record_path,
+    write_the_handed_on_record,
+};
 use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::the_holders_the_scan_named;
 use std::path::Path;
 
@@ -174,9 +178,36 @@ pub(crate) fn the_act_the_removal_asks_for(
         }
         | WhereTheActWasMade::TheChildMayBeRunning {
             said,
-        } => Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
-            said,
-        }),
+        } => {
+            // What: the small record the owner's answer asks the command to write when it hands the removal on.
+            // Why: the child removes the binding and the plan the receipt reader starts from,
+            // so the report it keeps reaches nobody unless a record keyed by the slot's name
+            // says work is left
+            // (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+            // "Whether a later command says that a removal handed on to a new program finished").
+            // The child adds what the report came to when it finishes;
+            // this write stands for a child that never does.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const wrote = writeTheHandedOnRecord(commonDir, slot, plan.facts.cloneGuid);
+            // throw new TheActWentToAChildOfItsOwnSession(wrote.ok ? said : `${said}${theUnwrittenRecord(wrote.error)}`);
+            // ```
+            let note: String = match write_the_handed_on_record(
+                input.entry.common_dir,
+                input.entry.slot,
+                plan.facts.clone_guid,
+            ) {
+                Ok(()) => String::new(),
+                Err(refusal) => format!(
+                    "the record of this hand-over could not be written at {} ({refusal}), so no later command of this slot says what the new program's report names.\n",
+                    the_record_path(input.entry.common_dir, input.entry.slot).display()
+                ),
+            };
+            return Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
+                said: format!("{said}{note}"),
+            });
+        }
         WhereTheActWasMade::Refused {
             said,
         } => Err(RemovalStop::TheForcedArmMadeNoEnding {

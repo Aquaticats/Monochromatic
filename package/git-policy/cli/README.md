@@ -3390,6 +3390,30 @@ The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
 and the two commands that answer it.
+A removal that went on in that child and finished says what it left in a record of its own,
+because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+The command writes one small record when it hands the removal on,
+under the slot's name in the same `forced-acts` folder,
+and the child adds,
+before it ends,
+whether the report it kept names something a person still has to act on,
+read from the report's own fields (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+`TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
+Three commands print that as one line naming the slot and the file the report stands in,
+and each goes on:
+`git worktree add <slot>`,
+which reads the record before it writes the binding of the clone it fills and ends it after its last step that can refuse,
+`git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/native/worktree_clone_add_route/add_route_run.rs`,
+`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+A finish that named nothing to do prints nothing,
+a record of a removal that has not finished prints nothing,
+and a record whose clone is not the clone the slot's binding names is another clone's work,
+while a record that stands and cannot be read is said to be so,
+with the file and the reader's own reason,
+and stops nothing.
+One file stands per slot name,
+and the add of that slot removes it.
 `git worktree remove <slot>` resumes the plan the act left,
 and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back.
 It is printed again on every such command until the plan is settled,

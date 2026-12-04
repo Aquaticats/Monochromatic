@@ -48,10 +48,35 @@ use std::path::Path;
 /// const line = theFailedActsLineAWordSays({ commonDir, slot });
 /// ```
 pub(crate) fn the_failed_acts_line_a_word_says(ask: &TheSlotAWordReads<'_>) -> Option<String> {
-    return the_failed_acts_line_of_a_slot(&TheSlotsReceiptLine {
+    // What: the line about a handed-on removal of this slot that finished with something left,
+    // and then the line about a forced act that stopped short.
+    // Why: a removal handed on to a new program removes the binding the receipt's reader starts from,
+    // so the two are the two states one slot can be in after a hand-over,
+    // and a slot is in one of them:
+    // the record and the receipt answer one read of the same folder,
+    // and a word that found both would print both rather than drop the one a person
+    // has not read (`the_record_of_a_handed_on_removal.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handedOn = theLineOfAHandedOnRemoval({ commonDir, slot });
+    // const act = theFailedActsLineOfASlot({ commonDir, slot });
+    // return handedOn === undefined ? act : act === undefined ? handedOn : `${handedOn}\n${act}`;
+    // ```
+    let handed_on: Option<String> =
+        crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::the_line_of_a_handed_on_removal(
+            ask.common_dir,
+            ask.slot,
+        );
+    let act: Option<String> = the_failed_acts_line_of_a_slot(&TheSlotsReceiptLine {
         common_dir: ask.common_dir,
         slot: ask.slot,
     });
+    return match (handed_on, act) {
+        (Some(left), Some(right)) => Some(format!("{left}\n{right}")),
+        (Some(left), None) => Some(left),
+        (None, right) => right,
+    };
 }
 
 /// What:

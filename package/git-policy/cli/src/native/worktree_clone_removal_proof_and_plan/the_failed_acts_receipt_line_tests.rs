@@ -520,6 +520,69 @@ fn the_line_names_the_file_the_acts_own_lines_stand_in() {
 }
 
 /// What:
+///  A lines file that stands and cannot be read is named with the reader's own reason,
+///  and the line no longer says the act filed none.
+/// Why:
+///  A file past the reader's bound or one the account may not read is a file the act did write,
+///  so a sentence answering it as "the act filed no lines" is wrong about the act
+///  (`doc/handover/questions-for-the-owner.md`,
+///  the section on a lines file that stands and cannot be read,
+///  which round C7 settles).
+#[test]
+fn a_lines_file_that_cannot_be_read_is_named_with_the_readers_reason() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("failed-act-lines-unreadable");
+    fixture.file(&a_receipt(
+        ReceiptOutcome::Failed,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        THE_UNMOUNT_NONCE,
+    ));
+    // What: a lines file longer than the reader's own bound,
+    // which the reader refuses whole.
+    // Why: a file one account may not read cannot be made by the account itself,
+    // so the bound is the state this control reaches as the account it runs as.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(linesPath, 'a\n'.repeat(400_000));   // past LINES_LIMIT
+    // ```
+    let long: String = "a\n".repeat(
+        usize::try_from(
+            crate::worktree_clone_removal_proof_and_plan::forced_act_traces::LINES_LIMIT,
+        )
+        .expect("the reader's bound fits this machine")
+            / 2
+            + 1,
+    );
+    std::fs::write(
+        fixture
+            .traces
+            .lines_path(fixture.plan.facts.clone_guid)
+            .as_path(),
+        long.as_str(),
+    )
+    .expect("the control writes its own file");
+    let line: String = the_failed_acts_line(&fixture.plan, &fixture.traces)
+        .expect("a failed answer beside a standing plan is a line");
+    let lines_path: String = fixture
+        .traces
+        .lines_path(fixture.plan.facts.clone_guid)
+        .display()
+        .to_string();
+    assert!(
+        !line.contains("filed no lines of its own"),
+        "the line no longer says the act filed none: {line}"
+    );
+    assert!(
+        line.contains(lines_path.as_str()),
+        "the line carries the reader's own reason, which names {lines_path}: {line}"
+    );
+    assert!(
+        line.contains("could not be read"),
+        "the line says the file could not be read: {line}"
+    );
+}
+
+/// What:
 ///  An act that filed an answer and no lines is said to have filed none,
 ///  and names the file that would have held them.
 /// Why:
