@@ -638,8 +638,8 @@ impl ObjectReader {
         }
         for object in wanted {
             let read: Result<BatchReply, CandidateError> = match self.pipes.as_mut() {
-                Some(pipes) => read_batch_reply_within(
-                    &mut pipes.output,
+                Some(open) => read_batch_reply_within(
+                    &mut open.output,
                     object.as_str().as_bytes(),
                     self.ceiling,
                 ),
