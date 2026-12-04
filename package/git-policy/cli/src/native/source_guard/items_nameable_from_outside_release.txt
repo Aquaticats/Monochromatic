@@ -12016,6 +12016,7 @@ worktree_clone_removal_proof_and_plan::removal_report field TheRemovalDone::sett
 worktree_clone_removal_proof_and_plan::removal_report field TheRemovalDone::slot
 worktree_clone_removal_proof_and_plan::removal_report fn TheRemovalDone::is_finished
 worktree_clone_removal_proof_and_plan::removal_report fn TheRemovalDone::lines
+worktree_clone_removal_proof_and_plan::removal_report fn TheRemovalDone::names_something_a_person_has_to_do
 worktree_clone_removal_proof_and_plan::removal_report fn TheRemovalDone::text
 worktree_clone_removal_proof_and_plan::removal_report fn the_outcome_word
 worktree_clone_removal_proof_and_plan::removal_report struct TheRemovalDone
