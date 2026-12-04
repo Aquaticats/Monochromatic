@@ -51,6 +51,10 @@ export {
   type ListedImage,
 } from './capture-list.ts';
 export {
+  wrapAtSemanticLineBreaks,
+  writeCapturesDocument,
+} from './captures-document.ts';
+export {
   ACCENT_ROW,
   captureScale,
   COLUMN_PIXELS,
