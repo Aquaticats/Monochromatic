@@ -1480,6 +1480,93 @@ fn a_checkout_where_other_conflicts(fixture: &Fixture) -> PathBuf {
 }
 
 /// What:
+///  A repository whose `one.txt` has twelve lines,
+///  whose `main` and `other` change the second of them differently,
+///  so a merge of `other` stops on a conflict in that path and can be left open,
+///  and whose `beside` changes the eleventh line,
+///  which merges into `main` cleanly while it changes the same path.
+/// Why:
+///  A merge whose own paths the merge that is open holds unmerged is the state this control is about:
+///  the path must be one the open merge left conflicted and one this merge writes,
+///  and this merge must not have a conflict of its own,
+///  or it would stop for that reason instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCheckoutWhereACleanBranchTouchesTheConflictedPath(fixture): PathBuf;
+/// ```
+fn a_checkout_where_a_clean_branch_touches_the_conflicted_path(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("one.txt"), lines_of_one()).expect("file");
+    std::fs::write(repo.join("two.txt"), b"two.txt base\n").expect("file");
+    for file in ["one.txt", "two.txt"] {
+        git(fixture, repo.as_path(), &["add", "--", file]);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "other"],
+    );
+    std::fs::write(repo.join("one.txt"), lines_of_one_at(2, "other")).expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "beside"],
+    );
+    std::fs::write(repo.join("one.txt"), lines_of_one_at(11, "beside")).expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=beside work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("one.txt"), lines_of_one_at(2, "main")).expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main work"],
+    );
+    return repo;
+}
+
+/// The twelve lines of `one.txt` as the base commit holds them.
+fn lines_of_one() -> String {
+    let mut text: String = String::new();
+    for number in 1..=12 {
+        text.push_str(format!("one.txt line {number}\n").as_str());
+    }
+    return text;
+}
+
+/// The same twelve lines,
+/// with line `number` naming `side`.
+fn lines_of_one_at(
+    number: usize,
+    side: &str,
+) -> String {
+    let mut text: String = String::new();
+    for line in 1..=12 {
+        if line == number {
+            text.push_str(format!("one.txt line {line} {side}\n").as_str());
+        } else {
+            text.push_str(format!("one.txt line {line}\n").as_str());
+        }
+    }
+    return text;
+}
+
+/// What:
 ///  The merge of `other` stopped on its conflict and left open,
 ///  as the session that owns it leaves it.
 /// Why:
@@ -1959,6 +2046,109 @@ fn a_second_merge_with_a_conflict_of_its_own_still_stops() {
             .expect("the conflicted file")
             .contains("<<<<<<<"),
         "Git wrote its markers for the person"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A second merge whose own paths the merge that is open holds unmerged is refused,
+///  with the paths, that merge and both ways to end it named,
+///  and the open merge is left exactly as it was.
+/// Why:
+///  Holding this merge instead would write over the conflict stages the open merge keeps in the index
+///  and over the bytes someone is resolving in those paths,
+///  so the one refusal `SPEC.md` allows here is taken before the first write.
+///  The red arm is this control with that refusal taken out:
+///  it then fails on the state of the open merge, which is the work the refusal keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await wrapped(['merge','--no-ff','--no-edit','beside']);
+/// expect(ended.code).toBe(2); expect(ended.stderr).toContain('one.txt'); expect(theState()).toEqual(before);
+/// ```
+#[test]
+fn a_second_merge_whose_paths_the_open_merge_holds_is_refused_and_leaves_it_alone() {
+    let fixture: Fixture = fixture("merge-open-overlap-refused");
+    let repo: PathBuf = a_checkout_where_a_clean_branch_touches_the_conflicted_path(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
+    let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "beside"],
+    );
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let ended: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
+    // The work the refusal keeps, read before the refusal itself:
+    //  a control whose red arm is the refusal taken out fails on the first of these,
+    //  which names what a held merge would write over.
+    let unmerged: String = git_text(&fixture, repo.as_path(), &["ls-files", "--unmerged", "-z"]);
+    assert!(
+        unmerged.contains("one.txt"),
+        "the conflict stages the merge that is open keeps are still in the index: {unmerged:?}"
+    );
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the merge that is open is still open"
+    );
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    assert_eq!(
+        ended.code,
+        Some(2),
+        "the second merge is refused, not held: {said}"
+    );
+    assert!(
+        said.contains("git merge beside"),
+        "the line names the merge that was asked for: {said}"
+    );
+    assert!(
+        said.contains("the merge that is already open in this checkout holds these paths unmerged"),
+        "the line names the merge that holds them: {said}"
+    );
+    assert!(
+        said.contains("one.txt"),
+        "the line names the path this merge changes: {said}"
+    );
+    assert!(
+        said.contains("`git merge --continue` or `git commit`")
+            && said.contains("`git merge --abort`"),
+        "the line names both ways to end the open merge: {said}"
+    );
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        head,
+        "the branch did not move"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "no side reference keeps a merge that was refused"
+    );
+    assert_eq!(
+        records_in(
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
+        ),
+        Vec::<PathBuf>::new(),
+        "no record was left for a merge that was refused"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
     );
     remove_settled(&fixture);
 }

@@ -197,8 +197,10 @@ pub(crate) fn the_paths_the_open_merge_holds(
     }
     return format!(
         "monochromatic-git-policy-cli: git merge {reference}: the merge that is already open in this checkout holds these \
-         paths unmerged, and this merge changes them: {}. This merge was not made and nothing was changed; conclude or \
-         abort that merge, then run this one again.\n",
+         paths unmerged, and this merge changes them: {}. This merge was not made and nothing was changed, because those \
+         bytes are a resolution in progress: holding this merge would write over the conflict stages that merge keeps and \
+         over the bytes someone is resolving. Finish that merge first, with `git merge --continue` or `git commit`, or \
+         drop it with `git merge --abort`, then run this one again.\n",
         names.join(", ")
     );
 }
