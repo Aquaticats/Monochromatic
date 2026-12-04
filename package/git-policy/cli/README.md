@@ -5762,10 +5762,16 @@ concludes or aborts it,
 and native Git refuses every other merge of that checkout at once,
 with `error: Merging is not possible because you have unmerged files.`,
 `fatal: Exiting because of an unresolved conflict.` and status 128.
-That is another process's unfinished change to the checkout,
-which the owner's bar covers (`SPEC.md`,
-"Merges and commits never fail"),
-so the wrapper reads the state before it reads anything else,
+That is another process's unfinished change to the checkout.
+Covering it by the owner's bar (`SPEC.md`,
+"Merges and commits never fail") is the coordinating session's reading of 2026-12-03,
+open to the owner's veto,
+and its source is the run of that day quoted under "Merges and commits never fail" in `SPEC.md`:
+a merge of a branch that conflicted with nothing,
+asked at 04:28:23-05:00 while another session's stopped merge was open,
+came back in status 128 with Git's words,
+and the same command at 04:29:29 landed.
+So the wrapper reads the state before it reads anything else,
 in `src/native/merge/merge_isolation_a_merge_that_is_open.rs`,
 and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
 
