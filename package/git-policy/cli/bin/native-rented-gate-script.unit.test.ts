@@ -31,9 +31,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ACCOUNT_WORDS,
   CHECK_END_MARK,
   CHECK_PROGRAM_WORDS,
   checksScriptOf,
+  lineAsTheAccount,
   RENTED_GATE_CHECK_TASKS,
   GATE_END_MARK,
   GATE_PROGRAM_WORDS,
@@ -46,6 +48,9 @@ import {
 import {
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
+import {
+  RENTED_MACHINE_ACCOUNT,
+} from './native-rented-machine-prepare.ts';
 
 /**
  This package's folder, found from this file so the test reads the manifest beside it wherever it is started.
@@ -297,12 +302,16 @@ await describe({
           name: 'lays its own tree down before moving into it, so no gate call is needed first',
           fn: async () => {
             /**
-             The three lines the gate's script replaces the tree with, which the checks' script runs too.
+             The four lines the gate's script replaces the tree with, which the checks' script runs too: root removes the
+             folder and makes it, the folder is handed to the account, and the account unpacks the archive into it.
              */
             const unpackLines = [
               `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
               `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-              `tar --extract --gzip --file '${checksArchivePath}' --directory ${RENTED_REPOSITORY_DIR}`,
+              `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
+              lineAsTheAccount({
+                line: `tar --extract --gzip --file '${checksArchivePath}' --directory ${RENTED_REPOSITORY_DIR}`,
+              },),
             ];
             for (const line of unpackLines)
               expect(checksScript,).toContain(line,);
@@ -389,6 +398,10 @@ await describe({
               'pnpm install --frozen-lockfile',
               `'${CHECK_PROGRAM_WORDS.join("' '",)}'`,
             ];
+            /**
+             The words every account-started line of the checks' script begins with.
+             */
+            const accountWords = `${ACCOUNT_WORDS.join(' ',)} `;
             for (const work of theAccountsWork) {
               /**
                The checks script's own lines that hold this work.
@@ -402,7 +415,7 @@ await describe({
                 /**
                  Where the account's own words stand, and where the work stands, in that line.
                  */
-                const accountAt = line.indexOf('runuser --user ubuntu -- ',);
+                const accountAt = line.indexOf(accountWords,);
                 expect(accountAt,).not.toBe(-1,);
                 expect(accountAt,).toBeLessThan(line.indexOf(work,),);
               }
@@ -416,7 +429,7 @@ await describe({
                 return line.startsWith('chown ',) && line.includes(RENTED_REPOSITORY_DIR,);
               },);
             expect(ownership,).toBeDefined();
-            expect(ownership,).toContain('ubuntu:ubuntu',);
+            expect(ownership,).toContain(`${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT}`,);
           },
         },),
         it({
