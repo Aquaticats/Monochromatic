@@ -32,7 +32,6 @@ use super::{
     probe_standing,
     read_probe_standing,
 };
-use super::sweep_covered_entry::the_required_owner;
 use crate::checkout_underlay_entry::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
@@ -54,6 +53,7 @@ use crate::worktree_clone_mount_handler::sweep_checkout_mount::{
     CheckoutMounts,
 };
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::worktree_clone_mount_handler::sweep_covered_entry::the_required_owner;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
@@ -795,9 +795,7 @@ fn every_path_under(folder: &Path) -> Vec<PathBuf> {
 }
 
 /// One walked fixture checkout whose probe record passed for this boot.
-fn a_prepared_boot(
-    name: &str,
-) -> (Fixture, SweepConfiguration, super::PreparedBoot) {
+fn a_prepared_boot(name: &str) -> (Fixture, SweepConfiguration, super::PreparedBoot) {
     let boot: String = boot_identifier().expect("this host's boot identifier reads");
     let fixture: Fixture =
         Fixture::new(name).with_checkout(Some(passed_record(boot.as_str()).as_str()));
@@ -839,10 +837,12 @@ fn a_sweep_whose_covered_entry_is_unprotected_refuses_and_writes_nothing() {
     };
     let refusal: ProbeRefusal = complete_with_entry(prepared, &answering, PARENT, &entry)
         .expect_err("a checkout path the account may rename admits no attach");
-    assert_eq!(
-        refusal.message(),
-        verify(&facts, owner).message(&facts),
-        "the refusal is the verdict's sentence, word for word"
+    assert!(
+        refusal
+            .message()
+            .starts_with(verify(&facts, owner).message(&facts).as_str()),
+        "the refusal begins with the verdict's sentence, word for word: {}",
+        refusal.message()
     );
     assert!(
         refusal

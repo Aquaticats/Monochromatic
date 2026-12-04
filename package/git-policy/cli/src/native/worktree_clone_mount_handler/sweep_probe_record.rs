@@ -273,7 +273,7 @@ impl ProbeRefusal {
             ),
             ProbeRefusal::TheCoveredEntryIs {
                 sentence,
-            } => format!("the checkout's covered entry is not proved, so no clone is served under it: {sentence}"),
+            } => sentence.clone(),
             ProbeRefusal::TheAccountHoldingTheCheckout {
                 checkout,
                 reason,
@@ -283,17 +283,33 @@ impl ProbeRefusal {
             ),
         };
         // The two causes above carry their own ways forward, so the tail names only what the sweep did and when it runs
-        // again; the causes before them are answered by the probe's own mode and the pool's key.
-        let tail: &str = match self {
+        // again; the causes before them are answered by the probe's own mode and the pool's key. The verdict's sentence
+        // ends a sentence of its own, so its tail follows with one space and not a second full stop.
+        let (separator, tail): (&str, String) = match self {
             ProbeRefusal::TheCoveredEntryIs {
                 ..
-            }
-            | ProbeRefusal::TheAccountHoldingTheCheckout {
+            } => (
+                " ",
+                String::from(
+                    "The sweep read no clone's mount intent, so nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+                ),
+            ),
+            ProbeRefusal::TheAccountHoldingTheCheckout {
                 ..
-            } => "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
-            _ => "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched. Ways forward: run `monochromatic-git-policy-cli zfs-root start-probe` as root and read the record it writes, load the pool's key and mount the checkout, or read {READINESS_DIRECTORY} and the handler's journal; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+            } => (
+                ". ",
+                String::from(
+                    "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+                ),
+            ),
+            _ => (
+                ". ",
+                format!(
+                    "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched. Ways forward: run `monochromatic-git-policy-cli zfs-root start-probe` as root and read the record it writes, load the pool's key and mount the checkout, or read {READINESS_DIRECTORY} and the handler's journal; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge."
+                ),
+            ),
         };
-        return format!("{cause}. {tail}");
+        return format!("{cause}{separator}{tail}");
     }
 }
 

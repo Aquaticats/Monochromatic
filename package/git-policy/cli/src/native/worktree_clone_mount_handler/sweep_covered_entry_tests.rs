@@ -136,7 +136,8 @@ impl EntryReader for ScriptedEntry {
 /// One fixture folder holding a checkout path,
 /// removed however the control ends.
 fn a_fixture_holding_a_checkout(name: &str) -> PathBuf {
-    let root: PathBuf = crate::test_support::fixture(format!("sweep-covered-entry-{name}").as_str());
+    let root: PathBuf =
+        crate::test_support::fixture(format!("sweep-covered-entry-{name}").as_str());
     let checkout: PathBuf = root.join("home").join("checkout");
     std::fs::create_dir_all(checkout.as_path()).expect("the checkout path is made");
     return checkout;
@@ -160,7 +161,9 @@ fn an_entry_the_account_can_rename_refuses_with_the_verdicts_own_sentence() {
     let refusal: ProbeRefusal =
         why_the_entry_refuses_an_attach(&verdict, &facts).expect("a clear flag admits no attach");
     assert!(
-        refusal.message().starts_with(verdict.message(&facts).as_str()),
+        refusal
+            .message()
+            .starts_with(verdict.message(&facts).as_str()),
         "the refusal begins with the verdict's sentence, word for word: {}",
         refusal.message()
     );
@@ -172,7 +175,9 @@ fn an_entry_the_account_can_rename_refuses_with_the_verdicts_own_sentence() {
         refusal.message()
     );
     assert!(
-        refusal.message().contains("Nothing was attached or changed"),
+        refusal
+            .message()
+            .contains("Nothing was attached or changed"),
         "the refusal says nothing acted: {}",
         refusal.message()
     );
@@ -235,7 +240,9 @@ fn an_entry_whose_attribute_the_filesystem_does_not_report_refuses() {
     let refusal: ProbeRefusal = why_the_entry_refuses_an_attach(&verdict, &facts)
         .expect("an unproved protection admits no attach");
     assert!(
-        refusal.message().starts_with(verdict.message(&facts).as_str()),
+        refusal
+            .message()
+            .starts_with(verdict.message(&facts).as_str()),
         "the refusal begins with the verdict's sentence: {}",
         refusal.message()
     );
@@ -355,15 +362,17 @@ fn the_required_owner_is_the_folder_that_holds_the_checkout() {
 ///  and a check that guessed one would compare the owner with a guess.
 #[test]
 fn a_checkout_with_no_folder_around_it_refuses() {
-    let refusal: ProbeRefusal = the_required_owner(Path::new("/"))
-        .expect_err("a filesystem root has no folder holding it");
+    let refusal: ProbeRefusal =
+        the_required_owner(Path::new("/")).expect_err("a filesystem root has no folder holding it");
     assert!(
         refusal.message().contains("no folder holding it"),
         "the refusal says what is missing: {}",
         refusal.message()
     );
     assert!(
-        refusal.message().contains("Nothing was attached or changed"),
+        refusal
+            .message()
+            .contains("Nothing was enumerated, attached, unmounted or recorded"),
         "the refusal says nothing acted: {}",
         refusal.message()
     );
