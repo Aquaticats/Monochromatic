@@ -1935,8 +1935,15 @@ and where a checkout's file system sets it,
 the wrapper reads the registration of the worktree Git picks for the operand as typed.
 A nested repository that goes with the worktree is not guarded either:
 the decision says it goes,
-and nothing here names its branch tips,
-which is the one part of such a repository that no later command can find again.
+and the record the removal writes names it.
+Before anything of the worktree is deleted,
+an ignored directory that holds a repository of its own is named by that repository's branches,
+one line per branch giving the reference and the object it names,
+so a commit that exists nowhere else can be found again
+(`src/native/worktree/worktree_removal_nested_repository.rs`).
+A nested repository whose branches cannot be read is named with that fact and Git's own reason,
+never passed over in silence.
+An ignored directory that holds no repository keeps its one line and takes no other.
 
 **What a worktree left behind says.**
 Every merge that lands a branch names each worktree it kept,
