@@ -233,6 +233,58 @@ and each bounds one branch of the rule:
 what the member had already written decides whether the request moves on,
 or whether the turn is left to Pi's own retry.
 
+## A member's own backend failure, quoted form
+
+Two writer runs ended on this text on 2026-12-03,
+each with the field `modelError` in `summary.json`
+and the same 85 characters on the one assistant record that failed:
+
+- `pi-runs/ssg-aquati-cat-design-corrections-folded-into-its-text-2026-12-03/summary.json`,
+  its `summary.json` last written 2026-12-03T04:36:59-05:00,
+  39 turns;
+  `endReason` `model-error`,
+  `retries` 0,
+  `rateLimitErrors` 0,
+  `modelErrorAttempts` 1;
+  the failing record holds 38 output tokens,
+  88 characters of thinking
+  and one tool call.
+- `pi-runs/ssg-aquati-cat-updated-date-counts-content-with-a-skip-list-2026-12-03/summary.json`,
+  its `summary.json` last written 2026-12-03T05:06:43-05:00,
+  128 turns;
+  the same three counts;
+  the failing record holds 328 output tokens
+  and 1,358 characters of thinking.
+
+```text
+"Error from inference backend: engine-core error: engine core reported fatal failure"
+```
+
+Both came from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017` over `openai-completions`,
+as the sessions named in their summaries hold on their last assistant record,
+and neither session holds any other error text.
+The shape is the completion failure's:
+two quotation marks the SDK printed around a body whose `error` was a bare JSON string,
+and no status in front of it,
+because a mid-stream `error` frame carries none
+(`openai` 7.59.0 `core/streaming.mjs`,
+`core/error.mjs` `makeMessage`).
+The sentence inside the marks is the provider's own,
+and its prefix is the one the recorded 500 carries behind a status
+("A member's server error, quoted form").
+Neither run's record says what the backend's fatal failure was,
+and Synthetic's documentation read on 2026-11-30 publishes no table of backend errors
+([its API overview](https://dev.synthetic.new/docs/api/overview)).
+
+The suite replays it from `src/backend-failure-fixture.ts` as `BACKEND_FAILURE_TEXT`,
+through the installed Completions adapter over an in-memory body,
+and that body reports the recorded 85 characters byte for byte;
+a body whose `error` is an object reports the same sentence without the marks.
+The suite's four arms of exposed output are the completion failure's own construction,
+not captures:
+the two rounds recorded thinking and a tool call,
+and the frames that carried either were not kept.
+
 ## Synthetic's spent-balance answer, quoted form
 
 Two runs ended on this text on 2026-12-01,
