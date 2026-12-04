@@ -44,6 +44,15 @@ pub enum OutcomeKind {
         /// naming the URL or the field.
         reason: String,
     },
+    /// The lookup failed and the tool is held:
+    /// the lock keeps the row it already holds for it (and keeps none for a tool it has no row for),
+    /// every other tool moves,
+    /// and the lock is written.
+    Held {
+        /// Why the lookup failed,
+        /// naming the URL or the field.
+        reason: String,
+    },
 }
 
 /// One line of the report:
@@ -84,6 +93,40 @@ impl UpdateReport {
             }
         }
         return false;
+    }
+
+    /// Whether any tool was held.
+    pub fn has_holds(&self) -> bool {
+        for outcome in &self.outcomes {
+            if matches!(outcome.kind, OutcomeKind::Held { .. }) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// What:
+    /// The status the command that ran this report ends with.
+    /// Why:
+    /// `update` and `outdated` decide their status from what the run did,
+    /// so the rule lives beside the type it reads rather than in the verb that prints it,
+    /// and a control can hold it without a network, a registry or a process.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theStatusOfTheWork(check: boolean): number {
+    ///   if (this.hasFailures() || (check && this.hasMovement())) return 1;
+    ///   return 0;
+    /// }
+    /// ```
+    pub fn the_status_of_the_work(
+        &self,
+        check: bool,
+    ) -> i32 {
+        if self.has_failures() || (check && self.has_movement()) {
+            return 1;
+        }
+        return 0;
     }
 
     /// Whether any tool moved or was added (the condition `outdated` exits 1 for).

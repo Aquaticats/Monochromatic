@@ -45,6 +45,9 @@ pub fn format_update_report(
             OutcomeKind::Failed {
                 reason,
             } => format!("failed    {}  {reason}", outcome.id),
+            OutcomeKind::Held {
+                reason,
+            } => format!("held      {}  {reason}", outcome.id),
         };
         text.push_str(&line);
         text.push('\n');
