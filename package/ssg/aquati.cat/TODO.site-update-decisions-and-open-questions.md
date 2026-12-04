@@ -822,17 +822,51 @@ Fastly or the server.
   "Exit statuses"),
   so a clean file is one checked with `--max-warnings 0`.
 
+- 2026-12-04T12:29:28-05:00:
+  `7d0a6db5d3` clears the Markdown findings of the English and Catalan magicbread posts
+  and turns the Catalan about page's bold diploma line into the heading it reads as;
+  a build before and after renders both posts to the same HTML once whitespace is collapsed.
+  That comparison also showed two builds of one content tree disagreeing:
+  the root language chooser listed its languages in a new order
+  and the root `/mdx` chooser changed language,
+  because `groupByLang` and `groupByName` kept the order posts arrive in,
+  which is newest first.
+  `b214110824` makes both follow the site's language order (`locales`),
+  with `src/lib/content-group.unit.test.ts` failing on the old groupers and passing on the new;
+  a build with the old groupers lists English before Catalan on the Chinese "On Humanity" fallback page,
+  and one with the new lists Catalan first.
+  Adopted under the consolidated design's "first available language" for the root chooser pages,
+  open to the owner's veto:
+  "first" now means first in the site's order,
+  so a root chooser page heads with Catalan wherever a Catalan translation exists.
+  A trailing-newline edit to a Chinese post was tried as a second control
+  and moved nothing under either grouper,
+  so it could not show a difference;
+  why the first pair of builds moved and that edit did not is not read.
+- 2026-12-04T12:29:28-05:00:
+  the case-study run ended with three commits on `feat/ssg-aquati-cat-case-study-drafts`;
+  the session checked its numbers against the root README,
+  the site README,
+  the typeface and the music player READMEs,
+  and corrected two sentences its sources do not support (`docs(ssg-aquati.cat): two draft sentences keep to what their sources say`).
+  The run probed `sudo -n true` once to read the audit log,
+  which `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` forbids;
+  the probe answered 0,
+  so passwordless `sudo` reaches agent commands on this machine,
+  and the run used it for nothing further.
+  Its browser check failed on a Chrome launch and on AppArmor-confined browsers,
+  so the session renders the drafts itself.
+
 - Where the work stands,
-  2026-12-04T12:15:18-05:00:
+  2026-12-04T12:29:28-05:00:
   build `2026.12.04.144236-ed76c9991c1d` is still live on all five names.
   Open:
-  the case-study drafts (Pi unit `pi-ssg-aquati-cat-case-study-drafts`,
-  branch `feat/ssg-aquati-cat-case-study-drafts`,
-  still running),
-  to show the owner for corrections before anything is published,
-  then the Catalan copies;
-  the MDX findings,
-  once the drafts merge;
+  the owner's corrections of the case-study drafts,
+  then their merge,
+  the English about page's diploma heading,
+  the Markdown findings of the English and Catalan portfolio pages,
+  and the Catalan copies;
+  then a publish;
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
