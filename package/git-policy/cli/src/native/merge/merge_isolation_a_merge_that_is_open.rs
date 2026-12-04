@@ -78,8 +78,8 @@ impl AnOpenMerge {
     ///  Whether this merge left `path` unmerged.
     /// Why:
     ///   A path with a conflict stage holds a resolution in progress,
-    ///  which no layer of a carry may take and no later
-    ///   command may write over.
+    ///   which no layer of a carry may take,
+    ///   and no later command may write over.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

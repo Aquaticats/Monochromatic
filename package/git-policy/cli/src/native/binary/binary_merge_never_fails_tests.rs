@@ -1812,14 +1812,17 @@ fn an_aborted_open_merge_lets_the_held_merge_land() {
 
 /// What:
 ///  A `git commit` that concludes the open merge still concludes it,
-///  and the held merge then stays on its side ref, named, because the branch moved.
+///  and the held merge then stays on its side ref and is named there,
+///  because the branch moved.
 /// Why:
 ///  The commit is the third way the owner of an open merge ends it,
 ///  and the recovery every command runs must not install the held merge under it:
 ///  a branch that moved under a merge in progress would make that merge's commit carry the held one.
-///  A conclusion moves the branch, so the held merge cannot land as it was saved,
+///  A conclusion moves the branch,
+///  so the held merge cannot land as it was saved,
 ///  which `SPEC.md` allows for a branch that moved under a command:
-///  the commit is kept on its side ref and the line says where it is.
+///  the commit is kept on its side ref,
+///  and the line says where it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
