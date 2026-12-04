@@ -88,6 +88,9 @@
 //!   in-process repository reads:
 //!   the location,
 //!   Git paths and object format found from the file system.
+//! - `repo_read_layout_beside_a_pathspec_mode.rs`:
+//!   the layout read beside an environment that sets a pathspec mode,
+//!   which none of the four mode variables can move.
 //! - `repo_read_layout_from_identity.rs`:
 //!   the layout of a repository whose places Git already answered,
 //!   built from those places without a Git start.
@@ -380,6 +383,7 @@ pub mod repo_read_layout;
 
 /// The layout of a repository whose places Git already answered,
 ///  which the walk-up reader cannot find.
+pub mod repo_read_layout_beside_a_pathspec_mode;
 pub mod repo_read_layout_from_identity;
 
 /// The rules about the environment of a Git command:

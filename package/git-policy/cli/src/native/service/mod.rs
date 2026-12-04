@@ -325,6 +325,13 @@
 //! - `service_server_own_worktree_question.rs`:
 //!   the question the serving loop asks about the worktree whose units are its own,
 //!   asked before the loop takes the next batch.
+//! - `service_server_pid_note_of_an_instance.rs`:
+//!   the note that names the process of a worktree's service,
+//!   the birth identity that proves the number still names it,
+//!   and the removal of the note whichever way the service ends.
+//! - `service_ended_through_a_pinned_handle.rs`:
+//!   the ending of a service through the kernel's own handle for the process its note names,
+//!   and the service another command started that is left alone.
 //! - `service_server.rs`:
 //!   the commit service's loop,
 //!   and the parts it is made of re-exported so every caller keeps naming them through it.
@@ -336,6 +343,9 @@
 //!   the connect itself,
 //!   waited for with a bound because a socket whose queue of unaccepted connections is full takes no connection until
 //!   something accepts.
+//! - `service_release_order.rs`:
+//!   which of two release texts of this program is the newer one,
+//!   so a client keeps a service at least as new as its own.
 //! - `service_client_listen_and_ask_to_retire.rs`:
 //!   connecting to the service,
 //!   reading one line from it,
@@ -377,6 +387,29 @@
 //!   and the stop of the earlier release's socket.
 //! - `service_provision.rs`:
 //!   the wrapper's own provisioning of the commit service's socket activation.
+//! - `service_server_log_file_of_an_instance.rs`:
+//!   the file a service the wrapper started writes its output to.
+//! - `service_server_start_spawns_a_detached_process.rs`:
+//!   the service's program started as a process of its own,
+//!   in a session of its own and with its output in that file.
+//! - `service_server_start_what_a_start_needs.rs`:
+//!   what starting a worktree's service needs,
+//!   and what one call to the start came to.
+//! - `service_server_start_by_the_wrapper.rs`:
+//!   the one command that starts a worktree's service,
+//!   the marker the others wait behind,
+//!   and the greeting that says the service is there.
+//! - `service_host_of_a_worktree.rs`:
+//!   what one command knows about a worktree's service:
+//!   its folders,
+//!   its instance,
+//!   its address,
+//!   its journal and the program that serves it,
+//!   and the folder of the home that stands in for a session's runtime directory.
+//! - `service_commit_starts_the_server.rs`:
+//!   the first thing a commit does about the service:
+//!   provision where a manager may be asked,
+//!   and start the server itself where none may.
 //! - `service_client_settings_and_watches.rs`:
 //!   the settings of one client run and the watch on the service manager's answer.
 //! - `service_client_reach_service_the_waits_own_steps.rs`:
@@ -637,6 +670,14 @@ pub mod service_server_landing_one_group;
 /// The commit service's loop.
 pub mod service_server;
 
+/// The note that says which process is a worktree's commit service,
+/// and how a reused process number is told apart from it.
+pub mod service_server_pid_note_of_an_instance;
+
+/// The ending of a service through the kernel's own handle for the process its note names,
+/// which is what keeps a reused process number from being signalled.
+pub mod service_ended_through_a_pinned_handle;
+
 /// The question the serving loop asks about the worktree whose units are its own.
 pub mod service_server_own_worktree_question;
 
@@ -684,6 +725,35 @@ pub mod service_server_land_group_answer_log;
 /// What a batch of landings owes,
 /// and takes before its branch moves.
 pub mod service_server_land_group_owed_pushes;
+
+/// The file a service the wrapper started writes its output to.
+pub mod service_server_log_file_of_an_instance;
+
+/// The service's program started as a process of its own,
+/// in a session of its own and with its output in that file.
+pub mod service_server_start_spawns_a_detached_process;
+
+/// What starting a worktree's service needs,
+/// and what one call to the start came to.
+pub mod service_server_start_what_a_start_needs;
+
+/// The one command that starts a worktree's service,
+/// the marker the others wait behind,
+/// and the greeting that says the service is there.
+pub mod service_server_start_by_the_wrapper;
+
+/// What one command knows about a worktree's service:
+/// its folders,
+/// its instance,
+/// its address,
+/// its journal and the program that serves it,
+/// and the folder of the home that stands in for a session's runtime directory.
+pub mod service_host_of_a_worktree;
+
+/// The first thing a commit does about the service:
+/// provision where a manager may be asked,
+/// and start the server itself where none may.
+pub mod service_commit_starts_the_server;
 
 /// Handles one client connection of the commit service.
 /// What every connection of one service run shares:
@@ -781,6 +851,9 @@ pub mod service_client_interrupted;
 /// Why a request a commit sent is given up,
 /// and the failure that says what became of the commit.
 pub mod service_client_why_withdrawn;
+
+/// Which of two release texts of this program is the newer one.
+pub mod service_release_order;
 
 /// Connecting to the service,
 /// reading one line from it,

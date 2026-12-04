@@ -51,7 +51,9 @@ The rule as built:
   as a Git hook command or `-c` argument,
   as a shim it writes,
   or through dispatch on the name it was started as (`argv[0]`),
-  with one exception the owner answered on 2026-11-24
+  with two exceptions,
+  and no third.
+  The first is the one the owner answered on 2026-11-24
   (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`):
   the installed ZED history event's own file name selects the ZFS route's clone-mount sweep and the modes' own
   `--help` and `--version`,
@@ -62,6 +64,28 @@ The rule as built:
   The comparison lives in one module,
   which the source guard pins line for line
   (`src/native/source_guard/root_mode_name_tests.rs`).
+  The second is the commit server,
+  which the owner answered on 2026-12-02
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  the section "Issue 6386:
+  the commit server is the one exception to the rule on a program starting itself"),
+  choosing the option it records as "One exception",
+  whose words are:
+  "the guard's allowed list in `source_guard/no_self_invocation_rules_tests.rs`
+  gains one entry for the one file that runs the server,
+  named by an argument and never by the file name it was started as".
+  The record reads the rule of 2026-11-03 to stand for every other file,
+  "and the exception is this one start and nothing wider".
+  The file is `src/native/service/service_server_start_spawns_a_detached_process.rs`:
+  a commit of a worktree whose service is not running forks twice,
+  starts a session and runs `execv` of the program the route handed it,
+  in its service mode,
+  so a machine with no service manager still lands the commit
+  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
+  The guard's rule for that act,
+  `exec-of-a-program`,
+  holds every other file to it,
+  and the exception is the one `ALLOWED` row beside the ZED one.
 - The wrapper never writes shell text:
   no `sh -c`,
   no script file,

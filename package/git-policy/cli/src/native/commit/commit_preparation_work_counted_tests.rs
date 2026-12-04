@@ -1,0 +1,387 @@
+//! What:
+//!  The work the preparation's whole-pathset questions do,
+//!  counted:
+//!  the Git starts the two questions about the real index make over named paths,
+//!  the words the staging of a named selection puts on Git's command line,
+//!  the Git start the ignored-path question makes over the same paths,
+//!  and the bytes a second policy pass reads again.
+//! Why:
+//!  A mend that is said to remove work is only proven by a control that counts that work before it and after it:
+//! the same fixture,
+//!  the same named paths,
+//!  and a recorder that answers what really started.
+//!  Each count is the smallest shape that shows the thing,
+//! and the figures are this file's own:
+//! what the issue's page measures at 20,000 paths is the same count at a size one control can hold.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // expect(starts.filter((start) => start.startsWith('diff-index'))).toEqual([]);
+//! ```
+#![cfg(unix)]
+
+use crate::candidate_prediction::CandidateRequest;
+use crate::candidate_reader;
+use crate::commit_index_checks::carry_selected_staged_additions;
+use crate::commit_index_selection::IndexSelection;
+use crate::commit_named_ignored_files::named_ignored_files;
+use crate::commit_selection_staging::add_selected_paths;
+use crate::commit_staged_deletions::staged_deletions_present_on_disk;
+use crate::policy_content::{
+    ContentState,
+    LifecycleContent,
+};
+use crate::policy_engine::PolicyOutcome;
+use crate::policy_final_newline::check_final_newline;
+use crate::policy_test_support::{
+    ScriptedFacts,
+    scripted_facts,
+};
+use crate::policy_trigger::Trigger;
+use crate::private_index_request::CaptureIndexes;
+use crate::recording_git::{
+    recorded_starts,
+    recording_context,
+};
+use crate::test_support::{
+    fixture,
+    git,
+    git_text,
+    isolated_overlay,
+    remove,
+    repository,
+};
+use crate::transaction_git::GitContext;
+use crate::transaction_journal::TransactionMode;
+use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// How many files one counted fixture holds.
+///  It is more than one command line of a handful of paths and small enough that the whole file is quick;
+/// the count a mend removes grows with the paths,
+/// and this control holds the count rather than the size.
+const COUNTED_FILES: usize = 40;
+
+/// How many directories those files are spread over.
+const COUNTED_DIRECTORIES: usize = 4;
+
+/// The repository-relative path of counted file `number`.
+fn counted_path(number: usize) -> String {
+    return format!("d{:02}/f{:03}.txt", number % COUNTED_DIRECTORIES, number);
+}
+
+/// The repository-relative paths of every counted file,
+/// in the order a commit names them.
+fn counted_paths() -> Vec<String> {
+    let mut paths: Vec<String> = Vec::new();
+    for number in 0..COUNTED_FILES {
+        paths.push(counted_path(number));
+    }
+    return paths;
+}
+
+/// The same paths as the operating-system text a command line carries.
+fn counted_elements() -> Vec<OsString> {
+    return counted_paths()
+        .iter()
+        .map(|path| {
+            return OsString::from(path.as_str());
+        })
+        .collect();
+}
+
+/// What:
+///  A fixture repository holding every counted file,
+///  committed once,
+/// and the commit the files were committed in.
+/// Why:
+///  The questions count what they start over a named selection of files the index holds,
+///  which is the state of a repository a commit names unchanged paths in.
+fn committed_files(root: &Path) -> (PathBuf, String) {
+    let repo: PathBuf = repository(root, "repo");
+    for path in counted_paths() {
+        let file: PathBuf = repo.join(path.as_str());
+        std::fs::create_dir_all(file.parent().expect("a parent directory")).expect("directories");
+        std::fs::write(file, format!("base {path}\n")).expect("file");
+    }
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    return (repo, base);
+}
+
+/// The selection an explicit-path commit of `elements` makes.
+fn named_selection<'selection>(
+    elements: &'selection [OsString],
+    base: &'selection str,
+) -> IndexSelection<'selection> {
+    return IndexSelection {
+        mode: TransactionMode::ExplicitPath,
+        pathspecs: elements,
+        pathspec_file: None,
+        pathspec_file_nul: false,
+        stage_into_index: false,
+        stage_tracked_changes: false,
+        base_revision: base,
+    };
+}
+
+/// What:
+///  The recorder with the in-process readers left on,
+///  and the repository whose Git directory holds the input of a start that carries one.
+/// Why:
+///  The shared recording context switches the readers off,
+///  which sends every question to Git by design;
+///  a control that counts the starts a reader saves needs them on,
+///  and a start that carries standard input writes it under the repository's own scratch directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { context, log } = recordingContext(root); return { context: { ...context, overlay: isolatedOverlay(), commonDir: join(repo, '.git') }, log };
+/// ```
+fn recording_context_with_readers_on(
+    root: &Path,
+    repo: &Path,
+) -> (GitContext, PathBuf) {
+    let (recorded, log): (GitContext, PathBuf) = recording_context(root);
+    let context: GitContext = GitContext {
+        overlay: isolated_overlay(),
+        common_dir: Some(repo.join(".git")),
+        ..recorded
+    };
+    return (context, log);
+}
+
+/// Every start the recorder logged whose command is `command`.
+fn starts_of(
+    log: &Path,
+    command: &str,
+) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for start in recorded_starts(log) {
+        if start.starts_with(command) {
+            found.push(start);
+        }
+    }
+    return found;
+}
+
+/// The words one recorded start carried,
+/// which is what the operating system had to receive.
+fn words_of(start: &str) -> Vec<&str> {
+    return start.split(' ').collect();
+}
+
+/// What:
+///  The staged-deletion question and the additions question,
+///  both asked about named paths the real index holds,
+///  start no Git at all.
+/// Why:
+///  Both answers are in the real index and the base index this command already holds:
+///  a path the real index holds cannot carry a staged deletion,
+///  and a path both indexes hold is no addition.
+///  A start here is the whole cost of a question over 20,000 named paths.
+#[test]
+fn the_two_questions_about_the_real_index_start_no_git_for_named_paths() {
+    let root: PathBuf = fixture("counted-questions-named");
+    let (repo, base): (PathBuf, String) = committed_files(root.as_path());
+    let (context, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
+    let elements: Vec<OsString> = counted_elements();
+    let selection: IndexSelection<'_> = named_selection(elements.as_slice(), base.as_str());
+    let real_index: PathBuf = repo.join(".git").join("index");
+    // The base index is the real index here: nothing is staged, so the private index holds exactly the base's entries,
+    //  which is the state the commit's own private index is in when the additions question is asked.
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("base.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    std::fs::copy(real_index.as_path(), indexes.captured_index.as_path())
+        .expect("a copy of the real index");
+    std::fs::copy(real_index.as_path(), indexes.commit_index.as_path())
+        .expect("a copy of the index reset to the base");
+    let present: Vec<Vec<u8>> = staged_deletions_present_on_disk(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        real_index.as_path(),
+        base.as_str(),
+        elements.as_slice(),
+    )
+    .expect("the staged-deletion question is answered");
+    assert_eq!(
+        present,
+        Vec::<Vec<u8>>::new(),
+        "no named path carries a staged deletion"
+    );
+    carry_selected_staged_additions(&context, repo.as_path(), &indexes, &selection)
+        .expect("the additions question is answered");
+    // The carry writes no entry, because no named path is an addition, and the two questions leave no `diff-index` start.
+    let staged: Vec<String> = starts_of(log.as_path(), "update-index");
+    assert_eq!(
+        staged,
+        Vec::<String>::new(),
+        "no addition was carried over paths both indexes hold"
+    );
+    let starts: Vec<String> = starts_of(log.as_path(), "diff-index");
+    assert_eq!(
+        starts,
+        Vec::<String>::new(),
+        "the two questions start no Git over paths the indexes already answer for"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The staging of a named selection carries no path on Git's command line.
+/// Why:
+///  20,000 names on one command line are 20,000 words the operating system carries,
+///  and the selection can reach Git as one standard input stream instead.
+///  The count is the words of the `add` start,
+///  and the fixture is the same named selection.
+#[test]
+fn the_staging_of_a_named_selection_carries_no_path_in_its_arguments() {
+    let root: PathBuf = fixture("counted-staging-words");
+    let (repo, base): (PathBuf, String) = committed_files(root.as_path());
+    let (context, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
+    let elements: Vec<OsString> = counted_elements();
+    let selection: IndexSelection<'_> = named_selection(elements.as_slice(), base.as_str());
+    for path in counted_paths() {
+        std::fs::write(repo.join(path.as_str()), format!("edit {path}\n")).expect("edit");
+    }
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("staging.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    std::fs::copy(
+        repo.join(".git").join("index").as_path(),
+        indexes.commit_index.as_path(),
+    )
+    .expect("a private index to stage into");
+    std::fs::copy(
+        repo.join(".git").join("index").as_path(),
+        indexes.captured_index.as_path(),
+    )
+    .expect("the captured index");
+    add_selected_paths(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        &indexes,
+        &selection,
+    )
+    .expect("the selection is staged");
+    let staged: Vec<String> = starts_of(log.as_path(), "add");
+    assert_eq!(
+        staged.len(),
+        1,
+        "the selection is staged in one start: {staged:?}"
+    );
+    // `add` and its three options are the whole command line; a path in it would be one word more per file.
+    let words: Vec<&str> = words_of(staged[0].as_str());
+    assert!(
+        words.len() <= 8,
+        "the start carries the selection on its input and no path in its arguments: {staged:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The ignored-path question over named paths the real index holds starts no Git,
+///  even where a pathspec mode in the environment made the layout reader decline.
+/// Why:
+///  A path the index holds is tracked,
+///  and `git add` never asks an ignore rule about a tracked path;
+///  the layout the reader needed is the one the command already stands in,
+///  so a pathspec mode cannot take the answer away.
+#[test]
+fn the_ignored_path_question_starts_no_git_for_named_paths_the_index_holds() {
+    let root: PathBuf = fixture("counted-ignored-question");
+    let (repo, base): (PathBuf, String) = committed_files(root.as_path());
+    let (recorded, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
+    // The readers stay on, and the environment carries a pathspec mode, which is what a person's shell often does.
+    let mut overlay: Vec<(OsString, OsString)> = recorded.overlay.clone();
+    overlay.push((OsString::from("GIT_LITERAL_PATHSPECS"), OsString::from("1")));
+    let context: GitContext = GitContext {
+        overlay,
+        ..recorded
+    };
+    let elements: Vec<OsString> = counted_elements();
+    let selection: IndexSelection<'_> = named_selection(elements.as_slice(), base.as_str());
+    let refused: Vec<Vec<u8>> = named_ignored_files(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        repo.join(".git").join("index").as_path(),
+        &selection,
+    )
+    .expect("the ignored-path question is answered");
+    assert_eq!(refused, Vec::<Vec<u8>>::new(), "no named path is ignored");
+    let starts: Vec<String> = starts_of(log.as_path(), "check-ignore");
+    assert_eq!(
+        starts,
+        Vec::<String>::new(),
+        "the question starts no Git about paths the index holds"
+    );
+    remove(root.as_path());
+}
+
+/// A second policy pass over the same objects reads none of their bytes again.
+#[test]
+fn a_second_pass_over_the_same_objects_reads_no_bytes_again() {
+    let root: PathBuf = fixture("counted-second-pass-reads");
+    let (repo, _base): (PathBuf, String) = committed_files(root.as_path());
+    for path in counted_paths() {
+        std::fs::write(repo.join(path.as_str()), format!("edit {path}\n")).expect("edit");
+    }
+    git(repo.as_path(), &["add", "--all"]);
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.clone());
+    let mut specs: Vec<OsString> = Vec::new();
+    for path in counted_paths() {
+        specs.push(OsString::from(path.as_str()));
+    }
+    let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
+    crate::policy_final_newline_canonical_objects::forget_every_judged_object();
+    candidate_reader::reset_blobs_read();
+    let first: PolicyOutcome = check_final_newline(
+        &mut ContentState::new(),
+        &lifecycle,
+        &mut facts,
+        Trigger::PreForward,
+        false,
+    );
+    let read_by_the_first: usize = candidate_reader::blobs_read();
+    let second: PolicyOutcome = check_final_newline(
+        &mut ContentState::new(),
+        &lifecycle,
+        &mut facts,
+        Trigger::PostCommit,
+        false,
+    );
+    let read_by_both: usize = candidate_reader::blobs_read();
+    assert!(
+        matches!(&first, PolicyOutcome::Findings(found) if found.is_empty()),
+        "the first pass finds nothing in canonical bytes"
+    );
+    assert!(
+        matches!(&second, PolicyOutcome::Findings(found) if found.is_empty()),
+        "the second pass finds the same"
+    );
+    assert_eq!(
+        read_by_the_first, COUNTED_FILES,
+        "the first pass reads each candidate's bytes once"
+    );
+    assert_eq!(
+        read_by_both, COUNTED_FILES,
+        "the second pass over the same objects reads no bytes again"
+    );
+    remove(root.as_path());
+}

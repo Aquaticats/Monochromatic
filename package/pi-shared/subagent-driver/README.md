@@ -21,6 +21,7 @@ hold and wait for rounds the way the coordinating session's own scripts did unti
 `name-held-batches-the-pool-refuses-past-one-pass` finds a held batch the pool refuses,
 `hold-a-batch-until-every-named-round-has-merged` releases a batch once its rounds have merged,
 `wait-for-the-rounds-a-session-acts-on` waits for a round to merge or end,
+and tells a round that finished from one a cut only ended,
 `resume-one-ended-round-with-a-note-from-the-session` resumes an ended round with a note,
 and `write-a-prompt-and-its-batch-entry-from-a-frame` writes a brief out of one of the three frames this package holds.
 The section "Held batches,
@@ -2313,6 +2314,10 @@ and with seven rounds running and seven batches held,
 one a pass kept ready work waiting half an hour for no reason.
 The machine-wide cap is the launcher's question,
 not this pass's.
+The gate it asks bounds what the writer pool admits:
+a pass starts no held batch while the rounds running reach the gate's ceiling,
+which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
+and the launcher keeps its own machine-wide question.
 
 A start that fails ends its batch with one line naming it as not started and why,
 and the batch's file stays in the waiting folder,
@@ -2420,19 +2425,51 @@ so no path of the session's is written into this command.
 `--resume-unit`,
 `--runs-folder`,
 `--window-seconds`,
-and `--line-age-seconds`.
+`--line-age-seconds`,
+and `--ceiling-rounds`.
 
 It prints `yes` or `no`,
 then one line that says why:
 
 ```text
 no
-the pool cut 2 run(s) in the last 15 minutes; the resume loop's last pass kept 1 of 3 cut round(s); the resume loop is active
+the pool cut 2 run(s) in the last 15 minutes; the resume loop's last pass kept 1 of 3 cut round(s); 20 round(s) are running and the ceiling is 20; the resume loop is active
 ```
 
 A batch may start only when the pool has cut no run in the last quarter of an hour,
 the resume loop left no cut round waiting in its last pass,
 and the resume loop's unit is active.
+It also refuses a held batch while the rounds running reach the ceiling,
+and its one line names the count it read and the ceiling it applied.
+The ceiling is the session's own rather than a count this package measured,
+and two records of the collapse of 2026-12-02 say where 20 comes from.
+`doc/handover/questions-for-the-owner.md`,
+in its entry of 2026-12-02T21:23:30-05:00:
+
+> on 2026-12-02 41 runs ended on that state,
+> 19 of them within three minutes,
+> which left four rounds running of twenty-five
+
+And the session's own change that hour,
+in the record of the virtual writer
+(`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`),
+section "What a day of rounds showed on 2026-12-02,
+measured at 2026-12-02T21:23:30-05:00":
+
+> its loop that starts cut rounds again now starts none in the five minutes after a cut,
+> then up to six a pass,
+> and never past twenty rounds running,
+> where it had started none for a quarter of an hour and then two a pass
+
+The starter of held batches asks this gate,
+and the ceiling bounds what the writer pool admits,
+while the launcher the pass starts a batch through keeps its own machine-wide question.
+That record also says `neither it nor the starter of held batches goes past twenty rounds running`,
+of its own tools
+(`doc/handover/cli-git-rust-implementation.md`,
+the entry of 2026-12-02T21:23:30-05:00),
+and no record of this repository measures the count:
+a session sets it from the unit's command line rather than this package inventing one.
 The two texts a cut is counted by are the producers' own:
 `no eligible writer-pool member`,
 which is how a virtual writer whose every member is held ends a run (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`),
@@ -2440,13 +2477,18 @@ and `concurrent flex request limit`,
 which is a flex pool's own refusal in the provider's 429 body.
 `--window-seconds` is 900,
 the resume loop's own window,
-and `--line-age-seconds` is 420,
-which is a pass of the resume loop plus the room a loaded host adds.
+`--line-age-seconds` is 420,
+which is a pass of the resume loop plus the room a loaded host adds,
+and `--ceiling-rounds` is 20,
+the count the record of 2026-12-02 states.
 
 A log it cannot read is silence,
 not a refusal and not a permission:
 the answer is then `no` unless the unit and the window say otherwise,
 and the line says the loop wrote no line about a cut round.
+A count of the rounds running it cannot read is no `yes` either:
+the line says what the service manager answered,
+and the manager's silence is never read as no rounds running.
 
 ### `name-held-batches-the-pool-refuses-past-one-pass`
 
@@ -2480,6 +2522,103 @@ and `--period-seconds` is 20,
 the session's own pause.
 A gate that cannot answer stops this command with a line:
 naming a batch a candidate on a gate's silence is how a batch is handed to another writer for no reason.
+
+### `next-free-machine-prefix`
+
+`--series`,
+`--runs-folder`,
+`--checkout-folder`,
+and `--also-used`,
+which a caller repeats for each prefix it names.
+
+A machine a wrapper round rents carries the prefix the session gave the round,
+and the project's rule for its name is the one every brief carries
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`):
+
+> Give every machine a name no round has used before:
+> a label that is gone when a branch is merged can stand again,
+> if a round gives a machine a name another round used before,
+> and six whole listings reached `main` on 2026-11-30 that way,
+> each passing a scan whose listing of live machines was empty at that moment.
+
+The sentence above is copied from that file,
+where it stands in the rule that a branch which rented a machine is scanned before every push.
+The session handed its prefixes out from a function of its own scratch folder until this command,
+and on 2026-12-02 it gave a round `xb`,
+which `main` printed as its own example label,
+so the branch scan read `main`'s example as a standing machine's name
+(`doc/handover/cli-git-rust-implementation.md`,
+the entry beginning "A machine prefix the session handed out").
+
+It prints the prefix alone on the first line,
+so a caller reads it with `head --lines=1`,
+and on the second one line naming how many prompts it read,
+how many prefixes it skipped and how many labels of `main`'s tree it skipped:
+
+```text
+uq
+504 prompt(s) read; 16 prefix(es) skipped; 39 label(s) of main's tree skipped
+```
+
+The three places a prefix is read from,
+and the shape each one is read by:
+
+- A prompt under the runs folder:
+  every file whose name ends `-prompt.md`,
+  read for the three ways a prompt names a prefix,
+  "begins `<two letters>-`",
+  "begin `<two letters>-`",
+  and "prefix `<two letters>-`".
+  A run folder of that name holds no prompt and is not read,
+  and a prompt that is gone by the time it is opened names nothing.
+- A label of `main`'s tree:
+  `git grep --extended-regexp '\b[a-z]{2}-r[0-9]+\b|--prefix [a-z]{2}-' origin/main`,
+  over the whole tree of `origin/main` and with no pathspec,
+  because a label stands in `AGENTS.md` or under `.agents/` as easily as under `package/`.
+  The session's own helper read `package` and `doc`,
+  which is narrower than the rule it serves.
+- `--also-used`,
+  which is how a machine whose prompt is gone is kept out of the walk,
+  and how a caller names a machine that still stands.
+  The three prefixes the session's helper carried by hand,
+  `uq`,
+  `uy` and `yi`,
+  were machines standing on 2026-12-02:
+  no prefix is written into this command as a list,
+  and a caller names each such machine instead.
+
+A place that could not be read is one line naming what was read and what could not be,
+and a nonzero status:
+a tree nobody read is never "no label of that prefix".
+`git grep` answers `0` for a tree with labels and `1` for a tree without one,
+and `1` is also what it answers for a pathspec it cannot use,
+so the read gives no pathspec,
+and checks that the branch is there first:
+`git rev-parse --verify --quiet origin/main`.
+Any other status,
+and anything on either stream,
+is a stop.
+The checkout the read runs in is the seam this package already reads
+(`checkoutFolderOf`,
+`src/checkout-of-a-command.ts`),
+and the prompts folder is the runs folder the other commands of this package take.
+
+The order of the walk is the caller's,
+and no record of this repository decides it,
+so `--series` names the first letters in the order to walk them,
+each with the second half `a` to `z`.
+Its default,
+`uvwxyzabcdefghijklmnopqrst`,
+is the session's own habit and not a project decision:
+it is the order the helper the session hands its prefixes out from walked on 2026-12-03,
+`u` to `z` and then `a` to `t`,
+and the handover's line that the next free machine prefix is `up`
+is that walk's answer for the prefixes it had handed out by then
+(`doc/handover/cli-git-rust-implementation.md`,
+whose state entry of 2026-12-03 names it).
+A caller that wants another series names it,
+and a walk with no free prefix left is a refusal naming the series and the places that took every prefix,
+never a guess.
 
 ### `hold-a-batch-until-every-named-round-has-merged`
 
@@ -2534,6 +2673,7 @@ An item is one of:
 --item=merged:<the start of a round's name>          its branch is merged on origin/main
 --item=ended:<the start of a round's name>           a run folder of that round holds a summary.json
 --item=ended-count:<n>:<the start of a name>         at least n of its run folders hold one
+--item=end-reason:<the start of a round's name>      its newest run ended on its own terms, or without finishing
 --item=merged-after:<a merge>:<the start of a name>  its branch is merged again after that merge
 ```
 
@@ -2544,6 +2684,53 @@ so a wait that named several rounds says which one fired:
 ```text
 MERGED: a-round as abc1234 2026-12-02T07:00:00-05:00
 ```
+
+An `end-reason` item is answered for the newest run folder of the round,
+and its answer is one of three.
+The first is a run that ended on its own terms:
+its reason is one the package counts a clean end,
+which the section "How a run ends" lists and `CLEAN_END_REASONS` in `src/end-reasons.ts` holds.
+Such a run is announced as a round that finished.
+A run the writer pool cut,
+which is a `model-error` whose error holds one of the two texts the gate counts a cut by
+(`CUT_TEXTS` in `src/whether-a-held-batch-may-start-this-pass.ts`),
+is not announced at all:
+the loop that starts cut rounds again owns that round,
+and a line for it would be the line a round that finished prints.
+Every other reason,
+a `model-error` outside those two texts included,
+is announced as a round that did not finish,
+with the reason it gave on the line:
+
+```text
+FINISHED: a-round (its newest run ended idle)
+DID NOT FINISH: b-round (its newest run ended wall-clock)
+DID NOT FINISH: c-round (its newest run ended empty-answer: such a run is not finished, no loop resumes it, and the session's wait names it so that it is resumed with a note.)
+```
+
+A round that ended without finishing reads apart from a round that finished by its first words,
+and `finished` here is a run's own terms and nothing else:
+a run the pool cut leaves a summary too,
+and the `ENDED:` line of the `ended` item above is the line all three of them print.
+The words after a reason are the record's own for `empty-answer`,
+the one reason whose line tells a session what to do about it,
+and no other line carries them.
+The reason is the whole test for the first two answers,
+so a summary written with its fields withheld still answers,
+because it always carries `endReason`.
+A round whose newest run has not ended yet says nothing,
+even when an earlier run of the same name finished,
+because the round resumed keeps its name and a second run folder.
+The summary's error is read as the gate reads it,
+and no reader of this command prints a message's text:
+it reads kinds,
+counts,
+reasons and error text only.
+A run folder whose summary is not whole is refused,
+in the way an item kind this command does not read is refused:
+the line names that file and says its reason could not be read,
+because silence about it would read as a cut and an announcement of it as a round to act on,
+and a run's driver writes a whole summary or none.
 
 It ends at the first pass in which something came true,
 or at its bound,
@@ -3094,6 +3281,107 @@ A launcher whose unit's state could not be read is never ended:
 a manager that could not be asked says nothing about the unit,
 and it is printed only when it is listed,
 not acted on.
+
+### `list-rented-machines-by-prefix-against-running-rounds`
+
+`--mvm`,
+the program the listing is read from,
+which must be named;
+`--backend`,
+the backend that program is asked for,
+which must be named;
+and `--runs-folder`,
+`~/temp/agent/pi-runs` by default.
+
+The command reads the listing the way a session does,
+`<mvm> --backend <backend> list`,
+through the package's own seam for running a program,
+so a stand-in program answers in a test,
+and it asks no provider anything by itself.
+
+```text
+# a stand-in listing program, a fixture runs folder, and this machine's real service manager
+listing exit 0 | machines standing: 3 | by two-letter prefix: vv:1 zz:2 | lines of another shape: 1 | lines on its error stream: 0
+rounds running: 23
+prefixes of running rounds: none
+machines whose prefix no running round names: vv zz
+  vv belongs to: cargo-shadow-cli-issue-6856-a-file-system-unmounted-between-a-trees-last-look-and-its-rename-is-no-longer-removed-or-what-is-left-is-stated
+  zz belongs to: no prompt names it
+rounds whose prompt names no machine prefix: 1
+```
+
+A rented machine bills by the second until it is destroyed,
+so a session counts what stands.
+The first line is the listing's own:
+its exit status,
+how many machines stand,
+how many rows carry each two-letter prefix,
+how many rows are of another shape,
+and how many lines the program wrote on its error stream.
+A row of another shape is a row this count does not know,
+such as a machine whose name carries no two-letter prefix,
+and it is said rather than read as a machine.
+A machine's prefix is the two letters its name begins with after the program's own `mvm-`.
+
+Then come the rounds going now,
+read from the service manager,
+and the prefixes those rounds' prompts name.
+A round's prefix is read out of the prompt its launcher handed it,
+from the words a brief writes it in:
+"a name that begins `yg-`",
+"its machines begin `xh-`" or "prefix `xh-`".
+A round whose prompt names no prefix rents no machine,
+and the last line counts those rounds as such.
+
+Then every prefix that stands while no running round names it,
+which is the state this command exists for:
+a round was killed,
+or its machine's round ended without a destroy that confirmed,
+and the listing is the only place that machine appears.
+Each such prefix carries the round whose prompt names it,
+or the words `no prompt names it`.
+
+The command prints no machine's name,
+no address and no identifier,
+no project,
+no account and no key:
+a count,
+the two letters of a prefix and a round's own name are all its lines carry.
+A listing kept as a file is what a branch scan reads as a place to mend,
+so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>` remains the way to see one round's own machines,
+and this command counts the rows of every round without naming one.
+
+A listing that ended nonzero is no count at all,
+and the command says so rather than printing a count of nothing:
+
+```text
+LISTING FAILED, NO COUNT | listing exit 1 | mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error: no machine was touched, nothing was created, deleted, started or copied, and the same command can be run again.
+```
+
+It carries the program's own line with the provider's project identifier masked as `/project/<project>`,
+prints no number of machines and no `0`,
+and exits nonzero.
+Reading the standard output alone and taking it for "no machine" is the defect this command must not repeat:
+on 2026-12-01 the wrapper's rented-machine driver read a listing that answered `500` that way,
+tried to make the machine it already had,
+and ended with `guest '<the round's machine>' already exists`
+(`package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+"Symptom").
+Issue 6829 is closed and carries the same state as its "Done means".
+
+Two more reads can fail,
+and each is said with no count rather than guessed at:
+
+```text
+ROUNDS FAILED, NO COUNT | systemctl could not list the Pi units: Failed to connect to bus: No such file or directory
+PROMPTS FAILED, NO COUNT | <the prompt's path> is not an ordinary file, so reading it would wait for a writer that may never come.
+```
+
+A manager that could not be asked says nothing about any round,
+so no prefix is read as claimed by a round that is running.
+A prompt that could not be read says nothing about the machine of its round either,
+so it is never read as a round that rents no machine.
+The command exits nonzero in each of these states.
 
 ### `list-running-pi-runs-with-their-turns`
 
@@ -3917,7 +4205,10 @@ and ended the run `idle` instead of waiting for the work that process still ran;
 the unit then stopped and killed the run's own watcher with it.
 Every other failure is unchanged on the driver's own watch:
 `src/kept-while-work-runs.ts` puts a read that truly fails in `workProblem`,
-beside the end reason the run earned.
+beside the end reason the run earned,
+and a failure that clears on a later look leaves the run ending as it would have;
+only reads that keep failing for `UNREADABLE_WORK_MILLISECONDS` end the run,
+as `driver-failed`.
 The launcher's wake read through `finishTheRun` has no such guard:
 `src/finish-a-run.ts` reads the process folder for it with no `try`,
 so a read that truly fails there ends the launcher as an uncaught error
@@ -3975,21 +4266,40 @@ The feed is read as it is written,
 so a line its writer has not finished is no record yet and is left alone:
 that is what `src/whole-lines-of-a-feed.ts` does for every reader of a feed.
 
-A read that fails after the agent ended its turn does not change why the run ended.
-The run still ends as the run it was,
-and `workProblem` carries what could not be read,
-together with a `work-unreadable` line on the feed saying the same.
+A read that fails after the agent ended its turn does not end the run at once.
+The driver asks again on every look while that failure stands,
+and a read that answers again clears it:
+the run then ends as the run it was,
+with the failure still in `workProblem`
+and its `work-unreadable` line on the feed.
 That is what a reader sees when the process table,
 the feed or the manager cannot be read while the driver asks what the run left running:
 the agent finished its turn and Pi exited 0,
 so the run did its work,
 and only the driver's knowledge of the work left behind is missing.
 
+A failure that does not clear is a different matter.
+`UNREADABLE_WORK_MILLISECONDS` is 30 seconds in `src/kept-while-work-runs.ts`,
+and the reads of the work a run left running may fail for that long.
+After it the run ends `driver-failed`:
+nothing says whether the work the run left running ended,
+so it is no run that finished.
+`driverError` names the work the driver knew of,
+and the last read that failed.
+`workProblem` keeps that failure,
+and the feed keeps its `work-unreadable` line.
+The worktree is kept,
+because a run that did not end `idle` keeps it.
+The span is counted by the clock,
+so the rest the run has had never stretches it,
+and each look asks the read again whatever `--idle-seconds` the run was given.
+
 `driver-failed` means the driver itself hit an error before it knew how the run ended,
-or that the feed could not be written:
+that the feed could not be written,
+or that the reads of the work a run left running failed for `UNREADABLE_WORK_MILLISECONDS`:
 `driverError` names the error,
 or `feedProblem` does.
-A run that settled is never reported that way for a read that failed after its work was done:
+A run that settled is never reported that way for a single read that failed and answered again:
 that failure is `workProblem`,
 and the end reason stays the one the run earned.
 

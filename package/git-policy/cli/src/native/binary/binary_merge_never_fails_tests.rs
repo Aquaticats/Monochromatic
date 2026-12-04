@@ -1713,8 +1713,30 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
     assert!(
         ended
             .stderr
-            .contains("waits for the merge that is already open in this checkout"),
-        "the person was told what it waited for: {}",
+            .contains("waits for the merge that is already open in this checkout (MERGE_HEAD "),
+        "the wait line names the merge it waits for as a thing, with its heads and its paths: {}",
+        ended.stderr
+    );
+    assert!(
+        !ended.stderr.contains(
+            "waits for the merge that is already open in this checkout has not concluded"
+        ),
+        "the wait line holds no clause where the thing it waits for belongs: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains(
+            "If that merge is aborted, the next git command here lands the saved merge and the side reference goes."
+        ),
+        "the wait line says what the next git command does after that merge is aborted: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains(
+            "If that merge is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command \
+             keeps it on its side reference and names that reference."
+        ),
+        "the wait line says what the next git command does after that merge is concluded: {}",
         ended.stderr
     );
     let landed: Vec<String> = parents(&fixture, repo.as_path());
@@ -1755,7 +1777,9 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
 ///  exits 0,
 ///  says in one sentence that it is held and behind what,
 ///  leaves the open merge byte for byte,
-///  and lands when that merge is concluded.
+///  and says in that sentence what the next git command does in each ending:
+///  it lands this merge once that one is aborted,
+///  and it keeps this merge on its side reference and names that reference once that one is concluded instead.
 /// Why:
 ///  This is the behaviour the owner's answer gives a merge that meets a lock another program holds,
 ///  applied to the other thing another process does to the checkout
@@ -1793,18 +1817,32 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
     let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
     assert_eq!(saved.code, Some(0), "the held merge exits 0: {said}");
     assert!(
-        said.contains("the merge that is already open in this checkout has not concluded"),
-        "the line names the merge that holds it: {said}"
-    );
-    assert!(
-        said.contains("so this merge is saved on refs/cli-git/kept/"),
-        "the line names where the merge is: {said}"
+        said.contains("the merge that is already open in this checkout (MERGE_HEAD ")
+            && said.contains(") has not concluded, so this merge is saved on refs/cli-git/kept/"),
+        "the line names the merge that holds it, says it has not concluded, and names where the merge is: {said}"
     );
     assert!(
         said.contains("is still open after") && said.contains("seconds"),
         "the wait's bound says what it found: {said}"
     );
     let side: String = side_ref_of(&said);
+    assert!(
+        !said.contains("finishes this merge once that one is concluded or aborted"),
+        "the save line promises nothing that a conclusion of the open merge does not do: {said}"
+    );
+    assert!(
+        said.contains(
+            "The next git command in this worktree lands this merge and the side reference goes if that merge is aborted."
+        ),
+        "the save line says what the next git command does after that merge is aborted: {said}"
+    );
+    assert!(
+        said.contains(&format!(
+            "If that merge is concluded, the branch has moved, so this merge cannot land as it was saved: that command keeps \
+             it on {side} and names that reference."
+        )),
+        "the save line says what the next git command does after that merge is concluded, naming the side reference: {said}"
+    );
     let held_parents: Vec<String> = parents_of(&fixture, repo.as_path(), side.as_str());
     assert_eq!(
         held_parents.len(),

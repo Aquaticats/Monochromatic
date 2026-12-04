@@ -9,6 +9,11 @@
  @module
  */
 
+import {
+  type EndingOfARound,
+  didNotFinishLineOf,
+  finishedLineOf,
+} from './ending-of-a-rounds-newest-run.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 
 /**
@@ -182,12 +187,13 @@ export type WaitedItem = {
 };
 
 /**
- The four kinds of item a wait reads.
+ The kinds of item a wait reads.
  */
 export const WAITED_KINDS: readonly string[] = [
   'merged',
   'ended',
   'ended-count',
+  'end-reason',
   'merged-after',
 ];
 
@@ -405,6 +411,11 @@ export type RoundReads = {
    Counts the run folders of one round that hold a summary.
    */
   readonly summariesOf: (name: string) => Promise<number>;
+
+  /**
+   Reads how the newest run of one round ended, or nothing beside an ending when that round has a run going and no summary yet.
+   */
+  readonly endingOf: (name: string) => Promise<{ readonly ending?: EndingOfARound }>;
 };
 
 /**
@@ -433,7 +444,7 @@ export type RoundReads = {
 
  @example
  ```ts
- const ending = await waitForTheRounds({ items: itemsOf({ items: ['merged:a'], },), reads: { branchOf, mergesOf, mergesAfterOf, summariesOf, }, boundSeconds: 1, periodMilliseconds: 1, untilAll: true, now: Date.now, wait });
+ const ending = await waitForTheRounds({ items: itemsOf({ items: ['merged:a'], },), reads: { branchOf, mergesOf, mergesAfterOf, summariesOf, endingOf, }, boundSeconds: 1, periodMilliseconds: 1, untilAll: true, now: Date.now, wait });
  ```
  */
 export async function waitForTheRounds({
@@ -523,6 +534,31 @@ export async function waitForTheRounds({
             },),
           );
         }
+        return;
+      }
+      if (item.kind === 'end-reason') {
+        /**
+         How the round's newest run ended, which is nothing beside an ending while the round has a run going.
+         */
+        const { ending } = await reads.endingOf(item.text,);
+        // A round with a run that has not ended has nothing to say yet, and a run the pool cut belongs to the loop that starts cut
+        // rounds again: the wait says nothing about either and keeps looking until its bound, because a line for a cut run would be
+        // the line a round that finished prints.
+        if ((ending === undefined) || (ending.answer === 'cut')) {
+          return;
+        }
+        lines.set(
+          key,
+          (ending.answer === 'finished')
+            ? finishedLineOf({
+              name: item.text,
+              endReason: ending.endReason,
+            },)
+            : didNotFinishLineOf({
+              name: item.text,
+              endReason: ending.endReason,
+            },),
+        );
         return;
       }
       if (item.kind === 'merged-after') {
