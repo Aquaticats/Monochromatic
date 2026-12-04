@@ -13,6 +13,9 @@ use crate::capture_invocation::{
     capture_invocation_layout,
 };
 use crate::commit_build_part_durations::BuildPartClock;
+/// The one rename that publishes a reading whole,
+/// which a control writes a renewal reading through.
+use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
 use crate::service_protocol::{
@@ -401,6 +404,153 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
         "the commit's own ref store is written in that tree"
     );
     drop(taken);
+    remove(root.as_path());
+}
+
+/// What:
+///  A tree a command holds is kept when the wall clock stands a whole renewal span past the tree's bound,
+///  which is the moment time synchronisation leaves after a machine resumes from a longer suspend.
+/// Why:
+///  A command that holds a tree renews it every `SCRATCH_REFRESH_EVERY`
+///  (`service_scratch_renewal.rs`),
+///  so the bound leaves a margin of one renewal span over the tree's own mark,
+///  and a wall clock that steps forward by more
+///  than that margin makes a live tree read as one nothing renewed.
+///  The sweep is asked for the moment such a step leaves,
+///  and the tree the commit builds in must still be there.
+#[test]
+fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
+    let root: PathBuf = fixture("shadow-drawn-stepped-clock");
+    let repo: PathBuf = one_commit_repository(root.as_path(), "repo");
+    let (template, _member) = a_member(repo.as_path());
+    let held: PathBuf = draw(&git_context(), &template)
+        .expect("a draw")
+        .expect("a drawn tree");
+    // The commit the tree was handed holds it, and the renewal marks it before this call returns.
+    let _held: HandedShadow = HandedShadow::hold(held.clone());
+    assert!(
+        renewed_at(held.as_path()).is_some(),
+        "the renewal wrote the reading the sweep judges this tree by"
+    );
+    // A machine that resumed from a suspend longer than the margin
+    // asks every sweep for a moment a whole renewal span past the bound.
+    let stepped: SystemTime =
+        SystemTime::now() + nothing_holds_after() + crate::scratch_location::SCRATCH_REFRESH_EVERY;
+    let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), stepped);
+    assert!(
+        swept.is_empty(),
+        "a tree a live command holds is kept whatever the wall clock reads: {swept:?}"
+    );
+    // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
+    let a_century: Duration = crate::scratch_location::SCRATCH_STALE_AFTER * (365 * 100);
+    let swept_again: Vec<PathBuf> =
+        sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
+    assert!(
+        swept_again.is_empty(),
+        "no step of the wall clock takes a tree a live command holds: {swept_again:?}"
+    );
+    assert!(
+        held.exists(),
+        "and the tree the commit builds in is still there"
+    );
+    remove(root.as_path());
+}
+
+/// A made-up boot reading of this machine,
+/// which is the boot a command that stopped ran in.
+const A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN: &str = "018e7a1c4d5b6f708192a3b4c5d6e7f8";
+
+/// The wall reading `back` before now,
+/// which is how a control states how long ago a renewal was made.
+fn wall_reading_before(back: Duration) -> Duration {
+    let now: Duration = SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a moment after the epoch");
+    return now.saturating_sub(back);
+}
+
+/// What:
+///  Writes a renewal reading beside a tree,
+///  as the renewal of a command that stopped would have left it.
+/// Why:
+///   The reading is the clock the sweep judges a held tree by,
+///  and a control cannot wait a whole bound out,
+///  so it writes the reading that renewal would have written,
+///  as of the moment it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeReading(tree, ClaimTime.fromParts(boot, monotonic, wall));
+/// ```
+fn a_reading_of(
+    tree: &Path,
+    at: &ClaimTime,
+) {
+    replace_private_file_unsynced(renewed_record_of(tree).as_path(), at.encode().as_bytes())
+        .expect("a renewal reading beside the tree");
+}
+
+/// What:
+///  A tree whose command stopped goes a bound after its last renewal and never before,
+///  and a reading of a boot this machine is no longer in goes at once.
+/// Why:
+///  The reading is the whole of what keeps a tree,
+///  so what proves the bound still means something is a tree renewed just inside it being kept
+///  beside one renewed past it being removed.
+///  A reading a host wrote where it has no boot reading falls back to the wall clock,
+///  which is what lets a control state an age it cannot wait out.
+///  A restart ended every command that could have held a tree,
+///  so a reading of an earlier boot of this machine is a tree nobody holds.
+#[test]
+fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
+    let root: PathBuf = fixture("shadow-drawn-reading-bound");
+    let folder: PathBuf = root.join("drawn-folder");
+    std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
+    let inside: PathBuf = folder.join("drawn-inside-the-bound");
+    std::fs::create_dir(inside.as_path()).expect("a tree renewed inside the bound");
+    a_reading_of(
+        inside.as_path(),
+        &ClaimTime::from_parts(
+            "",
+            Duration::ZERO,
+            wall_reading_before(nothing_holds_after() - Duration::from_secs(60)),
+        ),
+    );
+    let past: PathBuf = folder.join("drawn-past-the-bound");
+    std::fs::create_dir(past.as_path()).expect("a tree renewed past the bound");
+    a_reading_of(
+        past.as_path(),
+        &ClaimTime::from_parts(
+            "",
+            Duration::ZERO,
+            wall_reading_before(nothing_holds_after() + Duration::from_secs(1)),
+        ),
+    );
+    let another_boot: PathBuf = folder.join("drawn-of-another-boot");
+    std::fs::create_dir(another_boot.as_path()).expect("a tree renewed in a boot that ended");
+    a_reading_of(
+        another_boot.as_path(),
+        &ClaimTime::from_parts(
+            A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN,
+            Duration::ZERO,
+            wall_reading_before(Duration::ZERO),
+        )
+        .on_machine(crate::claim_time::current_machine_id()),
+    );
+    let removed: Vec<PathBuf> = sweep_drawn_folder(folder.as_path(), SystemTime::now());
+    assert!(
+        removed.contains(&past),
+        "a tree renewed past the bound goes: {removed:?}"
+    );
+    assert!(
+        removed.contains(&another_boot),
+        "a tree of a boot this machine is no longer in goes at once: {removed:?}"
+    );
+    assert!(
+        !removed.contains(&inside),
+        "a tree renewed inside the bound stays: {removed:?}"
+    );
+    assert!(inside.exists(), "and the tree is still there");
     remove(root.as_path());
 }
 

@@ -276,7 +276,7 @@ fn upgrade_with(
     let old_command: Vec<String> =
         exec_words(old_unit.as_str(), journal.as_path(), instance.as_str());
     assert!(
-        Command::new(&old_command[0]).spawn().is_err(),
+        spawn_owned(&mut Command::new(&old_command[0])).is_err(),
         "the removed program must not exist"
     );
     // The manager owns the socket, and the old service serves on it.

@@ -41,6 +41,7 @@ use super::support::{
     repository,
     run_direct,
     run_wrapped,
+    spawn_owned,
     stderr_of,
 };
 use std::path::{
@@ -1317,14 +1318,13 @@ fn start_at_the_pause(
 ) -> std::process::Child {
     let shim: PathBuf = pausing_real_git(fixture, marker, paused, release);
     let mut command: Command = wrapper_paused_at_real_git(fixture, shim.as_path());
-    let mut child: std::process::Child = command
+    command
         .current_dir(linked)
         .args(["merge", "--abort"])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .expect("the wrapper starts");
+        .stderr(std::process::Stdio::piped());
+    let mut child: std::process::Child = spawn_owned(&mut command).expect("the wrapper starts");
     // A bounded wait for the second measurement's own Git start, so nothing here waits forever.
     let mut waited: std::time::Duration = std::time::Duration::ZERO;
     while !paused.exists() && waited < std::time::Duration::from_secs(45) {

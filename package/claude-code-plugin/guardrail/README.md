@@ -48,7 +48,10 @@ The handler implements denial responses for six cases:
    it is denied with a message beginning `poll blocked`
    whose remedies hold in a plain session,
    a Code Mode session,
-   and a subagent.
+   and a subagent,
+   and which names no way to make the same call pass.
+   "What an entry is" below is a list rather than a rule about what is not one,
+   so a row kind the harness adds later cannot switch the block off without a word.
    See "Polls and the rows that belong to a call".
 
 2. **Resume blocking**:
@@ -116,6 +119,13 @@ the rows a tool call leaves by itself belong to that call.
 
 ### What is part of a call
 
+Two calls meet at this check:
+ the one the thread made before this one,
+ whose `tool_use_id` the record holds,
+ and the call being judged,
+ whose `tool_use_id` the hook input holds.
+ Both calls' own rows are no entry.
+
 A call's own rows are the three the owner named,
 and a survey of this machine's transcripts on 2026-12-02 found no others that belong to it:
 
@@ -143,41 +153,182 @@ An `api-request-blob` row holds one message,
 so it is read as part of the call only when every block in it is that call or its result;
 one carrying the assistant's text or its thinking is an entry like any other.
 
-### What an event is
+A record of a hook that names no call,
+which is what an asynchronous hook writes,
+is the call's own when its event is `PreToolUse` or `PostToolUse` and its tool is the call's tool.
 
-Every other row written between the two calls is an entry and lets the second call through:
-a message of the user,
-a task notification,
-a queued command,
-another tool call or its result,
-a sentence or a thinking block of the assistant,
-a record of a hook that ran for something other than the call,
-and every harness row that is none of the three kinds above.
+### The two calls, and the order the harness writes them in
 
-Two identical calls made at the same moment,
-in one assistant message,
-are allowed:
-the one row between them carries both calls,
-so it names another call and is an entry.
+Which order the harness writes a call's own assistant message in decides where that call's own rows lie in the bytes added
+between two calls' hooks,
+and the added bytes themselves say it.
+
+The live order was measured on 2026-12-03 in a session of Claude Code 2.1.335:
+the hook read the transcript before the assistant's own message reached it,
+and at the first sample,
+0.05 s after the hook's command began,
+44,671 bytes had been added past the point the hook's record held,
+among them that message's thinking row,
+its sentence and its own `tool_use` row.
+The probe sampled the file every 0.05 s from the command's start for six seconds.
+So in that order the added bytes begin with the first call's own message,
+and every row standing before that call's own `tool_use` row belongs to that message and is no entry:
+a thought written before the call,
+or a sentence,
+never lets the repeat through.
+
+A harness that wrote the message before the hook read leaves that row behind the added bytes instead,
+and then every added row is judged by its kind.
+The row of the call being judged tells the two apart:
+it stands in the added bytes exactly when the harness wrote this call's message before this call's hook read.
+In either order this call's own row is no entry,
+so the same transcript answers the same way whichever order the harness uses,
+and what stands after the previous call's own row is read by "What an entry is" below.
+
+### The limit: a sentence in the same message as the repeated call
+
+In the order a live session writes,
+the assistant's own message is not in the transcript when the hook reads it,
+so a sentence or a thought written in the same message as the repeated call cannot be seen,
+and the check denies that call.
+The project's owner decided this case on 2026-12-03 through the question tool,
+in the words "Deny it,
+state the limit (Recommended)",
+and the answer is kept in [the owner's answers of 2026-11-29][the-limit-decision]:
+the block denies that call,
+and this page states the limit.
+The check waits for nothing and reads the transcript no second time.
+The denial's own words say the transcript may lag behind what happened,
+and they name no way to make the same call pass.
+
+### When the check cannot place the previous call's row
+
+That row stands in the added bytes in one order and behind them in the other,
+and this call's own row in the same bytes proves which.
+The check cannot look behind the added bytes to prove it,
+because that scan has no bound.
+When neither row stands in the added bytes it writes one line on standard error,
+never on standard output,
+and judges every added row by its kind.
+That reading is the safe one:
+no row is taken for the previous call's message,
+no row is invented as an entry,
+a row that is an entry still lets the call through,
+and bytes that hold only the harness's bookkeeping still deny it.
+Bytes added between two calls that hold no row at all are the ordinary state of a transcript that did not grow,
+which is judged as nothing between the two calls and writes no line.
+
+### What an entry is
+
+The check names what an entry is and reads every other row as part of the harness's own bookkeeping.
+It asks the question this way round because the other way round,
+"a row is an entry unless it is known to be part of the call",
+lets one new harness row kind switch the block off for every call of a session,
+and it does so with no word of its own.
+
+These rows are entries,
+and any one of them lets the second call through:
+
+- a message of a person,
+  which is a `user` row whose blocks are not just one of the two calls' results,
+- a task notification,
+- a queued command,
+  whether the `queue-operation` row that queues it or the `queued_command` attachment that delivers it,
+- a sentence or a thinking block of the assistant,
+  which is an `assistant` row whose blocks are not all the two calls or their results,
+- another tool call or its result,
+  in a `user`,
+  `assistant` or `api-request-blob` row,
+- a record of a hook that ran for anything but the two calls' own `PreToolUse` and `PostToolUse`,
+  which includes a `Stop` hook's record,
+  a hook record naming another call,
+  and a `stop_hook_summary` row,
+- a `system` row whose subtype records something that happened:
+  `compact_boundary`,
+  `informational`,
+  `local_command`,
+  `permission_retry`,
+  `scheduled_task_fire`.
+
+Every other row kind the harness writes is no entry,
+because it holds no message and is part of the harness's own bookkeeping:
+`ai-title`,
+`atis-latch`,
+`cost-state`,
+`data-flow-records`,
+`data-flow-incomplete`,
+`derived-from`,
+`file-history-delta`,
+`file-history-snapshot`,
+`last-prompt`,
+`mode`,
+`permission-mode`,
+`repl-mode`,
+`session-owner`,
+`tools-used`,
+and the `attachment` and `system` rows whose kinds are listed in `guardrail-poll-row-kinds.ts`.
+A survey of this project's transcripts of 2026-12-03,
+16 files and 1,545,638 rows,
+read by a script that printed kinds,
+keys and counts and never a message's text,
+found every one of those kinds and no other.
+Under this reading,
+6,501 of the 6,920 identical consecutive calls in those transcripts have nothing but the first call's own rows between them,
+so they are denied.
+
+Two calls made at the same moment in one assistant message are allowed when the row that carries them names a call
+besides the two,
+which is an entry;
+two identical calls in one row are denied,
+because that row then names the two calls and nothing between them.
 A `Bash` call that differs only in its `description` is another call as well,
 because this block names a call by its tool and its whole input,
 and the description is part of that input.
+
+### A row kind the check has never seen
+
+A row whose kind is in none of those lists is no entry either,
+and the check writes one warning line naming the kind to standard error,
+never to standard output,
+which carries the hook's answer and nothing else.
+A kind is warned about once in a record's life,
+so a session that writes such a row at every turn does not fill its log with the same line:
+the record keeps the kinds it has warned about.
+
+A person then classifies that kind in `guardrail-poll-row-kinds.ts`,
+by adding it to the entries or to the bookkeeping.
+That choice belongs to the coordinating session,
+open to the project owner's veto.
+Two failures were weighed against each other:
+a guard that stops guarding without a word is the worse one,
+and a wrong denial costs the caller one changed step and says so.
 
 ### Where the records live, and when they go
 
 Between two calls nested in one Code Mode script the transcript does not change at all,
 so the check cannot read the transcript's end alone.
 It keeps one small record per thread,
-about 120 bytes,
+184 bytes for a call whose `tool_use_id` has the shape a live session writes,
 in `~/.local/state/monochromatic/guardrail-poll/`:
 a digest of the previous call's tool and whole input,
 its `tool_use_id`,
-and the transcript's size when its hook ran.
+the transcript's size when its hook ran,
+the row kinds it has already warned about,
+which make the record longer by the kind's own name,
+and the answer the check gave for that call.
 The file name is a digest of the session id and the subagent id,
 so no id can carry a path.
 Each write replaces the whole file by an atomic rename.
 A subagent has a record of its own and is judged on its own transcript,
 `<dir of transcript_path>/<session_id>/subagents/agent-<agent_id>.jsonl`.
+
+A hook input whose `tool_use_id` is the record's own is answered from the record with the answer it gave for that call,
+and the record is left as it is,
+so a harness that runs the hook twice for one call is answered the same way twice
+and what the next call is judged against does not move.
+A record written before the answer was kept holds none,
+and its call is judged again,
+as it was before.
 
 Only the bytes added since the previous call are read,
 never more than 262,144,
@@ -191,7 +342,7 @@ lets the call through.
 A record untouched for 24 hours is treated as absent and removed when a thread writes its first record.
 That age is what the folder costs:
 50 threads were written to in the day before 2026-12-02T23:28:19-05:00,
-so a day of records is about 6 KB,
+which is about 9 KB of records at 184 bytes each,
 and an older record would only be read to judge a thread that has been quiet for a day.
 
 ### What lets a call through, by design
@@ -208,9 +359,12 @@ The sharp edge is the harness's own timing,
 which Claude Code's hooks reference states in one line:
 "The transcript file is written asynchronously and may lag the in-memory conversation".
 A call that did follow something new can therefore be denied once,
-and the denial says what to do about it.
+and the denial says that it saw that lag,
+not a call to repeat;
+it names no way to make the same call pass.
 
 [the-poll-record]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#two-answers-of-2026-12-02-on-the-guardrails-block-of-polls-recorded-at-2026-12-02t222242-0500
+[the-limit-decision]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-block-of-polls-denies-a-repeated-call-that-follows-only-a-sentence-or-thought-in-its-own-message-read-at-2026-12-03t222110-0500
 
 ## Literal deletion paths
 

@@ -27,6 +27,9 @@
 use crate::diagnostic_log::debug;
 /// The number this command is known by in the journal.
 use crate::journald_native::CLIENT_IDENTIFIER;
+/// The merge another command left open in this checkout,
+/// beside which this merge's result is saved instead of applied.
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The writing half of an isolated merge,
 /// which moves the checkout.
 use crate::merge_isolation_apply::apply;
@@ -147,6 +150,7 @@ pub(crate) fn write_the_rounds_merge(
     opens_editor: bool,
     edited: &mut Option<Vec<u8>>,
     second_pass_files: &[Merged],
+    an_open_merge: Option<&AnOpenMerge>,
 ) -> Result<IsolatedMerge, Bail> {
     let (head, target, reference): (&str, &str, &str) = ends;
     let (git_dir, root): (&Path, &Path) = places;
@@ -212,6 +216,7 @@ pub(crate) fn write_the_rounds_merge(
         old_oid: head,
         new_oid: new_oid.as_str(),
         carried: carried.as_ref(),
+        an_open_merge,
     };
     let done: IsolatedMerge = apply(input, session, &plan)?;
     return Ok(with_second_pass_report(done, second_pass_files));

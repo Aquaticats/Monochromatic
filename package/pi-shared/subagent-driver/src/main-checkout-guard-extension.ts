@@ -1,14 +1,16 @@
 /**
  The extension a run's Pi loads before it takes a prompt: it refuses an `edit` or `write` call that names the main checkout of the
- repository the run works in, and lets every other call through.
+ repository the run works in, a `bash` call whose command writes there, and lets every other call through.
 
  The driver hands it the folders on {@link MAIN_CHECKOUT_GUARD_VARIABLE} and loads it with `--extension`, beside the extension that
  masks secret values. A Pi the driver did not start loads neither, and a run started in no worktree is handed the word `off`, so
  nothing is refused for either.
 
- What this cannot refuse is a shell command that changes the main checkout: `bash` calls are not read here, because a shell command
- that reads the checkout is what a brief tells a run to do, and telling a read from a write needs the shell grammar read as a
- whole (`README.md`, "A shell command that changes the main checkout").
+ A shell command is read with the analyzer this repository ships, because a command that reads the checkout is what a brief tells a
+ run to do and telling a read from a write needs the shell grammar read as a whole: the redirects that write a file, the destination
+ of `cp`, every operand of `mv`, `tee` and `touch`, the files an in-place `sed` rewrites, the folder a mutating `git -C` names, and
+ any of those reached after the command changes into the main checkout. What that reading still lets through is named in `README.md`,
+ "What the shell guard refuses, and what it still does not".
 
  @module
  */
@@ -33,6 +35,16 @@ import {
   NOT_REFUSED,
   refusalOfAnEditOrWrite,
 } from './refusal-of-a-write-to-the-main-checkout.ts';
+import { refusalOfAShellCommand, } from './refusal-of-a-shell-command-that-writes-to-the-main-checkout.ts';
+
+//region Constants
+
+/**
+ The name Pi's own tool carries a shell command, which is the one tool this extension reads as a command rather than as a path.
+ */
+const A_SHELL_COMMAND_TOOL = 'bash';
+
+//endregion Constants
 
 //region Types
 
@@ -101,15 +113,23 @@ export function armTheMainCheckoutGuard({
       ctx: ExtensionContext,
     ) {
       /**
-       What this call would change, when it names the main checkout.
+       What this call would change, when it names the main checkout: a shell command is read with the analyzer, and every other call
+       is read as the path an `edit` or a `write` names.
        */
-      const refusal = await refusalOfAnEditOrWrite({
-        toolName: event.toolName,
-        input: event.input,
-        cwd: ctx.cwd,
-        guard,
-        ...(home === undefined ? {} : { home, }),
-      },);
+      const refusal = (event.toolName === A_SHELL_COMMAND_TOOL)
+        ? await refusalOfAShellCommand({
+          input: event.input,
+          cwd: ctx.cwd,
+          guard,
+          ...(home === undefined ? {} : { home, }),
+        },)
+        : await refusalOfAnEditOrWrite({
+          toolName: event.toolName,
+          input: event.input,
+          cwd: ctx.cwd,
+          guard,
+          ...(home === undefined ? {} : { home, }),
+        },);
       if (refusal === NOT_REFUSED) {
         return undefined;
       }

@@ -222,6 +222,48 @@ Subagent transcripts carry the same row kind:
 one of 2026-12-02 held two such rows among 343,
 read by kind on 2026-12-03.
 
+Fixed by the follow-up round named above,
+which landed as `53d7fd56c3`;
+the section below records what it measured.
+
+## The block of polls counts what an entry is, measured at 2026-12-03T03:20:24-05:00
+
+Branch `fix/claude-code-plugin-guardrail-the-block-of-polls-denies-a-poll-in-a-live-session-whatever-rows-the-harness-adds`,
+unapproved and non-final.
+The block now asks which row is an entry,
+from a list of the six things a person or the harness puts in the conversation,
+and reads every other row as the harness's own bookkeeping.
+A row kind none of those lists holds is no entry either,
+and the thread's record keeps the kinds it warned about,
+so standard error gets one line naming each such kind once in a record's life.
+The lists are in `package/claude-code-plugin/source/src/handler/guardrail-poll-row-kinds.ts`,
+each kind read off this project's 16 transcripts of 2026-12-03
+(1,545,638 rows,
+printed as kinds,
+keys and counts and never a message's text).
+
+`data-flow-records` is bookkeeping there,
+so the six rows of the live session above are a call,
+its two hook records,
+its result,
+the request row and one bookkeeping row:
+no entry stands between the two calls,
+and the second call is denied.
+That shape is a unit test and a pipe test of the built bundle,
+and the same control is red on the sources before the fix.
+Of the 6,920 identical consecutive calls in those transcripts,
+6,501 have nothing but the first call's own rows between them,
+and none of the rows between any of them is a kind nothing has classified.
+
+Not established:
+no live Claude Code session was run against this branch,
+so whether the harness has written a call's own row when the hook reads the transcript size is still open,
+as it was at the merge above;
+if it has,
+an ordinary repeat is allowed,
+which lets a poll through and never denies wrongly.
+The coordinating session owns that proof.
+
 ## The cost-dismissal log is still written by Pi runs older than the turn-off, measured at 2026-12-03T01:44:57-05:00
 
 A new `shadow.jsonl` stands beside the log that was set aside,
@@ -291,6 +333,64 @@ Not established:
 an alert from ordinary work,
 since none has fired by itself yet.
 
+## The alert line tells its three states apart and a live watch saw hook runs, recorded at 2026-12-03T22:43:02-05:00
+
+A round told the states apart,
+merged as `6fa32ccdcd`.
+A session's alert line now ends in one of four clauses:
+`oldest hook run <n> s (<program>)`,
+`no hook run open`,
+`no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command`,
+or `no hook run told: the cgroup line of <n> children could not be read`
+(`package/claude-cpu-cap/daemon/src/session-alert-text.ts`,
+`hookRunText`).
+The second is the state a person reads as nothing stuck;
+the third is a host where a tool command cannot be told from a hook run;
+the fourth is a child that started 60 seconds or more after its session whose `cgroup` file could not be read,
+which `readTextOrEmpty` answers for a file that is gone and for one with no `0::` line.
+Three controls ask each state for its own words and were red first,
+on the one sentence `no hook run could be told` (commit `15704b8c82`).
+The clause's value is still 0 when no run was judged,
+so the runbook's positive control of a limit at 0 fires as it says,
+and the words beside the clause say which state that 0 is.
+
+That round also read this host live,
+which no control had done before.
+It ran the package's own reading functions over the real process table for 150 seconds,
+at 50 ms polls,
+and took 2 626 polls in all,
+starting nothing and signalling nothing.
+A process met the hook-run test in 61 of those polls,
+and 66 distinct processes met it:
+61 read `node`,
+2 `node-MainThread`,
+2 `git` and one `monochromatic-git-policy-cli`.
+Every one of them was outside the `claude-code-bash` cgroup,
+and each was 0.0 to 0.3 seconds old when it was seen,
+which is the tens of milliseconds the section above measures hook runs at.
+A pass reads a program's name and nothing more of it,
+so what those 66 processes were doing is not recorded here.
+
+The watch counted what the test excluded as well,
+each direct child once,
+by the first condition it failed:
+15 756 started too soon after their session to be a hook run,
+11 103 were inside the tool cgroup,
+16 had a `cgroup` line that could not be read,
+and none was left unjudged for want of a reading,
+so the 26 952 children seen in 7 878 session-polls were all accounted for.
+Those 16 are the fourth clause,
+met by a live host rather than a planted one:
+they left 10 session readings naming children not classified instead of `no hook run open`,
+which is the state this record was missing.
+
+Not established:
+what the 66 processes were,
+since no command line is read;
+and an alert from ordinary work,
+which still has not fired by itself,
+because this reading ended no process and wrote no line to the journal.
+
 ## The block of polls: what a replay and two probes showed, and what the owner decided, recorded at 2026-12-03T22:21:39-05:00
 
 The cause named in the section on the failed live proof was an inference when it was written.
@@ -342,3 +442,71 @@ Not established:
 whether another version of Claude Code writes a call's message before its hook reads.
 The third round makes the block's answer the same in both orders,
 so the question stops mattering to it.
+
+## The watcher sees real hook runs, and its alert tells its states apart, recorded at 2026-12-03T22:58:58-05:00
+
+The round owed in the section on the watcher's positive control merged on 2026-12-03 as `fce2e6f675`.
+The alert line now gives each state its own words where it said "no hook run could be told" for all of them:
+a hook run seen,
+none open on a host that can tell,
+a host that cannot tell,
+and a child whose cgroup line cannot be read.
+
+The same round took one reading of the live host,
+read-only and with no load started:
+2,626 polls of the real process table over 150 seconds found 66 distinct processes that met the watcher's test for a hook run,
+each between 0.0 and 0.3 seconds old
+(61 of them `node`).
+So the test matches real hooks on this machine,
+and a hook that stays open past the limit of 30 seconds is what the age limit watches for.
+That is the sighting the positive control of 2026-12-03 did not give.
+
+The session restarted the user unit `claude-cpu-watch.service` at 2026-12-03T22:53:14-05:00,
+as `doc/runbook/claude-cpu-cap.md` says after a merge that changes the watcher;
+it is active and wrote its `WATCHER-STARTED` line.
+
+Not established:
+an alert from ordinary work,
+since none has fired by itself yet.
+
+## The block of polls is live: the proof in a live session, recorded at 2026-12-03T23:36:58-05:00
+
+The block merged on 2026-12-03 as `de99949b14`,
+by the coordinating session's own hand,
+after a merge owner on Claude Sonnet had rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and run its two matrices of piped calls with none failing
+(63 calls for the order of the harness's writes,
+56 for a hook asked twice about one call).
+It carries three rounds:
+the harness's bookkeeping rows are no entry;
+only what stands after the previous call's own row counts as lying between two calls;
+and a hook asked a second time about one and the same call answers what it answered the first time.
+The last was added because the session's own piped test of the round before it showed such a second ask denied,
+which would have denied every tool call of a session whose harness asked twice.
+
+The proof,
+in the coordinating session,
+Claude Code 2.1.335,
+straight after the merge:
+
+- the same Bash call made twice in a row,
+  with nothing between,
+  at 23:36:33:
+  the second came back denied,
+  and the denial begins "poll blocked";
+- one other call was made and went through;
+- the same call again,
+  at 23:36:41:
+  it went through.
+
+The limit the owner decided on 2026-12-03 stands in the package's README:
+a repeated call that follows only a sentence or thought written in its own message is denied,
+because Claude Code writes a call's message to the transcript after the hook has read it
+(`doc/troubleshooting/claude-code-pretooluse-hook-reads-the-transcript-before-the-calls-own-message.md`).
+Two identical calls inside one assistant message are denied too.
+
+The way out,
+if a live call is ever denied in a way that stops work:
+a revert of the merge `de99949b14` by the owner's hand,
+since a session whose calls are denied cannot make it.

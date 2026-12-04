@@ -113,6 +113,10 @@ for one command a person typed:
   does not move it aside and does not carry it:
   a copy is a thing the person makes,
   and the refusal says so where a copy would help.
+- A word that names no command goes to Git with autocorrection switched off,
+  so the command Git guessed under `help.autocorrect` never runs unguarded:
+  Git prints its own error and the suggestion naming the command it guessed,
+  and runs nothing.
 
 The rule reaches behaviour that is already released.
 Where an earlier release saved a copy and let the command run,
@@ -7973,6 +7977,47 @@ and stops no command;
 a receipt of an act that finished says nothing,
 and neither does a receipt of a nonce the plan does not record,
 which is how one run's answer to a reused clone name is told from this plan's.
+A removal that went on in that child and finished is named by a record of its own,
+because its report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+The command writes one small record when it hands the removal on,
+under the slot's name in the same `forced-acts` folder,
+in the plain four-line grammar `handed-on-removal v1`,
+and the child adds,
+before it ends,
+whether the report it kept names something a person still has to act on,
+read from the report's own fields (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+`TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
+Three commands print that answer as one line naming the slot and the file the report stands in,
+and each goes on:
+`git worktree add <slot>`,
+which reads the record before it writes the binding of the clone it fills and ends the record after its last step that can refuse,
+`git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+and `git monochromatic-git-policy-cli settle-worktree-clone-record`,
+which read it before they run (`src/native/worktree_clone_add_route/add_route_run.rs`,
+`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+A finish whose report names nothing a person has to act on prints nothing,
+a record whose removal has not finished prints nothing,
+and a record whose clone is not the clone the slot's own binding names is another clone's work and is not read as this slot's,
+while a slot whose removal took its binding has no clone and its record is the only trace it has.
+The record's key is the slot's name,
+so one file per slot name stands:
+a later hand-over of the same name replaces it,
+and the add of that slot removes it.
+A record that stands and cannot be read is said to be so,
+with the file and the reader's own reason,
+and stops nothing,
+because such a file may be the only thing that says work is left.
+What a report names a person has to act on is a snapshot the plan recorded and this run did not destroy,
+a clone's head destroy that is not proved gone,
+a registration,
+an underlay folder or a managed lock the settle did not remove or release,
+an origin cleanup record that stands blocked or could not be read,
+the one snapshot a clone the pool did not prove left behind,
+a plan that still stands,
+a claim that was not released,
+and a snapshot name this run asked for and did not destroy;
+a bookmark that went with the clone's head and a namespace read the fresh scans could not finish are a
+loss the report states and no task.
 Nothing is stored to say the line was shown:
 no file under the receipts folder or the plan folder is written,
 moved or rewritten
@@ -11891,6 +11936,68 @@ It ends in one of two states:
   the command states what the files hold,
   which ref keeps their bytes,
   and which command puts them back.
+
+A merge another command left open in the same checkout is the other thing another process does to it,
+and it is read the same way (the coordinating session's reading of 2026-12-03,
+open to the owner's veto).
+On 2026-12-03T04:28:23-05:00 a session asked the main checkout for `git merge --no-ff` of a branch that conflicted with
+nothing,
+while another session's merge,
+stopped on a conflict in two files,
+was still open there:
+Git refused at once with `error: Merging is not possible because you have unmerged files.`,
+`fatal: Exiting because of an unresolved conflict.` and status 128,
+and the same command,
+run at 04:29:29 with nothing else changed,
+landed as `8b042f2ef3`.
+So a merge that finds `MERGE_HEAD` standing,
+with no other operation's marker beside it,
+waits for that merge instead of meeting Git's refusal:
+bounded by the same minute a held lock is waited for,
+and naming that merge,
+its `MERGE_HEAD` and the paths it left unmerged.
+A merge that concludes inside the wait lets the waiting one run on the head it made.
+One that outlasts the wait leaves the waiting merge saved beside the checkout exactly as a merge behind a live lock is:
+the branch has not moved,
+nothing of it is in the checkout,
+the command exits 0 and says in one sentence that the merge is held and behind what,
+and the next git command in the worktree lands it once that merge is aborted.
+A conclusion moves the branch,
+so a merge that is concluded instead cannot land as it was saved:
+that command keeps its commit on the side ref it was saved on and says where it is,
+which is the ending this specification already allows for a branch that moved under a command.
+Until the open merge ends no command installs it,
+because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
+The merge that is open is never touched:
+its `MERGE_HEAD`,
+its unmerged entries and the files someone is resolving by hand stay byte for byte,
+and the paths it holds unmerged are never carried,
+so a second merge whose own paths those are is refused with them named,
+which is that path's content conflict no resolver settles.
+The one other ending this path keeps is a merge that cannot create a commit (a fast-forward,
+or nothing to merge):
+it has no result a side reference can keep,
+so when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+The wrapper cannot tell whose merge is open:
+a live process,
+the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
+So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
+and after the minute their merge is saved beside the checkout,
+ready to land once they abort their own and kept on its side ref,
+named,
+once they conclude it.
+What that costs them is the whole of this:
+the minute of the wait,
+the record and the side reference that stand in the checkout until they finish their own merge,
+the lines the wait and the save write on standard error,
+and a second merge that is not in the branch until they finish the first.
+A fast-forward,
+or a merge with nothing to merge,
+typed in that state costs more:
+neither creates a commit,
+so there is no merge for a side reference to keep,
+and that command still ends on Git's own refusal once the wait is over,
+with nothing changed.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,

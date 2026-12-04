@@ -32,6 +32,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
 };
 use git_policy_cli::service_instance::{
     LEGACY_SOCKET_RELATIVE,
@@ -1178,17 +1179,18 @@ fn an_idle_service_exits_with_success() {
     let socket: PathBuf = runtime.join("monochromatic-git-policy-cli/idle.sock");
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
     let idle: Duration = Duration::from_secs(2);
-    let mut child = super::support::service_command()
-        .args([
-            "--journal",
-            fixture.root.join("journal").to_str().expect("UTF-8"),
-            "--path",
-            socket.to_str().expect("UTF-8"),
-        ])
-        .args(["--idle-seconds", idle.as_secs().to_string().as_str()])
-        .env_clear()
-        .spawn()
-        .expect("the service starts");
+    let mut child = spawn_owned(
+        super::support::service_command()
+            .args([
+                "--journal",
+                fixture.root.join("journal").to_str().expect("UTF-8"),
+                "--path",
+                socket.to_str().expect("UTF-8"),
+            ])
+            .args(["--idle-seconds", idle.as_secs().to_string().as_str()])
+            .env_clear(),
+    )
+    .expect("the service starts");
     let began: Instant = Instant::now();
     while std::os::unix::net::UnixStream::connect(&socket).is_err() {
         assert!(began.elapsed() < PATIENCE, "the service never listened");

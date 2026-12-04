@@ -3390,6 +3390,30 @@ The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
 and the two commands that answer it.
+A removal that went on in that child and finished says what it left in a record of its own,
+because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+The command writes one small record when it hands the removal on,
+under the slot's name in the same `forced-acts` folder,
+and the child adds,
+before it ends,
+whether the report it kept names something a person still has to act on,
+read from the report's own fields (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+`TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
+Three commands print that as one line naming the slot and the file the report stands in,
+and each goes on:
+`git worktree add <slot>`,
+which reads the record before it writes the binding of the clone it fills and ends it after its last step that can refuse,
+`git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/native/worktree_clone_add_route/add_route_run.rs`,
+`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+A finish that named nothing to do prints nothing,
+a record of a removal that has not finished prints nothing,
+and a record whose clone is not the clone the slot's binding names is another clone's work,
+while a record that stands and cannot be read is said to be so,
+with the file and the reader's own reason,
+and stops nothing.
+One file stands per slot name,
+and the add of that slot removes it.
 `git worktree remove <slot>` resumes the plan the act left,
 and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back.
 It is printed again on every such command until the plan is settled,
@@ -5731,6 +5755,72 @@ the late ref update);
  run `git fetch`,
 then `git merge --no-edit origin/<branch>`.
 
+#### A merge asked for while another merge is open
+
+A merge that stops on a conflict writes `MERGE_HEAD` and leaves conflict stages in the index until its owner
+concludes or aborts it,
+and native Git refuses every other merge of that checkout at once,
+with `error: Merging is not possible because you have unmerged files.`,
+`fatal: Exiting because of an unresolved conflict.` and status 128.
+That is another process's unfinished change to the checkout.
+Covering it by the owner's bar (`SPEC.md`,
+"Merges and commits never fail") is the coordinating session's reading of 2026-12-03,
+open to the owner's veto,
+and its source is the run of that day quoted under "Merges and commits never fail" in `SPEC.md`:
+a merge of a branch that conflicted with nothing,
+asked at 04:28:23-05:00 while another session's stopped merge was open,
+came back in status 128 with Git's words,
+and the same command at 04:29:29 landed.
+So the wrapper reads the state before it reads anything else,
+in `src/native/merge/merge_isolation_a_merge_that_is_open.rs`,
+and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
+
+- `MERGE_HEAD` standing with no other operation's marker beside it is a merge that has not concluded.
+  `rebase-merge`,
+  `rebase-apply`,
+  `sequencer`,
+  `CHERRY_PICK_HEAD` and `REVERT_HEAD` keep the whole state native Git's,
+  as before.
+- The wait is `MERGE_LOCK_CEILING`,
+  the minute a held `index.lock` is waited for,
+  and it ends as soon as `MERGE_HEAD` goes,
+  which `git commit` and `git merge --abort` both do.
+  Its lines name the merge,
+  the object names its `MERGE_HEAD` holds,
+  and the paths that merge left unmerged.
+- A merge that concludes inside the wait lets the second merge run on the head it made,
+  so the second merge's first parent is that merge's commit.
+- One that outlasts the wait leaves the second merge saved on `refs/cli-git/kept/<n>` beside its record,
+  exits 0 and says in one sentence that the merge is held and behind what,
+  which is what "A merge saved for a later command" describes.
+  The next git command in the worktree lands it once that merge is aborted.
+  A merge that is concluded instead moves the branch,
+  so the saved merge cannot land as it was saved:
+  that command keeps its commit on the side ref it was saved on and names it,
+  the ending a branch that moved under a command already has.
+  No command installs it before the open merge ends,
+  because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
+- The merge that is open is never touched:
+  its `MERGE_HEAD`,
+  its unmerged entries and the files someone is resolving by hand stay byte for byte.
+  A second merge whose own paths that merge holds unmerged is refused with the paths named,
+  because those bytes are a resolution in progress that no carry may take.
+- Two things still stop as they did:
+  a merge whose own content conflict no resolver settles,
+  and a merge that cannot create a commit (a fast-forward,
+  or nothing to merge),
+  whose result a side reference cannot keep:
+  when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+
+The wrapper cannot tell whose merge is open.
+A live process,
+the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
+so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
+and after the minute their second merge is saved beside the checkout:
+it lands once they abort their own,
+and once they conclude it the side ref keeps it and the next command names it.
+What that costs them is the minute and the lines of the wait.
+
 #### Waiting for the index lock
 
 Before Git's fast-forward changes anything,
@@ -7601,6 +7691,11 @@ Each line names what the command waits for,
    it says it has changed nothing yet,
   names the lock and the holder with its proof,
   and repeats.
+- A `git merge` that waits for another merge another command left open in the same checkout:
+   the first line says which merge it waits for,
+  the object names its `MERGE_HEAD` holds and the paths it left unmerged,
+  how long the wait lasts,
+  and that the merge is saved on a side reference at that bound.
 - The commit service's own hold on the index,
   which a forwarded `git add` waits for.
 - Another process's push of the same branch.
@@ -8826,6 +8921,8 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   under `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`:
   the gate image sets it because its fixture root is that tmpfs and never a ZFS dataset,
   `native:test:host:btrfs` sets it because its root is btrfs by definition,
+  the four rented actions set it because the root a rented machine prepares is its own btrfs filesystem,
+  never a ZFS dataset,
   and `native:test:host` leaves it unset,
   so on this ZFS host `fs_kind_tests::zfs_a_real_mount_answers_with_its_kind` reads a real dataset
   and elsewhere an unacknowledged run fails it rather than passing a control that never ran.
@@ -11030,6 +11127,16 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   entry.
 - Records under `doc/` that predate this layout name the old flat paths.
   `git log --follow -- <new path>` finds a file's history across the move.
+
+#### What the move did not prove
+
+Test discovery was not compared across the move:
+the tree holds the folders and the counts of the rescan of 2026-11-26
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+section `Rescan of main after the reformat (2026-11-26)`),
+and no run has compared a `cargo nextest list` of the flat tree at `a2105f0ab1`,
+the reviewed commit issue 6261 names,
+with one taken since.
 
 #### The `native` directory layer
 

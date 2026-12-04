@@ -77,7 +77,13 @@ export function holderScanScript({
       + `--filterset "test(zfs_holder_scan_guest)" > /root/${log} 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=80 /root/${log}`,
     'test "$status" = 0',
-    `if grep --quiet '^SKIPPED' /root/${log}; then echo 'the holder-scan arm returned without running'; exit 1; fi`,
+    // The arm's own line for the run it did not make: the guest test prints `SKIP <module>: <variable> is unset, ...` and
+    // returns, which nextest counts as a pass (`guest()` in `src/native/binary/binary_zfs_holder_scan_guest_tests.rs`),
+    // so the log alone says whether the arm performed its work. The word is anchored and ends with a space because
+    // nextest prints its own skipped tests as `        SKIP [         ]`, indented and followed by a bracket: a pattern
+    // that took any `SKIP` would refuse every run. It read `^SKIPPED` until 2026-12-03, which begins no line any
+    // producer of this log prints, so it refused nothing.
+    `if grep --quiet '^SKIP ' /root/${log}; then echo 'the holder-scan arm returned without running'; exit 1; fi`,
     ...expectedScanMarkers.map(function markerLine(marker,) {
       return `grep --quiet --fixed-strings ${shellQuote(marker,)} /root/${log}`;
     },),

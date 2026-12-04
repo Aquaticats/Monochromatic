@@ -49,7 +49,7 @@ const RELEASE_POLL: Duration = Duration::from_millis(20);
 ///  One phase a marker can name.
 /// Why:
 ///   The isolated merge reaches most of them,
-///  and a commit headed for the service the five between its staging and its capture;
+///  and a commit headed for the service the six between its staging and its capture;
 /// the phases of the landing
 ///  that the commit service replaced (`capture-locked` to `index-installed`,
 /// `race-lost`) are gone,
@@ -117,6 +117,14 @@ pub enum Phase {
     ///   An amendment takes its whole tree from that copy,
     ///   so a control needs the instant before that read.
     ServiceTreeRead,
+    /// A commit headed for the service is about to hand its private index to real `git commit` in the shadow,
+    /// and that child has not started;
+    /// repeatable,
+    /// numbered by occurrence.
+    /// Why:
+    ///   Real Git reads that copy itself,
+    ///   so a control needs the instant before it opens it.
+    ServiceBuildStart,
     /// A commit headed for the service is fully prepared and has not yet been sent;
     /// repeatable,
     /// numbered by occurrence.
@@ -161,6 +169,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::ServiceStaged,
     Phase::ServiceChangedPathsRead,
     Phase::ServiceTreeRead,
+    Phase::ServiceBuildStart,
     Phase::ServicePrepared,
     Phase::ServiceSentBack,
     Phase::KeptReferencesListed,
@@ -191,6 +200,7 @@ impl Phase {
             Phase::ServiceStaged => return "service-staged",
             Phase::ServiceChangedPathsRead => return "service-changed-paths-read",
             Phase::ServiceTreeRead => return "service-tree-read",
+            Phase::ServiceBuildStart => return "service-build-start",
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",
             Phase::PushRecordWritten => return "push-record-written",

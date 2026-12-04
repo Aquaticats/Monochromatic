@@ -90,6 +90,10 @@ static CHANGED_PATHS_READ_REACHED: AtomicU64 = AtomicU64::new(0);
 /// which numbers the marker files of a tree read more than once.
 static TREE_READ_REACHED: AtomicU64 = AtomicU64::new(0);
 
+/// Counts how often this process reached `ServiceBuildStart`,
+/// which numbers the marker files of a commit built again.
+static BUILD_START_REACHED: AtomicU64 = AtomicU64::new(0);
+
 /// Counts how often this process reached `ServiceSentBack`.
 static SENT_BACK_REACHED: AtomicU64 = AtomicU64::new(0);
 
@@ -377,6 +381,7 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         Phase::ServiceStaged => &STAGED_REACHED,
         Phase::ServiceChangedPathsRead => &CHANGED_PATHS_READ_REACHED,
         Phase::ServiceTreeRead => &TREE_READ_REACHED,
+        Phase::ServiceBuildStart => &BUILD_START_REACHED,
         Phase::ServiceSentBack => &SENT_BACK_REACHED,
         Phase::MergeCarried
         | Phase::MergeClearIndex

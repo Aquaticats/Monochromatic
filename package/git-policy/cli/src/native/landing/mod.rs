@@ -245,11 +245,6 @@
 //! - `service_messages_of_a_work_that_was_not_handed_over.rs`:
 //!   the words for work a hand-off could not hand to the commit service,
 //!   in the words of what stopped it.
-//! - `service_native.rs`:
-//!   the commits real Git builds for the service:
-//!   an editor,
-//!   a signature,
-//!   and what the service does not embed.
 //! - `service_object_questions_left_to_git.rs`:
 //!   the object questions a declined in-process reader leaves to Git:
 //!   a commit's own bytes and whether the objects a request names are gone.
@@ -270,6 +265,11 @@
 //!   and what that walk cost.
 //! - `service_pruned.rs`:
 //!   how a commit headed for the service notices that its prepared content was removed before it landed.
+//! - `service_native.rs`:
+//!   the commits real Git builds for the service:
+//!   an editor,
+//!   a signature,
+//!   and what the service does not embed.
 //! - `service_replay_conclusion.rs`:
 //!   the refusal of a conclusion whose operation another command ended while the commit was prepared.
 //! - `service_replay_line_text.rs`:
