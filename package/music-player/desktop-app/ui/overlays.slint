@@ -59,8 +59,8 @@ export component FeedbackOverlay inherits Rectangle {
             }
 
             // Pointer shield over the whole card, under the Undo and dismiss controls. A Rectangle passes clicks through,
-            // so a click on the message text used to press the Previous, Play or Next button that the card covers. It is
-            // not a control, so it has no hover layer and keeps the default cursor.
+            // so a click on the message text would otherwise reach the track row the card floats over and select that
+            // track. It is not a control, so it has no hover layer and keeps the default cursor.
             body-shield := TouchArea {
                 width: parent.width;
                 height: parent.height;
