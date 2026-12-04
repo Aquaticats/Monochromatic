@@ -27,7 +27,9 @@ use super::support::{
     Fixture,
     bounded_for,
     fixture,
+    own_group,
     pseudo_terminal_slave_name,
+    spawn_owned,
     wrapper_first_path,
 };
 use git_policy_cli::child_environment::NO_ANSWER_PROGRAM;
@@ -215,6 +217,9 @@ fn run_at(
         });
     }
     let mut child: Child = command.spawn().expect("the command at the terminal starts");
+    // This helper asks `setsid` for a session of its own, which a child in a group `spawn_owned` made could not have,
+    //  so its own group is handed to this thread's fixtures here instead.
+    own_group(&child);
     let bound: u64 = TERMINAL_BOUND_SECONDS.parse().unwrap_or(30);
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(bound);
@@ -389,7 +394,7 @@ fn start_sshd(
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let started: Sshd = Sshd {
-        child: command.spawn().expect("the throwaway sshd starts"),
+        child: spawn_owned(&mut command).expect("the throwaway sshd starts"),
     };
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(10);

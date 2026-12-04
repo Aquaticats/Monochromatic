@@ -33,6 +33,7 @@ use super::support::{
     git,
     remove,
     run_wrapped,
+    spawn_owned,
     stderr_of,
     wrapper_first_path,
 };
@@ -167,16 +168,15 @@ impl Held {
 
     /// Start the add of `held` and wait until Git's checkout reached the stalled filter.
     fn start_held_add(&mut self) {
-        let child: Child = self
-            .command(
-                self.repo.as_path(),
-                &["worktree", "add", "--quiet", "-b", HELD_NAME, "../held"],
-            )
+        let mut command: Command = self.command(
+            self.repo.as_path(),
+            &["worktree", "add", "--quiet", "-b", HELD_NAME, "../held"],
+        );
+        command
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the held add starts");
+            .stderr(Stdio::piped());
+        let child: Child = spawn_owned(&mut command).expect("the held add starts");
         self.child = Some(child);
         self.wait_for(&self.fixture.root.join("held-started"));
     }

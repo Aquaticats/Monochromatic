@@ -22,6 +22,7 @@ use super::support::{
     fixture,
     git,
     observe,
+    own_group,
     repository,
     stderr_of,
 };
@@ -1743,6 +1744,9 @@ fn observe_push(
         });
     }
     let child: std::process::Child = command.spawn().expect("the wrapped push starts");
+    // The helper asks `setsid` for a session of its own, which a child in a group `spawn_owned` made could not have,
+    //  so its own group is handed to this thread's fixtures here instead.
+    own_group(&child);
     let output: std::process::Output = child.wait_with_output().expect("the wrapped push finishes");
     assert_ne!(
         std::os::unix::process::ExitStatusExt::signal(&output.status),

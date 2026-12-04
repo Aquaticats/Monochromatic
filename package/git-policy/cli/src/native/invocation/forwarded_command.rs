@@ -155,6 +155,19 @@ pub struct ResolvedCommand {
     ///  environment Git gives it,
     ///  which a substituted argument vector would lose.
     pub shell_command: Option<Vec<OsString>>,
+    /// What:
+    ///  Whether the command word is one Git will not find at all:
+    ///  no built-in,
+    ///  no installed `git-<word>` and no alias.
+    /// Why:
+    ///  Git answers such a word with its own error and,
+    ///  under `help.autocorrect`,
+    ///  may run the command it guessed instead
+    ///  (`help_unknown_cmd` in `help.c`),
+    ///  so a mistyped `git rset --hard` ran a hard reset that no guard was asked about.
+    ///  A word Git finds as an installed command or as an alias is never corrected,
+    ///  so only this answer carries the rule.
+    pub(crate) missing_word: bool,
 }
 
 /// Methods over a resolved command.
@@ -218,6 +231,10 @@ pub use crate::alias_value::{
     split_alias_command,
 };
 
+/// The one option the wrapper adds to the word that names no command,
+///  re-exported here so every caller reaches it beside the resolution that finds that route.
+pub(crate) use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
+
 /// What:
 ///  The resolved command for the current arguments with a route.
 /// Why:
@@ -267,6 +284,7 @@ fn resolved_with_shell_command(
         subcommand,
         route,
         shell_command,
+        missing_word: false,
     };
 }
 
@@ -438,7 +456,12 @@ fn resolve_command(
             &name,
             current_directory,
         ) else {
-            return resolved(current.as_slice(), &layout, Route::Unresolved);
+            // Nothing defines this word, so Git's own error is the answer unless `help.autocorrect` makes it run the
+            //  command it guessed. This is the one ending whose argument list the forward plan rewrites.
+            let mut missing: ResolvedCommand =
+                resolved(current.as_slice(), &layout, Route::Unresolved);
+            missing.missing_word = true;
+            return missing;
         };
         // Git decides what an alias is from its first byte, and splits the value it read, without trimming it.
         if value.first() == Some(&b'!') {

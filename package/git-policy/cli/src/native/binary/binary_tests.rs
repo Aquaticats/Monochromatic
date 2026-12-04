@@ -440,6 +440,11 @@ mod builtin;
 #[path = "binary_alias_expansion_tests.rs"]
 mod alias_expansion;
 
+/// A word that names no command goes to Git with autocorrection switched off,
+///  so the command Git guessed never runs and the edit the person made stands.
+#[path = "binary_autocorrection_tests.rs"]
+mod autocorrection;
+
 /// Every place a guarded command behind a `!` alias acts in:
 ///  the files of the worktree its words name,
 ///  and the index and `HEAD` of the repository Git's exported `GIT_DIR` keeps.
