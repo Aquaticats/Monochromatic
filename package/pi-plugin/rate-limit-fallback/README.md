@@ -103,6 +103,7 @@ in this order:
 - `qwen-token-plan-individual/deepseek-v4.1-flash-1017`
 - `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`
 - `opencode-go/deepseek-v4.1-flash`
+- `neuralwatt/deepseek-v4.1-flash`
 - `neuralwatt/deepseek-v4.1-flash-flex`
 
 The owner set the reviewer's order,
@@ -122,11 +123,30 @@ One list carries both pools' order,
 so a match with the reviewer's cannot drift apart from it,
 and `src/writer-order.unit.test.ts` fails if either pool stops asking it.
 
-Standard NeuralWatt's `neuralwatt/deepseek-v4.1-flash` is no member:
-the owner closed it to writers on 2026-11-11,
-and `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md` keeps it closed.
-`src/writer-order.unit.test.ts` fails if that member or the provider named `deepseek`
-comes back to either pool.
+Standard NeuralWatt's `neuralwatt/deepseek-v4.1-flash` is a member again since 2026-12-04,
+placed just before the flex lane.
+The owner typed:
+"Re-open the Neuralwatt standard pool,
+placed just before the flex pool.
+Retire it whenever flex-10 goes live."
+(the same record,
+"Neuralwatt's standard pool is open again,
+just before the flex pool").
+The lane had closed on 2026-11-11,
+when the owner replaced it with the qwen plan's DeepSeek pool,
+and left this list on 2026-11-26.
+
+When `flex-10` goes live,
+the owner's instruction retires it in one commit:
+remove the `{ provider: 'neuralwatt', id: 'deepseek-v4.1-flash' }` entry from `BOTH_POOLS_MEMBERS`,
+so both pools ask the flex lane
+(or the `flex-10` id the owner names that day) alone,
+and close the driver's `neuralwatt` entry again:
+`package/pi-shared/subagent-driver/src/pool-limits.ts`,
+with `limit: CLOSED_POOL_LIMIT`
+and a `closed` reason saying the owner retired it when `flex-10` went live,
+which is the one place that pool's room is carried.
+`src/writer-order.unit.test.ts` fails if the provider named `deepseek` comes back to either pool.
 
 No request is sent to the provider named `deepseek`.
 An unregistered member
@@ -369,7 +389,7 @@ The answer and the body measured to compose it are in `doc/captures.md`,
 under the capture of the spent-balance answer.
 The pool read the status as no refusal it knew,
 so its last branch handed the answer up and the run ended,
-although the other three members could still serve requests;
+although the other four members could still serve requests;
 one of the two rounds had a rented machine standing.
 The request goes on with the same transcript,
 and the member is passed over for the time its answer names when it names one,
@@ -698,7 +718,7 @@ because an unregistered member is passed over the same way.
 Pi compacts on a threshold
 taken from that pair,
 so a writer or reviewer run may fill the head member's window,
-1,000,000 tokens over the four members this package asks,
+1,000,000 tokens over the five members this package asks,
 before Pi compacts.
 A run started after the built copy was rebuilt on 2026-11-27T17:28:33-05:00 recorded a context window of
 1,000,000 tokens in its `summary.json`,
@@ -777,9 +797,8 @@ because Pi derives the limit from the same window
 (`@earendil-works/pi-ai` dist/api/simple-options.js, `clampMaxTokensToContext`:
 `room = model.contextWindow - input - margin`,
 then `Math.min(maxTokens, Math.max(1, room))`).
-Measured on 2026-11-30 with the installed release against the sizes the four recorded refusals
-carried,
-through a stand-in transcript of each size and the four members' own windows and output limits
+Measured on 2026-11-30 with the installed release against the sizes the four recorded refusals carried,
+through a stand-in transcript of each size and the five members' own windows and output limits
 (`~/temp/agent/pi-plugin-rate-limit-fallback-…-scratch/keep/` holds the run and its numbers):
 at an input of 513,994 tokens Pi asks Synthetic's member for 6,198 output tokens, at 519,384 for 808,
 and at 523,810 for 1,
@@ -1259,13 +1278,14 @@ a member's own non-size error still ends the turn at that member either way.
   and the six transport failures,
   which each adapter reports in its own text and which the pool moves on from before output.
   The pool's own rules for a member too small for the request are held there too,
-  over stand-in members that report the four members' real windows:
+  over stand-in members that report the five members' real windows:
   `src/too-small-member.unit.test.ts` proves such a member is passed over,
   with the owner's two examples,
   a request no member can hold,
   the same member asked again on the next request,
   the edge where the input fits and the output limit does not,
-  and the output limit clamped at the small member;
+  the output limit clamped at the small member,
+  and a request only Neuralwatt's standard lane can hold,
   `src/request-size.unit.test.ts` pins the size the router compares with a window.
   `src/member-server-error.unit.test.ts` holds a member's 500,
   502 and 504 before any output:

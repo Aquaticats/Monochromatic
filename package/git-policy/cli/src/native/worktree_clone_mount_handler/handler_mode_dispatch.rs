@@ -39,6 +39,7 @@ use super::record_checkout_mode;
 use super::root_mode_caller::NotRootRefusal;
 use super::root_mode_names::RootModeMisuse;
 use super::shutdown_unmount_mode;
+use super::write_boot_units_mode;
 use crate::diagnostic_lines_off_the_calling_thread::write;
 use crate::start_probe::{
     FingerprintPaths,
@@ -464,6 +465,10 @@ pub fn run_behind_at(
         })),
         HandlerMode::MountPathDescendant(request) => report(behind_the_gate(gate, || {
             return mount_path_descendant_mode::run(&request)
+                .map_err(|failure| return failure.message());
+        })),
+        HandlerMode::WriteBootUnits(request) => report(behind_the_gate(gate, || {
+            return write_boot_units_mode::run(&request)
                 .map_err(|failure| return failure.message());
         })),
     };
