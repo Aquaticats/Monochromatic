@@ -44,6 +44,8 @@ The registration names are the ones the fakes of 2026-12-01 compared:
 
 A markdown transformer adds no registration name, because none of those fakes gave it one,
 and a read or a state change records no name either.
+Pi 1.8.0 added `appendUsage(record)` as such a state change:
+the host records the call and the record it was given and adds no name to the list above.
 
 ## What a plugin opts into
 
