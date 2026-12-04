@@ -133,6 +133,16 @@
 //! - `mount_path_descendant_mode.rs`:
 //!   the mode's own entry:
 //!   where a run reads and the lines it answers.
+//! - `write_boot_units_mode_refusals.rs`:
+//!   why one boot-units write wrote nothing,
+//!   one cause per variant and the words each answers.
+//! - `write_boot_units_mode_writing.rs`:
+//!   one plan's files written under a root,
+//!   the guard of the folder and the read that decides write,
+//!   stand or differ.
+//! - `write_boot_units_mode.rs`:
+//!   the mode's own entry:
+//!   the record it reads and the files it writes or prints.
 //! - `sweep_first_attach.rs`:
 //!   this boot's first attach,
 //!   claimed after the key check and written before the receipt.
@@ -415,6 +425,18 @@ pub mod mount_path_descendant_mount_placement;
 /// One nested dataset mounted beneath the recorded checkout.
 pub mod mount_path_descendant_mode;
 
+/// Why one boot-units write wrote nothing,
+/// one cause per variant and the words each answers.
+pub mod write_boot_units_mode_refusals;
+
+/// One plan's files written under a root,
+/// the guard of the folder and the read that decides write, stand or differ.
+pub mod write_boot_units_mode_writing;
+
+/// The route's boot and shutdown units written at the paths systemd reads,
+/// or printed and nothing written.
+pub mod write_boot_units_mode;
+
 /// The per-slot claim every sweep takes before it acts on a clone.
 pub mod per_slot_root_claim;
 
@@ -450,6 +472,7 @@ pub use handler_mode_arguments::{
     HolderScanInvocation,
     MountPathDescendantRequest,
     RecordCheckoutRequest,
+    WriteBootUnitsRequest,
 };
 /// The command line,
 /// the two statuses and the refusal a root-mode misuse answers.
