@@ -1,5 +1,22 @@
 [tasks.lint]
-extends = "lint"
+description = "Type check this package, lint it, then check that its committed bundle is what its build writes"
+# Three steps in order, not the shared fanout template: `check:bundle` runs the package's own build over `bundle/node`, and a bundle
+# that differs would then compete for the run's attention with the lint's own findings, which the fanout would report beside it.
+# Every Claude Code session on this machine runs that bundle at each Bash call, so its drift belongs in the check each round runs.
+run = ["mise run lint:types", "mise run lint:oxlint", "mise run check:bundle"]
+
+[tasks."check:bundle"]
+description = "Build this package, then fail when a committed file under bundle/node differs from what the build writes, naming each file with the digests the commit holds and the build writes"
+# The build runs first, through `depends` rather than a `run` array, so this task reads the files a build of this tree has just written.
+depends = ["build:js:node"]
+# The check is started through this script and not as a program, because a third file in `src` with a top-level `await` makes the
+# TypeScript API server behind Oxlint's semantic bridge panic and stops `lint:oxlint`
+# (`doc/troubleshooting/typescript-7-config-registry-nil-panic.md`); the module says the same beside `runTheCheck`.
+shell = "node --input-type=module-typescript -e"
+run = """
+const { runTheCheck } = await import('./src/check-the-committed-bundle-is-what-its-source-builds.ts')
+process.exitCode = await runTheCheck()
+"""
 
 [tasks."lint:types"]
 extends = "lint:types"
