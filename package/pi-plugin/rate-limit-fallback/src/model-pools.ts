@@ -34,8 +34,12 @@ const ROUTING_API = 'rate-limit-fallback';
  One list, named by both pools, rather than two equal ones, so that a match with the reviewer's list cannot drift
  apart from it.
 
- NeuralWatt's standard DeepSeek lane is no member: the owner closed it to writers on 2026-11-11, and it left this
- list on 2026-11-26. The provider named `deepseek` is never a member of either pool (the same record).
+ NeuralWatt's standard DeepSeek lane is a member again since 2026-12-04, placed just before the flex lane: the owner
+ typed "Re-open the Neuralwatt standard pool, placed just before the flex pool. Retire it whenever flex-10 goes live."
+ (the same record, "Neuralwatt's standard pool is open again, just before the flex pool"). It closed on 2026-11-11 with
+ "Please replace the neuralwatt standard deepseek pool with qwen-token-plan-individual deepseek-v4.1-flash-1017", and
+ it left this list on 2026-11-26; it is retired again on the day `flex-10` is live, and `README.md` says in one passage
+ which member that removes. The provider named `deepseek` is never a member of either pool (the same record).
  */
 const BOTH_POOLS_MEMBERS = [
   {
@@ -48,6 +52,10 @@ const BOTH_POOLS_MEMBERS = [
   },
   {
     provider: 'opencode-go',
+    id: 'deepseek-v4.1-flash',
+  },
+  {
+    provider: 'neuralwatt',
     id: 'deepseek-v4.1-flash',
   },
   {

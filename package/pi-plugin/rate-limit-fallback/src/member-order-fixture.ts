@@ -42,10 +42,13 @@ function targetOf({
 /**
  Writer members, the reviewer's list the owner asked for on 2026-11-27
  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
- "The writer's members become the reviewer's": "Change writer's list to match the reviewer's list.").
+ "The writer's members become the reviewer's": "Change writer's list to match the reviewer's list."),
+ with Neuralwatt's standard DeepSeek lane re-opened just before its flex lane on 2026-12-04
+ (the same record, "Neuralwatt's standard pool is open again, just before the flex pool").
  Spelled out here rather than read from the package's pool table, so a pool change fails a test.
  */
 export const WRITER_TARGETS: readonly [
+  Model<Api>,
   Model<Api>,
   Model<Api>,
   Model<Api>,
@@ -65,6 +68,10 @@ export const WRITER_TARGETS: readonly [
   },),
   targetOf({
     provider: 'neuralwatt',
+    id: 'deepseek-v4.1-flash',
+  },),
+  targetOf({
+    provider: 'neuralwatt',
     id: 'deepseek-v4.1-flash-flex',
   },),
 ];
@@ -73,6 +80,7 @@ export const WRITER_TARGETS: readonly [
  Reviewer members in preference order, which the writer's list now matches.
  */
 export const REVIEWER_TARGETS: readonly [
+  Model<Api>,
   Model<Api>,
   Model<Api>,
   Model<Api>,
@@ -88,6 +96,10 @@ export const REVIEWER_TARGETS: readonly [
   },),
   targetOf({
     provider: 'opencode-go',
+    id: 'deepseek-v4.1-flash',
+  },),
+  targetOf({
+    provider: 'neuralwatt',
     id: 'deepseek-v4.1-flash',
   },),
   targetOf({

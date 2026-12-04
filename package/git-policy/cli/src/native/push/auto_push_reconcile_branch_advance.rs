@@ -374,6 +374,7 @@ pub(crate) fn record_merge_intent(
         new_oid: merge_oid.to_owned(),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     let record: PathBuf = write_merge_intent(dir, &intent).ok()?;
     return Some((record, intent));

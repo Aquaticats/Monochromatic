@@ -34,6 +34,10 @@
 //! - `merge_isolation_recovery_saved_merge_finish_tests.rs`:
 //!   the finish of a merge a command saved on its side ref,
 //!   and what each refusal keeps.
+//! - `merge_isolation_recovery_saved_merge_made_again_tests.rs`:
+//!   the merge a command saved beside an open merge,
+//!   made again on the head that merge concluded at,
+//!   and every state that keeps today's ending.
 //! - `merge_isolation_recovery_installed_merge_tests.rs`:
 //!   a merge whose index an earlier attempt wrote,
 //!   and every way the next command
@@ -94,6 +98,11 @@ mod late_changes;
 /// The finish of a merge a command saved on its side ref.
 #[path = "merge_isolation_recovery_saved_merge_finish_tests.rs"]
 mod saved_merge_finish;
+
+/// The merge a command saved beside an open merge,
+/// made again on the head that merge concluded at.
+#[path = "merge_isolation_recovery_saved_merge_made_again_tests.rs"]
+mod saved_merge_made_again;
 
 /// A merge whose index an earlier attempt wrote.
 #[path = "merge_isolation_recovery_installed_merge_tests.rs"]
