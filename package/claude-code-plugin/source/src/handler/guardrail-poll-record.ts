@@ -1,7 +1,9 @@
 /**
  The guardrail's small record of each session thread's previous tool call.
 
- One file per main thread or subagent, 121 to 123 bytes, replaced whole by an atomic rename.
+ One file per main thread or subagent, 133 to 135 bytes, replaced whole by an atomic rename.
+ It also carries the transcript row kinds the thread has already been warned about,
+ which make it longer by the kind's own name and keep one warning for each kind.
  A record is read only to judge the call that follows it,
  so one untouched for {@link RECORD_MAX_AGE_MS} is ignored and removed when a thread's first record is made;
  the folder never grows past the threads of one day.
@@ -38,8 +40,8 @@ const loggerForRecords = tagged({ tag: 'guardrail-poll-record', },);
  Set by what the folder costs at that age,
  measured on this machine at 2026-12-02T23:28:19-05:00:
  50 threads (main-thread and subagent transcripts together) were written to in the day before,
- and a record is 121 to 123 bytes, read off four records one pipe test wrote,
- so a day of them is about 6 KB.
+ and a record is 133 to 135 bytes, read off eleven records one pipe test wrote,
+ so a day of them is under 7 KB.
  A longer retention would hold files nothing reads:
  a record this old is treated as absent,
  because a thread that made no call for a day is not judged on a call it made a day ago.
@@ -78,6 +80,12 @@ type PreviousCall = {
    Byte size of the thread's transcript when the previous call's hook ran.
    */
   readonly transcriptBytes: number;
+
+  /**
+   Kinds of transcript rows this thread has already been warned about,
+   so one warning stands for each kind in a record's life.
+   */
+  readonly warnedKinds: readonly string[];
 };
 
 //endregion Types
@@ -174,7 +182,41 @@ function previousCallOf(value: unknown,): PreviousCall | typeof NO_RECORD {
     callKey,
     toolUseId,
     transcriptBytes,
+    warnedKinds: warnedKindsOf(value,),
   };
+}
+
+/**
+ Reads the row kinds a record says were already warned about.
+
+ A record written before these kinds were kept holds none, and one whose field is not a list of strings
+ keeps nothing from it: a warning given once per record is worth less than a record that is read.
+
+ @param value - parsed record file content
+
+ @returns the kinds the record holds, empty when it holds none this check can read
+
+ @example
+ ```ts
+ warnedKindsOf({ warnedKinds: ['data-flow-records'] }); // ['data-flow-records']
+ ```
+ */
+function warnedKindsOf(value: Readonly<Record<string, unknown>>,): readonly string[] {
+  /**
+   The record's own list of kinds.
+   */
+  const {warnedKinds} = value;
+  if (!Array.isArray(warnedKinds,))
+    return [];
+  /**
+   Kinds read from that list.
+   */
+  const kinds: string[] = [];
+  for (const kind of warnedKinds) {
+    if ((typeof kind) === 'string')
+      kinds.push(kind,);
+  }
+  return kinds;
 }
 
 /**

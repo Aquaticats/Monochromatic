@@ -222,6 +222,48 @@ Subagent transcripts carry the same row kind:
 one of 2026-12-02 held two such rows among 343,
 read by kind on 2026-12-03.
 
+Fixed by the follow-up round named above,
+which landed as `53d7fd56c3`;
+the section below records what it measured.
+
+## The block of polls counts what an entry is, measured at 2026-12-03T03:20:24-05:00
+
+Branch `fix/claude-code-plugin-guardrail-the-block-of-polls-denies-a-poll-in-a-live-session-whatever-rows-the-harness-adds`,
+unapproved and non-final.
+The block now asks which row is an entry,
+from a list of the six things a person or the harness puts in the conversation,
+and reads every other row as the harness's own bookkeeping.
+A row kind none of those lists holds is no entry either,
+and the thread's record keeps the kinds it warned about,
+so standard error gets one line naming each such kind once in a record's life.
+The lists are in `package/claude-code-plugin/source/src/handler/guardrail-poll-row-kinds.ts`,
+each kind read off this project's 16 transcripts of 2026-12-03
+(1,545,638 rows,
+printed as kinds,
+keys and counts and never a message's text).
+
+`data-flow-records` is bookkeeping there,
+so the six rows of the live session above are a call,
+its two hook records,
+its result,
+the request row and one bookkeeping row:
+no entry stands between the two calls,
+and the second call is denied.
+That shape is a unit test and a pipe test of the built bundle,
+and the same control is red on the sources before the fix.
+Of the 6,920 identical consecutive calls in those transcripts,
+6,501 have nothing but the first call's own rows between them,
+and none of the rows between any of them is a kind nothing has classified.
+
+Not established:
+no live Claude Code session was run against this branch,
+so whether the harness has written a call's own row when the hook reads the transcript size is still open,
+as it was at the merge above;
+if it has,
+an ordinary repeat is allowed,
+which lets a poll through and never denies wrongly.
+The coordinating session owns that proof.
+
 ## The cost-dismissal log is still written by Pi runs older than the turn-off, measured at 2026-12-03T01:44:57-05:00
 
 A new `shadow.jsonl` stands beside the log that was set aside,

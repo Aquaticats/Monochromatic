@@ -9,6 +9,13 @@
  so the check keeps one small record per thread
  and reads only the bytes the transcript gained since the previous call.
 
+ What those bytes hold depends on the order the harness writes its transcript in,
+ which the bytes themselves tell:
+ the previous call's own `tool_use` row opens them where the harness wrote that call's message after its hook read,
+ and this call's own row ends them where the harness wrote its message before this call's hook read.
+ Both cases answer the same call the same way, and the other module
+ names which rows stand before the previous call's own row and are no entry.
+
  @module
  */
 
@@ -31,7 +38,8 @@ import {
 } from './guardrail-poll-record.ts';
 import {
   DELTA_MAX_BYTES,
-  onlyOwnRowsAdded,
+  type PreviousCallRowStanding,
+  rowsBetweenCalls,
 } from './guardrail-poll-transcript-delta.ts';
 
 //region Constants
@@ -57,10 +65,18 @@ const SAFE_ID_CHARACTERS: ReadonlySet<string> = new Set([
 const SUBAGENT_FOLDER_NAME = 'subagents';
 
 /**
+ Standing of the previous call's own `tool_use` row when the check finds it in neither place it can be.
+ */
+const WRITTEN_IN_NEITHER_PLACE: PreviousCallRowStanding = 'in-neither-place';
+
+/**
  What the denial says.
  It begins with `poll blocked`, the words the owner asked for,
  and every remedy in it holds in any kind of session:
  a plain one, a Code Mode one, and a subagent.
+ It names no way to make the same call pass:
+ a call that repeats itself with nothing written between the two cannot show anything new,
+ and a guard that says how to get round itself is not a guard.
  */
 const POLL_BLOCKED_REASON: string = [
   'poll blocked: this call names the same tool with the same whole input as the previous tool call of this thread,',
@@ -72,8 +88,8 @@ const POLL_BLOCKED_REASON: string = [
   'In a Code Mode session a command moves to the background after a second and the script goes on without it,',
   'so end the script as well; the same notification then carries the command\'s result to the next turn.',
   'An agent you are waiting on notifies you when it finishes.',
-  'If something did happen between the two calls, the harness had not written it to the transcript yet:',
-  'change the input (another `description`, for example) and the call goes through.',
+  'If something did happen between the two calls, the harness had not written it to the transcript when this check read the file:',
+  'this denial is then about that lag and not about the call, so go on from what happened rather than from this call.',
 ].join(' ',);
 
 //endregion Constants
@@ -149,6 +165,86 @@ function transcriptOfThread({
 //region Verdict
 
 /**
+ Writes one line to standard error for each transcript row kind this check has never seen,
+ and answers the kinds this thread has now been warned about.
+
+ A kind is warned about once in a record's life: a session that writes such a row on every turn
+ would otherwise fill its log with the same line.
+ Standard output carries the hook's answer to the harness and nothing else,
+ so an unseen kind can never reach it.
+
+ @param unseenKinds - kinds this read found that this check does not classify
+
+ @param alreadyWarned - kinds this thread was warned about before
+
+ @returns every kind this thread has now been warned about
+
+ @example
+ ```ts
+ warnAboutUnseenKinds({ unseenKinds: ['data-flow-records'], alreadyWarned: [] });
+ ```
+ */
+function warnAboutUnseenKinds({
+  unseenKinds,
+  alreadyWarned,
+}: {
+  readonly unseenKinds: readonly string[];
+  readonly alreadyWarned: readonly string[];
+},): readonly string[] {
+  /**
+   Kinds this thread has been warned about, this read's included.
+   */
+  const warned: string[] = [...alreadyWarned,];
+  for (const kind of unseenKinds) {
+    if (warned.includes(kind,))
+      continue;
+    warned.push(kind,);
+    loggerForPoll.warn(
+      `a transcript row of kind "${kind}" is one this check has never seen, so it is no entry between two calls;`
+        + ' classify that kind in guardrail-poll-row-kinds.ts',
+    );
+  }
+  return warned;
+}
+
+/**
+ Writes one line to standard error when the check could not place the previous call's own `tool_use` row.
+
+ That row stands in the added bytes when the harness wrote the previous call's message after its hook read,
+ and behind them when it wrote the message before that read.
+ In neither place it is nowhere the check can see:
+ the transcript holds no row the check can read as the previous call's message,
+ so every added row is judged by its kind and none is taken for that message.
+ The line says so, and it is never on standard output,
+ which carries the hook's answer to the harness and nothing else.
+
+ The check cannot look behind the added bytes to prove where the row stands, because that scan has no bound;
+ this call's own row in the added bytes is what proves the other order, and without it the line is written.
+
+ @param previousToolUseId - `tool_use_id` of the call the thread made before this one
+
+ @param toolUseId - `tool_use_id` of the call being judged
+
+ @example
+ ```ts
+ warnAboutTheMissingPreviousCallRow({ previousToolUseId: 'toolu_0', toolUseId: 'toolu_1' });
+ ```
+ */
+function warnAboutTheMissingPreviousCallRow({
+  previousToolUseId,
+  toolUseId,
+}: {
+  readonly previousToolUseId: string;
+  readonly toolUseId: string;
+},): void {
+  loggerForPoll.warn(
+    `the previous call's own tool_use row stands in neither the added bytes nor before them:`
+      + ` no added row is read as ${previousToolUseId}'s own, and every one of them is judged by its kind`
+      + ` (judging ${toolUseId})`,
+  );
+}
+
+/**
  Judges one tool call, and keeps it as its thread's previous call.
 
  @param event - hook input of the call
@@ -205,6 +301,48 @@ async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise
       toolName: event.tool_name,
       toolInput: event.tool_input,
     },);
+    /**
+     Kinds this thread has already been warned about, which this call's record keeps.
+     */
+    let warnedKinds: readonly string[] = (previous === NO_RECORD)
+      ? []
+      : previous.warnedKinds;
+    /**
+     Whether every row between the two calls is the previous call's own,
+     which is only asked of an identical call whose added bytes this check may read.
+     */
+    let everyRowIsTheCallsOwn = false;
+    if ((previous !== NO_RECORD) && (previous.callKey === callKey)
+      && (size >= previous.transcriptBytes)
+      // A transcript that shrank was rewritten, and one that grew past the cap holds more than the call's own rows.
+      && ((size - previous.transcriptBytes) <= DELTA_MAX_BYTES)) {
+      /**
+       What stands between the previous call and this one, which kinds this check has never seen,
+       and where the previous call's own row stands.
+       */
+      const {
+        everyRowIsTheCallsOwn: onlyOwnRows,
+        unseenKinds,
+        previousCallRowStanding,
+      } = await rowsBetweenCalls({
+        transcript,
+        fromByte: previous.transcriptBytes,
+        toByte: size,
+        previousToolUseId: previous.toolUseId,
+        toolUseId: event.tool_use_id,
+        toolName: event.tool_name,
+      },);
+      everyRowIsTheCallsOwn = onlyOwnRows;
+      if (previousCallRowStanding === WRITTEN_IN_NEITHER_PLACE)
+        warnAboutTheMissingPreviousCallRow({
+          previousToolUseId: previous.toolUseId,
+          toolUseId: event.tool_use_id,
+        },);
+      warnedKinds = warnAboutUnseenKinds({
+        unseenKinds,
+        alreadyWarned: warnedKinds,
+      },);
+    }
     await writePreviousCall({
       path,
       isNewThread: previous === NO_RECORD,
@@ -212,19 +350,10 @@ async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise
         callKey,
         toolUseId: event.tool_use_id,
         transcriptBytes: size,
+        warnedKinds,
       },
     },);
-    if ((previous === NO_RECORD) || (previous.callKey !== callKey))
-      return false;
-    // A transcript that shrank was rewritten, and one that grew past the cap holds more than the call's own rows.
-    if ((size < previous.transcriptBytes) || ((size - previous.transcriptBytes) > DELTA_MAX_BYTES))
-      return false;
-    return await onlyOwnRowsAdded({
-      transcript,
-      fromByte: previous.transcriptBytes,
-      toByte: size,
-      toolUseId: previous.toolUseId,
-    },);
+    return everyRowIsTheCallsOwn;
   } catch (error) {
     loggerForPoll.warn(`poll check skipped, this call goes through: ${String(error,)}`,);
     return false;
