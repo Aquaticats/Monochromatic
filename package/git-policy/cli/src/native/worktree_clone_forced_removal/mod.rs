@@ -280,6 +280,11 @@
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the `blocker-ended` line for each ending.
+//! - `the_reasons_the_child_is_asked.rs`:
+//!   why the act went on in a child of the command's own session,
+//!   as one value of three shapes,
+//!   the clause that says it and the one thing a person can do about the holder,
+//!   and the weighing that reads it.
 //! - `the_childs_act.rs`:
 //!   the child that takes the act out of the command's session,
 //!   rereads the plan the order wrote,
@@ -500,6 +505,12 @@ pub mod the_path_holders_the_commands_namespace_has;
 
 /// The pass that finds the path holders of the command's own namespace.
 pub mod the_path_holders_in_the_commands_namespace;
+
+/// Why the act went on in a child of the command's own session:
+/// the three shapes of that reason,
+/// the clause that says it,
+/// and the weighing that reads it.
+pub mod the_reasons_the_child_is_asked;
 
 /// The child of the act's own session and the answer it files.
 pub mod the_childs_act;
