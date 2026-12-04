@@ -20,6 +20,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
 };
 use git_policy_cli::service_client::{
     Activation,
@@ -151,17 +152,18 @@ fn start(
     let mut sockets: Vec<PathBuf> = Vec::new();
     for git_dir in [&worktrees.main_git_dir, &worktrees.linked_git_dir] {
         let socket: PathBuf = socket_for(services.runtime.as_path(), git_dir.as_path());
-        let child: Child = super::support::service_command()
-            .args(["--journal"])
-            .arg(fixture.root.join("journal"))
-            .arg("--path")
-            .arg(&socket)
-            .args(["--instance", instance_of(git_dir.as_path()).as_str()])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to())
-            .spawn()
-            .expect("the service starts");
+        let child: Child = spawn_owned(
+            super::support::service_command()
+                .args(["--journal"])
+                .arg(fixture.root.join("journal"))
+                .arg("--path")
+                .arg(&socket)
+                .args(["--instance", instance_of(git_dir.as_path()).as_str()])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+        )
+        .expect("the service starts");
         services.children.push(child);
         sockets.push(socket);
     }

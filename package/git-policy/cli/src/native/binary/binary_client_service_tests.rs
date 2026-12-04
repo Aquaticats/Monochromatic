@@ -24,6 +24,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
 };
 use std::ffi::OsStr;
 use std::path::{
@@ -447,7 +448,7 @@ fn service_with_git_and_variables_and_stderr(
     for (variable, value) in variables {
         command.env(variable, value);
     }
-    let child: Child = command.spawn().expect("the service starts");
+    let child: Child = spawn_owned(&mut command).expect("the service starts");
     let held: Held = Held {
         child,
         runtime,
@@ -541,12 +542,11 @@ fn an_index_writer_waits_for_the_service_to_finish_landing_and_says_so() {
         name.as_str(),
         &["commit", "--quiet", "-m", "slow landing", "--", "a.txt"],
     );
-    let landing_child: Child = landing
+    landing
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the commit starts");
+        .stderr(Stdio::piped());
+    let landing_child: Child = spawn_owned(&mut landing).expect("the commit starts");
     let began: Instant = Instant::now();
     while !entered.exists() {
         assert!(
@@ -564,12 +564,11 @@ fn an_index_writer_waits_for_the_service_to_finish_landing_and_says_so() {
     );
     let mut adding: Command = served(&fixture, &repo, name.as_str(), &["add", "b.txt"]);
     adding.env("CLI_GIT_WAIT_NOTICE_SECONDS", "1");
-    let mut adding_child: Child = adding
+    adding
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the add starts");
+        .stderr(Stdio::piped());
+    let mut adding_child: Child = spawn_owned(&mut adding).expect("the add starts");
     let adding_stderr = adding_child.stderr.take().expect("piped standard error");
     let (noticed, notice) = std::sync::mpsc::channel::<()>();
     let reader = std::thread::spawn(move || {

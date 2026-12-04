@@ -30,6 +30,7 @@ use super::support::{
     remove,
     repository,
     run_wrapped,
+    spawn_owned,
 };
 use git_policy_cli::stale_ref_lock_judge::MARGIN;
 /// The name the PID file of a lock is written under.
@@ -212,7 +213,7 @@ fn hold_fetch(stage: &Stage) -> Held {
         .current_dir(stage.repo.as_path())
         .args(["fetch", "--prune", "--quiet", "origin"])
         .env("STALE_LOCK_READY", ready.as_os_str());
-    let child: Child = command.spawn().expect("start git fetch");
+    let child: Child = spawn_owned(&mut command).expect("start git fetch");
     let mut held: Held = Held {
         child,
         _input: None,
@@ -241,7 +242,7 @@ fn hold_transaction(
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
-    let mut child: Child = command.spawn().expect("start git update-ref");
+    let mut child: Child = spawn_owned(&mut command).expect("start git update-ref");
     let mut input: ChildStdin = child.stdin.take().expect("input");
     let output = child.stdout.take().expect("output");
     input

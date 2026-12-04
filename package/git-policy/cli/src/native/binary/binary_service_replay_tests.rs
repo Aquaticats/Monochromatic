@@ -36,6 +36,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
     start_fixture_service,
 };
 use git_policy_cli::service_fault::QUEUED_DIRECTORY_VARIABLE;
@@ -238,7 +239,7 @@ fn start_with_phase(
             format!("{phase}:pause:{}", directory.display()),
         );
     }
-    let mut child: Child = command.spawn().expect("the wrapped commit starts");
+    let mut child: Child = spawn_owned(&mut command).expect("the wrapped commit starts");
     let stderr = child.stderr.take().expect("piped standard error");
     let (sender, waiting) = channel::<()>();
     let reader = std::thread::spawn(move || {
@@ -586,7 +587,7 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let child: Child = slow.spawn().expect("the slow commit starts");
+    let child: Child = spawn_owned(&mut slow).expect("the slow commit starts");
     let reached: PathBuf = scene.markers.join("service-prepared-1.reached");
     wait_for("the slow commit prepared", || {
         return reached.exists();
