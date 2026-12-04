@@ -1511,3 +1511,22 @@ The added times themselves are larger on this machine than in section 11's visit
 because both arms ran slower here,
 real Git's middle 4,445.2 against 3,409.9 ms,
 and the rule compares a round's two arms and never two visits.
+
+### The two module controls, on the tip this round ends at
+
+The reader's controls and the final-newline's hold their verdicts on the tree of `20991d084d`,
+the branch's tip after the merge of main's `a758492181`,
+in two runs of one module filter each,
+the runner told `--no-fail-fast`:
+`candidate::candidate_reader::tests` 9 of 9 passed and 12,391 skipped,
+and `policy::policy_final_newline::tests` 4 of 4 passed and 12,396 skipped,
+with `a_read_ahead_over_an_oversized_object_keeps_the_reader_in_step` and
+`a_path_whose_name_holds_a_newline_and_a_quote_is_judged_and_corrected` among them.
+The mend's counting control is held on the earlier tree of `f70641c73a` with `06e43913d1`,
+where its 5 tests stand inside the 1,947-test run of `source_guard:: commit:: landing::`,
+and it was not run again on `20991d084d`.
+
+A verdict that crosses more than one window of request lines is the corrections shape's:
+its pass reads 10,000 candidates in 157 windows of 64,
+and every wrapped round of it reports its 10,000-path correction pass,
+where `edits-20000` and `new-files-20000` cross 313 windows each.
