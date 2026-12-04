@@ -7951,6 +7951,24 @@ whole:
 
 The earlier answer for a narrow rule of shape has nothing to pass under this test and stays on record.
 
+The measurement the question quoted covered branch names alone,
+where the chosen option judges a branch or worktree name.
+The session measured worktree names afterwards with the same test,
+the repetition verdict set aside:
+of the 50 worktree folder names standing on 2026-12-04,
+49 pass,
+and the one refused is the main checkout's own folder,
+which no command creates;
+of the names the survey of 2026-12-02 collected,
+none of 63 worktree folders is refused,
+12 of 1,287 local branches are,
+and 13 of 897 remote branches are.
+Not measured:
+names a program gives a branch or a worktree with no person typing them.
+The build round finds each such program and reports which of its names the policy refuses,
+before its merge;
+an exemption beyond the two the answer names is the owner's to give.
+
 ### No new rule in `AGENTS.md` for questions to the owner
 
 The session proposed a new rule,
@@ -8042,6 +8060,16 @@ whole:
 That text names the precondition itself:
 the watcher's test for a hook run is made exact before the watcher ends anything,
 so that a server which starts late and sits idle is never taken for a hook run.
+
+The session does not judge the pick a bad one,
+so it asked no reason:
+the watcher needs no registration changed and sees a hook whoever registered it,
+which a launcher does not,
+and the hazard the session ranked it lower for is the precondition this answer already carries.
+If the first round finds no exact test for a hook run,
+the pick returns to the owner with that evidence before anything is ended.
+The watcher's earlier rounds were merged against a bar that holds any diff which signals a process;
+this answer supersedes that bar for the round that builds the ending.
 
 ### A run is ended when it makes no progress
 

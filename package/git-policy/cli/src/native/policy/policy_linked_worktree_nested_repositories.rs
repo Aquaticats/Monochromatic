@@ -46,7 +46,12 @@ use crate::discarded_prune::Limits;
 use crate::policy_engine::PolicyOutcome;
 /// The facts interface every check asks.
 use crate::repository_facts::RepositoryFacts;
-use crate::repository_location::RepositoryLocation;
+/// Where the command runs inside its worktree,
+///  which is the directory Git prints a clean's names from.
+use crate::repository_location::{
+    RepositoryLocation,
+    effective_directory,
+};
 /// The linked-worktree rule core.
 use crate::rule_linked_worktree::{
     GuardedCommand,
@@ -175,6 +180,10 @@ fn keep_the_nested_repositories_a_clean_would_delete(
     let Some(root) = worktree_root(&location.identity) else {
         return NestedRepositories::Nothing;
     };
+    // The directory the clean runs in, which is the directory Git prints the names of its deletions from.
+    // `require-root` at `off`, at `warn` and the wrapper's own opt-out all leave a clean typed below the top
+    //  unrefused (`SPEC.md`), and such a clean prints `./inner` rather than `sub/inner`.
+    let printed_in: PathBuf = effective_directory(root, location.prefix.as_slice());
     let Some(common_dir) = common_directory(&location.identity) else {
         return NestedRepositories::Nothing;
     };
@@ -202,7 +211,8 @@ fn keep_the_nested_repositories_a_clean_would_delete(
         }
     };
     let repositories: Vec<Vec<u8>> =
-        match nested_repositories_the_clean_deletes(deleted.as_slice(), root) {
+        match nested_repositories_the_clean_deletes(deleted.as_slice(), root, printed_in.as_path())
+        {
             Ok(found) => found,
             Err(message) => {
                 return NestedRepositories::Refused {

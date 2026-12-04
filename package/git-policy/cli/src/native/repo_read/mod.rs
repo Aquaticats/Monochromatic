@@ -88,6 +88,9 @@
 //!   in-process repository reads:
 //!   the location,
 //!   Git paths and object format found from the file system.
+//! - `repo_read_layout_beside_a_pathspec_mode.rs`:
+//!   the layout read beside an environment that sets a pathspec mode,
+//!   which none of the four mode variables can move.
 //! - `repo_read_layout_from_identity.rs`:
 //!   the layout of a repository whose places Git already answered,
 //!   built from those places without a Git start.
@@ -198,6 +201,10 @@
 //! - `repository_facts_abort_discard_worktree_entries.rs`:
 //!   whether the worktree still holds an entry at a path a listing named,
 //!   read beside the reading that asks for it.
+//! - `repository_facts_the_tree_a_form_writes.rs`:
+//!   the tree a forced form writes,
+//!   read from one real-Git `git ls-tree` answer,
+//!   or the refusal that names the word Git did not read as a tree.
 //! - `repository_facts_ignored_files.rs`:
 //!   the worktree's ignored files whose paths a revision's tree tracks,
 //!   read beside the provider so its interface file stays within its line bound.
@@ -266,6 +273,10 @@ pub mod repository_facts;
 /// What one `git add` selects,
 ///  counted from real Git's own listings.
 pub mod repository_facts_staged_selection;
+
+/// The tree a forced form writes,
+///  read from one real-Git `git ls-tree` answer.
+pub mod repository_facts_the_tree_a_form_writes;
 
 /// The worktree's ignored files whose paths a revision's tree tracks,
 ///  read beside the provider so its interface file stays within its line bound.
@@ -380,6 +391,7 @@ pub mod repo_read_layout;
 
 /// The layout of a repository whose places Git already answered,
 ///  which the walk-up reader cannot find.
+pub mod repo_read_layout_beside_a_pathspec_mode;
 pub mod repo_read_layout_from_identity;
 
 /// The rules about the environment of a Git command:

@@ -13588,3 +13588,14 @@ worktree_clone_forced_removal::the_path_holders_the_command_ends fn the_path_hol
 worktree_clone_forced_removal::the_path_holders_the_command_ends struct TheHoldersTheCommandEndsBeforeThePlan
 worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan fn the_lines_of_the_endings_before_the_plan
 worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan struct AnEndingBeforeThePlan
+
+# What changed on 2026-12-03, in the round that made an owed ignored-state copy finish in a worktree a program wrote
+#       one ignored path into: three names joined the list and none left it. The two functions a caller outside this
+#       crate already calls take and answer them, so no narrower visibility fits: the claim a copy runs under
+#       (added by 338e0688f2), and the answer a preflight gives and the answer a finished installation gives
+#       (added by 430bddf5b0). Every field of the three is read inside this crate alone and takes `pub(crate)`:
+#       a claim's paths and moment, a preflight's absent and kept entries, and an installation's count and kept
+#       entries.
+worktree_copying::worktree_copy_install struct DestinationClaim
+worktree_copying::worktree_copy_install struct Installed
+worktree_copying::worktree_copy_install struct Preflight

@@ -4182,7 +4182,12 @@ Both routes above delete the worktree's own Git directory,
  which is the state issue 6428 reproduced.
  A nested repository that goes is not guarded:
  the decision says it goes with the worktree,
- and nothing here logs its path or the tips of its branches.
+ and the record the removal writes names its path and the tips of its branches,
+ one line per branch giving the reference and the object it names,
+ so a commit that exists nowhere else can be found again
+ (`src/native/worktree/worktree_removal_nested_repository.rs`).
+ A nested repository whose branches cannot be read is named with that fact and Git's own reason,
+ never passed over in silence.
  A name that differs from the registered path only by case is Git's own to resolve:
  this repository does not set `core.ignorecase`,
  and where a checkout's file system sets it,
@@ -4656,6 +4661,14 @@ Git's own ignore rules hide,
 from `git ls-files --others --ignored --exclude-standard --directory`,
 so a whole ignored directory is one entry and its files are not listed one by one
 (`src/native/worktree/worktree_removal_deletions.rs`).
+A directory entry that holds a repository of its own follows its own line with one line per reference,
+naming the entry,
+the reference and the object the reference names,
+because those objects are the one part of such a repository that dies with it and no later command can name
+(`src/native/worktree/worktree_removal_nested_repository.rs`).
+A repository whose references could not be read is one line that says so,
+with Git's own reason in `"why"`,
+so the state is never a gap in the record.
 A line is written before the deletion,
 so a removal killed in between leaves a record naming entries that may still stand there,
 and a record that cannot be written costs the record and never the removal.
@@ -27941,6 +27954,15 @@ because Git writes the trailing slash of a directory it names at the top level a
 inside a directory that survives (`remove_dirs` prints both),
 so the spelling says nothing.
 A name that is a file holds no repository below it.
+Each name is resolved the way a shell resolves it against the directory the clean runs in,
+because Git prints it from there:
+a clean typed in `sub` prints `Would remove ./inner`,
+and a reader that resolved that name from the top found no directory and no repository inside it
+(measured with Git 2.56.1,
+and the same clean at two forces removed the repository below `sub`).
+A name that reaches the directory the clean runs in deletes nothing,
+because Git refuses to remove its own working directory
+(`Refusing to remove current working directory`).
 Each removed path is then read for the directories below it that hold a `.git` entry,
 whether that entry is a directory or a file,
 which is what Git itself counts as a repository (`is_nonbare_repository_dir`).
@@ -28054,8 +28076,22 @@ Every path is named with `:(top,literal)` magic,
 anchored at the top of the worktree and read as itself,
 and the query turns off a caller's `--literal-pathspecs`,
 which would otherwise make the magic a path.
-A revision Git cannot resolve is read as `HEAD`,
-because every form that names no tree writes `HEAD`'s content.
+A form that names no tree writes `HEAD`'s content,
+so the guard reads `HEAD`'s tree for it.
+A word `git ls-tree` does not list is a `fact-unavailable` finding that names the word,
+Git's own line about it,
+and the opt-out,
+never `HEAD`'s tree:
+Git resolves some names that listing does not,
+by its own branch guess in `builtin/checkout.c`
+(`unique_tracking_name` in `checkout.c`),
+so a name only a remote-tracking ref holds writes that ref's tree while `git ls-tree <name>` refuses it
+(Git 2.56.1 printed `fatal: Not a valid object name topic` from `git ls-tree -r --name-only topic`,
+while `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote the file that tree holds).
+A tree whose object cannot be read,
+and a read a signal ended,
+reach the same refusal,
+which names the ref Git would resolve (`origin/<name>`) as the word that reads.
 A revision spelled `-`,
 which only `switch` and `checkout` read as the previous branch,
 is read as `@{-1}` before the tree is listed,
@@ -29437,6 +29473,12 @@ never from the worktree:
 - Candidates of a manual push are read from the tree of the commit,
   or the pushed tip tree,
   that first lists each path.
+
+A repository that names no top of a working tree,
+as a bare repository and a `--mirror` clone do,
+is asked for its candidates' own pathnames,
+which Git resolves from that repository's root,
+and one that names a top level keeps the absolute names under it that mean the same file from any directory.
 
 Git resolves the attribute,
 so nested `.gitattributes` files,

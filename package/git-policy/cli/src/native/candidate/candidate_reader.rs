@@ -444,6 +444,9 @@ impl ObjectReader {
         if let Some(bytes) = self.blobs.get(object) {
             return Ok(Rc::clone(bytes));
         }
+        // A build made for controls counts the reads a second pass over the same objects does not make.
+        #[cfg(test)]
+        note_a_blob_read();
         // A trailing `?` returns the failure to our caller, or unwraps the reply.
         let reply: BatchReply = self.request(object.as_str().as_bytes())?;
         // What: `match` on the reply; `{ kind, bytes, .. }` binds two fields and ignores the rest.
@@ -575,6 +578,42 @@ impl Drop for ObjectReader {
         // `let _ =` discards the exit status: every reply was already checked on its own.
         let _ = self.child.wait();
     }
+}
+
+/// What:
+///  How many object reads this process started,
+///  counted only in a build made for controls.
+/// Why:
+///  A control that proves a second pass over the same objects reads nothing has to count the reads,
+///  and no shipped build carries the counter.
+#[cfg(test)]
+static BLOBS_READ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// What:
+///  Count one object read the reader started.
+/// Why:
+///  The count is the thing a second pass is shown not to repeat.
+#[cfg(test)]
+fn note_a_blob_read() {
+    BLOBS_READ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  Forget the reads counted so far.
+/// Why:
+///  One control counts two passes and starts from zero rather than from another control's figure.
+#[cfg(test)]
+pub(crate) fn reset_blobs_read() {
+    BLOBS_READ.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  The object reads counted so far.
+/// Why:
+///  The control compares the second pass's figure with the first pass's.
+#[cfg(test)]
+pub(crate) fn blobs_read() -> usize {
+    return BLOBS_READ.load(std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Process controls stay out of the release executable.

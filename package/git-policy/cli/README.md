@@ -565,7 +565,10 @@ Read-only commands,
    and the worktree copies follow the committed bytes while they still hold what the bump was computed on.
   A dependent whose copy holds anything else is left out of the commit and named on standard error,
    so the commit lands and nobody's work is overwritten.
-  The same content policies scan what a manual `git push` newly publishes.
+  The same content policies scan what a manual `git push` newly publishes,
+   and a push from a bare repository runs them too:
+   such a repository names no top of a working tree,
+   so each pushed candidate is asked for its own pathname.
 - After a landed commit.
   The wrapper checks the committed bytes again,
    then pushes the branch.
@@ -1946,8 +1949,15 @@ and where a checkout's file system sets it,
 the wrapper reads the registration of the worktree Git picks for the operand as typed.
 A nested repository that goes with the worktree is not guarded either:
 the decision says it goes,
-and nothing here names its branch tips,
-which is the one part of such a repository that no later command can find again.
+and the record the removal writes names it.
+Before anything of the worktree is deleted,
+an ignored directory that holds a repository of its own is named by that repository's branches,
+one line per branch giving the reference and the object it names,
+so a commit that exists nowhere else can be found again
+(`src/native/worktree/worktree_removal_nested_repository.rs`).
+A nested repository whose branches cannot be read is named with that fact and Git's own reason,
+never passed over in silence.
+An ignored directory that holds no repository keeps its one line and takes no other.
 
 **What a worktree left behind says.**
 Every merge that lands a branch names each worktree it kept,
@@ -4701,6 +4711,14 @@ The rule is:
   `git clean --no-enforce-worktree -fd`,
   which deletes the untracked files and keeps the ignored ones.
   `git clean -nx` and `git clean -nX` are the dry runs that list what each would delete.
+- A clean in a linked worktree at two forces keeps each nested Git repository it would delete,
+  moving it whole beside the audit log and naming it before Git runs.
+  Git prints the names it deletes from the directory the clean runs in,
+  so a clean typed in `sub` prints `Would remove ./inner`
+  (measured with Git 2.56.1);
+  each name is resolved against that directory,
+  and a name that reaches the directory the clean runs in deletes nothing,
+  because Git refuses to remove its own working directory.
   A `git clean -X` that names its own exclusions (`-e`,
   `--exclude`) is measured by Git's own dry runs of that clean,
   because those patterns decide what it deletes and a status cannot see them:
@@ -4724,6 +4742,21 @@ The rule is:
   the words the guard must read are `HEAD`,
   a branch name,
   and a revision that names a commit.
+- A word that listing does not read as a tree is never read as `HEAD`'s either:
+  Git's own branch guess resolves a name only a remote-tracking ref holds,
+  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
+  writes that branch's tree while `git ls-tree topic` refuses the word
+  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
+  and `Switched to a new branch 'topic'` from the checkout).
+  The guarded form is refused there,
+  naming the word,
+  Git's own line about it,
+  and the opt-out;
+  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
+  A tree whose object cannot be read,
+  and a read a signal ended,
+  stop the form the same way,
+  because a question Git cannot answer is never read as clean.
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
@@ -8548,7 +8581,7 @@ unless its snapshot was swapped into place already,
 in which case the ignored state came with the files and no command copies anything.
 A copy that ended is not made again when the whole stage was already paid for or the ceiling stopped it:
 a ceiling that stopped it does not move,
-and an entry the worktree holds with other bytes than the source's is still not replaced,
+and an entry the worktree held with other bytes than the source's before the copy was claimed is still not replaced,
 so a second attempt would read and write the same gigabytes and stop for the same reason.
 A copy whose staging failed is the other case:
 staging fails for a cause of the world's,
@@ -8572,7 +8605,11 @@ while a registration of this repository still names that worktree;
 one that is gone is named by no command,
 and one command names a worktree once.
 Nothing the worktree gained since the add is ever replaced:
-an entry whose bytes differ from the source's is left alone and named,
+an entry whose bytes differ from the source's is left alone and named.
+An entry something wrote there after the copy claimed its stage is kept as the worktree holds it,
+named in one line the copy prints,
+and the copy finishes;
+an entry written there before that claim stops the copy,
 and the same line comes again from every later command.
 No command a person runs fills an existing worktree,
 and none is planned:
