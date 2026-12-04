@@ -60,6 +60,33 @@ use crate::ui_render_support::{
     box_of,
 };
 /// What:
+/// `use music_player::theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
+/// 8 percent.
+/// Why:
+/// the action's layer is measured at that coverage,
+/// and a number typed in the test could drift from what the markup draws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOVER_ALPHA } from "music-player/theme_roles";
+/// ```
+use music_player::theme_roles::HOVER_ALPHA;
+/// What:
+/// `use music_player::oklch::{Srgb8, composite_over};` imports the colour value the roles are held as,
+/// and the blend a translucent layer performs over an opaque surface.
+/// Why:
+/// the pixel a hovered layer paints is that blend,
+/// so the test builds the colour it expects from the roles rather than carrying a hex value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Srgb8, compositeOver } from "music-player/oklch";
+/// ```
+use music_player::oklch::{
+    Srgb8,
+    composite_over,
+};
+/// What:
 /// `use crate::Theme;` imports the window's theme global,
 /// which holds the roles and the scheme choice.
 /// Why:
@@ -575,4 +602,263 @@ fn the_notice_pill_takes_the_inverse_roles_in_both_schemes() {
     crate::ui_overlays::show_notice(&rendered.app, NOTICE_TEXT);
     rendered.wait(SETTLE_MS);
     read_both_schemes(&rendered, false);
+}
+
+/// What:
+/// `action_target(app)` gives the box of the Undo message's action button,
+/// the 48 px target its hover and pressed layer fills,
+/// as `(x, y, width, height)` in logical pixels.
+/// Why:
+/// the layer under test is drawn inside that target,
+/// so the pointer has to be moved onto it and its pixels read there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function actionTarget(app: AppWindow): [number, number, number, number] {
+///   return boxOf(findByElementId(app, "FeedbackOverlay::action-target").next().value);
+/// }
+/// ```
+fn action_target(app: &crate::AppWindow) -> (f32, f32, f32, f32) {
+    // What:     `ElementHandle::find_by_element_id(app, "FeedbackOverlay::action-target")` answers an iterator over the
+    //           elements with that id; `next()` takes the first and `expect(...)` stops the test when there is none.
+    // Why:      a test that measured no action target would pass on nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const target = ElementHandle.findByElementId(app, "FeedbackOverlay::action-target").next();
+    // ```
+    let target: ElementHandle = ElementHandle::find_by_element_id(app, "FeedbackOverlay::action-target")
+        .next()
+        .expect("the Undo message should show its action");
+    // What:     `box_of(&target)` reads that element's window position and size.
+    // Why:      the pointer position and the pixel read are both placed inside that box.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return boxOf(target);
+    // ```
+    return box_of(&target);
+}
+
+/// What:
+/// `layer_under(pixel, expected)` says how far a pixel is from the colour a hovered layer should paint,
+/// the largest difference of its three channels.
+/// Why:
+/// the renderer rounds each channel of the blend,
+/// so a drawn layer can sit a unit away from the arithmetic without being another colour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layerUnder = (pixel: Pixel, expected: Pixel): number =>
+///   Math.max(...pixel.map((channel, index) => Math.abs(channel - expected[index])));
+/// ```
+fn layer_under(pixel: [u8; 3], expected: [u8; 3]) -> i32 {
+    // What:     `zip` pairs the pixel's channels with the expected ones, `map` takes each difference and `max`
+    //           keeps the largest; `i32::from(*left)` widens a `u8` so the subtraction can go negative.
+    // Why:      one number says whether the pixel is the blend at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Math.max(...pixel.map((channel, index) => Math.abs(channel - expected[index])));
+    // ```
+    return pixel
+        .iter()
+        .zip(expected.iter())
+        .map(|(left, right)| return (i32::from(*left) - i32::from(*right)).abs())
+        .max()
+        .unwrap_or(0);
+}
+
+/// What:
+/// `hovered_layer(tint, fill)` is the colour an 8 percent layer of `tint` paints over the pill's `fill`.
+/// Why:
+/// the action's layer is drawn in the action's own colour,
+/// which is what this test checks against the drawn pixels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hoveredLayer = (tint: Srgb8, fill: Srgb8): Srgb8 => compositeOver(tint, HOVER_ALPHA, fill);
+/// ```
+fn hovered_layer(tint: [u8; 3], fill: [u8; 3]) -> [u8; 3] {
+    // What:     `Srgb8 { red, green, blue }` builds an opaque colour from three channel values;
+    //           `composite_over(tint_value, HOVER_ALPHA, fill_value)` blends the layer over the fill.
+    // Why:      the renderer performs that same blend when it paints a translucent fill.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blended = compositeOver(tintValue, HOVER_ALPHA, fillValue);
+    // ```
+    let tint_value = Srgb8 {
+        red: tint[0],
+        green: tint[1],
+        blue: tint[2],
+    };
+    let fill_value = Srgb8 {
+        red: fill[0],
+        green: fill[1],
+        blue: fill[2],
+    };
+    let blended: Srgb8 = composite_over(tint_value, HOVER_ALPHA, fill_value);
+    // What:     `[blended.red, blended.green, blended.blue]` hands the three channels back as the array the frame
+    //           pixels are read as.
+    // Why:      the comparison below is between two arrays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [blended.red, blended.green, blended.blue];
+    // ```
+    return [blended.red, blended.green, blended.blue];
+}
+
+#[test]
+fn the_undo_action_layer_takes_the_action_colour() {
+    // What:     `Rendered::new(...)` builds the drawn window with the Undo message's action showing.
+    // Why:      the layer exists only while the pointer is over the action.
+    let rendered = Rendered::new(WINDOW.0, WINDOW.1);
+    // What:     `crate::ui_overlays::show_undo(...)` adds the Undo message with its action label and the path it would
+    //           restore; `PathBuf::from("...")` builds that path, which this test never presses.
+    // Why:      the action's layer is drawn only for a message that offers an action.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // showUndo(rendered.app, UNDO_TEXT, "/nonexistent-undo-target");
+    // ```
+    crate::ui_overlays::show_undo(
+        &rendered.app,
+        UNDO_TEXT,
+        PathBuf::from("/nonexistent-undo-target"),
+    );
+    // What:     `rendered.wait(SETTLE_MS)` moves the test clock past the card's fade-in.
+    // Why:      a frame read mid-fade would blend the card with the list behind it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await rendered.wait(SETTLE_MS);
+    // ```
+    rendered.wait(SETTLE_MS);
+    // What:     `for (scheme, scheme_name) in [(1, "light"), (2, "dark")]` walks a pair of values per turn: the scheme
+    //           override the theme takes and the name the failure message prints.
+    // Why:      D8's amendment names both schemes, and the pill's action colour is the other scheme's primary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [scheme, schemeName] of [[1, "light"], [2, "dark"]]) { ... }
+    // ```
+    for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
+        // What:     `set_scheme_override(1 | 2)` forces one scheme, then `wait` lets the window redraw in it.
+        // Why:      the roles are read in the scheme the frame is drawn in.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rendered.app.global("Theme").setSchemeOverride(scheme);
+        // await rendered.wait(SETTLE_MS);
+        // ```
+        rendered.app.global::<Theme>().set_scheme_override(scheme);
+        rendered.wait(SETTLE_MS);
+        // What:     `rendered.app.global::<Theme>()` reads the window's theme global, whose getters answer the roles.
+        // Why:      the expected colours are the roles the window reports, never literals of the test's own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const theme = rendered.app.global("Theme");
+        // ```
+        let theme = rendered.app.global::<Theme>();
+        // What:     `channel_color(...)` turns a role into the `[red, green, blue]` array the frame pixels are read as.
+        // Why:      the pill's fill, its action colour and its content colour are the three corners of the comparison.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fill = channelColor(theme.inverseSurface);
+        // const action = channelColor(theme.inversePrimary);
+        // const content = channelColor(theme.inverseOnSurface);
+        // ```
+        let fill: [u8; 3] = channel_color(theme.get_inverse_surface());
+        let action: [u8; 3] = channel_color(theme.get_inverse_primary());
+        let content: [u8; 3] = channel_color(theme.get_inverse_on_surface());
+        // What:     `let (x, y, width, _height) = action_target(...)` takes the target's box apart; `_height` is a
+        //           deliberately unused field, marked by its leading underscore.
+        // Why:      the pointer and the pixel read both sit inside that box.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [x, y, width] = actionTarget(rendered.app);
+        // ```
+        let (x, y, width, _height) = action_target(&rendered.app);
+        // What:     `rendered.move_pointer_to(x + width / 2.0, y + 6.0)` puts the pointer in the middle of the target,
+        //           six pixels below its top edge, which is inside the layer and above the label's glyphs.
+        // Why:      a point on a glyph would read the label's colour rather than the layer's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rendered.movePointerTo(x + width / 2, y + 6);
+        // ```
+        rendered.move_pointer_to(x + width / 2.0, y + 6.0);
+        // What:     `rendered.frame()` draws the window and gives its pixels once the hover fade has ended.
+        // Why:      the hovered layer is what that frame holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const frame = rendered.frame();
+        // ```
+        let frame: Frame = rendered.frame();
+        // What:     `as usize` converts the float column and row to whole pixel indexes; `f32` is a 32-bit float and
+        //           `usize` is the unsigned integer that indexes memory (siblings: `u32`, `u64`, `i32`).
+        // Why:      the frame is indexed in whole pixels while a layout box may end in a fraction.
+        // Gotcha:   `as` on a negative float saturates to 0 rather than throwing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const px = Math.round(x + width / 2);
+        // const py = Math.round(y + 6);
+        // ```
+        let px: usize = (x + width / 2.0).round().max(0.0) as usize;
+        let py: usize = (y + 6.0).round().max(0.0) as usize;
+        // What:     `frame.at(px, py)` reads the three channels of that pixel.
+        // Why:      it is the drawn layer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pixel = frame.at(px, py);
+        // ```
+        let pixel: [u8; 3] = frame.at(px, py);
+        // What:     `hovered_layer(action, fill)` is the colour an 8 percent layer of the action colour paints there.
+        // Why:      that is what the pill's action draws, so it is the expected pixel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expected = hoveredLayer(action, fill);
+        // ```
+        let expected: [u8; 3] = hovered_layer(action, fill);
+        // What:     `hovered_layer(content, fill)` is the layer tinted with the pill's content colour.
+        // Why:      the branch drew that layer before this change, so the failure message names it as the other candidate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const contentLayer = hoveredLayer(content, fill);
+        // ```
+        let content_layer: [u8; 3] = hovered_layer(content, fill);
+        // What:     `println!` writes the roles, the pixel and both candidate layers into the run's output.
+        // Why:      the report quotes these numbers, which is what makes the claim checkable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.log(`${schemeName}: action ${hex(action)} ... pixel ${hex(pixel)}`);
+        // ```
+        println!(
+            "{scheme_name}: action {}, content {}, fill {}; pixel {px},{py} is {}; the action's layer {} , the content's layer {}",
+            hex(action),
+            hex(content),
+            hex(fill),
+            hex(pixel),
+            hex(expected),
+            hex(content_layer)
+        );
+        assert!(
+            layer_under(pixel, expected) <= 2,
+            "{scheme_name}: the hovered action layer at {px},{py} is {}, not the action's own colour over the pill {} (the content's layer would be {})",
+            hex(pixel),
+            hex(expected),
+            hex(content_layer)
+        );
+    }
 }
