@@ -241,6 +241,10 @@ fn a_journal_stream_sends_the_entry_as_a_datagram() {
 /// with no priority prefix and
 /// no socket,
 /// even when the variable is set.
+/// This is the decision `Sink::choose` makes from the stream alone;
+/// the sink of a process also asks the journal's socket there (`Sink::for_a_process`),
+/// and the plain copy it then keeps, and what a file that takes nothing costs the journal,
+/// are the two controls below.
 #[test]
 fn standard_error_that_is_not_the_journal_keeps_the_plain_line() {
     let (socket, target) = receiver("journald-native-plain");
@@ -290,11 +294,10 @@ fn standard_error_that_is_not_the_journal_keeps_the_plain_line() {
 #[test]
 fn a_line_the_journal_takes_is_also_written_to_a_plain_file() {
     let (receiving, target) = receiver("also-plain");
-    // A standard error that is not the journal's stream, a socket that answers and the copy beside each datagram: no argument
-    //  of `choose` says this, because the process's own sink asks the socket (`from_environment`).
-    let mut sink: Sink = Sink::choose(None, None, &target);
-    sink.native = Sink::open();
-    sink.also_plain = true;
+    // A standard error that is not the journal's stream and a journal socket that answers: the sink of a process whose
+    //  output goes to a file of its own (`Sink::for_a_process`).
+    let sink: Sink = Sink::for_a_process(None, None, &target);
+    assert!(sink.also_plain(), "the process's sink keeps the plain copy");
     let mut file: Vec<u8> = Vec::new();
     let delivery: Delivery = sink.deliver(
         Priority::Info,
@@ -348,9 +351,8 @@ fn a_plain_file_that_takes_nothing_still_lets_the_journal_have_the_entry() {
         }
     }
     let (receiving, target) = receiver("also-plain-full");
-    let mut sink: Sink = Sink::choose(None, None, &target);
-    sink.native = Sink::open();
-    sink.also_plain = true;
+    let sink: Sink = Sink::for_a_process(None, None, &target);
+    assert!(sink.also_plain(), "the process's sink keeps the plain copy");
     assert_eq!(
         sink.deliver(
             Priority::Info,

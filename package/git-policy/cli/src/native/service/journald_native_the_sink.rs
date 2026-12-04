@@ -174,6 +174,37 @@ impl Sink {
     }
 
     /// What:
+    ///  The sink of one process:
+    ///  `choose` for its standard error and its journal socket,
+    ///  and then the journal's own socket asked for where standard error is not its stream.
+    /// Why:
+    ///   A service the wrapper starts writes its output to a file of its own,
+    ///  so `$JOURNAL_STREAM` names nothing and the stream alone never says whether a journal is there;
+    ///  the look at the socket does,
+    ///  and every line is then written twice,
+    ///  once as a datagram and once as the plain line.
+    ///  The socket opens only where the stream is not the journal: on the stream every entry already reaches the
+    ///  journal, and a second copy would double the service's lines there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const sink = Sink.choose(variable, stderr, socket);
+    /// if (!sink.stream && socket.exists()) { sink.native = open(); sink.alsoPlain = true; }
+    /// ```
+    pub(crate) fn for_a_process(
+        variable: Option<&str>,
+        stderr: Option<(u64, u64)>,
+        socket: &Target,
+    ) -> Self {
+        let mut sink: Self = Self::choose(variable, stderr, socket);
+        if !sink.stream && socket.exists() {
+            sink.native = Self::open();
+            sink.also_plain = sink.native.is_some();
+        }
+        return sink;
+    }
+
+    /// What:
     ///  The sink of this process:
     ///  the environment's `$JOURNAL_STREAM`,
     ///  the real standard error,
@@ -186,11 +217,12 @@ impl Sink {
     ///  the look at the socket does,
     ///  and every line is then written twice,
     ///  once as a datagram and once as the plain line.
+    ///  What `choose` cannot tell from a stream that is not the journal is whether a journal is there at all,
+    ///  and `for_a_process` is the decision that asks.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const sink = Sink.choose(process.env.JOURNAL_STREAM, stderrIdentity(), socket);
-    /// if (!sink.stream && socket.exists()) { sink.native = open(); sink.alsoPlain = true; }
+    /// Sink.forAProcess(process.env.JOURNAL_STREAM, stderrIdentity(), socket)
     /// ```
     pub fn from_environment() -> Self {
         let variable: Option<String> = std::env::var(STREAM_VARIABLE).ok();
@@ -199,14 +231,7 @@ impl Sink {
             Some(text) => Target::parse(text.as_str()),
             None => Target::journal(),
         };
-        let mut sink: Self = Self::choose(variable.as_deref(), stderr_identity(), &socket);
-        // The socket opens only where the stream is not the journal: on the stream every entry already reaches the
-        //  journal, and a second copy would double the service's lines there.
-        if !sink.stream && socket.exists() {
-            sink.native = Self::open();
-            sink.also_plain = sink.native.is_some();
-        }
-        return sink;
+        return Self::for_a_process(variable.as_deref(), stderr_identity(), &socket);
     }
 
     /// Whether standard error is the journal's stream,
