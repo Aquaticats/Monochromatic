@@ -119,8 +119,7 @@ const THE_VERSIONS: [&str; 2] = ["4.5.1", "4.5.0"];
 /// ```ts
 /// const A_LOCK_WHOSE_ROW_IS_A_TEXT = '{"schemaVersion":1,"tools":{"cmake":"4.5.1"}}';
 /// ```
-const A_LOCK_WHOSE_ROW_IS_A_TEXT: &str =
-    "{\"schemaVersion\":1,\"tools\":{\"cmake\":\"4.5.1\"}}";
+const A_LOCK_WHOSE_ROW_IS_A_TEXT: &str = "{\"schemaVersion\":1,\"tools\":{\"cmake\":\"4.5.1\"}}";
 
 /// What:
 /// A lock whose every row is whole,
@@ -194,7 +193,8 @@ fn a_finished_copy(
     // ```ts
     // writeCompleteMarker(directory, THE_TOOL, version, '0'.repeat(64));
     // ```
-    write_complete_marker(&directory, THE_TOOL, version, &"0".repeat(64)).expect("write the marker");
+    write_complete_marker(&directory, THE_TOOL, version, &"0".repeat(64))
+        .expect("write the marker");
 }
 
 /// What:

@@ -50,6 +50,9 @@ use super::super::worktrees::{
     UnreadableLock,
     the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
 };
+/// Imports the read of a lock's rows that refuses one this build cannot read,
+/// which runs once before the four readers below read the same text.
+use super::a_row_of_a_lock_this_build_cannot_read::the_row_this_build_cannot_read;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -500,6 +503,27 @@ pub(crate) fn named_by_all(
                 )));
             }
         };
+        // What: the refusal a lock whose row this build cannot read earns, raised before any of the four readers
+        //  below reads a row of it.
+        // Why: each of those readers asks a row for its `route`, gets nothing back from a row that is not an object
+        //  and skips it, so the tool it installs is judged as a tool no lock names and the walk over the toolchain
+        //  root removes every finished copy of it, the version the lock asks for among them; the owner answered on
+        //  2026-11-15 that a damaged row makes the whole file unreadable and is named
+        //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 30 to 32), and this
+        //  command deletes directories, so one read of the rows stops the run before it judges anything.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unreadable = theRowThisBuildCannotRead(text, file);
+        // if (unreadable) throw new Error(`${unreadable.message}; nothing was deleted; ${theRemedyForALockThatIsNotALock(file)}`);
+        // ```
+        if let Err(refusal) = the_row_this_build_cannot_read(&text, &file.display().to_string()) {
+            return Err(ToolchainError::failure(format!(
+                "{}; nothing was deleted; {}",
+                refusal.message,
+                super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
+            )));
+        }
         // What: the crate versions this lock's text names, or the refusal a text this release cannot read earns.
         // Why: a lock caught between create and write, a folder where the file belongs and a text of merge markers are
         //  all states a person repairs, and a refusal that named none of them left its reader with a sentence that said
