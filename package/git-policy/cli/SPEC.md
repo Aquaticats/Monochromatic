@@ -12023,20 +12023,33 @@ which is the owner's answer of 2026-12-04
 `--edit`,
 an abbreviation Git accepts,
 a merge of several commits,
+`git merge` or `git merge --ff-only` typed with no commit at all,
+which merges the remote-tracking branch the current branch is configured to use as its upstream
+(`git-merge(1)`,
+`<commit>...`),
 and every other option it does not read,
 and such a command never becomes a merge this wrapper made.
-So it waits under the same bound and with the same lines as a merge the wrapper completes,
+So a line of `git merge` that Git reads as a merge waits under the same bound as a merge the wrapper completes,
 and then the whole command is passed to native Git unchanged,
-with nothing saved and no side reference made for it:
-a merge that ends inside the wait lands as Git lands it on a free checkout,
+with nothing saved and no side reference made for it.
+Its own lines say what becomes of that command rather than of a saved merge:
+they name the merge that stands with its `MERGE_HEAD` and the paths it left unmerged,
+they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+they say Git runs this command on the checkout that merge leaves when it ends within the wait,
+and they say Git refuses it on the checkout the open merge still holds when it does not.
+So a merge that ends inside the wait lands as Git lands it on a free checkout,
 and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
 which beside a merge still open is Git's own refusal,
 with status 128,
 `error: Merging is not possible because you have unmerged files.`,
 `fatal: Exiting because of an unresolved conflict.` and nothing changed.
-A command on the merge that is open names no commit to merge,
-so `git merge --abort`,
-`git merge --continue` and `git merge --quit` reach native Git at once,
+A command on the merge that is open acts on it rather than merging anything,
+and one of `git merge --abort`,
+`git merge --continue` and `git merge --quit` beside any other word is refused by Git before it does anything
+(`fatal: --abort expects no arguments`,
+status 129,
+and the open merge untouched),
+so both shapes reach native Git at once,
 as they do without the wait:
 a wait in front of them would make a person wait a minute to drop a merge they have decided against.
 

@@ -5852,6 +5852,8 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `--edit`,
   an abbreviation Git accepts,
   a merge of several commits,
+  `git merge` or `git merge --ff-only` typed with no commit at all,
+  which merges the branch's upstream,
   and every other option `src/native/merge/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -5859,9 +5861,14 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   the wrapper waits for the open merge first,
   naming what it waits for,
   and then passes the whole command to native Git unchanged.
-  It waits under the same bound and with the same lines as a merge the wrapper completes,
+  It waits under the same bound as a merge the wrapper completes,
   and nothing of it is saved,
-  so the ending differs in one way:
+  so its lines say what becomes of that command rather than of a saved merge:
+  they name the merge that stands and its own `MERGE_HEAD` and unmerged paths,
+  they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+  they say that Git runs this command on the checkout that merge leaves when it ends within the wait,
+  and that Git refuses it on the checkout the open merge still holds when it does not.
+  The ending differs in one way:
   a merge that ends inside the wait lands as Git lands it on a free checkout,
   which is what the person asked for,
   and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
@@ -5874,17 +5881,21 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
 - A command on the merge that is open does not wait for it:
   `git merge --abort`,
   `git merge --continue`,
-  and `git merge --quit` name no commit to merge,
-  so they reach native Git at once,
+  and `git merge --quit` act on that merge rather than merging anything,
+  and each of them beside any other word is refused by Git before it does anything,
+  so both shapes reach native Git at once,
   as they do without the wait.
 
 The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute their second merge is saved beside the checkout:
+and after the minute a second merge this wrapper completes is saved beside the checkout:
 it lands once they abort their own,
 and once they conclude it the side ref keeps it and the next command names it.
+A second merge the wrapper passes to Git is saved nowhere:
+it waits for at most the minute,
+and then Git ends the whole command as Git ends it.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock
