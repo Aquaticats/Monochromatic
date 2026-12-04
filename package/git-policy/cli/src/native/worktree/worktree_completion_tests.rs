@@ -960,3 +960,124 @@ mod a_commit_reads_each_corrected_copy_once {
 }
 
 //endregion
+
+//region The guard that keeps a copy somebody changed
+
+/// What:
+///  The words the install says for a copy that changed while the commit completed,
+///  copied from the `WorktreeFileState::Conflict` arm of
+///  `src/native/worktree/worktree_completion.rs`.
+/// Why:
+///   The person reads this sentence, so a round that changes how the copy is read keeps it word for word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHANGED_WHILE_COMPLETING = 'changed or disappeared while monochromatic-git-policy-cli completed the commit; the committed bytes remain in HEAD and your worktree state was kept.';
+/// ```
+const CHANGED_WHILE_COMPLETING: &str = "changed or disappeared while monochromatic-git-policy-cli completed the commit; the committed bytes remain in HEAD and your worktree state was kept.";
+
+/// What:
+///  A copy edited between its record and its install is kept and reported as a conflict,
+///  in the words the wrapper says for it.
+/// Why:
+///   The commit has already landed, so the person's own bytes are the only ones that may not be lost,
+///  and a reader of the command must be told where they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // record; edit the copy; install; expect conflicted === ['kept.txt'] and the words on the diagnostic record
+/// ```
+#[test]
+fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
+    let root: PathBuf = fixture("worktree-completion-guard");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("kept.txt"), b"the bytes the policy read").expect("the copy");
+    git(repo.as_path(), &["add", "--", "kept.txt"]);
+    let corrected: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        repo.as_path(),
+        root.join("corrected-kept.txt").as_path(),
+        b"the bytes the policy read\n",
+    );
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--cacheinfo",
+            "100644",
+            corrected.as_str(),
+            "kept.txt",
+        ],
+    );
+    let context: GitContext = git_context();
+    let records: Vec<AddedPath> = selected_worktree_records(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        repo.join(".git").join("index").as_path(),
+        ObjectFormat::Sha1,
+        &[InstallChange {
+            path: b"kept.txt".to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(b"the bytes the policy read".as_slice()),
+            replacement: Rc::from(b"the bytes the policy read\n".as_slice()),
+        }],
+    )
+    .expect("records");
+    assert_eq!(
+        records.len(),
+        1,
+        "the copy still holds the bytes the correction replaced: {records:?}"
+    );
+    // What: the edit the person makes while the commit completes.
+    // Why:  it is neither the original nor the correction, so nothing may replace it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(repo, 'kept.txt'), 'an edit made while the commit completed');
+    // ```
+    let edit: &[u8] = b"an edit made while the commit completed";
+    std::fs::write(repo.join("kept.txt"), edit).expect("the edit");
+    let _before: Vec<String> = crate::diagnostic_log::take_lines_written();
+    let result: InstallResult = install_added_worktree_files(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        records.as_slice(),
+        None,
+    )
+    .expect("install");
+    // What: the lines this thread said during the install.
+    // Why:  the person reads them on standard error, and this is the record a control can read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = takeLinesWritten().join('\n');
+    // ```
+    let written: String = crate::diagnostic_log::take_lines_written().join("\n");
+    assert_eq!(
+        result.rewritten,
+        Vec::<Vec<u8>>::new(),
+        "no copy is rewritten: {written}"
+    );
+    assert_eq!(
+        result.conflicted,
+        vec![b"kept.txt".to_vec()],
+        "the edited copy is reported as one that changed: {written}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("kept.txt")).expect("kept"),
+        edit,
+        "the person's bytes are kept"
+    );
+    assert!(
+        written.contains(CHANGED_WHILE_COMPLETING),
+        "the wrapper says what it did with the copy: {written}"
+    );
+    assert!(
+        written.contains("kept.txt"),
+        "the words name the copy: {written}"
+    );
+    remove(root.as_path());
+}
+
+//endregion
