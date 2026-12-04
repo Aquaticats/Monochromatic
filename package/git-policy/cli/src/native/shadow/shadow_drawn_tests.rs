@@ -460,6 +460,11 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
 /// which is the boot a command that stopped ran in.
 const A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN: &str = "018e7a1c4d5b6f708192a3b4c5d6e7f8";
 
+/// A made-up machine identity a control gives its own host through the seam,
+/// so that a reading that names another boot can be compared with this host's own
+/// on every host the controls run on.
+const A_MACHINE_THIS_CONTROL_GIVES_THE_HOST: &str = "0123456789abcdef0123456789abcdef";
+
 /// The wall reading `back` before now,
 /// which is how a control states how long ago a renewal was made.
 fn wall_reading_before(back: Duration) -> Duration {
@@ -501,8 +506,14 @@ fn a_reading_of(
 ///  which is what lets a control state an age it cannot wait out.
 ///  A restart ended every command that could have held a tree,
 ///  so a reading of an earlier boot of this machine is a tree nobody holds.
+///  The boot is compared with this machine's only where both readings name one machine,
+///  so the control gives its host a machine identity through the seam (`test_machine`),
+///  which is what makes its three trees judged the same on every host,
+///  and the host that reads none is the control beside this one.
 #[test]
 fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
+    // This thread's host, as the sweep's own reading sees it: a machine of its own, whatever the real host has.
+    crate::claim_time::test_machine::inject(A_MACHINE_THIS_CONTROL_GIVES_THE_HOST);
     let root: PathBuf = fixture("shadow-drawn-reading-bound");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
@@ -551,6 +562,59 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
         "a tree renewed inside the bound stays: {removed:?}"
     );
     assert!(inside.exists(), "and the tree is still there");
+    remove(root.as_path());
+}
+
+/// What:
+///  Where the host reads no machine identity of its own,
+///  a reading that names another boot is judged by its renewal alone:
+///  the tree inside the bound stays and the tree past it goes.
+/// Why:
+///  A boot ID alone cannot say a tree's command is gone,
+///  because two hosts that share one work directory have unrelated ones (`claim_time.rs`),
+///  and a container commonly reads no machine identity at all,
+///  which is the state the gate's container met on 2026-12-04.
+///  The seam gives this thread the empty identity such a host reads,
+///  so the control holds on every host:
+///  a tree nobody holds stays one bound longer and is then removed, so nothing is lost,
+///  and the bound is what takes it and never a comparison the host cannot make.
+#[test]
+fn a_tree_of_another_boot_on_a_host_with_no_machine_identity_goes_by_its_renewal_alone() {
+    // The machine identity this thread reads, which is the empty text a host with no machine identity file answers.
+    crate::claim_time::test_machine::inject("");
+    let root: PathBuf = fixture("shadow-drawn-reading-no-machine");
+    let folder: PathBuf = root.join("drawn-folder");
+    std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
+    let inside: PathBuf = folder.join("drawn-inside-the-bound");
+    std::fs::create_dir(inside.as_path()).expect("a tree renewed inside the bound");
+    a_reading_of(
+        inside.as_path(),
+        &ClaimTime::from_parts(
+            A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN,
+            Duration::ZERO,
+            wall_reading_before(nothing_holds_after() - Duration::from_secs(60)),
+        ),
+    );
+    let past: PathBuf = folder.join("drawn-past-the-bound");
+    std::fs::create_dir(past.as_path()).expect("a tree renewed past the bound");
+    a_reading_of(
+        past.as_path(),
+        &ClaimTime::from_parts(
+            A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN,
+            Duration::ZERO,
+            wall_reading_before(nothing_holds_after() + Duration::from_secs(1)),
+        ),
+    );
+    let removed: Vec<PathBuf> = sweep_drawn_folder(folder.as_path(), SystemTime::now());
+    assert_eq!(
+        removed,
+        vec![past.clone()],
+        "a boot this host cannot place is judged by its renewal alone: {removed:?}"
+    );
+    assert!(
+        inside.exists(),
+        "and the tree inside the bound is still there"
+    );
     remove(root.as_path());
 }
 
