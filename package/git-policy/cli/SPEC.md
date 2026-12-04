@@ -11367,9 +11367,13 @@ This release's removal does not remove the folder after a clear receipt:
 that cleanup needs the staging claim beside the folder,
 which no release code writes yet,
 so an empty `0700` folder per removed clone stays under the account's `.cache`,
-and no command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+and `doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry
+(`src/native/health/doctor_zfs_route/staging_folder_checks.rs`).
+Nothing removes them yet
 (issue 6678).
 A removal that cancels itself reads the same cleanup,
 finds no claim,

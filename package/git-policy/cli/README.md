@@ -2943,9 +2943,12 @@ mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
 because removing it needs the staging claim beside it and no release code writes one yet.
-No command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+`doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry.
+Nothing removes them yet
 (issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
