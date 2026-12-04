@@ -356,6 +356,10 @@ export { notFoundPage, } from './page/not-found.ts';
  @internal
  */
 export { namePage, } from './page/name.ts';
+export {
+  groupByLang,
+  groupByName,
+} from './lib/content-group.ts';
 
 /**
  Full post page and its missing-translation fallback.

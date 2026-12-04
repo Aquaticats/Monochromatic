@@ -3,8 +3,7 @@
 Not final and not approved.
 Started 2026-12-03T04:30:00-05:00,
 last updated 2026-12-03T05:05:00-05:00,
-by the Pi run
-`ssg-aquati-cat-fastly-static-publisher-vetting-2026-12-03`,
+by the Pi run `ssg-aquati-cat-fastly-static-publisher-vetting-2026-12-03`,
 on its own branch.
 Done here:
 discovery,
@@ -20,8 +19,7 @@ any call to a live Fastly account or API (the run was told to make none and hold
 so nothing in this record is measured on a deployed Compute service.
 Open:
 the owner's answers under "Questions for the owner",
-and the two items the design defers
-to its runbook step 10.
+and the two items the design defers to its runbook step 10.
 
 ## Report metadata
 
@@ -95,8 +93,7 @@ in the skill's own three classes:
 
 ## Kept evidence
 
-The run's scratch folder is
-`~/temp/agent/ssg-aquati-cat-fastly-static-publisher-vetting-2026-12-03-scratch`,
+The run's scratch folder is `~/temp/agent/ssg-aquati-cat-fastly-static-publisher-vetting-2026-12-03-scratch`,
 and every file below is in its `keep/` subfolder,
 which expires a day after its last change
 (`AGENTS.md` rule `SXD`);
@@ -166,8 +163,7 @@ does not exist:
 - `https://api.github.com/repos/fastly/compute-js-static-publisher` answers 404 (measured).
 
 The design never writes the package's name:
-it says "Fastly's static publisher" and names the app folder
-`package/ssg/aquati.cat/fastly-serve/` (design,
+it says "Fastly's static publisher" and names the app folder `package/ssg/aquati.cat/fastly-serve/` (design,
 "The Fastly side",
 and Part 2 step 10,
 which lists `fastly-serve/package.json`).
@@ -393,8 +389,7 @@ and whether it produced a survivor:
 **Saturation**:
 source class 1 (the npm registry) was searched by its own search API over the term
 `static-publisher` and its 92,038 results were read by rank;
-the two entries that are this product or its
-predecessor are recorded above,
+the two entries that are this product or its predecessor are recorded above,
 and nothing else in the top ranks is an edge static publisher.
 Source class 2 (GitHub) resolved both repository names.
 Source class 3 (repository precedent) is finite:
@@ -697,11 +692,9 @@ and the design assumes three:
 
 `staticItems` does accept patterns.
 The field's own comment says "Items that contain asterisks,
-are interpreted as glob patterns ... Items that end with a trailing slash are interpreted as directory names"
-(source:
+are interpreted as glob patterns ... Items that end with a trailing slash are interpreted as directory names" (source:
 `src/models/config/publisher-server-config.ts:19-26`),
-the loader turns a glob into a
-`re:`-prefixed regular expression with `globstar` on (source:
+the loader turns a glob into a `re:`-prefixed regular expression with `globstar` on (source:
 `src/cli/util/config.ts:372-395`),
 and the matcher understands `re:/.../`,
 a trailing slash,
@@ -709,12 +702,10 @@ and an exact path
 (source:
 `src/models/config/item-patterns.ts:5-10`).
 The design's "named by pattern rather than directory" is therefore correct,
-and the gate read's
-reading of the field as a list of directories came from the README's field text,
+and the gate read's reading of the field as a list of directories came from the README's field text,
 which is stale.
 Both forms were exercised:
-a `re:` pattern matched `/inter.9bd29393b1.woff2` and a `/**/*.pdf` glob matched
-`/resume-no-pii.1b9eea04ad.pdf`,
+a `re:` pattern matched `/inter.9bd29393b1.woff2` and a `/**/*.pdf` glob matched `/resume-no-pii.1b9eea04ad.pdf`,
 each answering `cache-control: max-age=31536000` (measured,
 `serving-probe-design-config-2026-12-03.txt`).
 
@@ -1130,8 +1121,7 @@ the deployment map,
 the trust boundary,
 the incumbent,
 two base categories and three overlays.
-Its RFC 8785 canonical form hashes to
-`ccf293f4391e70fdab6273905b7565fcea96acd67dfa4eafa75a1b147470567b`.
+Its RFC 8785 canonical form hashes to `ccf293f4391e70fdab6273905b7565fcea96acd67dfa4eafa75a1b147470567b`.
 
 Criteria and weights,
 frozen before any rating:
@@ -1351,11 +1341,9 @@ no upstream to wait for.
 Cons:
 it reimplements what A already does,
 has to be built and tested by us,
-has no upstream for the platform
-changes that A absorbs (a KV API change,
+has no upstream for the platform changes that A absorbs (a KV API change,
 a compression negotiation bug),
-and the repository's own rule
-prefers an existing tool when none fails a hard constraint.
+and the repository's own rule prefers an existing tool when none fails a hard constraint.
 
 ### B. The VCL service over Object Storage (the recorded fallback)
 
@@ -1363,44 +1351,36 @@ Pros:
 delivers the three cache-header classes exactly,
 through object metadata;
 GA products only;
-nothing new
-to maintain beyond a VCL snippet and the upload task;
+nothing new to maintain beyond a VCL snippet and the upload task;
 the origin's behaviour is the reference for this route.
 Cons:
 it is a different service type from the owner's decision;
 the clean-URL mapping,
-the not-found page and
-compression become VCL and bucket configuration to own;
-it does not put the site's files behind a Compute
-service,
+the not-found page and compression become VCL and bucket configuration to own;
+it does not put the site's files behind a Compute service,
 so any future edge logic starts from scratch.
 Price,
 measured today:
 Object Storage 5 GB free,
 then $0.02 per GB-month,
 with no egress fee,
-and Class A and
-Class B operations free up to 1,000 and 10,000 a month.
+and Class A and Class B operations free up to 1,000 and 10,000 a month.
 This site's 18 MB fits the free tier,
-so the add-on
-cost at this size is $0 a month,
+so the add-on cost at this size is $0 a month,
 against KV Store's 1 GB free.
 
 ## Recommendation
 
 **Recommend A,
-approved at `@fastly/compute-js-static-publish` 8.1.1 with `@fastly/js-compute` 4.4.2 and
-`@fastly/cli` 17.2.0,
+approved at `@fastly/compute-js-static-publish` 8.1.1 with `@fastly/js-compute` 4.4.2 and `@fastly/cli` 17.2.0,
 with the conditions below.**
 
 Every hard gate passed:
 licence,
 terms (with the Labs risk stated),
-source-to-artifact provenance on both
-components,
+source-to-artifact provenance on both components,
 a sandbox whose surface I enumerated and only partly needed,
-and service limits with an order of
-magnitude of headroom on the measured build.
+and service limits with an order of magnitude of headroom on the measured build.
 The two criteria it loses on are real and measured:
 it cannot express the cache policy the design promises,
 and its content types need overriding for the manifest.

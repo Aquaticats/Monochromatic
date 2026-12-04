@@ -12,7 +12,12 @@
 //!  and the journal is under the state directory,
 //!  which is where the unit's `StateDirectory=` used to put it,
 //!  so an upgrade keeps every record it had.
-//!  Nothing here names a manager.
+//!  Nothing here writes a unit file or asks a reload:
+//!  the one thing a manager gives is a cgroup of its own for the server,
+//!  and whether this session has a manager of its own to ask is decided here,
+//!  once,
+//!  when a start is handed its server
+//!  (`service_server_start_through_the_manager.rs`).
 //!  A session that names no runtime directory gets a folder of its own under its home
 //!  (`runtime_directory`),
 //!  because a container,
@@ -66,6 +71,21 @@ pub struct ServiceHost {
     /// The worktree's own Git directory,
     /// written beside the socket so the sweep of removed worktrees knows whose service it is.
     pub(crate) git_dir: PathBuf,
+    /// What:
+    ///  The runtime directory the environment named (`XDG_RUNTIME_DIR`),
+    ///  and nothing when this program fell back to a folder of its own under the home.
+    /// Why:
+    ///  The enhancement asks a service manager only for the session whose bus this is,
+    ///  so a folder this program fell back to is no session and is never asked
+    ///  (`service_server_start_through_the_manager.rs`,
+    ///  and issue 6293).
+    pub(crate) named_runtime_dir: Option<PathBuf>,
+    /// What:
+    ///  The session bus address the environment gave this command (`DBUS_SESSION_BUS_ADDRESS`).
+    /// Why:
+    ///  The manager is found by that bus,
+    ///  so its socket's directory is what says whether that manager belongs to this runtime directory at all.
+    pub(crate) bus_address: Option<String>,
 }
 
 impl ServiceHost {
@@ -89,7 +109,10 @@ impl ServiceHost {
     /// What starting this worktree's service needs.
     /// Why:
     ///  The address is decided by `service_address_of_a_worktree.rs`,
-    ///  which answers a socket file when the runtime directory's path fits one and the kernel's own name when it does not.
+    ///  which answers a socket file when the runtime directory's path fits one and the kernel's own name when it does not,
+    ///  and the manager this command may ask is decided here,
+    ///  once,
+    /// from the two session facts the environment gave.
     pub(crate) fn server(&self) -> ServerToStart {
         let address: crate::service_server::Bind =
             crate::service_address_of_a_worktree::socket_address_of(
@@ -105,6 +128,11 @@ impl ServiceHost {
             journal: self.journal(),
             git: self.git.clone(),
             program: self.service_binary.clone(),
+            manager: crate::service_server_start_through_the_manager::manager_of_this_session(
+                self.named_runtime_dir.as_deref(),
+                self.runtime_dir.as_path(),
+                self.bus_address.as_deref(),
+            ),
         };
     }
 }
