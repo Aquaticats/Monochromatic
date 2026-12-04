@@ -114,7 +114,7 @@ impl WriteBootUnitsFailure {
             WriteBootUnitsFailure::NoRecord {
                 path,
             } => format!(
-                "no checkout record stands at {}, and the units name the checkout that record proved against the kernel. Nothing was written. Ways forward: run `{} record-checkout --checkout <the checkout>` as root, which proves the checkout's path, dataset, GUID, container and pool first.",
+                "no checkout record stands at {}, and the units name the checkout that record proved against the kernel. Nothing was written. Ways forward: run the mode `record-checkout` as root with that checkout, in the group `{}` answers, which proves the checkout's path, dataset, GUID, container and pool first and writes the record this mode reads.",
                 path.display(),
                 super::handler_install_paths::root_modes_name()
             ),
