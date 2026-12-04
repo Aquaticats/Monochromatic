@@ -30,8 +30,14 @@ use music_player::feedback::{
     FeedbackMessage,
     FeedbackQueue,
 };
-/// Imports the component handle that reaches the window.
-use slint::ComponentHandle;
+/// Imports the component handle that reaches the window,
+/// the trait that reads a list model,
+/// and the list model type the overlay's property holds.
+use slint::{
+    ComponentHandle,
+    Model,
+    VecModel,
+};
 
 /// Imports the file error type and the restore action.
 use crate::ui_files::{
@@ -84,6 +90,14 @@ thread_local! {
     /// the repeating timer that expires feedback messages;
     /// kept alive for the window's lifetime.
     static EXPIRY_TIMER: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
+    /// What:
+    /// the one list model the overlay's `items` property holds on this thread.
+    /// Why:
+    /// Slint's repeater drops and rebuilds every row of a list whose model instance changed
+    /// (`i-slint-core` 1.19.1 `src/model/repeater.rs`, `Repeater::model`),
+    /// and a rebuilt card starts with no hover and no focus,
+    /// so the model outlives every projection and only its rows are rewritten.
+    static FEEDBACK_MODEL: Rc<VecModel<FeedbackItem>> = Rc::new(VecModel::from(Vec::new()));
     /// What:
     /// the moment the feedback clock started.
     /// Why:
@@ -337,12 +351,12 @@ fn expire(window: &AppWindow) {
 }
 
 /// What:
-/// `project` pushes the feedback rows and the first-run pane to the window.
+/// `feedback_items` converts the visible feedback messages into the rows the overlay draws.
 /// Why:
-/// both sit above the track area,
-/// so they are projected from the same state read.
-pub(crate) fn project(window: &AppWindow) {
-    let rows = feedback_rows(&overlays().borrow().queue);
+/// the window's row type carries Slint strings,
+/// and one call keeps that conversion out of the projection itself.
+fn feedback_items(queue: &FeedbackQueue) -> Vec<FeedbackItem> {
+    let rows = feedback_rows(queue);
     let mut items: Vec<FeedbackItem> = Vec::with_capacity(rows.len());
     for row in rows {
         items.push(FeedbackItem {
@@ -352,7 +366,69 @@ pub(crate) fn project(window: &AppWindow) {
             action_label: row.action_label.as_str().into(),
         });
     }
-    window.set_feedback_items(model_of(items));
+    return items;
+}
+
+/// What:
+/// `overlay_model` returns this thread's one overlay list model.
+/// Why:
+/// the model outlives a projection,
+/// so the window keeps the cards it already drew,
+/// so a card under the pointer keeps its hover and a card holding focus keeps it.
+fn overlay_model() -> Rc<VecModel<FeedbackItem>> {
+    return FEEDBACK_MODEL.with(Clone::clone);
+}
+
+/// What:
+/// `reconcile_rows` makes `model` hold exactly `rows`:
+/// a row that changed is rewritten where it stands,
+/// a new row is appended at the end,
+/// and a row past them is dropped from the end.
+/// Why:
+/// rewriting a row updates the card already on screen,
+/// while replacing the model instance drops every card and builds a new one without its hover or its focus.
+fn reconcile_rows<T: Clone + PartialEq + 'static>(
+    model: &VecModel<T>,
+    rows: Vec<T>,
+) {
+    let count = rows.len();
+    for (index, row) in rows.into_iter().enumerate() {
+        if index >= model.row_count() {
+            model.push(row);
+            continue;
+        }
+        let changed = model.row_data(index).is_some_and(|shown| return shown != row);
+        if changed {
+            model.set_row_data(index, row);
+        }
+    }
+    while model.row_count() > count {
+        model.remove(model.row_count() - 1);
+    }
+}
+
+/// What:
+/// `publish_feedback_rows` writes the rows into the window's one overlay model.
+/// Why:
+/// the list property has to hold the same model from one projection to the next,
+/// and this is the only place that writes it.
+fn publish_feedback_rows(
+    window: &AppWindow,
+    items: Vec<FeedbackItem>,
+) {
+    let model = overlay_model();
+    reconcile_rows(model.as_ref(), items);
+    window.set_feedback_items(Rc::clone(&model).into());
+}
+
+/// What:
+/// `project` pushes the feedback rows and the first-run pane to the window.
+/// Why:
+/// both sit above the track area,
+/// so they are projected from the same state read.
+pub(crate) fn project(window: &AppWindow) {
+    let items = feedback_items(&overlays().borrow().queue);
+    publish_feedback_rows(window, items);
     let first_run = read_state(first_run_view);
     window.set_first_run_state(if first_run.is_some() { 1 } else { 0 });
     if let Some(view) = first_run {
