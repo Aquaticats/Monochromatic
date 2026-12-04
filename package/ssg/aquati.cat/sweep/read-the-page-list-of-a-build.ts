@@ -35,6 +35,11 @@ const FOLDER_PAGE_FILE_NAME = 'index.html';
  @param tree - Absolute path of the built tree.
 
  @returns The page paths, each starting with `/`, in ascending order.
+
+ @example
+ ```ts
+ const pages = await readPageList({ tree: 'dist' });
+ ```
  */
 export async function readPageList({ tree, }: { readonly tree: string; },): Promise<readonly string[]> {
   /**
@@ -81,7 +86,7 @@ export async function readPageList({ tree, }: { readonly tree: string; },): Prom
       -1,
     ) : path;
   },)
-    .sort(function inOrder(
+    .toSorted(function inOrder(
       one,
       other,
     ) {
