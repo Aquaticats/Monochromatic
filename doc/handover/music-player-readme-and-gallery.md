@@ -63,13 +63,27 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     5.91 to 1;
     `package/music-player/desktop-app/README.md`,
     "What colour the pill takes").
-2.  The owner answered at 2026-12-04T12:13:14-05:00 with "Pause while in use (Recommended)",
-    recorded in D8:
+2.  The owner's answer of 2026-12-04T12:13:14-05:00 ("Pause while in use (Recommended)") is built in both apps
+    and on main (merge `9206c33e1a`;
+    D8 as amended,
+    its sentence on the time before corrected in `70de360305`;
+    each app's README,
+    "How long the pill stays"):
     the Undo and notice pill's visible time stops while keyboard focus is inside it or the pointer is over it,
-    starts again once both have left,
-    and on Android follows a longer system accessibility timeout.
-    Both apps still hide it after a fixed 4 s;
-    round `music-player-apps-undo-pill-timer-pauses-while-in-use-2026-12-04` builds the change.
+    starts over once both have left,
+    and on Android follows a longer system accessibility timeout on API 29 and later.
+    It reaches users only with the next music player release.
+    The pause is shown by window and Robolectric tests that failed first with the hold planted out,
+    and the accessibility timeout on the Pixel 9 Pro Fold emulator image
+    (4.7 s with no timeout set against 29.0 s at 30 s;
+    the Android README,
+    "How long the pill stays");
+    neither has been tried on a physical device.
+    On API 26 to 28 the pill keeps its own 4 s,
+    where Compose's wrapper that Material 3 calls keeps a message with a control until it is dismissed
+    while touch exploration is on;
+    following it there too is a proposal,
+    not built.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
@@ -93,4 +107,9 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     (`src/session-launch.unit.test.ts:325`,
     `no-template-curly-in-string`,
     and `src/session.ts:400`,
-    `no-await-in-loop`).
+    `no-await-in-loop`);
+    `//package/monorepo-task/core-exec:test:unit` failed on the timer branch (based on main `2d938a4a94`)
+    in files this work left alone:
+    `root-task-shared-shapes.unit.test.ts` flags the root `lint:monochromatic-lint` body
+    (its `runWorkspaceNode` call for `lint-monochromatic-lint` reads `forwardedArgumentWords()`),
+    and `daily-update-peer-hold` with three other `daily-update-*` suites fail too.

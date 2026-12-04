@@ -2,6 +2,7 @@
 //!  What the sweep and the boot reconciliation know before any attach:
 //!  the pool the pinned parent lives in and whether it is imported,
 //!  whether the checkout walks and whether its own mount is shared,
+//!  whether the checkout's covered entry is protected,
 //!  the fields this boot's readiness record carries,
 //!  and the two halves of the preparation that reads them.
 //! Why:
@@ -11,6 +12,10 @@
 //!  and every answer here is one of the record's own three states,
 //!  read from the live kernel and the live folders each run,
 //!  because the readiness record is a cache and not authority.
+//!  The covered entry's reading is the last of the three,
+//!  because a sweep's own walk needs the mounted checkout,
+//!  and it refuses an attach the other two
+//!  (`sweep_covered_entry.rs`).
 //!  The start probe's record is `sweep_probe_record.rs`'s,
 //!  and what a run knows about the pool and the checkout is this file's,
 //!  so each can be read whole on its own
@@ -26,7 +31,12 @@ use super::sweep_checkout_mount::{
     CheckoutMounts,
 };
 use super::sweep_configuration::SweepConfiguration;
+use super::sweep_covered_entry::the_sweep_checks_the_covered_entry;
 use super::sweep_dataset_reader::DatasetReader;
+use crate::checkout_underlay_entry::underlay_entry_read::{
+    EntryReader,
+    LiveEntryReader,
+};
 use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusalReason;
 use crate::worktree_clone_mount::hold_the_worktrees_parent;
 use crate::worktree_clone_mount_protocol::ReadyState;
@@ -39,14 +49,16 @@ use std::path::{
 /// the start probe's record for it and the words its verdict answers with,
 /// which a caller of these checks names by this file.
 pub use super::sweep_probe_record::{
-    BOOT_ID_PATH,
-    ProbeRefusal,
     ProbeStanding,
     boot_identifier,
     probe_fingerprint_standing,
     probe_record_path,
     probe_standing,
     read_probe_standing,
+};
+pub use super::sweep_probe_refusals::{
+    BOOT_ID_PATH,
+    ProbeRefusal,
 };
 
 /// What:
@@ -271,7 +283,9 @@ pub fn prepare(
 /// Why:
 ///  The pool is read through the device,
 ///  so this half is what needs the open handle,
-///  and the checkout's own state joins it here.
+///  the checkout's own state joins it here,
+///  and the covered entry is read last,
+///  after the two states that would refuse first for their own reasons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,11 +293,37 @@ pub fn prepare(
 /// ```
 ///
 /// # Errors
-/// The pool or the checkout is not ready.
+/// The pool or the checkout is not ready,
+/// or the checkout's covered entry is not proved protected.
 pub fn complete(
     prepared: PreparedBoot,
     reader: &dyn DatasetReader,
     parent: &str,
+) -> Result<BootFacts, ProbeRefusal> {
+    return complete_with_entry(prepared, reader, parent, &LiveEntryReader);
+}
+
+/// What:
+///  The same half of the preparation,
+///  with the covered entry's reading handed in.
+/// Why:
+///  a control proves what an unprotected entry refuses and what a protected one admits,
+///  without a root-owned flag or this machine's checkout,
+///  and the release path hands the live read
+///  (`sweep_covered_entry.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = completeWithEntry(prepared, reader, parent, scriptedEntry);
+/// ```
+///
+/// # Errors
+/// Everything `complete` refuses.
+fn complete_with_entry(
+    prepared: PreparedBoot,
+    reader: &dyn DatasetReader,
+    parent: &str,
+    entry: &dyn EntryReader,
 ) -> Result<BootFacts, ProbeRefusal> {
     let facts: BootFacts = BootFacts {
         boot: prepared.boot,
@@ -294,6 +334,7 @@ pub fn complete(
         checkout_said: prepared.checkout_said,
     };
     facts.admit()?;
+    the_sweep_checks_the_covered_entry(facts.checkout.as_path(), entry)?;
     return Ok(facts);
 }
 
