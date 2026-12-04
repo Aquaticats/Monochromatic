@@ -420,8 +420,14 @@ fn read_text(path: &Path) -> Option<String> {
 /// const readNote = (note: string) => parse(readText(note) ?? '');
 /// ```
 pub(crate) fn read(note: &Path) -> Option<ServerProcess> {
-    // The note's reader is the next commit of this round.
-    todo!("the note's reader is not written yet: the next commit of this round writes it")
+    // What: `?` gives up on a note that is not there, and `as_str` lends the text to the parse.
+    // Why: a note a person removed needs no second look at the path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readText(note); return text === undefined ? undefined : parse(text);
+    // ```
+    return parse(read_text(note)?.as_str());
 }
 
 /// What:
@@ -435,8 +441,33 @@ pub(crate) fn read(note: &Path) -> Option<ServerProcess> {
 /// const parse = (text: string) => { const [pid, identity] = text.trimEnd().split(' '); return Number.isInteger(Number(pid)) && identity ? { pid: Number(pid), identity } : undefined; };
 /// ```
 pub(crate) fn parse(text: &str) -> Option<ServerProcess> {
-    // The note's parsing is the next commit of this round.
-    todo!("the note's reading is not written yet: the next commit of this round writes it")
+    // What: `split_once(' ')` cuts the text at its first space into the two parts, and `?` gives up when there is none.
+    // Why: the number and the identity are the two facts a note holds, and one without the other names nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = text.trimEnd().split(' '); if (cut.length !== 2) return undefined;
+    // ```
+    let (pid, identity) = text.trim_end().split_once(' ')?;
+    // What: `parse().ok()?` reads the number, or gives up on text that is not one.
+    // Why: a file that holds something else at this name is not a note, and its pid must never reach a signal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(pid); if (!Number.isInteger(number)) return undefined;
+    // ```
+    let pid: i32 = pid.parse().ok()?;
+    // What: `to_string()` makes owned text of the borrowed identity, and `Some(...)` is the present variant of `Option`.
+    // Why: the note's answer outlives the bytes it was read from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { pid: number, identity };
+    // ```
+    return Some(ServerProcess {
+        pid,
+        identity: identity.to_string(),
+    });
 }
 
 /// Removes the note;

@@ -147,10 +147,36 @@ pub(crate) fn end_the_service(
     instance: &str,
     only: Option<i32>,
 ) -> Ended {
-    // The door is the next commit of this round.
-    todo!(
-        "the door every ending goes through is not written yet: the next commit of this round writes it"
-    )
+    // What: `let Some(service) = ... else { }` reads the present note, and the `else` block answers a service with no note.
+    // Why: a note that is not there is a service that ended on its own, which is the answer `Gone`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = readNote(pidNote(directory, instance)); if (!service) return 'gone';
+    // ```
+    let Some(service) = read_note(pid_note(directory, instance).as_path()) else {
+        return Ended::Gone;
+    };
+    // What: `if let Some(mine) = only && mine != service.pid` reads the caller's own number and compares it with the note's.
+    // Why: a service another command started is that command's to end, whatever this one's note says.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (only !== undefined && only !== service.pid) return 'not-ours';
+    // ```
+    if let Some(mine) = only
+        && mine != service.pid
+    {
+        return Ended::NotOurs;
+    }
+    // What: `end_through_a_handle(&service)` is the tail expression, so the ending's own answer is this function's.
+    // Why: the note is proven and this caller may end it, so the last step is the kernel's handle for that process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return endThroughAHandle(service);
+    // ```
+    return end_through_a_handle(&service);
 }
 
 /// What:
