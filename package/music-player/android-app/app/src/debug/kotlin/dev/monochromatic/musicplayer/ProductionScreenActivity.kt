@@ -64,9 +64,6 @@ import androidx.activity.compose.setContent
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.foundation.layout.fillMaxSize` makes the host fill the screen.
 // Why:      The production screen expects the full window as its space.
@@ -119,8 +116,15 @@ import androidx.compose.runtime.setValue
 // ```ts
 // import type { Modifier } from "compose/ui";
 // ```
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+
+// What:     `import androidx.compose.ui.unit.Dp` and `dp` hold the deck height the overlay floats above.
+// Why:      The scene keeps the height its player screen measured as a dp state value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Dp } from "compose/ui/unit";
+// ```
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -310,16 +314,6 @@ private const val SCENE_TRASH_UNDO: String = "trash-undo"
 // ```
 /** Folder name that the folder no-audio scene shows in its headline. */
 private const val SAMPLE_FOLDER_NAME: String = "Camellia"
-
-// What:     `private val SAMPLE_OVERLAY_INSET: Dp = 16.dp` is the overlay inset the player host uses.
-// Why:      The debug overlay scenes place messages at the same inset as the production host.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SAMPLE_OVERLAY_INSET = 16; // dp
-// ```
-/** Inset between the overlay messages and the screen edges, matching the player host. */
-private val SAMPLE_OVERLAY_INSET: Dp = 16.dp
 
 // What:     `private const val SEARCH_NONE_QUERY: String = "zqxvj"` is a query no sample name contains.
 // Why:      The NoMatch scene must search a query that no folder or track name matches, so the letters are unlikely
@@ -778,13 +772,13 @@ private fun sampleFeedbackMessages(): List<FeedbackMessage> {
     return FeedbackQueue.EMPTY.show(message = error, nowMs = 0L).show(message = undo, nowMs = 0L).visible()
 }
 
-// What:     `private fun sampleOverlayScene(...)` draws the player with the feedback overlay at the bottom.
-// Why:      The overlay floats over the player, so the capture shows the same placement as the production host.
+// What:     `private fun sampleOverlayScene(...)` draws the player with the feedback overlay 16dp above the deck.
+// Why:      The overlay floats over the player, so the capture shows the same placement as the production host (D29).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function SampleOverlayScene(props): UIElement { return
-//           <Player><BottomColumn>{feedback}</BottomColumn></Player>; }
+//           <Player onDeckHeight={setDeckHeight}><OverlayPlacement deckHeight={deckHeight}>{feedback}</OverlayPlacement></Player>; }
 // ```
 // What:     `private fun sampleTrashRecord(): TrashRecord` builds one Undo record over the second Camellia track.
 // Why:      The trash-undo scene shows the production message text for a real sample name, without touching any file.
@@ -850,7 +844,7 @@ private fun sampleTrackMenuScene(
     }
 }
 
-/** Draws the player over the sample library with the feedback overlay at the bottom. */
+/** Draws the player over the sample library with the feedback overlay floating 16dp above the deck. */
 @Composable
 private fun sampleOverlayScene(
     model: PlayerContentModel,
@@ -859,21 +853,34 @@ private fun sampleOverlayScene(
     messages: List<FeedbackMessage>,
     crease: CreaseState,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    // What:     `var deckHeightDp` holds the height the screen measured for its transport deck this frame.
+    // Why:      The capture must show the message where production floats it, 16dp above the deck's top edge (D29).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [deckHeight, setDeckHeight] = useState(0);
+    // ```
+    /** Height of the sample player's transport deck in dp, or zero until it has been measured. */
+    var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         playerContent(
             model = model,
             pickerOpen = pickerOpen,
             actions = actions,
             creaseWidthPx = crease.widthPxOrNull,
             tabletopBandPx = crease.tabletopBand,
+            onDeckHeight = { height -> deckHeightDp = height },
         )
-        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+        feedbackOverlayPlacement(
+            deckHeightDp = deckHeightDp,
+            unfolded = !isCoverLayout(maxWidth.value),
+            creaseWidthPx = crease.widthPxOrNull,
+        ) {
             if (messages.isNotEmpty()) {
                 feedbackOverlay(
                     messages = messages,
                     onDismiss = {},
                     onAction = {},
-                    modifier = Modifier.padding(SAMPLE_OVERLAY_INSET),
                 )
             }
         }
