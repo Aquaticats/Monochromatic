@@ -11057,6 +11057,16 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
 - Records under `doc/` that predate this layout name the old flat paths.
   `git log --follow -- <new path>` finds a file's history across the move.
 
+#### What the move did not prove
+
+Test discovery was not compared across the move:
+the tree holds the folders and the counts of the rescan of 2026-11-26
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+section `Rescan of main after the reformat (2026-11-26)`),
+and no run has compared a `cargo nextest list` of the flat tree at `a2105f0ab1`,
+the reviewed commit issue 6261 names,
+with one taken since.
+
 #### The `native` directory layer
 
 The sources sit under `src/native/` although the TypeScript implementation that the name told apart from is gone.
