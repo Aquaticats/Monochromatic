@@ -583,13 +583,12 @@ Still owed:
   (`package/git-policy/cli/src/native/checkout_propagation/`,
   `SPEC.md`,
   "The private-propagation step,
-  built and reached by no command"),
-  and no command and no root mode reaches it:
-  its call at the head of `boot-reconcile` and of the default sweep is plan step 19's wiring,
-  which is not built.
-  So the boot unit this page installs reconciles clone mounts and leaves the checkout's propagation as it
-  found it,
-  and a checkout replaced by hand comes back shared until a root run calls the step.
+  reached by both sweeps"),
+  and both sweeps run it at their head:
+  `boot-reconcile` and the default sweep.
+  So the boot unit this page installs sets the checkout's mount private before it reconciles a clone mount,
+  and a checkout replaced by hand comes back shared until a root run calls the step,
+  which a reload of the gate or the default sweep's own run does.
   Its kernel half is the arm in a throwaway guest
   (`propagation_guest_arms_tests.rs`,
   driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`),

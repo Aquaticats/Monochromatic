@@ -89,9 +89,36 @@ and fails loudly on:
     Each lock file changes by exactly one line (the crate's own `version` in its `[[package]]` entry;
     checked offline on both crates,
     and `cargo metadata --locked --offline` then resolves).
-3.  Commit the four files and merge to `main`.
+3.  Commit the four files on a branch,
+    dispatch a dry run there (see "Dry run"),
+    and merge to `main` once it is green.
     A push to `main` that changes either manifest starts the workflow.
     The detect job compares the old and new version and starts the build only if the version changed.
+    The dry run must build the tree the push releases:
+    when `main` has moved a lock file or `toolchain.lock.json` since the branch's dry run
+    (the daily update moves both),
+    merge `main` into the branch and dispatch the dry run again.
+    For 0.1.15 the daily update of 2026-12-04 landed after dry run 47437313512
+    and moved both lock files and the Rust nightly,
+    so dry run 47441300008 built the merged tree.
+    Right before the merge,
+    the first command prints the tree the merge makes,
+    and the second must print nothing:
+
+    ```bash
+    git merge-tree --write-tree origin/main <branch>
+    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github \
+      package/music-player rust-catalog.toml pnpm-workspace.yaml mise.toml
+    ```
+
+    Merge only while no run of this workflow is in progress,
+    and dispatch nothing while the real run waits to start:
+    the workflow's concurrency group `music-player-release` keeps one run waiting at most
+    and cancels it when another run is queued
+    (GitHub's documentation source `data/reusables/actions/actions-group-concurrency.md` in `github/docs`,
+    read on 2026-12-04).
+    A cancelled real run publishes nothing;
+    dispatch `--field dry-run=false` from `main` to make the release.
 4.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
     A full run is the desktop builds (the two Alpine builds are the slowest,
@@ -269,6 +296,14 @@ or the next push).
 `gh run rerun <run id> --failed` also works for a transient failure of a build job,
 unless the failed job had already uploaded its file:
 the upload then conflicts with the earlier one and a fresh dispatch is needed.
+
+An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
+can be a crate whose `rust-version` is above the rustc Alpine ships.
+There is no margin today:
+`parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`),
+and the Alpine 3.24.2 image of `package/music-player/desktop-app/Containerfile.alpine` ships rustc 1.96.1
+(the `test-alpine-x86_64` log of dry run 47441300008),
+so a crate that asks for 1.97 fails those four jobs until Alpine's rustc moves.
 
 The release job can fail after it started.
 Look at `gh release list --repo Aquaticats/Monochromatic`:
