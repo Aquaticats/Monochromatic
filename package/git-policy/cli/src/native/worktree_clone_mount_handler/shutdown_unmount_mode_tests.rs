@@ -5,8 +5,7 @@
 //!  and a boot whose readiness record is not there unmounts nothing and says
 //!  so.
 //! Why:
-//!  The mode's whole work is the pass built beside it in
-//!  `crate::worktree_clone_shutdown_unmount_pass`,
+//!  The mode's whole work is the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`,
 //!  so what a control of this file proves is that the mode reaches that pass,
 //!  adds no sentence of its own,
 //!  and hands the pass the places it is given
