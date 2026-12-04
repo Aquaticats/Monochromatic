@@ -141,8 +141,8 @@ const FLEX_LANE_SUFFIX = '-flex';
  (https://docs.neuralwatt.com/guides/rate-limits.md, "Checking your current limit"). The row names
  the canonical model, so the lane comes from the id the pool asked for, not from the row.
 
- Exported for the built-artifact suites: standard NeuralWatt left every pool on 2026-11-26, so no
- dispatch names an id of that lane and the reading is checked directly instead.
+ Exported for the built-artifact suites: both lanes are asked by a shipped pool since 2026-12-04, and
+ the reading is also checked directly against the endpoint's row.
 
  @internal
 
