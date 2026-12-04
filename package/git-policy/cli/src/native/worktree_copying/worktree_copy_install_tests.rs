@@ -147,18 +147,17 @@ fn claimed_directory_is_accepted_for_resumption() {
     let destination: PathBuf = root.join("destination");
     std::fs::create_dir_all(destination.join("cache/deep")).expect("claimed");
     let claimed: BTreeSet<Vec<u8>> = BTreeSet::from([b"cache".to_vec()]);
-    let absent: BTreeSet<Vec<u8>> =
-        preflight_destination(
-            stage.as_path(),
-            destination.as_path(),
-            &entries,
-            DestinationClaim {
-                intended: &claimed,
-                moment: None,
-            },
-        )
-        .expect("claimed")
-            .absent;
+    let absent: BTreeSet<Vec<u8>> = preflight_destination(
+        stage.as_path(),
+        destination.as_path(),
+        &entries,
+        DestinationClaim {
+            intended: &claimed,
+            moment: None,
+        },
+    )
+    .expect("claimed")
+    .absent;
     assert_eq!(
         absent,
         BTreeSet::from([b"cache/deep/data".to_vec(), b"cache/top".to_vec()])

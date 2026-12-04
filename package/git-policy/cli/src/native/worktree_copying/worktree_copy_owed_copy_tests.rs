@@ -136,7 +136,8 @@ const MOMENTS_APART_MILLIS: u64 = 60_000;
 /// const claimMomentOf = (common) => statSync(claimPathOf(journalRoot(common))).mtime;
 /// ```
 fn claim_moment_of(common: &Path) -> std::time::SystemTime {
-    let claim: PathBuf = claim_path_of(crate::worktree_copy_journal::journal_root(common).as_path());
+    let claim: PathBuf =
+        claim_path_of(crate::worktree_copy_journal::journal_root(common).as_path());
     return std::fs::metadata(claim.as_path())
         .expect("the claim's own file")
         .modified()
@@ -298,7 +299,8 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
 /// because an entry something wrote after the claim is kept and the copy finishes
 /// (`a_copy_finishes_in_a_worktree_something_wrote_after_its_claim`).
 #[test]
-fn a_copy_that_would_replace_what_the_worktree_held_before_the_claim_is_named_with_the_entry_instead() {
+fn a_copy_that_would_replace_what_the_worktree_held_before_the_claim_is_named_with_the_entry_instead()
+ {
     let (root, repo, destination) = interrupted_add("owed-copy-differs");
     let common: PathBuf = repo.join(".git");
     std::fs::create_dir_all(destination.join("cache")).expect("cache");

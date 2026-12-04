@@ -476,8 +476,7 @@ fn install_all(
     // ```
     let proven: Option<crate::fs_beneath::ObjectId> =
         crate::worktree_add_binding::path_identity(destination_root);
-    let preflight: Preflight =
-        preflight_destination(stage_root, destination_root, entries, claim)?;
+    let preflight: Preflight = preflight_destination(stage_root, destination_root, entries, claim)?;
     let absent: BTreeSet<Vec<u8>> = preflight.absent;
     let preflighted: std::time::Duration = started.elapsed();
     let mut known: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();

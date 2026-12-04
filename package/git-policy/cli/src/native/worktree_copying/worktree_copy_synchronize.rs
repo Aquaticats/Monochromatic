@@ -292,8 +292,12 @@ pub fn synchronize_created_worktree_noting(
         return Err(ceiling.stopped_error());
     }
     let staged: StagedSnapshot = snapshot.clone();
-    let outcome: Outcome =
-        complete_journal(pending, &SnapshotSource::Staged(&staged), ceiling, claim_moment)?;
+    let outcome: Outcome = complete_journal(
+        pending,
+        &SnapshotSource::Staged(&staged),
+        ceiling,
+        claim_moment,
+    )?;
     debug(
         "worktreeCopyTransaction",
         format!(
