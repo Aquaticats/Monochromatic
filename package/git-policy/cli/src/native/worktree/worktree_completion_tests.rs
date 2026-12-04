@@ -565,7 +565,10 @@ mod a_commit_reads_each_corrected_copy_once {
     /// ```ts
     /// const shim = script(`printf '%s\n' "$*" >> '${log}'; case " $* " in *" cat-file "*) exit 3 ;; esac; exec ${REAL_GIT} "$@"`);
     /// ```
-    fn refusing_object_reader(root: &Path) -> (GitContext, PathBuf) {
+    fn refusing_object_reader(
+        root: &Path,
+        repository_parent: PathBuf,
+    ) -> (GitContext, PathBuf) {
         let log: PathBuf = root.join(STARTS);
         let shim: PathBuf = root.join("git-that-refuses-the-object-reader");
         // What: the stand-in's text: one line per start, a refusal for the object reader, the real Git otherwise.
@@ -586,7 +589,7 @@ mod a_commit_reads_each_corrected_copy_once {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const context = { realGit: shim, overlay: [...isolatedOverlay(), ...switchOff()], globalPrefix: [], commonDir: undefined };
+        // const context = { realGit: shim, overlay: [...isolatedOverlay(), ...switchOff()], globalPrefix: [], commonDir: fixtureRoot };
         // ```
         let context: GitContext = GitContext {
             real_git: shim,
@@ -595,7 +598,15 @@ mod a_commit_reads_each_corrected_copy_once {
                 .chain(crate::repo_read_hook::switch_off())
                 .collect(),
             global_prefix: Vec::new(),
-            common_dir: None,
+            // What: the folder beside the repository where a Git command's own input file is made.
+            // Why:  an object read hands its names in through that file, so a start that asks for one
+            //       reaches the stand-in rather than failing on a missing scratch place, and is refused there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // commonDir: dirname(repository)
+            // ```
+            common_dir: Some(repository_parent),
             step_record: crate::current_step_record::CurrentStepRecord::nothing(),
         };
         // The pair is the context and the log the parent reads the starts from.
@@ -613,7 +624,16 @@ mod a_commit_reads_each_corrected_copy_once {
     /// function child(repository: string) { const records = selectedWorktreeRecords(...); const result = installAddedWorktreeFiles(...); writeFileSync(join(repository, OUTCOME), said); }
     /// ```
     fn child(repository: &Path) {
-        let (context, _log): (GitContext, PathBuf) = refusing_object_reader(repository);
+        // What: the folder the repository sits in, which is where a Git command's input file is made.
+        // Why:  the stand-in must be reached by a start that carries an input, and a start without a
+        //       scratch place would fail before it got there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const parent = dirname(repository);
+        // ```
+        let parent: PathBuf = repository.parent().unwrap_or(repository).to_path_buf();
+        let (context, _log): (GitContext, PathBuf) = refusing_object_reader(repository, parent);
         // What: the sentences the parent judges, one per line.
         // Why:  the child asserts nothing, so a red run still shows every fact the parent judges.
         //
