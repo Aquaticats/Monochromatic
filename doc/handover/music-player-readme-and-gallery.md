@@ -83,6 +83,13 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     a change the branch still needs in both apps.
     No gallery image shows a focused pill,
     so the ring does not change the recapture.
+    Round `music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`
+    (unit `pi-music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`,
+    started 2026-12-04T06:15:57-05:00 on the same branch and worktree)
+    makes both changes,
+    shows the changed guards failing first,
+    runs the sweeps,
+    and samples the focused ring in the running desktop app.
     After the branch merges,
     the coverage worktree merges main,
     recaptures the sessions that show the `copy`,
