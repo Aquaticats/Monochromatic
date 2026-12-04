@@ -391,6 +391,8 @@ fn an_alias_shadowed_by_an_external_command_is_left_to_git() {
     );
     assert_eq!(resolved.route, Route::Unresolved);
     assert_eq!(resolved.word(), b"fixtureexternal");
+    // Git runs this word as an installed command, so it is never the command Git guesses.
+    assert!(!resolved.missing_word);
     // Git runs the program, so the alias's own command is not what the caller gets.
     let mut command: std::process::Command =
         std::process::Command::new(crate::test_support::REAL_GIT);
@@ -1132,6 +1134,54 @@ fn an_alias_loop_is_unresolved() {
     );
     assert_eq!(resolved.route, Route::Unresolved);
     assert!(!resolved.is_builtin());
+    // Git refuses the loop itself, so it never replaces the word with a guessed command.
+    assert!(!resolved.missing_word);
+}
+
+/// What:
+///  The option that switches autocorrection off stands after the caller's global options,
+///  and before the command word.
+/// Why:
+///  Git applies the last `-c` it reads,
+///  so the wrapper's word wins over the caller's own and over the repository's configuration,
+///  and a command that keeps its own globals still starts where the caller put it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withoutAutocorrection(['-C', 'elsewhere', 'rset', '--hard'])
+/// //   => ['-C', 'elsewhere', '-c', 'help.autocorrect=0', 'rset', '--hard']
+/// ```
+#[test]
+fn the_autocorrection_switch_follows_the_callers_globals() {
+    let corrected: Vec<OsString> =
+        without_autocorrection(&args(&["-C", "elsewhere", "rset", "--hard"]));
+    assert_eq!(
+        corrected,
+        args(&[
+            "-C",
+            "elsewhere",
+            "-c",
+            "help.autocorrect=0",
+            "rset",
+            "--hard"
+        ])
+    );
+}
+
+/// What:
+///  A list that names no command at all is left exactly as it is.
+/// Why:
+///  Only a word that names nothing is corrected by Git,
+///  so the wrapper must never write its option into a list it does not know the shape of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withoutAutocorrection(['--version']) // => ['--version']
+/// ```
+#[test]
+fn an_argument_list_with_no_command_word_is_left_as_it_is() {
+    let unchanged: Vec<OsString> = without_autocorrection(&args(&["--version"]));
+    assert_eq!(unchanged, args(&["--version"]));
 }
 
 /// An unknown name with no alias is unresolved and never a built-in.
@@ -1145,6 +1195,8 @@ fn an_unknown_name_is_unresolved() {
     );
     assert_eq!(resolved.route, Route::Unresolved);
     assert!(!resolved.is_builtin());
+    // Nothing names this word, so Git may replace it with the command it guessed.
+    assert!(resolved.missing_word);
 }
 
 /// A value whose quoting cannot be split is unresolved,
@@ -1158,6 +1210,8 @@ fn a_malformed_alias_value_is_unresolved() {
         &args(&["fixturebad"]),
     );
     assert_eq!(resolved.route, Route::Unresolved);
+    // Git reports the bad alias value itself, so no guess runs.
+    assert!(!resolved.missing_word);
 }
 
 /// An empty alias value has no command word and is unresolved.

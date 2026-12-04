@@ -502,6 +502,7 @@ fn forward_naming_the_index(
         subcommand: Some(OsString::from("merge")),
         route: Route::Direct,
         shell_command: None,
+        missing_word: false,
     };
     // What: the whole of what the read takes: the program, its arguments, the environment and the identity.
     // Why:  a field left out would make the call answer about another invocation than the one this control means.
