@@ -9,8 +9,8 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
-// What:     `import androidx.compose.ui.test.*` brings in the rule, the node finders and the focus action.
-// Why:      The case renders the production host and asks Compose where focus is.
+// What:     `import androidx.compose.ui.test.*` brings in the rule, the node finders, the focus action and the mouse.
+// Why:      The case renders the production host, asks Compose where focus is and moves a real pointer over the pill.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -19,6 +19,7 @@ package dev.monochromatic.musicplayer.wiring
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.requestFocus
 
 // What:     `import androidx.compose.material3.MaterialTheme` provides the theme roles the host draws with.
@@ -81,7 +82,7 @@ private const val START_MS: Long = 1_000L
 // ```ts
 // describe("the pill's visible time while it is in use", () => { /* cases rendered with a test renderer */ });
 // ```
-/** Renders [playerHost] and asserts that keyboard focus inside the pill holds the queue's timer. */
+/** Renders [playerHost] and asserts that focus inside the pill or the pointer over it holds the queue's timer. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class FeedbackPillHoldWiringTest {
@@ -187,6 +188,50 @@ class FeedbackPillHoldWiringTest {
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once focus left the pill",
+            nowMs + FEEDBACK_UNDO_DURATION_MS,
+            feedback.queue.nextExpiryMs(),
+        )
+    }
+
+    // What:     `fun thePointerOverThePillHoldsItsTimeAndLeavingStartsItOver` moves the pointer onto the pill's text, then
+    //           onto its own Undo control, then off the pill.
+    // Why:      D8 as amended on 2026-12-04 stops the pill's visible time while the pointer is anywhere over it, and a
+    //           control inside the pill takes the pointer's hover for itself, so the move onto `Undo` must keep the
+    //           stop; the whole visible time starts again once the pointer has left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the pointer over the pill holds it and leaving starts it over", () => { ... });
+    // ```
+    /** Confirms the pointer over the pill's text and its Undo control holds the timer, and leaving restarts it. */
+    @Test
+    fun thePointerOverThePillHoldsItsTimeAndLeavingStartsItOver() {
+        showHost()
+        showTrashUndo()
+        /** The production Undo message the pill draws, whose text and id the case reads. */
+        val message = trashUndoMessage(inventedTrashRecord())
+        composeTestRule.onNodeWithText(message.text).performMouseInput { moveTo(center) }
+        composeTestRule.waitForIdle()
+        assertNull(
+            "a pill under the pointer on its text schedules no expiry",
+            feedback.queue.nextExpiryMs(),
+        )
+        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).performMouseInput { moveTo(center) }
+        composeTestRule.waitForIdle()
+        assertNull(
+            "a pill under the pointer on its Undo control schedules no expiry",
+            feedback.queue.nextExpiryMs(),
+        )
+        nowMs = START_MS + FEEDBACK_UNDO_DURATION_MS
+        assertEquals(
+            "a pill held past its time is still drawn",
+            listOf(message.id),
+            feedback.queue.expire(nowMs).visible().map { visible -> visible.id },
+        )
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performMouseInput { moveTo(center) }
+        composeTestRule.waitForIdle()
+        assertEquals(
+            "the whole visible time starts again once the pointer left the pill",
             nowMs + FEEDBACK_UNDO_DURATION_MS,
             feedback.queue.nextExpiryMs(),
         )
