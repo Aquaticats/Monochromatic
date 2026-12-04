@@ -148,7 +148,7 @@ fn the_earlier_releases_running_service(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// executable(join(bin, 'systemctl'), `#!/bin/sh\nprintf '%s\n' "$*" > '${words}'\nkill -TERM ${old.pid}\n`);
+/// executable(join(bin, 'systemctl'), `#!/bin/sh\nprintf '%s\n' "$*" >> '${words}'\nkill -TERM ${old.pid}\n`);
 /// ```
 fn a_stand_in_for_the_managers_client(
     fixture: &Fixture,
@@ -157,7 +157,7 @@ fn a_stand_in_for_the_managers_client(
 ) -> PathBuf {
     let program: PathBuf = fixture.root.join("bin").join("systemctl");
     let text: String = format!(
-        "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\nkill -TERM {}\n",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nkill -TERM {}\n",
         words.display(),
         service.id()
     );
