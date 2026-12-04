@@ -152,7 +152,7 @@ pub(crate) async fn handle_connection(
         &mut write_half,
         &shared,
         accepted,
-        a_client_asked_to_retire.as_ref(),
+        a_client_asked_to_retire,
     )
     .await;
 }

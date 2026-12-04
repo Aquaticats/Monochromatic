@@ -131,7 +131,7 @@ fn where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavail
                     &mut write_half,
                     &shared,
                     Instant::now(),
-                    a_retirement_of_its_own().as_ref(),
+                    a_retirement_of_its_own(),
                 )
                 .await;
                 drop(write_half);
@@ -170,7 +170,7 @@ fn with_threads_the_same_message_about_another_instance_is_rejected() {
             &mut write_half,
             &shared,
             Instant::now(),
-            a_retirement_of_its_own().as_ref(),
+            a_retirement_of_its_own(),
         )
         .await;
         drop(write_half);
@@ -212,7 +212,7 @@ fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
                     &mut write_half,
                     &shared,
                     Instant::now(),
-                    a_retirement_of_its_own().as_ref(),
+                    a_retirement_of_its_own(),
                 );
                 let landing = async {
                     loop {
@@ -419,7 +419,7 @@ fn where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_lan
             let ((), _ticks) = with_a_ticker_beside(async move {
                 let (_read_half, mut write_half, _client) = connection();
                 let answered: Option<Job> = tokio::select! {
-                    () = answer_request(line.as_str(), &mut write_half, &shared, Instant::now(), a_retirement_of_its_own().as_ref()) => None,
+                    () = answer_request(line.as_str(), &mut write_half, &shared, Instant::now(), a_retirement_of_its_own()) => None,
                     queued = jobs.recv() => queued,
                 };
                 assert!(
@@ -483,7 +483,7 @@ fn a_commit_sent_over_a_connection_is_beaten_while_its_directory_check_waits() {
                 &mut write_half,
                 &shared,
                 Instant::now(),
-                a_retirement_of_its_own().as_ref(),
+                a_retirement_of_its_own(),
             )
             .await;
         };
@@ -577,7 +577,7 @@ fn a_commit_is_beaten_while_the_note_read_waits() {
                 &mut write_half,
                 &shared,
                 Instant::now(),
-                a_retirement_of_its_own().as_ref(),
+                a_retirement_of_its_own(),
             )
             .await;
         };
@@ -692,7 +692,7 @@ fn a_note_read_that_outlives_its_beat_is_not_started_again() {
                 &mut write_half,
                 &shared,
                 Instant::now(),
-                a_retirement_of_its_own().as_ref(),
+                a_retirement_of_its_own(),
             )
             .await;
         };
@@ -792,7 +792,7 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
             &mut write_half,
             &shared,
             Instant::now(),
-            a_retirement_of_its_own().as_ref(),
+            a_retirement_of_its_own(),
         )
         .await;
         drop(write_half);
@@ -874,7 +874,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
             &mut write_half,
             &shared,
             Instant::now(),
-            a_retirement_of_its_own().as_ref(),
+            a_retirement_of_its_own(),
         )
         .await;
         drop(write_half);
@@ -896,7 +896,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
             &mut second_write,
             &shared,
             Instant::now(),
-            a_retirement_of_its_own().as_ref(),
+            a_retirement_of_its_own(),
         )
         .await;
         drop(second_write);
@@ -1103,7 +1103,7 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
             &mut write_half,
             &shared,
             Instant::now(),
-            a_retirement_of_its_own().as_ref(),
+            a_retirement_of_its_own(),
         )
         .await;
         drop(write_half);
@@ -1133,7 +1133,7 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
             &mut write_half,
             &shared,
             Instant::now(),
-            a_retirement_of_its_own().as_ref(),
+            a_retirement_of_its_own(),
         )
         .await;
         drop(write_half);
@@ -1209,7 +1209,7 @@ fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
                     &mut write_half,
                     &shared,
                     Instant::now(),
-                    retirement.as_ref(),
+                    std::sync::Arc::clone(&retirement),
                 )
                 .await;
                 answer_request(
@@ -1217,7 +1217,7 @@ fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
                     &mut write_half,
                     &shared,
                     Instant::now(),
-                    retirement.as_ref(),
+                    retirement,
                 )
                 .await;
             });

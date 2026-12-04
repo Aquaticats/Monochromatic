@@ -99,7 +99,7 @@ pub(crate) async fn answer_request(
     write_half: &mut OwnedWriteHalf,
     shared: &ConnectionShared,
     accepted: Instant,
-    a_client_asked_to_retire: &std::sync::atomic::AtomicBool,
+    a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) {
     // A message about another worktree is not this instance's to act on: each worktree has its own instance, so one that
     //  reaches the wrong socket is a mistake of the sender's, refused where it can be seen.
