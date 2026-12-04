@@ -8098,7 +8098,7 @@ whole:
 No value is decided by these answers.
 A window and a number of bytes are measured on real hook runs first and put to the owner with their figures.
 
-## The owner's instruction recorded at 2026-12-04T08:44:17-05:00: the session determines magic numbers itself, and prefers none
+## The owner's instruction of 2026-12-04T08:44:17-05:00: the session determines magic numbers itself, and prefers none
 
 The owner wrote,
 in the coordinating session:
