@@ -115,6 +115,26 @@ export {
   worktreeOfARound,
 } from './frames-of-a-round.ts';
 export {
+  LABEL_REGEXP_TEXT,
+  type LabelsRead,
+  MachinePrefixUnreadableError,
+  PREFIX_FIRST_LETTERS_IN_HABIT_ORDER,
+  PROMPT_FILE_ENDING,
+  type PrefixWalk,
+  type PromptsRead,
+  answerLineOf,
+  firstFreePrefix,
+  isAPrefix,
+  isASeries,
+  prefixesOfAPrompt,
+  prefixesOfTheWalk,
+  prefixesOfTreeLabels,
+} from './the-next-free-machine-prefix.ts';
+export {
+  prefixesInTheRunsFolder,
+  prefixesInTheTreeOfMain,
+} from './the-reads-of-a-machine-prefix.ts';
+export {
   wordCountOf,
   wordsInProse,
 } from './words-of-a-text.ts';

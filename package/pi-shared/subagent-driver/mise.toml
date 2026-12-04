@@ -140,6 +140,10 @@ run = "node src/say-whether-a-held-batch-may-start-this-pass.ts"
 description = "Name every held batch that has waited more than one pass and that the gate says the pool refuses, so a session can hand it to another writer, and name none when the pool allows it"
 run = "node src/name-held-batches-the-pool-refuses-past-one-pass.ts"
 
+[tasks."next-free-machine-prefix"]
+description = "Print the next prefix a wrapper round's machines may carry, then one line naming how many prompts under the runs folder it read, how many prefixes it skipped and how many labels of main's tree held one: a prompt that names a prefix, a label of origin/main's tree and the caller's own --also-used keep it out of the walk"
+run = "node src/next-free-machine-prefix.ts"
+
 [tasks."hold-a-batch-until-every-named-round-has-merged"]
 description = "Wait, bounded, until the branch of every round it names is merged on origin/main, then put the batch into the waiting folder of the starter of held batches at the order it is given"
 run = "node src/hold-a-batch-until-every-named-round-has-merged.ts"

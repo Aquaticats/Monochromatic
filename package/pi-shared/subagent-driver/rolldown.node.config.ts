@@ -48,6 +48,7 @@ const config: NodeFlavorConfig = nodeConfig({
     'say-whether-a-held-batch-may-start-this-pass': './src/say-whether-a-held-batch-may-start-this-pass.ts',
     'name-held-batches-the-pool-refuses-past-one-pass':
       './src/name-held-batches-the-pool-refuses-past-one-pass.ts',
+    'next-free-machine-prefix': './src/next-free-machine-prefix.ts',
     'hold-a-batch-until-every-named-round-has-merged': './src/hold-a-batch-until-every-named-round-has-merged.ts',
     'wait-for-the-rounds-a-session-acts-on': './src/wait-for-the-rounds-a-session-acts-on.ts',
     'resume-one-ended-round-with-a-note-from-the-session':
