@@ -261,6 +261,10 @@ export component AppWindow inherits Window {
     callback first-run-secondary(int);
     callback feedback-dismiss(string);
     callback feedback-action(string);
+    // Fired with the message id and whether the user is on the Undo and notice pill; the Rust side stops the pill's
+    // visible time and starts the whole time again once both focus and the pointer have left (D8 as amended on
+    // 2026-12-04).
+    callback feedback-pill-in-use(string, bool);
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();
@@ -706,6 +710,7 @@ export component AppWindow inherits Window {
         items: root.feedback-items;
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }
+        pill-in-use(id, in-use) => { root.feedback-pill-in-use(id, in-use); }
     }
 
     }

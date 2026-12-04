@@ -105,7 +105,6 @@ function resolvedFactsFixture(overrides: {
     ...(overrides.efforts === undefined ? {} : { efforts: overrides.efforts, }),
     compat: {
       thinkingFormat: 'qwen',
-      supportsDeveloperRole: false,
       supportsStore: false,
       supportsStrictMode: true,
       supportsReasoningEffort: overrides.efforts !== undefined,
@@ -358,25 +357,29 @@ await describe({
       },
     },),
     it({
-      name: 'positive control: the same model without the role pin travels as developer',
+      name: 'positive control: a row that pins the developer role travels as developer',
       fn: async () => {
-        const pinned = projectQwenTokenPlanIndividualModel({
+        /**
+         Projected row, whose pins carry no developer-role decision.
+         */
+        const projected = projectQwenTokenPlanIndividualModel({
           facts: resolvedFactsFixture({
             efforts: { high: 'high', },
           },),
         },);
         /**
-         The same model with the role pin lifted, as the control arm.
+         The same model with the developer role pinned on, as the control arm:
+         the projection's own row cannot show a role the pin never asked for.
          */
-        const unpinned: QwenTokenPlanIndividualPiModel = {
-          ...pinned,
+        const developerRolePinned: QwenTokenPlanIndividualPiModel = {
+          ...projected,
           compat: {
-            ...pinned.compat,
+            ...projected.compat,
             supportsDeveloperRole: true,
           },
         };
         const requests = await captureDispatch({
-          model: unpinned,
+          model: developerRolePinned,
           options: { reasoningEffort: 'high', },
         },);
         const roles = rolesOf(payloadOf(requests));

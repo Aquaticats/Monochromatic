@@ -56,13 +56,14 @@ fn triggers_print_their_wire_spelling() {
 /// Every shipped policy declares exactly the incumbent definition's triggers.
 #[test]
 fn every_policy_declares_the_incumbent_triggers() {
-    let expected: [(PolicyId, &[Trigger]); 10] = [
+    let expected: &[(PolicyId, &[Trigger])] = &[
         (
             PolicyId::RequireRoot,
             &[Trigger::PreForward, Trigger::DirectCheck],
         ),
         (PolicyId::LinkedWorktreeOnly, &[Trigger::PreForward]),
         (PolicyId::BranchWorktreeOnly, &[Trigger::PreForward]),
+        (PolicyId::NameDescription, &[Trigger::PreForward]),
         (PolicyId::AddExplicit, &[Trigger::PreForward]),
         (PolicyId::FinalNewline, ALL),
         (PolicyId::MarkdownAutofix, ALL),

@@ -102,8 +102,30 @@ The step:
    with no stored credential and no catalog network;
 4. holds the composed answer to the control,
    then to "a positive whole number on both halves";
-5. writes the pair into `src/pi-fallback-limits.generated.ts` through a rename,
+5. writes the pair into `src/pi-fallback-limits.generated.ts` through a partial file of its own,
+   named after its process and a random part and created exclusively,
+   then renamed over the module,
    with the text `src/render-pi-fallback-limits-module.ts` renders.
+
+Two runs of the step at once are ordinary,
+not rare:
+the package's `lint` starts a type check and a linter,
+and each of those runs the step.
+Until 2026-12-04 both runs wrote one file named `<target>.partial`,
+and the second rename answered `ENOENT: no such file or directory, rename`,
+so a `lint` run failed at its first step for no fault of the code it lints.
+Each run's partial has a name of its own,
+so one run's rename never takes another's file away,
+and both runs end without an error whichever renames last.
+The text is the same for the same release,
+so which rename lands last decides nothing about what the module holds.
+A partial a killed run left behind is read by nobody,
+and no run removes it:
+the next run names its own partial and writes beside it,
+so the leftover stays in `src/` until someone removes it.
+It is ignored by Git,
+because this package's `.gitignore` ignores the module and every partial beside it.
+A run whose own rename fails removes its own partial before it throws.
 
 Nothing in the generated file is typed by a person.
 Its two numbers are the values the step read,
@@ -167,6 +189,8 @@ at 2026-11-30T09:37:17-05:00.
 ## The controls on the generated file
 
 All of them live in `src/generated-limits.unit.test.ts`,
+except the two runs of the write,
+which live in `src/write-generated-module-twice-at-once.unit.test.ts`,
 and each was shown red and then green.
 
 The first holds the file to what the step writes:
@@ -202,6 +226,20 @@ and the one that answers a single pair for every declaration.
 Each case asserts one line on standard error,
 the task's name in it,
 and no file at the output path.
+
+The two runs of the write are held at the seam between the partial file and the rename,
+so the two meet on every run of the case rather than in a race.
+With the write as `main` had it on 2026-12-04 the case was red:
+one run ended with `ENOENT: no such file or directory, rename`,
+because both runs wrote one partial and the first rename moved it away.
+With each run's partial named after its own process and a random part it is green:
+both runs end without an error,
+the target holds one of the two whole modules and never half of either,
+and a run that cannot publish removes the partial it wrote and touches no other.
+The leftover case plants a partial named as another run would name it,
+and holds the run to leaving it where it is:
+nothing reads it,
+so the file a killed run owned stays until a person removes it.
 
 One refusal in the step is untested:
 the one that names a manifest stating no version.
