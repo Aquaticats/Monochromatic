@@ -440,30 +440,36 @@ struct Counted {
 }
 
 /// A repository whose added `*.txt` files are each cleaned through a filter that appends one line to a counter per file
-/// it cleans, with those files staged and an index file's own record of them.
+/// it cleans, the line being the first line of the content it cleaned, with those files staged and an index file's own
+/// record of them.
 /// Why a clean filter counts hashing:
-/// Git runs a clean filter only for content it reads, so a line in the counter is one file Git hashed.
+/// Git runs a clean filter only for content it reads, so a line in the counter is one file Git hashed, and the line names
+/// which bytes that path had when it was hashed.
 fn counted_repository(name: &str) -> Counted {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");
     let counter: PathBuf = root.join("cleaned-lines");
     std::fs::write(counter.as_path(), b"").expect("the counter starts empty");
+    // The filter copies its input here, takes that copy's first line into the counter and passes the bytes on, so one
+    // cleaning is one line and the line names the bytes it stood for.
+    let seen: PathBuf = root.join("cleaned-content");
     // `*.txt filter=counted` is what makes Git clean every text file through the filter below.
     std::fs::write(repo.join(".gitattributes"), "*.txt filter=counted\n").expect("attributes");
     std::fs::create_dir(repo.join("lib")).expect("lib");
     std::fs::write(repo.join("lib").join("keep.txt"), "kept\n").expect("keep");
     git(repo.as_path(), &["add", ".gitattributes", "lib/keep.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
-    // The filter appends one line and then passes the bytes through unchanged, so the cleaned content is the file's
-    // own and the object names the two indexes hold agree.
+    // The filter appends the first line of the content it was handed and then passes that content through unchanged, so
+    // the cleaned content is the file's own and the object names the two indexes hold agree.
     git(
         repo.as_path(),
         &[
             "config",
             "filter.counted.clean",
             format!(
-                "printf 'cleaned\\n' >> '{}'; cat",
-                counter.to_string_lossy()
+                "cat > '{seen}'; sed -n 1p '{seen}' >> '{counter}'; cat '{seen}'",
+                seen = seen.to_string_lossy(),
+                counter = counter.to_string_lossy()
             )
             .as_str(),
         ],
@@ -598,8 +604,9 @@ fn a_clean_filter_counts_only_the_paths_changed_since_they_were_staged() {
         counted_lines(counted.counter.as_path()),
         rewritten.len(),
         "the clean filter must run once for each file whose bytes changed since it was staged, not once per carried \
-path ({})",
-        counted.added.len()
+path ({}), and it ran over these bytes: {}",
+        counted.added.len(),
+        std::fs::read_to_string(counted.counter.as_path()).unwrap_or_default()
     );
     remove(counted.root.as_path());
 }
