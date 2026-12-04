@@ -2222,9 +2222,11 @@ no argument at all is the clone-mount sweep ZED's own start runs,
 `boot-reconcile` is the boot unit's own checks and that same sweep and this
 boot's readiness,
 `start-probe` is the root probe's arms and its record,
-`shutdown-unmount` is the shutdown unit's verified unmount,
-whose pass is built and whose mode refuses,
-naming the unit that runs it,
+`shutdown-unmount` is the shutdown unit's verified unmount:
+it withdraws this boot's readiness,
+closes admission to new attaches,
+and unmounts the mounts this boot verified,
+which the gate's `ExecStopPost` runs,
 and `holder-scan` is the all-namespace holder scan of one dataset under a nonce
 of its own,
 which reads and changes nothing.
@@ -3720,8 +3722,8 @@ The migration,
 the property changes and the install are your own act too,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
 `doctor` prints the root-once commands and runs none,
-and `zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it.
+and `zfs-root shutdown-unmount` runs the pass the gate's `ExecStopPost` stops
+the machine with.
 The texts themselves are read by a real manager in a throwaway guest only:
 `e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
@@ -3835,13 +3837,16 @@ a start of the checkout provider,
 the boot unit's reconcile,
 or a lever you fire.
 
-#### The shutdown pass, built and reached by no command
+#### The shutdown pass the gate's stop line runs
 
 The pass the gate's `ExecStopPost` runs is built in `src/native/worktree_clone_shutdown_unmount_pass/`,
-and no command reaches it in this build:
-`zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it,
-and the round that wires the mode calls the pass from there.
+and `zfs-root shutdown-unmount` runs it:
+the mode hands the pass the installed places,
+the live store,
+the pool and this process's mount table,
+and the store and the device are opened when the pass's own turn first needs
+them,
+so a shutdown with nothing to unmount opens neither.
 What it does,
 in the order the design gives
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -3883,6 +3888,9 @@ a busy one's is kept and named,
 this boot's readiness is withdrawn before either,
 no attach is admitted afterwards,
 and both clones' durable intent is exactly what it was.
+The mode's own answer and its refusal are the pass's:
+its lines go to standard output and it ends zero,
+and a pass that refuses is printed on standard error with the refusal status.
 
 #### The private-propagation step, reached by both sweeps
 

@@ -10611,7 +10611,7 @@ and `zfs-root write-boot-units` is the one command that writes them:
   the ordering the owner's answers fix after the checkout and the key providers,
   `ExecStart` running `zfs-root boot-reconcile`,
   and `ExecStopPost` running `zfs-root shutdown-unmount`,
-  whose pass is built and whose mode refuses in this build.
+  whose pass this release reaches and whose refusal a shutdown prints when the pass refuses.
 - Its stop-failure drop-in,
   the provider drop-in that asks the gate to reconcile again after post-key-load checkout readiness,
   the propagation service and the mount drop-in that start it,
@@ -10681,16 +10681,21 @@ What stays unwired:
 no release installs the root-owned file,
 the ZED link or the configuration,
 the checkout record is written by `record-checkout` rather than installed,
-and `zfs-root shutdown-unmount` answers with the refusal that names plan step
-19.
+and `zfs-root shutdown-unmount` runs the pass the next passage describes.
 
-##### The shutdown pass, built and reached by no command
+##### The shutdown pass the gate's stop line runs
 
 The work that unit's stop line does is built in
 `src/native/worktree_clone_shutdown_unmount_pass/`,
-and no command reaches it in this release:
-`zfs-root shutdown-unmount` still answers the refusal above,
-and the round that wires the mode calls the pass from there.
+and `zfs-root shutdown-unmount` runs it:
+the mode hands the pass the installed places,
+the live store,
+the pool and this process's mount table,
+so the gate's `ExecStopPost` and a person who runs the mode by hand ask one
+implementation.
+The store and the device are opened when the pass's own turn first needs them,
+so a shutdown with nothing to unmount opens neither and still withdraws this
+boot's readiness.
 The pass does five things in the design's order
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "Boot and shutdown unit"):
@@ -10741,6 +10746,10 @@ each beginning with the prefix `shutdown-unmount: ` and then `unmounted`,
 `held` or `left`,
 so an operator reads each mount rather than a total,
 and one mount that refused never stops the mounts after it.
+The mode prints those lines on standard output and ends zero,
+and a pass that refuses is the mode's whole refusal:
+it is printed on standard error and the command ends with the refusal status,
+which the gate's stop line's dash keeps from failing the shutdown.
 The proof is one guest arm
 (`src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs`,
 driven by `e2e/shutdown-unmount-guest.ts`),
@@ -10939,9 +10948,9 @@ The immutable covered entry's verdict is read the same way,
 against a real folder carrying the kernel's flag on a real dataset,
 with the account's own refused rename and removal beside it.
 What those arms still wait for:
-`zfs-root shutdown-unmount`,
-whose mode refuses in this build,
-so no shutdown pass is measured,
+the shutdown half of the plan's "reboot and shutdown with idle and busy legacy
+clones" arm,
+which needs a guest whose module is the route's,
 and the propagation step,
 which no mode calls yet,
 so the pair's trigger is read but never fired.
