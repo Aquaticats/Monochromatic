@@ -43,6 +43,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     the_state_a_read_answered,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::process::process_tree::descendants_of;
 use crate::test_process_owner::own_group;
 use crate::test_support::spawn_owned_quiet;
 use crate::testing::a_journal_socket_of_a_control::{
@@ -638,46 +639,263 @@ fn a_line_that_cannot_be_read_refuses_before_any_stop() {
 }
 
 /// What:
-///  A stop that makes no progress inside its own wait stops the removal with the
-///  stage's own sentence and says the clone's copy stands where the act left it.
+///  The processes this control started,
+///  and the two processes outside them whose end a signal it never made would show,
+///  as the kernel's own table answered them at one moment.
 /// Why:
-///  A task the stage could not pin is no ending,
-///  and a person has to read what stands rather than a claim that the tasks went.
-#[test]
-fn a_task_the_stage_could_not_pin_stops_the_removal() {
-    // What: the first process of the machine, which this account may not pin from an unprivileged run.
-    // Why:  the stage answers a member it cannot pin as `unproven`, which is the one state of its own that is no
-    //       ending, and a control that started its own child would have nothing left to signal.
+///  A control that hands the stage a task has to say afterwards what the stage did to the rest of the machine,
+///  and the table is the whole of that record:
+///  this process and everything below it are the fixture's own,
+///  and this machine's first process and the runner that started this process are
+///  the two a signal to a number the control never started reaches.
+///  The gate of 2026-12-04 met exactly that:
+///  the control then named this machine's first process,
+///  the suite's container gave it a first process that owns the runner,
+///  and the runner took the `SIGTERM`
+///  (`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheTableThisControlReads = { ours: Map<number, number>; first: [number, string] | undefined; runner: [number, number, string] | undefined };
+/// ```
+struct TheTableThisControlReads {
+    /// The number and start time of this process and of every process below it.
+    ours: BTreeMap<i32, u64>,
+    /// This machine's first process,
+    /// as its start time and its state letter.
+    first: Option<(u64, char)>,
+    /// The runner that started this process,
+    /// as its number,
+    /// its start time and its state letter.
+    runner: Option<(i32, u64, char)>,
+}
+
+/// What:
+///  One process's start time and state letter,
+///  read from the kernel,
+///  or nothing where the kernel shows no such process.
+/// Why:
+///  A number and a start time are what say a process is still the one
+///  that was read before,
+///  and the state letter is what says it is not a zombie.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readOne = (pid) => { const r = readProcessRecord('/proc', pid); return r.kind === 'found' ? [r.record.started, r.record.state] : undefined; };
+/// ```
+fn the_one_process(pid: i32) -> Option<(u64, char)> {
+    return match read_process_record(Path::new("/proc"), pid) {
+        ReadOutcome::Found(record) => Some((record.started, record.state)),
+        ReadOutcome::Gone
+        | ReadOutcome::Blind {
+            ..
+        } => None,
+    };
+}
+
+/// What:
+///  The table this control reads now:
+///  its own processes,
+///  this machine's first process and the runner above it.
+/// Why:
+///  The stop is about to be asked,
+///  and what the machine answered before it is the half a claim about afterwards needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = theTableThisControlReads();
+/// ```
+fn the_table_this_control_reads() -> TheTableThisControlReads {
+    // What: this process's own number, which the table below is read from.
+    // Why:  everything below it is the fixture's and nothing else is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tasks = () => [{ pid: 1, started: theFirstProcessStart }];
+    // const me = process.pid;
     // ```
-    let first: u64 = match read_process_record(Path::new("/proc"), 1) {
-        ReadOutcome::Found(record) => record.started,
-        _other => panic!("the first process of this machine has a record"),
+    let me: i32 = i32::try_from(std::process::id()).expect("this process's number fits");
+    // What: this process and every process the kernel lists below it, by number and start time.
+    // Why:  a control that ends one of its own children must tell that end from every other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ours = new Map([[me, startedOf(me)], ...descendantsOf(me).map((m) => [m.pid, m.started])]);
+    // ```
+    let mut ours: BTreeMap<i32, u64> = BTreeMap::new();
+    if let Some((started, _state)) = the_one_process(me) {
+        ours.insert(me, started);
+    }
+    for member in descendants_of(me) {
+        ours.insert(member.pid, member.started);
+    }
+    // What: the runner that started this process, whose own number the kernel answers.
+    // Why:  it is the process a signal to this container's first process reached in the gate,
+    //       so the control names it and reads it either side of the stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = getppid();
+    // ```
+    // SAFETY: `getppid` reads this process's own parent number and touches no memory.
+    let parent: i32 = unsafe { libc::getppid() };
+    return TheTableThisControlReads {
+        ours,
+        first: the_one_process(1),
+        runner: the_one_process(parent).map(|(started, state)| return (parent, started, state)),
     };
+}
+
+/// What:
+///  Every process that changed between two tables,
+///  each as one line a reader understands,
+///  and no line for a process this control ended itself.
+/// Why:
+///  A control that claims nothing else of the machine was touched has to read the table either side of the act,
+///  and a list of what changed says which process and how rather than a bare false.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const changed = whatChangedBetween(before, after, [theChildTheControlEnded]);
+/// ```
+fn what_changed_between(
+    before: &TheTableThisControlReads,
+    after: &TheTableThisControlReads,
+    ended_by_this_control: &[i32],
+) -> Vec<String> {
+    // What: the changes found so far.
+    // Why:  every change is reported, not only the first one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changed: string[] = [];
+    // ```
+    let mut changed: Vec<String> = Vec::new();
+    for (pid, started) in &before.ours {
+        if ended_by_this_control.contains(pid) {
+            let ended: bool = !after.ours.contains_key(pid);
+            if !ended {
+                changed.push(format!(
+                    "the control ended process {pid} and the table still lists it"
+                ));
+            }
+            continue;
+        }
+        match after.ours.get(pid) {
+            Some(now) if now == started => {}
+            Some(now) => changed.push(format!(
+                "process {pid} of this control was replaced: it started at {started} and now at {now}"
+            )),
+            None => changed.push(format!("process {pid} of this control is gone")),
+        }
+    }
+    if before.first != after.first {
+        changed.push(format!(
+            "this machine's first process changed: {:?} became {:?}",
+            before.first, after.first
+        ));
+    }
+    if before.runner != after.runner {
+        changed.push(format!(
+            "the runner that started this process changed: {:?} became {:?}",
+            before.runner, after.runner
+        ));
+    }
+    return changed;
+}
+
+/// What:
+///  A stop that makes no progress inside its own wait stops the removal with the
+///  stage's own sentence,
+///  and the task it could not pin,
+///  and every other process of the machine,
+///  received no signal.
+/// Why:
+///  A task the stage could not pin is no ending,
+///  and a person has to read what stands rather than a claim that the tasks went.
+///  The task here is a child this control started,
+///  in a process group of its own,
+///  and not this machine's first process:
+///  the control this file merged with named the first process
+///  as a task no unprivileged run may pin,
+///  and in the gate's container the suite is not unprivileged,
+///  so the stage pinned that process and signalled it.
+///  The gate's own container gives its first process an init program of the same account as the tests,
+///  and that program forwards the `SIGTERM` it takes to the command it started,
+///  which is the suite itself:
+///  that is what ended four tests of the gate of 2026-12-04 and left 3,720 unrun
+///  (`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
+///  The refusal is stated here through the control this crate already has for that
+///  state (`refuse_the_next_descriptors`),
+///  which is the kernel's own answer for a member no descriptor may be made for,
+///  so the control asks no privilege of the machine it runs on.
+///  Nothing is signalled,
+///  and the process table either side of the stop says so:
+///  this process and every process below it are read with their start times,
+///  and this machine's first process and the runner that started this process are read with theirs,
+///  so a signal that left the fixture is a list of changes rather than a silent pass.
+#[test]
+fn a_task_the_stage_could_not_pin_stops_the_removal() {
+    // What: one child of this control's own, in a process group of its own,
+    //       and the pair a pin is taken with for it.
+    // Why:  the task the stage is handed has to be a process this control owns and can end,
+    //       so a wrong signal cannot reach the runner and a failing assertion leaves nothing running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [pinned, child] = startAChild();
+    // ```
+    let (the_task, mut child): (Blocker, Child) = start_a_child();
+    // What: the process table before the stop.
+    // Why:  a claim that nothing outside the fixture was touched is a comparison of two reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = theTableThisControlReads();
+    // ```
+    let before: TheTableThisControlReads = the_table_this_control_reads();
+    // What: the kernel is made to refuse the descriptor the stage's pin would be made with.
+    // Why:  this is the state the control is about, `unproven`, and it cannot be produced on demand
+    //       by a limit that would refuse the reads of `/proc` too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheNextDescriptors(1);   // the next pidfd_open answers nothing
+    // ```
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let stop = |_the: &TheUnitsStop<'_>| return Err(a_refused_stop());
-    let tasks = || {
-        return Ok(vec![Blocker {
-            pid: 1,
-            started: first,
-        }]);
-    };
+    let tasks = || return Ok(vec![the_task]);
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
         line: &|| return Ok(String::from(THE_LINE)),
         tasks: &tasks,
         after: &|| return the_state_a_read_answered(None),
     };
-    let weighed: Vec<AHolderTheActWeighed> = vec![a_locked_unit_holder(4242, 9)];
+    let weighed: Vec<AHolderTheActWeighed> =
+        vec![a_locked_unit_holder(the_task.pid, the_task.started)];
     let nonce: RequestNonce = the_nonce();
     let refused: AHolderItCannotEnd =
         stop_the_units(&the_work(weighed.as_slice(), &nonce), &stated.the_seams())
             .expect_err("a task the stage could not end stops the removal");
+    // What: the process table after the stop.
+    // Why:  the stage's own answer and the table's are two records of the same act,
+    //       and a control reads both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const after = theTableThisControlReads();
+    // ```
+    let after: TheTableThisControlReads = the_table_this_control_reads();
+    // What: the task's own line, as the refusal spells it.
+    // Why:  the refusal names the number and the state, and the state has to be the one a refused pin gives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const itsLine = `${the_task.pid}:unproven`;
+    // ```
+    let its_line: String = format!("{}:unproven", the_task.pid);
     for part in [
         "two forces were given",
-        "1:unproven",
+        its_line.as_str(),
         "Nothing further was stopped",
     ] {
         assert!(
@@ -686,6 +904,119 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
             refused.said
         );
     }
+    // What: the task the stage could not pin is still the process this control started.
+    // Why:  `unproven` is the stage's own word for "nothing was sent",
+    //       and the kernel's record is what that word has to agree with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(Blocker.read(the_task.pid)?.started === the_task.started);
+    // ```
+    assert_eq!(
+        Blocker::read(the_task.pid),
+        Some(the_task),
+        "the task the stage could not pin is still the process this control started"
+    );
+    // What: every other process this control read before the stop, and the two outside it,
+    //       as the table answers them after it.
+    // Why:  the control reaching this line at all is half the statement:
+    //       a signal to this container's first process ends the runner,
+    //       so a run that read the table twice sent none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changed = whatChangedBetween(before, after, []);
+    // ```
+    let changed: Vec<String> = what_changed_between(&before, &after, &[]);
+    assert!(
+        changed.is_empty(),
+        "no process outside this control's own changed: {changed:?}"
+    );
+    // What: the child this control started is ended here, so no `sleep` outlives the test.
+    // Why:  the process group the child leads dies with the thread, and a control that failed before
+    //       its own end would leave it to that guard alone; the wait carries the control's own bound,
+    //       because no wait of a control is unbounded here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // child.kill(); waitWithin(child, THE_CONTROLS_DEADLINE_SECONDS);
+    // ```
+    let _killed: std::io::Result<()> = child.kill();
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        wait_within(child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS));
+}
+
+/// What:
+///  The table a control reads names a child it ended and no other process,
+///  which is what makes the empty list of the control above mean something.
+/// Why:
+///  A reader that answered "nothing changed" whatever happened would pass the control above without watching anything,
+///  so this control shows the same reader finding one end it made itself
+///  and no end beside it.
+#[test]
+fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
+    // What: two children of this control's own, each in a process group of its own.
+    // Why:  one is ended here and one is not, and the two are what the reader has to tell apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [ended, endedChild] = startAChild(); const [spared, sparedChild] = startAChild();
+    // ```
+    let (the_ended, mut ended_child): (Blocker, Child) = start_a_child();
+    let (the_spared, mut spared_child): (Blocker, Child) = start_a_child();
+    let before: TheTableThisControlReads = the_table_this_control_reads();
+    // What: the first child ends, and the control waits for the kernel to reap it.
+    // Why:  a task the control has not reaped is a zombie the table still lists,
+    //       and the change this control is about is the end of a live process;
+    //       the wait carries the control's own bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // endedChild.kill(); waitWithin(endedChild, THE_CONTROLS_DEADLINE_SECONDS);
+    // ```
+    let _killed: std::io::Result<()> = ended_child.kill();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(
+        ended_child,
+        Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS),
+    );
+    let after: TheTableThisControlReads = the_table_this_control_reads();
+    let changed: Vec<String> = what_changed_between(&before, &after, &[the_ended.pid]);
+    assert!(
+        changed.is_empty(),
+        "the one process that changed is the child this control ended: {changed:?}"
+    );
+    // What: the reader does name that child when the control does not claim it.
+    // Why:  a reader that never reported an end would pass the line above, and this line is what
+    //       shows it reports one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(whatChangedBetween(before, after, []).some((line) => line.includes(String(the_ended.pid))));
+    // ```
+    let reported: Vec<String> = what_changed_between(&before, &after, &[]);
+    assert!(
+        reported
+            .iter()
+            .any(|line| return line.contains(format!("process {}", the_ended.pid).as_str())),
+        "the reader names the child that ended: {reported:?}"
+    );
+    // What: the child this control spared still runs, and it is ended here.
+    // Why:  a reader that reported every child would be as useless as one that reported none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(Blocker.read(the_spared.pid)?.started === the_spared.started);
+    // ```
+    assert_eq!(
+        Blocker::read(the_spared.pid),
+        Some(the_spared),
+        "the child this control spared still runs"
+    );
+    let _spared_killed: std::io::Result<()> = spared_child.kill();
+    let _spared_reaped: std::io::Result<std::process::ExitStatus> = wait_within(
+        spared_child,
+        Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS),
+    );
 }
 
 /// What:
