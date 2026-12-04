@@ -791,6 +791,9 @@ llama-cpu-cli \
   or,
   given tool ids,
   only those (see "Updating named tools").
+  A tool whose lookup fails is held by a plain `update`,
+  and every other tool moves
+  (see "A tool whose lookup fails is held").
   A brand-new downloaded tool is just a new plan entry:
   every origin has a resolver,
   and none reads the previous lock.
@@ -1336,6 +1339,51 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   `install` resolves a plan that is ahead of the lock,
   as the next section says.
 
+### A tool whose lookup fails is held
+
+A plain `mpm-shadow update` (no tool names) sweeps the whole plan.
+When one tool's lookup fails there,
+that tool is held:
+the lock keeps the version and artifacts its row already holds,
+every other tool moves,
+and the lock is written.
+A held tool the lock has no row for keeps none:
+no row is invented,
+and the plan stays ahead of the lock until a night resolves it.
+A run that could resolve nothing at all is a failure and writes nothing,
+which is what an unreachable registry met before this rule existed.
+
+- The report names each held tool on a line of its own:
+  `held      <tool id>  <why the lookup failed>`,
+  and its last line counts what moved and how many tools were held,
+  as `wrote toolchain.lock.json (12 tools moved, 1 tools held)`,
+  or `is already current (0 tools moved, 1 tools held)` on a night where the held tool was the only news.
+- The command then ends `3`,
+  which tells this run from one that held nothing (`0`),
+  and from one that wrote nothing (`1`),
+  as "Exit codes" says below.
+  It ends `3` even when nothing moved,
+  because a held tool is what a caller has to learn about that night.
+  The night of 2026-12-01 to 2026-12-04 met exactly this state four times:
+  one Node.js checksum file lacked one archive's row,
+  and a plain `update` wrote nothing at all (issue 6917).
+- A held row is the lock's own bytes,
+  its declaration included.
+  A plan entry this run could not resolve therefore leaves the plan ahead of the lock,
+  which `install`,
+  `list` and the frozen check refuse and name `update <id>` for,
+  rather than pairing the new request with the version the lock already had.
+- A named `update` and `install` do not hold:
+  each asks for particular rows,
+  so a lookup that fails there writes nothing and ends `1`,
+  as before.
+  `outdated` writes nothing and keeps its own contract:
+  it reports a failed lookup as a failure and ends `1`.
+- Nothing is retried,
+  no older version that has every target is looked for,
+  and the next run tries the same version again by itself,
+  because a held row says nothing about what the next night should resolve.
+
 ### Adding a tool with install
 
 `mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock
@@ -1542,6 +1590,11 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   and names `mpm-shadow update`.
 - **A failed lookup** stops `install` before anything is written or installed,
   naming the entry and the URL.
+  `install` never holds a tool:
+  the entries it resolves are the ones it came to install,
+  so a lock written without one would install everything except the entry that started the run
+  (a plain `update` holds instead,
+  see "A tool whose lookup fails is held").
 - **Offline-fixable edits:**
   a plan that differs from the lock only in what `install --lockfile-only --offline` fixes
   (`bins`,
@@ -4781,6 +4834,17 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
 - `2`:
   a bad command line,
   or a plan or lock file that cannot be read.
+- `3`:
+  `update` held at least one tool whose lookup failed.
+  Every other tool moved,
+  each held tool keeps the row the lock holds,
+  and the lock was written when anything moved
+  (see "A tool whose lookup fails is held").
+  A caller that lands the lock treats it as done with a note,
+  never as the failure `1` names,
+  and the next run tries the held tools again.
+  `outdated` never answers `3`,
+  because it writes nothing.
 - `126`:
   (shadow mode) the real `mpm` was found but could not be started,
   the shadow refused to start it because the program was or led to a shadow,

@@ -14,9 +14,15 @@
  */
 
 import { homedir, } from 'node:os';
-import { readRunJournal, } from './alert-journal.ts';
+import {
+  type JournalRead,
+  readRunJournal,
+} from './alert-journal.ts';
 import { sendNotification, } from './alert-notify.ts';
-import { backupListingsExist, } from './bisync-backup-listings.ts';
+import {
+  type BackupListings,
+  backupListingsExist,
+} from './bisync-backup-listings.ts';
 import {
   AlertArgumentError,
   type AlertRequest,
@@ -29,6 +35,7 @@ import {
 import {
   readStreak,
   removeStreak,
+  type StreakLookup,
   writeStreak,
 } from './alert-streak.ts';
 
@@ -78,32 +85,32 @@ function alertDeps({
 }>): AlertDeps {
   return {
     home,
-    readStreak: function readUnitStreak(unit,) {
+    readStreak: function readUnitStreak(unit,): Promise<StreakLookup> {
       return readStreak({
         home,
         unit,
       },);
     },
-    writeStreak: function recordUnitStreak(streak,) {
+    writeStreak: function recordUnitStreak(streak,): Promise<void> {
       return writeStreak({
         home,
         unit: request.unit,
         streak,
       },);
     },
-    removeStreak: function removeUnitStreak() {
+    removeStreak: function removeUnitStreak(): Promise<void> {
       return removeStreak({
         home,
         unit: request.unit,
       },);
     },
-    readJournal: function readThisRunJournal() {
+    readJournal: function readThisRunJournal(): Promise<JournalRead> {
       return readRunJournal({
         unit: request.unit,
         invocationId: request.invocationId,
       },);
     },
-    backupListingsExist: function readBackupListings() {
+    backupListingsExist: function readBackupListings(): Promise<BackupListings> {
       return backupListingsExist({ home, },);
     },
     notify: sendNotification,

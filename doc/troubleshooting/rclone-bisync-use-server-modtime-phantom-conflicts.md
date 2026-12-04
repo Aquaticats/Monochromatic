@@ -393,6 +393,193 @@ Rejected outright:
  `--conflict-suffix` changes,
  which only rename the wreckage.
 
+## Recurrence at 2026-12-04T08:25:21-05:00, with the settle pass and `--conflict-resolve newer` live
+
+A save that lands between the two passes still raises the false conflict,
+as the design's accepted risks say it would.
+An agent rebuilt one document and its PDF several times a minute;
+the change watcher started a two-pass sync after each save.
+From the journal of `rclone-bisync-garage.service`,
+paths replaced as in the rest of this document:
+
+```text
+08:25:15  - Path2    File changed: size (smaller), time (newer) - DIR/file-d.typ
+08:25:16  DIR/file-d.typ: Copied (replaced existing)
+08:25:17  Bisync successful                                      (first pass ends)
+08:25:20  - Path1    File changed: time (newer) - DIR/file-d.typ
+08:25:20  - Path2    File changed: size (smaller), time (newer) - DIR/file-d.typ
+08:25:21  - WARNING  New or changed in both paths       - DIR/file-d.typ
+08:25:21  DIR/file-d.typ: Path2 is newer. ... Difference: 7.235156885s
+08:25:21  - Path1    Renaming Path1 copy                - garage:.../DIR/file-d.typ.conflict1
+```
+
+The local save landed at 08:25:19,
+after the first pass uploaded the file at 08:25:16 and before the settle pass listed the bucket at 08:25:20.
+The Path1 line carries no size change:
+it is the phantom.
+`newer` chose the local copy,
+correctly,
+and the `.conflict1` copy was this machine's own previous upload,
+so it held nothing the winner had not superseded.
+The PDF went through the same steps in the same second.
+Both copies were removed from the bucket with `rclone deletefile` and from this PC with `rm`,
+in one command,
+at about 2026-12-04T08:27:16-05:00;
+listings of the bucket folder and the local folder afterwards showed no `.conflict` names.
+
+The settle pass narrows the window to the length of one pass;
+it cannot close it,
+because the phantom is still written into the baseline by every upload.
+
+## Candidate 4 measured on this bucket at 2026-12-04T08:36:33-05:00
+
+`--compare size,checksum` never reads a time,
+so an upload cannot make its own object look changed.
+`cmd/bisync/compare.go:271-273` (see "Source pointers in rclone v1.76.0") also turns server modtime on by itself
+when `modtime` is not compared,
+so the listing stays a single bulk request.
+What it costs on the bucket side,
+measured read-only against the real bucket with rclone v1.76.0,
+`rclone lsf -R --fast-list --files-only --use-server-modtime`,
+10311 objects:
+
+- without hashes:
+  3.3 s and 5.5 s,
+  the spread of two runs on unchanged input;
+- with `--format sph --hash MD5`:
+  6.4 s and 6.8 s;
+- objects listed without an MD5:
+  one,
+  91,072,292 bytes,
+  a multipart upload whose ETag is not an MD5;
+- Garage's ETag equals `md5sum` of the local file for a single-part object
+  (`rclone md5sum` on a document uploaded that morning against `md5sum` on this PC).
+
+So hashing adds one to three seconds to a listing whose own runs differ by two.
+
+Not measured yet,
+and needed before this candidate can be ranked first:
+
+- The local side.
+  rclone cannot store local hashes and computes them each time they are asked for
+  (bisync documentation,
+  section `--no-slow-hash`),
+  so a run would read all of `~/Plain`.
+  rclone's `hasher` overlay caches hashes keyed on size and modification time;
+  bisync through it is untested here,
+  and its first run reads the whole tree once.
+- The first run after the switch.
+  The bisync documentation recommends `--resync` when `--compare` changes,
+  and this document's handover records what a default resync overwrites.
+- On a throwaway Garage:
+  the current flags with a save between the passes must make a `.conflict1` (the control),
+  the candidate must not,
+  a same-size edit on either side must still propagate,
+  and a genuine two-sided edit must still conflict.
+
+A measuring pitfall met on the way:
+`rclone lsjson -R --fast-list --use-server-modtime` without `--no-mimetype` ran for over five minutes on this bucket
+and was stopped,
+while the `lsf` listing above takes seconds.
+`rclone lsjson --help`:
+"If `--no-mimetype` is specified then MimeType will be blank.
+This can speed things up on remotes where reading the MimeType takes an extra" request.
+Time listings with `lsf`,
+or pass `--no-mimetype`.
+
+## Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00
+
+Garage v2.3.0 (`docker.io/dxflrs/garage:v2.3.0`) in a podman container,
+and the host's rclone v1.76.0 with its own `--config`,
+`--workdir` and `--cache-dir` under `~/temp/agent`,
+so neither the real bucket nor `~/.cache/rclone` was touched.
+Each arm had its own bucket and its own tree of twenty small files,
+and ran the live unit's flags (`--fast-list --use-server-modtime --resilient --recover -v`)
+plus the arm's own:
+
+- A,
+  the live unit:
+  `--conflict-resolve newer`,
+  default compare;
+- B:
+  `--compare size,checksum --conflict-resolve newer`,
+  the local side behind a `hasher` remote (`hashes = md5`,
+  `max_age = off`);
+- D:
+  `--compare size,modtime,checksum --conflict-resolve newer`,
+  hasher;
+- E:
+  `--compare size,checksum --conflict-resolve path2`,
+  hasher.
+
+The scenarios,
+in order,
+on each arm:
+
+1.  Edit a file,
+    wait two seconds,
+    run (the upload),
+    edit it again,
+    run (the settle pass),
+    run.
+2.  A same-size edit on the local side,
+    then a run.
+3.  A same-size edit written to the bucket with `rclone rcat`,
+    then a run.
+4.  A genuine conflict:
+    a different edit on each side,
+    the local one later,
+    then a run.
+
+Results:
+
+- A:
+  scenario 1 raised the conflict and left `.conflict1` on both sides,
+  so the fixture reproduces the recurrence (the control).
+  Scenarios 2 and 3 propagated.
+  Scenario 4 kept the local edit under the name and the bucket's under `.conflict1`.
+- B:
+  scenario 1 raised no conflict;
+  the settle pass logged only `Path2 File changed:
+  size (larger),
+  hash` and uploaded it.
+  Scenarios 2 and 3 propagated.
+  Scenario 4 lost the name on both sides,
+  because every run printed
+  `WARNING: ignoring --conflict-resolve newer as --compare does not include modtime.`
+  and fell back to renaming both copies.
+- D:
+  scenario 1 raised the conflict again:
+  comparing modtime brings the phantom back whatever else is compared.
+- E:
+  scenario 1 raised no conflict.
+  Scenarios 2 and 3 propagated.
+  Scenario 4 kept `f07.txt` with the local edit and left the bucket's edit as `f07.txt.conflict1` on both sides.
+  Every pass exited 0.
+
+The switch itself,
+on a separate bucket synced first with the live flags (one upload,
+so its baseline carried a phantom):
+moving Path2 to a hasher remote with E's flags and no `--resync` exited 7,
+because the listing names change with the path;
+the same command with `--resync` exited 0,
+and the MD5 lists of the local tree and of the bucket were identical before and after.
+So the switch needs one `--resync` per machine,
+and on settled trees that resync copies nothing.
+
+What E gives up:
+`path2` makes each machine keep its own copy under the name when both sides really changed,
+where `newer` kept the later timestamp.
+With two writers `newer` compared one side's authoring time with the other's upload time anyway
+(`doc/planning/garage-bisync-run-on-file-change.md`,
+"Accepted risks and open items"),
+and under both the loser survives as `.conflict1`.
+
+Logs:
+`~/temp/agent/rclone-bisync-conflict-copies-permanent-fix-2026-12-04/keep/throwaway-garage-logs/`,
+which expire with that folder;
+the results above are the durable record.
+
 ## What this analysis got wrong on the way
 
 `--conflict-resolve newer` was first rejected on the grounds that the phantom would make the

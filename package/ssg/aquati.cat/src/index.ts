@@ -62,6 +62,20 @@ export {
 } from './build/postprocess-excludes.ts';
 
 /**
+ The refusal of Git LFS pointer files among the static files a build copies.
+
+ @internal
+ */
+export {
+  GIT_LFS_POINTER_FIRST_LINES,
+  GIT_LFS_POINTER_SIZE_LIMIT_BYTES,
+  GIT_LFS_PULL_FOR_THE_SITE,
+  GitLfsPointerInBuildInputError,
+  isGitLfsPointerFile,
+  refuseGitLfsPointerFiles,
+} from './build/refuse-git-lfs-pointer-files.ts';
+
+/**
  Component styles and markup the suites assert on.
 
  @internal

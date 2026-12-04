@@ -1825,6 +1825,19 @@ fn install_help_shows_the_tool_argument_and_the_prefixes_it_can_add() {
 }
 
 #[test]
+fn update_help_names_the_status_of_a_lock_written_with_tools_held() {
+    let fixture = Fixture::new();
+    let output = fixture.run(&["update", "--help"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let help = text(&output.stdout);
+    assert!(
+        help.contains("ends 3"),
+        "a caller reads the status of a run that held a tool here:\n{help}"
+    );
+    assert!(help.contains("held"), "{help}");
+}
+
+#[test]
 fn install_adds_nothing_for_a_bare_name_that_is_neither_an_id_nor_a_request() {
     let fixture = Fixture::new();
     fixture.sign_lock(&fixture.work());
