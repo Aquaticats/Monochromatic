@@ -90,12 +90,15 @@ pub enum ProbeStanding {
 ///  Why a run attaches nothing:
 ///  the record is unreadable,
 ///  names another boot,
-///  or blocks the route.
+///  blocks the route,
+///  or the checkout's protected entry a run may not serve a clone under.
 /// Why:
 ///  A person has to tell "the probe never wrote a record here" from "the probe
 ///  ran and its `fsmount` arm failed",
 ///  because the first is a boot unit that did not run and the second is a kernel
 ///  the route cannot attach on.
+///  The covered entry's own two causes are here beside them,
+///  because every one of these sentences reaches a person through the same mode and the same journal line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,6 +185,22 @@ pub enum ProbeRefusal {
         /// where it refused.
         said: String,
     },
+    /// The checkout's covered entry does not carry the protection an automated attach needs.
+    TheCoveredEntryIs {
+        /// The verdict's own sentence,
+        /// word for word,
+        /// or the read's sentence where no verdict was made.
+        sentence: String,
+    },
+    /// The account the checkout's covered entry must belong to could not be read.
+    TheAccountHoldingTheCheckout {
+        /// The checkout's own path,
+        /// whose folder holds the entry.
+        checkout: PathBuf,
+        /// What the read answered,
+        /// or that nothing holds the path.
+        reason: String,
+    },
 }
 
 impl ProbeRefusal {
@@ -252,10 +271,29 @@ impl ProbeRefusal {
                 checkout.display(),
                 state.word()
             ),
+            ProbeRefusal::TheCoveredEntryIs {
+                sentence,
+            } => format!("the checkout's covered entry is not proved, so no clone is served under it: {sentence}"),
+            ProbeRefusal::TheAccountHoldingTheCheckout {
+                checkout,
+                reason,
+            } => format!(
+                "the account the checkout's covered entry must belong to could not be read from the folder holding {} ({reason}), so whether the entry is protected is unknown",
+                checkout.display()
+            ),
         };
-        return format!(
-            "{cause}. Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched. Ways forward: run `monochromatic-git-policy-cli zfs-root start-probe` as root and read the record it writes, load the pool's key and mount the checkout, or read {READINESS_DIRECTORY} and the handler's journal; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge."
-        );
+        // The two causes above carry their own ways forward, so the tail names only what the sweep did and when it runs
+        // again; the causes before them are answered by the probe's own mode and the pool's key.
+        let tail: &str = match self {
+            ProbeRefusal::TheCoveredEntryIs {
+                ..
+            }
+            | ProbeRefusal::TheAccountHoldingTheCheckout {
+                ..
+            } => "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+            _ => "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched. Ways forward: run `monochromatic-git-policy-cli zfs-root start-probe` as root and read the record it writes, load the pool's key and mount the checkout, or read {READINESS_DIRECTORY} and the handler's journal; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+        };
+        return format!("{cause}. {tail}");
     }
 }
 

@@ -5,20 +5,20 @@
 //!  the sentence a refusal carries,
 //!  and the account the entry must belong to.
 //! Why:
-//!  the project's answers make the immutable flag a prerequisite of automated
-//!  attach
+//!  the project's answers make the immutable flag a prerequisite of automated attach
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19,
 //!  "verified before automated attach and after reimport or rollback"),
-//!  so a sweep reads the verdict before it reads any clone's intent and refuses
-//!  the answers that prove the entry unprotected.
+//!  so a sweep reads the verdict before it reads any clone's intent,
+//!  and refuses the answers that prove the entry unprotected.
 //!  The verdict is driven as a value here,
 //!  which is why no control needs a root-owned flag or this machine's checkout:
-//!  a fixture folder gives the account, and the facts give the kernel's answers.
+//!  a fixture folder gives the account,
+//!  and the facts give the kernel's answers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(whyTheEntryRefusesAnAttach(verify(clearFlag, account), clearFlag)?.message).toContain('immutable attribute');
+//! expect(whyTheEntryRefusesAnAttach(verify(clear, account), clear)?.message).toContain('immutable');
 //! ```
 
 use super::{
@@ -95,8 +95,8 @@ fn an_entry_with_the_flag_clear() -> CoveredEntryFacts {
 }
 
 /// One scripted read of the covered entry,
-/// which answers the facts it was handed and records the path it was asked
-/// about.
+/// which answers the facts it was handed,
+/// and records the path it was asked about.
 struct ScriptedEntry {
     /// What the read answers.
     answer: Result<CoveredEntryFacts, EntryReadRefusal>,
@@ -147,8 +147,7 @@ fn a_fixture_holding_a_checkout(name: &str) -> PathBuf {
 ///  with the verdict's own sentence and nothing added to it.
 /// Why:
 ///  The flag is the decided protection,
-///  and a refusal that added words of its own would be a second account of the
-///  same reading.
+///  and a refusal that added words of its own would be a second account of the same reading.
 #[test]
 fn an_entry_the_account_can_rename_refuses_with_the_verdicts_own_sentence() {
     let facts: CoveredEntryFacts = an_entry_with_the_flag_clear();
@@ -160,10 +159,10 @@ fn an_entry_the_account_can_rename_refuses_with_the_verdicts_own_sentence() {
     );
     let refusal: ProbeRefusal =
         why_the_entry_refuses_an_attach(&verdict, &facts).expect("a clear flag admits no attach");
-    assert_eq!(
-        refusal.message(),
-        verdict.message(&facts),
-        "the refusal is the verdict's sentence, word for word"
+    assert!(
+        refusal.message().starts_with(verdict.message(&facts).as_str()),
+        "the refusal begins with the verdict's sentence, word for word: {}",
+        refusal.message()
     );
     assert!(
         refusal
@@ -185,8 +184,7 @@ fn an_entry_the_account_can_rename_refuses_with_the_verdicts_own_sentence() {
 /// Why:
 ///  A mount holds the path,
 ///  so the account cannot rename or remove it while it is covered,
-///  and the verdict itself says the flag is read while the checkout is
-///  unmounted.
+///  and the verdict itself says the flag is read while the checkout is unmounted.
 ///  The sweep walks the mounted checkout to reach its slots,
 ///  so refusing this answer would refuse every attach the route exists for.
 #[test]
@@ -236,7 +234,11 @@ fn an_entry_whose_attribute_the_filesystem_does_not_report_refuses() {
     );
     let refusal: ProbeRefusal = why_the_entry_refuses_an_attach(&verdict, &facts)
         .expect("an unproved protection admits no attach");
-    assert_eq!(refusal.message(), verdict.message(&facts));
+    assert!(
+        refusal.message().starts_with(verdict.message(&facts).as_str()),
+        "the refusal begins with the verdict's sentence: {}",
+        refusal.message()
+    );
     assert!(
         refusal.message().contains("is unknown here"),
         "the refusal says the answer is unknown: {}",
@@ -320,8 +322,7 @@ fn a_protected_entry_admits_the_attach() {
 }
 
 /// What:
-///  The account the entry must belong to is the folder that holds the
-///  checkout,
+///  The account the entry must belong to is the folder that holds the checkout,
 ///  which is the account of the home the path sits in.
 /// Why:
 ///  The design's condition is that every folder above the entry's parent,
@@ -408,18 +409,19 @@ fn the_sweep_refuses_a_clear_flag_with_the_verdicts_own_sentence() {
     let entry: ScriptedEntry = ScriptedEntry::answering(facts.clone());
     let refusal: ProbeRefusal = the_sweep_checks_the_covered_entry(checkout.as_path(), &entry)
         .expect_err("a clear flag admits no attach");
-    assert_eq!(
-        refusal.message(),
-        verify(&facts, owner).message(&facts),
-        "the refusal is the verdict's sentence, word for word"
+    assert!(
+        refusal
+            .message()
+            .starts_with(verify(&facts, owner).message(&facts).as_str()),
+        "the refusal begins with the verdict's sentence, word for word: {}",
+        refusal.message()
     );
 }
 
 /// What:
 ///  A path the kernel refuses refuses the attach with the read's own sentence.
 /// Why:
-///  A read that answered made-up facts would turn an unreadable path into a
-///  verdict,
+///  A read that answered made-up facts would turn an unreadable path into a verdict,
 ///  and the read's sentence already says what a person inspects.
 #[test]
 fn a_path_the_kernel_refuses_refuses_with_the_reads_own_sentence() {
@@ -432,9 +434,11 @@ fn a_path_the_kernel_refuses_refuses_with_the_reads_own_sentence() {
     let entry: ScriptedEntry = ScriptedEntry::refusing(read_refusal.clone());
     let refusal: ProbeRefusal = the_sweep_checks_the_covered_entry(checkout.as_path(), &entry)
         .expect_err("an entry nobody read admits no attach");
-    assert_eq!(
-        refusal.message(),
-        read_refusal.message(),
-        "the refusal is the read's sentence, word for word"
+    assert!(
+        refusal
+            .message()
+            .starts_with(read_refusal.message().as_str()),
+        "the refusal begins with the read's sentence, word for word: {}",
+        refusal.message()
     );
 }

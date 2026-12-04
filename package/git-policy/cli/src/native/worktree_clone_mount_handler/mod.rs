@@ -139,9 +139,16 @@
 //! - `sweep_probe_record.rs`:
 //!   this boot's identifier,
 //!   the start probe's record for it and the fingerprint it must agree with.
+//! - `sweep_covered_entry.rs`:
+//!   the checkout's covered entry read at a sweep's head:
+//!   the account it must belong to,
+//!   the verdict,
+//!   and the refusal an entry that is not proved protected answers with.
 //! - `sweep_preconditions.rs`:
 //!   what a run checks before any attach:
-//!   the pool and the checkout.
+//!   the pool,
+//!   the checkout,
+//!   and the covered entry.
 //! - `sweep_standing_mount_source.rs`:
 //!   one mount's source,
 //!   asked of the kernel by the mount's unique number.
@@ -354,6 +361,9 @@ pub mod sweep_run;
 
 /// The start probe's record for this boot and the words it answers with.
 pub mod sweep_probe_record;
+
+/// The checkout's covered entry read at a sweep's head.
+pub mod sweep_covered_entry;
 
 /// What a run checks before any attach.
 pub mod sweep_preconditions;

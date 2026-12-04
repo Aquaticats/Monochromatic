@@ -7,12 +7,10 @@
 //! Why:
 //!  A failed prerequisite authorizes no attachment,
 //!  and each failure sends a person somewhere else,
-//!  so every answer of the record and every state is proved here without a
-//!  device:
+//!  so every answer of the record and every state is proved here without a device:
 //!  a record is text and a checkout is a fixture folder.
 //!  The covered entry is driven as a value,
-//!  because the flag on a real entry is a root's act on a machine's own
-//!  dataset.
+//!  because the flag on a real entry is a root's act on a machine's own dataset.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,8 +31,8 @@ use super::{
     probe_fingerprint_standing,
     probe_standing,
     read_probe_standing,
-    the_required_owner,
 };
+use super::sweep_covered_entry::the_required_owner;
 use crate::checkout_underlay_entry::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
@@ -751,8 +749,7 @@ impl EntryReader for OneCoveredEntry {
 ///  with the flag as the argument says and the attribute reported.
 /// Why:
 ///  The owner the check requires comes from the folder holding the checkout,
-///  so a control that wrote its own account would prove a comparison the
-///  release never makes.
+///  so a control that wrote its own account would prove a comparison the release never makes.
 fn the_entry_facts(
     checkout: &Path,
     immutable: bool,
@@ -819,14 +816,12 @@ fn a_prepared_boot(
 }
 
 /// What:
-///  A sweep whose covered entry is unprotected refuses before it enumerates a
-///  clone,
+///  A sweep whose covered entry is unprotected refuses before it enumerates a clone,
 ///  with the verdict's own sentence,
 ///  and writes nothing.
 /// Why:
 ///  The design makes the flag a prerequisite of the automated attach,
-///  so an attach under a checkout path the account may rename is the hazard the
-///  check exists for,
+///  so an attach under a checkout path the account may rename is the hazard the check exists for,
 ///  and a refused run that wrote a receipt would tell a later reader it acted.
 #[test]
 fn a_sweep_whose_covered_entry_is_unprotected_refuses_and_writes_nothing() {
