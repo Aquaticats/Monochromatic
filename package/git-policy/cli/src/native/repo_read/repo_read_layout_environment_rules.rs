@@ -252,6 +252,58 @@ pub(crate) fn environment_is_plain(variables: &[(OsString, OsString)]) -> bool {
     return env_config_is_plain(variables);
 }
 
+/// What:
+///  The variables that set a pathspec mode,
+///  by name.
+/// Why:
+///  A mode moves what a listing or a staging matches,
+///  and it moves none of the repository's own structure:
+/// the worktree's root,
+///  the directory prefix inside it,
+///  the object format,
+///  the Git directory or `HEAD`.
+///  So a reader that answers a question about that structure can read beside a mode,
+///  and the one that answers a listing cannot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PATHSPEC_MODE_VARIABLES = ['GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'];
+/// ```
+pub(crate) const PATHSPEC_MODE_VARIABLES: &[&str] = &[
+    "GIT_LITERAL_PATHSPECS",
+    "GIT_GLOB_PATHSPECS",
+    "GIT_NOGLOB_PATHSPECS",
+    "GIT_ICASE_PATHSPECS",
+];
+
+/// What:
+///  The same variables with every pathspec mode removed.
+/// Why:
+///  A read that no mode can move answers the same in this environment as in one without the mode,
+///  and leaving the name in makes the reader decline and start Git instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutPathspecModes = (variables) => variables.filter(([name]) => !PATHSPEC_MODE_VARIABLES.includes(name));
+/// ```
+pub(crate) fn without_pathspec_modes(
+    variables: &[(OsString, OsString)]
+) -> Vec<(OsString, OsString)> {
+    let mut plain: Vec<(OsString, OsString)> = Vec::with_capacity(variables.len());
+    for (name, value) in variables {
+        let mut sets_a_mode: bool = false;
+        for mode in PATHSPEC_MODE_VARIABLES {
+            if name == mode {
+                sets_a_mode = true;
+            }
+        }
+        if !sets_a_mode {
+            plain.push((name.clone(), value.clone()));
+        }
+    }
+    return plain;
+}
+
 /// The environment Git would see:
 /// the process environment with the child overlay applied over it.
 pub(crate) fn effective_environment(overlay: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {

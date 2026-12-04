@@ -239,8 +239,8 @@ internal fun feedbackExceedsTextLimit(lineCount: Int, hasVisualOverflow: Boolean
 // ```
 /**
  * Draws [messages] top to bottom, each at its content width and left aligned.
- * The caller bounds the width through [modifier] (for example to the track viewport minus the edge insets),
- * and the overlay never reserves space in the content beneath it.
+ * The overlay takes no width of its own: the column wraps its widest message, so the caller's container is what bounds
+ * it, and the overlay never reserves space in the content beneath it.
  * [onAction] receives the message id; the caller decides whether that action also dismisses the message.
  */
 @Composable
@@ -248,16 +248,16 @@ fun feedbackOverlay(
     messages: List<FeedbackMessage>,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    // What:     `Column(modifier = modifier, ...)` stacks the messages with the 16dp owner gap.
-    // Why:      Column without a fill modifier wraps its widest child, which gives content width and left alignment.
+    // What:     `Column(...)` stacks the messages with the 16dp owner gap.
+    // Why:      Column without a fill modifier wraps its widest child, which gives content width and left alignment,
+    //           and it takes no modifier from the caller because the container around it is what bounds the width.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // column({ gap: 16, align: "start" }, messages.map(renderMessage));
     // ```
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
         messages.forEach { message ->
             key(message.id) {
                 // What:     A message is one block, so it hops whole past the hinge band of tabletop posture (E3).

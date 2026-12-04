@@ -190,8 +190,8 @@ fn the_merge_that_is_open_is_read_with_its_head_and_its_unmerged_paths() {
     assert_eq!(
         the_merge_that_is_open(&open),
         format!(
-            "the merge that is already open in this checkout has not concluded (MERGE_HEAD {}; its index holds 2 unmerged \
-             paths (one.txt, two.txt))",
+            "the merge that is already open in this checkout (MERGE_HEAD {}; its index holds 2 unmerged paths (one.txt, \
+             two.txt))",
             open.merge_head[0]
         )
     );
@@ -277,9 +277,28 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
     }
     assert!(
         text.contains(
-            "git merge feature waits for the merge that is already open in this checkout"
+            "git merge feature waits for the merge that is already open in this checkout ("
         ),
-        "the first line names what is waited for: {text}"
+        "the first line names what is waited for as a thing, with its heads and its paths: {text}"
+    );
+    assert!(
+        !text.contains(
+            "waits for the merge that is already open in this checkout has not concluded"
+        ),
+        "the first line holds no clause where the thing it waits for belongs: {text}"
+    );
+    assert!(
+        text.contains(
+            "If that merge is aborted, the next git command here lands the saved merge and the side reference goes."
+        ),
+        "the first line says what the next git command does after that merge is aborted: {text}"
+    );
+    assert!(
+        text.contains(
+            "If that merge is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command \
+             keeps it on its side reference and names that reference."
+        ),
+        "the first line says what the next git command does after that merge is concluded: {text}"
     );
     assert!(
         text.contains("MERGE_HEAD") && text.contains("one.txt, two.txt"),

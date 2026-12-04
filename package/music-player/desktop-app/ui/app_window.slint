@@ -690,11 +690,17 @@ export component AppWindow inherits Window {
         back => { root.editor-back(); }
     }
 
-    // Feedback messages float near the bottom edge (D29, D83). On the unfolded layout they stay over the track pane, so a
-    // long message never crosses the pane divider or covers the transport of the left pane.
+    // Feedback messages float over the list, their bottom edge D29's owner separation above the list area's bottom edge (D29,
+    // D83). That edge is read from the layout, not fixed: on the folded layout the transport deck owns the window's bottom
+    // edge and takes its own content height (the mode control's rows, the text size), so the messages clear the deck's top
+    // edge and never cover the mode control; on the unfolded layout the track pane's bottom edge is the window's, which its
+    // track list owns, and the messages keep the separation below the last row. The overlay joins neither layout, so a
+    // message never moves the list, the deck or the folder browser.
+    // On the unfolded layout the messages stay over the track pane, so a long message never crosses the pane divider or
+    // covers the transport of the left pane.
     FeedbackOverlay {
         x: root.unfolded ? root.width / 2 + 12px : 12px;
-        y: root.height - self.preferred-height - 96px;
+        y: (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation;
         width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         available-width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         items: root.feedback-items;

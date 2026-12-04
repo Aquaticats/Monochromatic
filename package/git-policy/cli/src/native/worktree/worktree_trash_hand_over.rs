@@ -354,6 +354,7 @@ pub fn hand_over_with(
             Some(Route {
                 address,
                 provision: host,
+                ..
             }) => match provisioned_host(reach.provisioner, host.as_ref()) {
                 Some(failure) => Err(render(&failure)),
                 None => {

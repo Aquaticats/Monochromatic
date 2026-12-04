@@ -208,6 +208,7 @@ pub fn hand_over_with(
             let crate::service_route::Route {
                 address,
                 provision: host,
+                ..
             } = route;
             let reached: Result<(), String> = match host.as_ref() {
                 Some(setup) => match (reach.provisioner)(setup) {

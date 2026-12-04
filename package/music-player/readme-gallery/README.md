@@ -74,6 +74,13 @@ so the crash-consent dialog an earlier emulator crash raises never stops it
 The AVIF files land in `package/music-player/asset/readme/`,
 the PNG captures and the records of what was measured in this package's `target/gallery/`,
 and the list of every capture in `package/music-player/readme-gallery/doc/captures.md`.
+The list is rendered one sentence to a line,
+then wrapped by the repository's own `monochromatic-lint --fix` on standard input
+(`src/captures-document.ts`),
+so it passes the `markdown/semantic-line-breaks` rule the repository sets to error;
+that fix only adds line breaks,
+which is why `capture:desktop`,
+`capture:android` and `avif` each check that the linter starts before they run.
 
 ## What a capture may show
 
@@ -132,10 +139,14 @@ scoring at display size instead would discard the detail the three-pixel capture
 The encoder is `avifenc` of the system `libavif` package,
 as the desktop runner already depends on the system ImageMagick.
 
-Measured at the bar of 85 over the gallery's 100 captures,
-by unit `music-player-readme-gallery-avif-at-bar-85-2026-12-04`,
-which ended at 2026-12-04T01:18:03-05:00:
-**every image keeps a lossy cell** and none falls back to the lossless setting.
+Measured at the bar of 85 over the gallery's 100 captures:
+unit `music-player-readme-gallery-avif-at-bar-85-2026-12-04`,
+which ended at 2026-12-04T01:18:03-05:00,
+searched every desktop capture,
+and unit `music-player-readme-gallery-avif-android-after-the-notice-fix-2026-12-04`,
+which ended at 2026-12-04T02:09:05-05:00,
+searched every Android capture again from the build with the notice fix of `f23d09ed22`.
+**Every image keeps a lossy cell** and none falls back to the lossless setting.
 The kept cells score 85.01 to 87.97,
 all at speed 6 and tuned for SSIM,
 with 4:4:4,
@@ -144,15 +155,15 @@ Quality 50 or 60 holds for 95 of them;
 `desktop-player-portrait-light` and `desktop-search-portrait-light` need quality 88,
 `desktop-library-two-pane-light-0F766E` needs quality 70,
 and the two empty Search pages of the Fold's cover display hold at quality 40.
-The 100 AVIFs hold 4,016,910 bytes together,
-against 19,644,790 bytes of stripped PNG.
+The 100 AVIFs hold 4,015,013 bytes together,
+against 19,633,392 bytes of stripped PNG.
 
 The first bar of 90 kept the lossless setting for every light capture:
 on 2026-12-03,
 over that day's 34 captures,
 a bright capture of this app's text topped out near 88.7 at any lossy setting,
 while the dark theme cleared 90 at quality 70.
-The 69 images that had an AVIF at 90 shrink at 85 from 12,516,558 bytes to 2,699,448 bytes together.
+At the first search at 85 the 69 images that had an AVIF at 90 shrank from 12,516,558 bytes to 2,699,448 bytes together.
 Each image is searched separately,
 so the settings are per image,
 not per theme.

@@ -640,6 +640,12 @@ mod commit_form_refusal;
 #[path = "binary_correction_pass_tests.rs"]
 mod correction_pass;
 
+/// Every commit shape issue 6358 names lands the same tree and the same parent as real Git's own commit of the same
+/// change set,
+/// and a path an ignore rule covers is refused or taken exactly as before.
+#[path = "binary_commit_shape_tree_tests.rs"]
+mod commit_shape_tree;
+
 /// The Git version text a commit records in the user's cache directory,
 /// and when it trusts it.
 #[path = "binary_version_cache_tests.rs"]
@@ -1286,10 +1292,18 @@ mod option_order_guard;
 #[path = "binary_service_provision_tests.rs"]
 mod service_provision;
 
-/// A machine with no way to reach or start a service stops a commit plainly;
+/// A machine with no service manager lands a commit by starting the service itself;
 /// a directory with no repository gets Git's words.
 #[path = "binary_service_no_manager_tests.rs"]
 mod service_no_manager;
+
+/// A commit whose worktree has no service starts the service itself:
+/// the first commit starts it,
+/// the next finds it,
+/// two starts at once leave one,
+/// and a start that cannot greet names its log.
+#[path = "binary_service_starts_tests.rs"]
+mod service_starts;
 
 /// A commit whose service stopped reading,
 /// stopped answering,

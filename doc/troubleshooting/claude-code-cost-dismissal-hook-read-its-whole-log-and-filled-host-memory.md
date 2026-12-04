@@ -511,6 +511,70 @@ if a live call is ever denied in a way that stops work:
 a revert of the merge `de99949b14` by the owner's hand,
 since a session whose calls are denied cannot make it.
 
+## The dedup read of the shadow log reads only the log's tail, measured at 2026-12-04T01:58:36-05:00
+
+Branch `fix/claude-code-plugin-cost-dismissal-the-dedup-read-of-the-shadow-log-is-bounded-to-its-tail`,
+unapproved and non-final;
+the owner declares completion.
+This resolves the item "The fix of the read" under "What is open".
+The hook stays turned off:
+this branch repairs the handler,
+and turning the hook on again is the later round the item "Turning the hook on again" names.
+
+`readRecordedKeys` read its whole shadow log at every event the hook recorded.
+It now stats the log,
+starts at the log's size minus `SHADOW_TAIL_BYTES` clamped at 0,
+reads only those bytes,
+and drops the tail's first line when the read began after the log's first byte,
+the shape `transcript-read.ts` already used for a transcript.
+The window is still the last `SEEN_LOG_LINES` records of what was read,
+so the answer is the answer the whole-file read gave.
+
+`SHADOW_TAIL_BYTES` is 1 MiB,
+in `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts` beside the measurement that set it.
+The window needs 512 records of 917 bytes,
+which is 469,504 bytes;
+917 is the largest of the 1,597,436 records of the log this page's incident was measured against,
+read on 2026-12-04 in one pass over that file,
+which held 199.6 bytes on average and 135 at the smallest.
+The bound is a constant of its own rather than `transcript-read.ts`'s `TAIL_BYTES` of 256 KiB,
+because 256 KiB does not hold 469,504 bytes.
+
+The peak resident set of one hook run,
+read by `process.resourceUsage().maxRSS` in a stand-in entry that imports `createCostDismissalHandler`
+and runs one planted `PreToolUse` event,
+against planted logs whose lines come from the handler's own writer:
+
+- a log of 1,090,000 records and 300,022,500 bytes:
+  853,256 KiB (833.3 MiB) before,
+  79,276 KiB (77.4 MiB) after;
+- a log of 2,000 records and 550,500 bytes:
+  77,636 KiB (75.8 MiB) before,
+  78,684 KiB (76.8 MiB) after,
+  which is node's own baseline in both states.
+
+The same entry reported 75.8 MiB for the small log and 833.3 MiB for the large one before the change,
+so the figure moves with the log's size and not with the instrument;
+after the change the large log costs what the small one does.
+
+Two controls stand in `shadow-record.unit.test.ts`:
+the answer is the last `SEEN_LOG_LINES` complete records and nothing before them,
+and the read touches no more than `SHADOW_TAIL_BYTES`,
+read through a seam that answers the tail text and its byte count.
+Before the change the byte control failed,
+reporting 2,135,806 bytes read against the 1,048,576 bound.
+The window control cannot fail on the whole-file read,
+whose answer is the same answer;
+it fails against a bound too small to hold the window,
+where it saw 13 keys instead of 512.
+
+Not established:
+no live Claude Code session ran the built hook against this branch,
+since no settings file names the hook any more;
+and the log's growth,
+the item "The log's growth" under "What is open",
+is untouched.
+
 ## The Pi extension's seed reads the log's tail, and its whole read is measured, recorded at 2026-12-04T02:12:00-05:00
 
 The Pi extension of the same name (`package/pi-plugin/cost-dismissal`) seeded its seen set from the whole log too,

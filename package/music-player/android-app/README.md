@@ -202,16 +202,40 @@ They cover the Compose call sites that no pure function can reach:
   the second starts it (D127).
 - the mode control's geometry,
   in `PhoneBarsWiringTest` at the phone's width and in `DeckOwnRowWiringTest` at 650 dp where the control has a row of
-  its own (D135, D136):
+  its own (D135,
+  D136):
   the outer edges of the control line up with the outer edges of the elapsed and total time labels,
   in one row the Shuffle segment takes exactly the width the other three segments leave after their shared edges,
   and every segment keeps its width when the mode moves.
-- where the feedback overlay floats (D29, D83),
+- where the feedback overlay floats (D29,
+  D83),
   in `FeedbackOverlayPlacementWiringTest` on the folded cover:
-  an Undo message's bottom edge sits 16 dp above the transport deck's top edge,
-  and the deck and the track viewport keep every edge while the message is shown and after it is dismissed.
-  Both cases failed on the placement that put the overlay at the page's bottom edge:
-  the message's bottom edge was 232 dp below the deck's top edge there.
+  `theUndoMessageFloatsSixteenDpAboveTheDeck` puts an Undo message's bottom edge 16 dp above the deck's top edge,
+  and `theUndoMessageKeepsItsGapOnATallerDeck` puts it the same 16 dp above a deck drawn at the 1.5 text scale,
+  which stands 88 dp higher than the cover deck's 248 dp;
+  `theDeckAndTheListKeepTheirBoundsWhileAMessageShows` keeps every edge of the deck and of the track viewport,
+  while the message is shown and after it is dismissed,
+  and `theFolderPickerKeepsItsBoundsWhileAMessageShows` keeps every edge of the folder browser's own row,
+  with the picker opened through the title trigger;
+  `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` keeps the message's bottom edge 16 dp above the page's bottom edge,
+  on the pane that draws no deck,
+  after the player had measured one.
+  What the cases were shown failing on:
+  the two gap cases,
+  on the placement that put the overlay at the page's bottom edge,
+  where the message's bottom edge was 232 dp below the deck's top edge,
+  which is the deck's 248 dp less the message's own 16 dp inset;
+  `theUndoMessageKeepsItsGapOnATallerDeck`,
+  on a placement that used the cover deck's 248 dp as a constant,
+  which the cover case passed,
+  while on the taller deck the message's bottom edge landed 72 dp below its top edge;
+  the two no-resize cases,
+  on a stand-in placement that took the message's height out of the page,
+  instead of floating it,
+  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp;
+  and the first-run case,
+  on a placement that kept the deck's last measured height there,
+  which floated the message 264 dp above the page's bottom edge instead of 16 dp.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
   a title that fits or fits nowhere keeps the word `Open`,
@@ -224,7 +248,8 @@ The waits for a scroll or for a background measure pass use `waitUntil` with a w
 and every `@Test` has a `timeout`,
 so a mutant that stops a scroll or a frame should fail fast instead of hanging the run.
 `app/src/test/resources/robolectric.properties` selects API 36 and a bare `Application`.
-API 36 is the test harness's rendering API, not the app's `targetSdk` (37):
+API 36 is the test harness's rendering API,
+not the app's `targetSdk` (37):
 under Robolectric 4.18.1's API 37 runtime jar the pixel captures these cases compare drift,
 and a full unit run at `sdk=37` failed 10 cases while the same code passes on the API 36 jar
 (`doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).
@@ -382,7 +407,8 @@ In tabletop posture the half-opened device puts a hinge band across the window (
 The same `FoldingFeature` list carries it:
 a fold the platform reports horizontal and separating is the band,
 and one that separates nothing (a flip opened flat) is not.
-Which way the fold lies is the window's business, not the device's:
+Which way the fold lies is the window's business,
+not the device's:
 half-opened in a portrait window the Fold reports the panel's hinge as a vertical crease at x = 1038,
 which is E2's case and moves text sideways,
 and the same posture in a landscape window reports `orientation=HORIZONTAL` at y = 1038,
@@ -418,9 +444,11 @@ What a reader sees is the accepted cost of the option the owner chose:
 a row past the hinge holds still for one row of scroll and then moves up by one row,
 and the row leaving the hinge jumps by the band's height plus its own text's height.
 `TabletopHopMotionTest` measures both in the Fold's pixels
-(one-line rows: a hold of 117 px and a jump of 117 px for a row past the hinge,
+(one-line rows:
+a hold of 117 px and a jump of 117 px for a row past the hinge,
 169 px for the row leaving it;
-rows with a supporting line: 175 px and 213 px),
+rows with a supporting line:
+175 px and 213 px),
 and `TabletopRowHopTest` pins that no two boxes overlap and that a band touching no text moves nothing.
 Bands measured from the drawn text alone,
 which is what the second build did,
@@ -439,33 +467,37 @@ which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Pla
 widens to the floor and provides.
 
 Every other surface that draws text in the tabletop window moves its text out of the same band,
-and `TabletopTextCoverageWiringTest` pins one case per surface:
-the Search result list
+and `TabletopTextCoverageWiringTest` holds one case per surface it renders:
+`theSearchResultListHopsTheResultTheBandCuts` for the Search result list
 ([`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt),
 whose rows report their own text,
 because a title is centred in a row taller than its glyphs),
-the Search status block on the cover and in the inner pane
+`theSearchStatusBlockHopsItsOwnLine` for the Search status block on the cover and in the inner pane
 (the empty query,
 the unavailable source,
 the empty library and the no-match pane),
-the Settings form on the single page and in the wide form's list pane
+`theSettingsFormHopsTheRowTheBandCuts` for the Settings form on the single page and in the wide form's list pane
 ([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
 whose three headings and four rows are numbered as one run of children),
-the template editor on its page and in the wide form's right pane
+`theTemplateEditorHopsTheBlockTheBandCuts` for the template editor on its page and in the wide form's right pane
 ([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
 whose headings,
 preview rows,
 notes,
 field,
 field rows and reset button are numbered the same way),
-the Licenses list
+`theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
 ([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
-the first-run pane
-([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)),
-the feedback overlay
+and `theFirstRunPaneHopsTheCopyTheBandCuts` for the first-run pane
+([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)).
+The feedback overlay
 ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
 and the track menu
-([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)).
+([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
+move their text out of the band too,
+but no case renders either of them in a band:
+the class holds six cases,
+and none of them draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
@@ -480,7 +512,8 @@ A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
 because a lazy list recycles an index for another item.
 Chrome pinned to the window's top edge moves nothing:
-the band is the fold, across the middle of the window,
+the band is the fold,
+across the middle of the window,
 and the player's top bar and the pages' headers sit above it.
 The frames that measured that,
 and the per-frame count of glyph pixels inside the band,
@@ -496,7 +529,8 @@ The transient feedback messages
 the `Move to trash` Undo,
 and the two-line errors)
 float over the list,
-not at the player's bottom edge (D29, D83).
+not at the player's bottom edge (D29,
+D83).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
@@ -504,11 +538,18 @@ the container is aligned to the bottom start edge of the page and padded
 and the messages inside it stay at their content width and left alignment.
 The deck reports its own height through `Modifier.reportsDeckHeight`
 (`playerContent` hands it up),
-because the deck takes its content height:
+because the deck takes its content height and never caps it:
 it grows when the mode control takes more rows or the text size grows,
-and a fixed offset would cover the mode control exactly in those cases.
-Above the deck,
-the `Undo` message used to cover the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
+and it grows **upward**,
+because the deck sits at the page's bottom edge and the mode control is its last group.
+`transportDeck` lays the deck out as the heading group,
+the seek row,
+then the controls group,
+whose stacked form ends with the mode control,
+so a fixed or stale offset is short by however much the deck grew and the message lands on the deck's top strip:
+the heading and the seek row.
+Before the overlay floated above the deck,
+the `Undo` message covered the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
 the Fold's cover display.
 
 The container floats over the page and reserves nothing in it,
@@ -518,8 +559,10 @@ expires or is dismissed (D83).
 On the first-run pane,
 which draws no deck,
 the overlay keeps the 16 dp bottom edge instead.
-On the unfolded screen with a crease it spans the left pane only, over that pane's folder list,
-and ends before the crease band (E2, D110),
+On the unfolded screen with a crease it spans the left pane only,
+over that pane's folder list,
+and ends before the crease band (E2,
+D110),
 and its message hops whole past the tabletop band (E3).
 
 ## Keyboard and focus
@@ -680,7 +723,8 @@ Play after the resume starts it through the same rule as the deck's Play button
 (`resumesLoadedTrack`),
 so the saved second is kept.
 
-That paused load is not enough on its own, which the owner's Pixel 6 run of 2026-12-03 showed:
+That paused load is not enough on its own,
+which the owner's Pixel 6 run of 2026-12-03 showed:
 the media key reached the app,
 the saved track was loaded,
 and `dumpsys media_session` still reported `state=NONE(0)` with no description,
@@ -723,11 +767,13 @@ and on API 31 and later the platform session has no other receiver).
 The receiver starts the service as a media-playback foreground service
 and hands it the key event,
 so the key press runs the same resumption path.
-`PlaybackResumptionTest`, `PlayerControllerResumeTest`,
+`PlaybackResumptionTest`,
+`PlayerControllerResumeTest`,
 `PlayerControllerResumeEndTest`,
-`SavedSessionResumeTest`, `ResumptionItemsTest`,
-`BrainPlayerResumptionCommandTest`, `BrainPlayerResumedSessionTest`
-and `SessionStoreDisplayPathTest` pin it.
+`SavedSessionResumeTest`,
+`ResumptionItemsTest`,
+`BrainPlayerResumptionCommandTest`,
+`BrainPlayerResumedSessionTest` and `SessionStoreDisplayPathTest` pin it.
 The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
 nothing here was measured on a device,
 and the one device log quoted is that run's.
@@ -776,7 +822,8 @@ The desktop app follows the same rule.
 
 The mode control's Shuffle segment names the folder that shuffling is scoped to,
 and its width follows the window and the arrangement,
-never the folder name (D1, D18).
+never the folder name (D1,
+D18).
 [`TransportDeck.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TransportDeck.kt) asks
 [`core/DeckLayoutRules.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/DeckLayoutRules.kt) for three widths:
 the reference label's width,

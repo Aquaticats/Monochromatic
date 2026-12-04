@@ -85,6 +85,24 @@ fn shared_serving(
     return (shared, jobs);
 }
 
+/// What:
+///  The one retirement one control's service life holds,
+///  made by the control so two controls of a threaded run never share it.
+/// Why:
+///  A service run makes the value once,
+///  for its life,
+///  and hands it to every connection it accepts,
+///  so a control hands in one of its own for each life it is about,
+///  and a control of a second ask hands in the same one twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aRetirementOfItsOwn = () => ({ value: false });
+/// ```
+fn a_retirement_of_its_own() -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+    return std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+}
+
 /// The two ends of a connection:
 /// the service's halves and the client's reader.
 fn connection() -> (OwnedReadHalf, OwnedWriteHalf, BufReader<UnixStream>) {
@@ -108,7 +126,14 @@ fn where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavail
             });
             let ((), _ticks) = with_a_ticker_beside(async {
                 let (_read_half, mut write_half, mut client) = connection();
-                answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+                answer_request(
+                    line.as_str(),
+                    &mut write_half,
+                    &shared,
+                    Instant::now(),
+                    a_retirement_of_its_own(),
+                )
+                .await;
                 drop(write_half);
                 let mut answer: String = String::new();
                 client
@@ -140,7 +165,14 @@ fn with_threads_the_same_message_about_another_instance_is_rejected() {
     });
     let ((), _ticks) = with_a_ticker_beside(async {
         let (_read_half, mut write_half, mut client) = connection();
-        answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+        answer_request(
+            line.as_str(),
+            &mut write_half,
+            &shared,
+            Instant::now(),
+            a_retirement_of_its_own(),
+        )
+        .await;
         drop(write_half);
         let mut answer: String = String::new();
         client
@@ -175,8 +207,13 @@ fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
                 let (_read_half, mut write_half, _client) = connection();
                 // The connection waits for the landing's answer,
                 // so it runs beside this body, which plays the landing thread.
-                let waiting =
-                    answer_request(line.as_str(), &mut write_half, &shared, Instant::now());
+                let waiting = answer_request(
+                    line.as_str(),
+                    &mut write_half,
+                    &shared,
+                    Instant::now(),
+                    a_retirement_of_its_own(),
+                );
                 let landing = async {
                     loop {
                         if let Ok(job) = jobs.try_recv() {
@@ -382,7 +419,7 @@ fn where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_lan
             let ((), _ticks) = with_a_ticker_beside(async move {
                 let (_read_half, mut write_half, _client) = connection();
                 let answered: Option<Job> = tokio::select! {
-                    () = answer_request(line.as_str(), &mut write_half, &shared, Instant::now()) => None,
+                    () = answer_request(line.as_str(), &mut write_half, &shared, Instant::now(), a_retirement_of_its_own()) => None,
                     queued = jobs.recv() => queued,
                 };
                 assert!(
@@ -441,7 +478,14 @@ fn a_commit_sent_over_a_connection_is_beaten_while_its_directory_check_waits() {
             let_go: held,
         });
         let answering = async {
-            answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+            answer_request(
+                line.as_str(),
+                &mut write_half,
+                &shared,
+                Instant::now(),
+                a_retirement_of_its_own(),
+            )
+            .await;
         };
         let watching = async {
             tokio::time::timeout(the_longest_a_beat_may_wait, reached_wait)
@@ -528,7 +572,14 @@ fn a_commit_is_beaten_while_the_note_read_waits() {
         let (note_reached, note_wait) = tokio::sync::oneshot::channel::<()>();
         let (note_go, note_held) = std::sync::mpsc::channel::<()>();
         let answering = async {
-            answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+            answer_request(
+                line.as_str(),
+                &mut write_half,
+                &shared,
+                Instant::now(),
+                a_retirement_of_its_own(),
+            )
+            .await;
         };
         let watching = async {
             tokio::time::timeout(the_longest_a_beat_may_wait, instance_wait)
@@ -636,7 +687,14 @@ fn a_note_read_that_outlives_its_beat_is_not_started_again() {
             let_go: instance_held,
         });
         let answering = async {
-            answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+            answer_request(
+                line.as_str(),
+                &mut write_half,
+                &shared,
+                Instant::now(),
+                a_retirement_of_its_own(),
+            )
+            .await;
         };
         let watching = async {
             tokio::time::timeout(the_longest_a_beat_may_wait, instance_wait)
@@ -729,7 +787,14 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
     ))));
     let ((), _ticks) = with_a_ticker_beside(async move {
         let (_read_half, mut write_half, mut client) = connection();
-        answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+        answer_request(
+            line.as_str(),
+            &mut write_half,
+            &shared,
+            Instant::now(),
+            a_retirement_of_its_own(),
+        )
+        .await;
         drop(write_half);
         assert!(
             jobs.try_recv().is_err(),
@@ -804,7 +869,14 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
     );
     let ((), _ticks) = with_a_ticker_beside(async move {
         let (_read_half, mut write_half, mut client) = connection();
-        answer_request(asked.as_str(), &mut write_half, &shared, Instant::now()).await;
+        answer_request(
+            asked.as_str(),
+            &mut write_half,
+            &shared,
+            Instant::now(),
+            a_retirement_of_its_own(),
+        )
+        .await;
         drop(write_half);
         assert_eq!(
             next_line(&mut client).await,
@@ -819,7 +891,14 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
             scratch,
         });
         let (_second_read, mut second_write, mut second_client) = connection();
-        answer_request(again.as_str(), &mut second_write, &shared, Instant::now()).await;
+        answer_request(
+            again.as_str(),
+            &mut second_write,
+            &shared,
+            Instant::now(),
+            a_retirement_of_its_own(),
+        )
+        .await;
         drop(second_write);
         assert_eq!(
             next_line(&mut second_client).await,
@@ -930,7 +1009,7 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
         let (service, client_stream) = UnixStream::pair().expect("a connected pair");
         let (client_read, mut client_write) = client_stream.into_split();
         let mut client = BufReader::new(client_read);
-        let serving = tokio::spawn(handle_connection(service, shared));
+        let serving = tokio::spawn(handle_connection(service, shared, a_retirement_of_its_own()));
         let greeting = tokio::time::timeout(HEARTBEAT_SILENCE, a_line(&mut client)).await.expect("the service greets the client while every place is held");
         assert!(matches!(greeting, ServiceMessage::Welcome { .. }), "the greeting is the first line, whatever the pool is doing");
         client_write.write_all(request_line.as_bytes()).await.expect("the client sends its request");
@@ -1019,7 +1098,14 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
             records: vec![named.clone()],
         });
         let (_read_half, mut write_half, _client) = connection();
-        answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+        answer_request(
+            line.as_str(),
+            &mut write_half,
+            &shared,
+            Instant::now(),
+            a_retirement_of_its_own(),
+        )
+        .await;
         drop(write_half);
     });
     assert_eq!(
@@ -1042,7 +1128,14 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
             records: vec![foreign.clone()],
         });
         let (_read_half, mut write_half, mut client) = connection();
-        answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+        answer_request(
+            line.as_str(),
+            &mut write_half,
+            &shared,
+            Instant::now(),
+            a_retirement_of_its_own(),
+        )
+        .await;
         drop(write_half);
         assert_eq!(
             next_line(&mut client).await,
@@ -1061,4 +1154,121 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
     // Leave the process's memory as it was found for the controls that run beside this one.
     crate::service_push_programs_held_in_memory::forget_every(own.as_path());
     crate::service_push_programs_held_in_memory::forget_every(elsewhere.as_path());
+}
+
+/// What:
+/// A second retire in one service's life queues nothing,
+/// and the service says so in one line.
+/// Why:
+/// A service of an older release is asked to leave at every pass of the client that meets it,
+/// because that client keeps asking until the address is free,
+/// and every ask queued a retirement of its own:
+/// the audit of a changeover measured one client's hundred asks in ten seconds,
+/// each a job of the landing queue.
+/// What a service's life holds is one retirement,
+/// so the first ask settles it and every later one costs one line and nothing else.
+/// Nothing is answered to the client that asked again:
+/// an ask is answered by the service going,
+/// and a second answer would be a promise the service has already made once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await answerRequest('retire'); await answerRequest('retire');
+/// expect(jobs).toEqual(['Retire']); expect(lines.filter((l) => l.includes('queues nothing'))).toHaveLength(1);
+/// ```
+#[test]
+fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
+    let (shared, mut jobs) = shared_in("connection-one-retire-a-life");
+    let line: String = encode_client(&ClientMessage::Retire);
+    // What: The one retirement this control's service life holds, handed to both asks as one run hands it to every
+    //       connection.
+    // Why:  Two values would be two lives, and the control would prove nothing about a second ask of one life.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const retirement = aRetirementOfItsOwn();
+    // ```
+    let retirement: std::sync::Arc<std::sync::atomic::AtomicBool> = a_retirement_of_its_own();
+    // What:
+    // The service's own lines while the two asks are read,
+    // which this thread sees because it runs them.
+    // Why:
+    // The line that says a second ask was refused is the only answer there is to it,
+    // so a control reads it here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = capture(() => { await answerRequest('retire'); await answerRequest('retire'); });
+    // ```
+    let lines: Vec<crate::service_timing::capture::Captured> =
+        crate::service_timing::capture::entries_of(|| {
+            let ((), _ticks) = with_a_ticker_beside(async {
+                let (_read_half, mut write_half, _client) = connection();
+                answer_request(
+                    line.as_str(),
+                    &mut write_half,
+                    &shared,
+                    Instant::now(),
+                    std::sync::Arc::clone(&retirement),
+                )
+                .await;
+                answer_request(
+                    line.as_str(),
+                    &mut write_half,
+                    &shared,
+                    Instant::now(),
+                    retirement,
+                )
+                .await;
+            });
+        });
+    // What:
+    // One retirement queued,
+    // and nothing else.
+    // Why:
+    // A job of the landing queue is the cost the second ask must not pay.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(jobs).toHaveLength(1); expect(jobs[0]).toBe('Retire');
+    // ```
+    let mut retirements: usize = 0;
+    let mut other_jobs: usize = 0;
+    while let Ok(job) = jobs.try_recv() {
+        match job {
+            Job::Retire => retirements += 1,
+            _another => other_jobs += 1,
+        }
+    }
+    assert_eq!(
+        (retirements, other_jobs),
+        (1, 0),
+        "one retirement was queued for the life, and no other job"
+    );
+    let asked: Vec<&str> = lines
+        .iter()
+        .map(|entry| {
+            return entry.message.as_str();
+        })
+        .collect();
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|message| {
+                return message.contains("retire requested by a client");
+            })
+            .count(),
+        1,
+        "the service said it was asked to leave once: {asked:?}"
+    );
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|message| {
+                return message.contains("queues nothing");
+            })
+            .count(),
+        1,
+        "and said the second ask was refused: {asked:?}"
+    );
 }

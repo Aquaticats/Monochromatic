@@ -24,6 +24,17 @@ import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+
+// What:     `import androidx.compose.ui.platform.testTag` puts a name on a composable's node that a test can search
+//           for.
+// Why:      The folder browser has no other handle a wiring case can measure, and D83 names it beside the track
+//           list, so the case holds its bounds through this name while a message floats over the page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { testTag } from "compose/ui/platform";
+// ```
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlin.math.roundToInt
@@ -393,6 +404,18 @@ internal fun itemIndexForCell(sections: List<RailSection>, cellKey: String?): In
 internal fun itemIndexForFolder(sections: List<RailSection>, folder: String?): Int? =
     itemIndexForCell(sections, cellKeyForFolder(sections, folder))
 
+// What:     `internal const val FOLDER_PICKER_TAG: String = "folder-picker"` names the folder browser's own row.
+// Why:      D83 forbids a message from resizing the folder browser, so a wiring case measures the row that holds the
+//           letter rail and the folder names, not one name inside it, because a name keeps its place when the row loses
+//           height.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FOLDER_PICKER_TAG = "folder-picker";
+// ```
+/** Test tag of the folder picker's own row, whose bounds the no-resize rule holds (D83). */
+internal const val FOLDER_PICKER_TAG: String = "folder-picker"
+
 // What:     `@Composable fun folderPickerPane(...)` draws the letter rail beside the wrapped folder names.
 // Why:      The caller owns the library and the current folder, so the picker stays stateless and previewable.
 //
@@ -498,7 +521,7 @@ fun folderPickerPane(
             listState.scrollToItem(cellIndex)
         }
     }
-    Row(modifier = modifier.fillMaxSize()) {
+    Row(modifier = modifier.fillMaxSize().testTag(FOLDER_PICKER_TAG)) {
         letterRail(
             sections = sections,
             currentCellKey = railHighlightKey(tappedKey = tappedCellKey.value, currentKey = currentCellKey),
