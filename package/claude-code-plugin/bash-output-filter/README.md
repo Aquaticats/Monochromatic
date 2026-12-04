@@ -362,8 +362,7 @@ and a round takes that up.
 
 ## The hook entry is what its source builds, recorded at 2026-12-04T08:59:34-05:00
 
-The round that took that up rebuilt `bundle/node/index.mjs`
-with the package's own `build:js:node` task,
+The round that took that up rebuilt `bundle/node/index.mjs` with the package's own `build:js:node` task,
 and committed what that build wrote,
 byte for byte.
 A build of the same tree writes the same file,
