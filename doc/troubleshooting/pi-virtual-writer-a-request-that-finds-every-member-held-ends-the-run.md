@@ -374,8 +374,11 @@ The figures below are read from each run's own `summary.json`,
 and from the plugin's own log lines,
 which carry member labels and decisions and no message of any conversation.
 Every provider time is reduced to how far off it was.
+The time of day each run ended is left out for the same reason:
+beside how far off a window stood,
+it would place that window's end.
 
-Three runs ended on this failure between 08:16 and 10:13 (-05:00):
+Three runs ended on this failure on 2026-12-04:
 one after 156 turns,
 one after 270 turns,
 and one after 23 turns,
