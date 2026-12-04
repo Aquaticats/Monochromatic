@@ -2549,10 +2549,10 @@ MERGED: a-round as abc1234 2026-12-02T07:00:00-05:00
 
 An `end-reason` item is answered for the newest run folder of the round,
 and its answer is one of three.
-A run whose reason is one the package's own set counts as a run's own terms
-(`CLEAN_END_REASONS` in `src/end-reasons.ts`,
-whose words the section "How a run ends" lists)
-is announced as a round that finished.
+The first is a run that ended on its own terms:
+its reason is one the package counts a clean end,
+which the section "How a run ends" lists and `CLEAN_END_REASONS` in `src/end-reasons.ts` holds.
+Such a run is announced as a round that finished.
 A run the writer pool cut,
 which is a `model-error` whose error holds one of the two texts the gate counts a cut by
 (`CUT_TEXTS` in `src/whether-a-held-batch-may-start-this-pass.ts`),
