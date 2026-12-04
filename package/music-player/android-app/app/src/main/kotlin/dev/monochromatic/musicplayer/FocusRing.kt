@@ -93,6 +93,7 @@ internal class FocusRingStyle(
 // ```ts
 // type FocusRingColors = "surface" | "inverse";
 // ```
+/** The two pairs of theme roles a focus ring can take (D117). */
 internal enum class FocusRingColors {
     /** The pair D117 names: the accent near and its content color around it. */
     SURFACE,
@@ -109,7 +110,9 @@ internal enum class FocusRingColors {
 // ```ts
 // function currentFocusRingStyle(colors: FocusRingColors): FocusRingStyle {
 //   const scheme = MaterialTheme.colorScheme;
-//   return { spec: FIREFOX_RING_SPEC, nearColor: colors === "surface" ? scheme.primary : scheme.inverseOnSurface, outerColor: colors === "surface" ? scheme.onPrimary : scheme.inverseSurface };
+//   const nearColor = colors === "surface" ? scheme.primary : scheme.inverseOnSurface;
+//   const outerColor = colors === "surface" ? scheme.onPrimary : scheme.inverseSurface;
+//   return { spec: FIREFOX_RING_SPEC, nearColor, outerColor };
 // }
 // ```
 /** Returns the Firefox ring style, with its two colors taken from the theme pair [colors] names. */
@@ -119,7 +122,8 @@ private fun currentFocusRingStyle(colors: FocusRingColors): FocusRingStyle {
     val scheme: ColorScheme = MaterialTheme.colorScheme
     /** Color of the near ring: the accent on an ordinary surface, the surface's content color on the inverse one. */
     val nearColor: Color = if (colors == FocusRingColors.SURFACE) scheme.primary else scheme.inverseOnSurface
-    /** Color of the outer ring: the accent's content on an ordinary surface, the surface's own fill on the inverse one. */
+    /** Color of the outer ring: the accent's content on an ordinary surface,
+     * the surface's own fill on the inverse one. */
     val outerColor: Color = if (colors == FocusRingColors.SURFACE) scheme.onPrimary else scheme.inverseSurface
     return FocusRingStyle(spec = FIREFOX_RING_SPEC, nearColor = nearColor, outerColor = outerColor)
 }
@@ -196,7 +200,12 @@ internal fun Modifier.focusRing(
 internal fun Modifier.focusRingOf(interactionSource: InteractionSource, shape: Shape): Modifier {
     /** Whether the source reports focus. */
     val focused: Boolean by interactionSource.collectIsFocusedAsState()
-    return ringWhen(focused = { focused }, shape = shape, placement = FocusRingPlacement.OUTSIDE, colors = FocusRingColors.SURFACE)
+    return ringWhen(
+        focused = { focused },
+        shape = shape,
+        placement = FocusRingPlacement.OUTSIDE,
+        colors = FocusRingColors.SURFACE,
+    )
 }
 
 /**

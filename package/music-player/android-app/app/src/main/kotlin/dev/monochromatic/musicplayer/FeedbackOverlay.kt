@@ -259,7 +259,9 @@ internal class FeedbackColors(
 // In TS you'd write (pseudocode):
 // ```ts
 // function feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackColors {
-//   if (kind === FeedbackKind.ERROR) return { container: scheme.errorContainer, content: scheme.onErrorContainer, action: scheme.onErrorContainer };
+//   if (kind === FeedbackKind.ERROR) return {
+//     container: scheme.errorContainer, content: scheme.onErrorContainer, action: scheme.onErrorContainer,
+//   };
 //   return { container: scheme.inverseSurface, content: scheme.inverseOnSurface, action: scheme.inversePrimary };
 // }
 // ```
@@ -300,9 +302,10 @@ internal class FeedbackRing(
 )
 
 // What:     `internal fun feedbackRing(kind)` says where a message's controls draw their focus ring.
-// Why:      D117's near ring in `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one, so the
-//           pill's controls draw the ring in the pill's own content and fill roles, just inside their edge, where every
-//           pixel of it lies on the pill; the error message keeps the theme's pair outside its control.
+// Why:      D117's near ring in `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+//           so the pill's controls draw the ring in the pill's own content and fill roles, just inside their edge,
+//           where every pixel of it lies on the pill;
+//           the error message keeps the theme's pair outside its control.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -487,11 +490,14 @@ private fun feedbackMessageSurface(
                 // What:     `CompositionLocalProvider` gives the button's hover and pressed layer the message's content
                 //           color, which is the inverse on-surface, instead of the ambient one Material would use.
                 // Why:      The layer is the pill's own role pair, so a pressed label stays on the fill it was
-                //           measured on (D8 as amended); the label itself keeps the action color from `textButtonColors`.
+                //           measured on (D8 as amended);
+                //           the label itself keeps the action color from `textButtonColors`.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // <ContentColor value={colors.content}><TextButton contentColor={colors.action}>{label}</TextButton></ContentColor>
+                // <ContentColor value={colors.content}>
+                //   <TextButton contentColor={colors.action}>{label}</TextButton>
+                // </ContentColor>
                 // ```
                 CompositionLocalProvider(LocalContentColor provides colors.content) {
                     TextButton(
