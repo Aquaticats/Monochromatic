@@ -29,6 +29,10 @@ export component FeedbackOverlay inherits Rectangle {
     callback dismiss(string);
     // Fired with the item id when the action button is pressed; the caller decides whether that also dismisses.
     callback action(string);
+    // Fired with the item id and whether the user is on the Undo and notice pill: keyboard focus inside it or the pointer
+    // over it. The caller stops the pill's visible time until it hears `false` and then starts the whole time again (D8 as
+    // amended on 2026-12-04). An error card reports nothing, because D83 keeps its own timing.
+    callback pill-in-use(string, bool);
 
     // The dark mix is a muted rose rather than the saturated red of the captures (accepted difference).
 
@@ -76,6 +80,26 @@ export component FeedbackOverlay inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 mouse-cursor: default;
+            }
+
+            // True while keyboard focus is inside this card, which is true while one of its own controls holds focus.
+            property <bool> focus-inside: false;
+            // True while the pointer is on the card. A touch area takes the hover for itself, so the card's shield answers
+            // the text and the empty space, the action's own touch area answers the part it covers, and the dismiss
+            // control answers its own; together they are the whole pill.
+            property <bool> pointer-on: body-shield.has-hover || action-hover || dismiss-hover;
+            // Whether the pointer is over the Undo control. A message with no action draws no such control, so nothing
+            // here can be hovered.
+            in-out property <bool> action-hover: false;
+            // Whether the pointer is over the dismiss control.
+            in-out property <bool> dismiss-hover: false;
+            // True while the user is on the pill: the pointer is over any part of the card, or keyboard focus is inside
+            // it. An error card is never in use, so its own timing is untouched (D83).
+            property <bool> in-use: item.kind != 0 && (self.focus-inside || pointer-on);
+            // Report each change to the caller, which stops or restarts the pill's visible time (D8 as amended on
+            // 2026-12-04).
+            changed in-use => {
+                root.pill-in-use(item.id, self.in-use);
             }
 
             row := HorizontalLayout {
@@ -149,10 +173,16 @@ export component FeedbackOverlay inherits Rectangle {
                             Focus.ring-visible = false;
                             root.action(item.id);
                         }
+                        // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
+                        changed has-hover => {
+                            card.action-hover = self.has-hover;
+                        }
                     }
                     action-stop := FocusStop {
                         label: "feedback-action";
                         activated => { root.action(item.id); }
+                        gained => { card.focus-inside = true; }
+                        lost => { card.focus-inside = false; }
                     }
                     FocusRing {
                         y: 4px;
@@ -197,10 +227,16 @@ export component FeedbackOverlay inherits Rectangle {
                             Focus.ring-visible = false;
                             root.dismiss(item.id);
                         }
+                        // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
+                        changed has-hover => {
+                            card.dismiss-hover = self.has-hover;
+                        }
                     }
                     dismiss-stop := FocusStop {
                         label: "feedback-dismiss";
                         activated => { root.dismiss(item.id); }
+                        gained => { card.focus-inside = true; }
+                        lost => { card.focus-inside = false; }
                     }
                     FocusRing {
                         x: 4px;
