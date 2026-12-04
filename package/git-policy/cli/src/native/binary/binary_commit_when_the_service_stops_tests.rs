@@ -103,7 +103,8 @@ const LONG_NAME: usize = 180;
 
 /// What the stand-in service does after it has greeted a connection.
 ///  Two of these are read by the controls of `binary_refused_commit_tells_what_stands_tests.rs`,
-///  which is why the type, its refusal duty and the two fields those controls read reach this module's siblings.
+///  which is why the type,
+///  its refusal duty and the two fields those controls read reach this module's siblings.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Duty {
     /// Greets and reads nothing,
@@ -456,9 +457,13 @@ fn service_process(fixture: &Fixture) -> u32 {
 /// Why:
 ///  The audit of release 0.6.1-alpha.12 stopped the service during a commit and read the failure this control read before
 ///  this release answered it:
-/// a service frozen between its bind and its greeting (a debugger, a kernel stall) made every commit fail after the start
-///  wait, 10,164 ms in issue 6386's own record, and the person's change stayed uncommitted.
-/// The service is the wrapper's own, so this command ends the frozen one through its note and starts a fresh one, once.
+///  a service frozen between its bind and its greeting (a debugger,
+///  a kernel stall) made every commit fail after the start wait,
+///  10,164 ms in issue 6386's own record,
+///  and the person's change stayed uncommitted.
+/// The service is the wrapper's own,
+///  so this command ends the frozen one through its note,
+///  and starts a fresh one of this release once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -915,10 +920,14 @@ fn a_held_index_carries_the_client_past_the_silence_bound_by_the_code_s_own_noti
 ///  the request the first command sent is never landed twice,
 ///  and nothing is left staged.
 /// Why:
-///  A service frozen before it greeted is ended and a fresh one of this release lands the commit, so the frozen program
-///  never read the request; the journal's record of the request makes a second send safe (`SPEC.md`). This control stops
-///  the service of the worktree before the commit asks it anything, watches the commit land, lets the frozen program run
-///  again, and reads that the branch did not move a second time.
+///  A service frozen before it greeted is ended,
+///  and a fresh one of this release lands the commit,
+///  so the frozen program never read the request;
+///  the journal's record of the request makes a second send safe (`SPEC.md`).
+///  This control stops the service of the worktree before the commit asks it anything,
+///  watches the commit land,
+///  lets the frozen program run again,
+///  and reads that the branch did not move a second time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
