@@ -164,6 +164,10 @@ run = "node src/resume-one-ended-round-with-a-note-from-the-session.ts"
 description = "Write a round's prompt out of one of the three frames this package ships, and the batch list of one entry that starts it, from a title, a name, a branch, a body file and a report file"
 run = "node src/write-a-prompt-and-its-batch-entry-from-a-frame.ts"
 
+[tasks."write-the-prompts-and-batches-of-a-file-of-briefs"]
+description = "Write every brief of one file as a prompt and the batch list of one entry that starts it, hold each brief that waits on nothing in the queue of held batches at the next order, and refuse a file it cannot check in one line with nothing written for it"
+run = "node src/write-the-prompts-and-batches-of-a-file-of-briefs.ts"
+
 [tasks."write-a-fix-brief-for-each-review"]
 description = "Write one brief for each review whose defects a fix answers, and the batch list that starts those agents"
 run = "node src/write-a-fix-brief-for-each-review.ts"
