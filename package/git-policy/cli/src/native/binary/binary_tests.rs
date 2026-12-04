@@ -435,6 +435,12 @@ mod frontier;
 #[path = "binary_builtin_tests.rs"]
 mod builtin;
 
+/// The optional name-description policy:
+///  a short branch or worktree name is refused and makes nothing,
+///  and the policy runs only where a repository lists it.
+#[path = "binary_name_description_tests.rs"]
+mod name_description;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]

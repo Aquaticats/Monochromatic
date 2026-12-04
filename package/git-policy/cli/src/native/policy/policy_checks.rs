@@ -82,6 +82,9 @@ use crate::policy_markdown::{
     check_markdown,
     markdown_state,
 };
+/// The name-description check,
+/// one policy of its own file.
+use crate::policy_name_description::check_name_description;
 /// The typed policy identities.
 use crate::policy_registry::PolicyId;
 /// The optional root-context check over candidates.
@@ -450,6 +453,9 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
             }
             PolicyId::BranchWorktreeOnly => {
                 return check_branch_worktree(&mut self.facts, self.arguments.as_slice());
+            }
+            PolicyId::NameDescription => {
+                return check_name_description(self.arguments.as_slice());
             }
             PolicyId::AddExplicit => {
                 return check_add_explicit(

@@ -1,5 +1,5 @@
 // Repository-owned policy configuration for the monochromatic-git-policy-cli wrapper. The file was named cli-git.config.jsonc before the program was renamed (doc/planning/git-policy-cli-program-rename.md); the program still reads that earlier name, with a notice, in a repository that has only it.
-// The native wrapper runs the four optional policies only when they are listed.
+// The native wrapper runs the optional policies only when they are listed.
 // Evidence and the differential check: doc/handover/cli-git-native-config.md
 {
   "policies": {

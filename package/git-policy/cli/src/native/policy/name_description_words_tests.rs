@@ -1,5 +1,7 @@
 //! What:
-//!  Controls of the splitter: which words a name is made of, and what their lowercase copies are.
+//!  Controls of the splitter:
+//!  which words a name is made of,
+//!  and what their lowercase copies are.
 //! Why:
 //!  The rule's verdict is a fact about these words,
 //!  so a splitter that answered differently on one name would move the policy's judgement away from the rule's.
@@ -15,7 +17,8 @@ use super::{
     split_description_words,
 };
 
-/// One name, split into the words the lint rule's classifier would count.
+/// One name,
+/// split into the words the lint rule's classifier would count.
 #[test]
 fn a_name_is_split_where_the_lint_rule_splits_it() {
     for (name, words) in [
@@ -47,7 +50,8 @@ fn a_name_is_split_where_the_lint_rule_splits_it() {
     }
 }
 
-/// Casing is kept for the check that reads it, and the lowercase copies are what the comparisons read.
+/// Casing is kept for the check that reads it,
+/// and the lowercase copies are what the comparisons read.
 #[test]
 fn casing_is_kept_and_lowered_separately() {
     let words: Vec<String> = split_description_words("STATE IS UNKNOWN");

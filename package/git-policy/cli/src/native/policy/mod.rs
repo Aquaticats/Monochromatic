@@ -76,6 +76,28 @@
 //!   which every check of this folder ends with.
 //! - `policy_branch_worktree.rs`:
 //!   the branch-worktree-only check.
+//! - `name_description_thresholds.rs`:
+//!   the name policy's thresholds,
+//!   one constant each,
+//!   named after the lint rule's constants.
+//! - `name_description_characters.rs`:
+//!   one character of a name,
+//!   and where a word begins in a run of them.
+//! - `name_description_words.rs`:
+//!   splitting a name into its words,
+//!   and their lowercase copies.
+//! - `name_description_namespace.rs`:
+//!   the namespace prefix of a name and the words after it.
+//! - `name_description_markers.rs`:
+//!   the structural marks that make a name specific,
+//!   and the two shape questions.
+//! - `name_description_verdict.rs`:
+//!   one name's verdict,
+//!   and the two names the owner's answer exempts.
+//! - `name_description_refusal.rs`:
+//!   the sentence a refused name is reported with.
+//! - `policy_name_description.rs`:
+//!   the name-description check.
 //! - `policy_content.rs`:
 //!   what a lifecycle offers content policies,
 //!   and its candidates once prepared.
@@ -252,6 +274,36 @@ pub mod policy_branch_worktree;
 
 /// The two commands the wrapper records and never refuses.
 pub mod policy_audited;
+
+/// The name policy's thresholds,
+/// one constant each,
+/// named after the lint rule's constants.
+pub mod name_description_thresholds;
+
+/// One character of a name,
+/// and where a word begins in a run of them.
+pub mod name_description_characters;
+
+/// Splitting a name into its words,
+/// and their lowercase copies.
+pub mod name_description_words;
+
+/// The namespace prefix of a name and the words after it.
+pub mod name_description_namespace;
+
+/// The structural marks that make a name specific,
+/// and the two shape questions.
+pub mod name_description_markers;
+
+/// One name's verdict,
+/// and the two names the owner's answer exempts.
+pub mod name_description_verdict;
+
+/// The sentence a refused name is reported with.
+pub mod name_description_refusal;
+
+/// The name-description check.
+pub mod policy_name_description;
 
 /// What one candidate's scan becomes:
 ///  the outcome of a scan that could not complete,

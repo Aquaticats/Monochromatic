@@ -16,7 +16,8 @@ use super::{
     is_word_boundary,
 };
 
-/// One character's kind, over the four kinds and the boundaries between them.
+/// One character's kind,
+/// over the four kinds and the boundaries between them.
 #[test]
 fn a_character_is_one_of_four_kinds() {
     for (character, kind) in [

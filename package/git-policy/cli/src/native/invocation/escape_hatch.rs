@@ -36,3 +36,11 @@ pub const WORKTREE_COPY_ESCAPE_HATCH: &str = "--no-worktree-copy";
 /// `branch`,
 ///  `checkout` or `switch` invocation.
 pub const BRANCH_WORKTREE_ESCAPE_HATCH: &str = "--no-enforce-worktree-branch";
+
+/// Wrapper-only flag suppressing the name-description policy for one `branch`,
+///  `checkout`,
+///  `switch`,
+///  `worktree add` or `worktree move` invocation
+///  (`package/git-policy/cli/README.md`,
+///  "name-description").
+pub const NAME_DESCRIPTION_ESCAPE_HATCH: &str = "--no-enforce-name-description";

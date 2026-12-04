@@ -1,5 +1,8 @@
 //! What:
-//!  Controls of the namespace reading: which names have a prefix, where it ends, and when a delimiter is prose.
+//!  Controls of the namespace reading:
+//!  which names have a prefix,
+//!  where it ends,
+//!  and when a delimiter is prose.
 //! Why:
 //!  One check counts the words after the prefix and another asks only whether there is one,
 //!  so a delimiter read as a namespace that is not one would refuse a name the rule passes.
@@ -12,7 +15,8 @@
 /// The reading this control covers.
 use super::namespace_parts;
 
-/// A slash or a colon with a space-free prefix before it makes a namespace, and the tail is what follows.
+/// A slash or a colon with a space-free prefix before it makes a namespace,
+/// and the tail is what follows.
 #[test]
 fn a_namespace_is_a_space_free_prefix_before_a_delimiter() {
     let feature = namespace_parts("feat/ccc-push");

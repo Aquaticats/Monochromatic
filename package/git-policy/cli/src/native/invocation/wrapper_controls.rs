@@ -165,6 +165,10 @@ pub const CONTROL_SPELLINGS: &[ControlSpelling] = &[
         meaning: ControlMeaning::Escape(PolicyId::BranchWorktreeOnly),
     },
     ControlSpelling {
+        flag: "--no-enforce-name-description",
+        meaning: ControlMeaning::Escape(PolicyId::NameDescription),
+    },
+    ControlSpelling {
         flag: "--no-enforce-add-explicit",
         meaning: ControlMeaning::Escape(PolicyId::AddExplicit),
     },

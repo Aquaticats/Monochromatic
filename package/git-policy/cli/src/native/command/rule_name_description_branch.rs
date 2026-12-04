@@ -1,10 +1,17 @@
 //! What:
-//!  The branch names `git branch`, `git checkout` and `git switch` create explicitly.
+//!  The branch names `git branch`,
+//!  `git checkout` and `git switch` create explicitly.
 //! Why:
 //!  These are the branch-creating commands the owner's answer names,
-//!  and each names its new branch in an option (`-b`, `-B`, `-c`, `-C`, `--orphan`) or, for `--track`, as the
-//!  one operand.
-//!  A name Git copies from a remote branch is left alone, because that name already exists.
+//!  and each names its new branch in an option (`-b`,
+//!  `-B`,
+//!  `-c`,
+//!  `-C`,
+//!  `--orphan`) or,
+//!  for `--track`,
+//!  as the one operand.
+//!  A name Git copies from a remote branch is left alone,
+//!  because that name already exists.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,10 +54,12 @@ use std::ffi::OsString;
 /// What:
 ///  `pub(crate) const REGION_FLAGS: &[&[u8]]` is the one list of wrapper-only flags a branch region may carry:
 ///  the branch-worktree hatch and this policy's own.
-///  `&[&[u8]]` is a borrowed, read-only list of borrowed bytes;
+///  `&[&[u8]]` is a borrowed,
+///  read-only list of borrowed bytes;
 ///  the sibling `[&[u8]; 2]` would carry a hand-counted length every added flag has to edit.
 /// Why:
-///  `git branch`, `git checkout` and `git switch` are tokenized with one list,
+///  `git branch`,
+///  `git checkout` and `git switch` are tokenized with one list,
 ///  and a hatch that remained would otherwise read as a branch name.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,7 +76,8 @@ pub(crate) const REGION_FLAGS: &[&[u8]] = &[
 /// Why:
 ///  `git branch <name>` creates that name,
 ///  `git branch -c <old> <new>` creates the second,
-///  and any other form creates nothing, which is what `branch_creates` decides.
+///  and any other form creates nothing,
+///  which is what `branch_creates` decides.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,10 +114,10 @@ pub(crate) fn branch_names(region: &[OsString]) -> Vec<String> {
     } else {
         positionals.first().copied()
     };
-    let Some(token) = token else {
+    let Some(token_index) = token else {
         return Vec::<String>::new();
     };
-    let Some(name) = text_of(region[token].as_encoded_bytes()) else {
+    let Some(name) = text_of(region[token_index].as_encoded_bytes()) else {
         return Vec::<String>::new();
     };
     return vec![name];
@@ -118,7 +128,10 @@ pub(crate) fn branch_names(region: &[OsString]) -> Vec<String> {
 ///  `git checkout` or `git switch` named.
 ///  `&ParsedOptions` borrows the tokenized region.
 /// Why:
-///  `-b`, `-B`, `-c`, `-C` and `--orphan` each carry the new name,
+///  `-b`,
+///  `-B`,
+///  `-c`,
+///  `-C` and `--orphan` each carry the new name,
 ///  and `--track` without one of them takes the name from the single operand.
 ///
 /// In TS you'd write (pseudocode):

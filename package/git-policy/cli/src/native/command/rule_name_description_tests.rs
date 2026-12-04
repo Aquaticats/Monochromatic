@@ -17,7 +17,8 @@
 use super::names_the_command_creates;
 use crate::command_test_support::os_arguments;
 
-/// The names one command line creates, in the order the command writes them.
+/// The names one command line creates,
+/// in the order the command writes them.
 fn names(values: &[&str]) -> Vec<String> {
     return names_the_command_creates(os_arguments(values).as_slice());
 }
@@ -80,7 +81,8 @@ fn an_explicit_branch_creation_names_its_branch() {
     }
 }
 
-/// A `git worktree add` names its new branch when an option gives one, and always names its path's last part.
+/// A `git worktree add` names its new branch when an option gives one,
+/// and always names its path's last part.
 #[test]
 fn a_worktree_add_names_its_branch_and_its_path() {
     for (values, expected) in [
@@ -138,7 +140,8 @@ fn a_worktree_add_names_its_branch_and_its_path() {
     }
 }
 
-/// A `git worktree move` names the last part of its new path, and nothing of the worktree it moves.
+/// A `git worktree move` names the last part of its new path,
+/// and nothing of the worktree it moves.
 #[test]
 fn a_worktree_move_names_its_new_path() {
     assert_eq!(
@@ -157,7 +160,8 @@ fn a_worktree_move_names_its_new_path() {
     );
 }
 
-/// Every command that makes no name answers nothing, whatever names it reads.
+/// Every command that makes no name answers nothing,
+/// whatever names it reads.
 #[test]
 fn a_command_that_makes_no_name_answers_nothing() {
     for values in [

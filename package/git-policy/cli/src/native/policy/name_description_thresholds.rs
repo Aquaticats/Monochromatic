@@ -1,8 +1,7 @@
 //! What:
 //!  The thresholds and grammar hooks the name policy reads,
 //!  one constant each,
-//!  and every name here is the name the oxlint rule
-//!  `no-low-information-symbol-description` gives it.
+//!  and every name here is the name the oxlint rule `no-low-information-symbol-description` gives it.
 //! Why:
 //!  The owner's answer of 2026-12-04 says the policy follows the lint rule's thresholds
 //!  (three words,
@@ -69,7 +68,10 @@ pub(crate) const MIN_NAMESPACED_TAIL_WORD_COUNT: usize = 3;
 ///  a three-word name must carry a specificity marker or end in a verb.
 /// Why:
 ///  Three words are enough to read as a sentence ("land/nws issues" does not),
-///  so the rule asks the phrase to end like an event (`-ed`, `-ing`) or to hold a number, dot, underscore,
+///  so the rule asks the phrase to end like an event (`-ed`,
+///  `-ing`) or to hold a number,
+///  dot,
+///  underscore,
 ///  uppercase letter or consonant-dense token.
 ///
 /// In TS you'd write (pseudocode):
@@ -82,7 +84,8 @@ pub(crate) const SHORT_PHRASE_WORD_COUNT: usize = 3;
 ///  `pub(crate) const MIN_NO_VOWEL_WORD_LENGTH: usize = 4` is the length at which a word with no vowel
 ///  counts as a technical token such as `jsonl` or `mkdirp`.
 /// Why:
-///  Such a word is a specificity marker: it is a name a reader cannot confuse with prose.
+///  Such a word is a specificity marker:
+///  it is a name a reader cannot confuse with prose.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,8 +94,8 @@ pub(crate) const SHORT_PHRASE_WORD_COUNT: usize = 3;
 pub(crate) const MIN_NO_VOWEL_WORD_LENGTH: usize = 4;
 
 /// What:
-///  `pub(crate) const NEGATION_PREFIX_NO: &str = "no"` is the word `no`, which a non-namespaced name may not
-///  open with unless it carries a specificity marker.
+///  `pub(crate) const NEGATION_PREFIX_NO: &str = "no"` is the word `no`,
+///  which a non-namespaced name may not open with unless it carries a specificity marker.
 ///  `&str` is borrowed text here baked into the program;
 ///  its sibling `String` would be an owned copy that no caller needs.
 /// Why:
@@ -106,7 +109,8 @@ pub(crate) const MIN_NO_VOWEL_WORD_LENGTH: usize = 4;
 pub(crate) const NEGATION_PREFIX_NO: &str = "no";
 
 /// What:
-///  `pub(crate) const NEGATION_PREFIX_NOT: &str = "not"` is the word `not`, gated exactly as `no` is.
+///  `pub(crate) const NEGATION_PREFIX_NOT: &str = "not"` is the word `not`,
+///  gated exactly as `no` is.
 /// Why:
 ///  `not found` names a state and nothing about what was not found.
 ///
@@ -131,9 +135,11 @@ pub(crate) const PAST_TENSE_SUFFIX: &str = "ed";
 
 /// What:
 ///  `pub(crate) const CONTINUOUS_SUFFIX: &str = "ing"` is the ending that lets a three-word name read as an
-///  event still happening, such as `request pending`.
+///  event still happening,
+///  such as `request pending`.
 /// Why:
-///  It is the second event ending the rule accepts, beside `ed`.
+///  It is the second event ending the rule accepts,
+///  beside `ed`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,9 +151,11 @@ pub(crate) const CONTINUOUS_SUFFIX: &str = "ing";
 ///  `pub(crate) const SPECIFICITY_MARKER_DOT: char = '.'` is a character that makes a name specific:
 ///  a file name (`log.jsonl`) or a version (`0.1.14`).
 ///  `char` is one Unicode scalar value;
-///  the sibling a reader might expect is `u8`, which holds one byte and no character above U+00FF.
+///  the sibling a reader might expect is `u8`,
+///  which holds one byte and no character above U+00FF.
 /// Why:
-///  The branch test reads the name's characters, not its bytes,
+///  The branch test reads the name's characters,
+///  not its bytes,
 ///  so one type reaches every character a name may hold.
 ///
 /// In TS you'd write (pseudocode):
@@ -171,8 +179,10 @@ pub(crate) const SPECIFICITY_MARKER_UNDERSCORE: char = '_';
 
 /// What:
 ///  `pub(crate) const NAMESPACE_DELIMITERS: &[&str] = &["/", ":"]` are the characters that make the text
-///  before them a namespace prefix, tried in this order.
-///  `&[&str]` is a borrowed, read-only list of borrowed text;
+///  before them a namespace prefix,
+///  tried in this order.
+///  `&[&str]` is a borrowed,
+///  read-only list of borrowed text;
 ///  the sibling `Vec<String>` would own copies nothing needs.
 /// Why:
 ///  A branch name separates its kind from its subject with `/` (`feat/ccc-push`),

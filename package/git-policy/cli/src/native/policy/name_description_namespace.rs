@@ -1,5 +1,6 @@
 //! What:
-//!  Reading the namespace of a name: the `feat/` of `feat/ccc-push`,
+//!  Reading the namespace of a name:
+//!  the `feat/` of `feat/ccc-push`,
 //!  or the `penpot:` of `penpot:skip`,
 //!  the way the oxlint rule `no-low-information-symbol-description` reads it
 //!  (`namespaceParts` of that rule's `tokenize.ts`).
@@ -26,7 +27,8 @@ use crate::name_description_words::split_description_words;
 ///  and the words that follow it.
 ///  A `struct` is a record with named fields;
 ///  `bool` is true or false,
-///  `Vec<String>` is an owned, growable list whose siblings are `&[String]` and `[String; N]`.
+///  `Vec<String>` is an owned,
+///  growable list whose siblings are `&[String]` and `[String; N]`.
 /// Why:
 ///  `Vec<String>` owns the words so the caller keeps them after the borrowed name is gone,
 ///  and three callers read these fields,
@@ -40,9 +42,11 @@ use crate::name_description_words::split_description_words;
 pub(crate) struct NamespaceParts {
     /// Whether a space-free prefix stood before a delimiter.
     pub(crate) is_namespaced: bool,
-    /// Words of the prefix; empty when the name has none.
+    /// Words of the prefix;
+    /// empty when the name has none.
     pub(crate) namespace_words: Vec<String>,
-    /// Words after the delimiter, or every word when there is none.
+    /// Words after the delimiter,
+    /// or every word when there is none.
     pub(crate) tail_words: Vec<String>,
 }
 
@@ -53,7 +57,8 @@ pub(crate) struct NamespaceParts {
 ///  The verdict needs both the tail's word count and whether the name is namespaced at all.
 /// Gotcha:
 ///  A delimiter makes a namespace only when the text before it holds no space:
-///  `File absent: eaten by cat` is prose, not a namespace,
+///  `File absent: eaten by cat` is prose,
+///  not a namespace,
 ///  and the rule's own reading of this point decides it the same way.
 ///
 /// In TS you'd write (pseudocode):

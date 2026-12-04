@@ -1,15 +1,18 @@
 //! What:
-//!  Which branch and worktree names one Git command creates, read from the arguments alone.
+//!  Which branch and worktree names one Git command creates,
+//!  read from the arguments alone.
 //! Why:
 //!  The name policy judges a name the moment a command makes it,
 //!  and never a name that already exists:
-//!  the commands are the three that create a branch explicitly (`git branch`, `git checkout -b` and
-//!  `git switch -c`, with their force and orphan forms),
+//!  the commands are the three that create a branch explicitly (`git branch`,
+//!  `git checkout -b` and `git switch -c`,
+//!  with their force and orphan forms),
 //!  and the worktree commands the owner's answer names (`git worktree add` and `git worktree move`).
 //! Gotcha:
 //!  A name Git copies from a remote branch (`git switch <name>` where one remote holds it) is left alone:
 //!  that name already exists and Git only makes a local copy of it.
-//!  A name that is not UTF-8 text is left to Git as well, because the rule's classifier reads text.
+//!  A name that is not UTF-8 text is left to Git as well,
+//!  because the rule's classifier reads text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +54,8 @@ pub(crate) fn names_the_command_creates(arguments: &[OsString]) -> Vec<String> {
     };
     let subcommand: &[u8] = word.as_encoded_bytes();
     // What: Two `if` chains read the subcommand word and the action word after `worktree`, comparing the raw bytes of
-    //       each with Git's own spellings.
-    // Why:  `branch`, `checkout` and `switch` create a branch, and `worktree` holds `add` and `move`.
+    // each with Git's own spellings.
+    // Why: `branch`, `checkout` and `switch` create a branch, and `worktree` holds `add` and `move`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -70,8 +73,8 @@ pub(crate) fn names_the_command_creates(arguments: &[OsString]) -> Vec<String> {
     if subcommand == b"worktree" {
         // `add` and `move` are the two worktree actions that make a name.
         // What: `region.first()` is the action word; `.get(1..)` is every token after it, or an empty slice when
-        //       there is none.
-        // Why:  A bare `git worktree` holds no action word, and slicing past its end would stop the command.
+        // there is none.
+        // Why: A bare `git worktree` holds no action word, and slicing past its end would stop the command.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -80,10 +83,10 @@ pub(crate) fn names_the_command_creates(arguments: &[OsString]) -> Vec<String> {
         // ```
         let action: Option<&OsString> = region.first();
         let after: &[OsString] = region.get(1..).unwrap_or(&[]);
-        if action.map(|action| return action.as_encoded_bytes()) == Some(&b"add"[..]) {
+        if action.map(|written| return written.as_encoded_bytes()) == Some(&b"add"[..]) {
             return worktree_add_names(after);
         }
-        if action.map(|action| return action.as_encoded_bytes()) == Some(&b"move"[..]) {
+        if action.map(|written| return written.as_encoded_bytes()) == Some(&b"move"[..]) {
             return worktree_move_names(after);
         }
     }
@@ -92,10 +95,12 @@ pub(crate) fn names_the_command_creates(arguments: &[OsString]) -> Vec<String> {
 
 /// What:
 ///  `fn worktree_move_names({ region }) -> Vec<String>` answers the name a `git worktree move` gives:
-///  the last part of its new path, which is the second operand.
+///  the last part of its new path,
+///  which is the second operand.
 /// Why:
 ///  The owner's answer names `git worktree move`,
-///  and the name it makes is the new path's; the first operand names the worktree that already exists.
+///  and the name it makes is the new path's;
+///  the first operand names the worktree that already exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +108,8 @@ pub(crate) fn names_the_command_creates(arguments: &[OsString]) -> Vec<String> {
 /// ```
 fn worktree_move_names(region: &[OsString]) -> Vec<String> {
     // What: The operands of `move` are read by dropping every token that starts with `-`, because none of its
-    //       options (`-f`, `--force`, `--relative-paths`) takes a separate value.
-    // Why:  The second operand is the new path, and the first is the worktree that already exists.
+    // options (`-f`, `--force`, `--relative-paths`) takes a separate value.
+    // Why: The second operand is the new path, and the first is the worktree that already exists.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -128,7 +133,7 @@ fn worktree_move_names(region: &[OsString]) -> Vec<String> {
     return vec![name];
 }
 
-/// Which names each command creates.
+///  Which names each command creates.
 #[cfg(test)]
 #[path = "rule_name_description_tests.rs"]
 mod tests;

@@ -52,6 +52,9 @@ pub enum PolicyId {
     /// `branch-worktree-only`:
     ///  branch creation goes through `git worktree add`.
     BranchWorktreeOnly,
+    /// `name-description`:
+    ///  a new branch or worktree name must describe its work.
+    NameDescription,
     /// `add-explicit`:
     ///  bulk staging patterns are rejected.
     AddExplicit,
@@ -168,6 +171,19 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
         warn_safe: true,
         accepts_options: false,
         off_unless_listed: false,
+    },
+    // `warn_safe` is `false`: a `warn` lets a name nobody can read into the repository, so it earns the
+    // unsafe-`warn` notice. `off_unless_listed` is `true`: the owner's answer of 2026-12-02 chose "Error, where
+    // listed", so a repository that does not list this policy gets no check and the same command runs
+    // (doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md,
+    // "Issue 574: the name policy is an error where a repository lists it").
+    PolicyDescriptor {
+        id: PolicyId::NameDescription,
+        name: "name-description",
+        default_severity: Severity::Error,
+        warn_safe: false,
+        accepts_options: false,
+        off_unless_listed: true,
     },
     PolicyDescriptor {
         id: PolicyId::AddExplicit,

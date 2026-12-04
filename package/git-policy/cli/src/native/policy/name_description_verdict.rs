@@ -46,13 +46,16 @@ use crate::name_description_words::{
 use std::collections::HashSet;
 
 /// What:
-///  The names the owner's answer exempts, whatever the tests would say about them.
-///  `&[&str]` is a borrowed, read-only list of borrowed text baked into the program;
+///  The names the owner's answer exempts,
+///  whatever the tests would say about them.
+///  `&[&str]` is a borrowed,
+///  read-only list of borrowed text baked into the program;
 ///  the sibling `Vec<String>` would own copies nothing needs.
 /// Why:
 ///  `main` is the branch every checkout starts on and holds two words' worth of nothing to say,
 ///  and `changeset-release/main` is the release bot's own name for its version branch:
-///  both are made by a program or by Git itself, never by a person naming work.
+///  both are made by a program or by Git itself,
+///  never by a person naming work.
 /// Gotcha:
 ///  This list holds exactly the two names the owner's answer names.
 ///  A third name is the owner's to add,
@@ -87,7 +90,8 @@ const EXEMPT_NAMES: &[&str] = &["main", "changeset-release/main"];
 pub(crate) enum NameDescriptionVerdict {
     /// A person reading the name alone can tell what the work is.
     Descriptive,
-    /// Fewer than three words, or fewer than three different words.
+    /// Fewer than three words,
+    /// or fewer than three different words.
     TooFewWords,
     /// Every word holding a letter is written in capitals.
     AllUppercase,
@@ -95,17 +99,23 @@ pub(crate) enum NameDescriptionVerdict {
     BareCamelIdentifier,
     /// A namespace prefix with fewer than three words after it.
     ShortNamespacedTail,
-    /// Opens with `no`, has no specificity mark, and has no namespace.
+    /// Opens with `no`,
+    /// has no specificity mark,
+    /// and has no namespace.
     StartsWithNoWithoutMarker,
-    /// Opens with `not`, gated exactly as `no` is.
+    /// Opens with `not`,
+    /// gated exactly as `no` is.
     StartsWithNotWithoutMarker,
-    /// Exactly three words, no specificity mark, and no event ending.
+    /// Exactly three words,
+    /// no specificity mark,
+    /// and no event ending.
     ShortPhraseLacksSpecificityMarker,
 }
 
 /// What:
 ///  `pub(crate) fn is_exempt_name({ name }) -> bool` answers whether the owner's answer exempts a name.
-///  `&str` borrows the name; `bool` is true or false.
+///  `&str` borrows the name;
+///  `bool` is true or false.
 /// Why:
 ///  The verdict asks this before any test,
 ///  so an exempt name is descriptive however it is written,
@@ -142,13 +152,25 @@ pub(crate) fn is_exempt_name(name: &str) -> bool {
 /// function judgeName({ name }): NameDescriptionVerdict;
 /// ```
 pub(crate) fn judge_name(name: &str) -> NameDescriptionVerdict {
-    // A stub, and the whole point of the red commit this line lands in: the controls expect the rule's refusals, and
-    // with this answer every name is descriptive, so each of them fails. The next commit removes this line and lets
-    // the classifier answer.
-    return NameDescriptionVerdict::Descriptive;
     if is_exempt_name(name) {
         return NameDescriptionVerdict::Descriptive;
     }
+    return classify_name(name);
+}
+
+/// What:
+///  `pub(crate) fn classify_name(name: &str) -> NameDescriptionVerdict` is the lint rule's own judgement of a name,
+///  with its repetition test left out and nothing exempt.
+/// Why:
+///  The agreement control holds this half to the rule's own verdicts,
+///  name for name,
+///  and the exemption is the policy's layer above it rather than something the rule says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function classifyName(name: string): NameDescriptionVerdict;
+/// ```
+pub(crate) fn classify_name(name: &str) -> NameDescriptionVerdict {
     // What: `split_description_words({ description: name })` borrows the name and answers owned words.
     // Why:  Every test below is a fact about these words.
     //
@@ -224,7 +246,8 @@ pub(crate) fn judge_name(name: &str) -> NameDescriptionVerdict {
     return NameDescriptionVerdict::Descriptive;
 }
 
-/// One name's verdict, and the exemptions.
+/// One name's verdict,
+/// and the exemptions.
 #[cfg(test)]
 #[path = "name_description_verdict_tests.rs"]
 mod tests;

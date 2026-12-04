@@ -90,6 +90,18 @@
 //!   pure decision of the atomic-push transform.
 //! - `rule_branch_worktree.rs`:
 //!   pure decision of the branch-worktree-only policy and its one-query remote guess.
+//! - `rule_name_description_text.rs`:
+//!   a name's bytes as text,
+//!   and the last name in a worktree's path.
+//! - `rule_name_description_branch.rs`:
+//!   the branch names `git branch`,
+//!   `git checkout` and `git switch` create explicitly.
+//! - `rule_name_description_worktree_add_options.rs`:
+//!   one `git worktree add` region read into its new branch and its operands.
+//! - `rule_name_description_worktree_add.rs`:
+//!   the names one `git worktree add` creates.
+//! - `rule_name_description.rs`:
+//!   which branch and worktree names one command creates.
 //! - `rule_clean_interactive_nested_repositories.rs`:
 //!   the transform that keeps a nested Git repository out of an interactive clean's menu.
 //! - `rule_keep_ignored_files.rs`:
@@ -318,6 +330,23 @@ pub mod rule_clean_interactive_nested_repositories;
 
 /// The one-query question whether the repository holds a stash entry.
 pub mod rule_repository_stash;
+
+/// A name's bytes as text,
+/// and the last name in a worktree's path.
+pub mod rule_name_description_text;
+
+/// The branch names `git branch`,
+/// `git checkout` and `git switch` create explicitly.
+pub mod rule_name_description_branch;
+
+/// One `git worktree add` region read into its new branch and its operands.
+pub mod rule_name_description_worktree_add_options;
+
+/// The names one `git worktree add` creates.
+pub mod rule_name_description_worktree_add;
+
+/// Which branch and worktree names one command creates.
+pub mod rule_name_description;
 
 /// Pure decision of the branch-worktree-only policy and its one-query remote guess.
 pub mod rule_branch_worktree;

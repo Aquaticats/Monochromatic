@@ -1,6 +1,8 @@
 //! What:
-//!  The names one `git worktree add` region creates: its new branch, when an option gives one, and its path's last
-//!  part.
+//!  The names one `git worktree add` region creates:
+//!  its new branch,
+//!  when an option gives one,
+//!  and its path's last part.
 //! Why:
 //!  The owner's answer names `git worktree add` as a command whose names are judged,
 //!  and one add makes up to two of them.
@@ -40,7 +42,7 @@ pub(crate) fn read_add(region: &[OsString]) -> AddReading {
     let mut reading: AddReading = AddReading {
         branch: None,
         // What: `Vec::<OsString>::new()` is an empty list the walk fills.
-        // Why:  The operands come in the order Git reads them.
+        // Why: The operands come in the order Git reads them.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -49,7 +51,7 @@ pub(crate) fn read_add(region: &[OsString]) -> AddReading {
         operands: Vec::<OsString>::new(),
     };
     // What: `.iter()` walks the tokens; `mut` allows `.next()` to advance the same walk when a value is skipped.
-    // Why:  A value written as the next token belongs to its option.
+    // Why: A value written as the next token belongs to its option.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -60,8 +62,8 @@ pub(crate) fn read_add(region: &[OsString]) -> AddReading {
         let bytes: &[u8] = token.as_encoded_bytes();
         if (bytes == b"--") || (bytes == b"--end-of-options") {
             // What: `.extend(tokens.by_ref())` moves the rest of the walk into the operand list;
-            //       `by_ref()` lends the walk instead of consuming it.
-            // Why:  Everything after the separator is an operand, however it is spelled.
+            // `by_ref()` lends the walk instead of consuming it.
+            // Why: Everything after the separator is an operand, however it is spelled.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -99,7 +101,7 @@ pub(crate) fn read_add(region: &[OsString]) -> AddReading {
 pub(crate) fn worktree_add_names(region: &[OsString]) -> Vec<String> {
     let reading: AddReading = read_add(region);
     // What: `Vec::<String>::new()` holds the names in the order the command writes them.
-    // Why:  The branch's name is read before the path's, and the first refused name is the one reported.
+    // Why: The branch's name is read before the path's, and the first refused name is the one reported.
     //
     // In TS you'd write (pseudocode):
     // ```ts

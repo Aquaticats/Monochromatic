@@ -18,7 +18,8 @@ use std::ffi::OsString;
 /// What:
 ///  `const VALUE_LETTERS: &[u8] = b"bB"` are the short options of `git worktree add` that take a value:
 ///  `-b` names a new branch and `-B` creates or resets one.
-///  `&[u8]` is borrowed bytes; the sibling a reader might expect is `&[char]`,
+///  `&[u8]` is borrowed bytes;
+///  the sibling a reader might expect is `&[char]`,
 ///  which holds characters and not the bytes a command line comes in.
 /// Why:
 ///  The reader below must not take such a value for an operand,
@@ -32,7 +33,8 @@ const VALUE_LETTERS: &[u8] = b"bB";
 
 /// What:
 ///  `const VALUE_NAMES: &[&[u8]] = &[b"orphan", b"reason"]` are the long options of `git worktree add` whose value
-///  is the next token: `--orphan <name>` and `--reason <string>`.
+///  is the next token:
+///  `--orphan <name>` and `--reason <string>`.
 /// Why:
 ///  A value given as a separate word would otherwise read as the path,
 ///  and the policy would judge the reason text instead of the worktree's name.
@@ -45,9 +47,11 @@ const VALUE_NAMES: &[&[u8]] = &[b"orphan", b"reason"];
 
 /// What:
 ///  `const ORPHAN_NAME: &[u8] = b"orphan"` is the long option in `VALUE_NAMES` whose value is a new branch's name,
-///  as against `--reason`, whose value names nothing.
+///  as against `--reason`,
+///  whose value names nothing.
 /// Why:
-///  One reading collects both the operands and the branch, and this says which value is the branch.
+///  One reading collects both the operands and the branch,
+///  and this says which value is the branch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,27 +61,32 @@ const ORPHAN_NAME: &[u8] = b"orphan";
 
 /// What:
 ///  `pub(crate)` `struct AddReading` is what one `git worktree add` region names:
-///  its new branch, when an option gives one,
+///  its new branch,
+///  when an option gives one,
 ///  and its operands.
 ///  A `struct` is a record with named fields;
 ///  `Option<String>` is "owned text or nothing" and `Vec<OsString>` an owned list of owned tokens.
 /// Why:
-///  One walk reads both, and the value of `-b` is not an operand.
+///  One walk reads both,
+///  and the value of `-b` is not an operand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type AddReading = { branch: string | undefined; operands: OsString[] };
 /// ```
 pub(crate) struct AddReading {
-    /// The new branch an option named, decoded.
+    /// The new branch an option named,
+    /// decoded.
     pub(crate) branch: Option<String>,
-    /// The path and the optional commit-ish, in Git's order.
+    /// The path and the optional commit-ish,
+    /// in Git's order.
     pub(crate) operands: Vec<OsString>,
 }
 
 /// What:
 ///  `fn read_a_long_option({ long, tokens, reading })` records or skips one long option and its value.
-///  `long` is the text after `--`; `&mut AddReading` lends the record so this call can fill it.
+///  `long` is the text after `--`;
+///  `&mut AddReading` lends the record so this call can fill it.
 /// Why:
 ///  `--orphan feat/x` names a branch and `--reason the reason text` names nothing,
 ///  and neither value is an operand.
@@ -92,7 +101,7 @@ pub(crate) fn read_a_long_option<'a>(
     reading: &mut AddReading,
 ) {
     // What: `.position(|byte| ...)` answers the position of the first `=` in the option text, or nothing.
-    // Why:  A value written after `=` is part of the same token and needs no other token skipped.
+    // Why: A value written after `=` is part of the same token and needs no other token skipped.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -100,7 +109,7 @@ pub(crate) fn read_a_long_option<'a>(
     // ```
     let equals: Option<usize> = long.iter().position(|byte| return *byte == b'=');
     // What: `match equals { Some(at) => ..., None => ... }` splits the option name from an attached value.
-    // Why:  The name decides what the token is; the value decides whether a branch was named.
+    // Why: The name decides what the token is; the value decides whether a branch was named.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -112,8 +121,8 @@ pub(crate) fn read_a_long_option<'a>(
         None => (long, None),
     };
     // What: `.strip_prefix(b"no-")` answers the text without that prefix when it starts with it;
-    //       `.unwrap_or(name)` keeps the name as it is otherwise.
-    // Why:  `--no-orphan` is the negation of `--orphan`, and its own value is none.
+    // `.unwrap_or(name)` keeps the name as it is otherwise.
+    // Why: `--no-orphan` is the negation of `--orphan`, and its own value is none.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -128,7 +137,7 @@ pub(crate) fn read_a_long_option<'a>(
         return;
     }
     // What: `if let Some(value) = attached` runs only when the value stood after `=`.
-    // Why:  That value needs no other token skipped.
+    // Why: That value needs no other token skipped.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -149,10 +158,12 @@ pub(crate) fn read_a_long_option<'a>(
 }
 
 /// What:
-///  `fn read_short_options({ letters, tokens, reading })` skips one short word, bundled or not, and records the
-///  value of `-b` or `-B` when it carries one.
+///  `fn read_short_options({ letters, tokens, reading })` skips one short word,
+///  bundled or not,
+///  and records the value of `-b` or `-B` when it carries one.
 /// Why:
-///  `-f`, `-fb feat/x` and `-bfeat/x` are one option word to Git,
+///  `-f`,
+///  `-fb feat/x` and `-bfeat/x` are one option word to Git,
 ///  and only the value of `b` or `B` names a branch.
 ///
 /// In TS you'd write (pseudocode):
@@ -165,7 +176,7 @@ pub(crate) fn read_short_options<'a>(
     reading: &mut AddReading,
 ) {
     // What: `.enumerate()` visits each letter of the bundled word with its position.
-    // Why:  A letter that takes a value ends the word, and its value is the rest of the token or the next one.
+    // Why: A letter that takes a value ends the word, and its value is the rest of the token or the next one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -176,7 +187,7 @@ pub(crate) fn read_short_options<'a>(
             continue;
         }
         // What: `&letters[position + 1..]` borrows whatever follows the letter in the same token.
-        // Why:  `-bfeat/x` carries the name there.
+        // Why: `-bfeat/x` carries the name there.
         //
         // In TS you'd write (pseudocode):
         // ```ts

@@ -64,7 +64,8 @@ fn a_descriptive_name_of_this_repository_passes() {
     }
 }
 
-/// The repetition test is left out, so a long name that says a word twice passes.
+/// The repetition test is left out,
+/// so a long name that says a word twice passes.
 #[test]
 fn a_long_name_that_repeats_a_word_passes() {
     assert_eq!(
@@ -95,7 +96,8 @@ fn the_two_exempt_names_pass_by_name() {
     }
 }
 
-/// Every branch after repetition has a representative that reaches it, so no branch is dead code.
+/// Every branch after repetition has a representative that reaches it,
+/// so no branch is dead code.
 #[test]
 fn every_test_that_is_left_in_is_reachable() {
     for (name, verdict) in [

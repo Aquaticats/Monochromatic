@@ -13,22 +13,24 @@
 //! expect(refusalMessage({ name: 'feat/ccc-push', verdict: 'shortNamespacedTail' })).toContain('feat/ccc-push');
 //! ```
 
-/// The sentence, its examples and the verdicts they are offered for.
+/// The sentence,
+/// its examples and the verdicts they are offered for.
 use super::{
     example_of,
     refusal_message,
 };
 use crate::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
-use crate::policy_registry::{
-    PolicyId,
-    policy_descriptor,
-};
 use crate::name_description_verdict::{
     NameDescriptionVerdict,
     judge_name,
 };
+use crate::policy_registry::{
+    PolicyId,
+    policy_descriptor,
+};
 
-/// Every verdict but a pass has an example, and every example passes the classifier it is offered as passing.
+/// Every verdict but a pass has an example,
+/// and every example passes the classifier it is offered as passing.
 #[test]
 fn every_example_is_a_name_the_classifier_passes() {
     for verdict in [
@@ -49,7 +51,10 @@ fn every_example_is_a_name_the_classifier_passes() {
     }
 }
 
-/// The sentence names the name, the test in plain words, an example, and the way past it for one invocation.
+/// The sentence names the name,
+/// the test in plain words,
+/// an example,
+/// and the way past it for one invocation.
 #[test]
 fn the_sentence_says_which_test_refused_the_name() {
     let message: String =
@@ -74,7 +79,8 @@ fn the_sentence_says_which_test_refused_the_name() {
     }
 }
 
-/// Every test's clause is its own, so a person reading a refusal learns which test saw what.
+/// Every test's clause is its own,
+/// so a person reading a refusal learns which test saw what.
 #[test]
 fn each_test_has_its_own_clause() {
     let mut clauses: Vec<String> = Vec::<String>::new();

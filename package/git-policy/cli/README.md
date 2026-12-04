@@ -3515,7 +3515,8 @@ and the copy goes when the namespace's last task has ended and no descriptor hol
 A locked namespace that holds no task the act may end still refuses `holder-locked`
 where the preflight is read,
 and its sentence names the act a person can take instead.
-The stop is the manager's `StopUnit`, made once the act's last refusal has passed
+The stop is the manager's `StopUnit`,
+made once the act's last refusal has passed
 (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
 over `src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
@@ -3537,7 +3538,8 @@ ended for it
 (`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
-These tasks are endings too, so the journal keeps one `units-tasks-ended` entry for them.
+These tasks are endings too,
+so the journal keeps one `units-tasks-ended` entry for them.
 The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
 first that a unit whose own stop ends it takes no fallback,
 and the phase `locked-holder-stopped-through-its-unit` watches the stop itself.
@@ -6793,10 +6795,13 @@ none is waited out or retried on the moved head yet:
   such as `No space left on device` or `Permission denied`,
   says that nothing in the repository changed,
   and says what to do:
-  free space on the disk that holds that folder, or make that folder writable,
+  free space on the disk that holds that folder,
+  or make that folder writable,
   then run the same command.
   The folder sits under the wrapper's state folder
-  (`$XDG_STATE_HOME`, or `~/.local/state`), which is not the disk the repository may live on,
+  (`$XDG_STATE_HOME`,
+  or `~/.local/state`),
+  which is not the disk the repository may live on,
   so the command no longer sends the person to the service's log for a cause it knows.
   The journal line keeps the file and the system's own error number for a diagnosis.
 - The content a commit captured was pruned from the object store before it landed (`ClientFailure::ContentPruned`).
@@ -6970,6 +6975,7 @@ The keys `plugins` and `trust` are refused.
     "final-newline": "error",
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
+    "name-description": "error",
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
     "mono/catalog-specifiers": "error",
@@ -6985,7 +6991,7 @@ An unknown key,
 
 The wrapper ships these policies and no others.
 The first five run at their default severity without being listed.
-The last five run only where the file lists them.
+The last six run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
  and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
 
@@ -7026,6 +7032,68 @@ Listing one with a severity is the only way to turn it on,
   and an index keeps the bytes it already holds.
   A landed commit and a pushed tree name the edit and the commit after it,
   because a commit already records those bytes.
+- `name-description`:
+   default `error`,
+   no options.
+  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description`
+   (`package/oxlint-plugin/no-restricted-syntax`) refuses,
+   with that rule's test for a repeated word left out.
+  The owner settled it as a wrapper policy and nothing else,
+   and as an error where a repository lists it
+   (issue 574;
+   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Issue 574:
+   the name check is a wrapper policy and nothing else",
+  "Issue 574:
+   the name policy is an error where a repository lists it",
+  "Issue 574:
+   the owner pointed at the repository's own lint rule where the session asked for a source of words",
+  and "Issue 574:
+   the name policy judges a name by its structure,
+   with the repetition test left out").
+  A name is judged by its structure,
+   never by matching a piece of it against a word,
+   so there is no word list,
+   no allowlist and no rule for stamps.
+  The names it judges are the ones a command creates:
+   the branch `git branch`,
+   `git checkout -b`,
+   `-B` and `--orphan`,
+   and `git switch -c`,
+   `-C` and `--orphan` make,
+   the branch and the path's last part of `git worktree add`,
+   and the new path's last part of `git worktree move`.
+  A command that only reads a name is forwarded unchanged,
+   and a name Git copies from a remote branch (`git switch <name>` where one remote has it) is left alone,
+   because that name already exists.
+  The thresholds are the rule's own,
+   tried in the rule's order:
+   three words,
+   three different words,
+   no name written all in capitals,
+   no bare camel-case identifier,
+   a namespace tail of three words,
+   no opening `no` or `not` without a specificity mark,
+   and no three-word phrase that carries no such mark and does not end in `ed` or `ing`.
+  A specificity mark is a capital letter,
+   a digit,
+   a dot,
+   an underscore,
+   or a word of four or more characters with no vowel.
+  `main` and `changeset-release/main` are exempt by name.
+  What it gives up is the name it cannot read through:
+   an abbreviation nobody can expand passes when the name around it is long enough,
+   which the owner's answer accepts.
+  The finding code is `non-descriptive-name`,
+   and its one sentence names the name,
+   says in plain words which test refused it,
+   and shows a name that passes.
+  `--no-enforce-name-description` skips the check for one invocation.
+  The owner's answer chose `error` for this repository,
+   and `SPEC.md` says why the line lands with a release rather than with the policy:
+   a wrapper refuses a configuration that names a policy it does not ship,
+   so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
+   `"name-description": "error"` in the release that ships the policy.
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,
@@ -9415,7 +9483,8 @@ mise run //package/git-policy/cli:test:service-manager:install -- --image <tag> 
   and no older release binary is fetched for it.
   The choice behind the planted reload is the owner's of 2026-12-02,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "Issue 6286: the proof of the reload remedy plants one reload".
+  section "Issue 6286:
+  the proof of the reload remedy plants one reload".
 - `test:service-manager:install` (`bin/service-manager-install-proof.ts`)
   proves that an install of one release over the one before it leaves no wrapper unit failing a start,
   and that two commits of one worktree made at once across the upgrade each land once.
@@ -11969,7 +12038,9 @@ journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --pri
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).
-A service this package's tests start is given neither half: a standard error of its own, no `JOURNAL_STREAM`,
+A service this package's tests start is given neither half:
+a standard error of its own,
+no `JOURNAL_STREAM`,
 and a journal socket name nothing listens at,
 so no test's words reach the journal of the machine running it
 (`doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`).

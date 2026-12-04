@@ -1,7 +1,9 @@
 //! What:
-//!  A name's bytes as text, and the last name in a worktree's path.
+//!  A name's bytes as text,
+//!  and the last name in a worktree's path.
 //! Why:
-//!  The name policy judges text, and a worktree's name is the last part of the path it was given;
+//!  The name policy judges text,
+//!  and a worktree's name is the last part of the path it was given;
 //!  both readings are asked by more than one command's rules,
 //!  so they sit below the files that ask them.
 //!
@@ -11,8 +13,10 @@
 //! ```
 
 /// What:
-///  `fn text_of({ bytes }) -> Option<String>` turns a name's bytes into text, or answers nothing.
-///  `&[u8]` borrows the bytes; `Option<String>` is the owned text or nothing,
+///  `fn text_of({ bytes }) -> Option<String>` turns a name's bytes into text,
+///  or answers nothing.
+///  `&[u8]` borrows the bytes;
+///  `Option<String>` is the owned text or nothing,
 ///  where the sibling `Result<String, _>` would demand a failure the caller has nothing to do with.
 /// Why:
 ///  The classifier reads text,
@@ -45,11 +49,13 @@ pub(crate) fn text_of(bytes: &[u8]) -> Option<String> {
 }
 
 /// What:
-///  `fn last_path_component({ path }) -> &[u8]` answers the last name in a path: `ccc-push` for `../ccc-push/`.
+///  `fn last_path_component({ path }) -> &[u8]` answers the last name in a path:
+///  `ccc-push` for `../ccc-push/`.
 ///  `&[u8]` borrows both the path and the answer.
 /// Why:
 ///  A worktree's name is the last part of the path it was given,
-///  and the directories above it say where it lives, not what it is called.
+///  and the directories above it say where it lives,
+///  not what it is called.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

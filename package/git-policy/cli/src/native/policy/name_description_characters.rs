@@ -1,5 +1,6 @@
 //! What:
-//!  One character of a name, and where a word begins in a run of them:
+//!  One character of a name,
+//!  and where a word begins in a run of them:
 //!  the reading the oxlint rule `no-low-information-symbol-description` makes in its own `tokenize.ts`.
 //! Why:
 //!  The name policy must reach the lint rule's verdict,
@@ -45,10 +46,13 @@ pub(crate) enum CharKind {
 
 /// What:
 ///  `pub(crate) fn char_kind(character: char) -> CharKind` answers what one character is.
-///  `char` is one Unicode scalar value, the type Rust's string iteration hands out;
-///  the sibling a reader might expect is `u8`, which holds one byte and no character above U+00FF.
+///  `char` is one Unicode scalar value,
+///  the type Rust's string iteration hands out;
+///  the sibling a reader might expect is `u8`,
+///  which holds one byte and no character above U+00FF.
 /// Why:
-///  A name may hold any character its author typed, and every one of them is classified once.
+///  A name may hold any character its author typed,
+///  and every one of them is classified once.
 /// Gotcha:
 ///  Case is decided by comparing the character with its own uppercase and lowercase forms,
 ///  never by a range of code points,
@@ -97,16 +101,21 @@ pub(crate) fn char_kind(character: char) -> CharKind {
 
 /// What:
 ///  `fn char_kind_at(characters: &[char], index: isize) -> CharKind` answers the kind of the character at one
-///  position, and `CharKind::Separator` for a position outside the name.
-///  `&[char]` is a borrowed, read-only list;
+///  position,
+///  and `CharKind::Separator` for a position outside the name.
+///  `&[char]` is a borrowed,
+///  read-only list;
 ///  the sibling `&str` would hold the same text but would be re-walked for every position.
 ///  `isize` is a signed index type wide enough for any list;
-///  the siblings a reader might expect are `usize`, which cannot hold `-1`, and `i64`.
+///  the siblings a reader might expect are `usize`,
+///  which cannot hold `-1`,
+///  and `i64`.
 /// Why:
 ///  A word boundary is found by looking one position back and one forward,
 ///  and at either end of the name there is no neighbour to read.
 /// Gotcha:
-///  `isize` and not `usize`, because `index - 1` at the first position is asked and must be answerable.
+///  `isize` and not `usize`,
+///  because `index - 1` at the first position is asked and must be answerable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,8 +159,11 @@ fn char_kind_at(
 ///  begins a new word inside a run of non-separators.
 ///  `bool` is true or false.
 /// Why:
-///  Two case changes begin a word: a lowercase or digit character followed by an uppercase one
-///  (`runWith`, `e2eSlice`), and the last letter of an acronym run when a lowercase letter follows it
+///  Two case changes begin a word:
+///  a lowercase or digit character followed by an uppercase one
+///  (`runWith`,
+///  `e2eSlice`),
+///  and the last letter of an acronym run when a lowercase letter follows it
 ///  (`HTTPRequest`).
 ///  Without them a camel-case name would count as one word and the rule's count would differ from the policy's.
 ///
@@ -201,7 +213,8 @@ pub(crate) fn is_word_boundary(
     return lower_or_digit_to_upper || acronym_to_word;
 }
 
-/// One character's kind, and where a word begins.
+/// One character's kind,
+/// and where a word begins.
 #[cfg(test)]
 #[path = "name_description_characters_tests.rs"]
 mod tests;

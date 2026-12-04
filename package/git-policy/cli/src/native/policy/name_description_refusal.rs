@@ -11,8 +11,9 @@
 //! Gotcha:
 //!  Every word here describes the name.
 //!  None of them describes the person who typed it,
-//!  and no example names a program or a session: `example_of` and the refusal read as one sentence per
-//!  test, so a test can hold each example to the classifier it is offered as passing.
+//!  and no example names a program or a session:
+//!  `example_of` and the refusal read as one sentence per test,
+//!  so a test can hold each example to the classifier it is offered as passing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -72,11 +73,12 @@ fn what_the_test_saw(verdict: NameDescriptionVerdict) -> &'static str {
 }
 
 /// What:
-///  `pub(crate) fn example_of({ verdict }) -> &'static str` is a name that passes, offered to a person whose name
-///  was refused by that test.
+///  `pub(crate) fn example_of({ verdict }) -> &'static str` is a name that passes,
+///  offered to a person whose name was refused by that test.
 /// Why:
 ///  An example a person can copy is worth more than a rule they must read,
-///  and a test holds every one of these to `judge_name`, so no example here is a name the policy would refuse.
+///  and a test holds every one of these to `judge_name`,
+///  so no example here is a name the policy would refuse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,9 +105,9 @@ pub(crate) fn example_of(verdict: NameDescriptionVerdict) -> &'static str {
 }
 
 /// What:
-///  `pub(crate) fn refusal_message({ name, verdict }) -> String` builds the sentence a refused name is reported
-///  with.
-///  `&str` borrows the name; `String` owns the sentence,
+///  `pub(crate) fn refusal_message({ name, verdict }) -> String` builds the sentence a refused name is reported with.
+///  `&str` borrows the name;
+///  `String` owns the sentence,
 ///  which the caller keeps past this call.
 /// Why:
 ///  The event the engine prints is text,
@@ -115,7 +117,7 @@ pub(crate) fn example_of(verdict: NameDescriptionVerdict) -> &'static str {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function refusalMessage({ name, verdict }): string {
-///   return `monochromatic-git-policy-cli: the branch or worktree name \`${name}\` is not descriptive: ${whatTheTestSaw({ verdict })}, so it says little about the work. A name that passes says what the work does, for example \`${exampleOf({ verdict })}\`. The tests are the lint rule no-low-information-symbol-description's (3 words, 3 different words, a namespace tail of 3 words), with its test for a repeated word left out; pass ${ESCAPE_HATCH} to bypass for this invocation.`;
+/// return `monochromatic-git-policy-cli: the branch or worktree name \`${name}\` is not descriptive: ${whatTheTestSaw({ verdict })}, so it says little about the work. A name that passes says what the work does, for example \`${exampleOf({ verdict })}\`. The tests are the lint rule no-low-information-symbol-description's (3 words, 3 different words, a namespace tail of 3 words), with its test for a repeated word left out; pass ${ESCAPE_HATCH} to bypass for this invocation.`;
 /// }
 /// ```
 pub(crate) fn refusal_message(
@@ -123,8 +125,8 @@ pub(crate) fn refusal_message(
     verdict: NameDescriptionVerdict,
 ) -> String {
     // What: `format!(...)` builds owned text from the parts; `{name}`, `{verdict}`-shaped holes inline the
-    //       variables of the same name.
-    // Why:  One sentence, built once, with the numbers the policy really checks.
+    // variables of the same name.
+    // Why: One sentence, built once, with the numbers the policy really checks.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -142,7 +144,7 @@ pub(crate) fn refusal_message(
     );
 }
 
-/// The refusal sentence and the examples it offers.
+///  The refusal sentence and the examples it offers.
 #[cfg(test)]
 #[path = "name_description_refusal_tests.rs"]
 mod tests;

@@ -48,6 +48,62 @@ import type { SymbolDescriptionVerdict, } from './types.ts';
 export function classifySymbolDescription(
   { description, }: { readonly description: string; },
 ): SymbolDescriptionVerdict {
+  return classify({ description, runsTheRepetitionTest: true, },);
+}
+
+/**
+ Classifies a name the same way {@link classifySymbolDescription} does, with the
+ repeated-word branch left out: a name that only repetition refused passes here,
+ and every later branch still judges it.
+ 
+ The Git wrapper's name policy of issue 574 asks this question of a branch or a
+ worktree name, because a name that repeats a word is still a name (owner's
+ answer of 2026-12-04, "the name policy judges a name by its structure, with the
+ repetition test left out"). Nothing in the oxlint rule calls this: the rule
+ keeps its own behaviour.
+ 
+ @param description - branch or worktree name, or any description text
+ 
+ @returns pass verdict, or the fail verdict of the first branch after repetition
+ 
+ @example
+ ```ts
+ classifySymbolDescriptionWithoutRepetitionTest({ description: 'file file exists' });
+ // { status: 'pass' }
+ classifySymbolDescription({ description: 'file file exists' });
+ // { status: 'fail', messageId: 'repeatedMeaningfulWord' }
+ ```
+ */
+export function classifySymbolDescriptionWithoutRepetitionTest(
+  { description, }: { readonly description: string; },
+): SymbolDescriptionVerdict {
+  return classify({ description, runsTheRepetitionTest: false, },);
+}
+
+/**
+ Classifies one description, with the repeated-word branch run or left out.
+ 
+ @param description - raw static Symbol description text, or a name
+ 
+ @param runsTheRepetitionTest - whether the repeated-word branch may refuse
+ 
+ @returns pass verdict, or fail verdict with the branch message id
+ 
+ @example
+ ```ts
+ classify({ description: 'meow', runsTheRepetitionTest: true });
+ // { status: 'fail', messageId: 'tooFewWords' }
+ ```
+ */
+function classify(
+  {
+    description,
+    runsTheRepetitionTest,
+  }: {
+    readonly description: string;
+    readonly runsTheRepetitionTest: boolean;
+  },
+): SymbolDescriptionVerdict {
   /**
    Words in source order with original casing.
    */
@@ -75,15 +131,16 @@ export function classifySymbolDescription(
    Whether a meaningful word repeats, using the narrow `because` form when
    the connective is present.
    */
-  const repeated = lowered.includes(BECAUSE_CONNECTIVE,)
-    ? repeatsSamePhraseAcrossBecause({
-      words,
-      namespaceWords: namespace.namespaceWords,
-    },)
-    : repeatedMeaningfulWord({
-      words,
-      namespaceWords: namespace.namespaceWords,
-    },);
+  const repeated = runsTheRepetitionTest
+    && (lowered.includes(BECAUSE_CONNECTIVE,)
+      ? repeatsSamePhraseAcrossBecause({
+        words,
+        namespaceWords: namespace.namespaceWords,
+      },)
+      : repeatedMeaningfulWord({
+        words,
+        namespaceWords: namespace.namespaceWords,
+      },));
   if ((words.length < MIN_WORD_COUNT) || (distinctCount < MIN_DISTINCT_WORD_COUNT))
     return {
       status: 'fail',

@@ -1,15 +1,20 @@
 //! What:
-//!  The name policy, `name-description`:
-//!  it refuses a new branch or worktree name the lint rule `no-low-information-symbol-description`
-//!  refuses, with that rule's test for a repeated word left out.
+//!  The name policy,
+//!  `name-description`:
+//!  it refuses a new branch or worktree name the lint rule `no-low-information-symbol-description` refuses,
+//!  with that rule's test for a repeated word left out.
 //! Why:
 //!  The owner's answers of 2026-12-02 and 2026-12-04 settle this as a wrapper policy and nothing else,
 //!  optional and an error where a repository lists it.
-//!  A name is judged by its structure, and the judgement is the rule's,
-//!  so no word list, no allowlist and no stamp rule stands here.
+//!  A name is judged by its structure,
+//!  and the judgement is the rule's,
+//!  so no word list,
+//!  no allowlist and no stamp rule stands here.
 //! Gotcha:
 //!  Only the names a command creates are judged:
-//!  `git worktree add`, `git worktree move`, and the forms that create a branch explicitly.
+//!  `git worktree add`,
+//!  `git worktree move`,
+//!  and the forms that create a branch explicitly.
 //!  A command that only reads a name is forwarded untouched.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,8 +51,11 @@ pub(crate) const NAME_DESCRIPTION_CODE: &str = "non-descriptive-name";
 /// What:
 ///  `pub(crate) fn check_name_description(arguments: &[OsString]) -> PolicyOutcome` judges every name one
 ///  command creates and reports the first one refused.
-///  `&[OsString]` borrows the arguments the wrapper received, already free of its own control tokens;
-///  `PolicyOutcome` is the engine's answer: one finding, or nothing found.
+///  `&[OsString]` borrows the arguments the wrapper received,
+///  already free of its own control tokens;
+///  `PolicyOutcome` is the engine's answer:
+///  one finding,
+///  or nothing found.
 /// Why:
 ///  A command makes at most two names here,
 ///  and one finding naming the first refused one says what to rename
@@ -56,11 +64,11 @@ pub(crate) const NAME_DESCRIPTION_CODE: &str = "non-descriptive-name";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function checkNameDescription(args: string[]): PolicyOutcome {
-///   for (const name of namesTheCommandCreates(args)) {
-///     const verdict = judgeName(name);
-///     if (verdict !== 'descriptive') return rejected(NAME_DESCRIPTION_CODE, refusalMessage(name, verdict));
-///   }
-///   return clean();
+/// for (const name of namesTheCommandCreates(args)) {
+/// const verdict = judgeName(name);
+/// if (verdict !== 'descriptive') return rejected(NAME_DESCRIPTION_CODE, refusalMessage(name, verdict));
+/// }
+/// return clean();
 /// }
 /// ```
 pub(crate) fn check_name_description(arguments: &[OsString]) -> PolicyOutcome {
@@ -80,7 +88,7 @@ pub(crate) fn check_name_description(arguments: &[OsString]) -> PolicyOutcome {
     return clean();
 }
 
-/// The check over the commands that make a name.
+///  The check over the commands that make a name.
 #[cfg(test)]
 #[path = "policy_name_description_tests.rs"]
 mod tests;

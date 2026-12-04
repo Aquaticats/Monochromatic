@@ -30,7 +30,9 @@ fn a_capital_and_a_digit_are_marks() {
     assert!(!has_digit("translation-repair",));
 }
 
-/// A dot, an underscore and a long word with no vowel are marks, and plain words are not.
+/// A dot,
+/// an underscore and a long word with no vowel are marks,
+/// and plain words are not.
 #[test]
 fn a_dot_an_underscore_and_a_vowel_free_token_are_marks() {
     for (name, marked) in [
@@ -52,7 +54,8 @@ fn a_dot_an_underscore_and_a_vowel_free_token_are_marks() {
     }
 }
 
-/// One camel-case identifier with no separator reads like code, and a name with a separator does not.
+/// One camel-case identifier with no separator reads like code,
+/// and a name with a separator does not.
 #[test]
 fn one_camel_identifier_is_a_code_name() {
     for (name, bare) in [
@@ -70,7 +73,8 @@ fn one_camel_identifier_is_a_code_name() {
     }
 }
 
-/// A word ends like an event in `ed` or `ing`, whatever its case.
+/// A word ends like an event in `ed` or `ing`,
+/// whatever its case.
 #[test]
 fn an_event_ending_is_a_past_tense_or_continuous_suffix() {
     for (word, event) in [
@@ -85,7 +89,8 @@ fn an_event_ending_is_a_past_tense_or_continuous_suffix() {
     }
 }
 
-/// A name whose every lettered word is in capitals reads like a constant, and one word of digits changes nothing.
+/// A name whose every lettered word is in capitals reads like a constant,
+/// and one word of digits changes nothing.
 #[test]
 fn only_letters_decide_the_capitals_question() {
     assert!(all_alphabetic_words_uppercase(&[

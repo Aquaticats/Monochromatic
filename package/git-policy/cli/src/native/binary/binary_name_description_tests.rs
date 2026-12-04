@@ -37,10 +37,12 @@ use std::path::{
 /// The only configuration file the native wrapper reads.
 const CONFIG_FILE_NAME: &str = "monochromatic-git-policy-cli.config.jsonc";
 
-/// The configuration that lists this policy at `error`, which is how this repository lists it.
+/// The configuration that lists this policy at `error`,
+/// which is how this repository lists it.
 const LISTED_AT_ERROR: &str = r#"{ "policies": { "name-description": "error" } }"#;
 
-/// The start of the finding line of this policy, which the engine numbers from zero.
+/// The start of the finding line of this policy,
+/// which the engine numbers from zero.
 const FINDING_START: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\",\"trigger\":\"pre-forward\",\"policyId\":\"name-description\",\"severity\":\"error\",\"code\":\"name-description/non-descriptive-name\"";
 
 /// Write the configuration of one fixture repository.
@@ -48,7 +50,8 @@ fn list_the_policy(repo: &Path) {
     std::fs::write(repo.join(CONFIG_FILE_NAME), LISTED_AT_ERROR).expect("configuration");
 }
 
-/// Every local branch of a repository, one name per line.
+/// Every local branch of a repository,
+/// one name per line.
 fn branches(
     fixture: &Fixture,
     repo: &Path,
@@ -61,7 +64,9 @@ fn branches(
     return String::from_utf8_lossy(&output.stdout).into_owned();
 }
 
-/// The control the owner's answer gives an example of: a short form is refused, and nothing is made.
+/// The control the owner's answer gives an example of:
+/// a short form is refused,
+/// and nothing is made.
 #[test]
 fn a_short_worktree_and_branch_name_is_refused_and_makes_nothing() {
     let fixture: Fixture = fixture("name-description-short");
@@ -110,7 +115,8 @@ fn a_short_worktree_and_branch_name_is_refused_and_makes_nothing() {
     remove(&fixture);
 }
 
-/// A name of the kind this repository writes lands, and so does a long name that repeats a word.
+/// A name of the kind this repository writes lands,
+/// and so does a long name that repeats a word.
 #[test]
 fn a_descriptive_name_and_a_repeating_name_both_land() {
     let fixture: Fixture = fixture("name-description-passes");
@@ -142,13 +148,16 @@ fn a_descriptive_name_and_a_repeating_name_both_land() {
     remove(&fixture);
 }
 
-/// The two names the owner's answer exempts pass by name, `main` and the release bot's branch.
+/// The two names the owner's answer exempts pass by name,
+/// `main` and the release bot's branch.
 #[test]
 fn the_two_exempt_names_pass() {
     let fixture: Fixture = fixture("name-description-exempt");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     list_the_policy(repo.as_path());
-    let destination: PathBuf = fixture.root.join("changeset-release-main");
+    // The exemption names the branch `changeset-release/main`; a folder named after it is another name,
+    // so this worktree's own last part is a name that passes on its own.
+    let destination: PathBuf = fixture.root.join("the-release-branch-of-the-bot");
     let observed: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
@@ -170,7 +179,8 @@ fn the_two_exempt_names_pass() {
     remove(&fixture);
 }
 
-/// The policy is off unless a repository lists it: the same command runs where the file does not name it.
+/// The policy is off unless a repository lists it:
+/// the same command runs where the file does not name it.
 #[test]
 fn the_policy_is_off_unless_a_repository_lists_it() {
     let fixture: Fixture = fixture("name-description-unlisted");
@@ -209,7 +219,8 @@ fn the_policy_is_off_unless_a_repository_lists_it() {
     remove(&fixture);
 }
 
-/// A command that only reads a name is forwarded unchanged, and a name that already exists is not judged.
+/// A command that only reads a name is forwarded unchanged,
+/// and a name that already exists is not judged.
 #[test]
 fn a_read_command_is_forwarded_unchanged() {
     let fixture: Fixture = fixture("name-description-reads");
