@@ -1,8 +1,9 @@
 //! What:
 //! The text `update` and `outdated` print:
-//! one line per tool,
+//! one line per tool (a held tool's line says why it was held),
 //! then one summary line that says whether the lock was written,
 //! what would move,
+//! how many tools were held,
 //! or how many lookups failed.
 //! Why:
 //! The same words go to a person's terminal and to the tests that read them,
@@ -45,12 +46,16 @@ pub fn format_update_report(
             OutcomeKind::Failed {
                 reason,
             } => format!("failed    {}  {reason}", outcome.id),
+            OutcomeKind::Held {
+                reason,
+            } => format!("held      {}  {reason}", outcome.id),
         };
         text.push_str(&line);
         text.push('\n');
     }
     let mut moved: usize = 0;
     let mut failed: usize = 0;
+    let mut held: usize = 0;
     for outcome in &report.outcomes {
         match outcome.kind {
             OutcomeKind::Updated {
@@ -62,9 +67,24 @@ pub fn format_update_report(
             OutcomeKind::Failed {
                 ..
             } => failed += 1,
+            OutcomeKind::Held {
+                ..
+            } => held += 1,
             _ => {}
         }
     }
+    // What: the counts the last line reports when any tool was held: what moved, and how many the lock kept.
+    // Why: a caller has to be able to read the number of held tools off the last line alone, because the lines above it
+    //  are one per tool and a run of a whole plan is long; the word `held` is the one the status is named after.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counts = held > 0 ? `${moved} tools moved, ${held} tools held` : `${moved} tools moved`;
+    // ```
+    let counts: String = match held > 0 {
+        true => format!("{moved} tools moved, {held} tools held"),
+        false => format!("{moved} tools moved"),
+    };
     if failed > 0 {
         text.push_str(&format!(
             "toolchain update: {failed} lookups failed; toolchain.lock.json was not written\n"
@@ -75,7 +95,11 @@ pub fn format_update_report(
         ));
     } else if report.rewrote_plan && report.wrote {
         text.push_str(&format!(
-            "toolchain update: wrote toolchain.plan.jsonc and toolchain.lock.json ({moved} tools moved)\n"
+            "toolchain update: wrote toolchain.plan.jsonc and toolchain.lock.json ({counts})\n"
+        ));
+    } else if report.rewrote_plan && held > 0 {
+        text.push_str(&format!(
+            "toolchain update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current ({counts})\n"
         ));
     } else if report.rewrote_plan {
         text.push_str(
@@ -83,7 +107,11 @@ pub fn format_update_report(
         );
     } else if report.wrote {
         text.push_str(&format!(
-            "toolchain update: wrote toolchain.lock.json ({moved} tools moved)\n"
+            "toolchain update: wrote toolchain.lock.json ({counts})\n"
+        ));
+    } else if held > 0 {
+        text.push_str(&format!(
+            "toolchain update: toolchain.lock.json is already current ({counts})\n"
         ));
     } else {
         text.push_str(&format!(

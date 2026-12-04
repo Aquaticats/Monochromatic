@@ -922,13 +922,29 @@ fn the_archive_prune_rule_keeps_the_newest_finished_version_and_never_judges_by_
 fn a_failure_after_the_crate_deletions_names_what_was_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    // A crate version goes before the archive step runs.
+    // What: one crate version that the rule removes, with two newer finished names beside it.
+    // Why: the owner's answer keeps the two newest names of a tool, so a crate holding one version keeps it and the
+    //  crate step removes nothing before the archive step runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // finishInstall(versionDirectory(root, 'fd-find', '1.1.0'), 'fd-find', '1.1.0', ['fd']);
+    // for (const newer of ['1000.0.1', '1000.0.2']) finishInstall(versionDirectory(root, 'fd-find', newer), 'fd-find', newer, []);
+    // ```
     finish_install(
         &version_directory(&root, "fd-find", "1.1.0"),
         "fd-find",
         "1.1.0",
         &["fd"],
     );
+    for newer in ["1000.0.1", "1000.0.2"] {
+        finish_install(
+            &version_directory(&root, "fd-find", newer),
+            "fd-find",
+            newer,
+            &[],
+        );
+    }
     for version in ["0.2.0", "0.2.1"] {
         finish_archive(&root, version);
     }
