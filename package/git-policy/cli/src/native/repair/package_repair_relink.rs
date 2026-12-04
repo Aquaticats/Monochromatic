@@ -322,7 +322,8 @@ pub struct NotTaken {
 }
 
 /// What:
-///  The record one hand-over wrote, as the queue holds it:
+///  The record one hand-over wrote,
+///  as the queue holds it:
 ///  the id every state directory files it under,
 ///  and the work directory those states live in.
 /// Why:
@@ -341,7 +342,8 @@ pub struct NotTaken {
 pub struct WrittenRecord {
     /// The work directory the record's states live in.
     pub work_dir: PathBuf,
-    /// The record's id, as every state directory of the queue names it.
+    /// The record's id,
+    /// as every state directory of the queue names it.
     pub id: String,
 }
 

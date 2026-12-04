@@ -177,7 +177,8 @@ enum Told {
     /// The record reached the service,
     /// so the tools are its work;
     /// the time is what the record and the wake cost,
-    /// and the record is the one the queue holds, which the line names.
+    /// and the record is the one the queue holds,
+    /// which the line names.
     Taken { millis: u128, record: WrittenRecord },
     /// No service took the record,
     /// so the add relinks the worktree here;
