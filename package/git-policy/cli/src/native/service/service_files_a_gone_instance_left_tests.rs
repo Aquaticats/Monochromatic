@@ -17,6 +17,20 @@ const INSTANCE: &str = "0000000000000000000000000000000a";
 /// Another instance name, whose files stand in the same folder and must stay.
 const ANOTHER_INSTANCE: &str = "0000000000000000000000000000000b";
 
+/// The note that names the process of an instance's service.
+fn pid_note_of(
+    machine: &Machine,
+    instance: &str,
+) -> PathBuf {
+    return crate::service_server_pid_note_of_an_instance::path(
+        machine
+            .runtime
+            .join(crate::service_instance::SOCKET_DIRECTORY)
+            .as_path(),
+        instance,
+    );
+}
+
 /// The claim file of an instance's address.
 fn claim_of(
     machine: &Machine,
@@ -146,30 +160,32 @@ fn the_files_of_an_instance_whose_service_is_there_are_kept() {
 #[test]
 fn a_service_removes_only_the_note_that_names_it() {
     let machine: Machine = machine("forget-one-instance");
-    // The files of the instance this call judged, whose note names a living process.
+    // The instance this removal judged: its socket file and a note that names no living process.
     machine.a_killed_services_socket_of(INSTANCE);
-    let note: PathBuf = note_path(machine.runtime.as_path(), INSTANCE);
-    let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
-    crate::service_server_pid_note_of_an_instance::write(note.as_path(), pid)
-        .expect("the note of a service that is this process");
-    // Another instance's files, in the same folder.
+    let note: PathBuf = pid_note_of(&machine, INSTANCE);
+    std::fs::write(note.as_path(), "1 linux:000000\n").expect("a killed service's note");
+    // Another instance in the same folder, whose note names a living process.
     machine.a_killed_services_socket_of(ANOTHER_INSTANCE);
-    let other_note: PathBuf = note_path(machine.runtime.as_path(), ANOTHER_INSTANCE);
-    std::fs::write(other_note.as_path(), b"gitdirHex=2f7265706f2f2e676974")
-        .expect("the note of another worktree");
+    let other_note: PathBuf = pid_note_of(&machine, ANOTHER_INSTANCE);
+    let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
+    crate::service_server_pid_note_of_an_instance::write(other_note.as_path(), pid)
+        .expect("the note of a service that is this process");
     forget_stopped_instance(machine.runtime.as_path(), INSTANCE);
     assert!(
-        note.exists(),
-        "a note that names a living process stays, whatever the address answers"
+        !note.exists(),
+        "the note of the instance this call judged goes"
     );
     assert!(
-        socket_path(machine.runtime.as_path(), INSTANCE).exists(),
-        "and the address beside it stays"
+        !socket_path(machine.runtime.as_path(), INSTANCE).exists(),
+        "and its socket file"
     );
-    assert!(other_note.exists(), "another instance's note stays");
+    assert!(
+        other_note.exists(),
+        "a note that names a living process stays, whatever the address beside it answers"
+    );
     assert!(
         socket_path(machine.runtime.as_path(), ANOTHER_INSTANCE).exists(),
-        "and another instance's socket file"
+        "and another instance's socket file stays with it"
     );
     remove(machine.root.as_path());
 }
