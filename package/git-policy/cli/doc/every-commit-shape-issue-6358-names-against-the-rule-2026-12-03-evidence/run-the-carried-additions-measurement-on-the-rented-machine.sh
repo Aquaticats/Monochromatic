@@ -2,7 +2,7 @@
 set -eu
 # package/git-policy/cli: one round's measurement of every commit shape issue 6358 names, inside its rented machine, on
 # the build this round's branch makes. Called by its own path with plain words:
-#   `timeout 7000 mise exec -- mvm --backend ovh exec cb-r1 -- /mnt/shared/run-the-carried-additions-measurement-on-the-rented-machine.sh`
+#   `timeout 7000 mise exec -- mvm --backend ovh exec <the round's machine> -- /mnt/shared/run-the-carried-additions-measurement-on-the-rented-machine.sh`
 # after this file and the two harness scripts beside it were pushed into the machine's `/mnt/shared`, and beside the
 # tree a rented call of this round pushed. Every deletion takes a path written out, never a variable.
 #
