@@ -16,9 +16,15 @@ the relaunched browser started at 2026-12-04T11:06:26-05:00.
 At 2026-12-04T11:20:32-05:00 the passive half of the [Acceptance check](#acceptance-check) passed:
 the entry is gone from `Local State`,
 and the Default profile's default and per-site `migrate_geolocation` markers read `false`.
-The active half,
-**Never allow** on a site that shows the prompt,
-has not been run on the real browser yet.
+The active half passed at 2026-12-04T11:25:38-05:00 (stored-block time 2026-12-04T16:25:38.451Z):
+the owner clicked **Never allow** on the harness test page served at `http://localhost:48731/`,
+the page reported the denial,
+the browser process started at 11:06:26 kept running,
+`profile.content_settings.exceptions.geolocation` gained `"http://localhost:48731,*"` with `setting: 2` (block),
+and `coredumpctl` listed no Helium core from `/opt/helium-browser-bin` after the relaunch.
+The job-application site did not show a prompt for this check;
+its profile state held no block or embargo,
+so it most likely asks only at one step of its form.
 
 This record replaces `doc/troubleshooting/helium-geolocation-never-allow-embedded-reprompt.md`
 (renamed 2026-12-04).
