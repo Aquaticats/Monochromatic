@@ -1,9 +1,6 @@
 //! What:
-//! The four controls of a version directory a running process holds:
-//! a real child standing inside one, whose version must stay,
-//! a process this run cannot describe that started before the version, which lets it go,
-//! one that started after it, which keeps it,
-//! and a version whose birth cannot be read, which stays.
+//! The first control of a version directory a running process holds:
+//! a real child standing inside one, whose version must stay.
 //! Why:
 //! A cleanup pass that deletes such a version unlinks the files a running program is reading,
 //! so a build in progress fails and a working tool is gone:
@@ -20,10 +17,9 @@
 //! lines 18 to 20,
 //! "Age rule, gap accepted"),
 //! and the second control is the one that carries it.
-//! Two of the four states cannot be made on this machine by a fixture,
-//! because a version directory's birth and a process's start are the kernel's to give,
-//! so the three cases of the comparison go through the seam the read of the process table has
-//! (`read_the_table_as` and `a_scan_a_control_named`).
+//! This file holds the first of them so far:
+//! the child whose working folder the kernel reports inside a copy,
+//! which the pass has to read from the machine itself.
 //! Every control runs in a fixture folder of its own and touches neither this workstation's tool folders
 //! nor anything outside its own folder.
 //!
@@ -31,9 +27,6 @@
 //! ```ts
 //! // what-the-running-processes-hold-tests.ts
 //! test('a version a running child stands in stays');
-//! test('a hidden process that started before the version lets it go');
-//! test('a hidden process that started after the version keeps it');
-//! test('a version whose birth cannot be read stays');
 //! ```
 
 /// Imports what this file uses from `std::fs`,
@@ -375,62 +368,6 @@ fn a_fixture_with_two_finished_copies() -> (Rig, PathBuf) {
     return (rig, root);
 }
 
-
-/// whose start is `the_distance_from_the_birth` seconds from `A_BIRTH_A_CONTROL_NAMES`.
-/// Why:
-/// The three cases of the comparison differ in two facts alone,
-/// when that process started and whether the version's birth can be read,
-/// so one builder states what each of them holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aScanWithAHiddenProcessStartedAt(theStart: number, birth: number | undefined) { ... }
-/// ```
-fn a_scan_with_a_hidden_process_started_at(
-    the_start: i64,
-    the_birth: Option<i64>,
-) -> super::super::prune_cargo::WhatTheRunningProcessesHold {
-    // What: one answer for a whole pass: no path any process holds, one process this run cannot describe whose
-    //  start is `the_start` seconds from the boot the control names, that boot, and the birth the control names.
-    // Why: it is every answer the comparison reads, named once, so the differences between the controls are the
-    //  facts each of them is about.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return aScanAControlNamed([], [theStart], A_BOOT_A_CONTROL_NAMES, birth === undefined ? undefined : birth);
-    // ```
-    return a_scan_a_control_named(
-        Vec::new(),
-        vec![Some(the_start)],
-        Some(A_BOOT_A_CONTROL_NAMES),
-        Some(the_birth),
-    );
-}
-
-/// What:
-/// A real child standing inside one version directory,
-/// two finished copies of the tool,
-/// and a `prune --toolchain` run.
-/// The copy the child stands in is still there,
-/// the other copy is gone,
-/// and the pass says it removed that one alone.
-/// Why:
-/// A removal unlinks the files the program is reading,
-/// so a build in progress fails and a working tool is gone;
-/// this is the state a real run met on 2026-11-13 (issue 6381),
-/// and no control on `main` drove it.
-/// This control is the rule's first half with nothing named by hand:
-/// the kernel reports the child's working folder inside the copy,
-/// and the pass reads that answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { rig, root } = aFixtureWithTwoFinishedCopies();
-/// using child = AProgramStandingIn.start(join(root, THE_TOOL, THE_VERSION_THE_CHILD_STANDS_IN, 'bin'));
-/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
-/// expect(theCopyIsThere(root, THE_VERSION_THE_CHILD_STANDS_IN)).toBe(true);
-/// expect(theCopyIsThere(root, THE_OTHER_VERSION)).toBe(false);
-/// ```
 #[test]
 fn a_version_a_running_child_stands_in_stays() {
     // What: the fixture folder of this control, holding the toolchain root, two finished copies and the lock.
