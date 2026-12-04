@@ -236,7 +236,11 @@ enum Existence {
 /// ```ts
 /// type StartTime = { at: bigint } | 'gone' | 'unreadable';
 /// ```
-enum StartTime {
+/// It is readable by the rest of `toolchain` because the cleanup of a version directory judges a process it cannot
+/// describe by that process's start,
+/// which is this same record
+/// (`prune_cargo/what_the_running_processes_hold.rs`).
+pub(in crate::toolchain) enum StartTime {
     /// The record says when the process started.
     At {
         /// The moment the record names,
@@ -453,7 +457,7 @@ fn the_record_of(pid: u32) -> std::io::Result<Vec<u8>> {
 /// ```ts
 /// function startTimeOf(pid: number): bigint | 'gone' | 'unreadable';
 /// ```
-fn start_time_of(pid: u32) -> StartTime {
+pub(in crate::toolchain) fn start_time_of(pid: u32) -> StartTime {
     #[cfg(test)]
     if let Some(forced) = read_the_forcing_view(|view| return view.start) {
         return match forced {
