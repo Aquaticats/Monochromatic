@@ -10,8 +10,12 @@
 
 import {
   array,
+  boolean,
+  number,
   object,
   optional,
+  picklist,
+  safeParse,
   string,
   unknown
 } from 'valibot';
@@ -110,9 +114,101 @@ const REQUESTS_ANSWER = object({
 },);
 
 /**
- The shape of an `eval` answer, whose `result` is the probe's measurement.
+ The shape of one uncaught page error, of which only the text a browser reports is read.
+
+ An error record that carries no text still names the error when it is written out as JSON, which is what the reader
+ falls back to.
  */
-const MEASURED_PAGE_ANSWER = object({ result: unknown(), },);
+const ERROR_RECORD = object({ text: string(), },);
+
+/**
+ The shape of one element that runs past the viewport, as `sweep/page-metrics.ts` `measurePage` measures it.
+ */
+const OVERFLOW_OFFENDER_SHAPE = object({
+  tag: string(),
+  className: string(),
+  text: string(),
+  left: number(),
+  right: number(),
+},);
+
+/**
+ The shape of one text run whose contrast falls short, as the probe measures it.
+ */
+const LOW_CONTRAST_SHAPE = object({
+  tag: string(),
+  className: string(),
+  text: string(),
+  ratio: number(),
+  needed: number(),
+  fontSizePx: number(),
+  bold: boolean(),
+  colour: string(),
+  background: string(),
+},);
+
+/**
+ The shape of one colour custom property the page's root element declares.
+ */
+const TOKEN_COLOUR_SHAPE = object({
+  name: string(),
+  value: string(),
+},);
+
+/**
+ The shape of one accessible name more than one element carries.
+ */
+const DUPLICATE_NAME_SHAPE = object({
+  name: string(),
+  count: number(),
+  elements: array(string(),),
+},);
+
+/**
+ The shape of one image the browser could not decode.
+ */
+const BROKEN_IMAGE_SHAPE = object({
+  source: string(),
+  alternative: string(),
+  reason: string(),
+},);
+
+/**
+ The measurement the probe answers with (`sweep/page-metrics.ts` `PageMetrics`), checked field by field.
+
+ The probe travels to the page as source text and answers over the browser client's JSON, so its answer arrives as
+ `unknown`. Checking it here is what makes the report's own fields safe to read: an answer that does not fit is
+ reported by name on standard error and never read as a measurement
+ (`AGENTS.md` rule `QPC`, whose control run proves the probe can answer a page that measures short).
+ */
+const PAGE_METRICS_SHAPE = object({
+  path: string(),
+  title: string(),
+  lang: string(),
+  colourScheme: picklist([
+    'light',
+    'dark',
+  ],),
+  viewportWidth: number(),
+  scrollWidth: number(),
+  overflowPx: number(),
+  overflowOffenders: array(OVERFLOW_OFFENDER_SHAPE,),
+  overflowOffenderCount: number(),
+  textRunsMeasured: number(),
+  lowContrast: array(LOW_CONTRAST_SHAPE,),
+  lowContrastCount: number(),
+  tokens: array(TOKEN_COLOUR_SHAPE,),
+  duplicateNames: array(DUPLICATE_NAME_SHAPE,),
+  duplicateNameCount: number(),
+  brokenImages: array(BROKEN_IMAGE_SHAPE,),
+  brokenImageCount: number(),
+  fontsStatus: string(),
+},);
+
+/**
+ The shape of an `eval` answer, whose `result` is the probe's measurement, checked field by field.
+ */
+const MEASURED_PAGE_ANSWER = object({ result: PAGE_METRICS_SHAPE, },);
 
 /**
  Reads the console messages of one load.
@@ -179,16 +275,16 @@ function pageErrorsOf({ result, }: { readonly result: BrowserCommandResult; },):
   if (answer === UNREADABLE_TEXT) return [];
   return answer.errors
     .map(function asText(error,) {
-      if (((typeof error) === 'object') && (error !== null)
-        && Object.hasOwn(
-          error,
-          'text',
-        )) {
       /**
-       The error record's own text, when it holds one.
+       The error record's own text, when the record holds one.
        */
-        const {text} = (error as { readonly text: unknown; });
-        if ((typeof text) === 'string') return text;
+      const record = safeParse(
+        ERROR_RECORD,
+        error,
+      );
+      if (record.success) {
+        return record.output
+          .text;
       }
       return JSON.stringify(error,)
         .slice(
@@ -284,11 +380,9 @@ function measurementOf({ result, }: { readonly result: BrowserCommandResult; },)
       detail: 'the probe answered no object',
     };
   }
-  // The probe is this package's own code and declares this type, so its answer is taken as one
-  // rather than re-checked field by field; the control run proves the shape end to end.
   return {
     status: 'measured',
-    metrics: answer.result as PageMetrics,
+    metrics: answer.result,
   };
 }
 
@@ -322,6 +416,18 @@ export type LoadAnswers = {
  @param answers - The `eval`, `console`, `errors` and `network requests` results, in that order.
 
  @returns What the four answers say, with an unreadable one left empty.
+
+ @example
+ ```ts
+ const answers = readLoadAnswers({
+   answers: {
+     evaluation,
+     console: consoleAnswer,
+     errors: errorsAnswer,
+     requests: requestsAnswer,
+   },
+ });
+ ```
  */
 export function readLoadAnswers({ answers }: {
   readonly answers: {

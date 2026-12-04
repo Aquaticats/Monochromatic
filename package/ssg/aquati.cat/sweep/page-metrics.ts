@@ -388,12 +388,98 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
    */
   const IMAGE_SOURCE_LIMIT = 200;
 
-  await new Promise<void>(function waitForSettle(resolve,) {
-    setTimeout(
-      resolve,
-      options.settleMilliseconds,
-    );
-  },);
+  /**
+   The index of a pixel's alpha byte among the four a canvas reports, after red, green and blue.
+   */
+  const ALPHA_BYTE_INDEX = 3;
+
+  /**
+   The channel value, scaled to 0 to 1, below which an sRGB channel is linear rather than gamma-encoded.
+
+   WCAG 2.1 states the knee as 0.03928 in its definition of relative luminance, below which a channel is divided by
+   12.92 and above which it is offset by 0.055, divided by 1.055 and raised to 2.4.
+   */
+  const SRGB_LINEAR_KNEE = 0.03928;
+
+  /**
+   The divisor of an sRGB channel at or below the knee, from the same definition.
+   */
+  const SRGB_LINEAR_DIVISOR = 12.92;
+
+  /**
+   The offset an sRGB channel above the knee carries before it is gamma-encoded, from the same definition.
+   */
+  const SRGB_GAMMA_OFFSET = 0.055;
+
+  /**
+   The divisor that offset channel carries, from the same definition.
+   */
+  const SRGB_GAMMA_DIVISOR = 1.055;
+
+  /**
+   The exponent an sRGB channel above the knee is raised to, from the same definition.
+   */
+  const SRGB_GAMMA_EXPONENT = 2.4;
+
+  /**
+   How much a red channel counts towards relative luminance, from WCAG 2.1's own coefficients.
+   */
+  const LUMINANCE_RED_WEIGHT = 0.2126;
+
+  /**
+   How much a green channel counts towards relative luminance, from the same coefficients.
+   */
+  const LUMINANCE_GREEN_WEIGHT = 0.7152;
+
+  /**
+   How much a blue channel counts towards relative luminance, from the same coefficients.
+   */
+  const LUMINANCE_BLUE_WEIGHT = 0.0722;
+
+  /**
+   What each luminance carries before it is compared, from WCAG 2.1's definition of a contrast ratio.
+   */
+  const CONTRAST_RATIO_OFFSET = 0.05;
+
+  /**
+   The alpha at which a background counts as opaque, so the layers behind it change nothing.
+
+   A canvas reports an opaque colour as 255 of 255, so the threshold only has to sit above the rounding the byte
+   division leaves, and below any alpha a page can write.
+   */
+  const OPAQUE_ALPHA = 0.999;
+
+  /**
+   The font weight at which a run counts as bold, which lowers the size at which text counts as large.
+   */
+  const BOLD_FONT_WEIGHT = 700;
+
+  /**
+   How many of a duplicated name's elements one reading names.
+   */
+  const DUPLICATE_NAME_ELEMENTS_LIMIT = 4;
+
+  /**
+   Every character a run of whitespace may hold, each of which collapses to one space.
+   */
+  const WHITESPACE_CHARACTERS: readonly string[] = [
+    '\n',
+    '\r',
+    '\t',
+    '\u000B',
+    '\f',
+    '\u00A0',
+  ];
+
+  /**
+   The settle wait's settlement, which the timer below resolves once layout and fonts have had their time.
+   */
+  const settled = Promise.withResolvers<void>();
+  setTimeout(
+    settled.resolve,
+    options.settleMilliseconds,
+  );
+  await settled.promise;
 
   /*
    Every image is asked to load now, those below the fold included, and then to decode, so an image
@@ -454,36 +540,27 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
 
   /**
    Collapses runs of whitespace to single spaces without a regular expression.
+
+   @param value - Text as an element holds it, with whatever whitespace it was written with.
+
+   @returns The text with every run of whitespace turned into one space, and none at either end.
    */
   function normalizedText(value: string,): string {
     /**
      The text with every non-space whitespace character turned into a space.
      */
-    const singleSpaced = value
-      .replaceAll(
-      '\n',
-      ' ',
-      )
-      .replaceAll(
-      '\r',
-      ' ',
-      )
-      .replaceAll(
-      '\t',
-      ' ',
-      )
-      .replaceAll(
-      '\u000B',
-      ' ',
-      )
-      .replaceAll(
-      '\f',
-      ' ',
-      )
-      .replaceAll(
-      '\u00A0',
-      ' ',
-      );
+    const singleSpaced = WHITESPACE_CHARACTERS.reduce(
+      function withSpaces(
+        text,
+        character,
+      ) {
+        return text.replaceAll(
+          character,
+          ' ',
+        );
+      },
+      value,
+    );
     return singleSpaced.split(' ',)
       .filter(function hasText(word,) {
         return word !== '';
@@ -493,6 +570,10 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
 
   /**
    Describes an element the report has to name.
+
+   @param element - The element a reading or a finding is about.
+
+   @returns Its lower-case tag name, its class attribute and the start of its text.
    */
   function describe(element: Element,): {
     readonly tag: string;
@@ -522,8 +603,13 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
     };
   }
 
+  /* oxlint-disable unicorn/consistent-function-scoping -- the probe travels to the page as source text, so a helper declared outside it would be a name the page cannot resolve */
   /**
    Whether an element paints at all, so hidden furniture is left out of every count.
+
+   @param element - The element to judge.
+
+   @returns Whether its box has an area and its computed style paints it.
    */
   function paintsBox(element: Element,): boolean {
     /**
@@ -538,6 +624,7 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
     return (style.visibility !== 'hidden') && (style.display !== 'none')
       && (style.opacity !== '0');
   }
+  /* oxlint-enable unicorn/consistent-function-scoping */
 
   /**
    One-pixel canvas that turns any CSS colour syntax into sRGB bytes.
@@ -566,6 +653,10 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
 
   /**
    Reads any CSS colour syntax to sRGB bytes and an alpha in 0 to 1, through the canvas.
+
+   @param colour - The colour as the browser serializes it, such as `rgb(0, 0, 0)`.
+
+   @returns Its three channel bytes and its alpha.
    */
   function shadeOf(colour: string,): RgbaColour {
     /**
@@ -604,7 +695,7 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
       r: bytes[0] ?? 0,
       g: bytes[1] ?? 0,
       b: bytes[2] ?? 0,
-      a: (bytes[3] ?? 0) / 255,
+      a: (bytes[ALPHA_BYTE_INDEX] ?? 0) / 255,
     };
     colourCache.set(
       colour,
@@ -615,25 +706,36 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
 
   /**
    One channel's contribution to WCAG relative luminance.
+
+   @param value - The channel as the canvas reports it, 0 to 255.
+
+   @returns The channel's contribution, linear below the knee and gamma-encoded above it.
    */
   function channel(value: number,): number {
     /**
      The channel scaled to 0 to 1, which the luminance curve takes.
      */
     const scaled = value / 255;
-    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+    if (scaled <= SRGB_LINEAR_KNEE) return scaled / SRGB_LINEAR_DIVISOR;
+    return ((scaled + SRGB_GAMMA_OFFSET) / SRGB_GAMMA_DIVISOR) ** SRGB_GAMMA_EXPONENT;
   }
 
   /**
    WCAG relative luminance of an opaque colour.
+
+   @param shade - The colour's three channel bytes.
+
+   @returns Its luminance, from 0 for black to 1 for white.
    */
   function luminance(shade: RgbColour,): number {
-    return (0.2126 * channel(shade.r,)) + (0.7152 * channel(shade.g,))
-      + (0.0722 * channel(shade.b,));
+    return (LUMINANCE_RED_WEIGHT * channel(shade.r,)) + (LUMINANCE_GREEN_WEIGHT * channel(shade.g,))
+      + (LUMINANCE_BLUE_WEIGHT * channel(shade.b,));
   }
 
   /**
    Contrast ratio between two opaque colours, from 1 to 21.
+
+   @returns The ratio the two luminances reach.
    */
   function contrastRatio(
     {
@@ -666,11 +768,13 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
       oneLuminance,
       otherLuminance,
     );
-    return (lighter + 0.05) / (darker + 0.05);
+    return (lighter + CONTRAST_RATIO_OFFSET) / (darker + CONTRAST_RATIO_OFFSET);
   }
 
   /**
    Composites one translucent shade over an opaque one.
+
+   @returns The colour the page paints where the two meet.
    */
   function over(
     {
@@ -691,6 +795,10 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
   /**
    The background layers painted behind an element, nearest first, which stops at the page's own
    opaque background or at the root.
+
+   @param element - The element whose background stack is read.
+
+   @returns Every layer that shows through, nearest first.
    */
   function backgroundLayersOf(element: Element,): RgbaColour[] {
     /**
@@ -709,7 +817,7 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
      The element whose background lies behind this one's, absent at the root.
      */
     const parent = element.parentElement;
-    if ((own.a >= 0.999) || (parent === null)) return mine;
+    if ((own.a >= OPAQUE_ALPHA) || (parent === null)) return mine;
     return [
       ...mine,
       ...backgroundLayersOf(parent,),
@@ -718,6 +826,8 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
 
   /**
    Composites one layer of the background stack over everything behind it.
+
+   @returns The opaque colour the layers from this depth out reach.
    */
   function compositedOver(
     {
@@ -752,6 +862,10 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
 
   /**
    The opaque colour painted behind an element: its own background layers composited over the page's.
+
+   @param element - The element whose background is painted.
+
+   @returns The colour a run inside it is read against.
    */
   function backgroundBehind(element: Element,): RgbColour {
     return compositedOver({
@@ -760,8 +874,13 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
     },);
   }
 
+  /* oxlint-disable unicorn/consistent-function-scoping -- the probe travels to the page as source text, so a helper declared outside it would be a name the page cannot resolve */
   /**
    Whether an element paints direct text of its own, which is what a contrast reading needs.
+
+   @param element - The element to judge.
+
+   @returns Whether a text node of its own carries anything but whitespace.
    */
   function paintsText(element: Element,): boolean {
     for (const node of element.childNodes) {
@@ -769,6 +888,7 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
     }
     return false;
   }
+  /* oxlint-enable unicorn/consistent-function-scoping */
 
   /**
    Every element whose box runs past the viewport, widest first.
@@ -832,15 +952,15 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
     },);
     /**
      The run's computed font size in CSS pixels.
+
+     The browser serializes a computed length with its unit (`16px`), and this reads the number in front of it.
      */
+    /* oxlint-disable-next-line unicorn/prefer-number-coercion -- the computed font size arrives with its unit, and Number('16px') is NaN where the leading number is the size */
     const fontSizePx = Number.parseFloat(style.fontSize,);
     /**
-     Whether the run's computed weight reaches 700.
+     Whether the run's computed weight reaches what this probe calls bold.
      */
-    const bold = Number.parseInt(
-      style.fontWeight,
-      10,
-    ) >= 700;
+    const bold = Math.trunc(Number(style.fontWeight,),) >= BOLD_FONT_WEIGHT;
     /**
      Whether the run counts as large text, which needs less contrast.
      */
@@ -879,6 +999,10 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
    This is not the accessibility tree's own computation: it reads `aria-label`,
    `aria-labelledby`, `alt` and the element's text, and ignores the role and description rules
    that would only shorten a name.
+
+   @param element - The element whose name is read.
+
+   @returns The name it carries, or an empty string when it carries none.
    */
   function accessibleName(element: Element,): string {
     /**
@@ -975,7 +1099,7 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
       count: carriers.length,
       elements: carriers.slice(
         0,
-        4,
+        DUPLICATE_NAME_ELEMENTS_LIMIT,
       ),
     },);
   }
@@ -1012,7 +1136,7 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
     path: location.pathname,
     title: document.title,
     lang: root.lang,
-    colourScheme: window.matchMedia('(prefers-color-scheme: dark)',)
+    colourScheme: globalThis.matchMedia('(prefers-color-scheme: dark)',)
       .matches ? 'dark' : 'light',
     viewportWidth,
     scrollWidth,
