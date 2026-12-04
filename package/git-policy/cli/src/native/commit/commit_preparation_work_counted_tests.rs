@@ -450,3 +450,84 @@ fn a_pass_over_many_candidates_sends_their_request_lines_in_runs() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The carry of a named selection of staged additions starts no `update-index` at all.
+/// Why:
+///  The carry used to hand Git one `--cacheinfo` per entry, in starts of 200 entries,
+///  and every one of those starts wrote entries with no stat data,
+///  which made the staging that followed hash every carried file again.
+///  The entries are written into the private index in process now,
+///  so the only start left over the same fixture is the one this control's own listing makes.
+#[test]
+fn the_carry_of_named_additions_starts_no_update_index() {
+    let root: PathBuf = fixture("counted-carry-of-additions");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("base.txt"), "base\n").expect("base");
+    git(repo.as_path(), &["add", "--", "base.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    // Every counted path is a file the base commit does not hold, and the real index stages each one as an addition.
+    for path in counted_paths() {
+        let file: PathBuf = repo.join(path.as_str());
+        std::fs::create_dir_all(file.parent().expect("a parent directory")).expect("directories");
+        std::fs::write(file, format!("addition {path}\n")).expect("the addition's bytes");
+    }
+    let mut added: Vec<String> = vec![String::from("add"), String::from("--")];
+    added.extend(counted_paths());
+    git(repo.as_path(), added.as_slice());
+    let (context, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
+    let elements: Vec<OsString> = counted_elements();
+    let selection: IndexSelection<'_> = named_selection(elements.as_slice(), base.as_str());
+    let real_index: PathBuf = repo.join(".git").join("index");
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("carried.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    crate::commit_index_bytes::copy_index_with_timestamps(
+        real_index.as_path(),
+        indexes.captured_index.as_path(),
+    )
+    .expect("a copy of the real index");
+    crate::commit_index_bytes::copy_index_with_timestamps(
+        real_index.as_path(),
+        indexes.commit_index.as_path(),
+    )
+    .expect("the private copy the reset follows from");
+    // The private index is reset to the base first, as `stage_into_the_private_index` resets it: every addition is then a
+    // path only the real index holds, which is the state the carry writes into.
+    crate::transaction_git::run_git_checked(
+        &context,
+        &crate::private_index_request::indexed_request(
+            &context,
+            repo.as_path(),
+            &["read-tree", "--reset", base.as_str()],
+            Some(indexes.commit_index.as_path()),
+            Some(indexes.object_directory.as_path()),
+        ),
+    )
+    .expect("the reset to the base");
+    carry_selected_staged_additions(&context, repo.as_path(), &indexes, &selection)
+        .expect("the carry is written");
+    assert_eq!(
+        starts_of(log.as_path(), "update-index"),
+        Vec::<String>::new(),
+        "the carry of the staged additions must start no update-index"
+    );
+    let changed: Vec<Vec<u8>> = crate::commit_index::list_changed_index_paths(
+        &context,
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        base.as_str(),
+        indexes.object_directory.as_path(),
+    )
+    .expect("the private index lists its changes");
+    assert_eq!(
+        changed.len(),
+        counted_paths().len(),
+        "every staged addition must be in the private index"
+    );
+    remove(root.as_path());
+}
