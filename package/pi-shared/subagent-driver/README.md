@@ -2436,6 +2436,13 @@ because two passes starting one entry is the harm the claim is for and one entry
 the claim on the held file 98-a-round (/w/.98-a-round.claim) could not be read (its content names no process number and start tick), so nothing is started for it: a claim this pass cannot read is not one it may take
 ```
 
+An entry waiting on a claim like that one,
+or on a claim whose holder this pass cannot look at,
+costs the pass none of its pace either,
+so it is that entry which waits and only that entry:
+the entries behind it are started by the same pass,
+and every pass prints the line naming the file and why.
+
 `--pass-seconds` is 300,
 which is the unit's own five-minute timetable,
 and `--passes` is `0`,

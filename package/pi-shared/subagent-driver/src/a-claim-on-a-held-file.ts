@@ -23,8 +23,9 @@
  */
 
 import {
-  open,
+  link,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
@@ -68,6 +69,11 @@ const SELF_RECORD = join(
  is field 22 of the line, which `proc(5)` numbers from the process number and the name, so it is the twentieth field after the name.
  */
 const START_TICK_FIELD_AFTER_THE_NAME = 19;
+
+/**
+ What the name a claim's holder is written under before the claim is named begins with, which no pass reads.
+ */
+const WRITING_SUFFIX = '.writing.';
 
 /**
  The code the file system gives a path another process has already made, which is the claim being somebody else's.
@@ -424,55 +430,12 @@ export async function holderOfThisProcess(): Promise<ClaimHolder> {
 }
 
 /**
- Writes this pass's claim to its file, which the file system makes only when nothing holds that name.
-
- @param path - the claim's file
-
- @param holder - the process the claim names
-
- @throws the file system's own error, which is `EEXIST` when another process has made the claim
-
- @example
- ```ts
- await wroteTheClaim({ path: '/w/.98-a.claim', holder },);
- ```
- */
-async function wroteTheClaim({
-  path,
-  holder,
-}: {
-  readonly path: string;
-  readonly holder: ClaimHolder;
-},): Promise<void> {
-  /**
-   The claim's file, open for this pass's write and closed when this function ends.
-   */
-  await using held = await open(
-    path,
-    'wx',
-  );
-  try {
-    await held.writeFile(
-      `${String(holder.pid,)} ${String(holder.started,)}\n`,
-      'utf8',
-    );
-  }
-  catch (error) {
-    // A claim whose content could not be written names no holder, and a claim that names no holder is one no pass may take: it is
-    // given back here rather than left behind for the passes that follow.
-    await rm(
-      path,
-      { force: true, },
-    );
-    throw error;
-  }
-}
-
-/**
  Makes this pass's claim, or says another process has already made it.
 
- The one call that names a path only when nothing holds it is what gives one holder: of two passes that make it at the same instant,
- one reads this file as its own and the other reads that name as taken.
+ The claim's name is a hard link to a file that already holds the holder, which is the one call the file system lets name a path only
+ when nothing holds it: the name is whole the instant it exists, so a pass killed in that instant leaves no claim at all or one that
+ names its holder, never one that names nobody and blocks every pass after it. Of two passes that make the name at the same instant,
+one reads the file as its own and the other reads that name as taken.
 
  @param path - the claim's file
 
@@ -489,11 +452,54 @@ async function madeAClaim({
   readonly path: string;
   readonly holder: ClaimHolder;
 },): Promise<boolean> {
+  /**
+   The name this pass writes its holder under first, which no pass reads.
+   */
+  const writing = `${path}${WRITING_SUFFIX}${String(process.pid,)}`;
+  await writeFile(
+    writing,
+    `${String(holder.pid,)} ${String(holder.started,)}\n`,
+    'utf8',
+  );
+  /**
+   Whether the file system gave this pass the claim's name.
+   */
+  const taken = await linkedOrRefused({
+    writing,
+    path,
+  },);
+  // The name this pass wrote first has no reader once the claim is made, and it is given back either way: a claim that was somebody
+  // else's leaves this pass nothing to hold.
+  await rm(
+    writing,
+    { force: true, },
+  );
+  return taken;
+}
+
+/**
+ Names a claim by linking the file that already holds its holder, or says the name is taken.
+
+ @param writing - the file that holds this pass's holder
+
+ @param path - the claim's file
+
+ @returns whether this pass made the name
+
+ @throws ClaimOfAHeldFileError when the file system refused for any reason but a name already taken
+ */
+async function linkedOrRefused({
+  writing,
+  path,
+}: {
+  readonly writing: string;
+  readonly path: string;
+},): Promise<boolean> {
   try {
-    await wroteTheClaim({
+    await link(
+      writing,
       path,
-      holder,
-    },);
+    );
     return true;
   }
   catch (error) {
