@@ -75,6 +75,7 @@ fn no_git(root: &Path) -> ResolutionInputs {
         common_paths: Vec::<PathBuf>::new(),
         own_executable: root.join("own-wrapper"),
         service_unit: None,
+        record_folder: None,
         // Management commands are answered by the wrapper and start no Git child, so the terminal decides nothing.
     };
 }

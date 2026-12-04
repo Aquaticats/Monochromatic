@@ -21,8 +21,8 @@ import {
   env,
 } from 'node:process';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import { entryOfARound, } from './entry-of-a-rounds-batch-list.ts';
 import { optionIn, } from './option-in.ts';
-import { VIRTUAL_WRITER, } from './pool-limits.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import {
   requiredPositiveNumber,
@@ -196,6 +196,19 @@ const name = requiredText({
 },);
 
 /**
+ The branch the round's work goes on, which its prompt and its entry both name.
+ */
+const branch = requiredText({
+  value: optionIn({
+    commandLine: words,
+    option: BRANCH_OPTION,
+  },),
+  name: 'branch',
+  usage: USAGE,
+  errorOf: promptFrameOptionsErrorOf,
+},);
+
+/**
  The prompt the frame and the round's own words make.
  */
 const prompt = promptFromFrame({
@@ -210,15 +223,7 @@ const prompt = promptFromFrame({
     errorOf: promptFrameOptionsErrorOf,
   },),
   name,
-  branch: requiredText({
-    value: optionIn({
-      commandLine: words,
-      option: BRANCH_OPTION,
-    },),
-    name: 'branch',
-    usage: USAGE,
-    errorOf: promptFrameOptionsErrorOf,
-  },),
+  branch,
   body: await readFile(
     requiredText({
       value: optionIn({
@@ -292,34 +297,34 @@ const numbers = {
 };
 
 /**
+ The provider the run asks for, or empty text for the virtual writer's.
+ */
+const provider = optionIn({
+  commandLine: words,
+  option: PROVIDER_OPTION,
+},);
+
+/**
+ The memory the run's unit may hold, or empty text when the caller named none.
+ */
+const memory = optionIn({
+  commandLine: words,
+  option: MEMORY_OPTION,
+},);
+
+/**
  The entry that starts the run, which names the prompt and only the limits the caller named: a limit the caller left out is the
  launcher's own default, never a number this command invented.
  */
-const entry = {
+const entry = entryOfARound({
   name,
-  branch: optionIn({
-    commandLine: words,
-    option: BRANCH_OPTION,
-  },),
+  branch,
   prompt: promptFile,
-  ...((optionIn({
+  provider,
+  model: optionIn({
     commandLine: words,
-    option: PROVIDER_OPTION,
-  },) === '')
-    ? {
-      provider: VIRTUAL_WRITER.provider,
-      model: VIRTUAL_WRITER.model,
-    }
-    : {
-      provider: optionIn({
-        commandLine: words,
-        option: PROVIDER_OPTION,
-      },),
-      model: optionIn({
-        commandLine: words,
-        option: MODEL_OPTION,
-      },),
-    }),
+    option: MODEL_OPTION,
+  },),
   ...((numbers.cpu === '') ? {} : {
     cpu: requiredPositiveNumber({
       value: numbers.cpu,
@@ -344,18 +349,8 @@ const entry = {
       errorOf: promptFrameOptionsErrorOf,
     },),
   }),
-  ...((optionIn({
-    commandLine: words,
-    option: MEMORY_OPTION,
-  },) === '')
-    ? {}
-    : {
-      memory: optionIn({
-        commandLine: words,
-        option: MEMORY_OPTION,
-      },),
-    }),
-};
+  ...((memory === '') ? {} : { memory, }),
+});
 
 /**
  The day this prompt was written, which a batch list written without a name is named for.

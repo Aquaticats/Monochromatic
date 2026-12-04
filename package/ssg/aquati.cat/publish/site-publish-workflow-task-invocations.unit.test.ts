@@ -25,6 +25,7 @@
  @module
  */
 
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
   it,
@@ -645,7 +646,7 @@ function jobOfLine({ line }: { readonly line: string; },): string | typeof LINE_
 /**
  Marks the reader standing between steps, with no step open.
  */
-const NO_STEP_OPEN: unique symbol = Symbol('no workflow step is being read',);
+const NO_STEP_OPEN: unique symbol = Symbol('workflow reader stands between steps',);
 
 /**
  Splits the workflow into its steps, each keeping the job it belongs to.
@@ -773,7 +774,7 @@ function inputOfLine(
 /**
  Marks the reader standing outside any block scalar of a `with:` block.
  */
-const NO_BLOCK_SCALAR_OPEN: unique symbol = Symbol('no with-block scalar is being read',);
+const NO_BLOCK_SCALAR_OPEN: unique symbol = Symbol('with-block reader stands outside scalar',);
 
 /**
  Reads the `with:` inputs of one step.
@@ -1181,19 +1182,27 @@ const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
 ]);
 
 /**
- One task of the package, as its own `task.ts` declares it.
+ The package's own task file, which is the file `task-run` loads and the one artifact no build of this package holds.
+
+ Its declaration names no type: `task.ts` stands outside this package's TypeScript project, and the module a dynamic
+ import of it answers is therefore untyped, so each reader states the shape it reads.
+ */
+const taskFile: unknown = await import(
+  new URL('../task.ts', import.meta.url,).href
+);
+
+/**
+ One task of the package, as its own `task.ts` declares it: only the order this suite reads.
  */
 type DeclaredTask = {
   readonly depends?: readonly string[];
-  readonly run?: string;
 };
 
 /**
  The tasks the package's `task.ts` declares, which is the file `task-run` loads.
  */
-const declaredTasks: Readonly<Record<string, DeclaredTask>> = (await import(
-  new URL('../task.ts', import.meta.url,).href
-)).default as Readonly<Record<string, DeclaredTask>>;
+const declaredTasks: Readonly<Record<string, DeclaredTask>> =
+  (taskFile as { readonly default: Readonly<Record<string, DeclaredTask>> }).default;
 
 /**
  Every task one call of the task CLI runs: the task itself, then every task its `depends` names, in order.
@@ -1465,12 +1474,6 @@ await describe({
           name: 'naming tasks the package declares, so task-run can start every one',
           fn: async () => {
             /**
-             The package's own task file, which is the artifact `task-run` loads.
-             */
-            const taskFile: unknown = await import(
-              new URL('../task.ts', import.meta.url,).href
-            );
-            /**
              The task names that file declares.
              */
             const declared = Object.keys((taskFile as { readonly default: Readonly<Record<string, unknown>> })
@@ -1593,21 +1596,39 @@ await describe({
               message: 'repo-tools-setup-archives.ts must still declare KNOWN_TOOLS as a Set of names, which is the list of tools the action installs',
             },);
             /**
-             The set's own text, which each name must appear in as a whole entry.
+             Every line of the set's own text, of which each name must be one entry by itself.
              */
-            const knownRegion = archivesSource.slice(opened, closed,);
+            const knownRegion = new Set(archivesSource.slice(opened, closed,)
+              .split('\n',));
+            /**
+             Every module a called task starts its program in, named once.
+             */
+            const modulesStarted = [...new Set(
+              [...TASK_PROGRAMS.values(),].flat()
+                .map(function moduleOf(need,) {
+                  return need.module;
+                },),
+            ),];
+            /**
+             Each module's own text, read once for every check below that reads that module.
+             */
+            const moduleTexts = new Map<string, string>(await Promise.all(
+              modulesStarted.map(async function textOf(module,) {
+                return [module, await packageModuleText(module,),] as const;
+              },),
+            ));
             for (const [task, needs,] of TASK_PROGRAMS) {
               for (const need of needs) {
                 /**
                  The module that task's code starts the program in.
                  */
-                const source = await packageModuleText(need.module,);
+                const source = nonNullishOrThrow(moduleTexts.get(need.module,),);
                 requireTrue({
                   condition: source.includes(need.text,),
                   message: `${need.module} must still start ${need.program} the way this suite reads it ('${need.text}'), because the ${task} task needs that program and the workflow installs it by that name`,
                 },);
                 requireTrue({
-                  condition: knownRegion.includes(`  '${need.program}',`,),
+                  condition: knownRegion.has(`  '${need.program}',`,),
                   message: `./.github/actions/repo-tools-setup installs ${need.program} only when KNOWN_TOOLS holds that name as an entry of its own, and the workflow must install it for ${task}`,
                 },);
               }

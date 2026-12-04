@@ -1078,3 +1078,455 @@ and its added time fell from 2,199.1 to 1,312.7 ms.
   the round's own report names the modules and the counts that ran instead.
 - No release,
   and none is asked for.
+
+## 12. The byte pass's read-ahead, measured on 2026-12-04T08:44:16-05:00
+
+Unapproved and non-final:
+the owner declares completion.
+This section reports one visit to the harness section 4 describes,
+on a wrapper built from commit `ddbf21046a` of this branch,
+whose own committer time is the heading's,
+and every earlier section of this page is left exactly as it stood.
+Every commit of this round after the measurement changes documentation only;
+the newest of them before this text,
+`05fb0caa07`,
+was made 2026-12-04T10:33:25-05:00.
+
+### What the seam holds, and what the pass costs
+
+Section 11 measures the seam `policy final-newline at pre-forward` and reads it as the byte pass.
+The record nests the candidate listing inside that seam:
+in this visit's six rounds of `edits-20000` the seam's own middle is 6,702 ms and
+`candidates prepared` is 5,750.5 ms of it,
+so the pass's own work is 951.5 ms,
+and per round 938 to 1,038 ms with a middle of 992.
+Two other shapes read the same way:
+`new-files-20000` 9,685 ms of seam less 8,818 ms of candidate listing in one round,
+and a middle of 785 ms over the six rounds;
+`corrections-10000` 2,472 ms less 2,049 ms,
+a middle of 421 ms for its pre-forward pass and 389 ms for the pass over the landed commit.
+
+A temporary timing on the rented machine (never committed;
+its diff is `temporary-pass-split-instrumentation-2026-12-04.diff` beside this page,
+and this round's kept logs of the two visits are
+`split-2026-12-04-second-visit.out` and `split-2026-12-04-third-visit.out`)
+split the pass over the same 20,000 candidates into microseconds per candidate:
+
+- the round trip to `git cat-file --batch`,
+  49.4,
+  which is one request line built and written 3.9,
+  the reply's header line read back 28.4,
+  its header parsed 2.2,
+  its content read 13.7,
+  the watch's two marks 0.3,
+  and the exchange's own bookkeeping 0.9;
+- the copy of the reply's bytes into the shared handle,
+  1.1;
+- the policy's own work on those bytes,
+  the NUL scan,
+  the UTF-8 validation,
+  and the backward search for the last byte that is not a line feed,
+  0.05;
+- and the pass's whole figure,
+  52.3,
+  the rest of which is the 20,000 lookups in the reader's table of answered objects.
+
+One further figure is no part of what the pass waits for:
+the watcher's own 10,000 `/proc` samples cost 1,027 ms of another thread during the same pass.
+
+A probe over the same 20,000 objects against `git cat-file --batch` alone
+(`probe-one-turn-of-the-object-reader.py`,
+beside this page),
+three arms interleaved in one round,
+separates Git's own work from the turn:
+
+- one request line and its reply,
+  the arm the pass read with:
+  911.0 to 951.5 ms,
+  45.6 to 47.6 microseconds an object;
+- a window of 64 request lines and their replies:
+  711.8 to 729.0 ms;
+- every request line in one write and the whole reply stream read in bulk,
+  which no reader can pass under:
+  719.6 to 727.3 ms,
+  36.0 to 36.4 microseconds an object.
+
+So the turn is 10.0 to 11.1 of the 45.6 to 47.6 microseconds one object costs through a pipe,
+and a window of request lines already costs what the floor costs.
+
+### The mend
+
+`ddbf21046a` sends a pass's request lines in runs.
+`ObjectReader::read_ahead` (`src/native/candidate/candidate_reader.rs`) takes the objects a pass will ask for,
+skips the ones a reply or a failure already answers,
+and per window of `READ_AHEAD_WINDOW` (64) names writes every request line in one write and reads one
+reply for each of them.
+`ObjectReader::keep_reply` is the one place a reply becomes bytes or a failure,
+so a missing object,
+an object over the ceiling and an object that is not a blob keep the words they had,
+and a failure the read-ahead meets is remembered under its own object name so the call that asks for
+that object reads it.
+Every reply of a window is read whatever one of them says,
+because a reply left in the pipe would answer the next window's request.
+`check_final_newline` gathers the candidates it will read before its loop and hands them over once.
+
+Measured on the one machine and the one fixture,
+the pass over 20,000 candidates costs 785 ms where it cost 1,045 ms before the mend,
+against Git's own floor of 719.6 to 727.3 ms.
+
+### The machine, the build, and what ran
+
+One machine rented on OVHcloud,
+flavour `c3-16-flex`,
+made and destroyed by this round.
+The measured binary is one release build of this branch's tree inside the machine,
+kept as `/home/ubuntu/bins/read-ahead`,
+digest `edb0ed328e5534b744c2fa43eec01d5a3d8648b0293977fcb112a3cd4f94659e`,
+whose `--version` line reads
+`monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git` at `git version 2.56.1`.
+The tree is commit `ddbf21046a`.
+
+The harness,
+the shapes,
+their sizes,
+the four spread rounds and the six paired rounds per shape,
+and the judge are section 4's and section 2's,
+unchanged.
+The one call the machine ran is `run-the-byte-pass-measurement-on-the-rented-machine.sh`
+in the evidence folder beside this page,
+a file of this round's own,
+so the two earlier visits' scripts and logs are not written over,
+and the samples are `kept-samples-2026-12-04-the-byte-pass-four-shapes.json`
+and `kept-samples-2026-12-04-the-byte-pass-planted-control.json` beside it.
+
+Every round of every shape landed one tree in both arms,
+in 24 of 24 rounds,
+and every wrapped round of the corrections shape reports its correction pass of 10,000 paths.
+The harness's own planted control,
+6,000 ms planted inside the wrapped arm of two rounds of a scaled `-a` shape,
+reads 6,057.1 and 6,068.0 ms of added time against a 5,000 ms limit,
+0 of 2 rounds inside,
+so the judge reports a round outside the rule when one is outside it.
+
+### The spread on unchanged input
+
+Both arms of the spread run the same built wrapper,
+so a difference between them is the harness's and the machine's.
+The two arms' own times in milliseconds,
+then the ratio of one arm to the other in each round:
+
+- `edits-20000`,
+  four rounds:
+  arm a 15,592.2,
+  15,904.7,
+  15,512.8,
+  16,181.6,
+  its middle 15,748.5 and its own range as a fraction of that middle 4.25 percent;
+  arm b 15,812.3,
+  15,513.9,
+  15,837.6,
+  15,450.4,
+  its middle 15,663.1 and its own range 2.47 percent;
+  pair ratios 0.9861,
+  1.0252,
+  0.9795,
+  1.0473.
+- `new-files-20000`,
+  four rounds:
+  arm a 24,415.1,
+  24,163.0,
+  23,903.3,
+  23,587.6,
+  its middle 24,033.2 and its own range 3.44 percent;
+  arm b 24,755.1,
+  24,345.0,
+  24,117.6,
+  24,121.8,
+  its middle 24,233.4 and its own range 2.63 percent;
+  pair ratios 0.9863,
+  0.9925,
+  0.9911,
+  0.9779.
+- `corrections-10000`,
+  four rounds:
+  arm a 12,317.6,
+  12,217.0,
+  12,260.5,
+  12,278.5,
+  its middle 12,269.5 and its own range 0.82 percent;
+  arm b 12,474.5,
+  13,313.3,
+  12,288.0,
+  12,378.5,
+  its middle 12,426.5 and its own range 8.25 percent;
+  pair ratios 0.9874,
+  0.9177,
+  0.9978,
+  0.9919.
+- `commit-a-4096`,
+  four rounds:
+  arm a 2,123.7,
+  1,946.9,
+  1,895.2,
+  1,886.9,
+  its middle 1,921.1 and its own range 12.33 percent;
+  arm b 1,983.9,
+  1,888.0,
+  1,865.9,
+  1,962.2,
+  its middle 1,925.1 and its own range 6.13 percent;
+  pair ratios 1.0705,
+  1.0312,
+  1.0157,
+  0.9616.
+
+So the harness's own noise on this machine is at most 8.3 percent on the shape of thousands of names
+and 12.3 percent on the `-a` shape both earlier visits found noisiest,
+and no verdict below turns on a difference that small:
+the three shapes of thousands of names are over the limit by at least 1.14 in every round,
+and the `-a` shape is under it by at least 3.5 times in every round.
+
+### The paired rounds
+
+Every figure is that round's own,
+because the rule holds for each commit and not for a percentile.
+The limit column is `max(5,000 ms, 2 x native)` for that round,
+and "added over the limit" is the rule's own comparison.
+
+`edits-20000`,
+six rounds:
+
+- native 4,360.0 to 4,806.5;
+  wrapped 14,807.1 to 15,806.3;
+  added 10,332.5 to 11,279.0,
+  middle 11,099.5;
+  limit 8,720.0 to 9,613.0;
+  added over the limit 1.1411 to 1.2843,
+  middle 1.2139;
+  wrapped over native 3.2822 to 3.5686,
+  middle 3.4277;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+`new-files-20000`,
+six rounds:
+
+- native 4,082.6 to 5,277.3;
+  wrapped 18,756.3 to 23,375.5;
+  added 14,577.4 to 18,098.2,
+  middle 14,850.3;
+  limit 8,165.2 to 10,554.6;
+  added over the limit 1.7147 to 1.8188,
+  middle 1.7914;
+  wrapped over native 4.4294 to 4.6376,
+  middle 4.5827;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+`corrections-10000`,
+six rounds:
+
+- native 1,823.6 to 1,856.2;
+  wrapped 12,148.3 to 12,460.4;
+  added 10,322.3 to 10,623.1,
+  middle 10,505.2;
+  limit 5,000.0 in every round;
+  added over the limit 2.0645 to 2.1246,
+  middle 2.1010;
+  wrapped over native 6.6257 to 6.7913,
+  middle 6.7377;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds,
+  and every wrapped round reported a correction pass.
+
+`commit-a-4096`,
+six rounds:
+
+- native 648.3 to 799.1;
+  wrapped 1,865.1 to 2,200.7;
+  added 1,205.4 to 1,401.6,
+  middle 1,272.0;
+  limit 5,000.0 in every round;
+  added over the limit 0.2411 to 0.2803,
+  middle 0.2544;
+  wrapped over native 2.7540 to 2.9749,
+  middle 2.8853;
+  **6 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+### What is left, split by the steps each shape's own record names
+
+Every figure is one round's own middle over that shape's six rounds.
+The steps are the Git children the record lists;
+work answered in process is in the parts and in the seams,
+and a part's own figure is its wall time less the children it started.
+
+`edits-20000`,
+a `totalMs` of 15,574.5:
+
+- `prepareMs` 13,738.5,
+  `buildMs` 1,216.5,
+  `submitMs` 493.0,
+  `gateMs` 63.5;
+- steps:
+  `git add` 6,454.0,
+  `git diff-index` 3,363.0,
+  `git ls-files` 2,331.0,
+  `git commit` 172.0,
+  and the rest under 60 each;
+- parts:
+  `policies` 1,044.0 of this process's own work,
+  which holds the byte pass,
+  `index` 248.5,
+  `stagedDeletions` 86.0,
+  `changes` 12.0;
+- seams:
+  `policy final-newline at pre-forward` 6,702.0,
+  `candidates prepared` 5,750.5,
+  `policy final-newline at post-commit` 59.5.
+
+What is left is three things,
+and the pass is the smallest of them:
+the candidate listing's two starts,
+`git ls-files` and `git diff-index` over the same 20,000 paths,
+5,694.0 ms together,
+which is not the pass's work and is left as it stands;
+the `git add` that stages the worktree content,
+6,454.0 ms,
+which real Git's own partial commit also pays;
+and the byte pass,
+992 ms at its own middle.
+
+`new-files-20000`,
+a `totalMs` of 18,911.5:
+
+- `prepareMs` 17,581.5,
+  `buildMs` 970.0,
+  `submitMs` 340.5,
+  `gateMs` 39.0;
+- parts:
+  `index` 8,667.0 and `policies` 8,112.0 of this process's own work,
+  the second of which holds the candidate listing (7,355.5 ms of seam) and the byte pass (785 ms);
+- steps:
+  `git update-index` 615.0 over many starts,
+  `git read-tree` 31.5,
+  and no `git add`,
+  `git ls-files`,
+  `git diff-index` or `git check-ignore` at all;
+- seams:
+  `policy final-newline at pre-forward` 9,685.0,
+  `candidates prepared` 8,818.0,
+  `policy final-newline at post-commit` 36.0.
+
+What is left here is this process's own work on an index of forty thousand entries and on a listing of
+twenty thousand names,
+8,667.0 ms and 7,355.5 ms,
+which is not the pass's work and is left as it stands,
+and the byte pass,
+785 ms,
+which is under one twentieth of their sum.
+
+`corrections-10000`,
+a `totalMs` of 12,316.0:
+
+- `prepareMs` 8,907.5,
+  `afterLandingMs` 2,306.0,
+  `submitMs` 416.5,
+  `gateMs` 397.0,
+  `buildMs` 300.5;
+- steps:
+  `git add` 2,706.0,
+  `git hash-object` 1,407.0,
+  `git diff-index` 1,153.0,
+  `git ls-files` 917.5,
+  `git cat-file` 776.5,
+  `git write-tree` 112.0,
+  `git commit` 92.0,
+  and the rest under 45 each;
+- parts:
+  `policies` 1,193.0 of this process's own work,
+  `worktreeRecords` 1,093.5,
+  `index` 103.0,
+  `stagedDeletions` 38.0;
+- seams:
+  `policy final-newline at pre-forward` 2,472.0,
+  `candidates prepared` 2,049.0,
+  `policy blob write` 1,437.0,
+  `policy final-newline at post-commit` 389.0.
+
+What is left is the candidate listing at 10,000 instead of 20,000 names,
+`git ls-files` plus `git diff-index`,
+2,070.5 ms,
+which is not the pass's work and is left as it stands;
+the `git add` that stages the corrected bytes,
+2,706.0 ms;
+the correction's own blob write and the read of it,
+1,407.0 and 776.5 ms;
+the 2,306.0 ms that installs the corrected bytes into the worktree after the commit landed,
+which is left as it stands too;
+and the two byte passes,
+421.0 ms before the commit and 389.0 ms over the landed commit,
+which is 6.6 percent of the shape's total.
+
+`commit-a-4096`,
+a `totalMs` of 1,912.0:
+`prepareMs` 1,646.0 and `submitMs` 239.5;
+steps `git add` 586.0,
+`git diff-index` 454.5 and `git ls-files` 375.5;
+seams `policy final-newline at pre-forward` 977.5 and `candidates prepared` 836.5,
+so its byte pass is 161 ms.
+
+### What the read-ahead bought, and what it did not
+
+The pass itself,
+on the one machine and the one fixture,
+went from 1,045 ms to 785 ms,
+and its own middle inside this visit's rounds is 992 ms on `edits-20000`,
+785 ms on `new-files-20000`,
+421 ms on the corrections shape before its commit and 389 ms over the landed commit,
+and 161 ms on the `-a` shape.
+What is left of it is Git's own per-object work,
+which the probe puts at 36.0 to 36.4 microseconds of the 49.4 one candidate cost,
+and this process's parse of each reply and copy of its bytes.
+
+The ratios this visit measures against those of section 11's visit,
+which ran on another machine and on the build before the mend,
+each a middle over that visit's six rounds:
+
+- `edits-20000`:
+  1.3444 became 1.2139;
+- `new-files-20000`:
+  1.8695 became 1.7914;
+- `corrections-10000`:
+  2.1697 became 2.1010;
+- `commit-a-4096`:
+  0.2625 became 0.2544.
+
+Every ratio fell,
+and no verdict moved:
+the three shapes of thousands of names are still outside the rule in every round,
+and the `-a` shape is still inside it in every round.
+The added times themselves are larger on this machine than in section 11's visit,
+11,099.5 against 9,161.2 ms on `edits-20000`,
+because both arms ran slower here,
+real Git's middle 4,445.2 against 3,409.9 ms,
+and the rule compares a round's two arms and never two visits.
+
+### The two module controls, on the tip this round ends at
+
+The reader's controls and the final-newline's hold their verdicts on the tree of `20991d084d`,
+the branch's tip after the merge of main's `a758492181`,
+in two runs of one module filter each,
+the runner told `--no-fail-fast`:
+`candidate::candidate_reader::tests` 9 of 9 passed and 12,391 skipped,
+and `policy::policy_final_newline::tests` 4 of 4 passed and 12,396 skipped,
+with `a_read_ahead_over_an_oversized_object_keeps_the_reader_in_step` and
+`a_path_whose_name_holds_a_newline_and_a_quote_is_judged_and_corrected` among them.
+The mend's counting control is held on the earlier tree of `f70641c73a` with `06e43913d1`,
+where its 5 tests stand inside the 1,947-test run of `source_guard:: commit:: landing::`,
+and it was not run again on `20991d084d`.
+
+A verdict that crosses more than one window of request lines is the corrections shape's:
+its pass reads 10,000 candidates in 157 windows of 64,
+and every wrapped round of it reports its 10,000-path correction pass,
+where `edits-20000` and `new-files-20000` cross 313 windows each.

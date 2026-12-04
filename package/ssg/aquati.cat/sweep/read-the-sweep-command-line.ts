@@ -28,17 +28,31 @@ import { DEFAULT_SETTLE_MILLISECONDS } from './sweep.ts';
 const DEFAULT_SWEEP_DEADLINE_MILLISECONDS = 900_000;
 
 /**
+ The narrower viewport the arms run at when `--widths` is absent, in CSS pixels.
+
+ The design's step 13 sweeps every page at this width and at {@link WIDE_VIEWPORT_WIDTH_PIXELS}, in both colour
+ schemes, which is the survey's own shape (`DESIGN.site-update-of-2026-12.md`: "The 480 is 120 pages at two widths
+ (320px and 1280px) in two colour schemes").
+ */
+const NARROW_VIEWPORT_WIDTH_PIXELS: number = 320;
+
+/**
+ The wider viewport the arms run at when `--widths` is absent, in CSS pixels, named by the same design step.
+ */
+const WIDE_VIEWPORT_WIDTH_PIXELS: number = 1_280;
+
+/**
  The viewport widths the arms run at when `--widths` is absent, which is the survey's own pair.
  */
-const DEFAULT_VIEWPORT_WIDTHS = [
-  320,
-  1_280,
-] as const;
+export const DEFAULT_VIEWPORT_WIDTHS: readonly number[] = [
+  NARROW_VIEWPORT_WIDTH_PIXELS,
+  WIDE_VIEWPORT_WIDTH_PIXELS,
+];
 
 /**
  The colour schemes the arms run at when `--schemes` is absent, which is the survey's own pair.
  */
-const DEFAULT_COLOUR_SCHEMES = [
+export const DEFAULT_COLOUR_SCHEMES = [
   'light',
   'dark',
 ] as const;
@@ -185,13 +199,19 @@ function numberOr({
     flag,
     fallback: String(fallback,),
   },);
+  /* oxlint-disable unicorn/prefer-number-coercion -- a flag's word has always been read as the digits it opens with, where Number() reads the whole word: 250ms is NaN there and 1e3 is a thousand */
   /**
    The text as a whole number.
+
+   The digits a word opens with are what every flag here has always meant by its number, so a word that opens with
+   digits and goes on is read as those digits, and `Number` would read the whole word instead
+   (`sweep/README.md`, "Why the numbers a flag carries keep their parser").
    */
   const value = Number.parseInt(
     text,
     10,
   );
+  /* oxlint-enable unicorn/prefer-number-coercion */
   if (Number.isNaN(value,)) throw new Error(`${flag} needs a whole number, not ${text}`,);
   return value;
 }
@@ -226,13 +246,15 @@ function numbersOr({
   },);
   return text.split(',',)
     .map(function asNumber(part,) {
-    /**
-     The part as a whole number.
-     */
+      /* oxlint-disable unicorn/prefer-number-coercion -- one member of a list is read the way a single flag's word is, and Number() would read the whole part: 250ms is NaN there */
+      /**
+       The part as a whole number, read as the digits it opens with, exactly as a single number flag is read.
+       */
       const value = Number.parseInt(
         part.trim(),
         10,
       );
+      /* oxlint-enable unicorn/prefer-number-coercion */
       if (Number.isNaN(value,)) throw new Error(`${flag} needs whole numbers, not ${part}`,);
       return value;
     },);
@@ -309,6 +331,7 @@ async function buildTreeAt({ path }: { readonly path: string; }): Promise<string
    Why each candidate folder was rejected, which a failure's message carries.
    */
   const rejections: string[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- the folders are tried in the caller's order of likelihood and the search stops at the first that answers, so a later folder must not be probed before an earlier one answered */
   for (const folder of candidateFolders) {
     /**
      The path this candidate folder would make.
@@ -327,6 +350,7 @@ async function buildTreeAt({ path }: { readonly path: string; }): Promise<string
         ?? ''}`,);
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   throw new Error(
     `--dist ${path} was found in none of these folders:\n${rejections.join('\n',)}`,
   );

@@ -525,6 +525,22 @@ and keeping the raised surface colour.
 The two-line error message keeps its error container colours (D83);
 the question covered the Undo and notice pill only.
 
+Amended 2026-12-04 by the owner's answer of 2026-12-04T12:13:14-05:00
+("Pause while in use (Recommended)"):
+the Undo and notice pill's visible time stops while keyboard focus is inside the pill or the pointer is over it,
+and starts again when focus and the pointer have both left;
+on Android the visible time also follows the system accessibility timeout when the user has set a longer one,
+the timeout Material 3's snackbar host asks the platform for (`AccessibilityManager.getRecommendedTimeoutMillis`).
+This record reads "starts again" as the whole visible time starting over once focus and the pointer have both left,
+so a user who leaves near the end still has the whole time to read the pill.
+Until then both apps hid the pill after a fixed 4 seconds whatever the user was doing,
+so a keyboard user who tabbed to `Undo` could lose it while reaching for it.
+The options put beside it were keeping a message with an action until it is dismissed,
+which is Material 3's own default and drops the auto-dismiss this record asks for,
+and keeping the fixed 4 seconds.
+The two-line error message keeps its own timing (D83);
+the question covered the Undo and notice pill only.
+
 ### D9. Missing files and renamed folders = candidate err-b
 
 The layout-reserving error-bar presentation is superseded by D83.

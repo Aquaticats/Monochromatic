@@ -24,8 +24,12 @@ use crate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-/// Import the validated object name.
-use crate::candidate_object::ObjectId;
+/// Import the validated object name,
+///  and the length every request line of it reaches.
+use crate::candidate_object::{
+    ObjectId,
+    SHA256_HEX_LENGTH,
+};
 /// The watch that announces a request that takes long and stops the process at the bound.
 use crate::child_watch::{
     ChildWatch,
@@ -158,6 +162,13 @@ pub struct ObjectReader {
     /// Blob bytes already read,
     ///  by object name.
     blobs: HashMap<ObjectId, Rc<[u8]>>,
+    /// What:
+    ///  The replies that ended in a failure,
+    ///  by object name.
+    /// Why:
+    ///  A read-ahead meets one object's failure before the call that asks for that object reaches it,
+    ///  so the failure is kept here and that call reads its own reply's words rather than a second reply.
+    failed: HashMap<ObjectId, CandidateError>,
     /// Announces a request that takes long and stops the process when one crosses the bound.
     watch: ChildWatch,
     /// The most content bytes one reply may hold,
@@ -325,6 +336,7 @@ pub fn start_object_reader_within(
             output: BufReader::new(output),
         }),
         blobs: HashMap::new(),
+        failed: HashMap::new(),
         watch,
         ceiling,
     });
@@ -364,6 +376,9 @@ impl ObjectReader {
         &mut self,
         name: &[u8],
     ) -> Result<BatchReply, CandidateError> {
+        // A build made for controls counts the turns a pass over many objects takes, which a read-ahead removes.
+        #[cfg(test)]
+        note_a_turn();
         // The watch announces a request that takes long and stops the process when one crosses the bound.
         self.watch.begin();
         let reply: Result<BatchReply, CandidateError> = self.exchange(name);
@@ -414,7 +429,9 @@ impl ObjectReader {
                 format!("stopped accepting requests ({error})").as_str(),
             ));
         }
-        match read_batch_reply_within(&mut pipes.output, name, self.ceiling) {
+        let read: Result<BatchReply, CandidateError> =
+            read_batch_reply_within(&mut pipes.output, name, self.ceiling);
+        match read {
             Ok(reply) => return Ok(reply),
             Err(error) => {
                 self.pipes = None;
@@ -444,14 +461,46 @@ impl ObjectReader {
         if let Some(bytes) = self.blobs.get(object) {
             return Ok(Rc::clone(bytes));
         }
+        // What: a reply that already failed is answered with that failure.
+        // Why:  a read-ahead found it, and the call that asks for this object reads its own reply's words instead of
+        //       asking for a second reply.
+        if !self.failed.is_empty()
+            && let Some(error) = self.failed.get(object)
+        {
+            // `.clone()` copies the remembered failure, so the caller owns its own.
+            return Err(error.clone());
+        }
         // A build made for controls counts the reads a second pass over the same objects does not make.
         #[cfg(test)]
         note_a_blob_read();
         // A trailing `?` returns the failure to our caller, or unwraps the reply.
         let reply: BatchReply = self.request(object.as_str().as_bytes())?;
+        return self.keep_reply(object, reply);
+    }
+
+    /// What:
+    ///  What one reply to a request for `object` leaves behind:
+    ///  its bytes,
+    ///  remembered under its name,
+    ///  or the failure its own header and content carry.
+    /// Why:
+    ///  A read of one object and a read-ahead of many read the same kind of reply,
+    ///  so the words a missing object,
+    ///  a too-large object and an object that is not a blob are reported with
+    ///       are built in one place and cannot drift apart.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const keepReply = (object, reply) => { if (reply.kind === 'missing') return err(missing(object)); if (reply.kind === 'too-large') return err(tooLarge(object, reply.size)); if (reply.kind !== 'blob') return err(notABlob(object)); blobs.set(object, reply.bytes); return reply.bytes; };
+    /// ```
+    fn keep_reply(
+        &mut self,
+        object: &ObjectId,
+        reply: BatchReply,
+    ) -> Result<Rc<[u8]>, CandidateError> {
         // What: `match` on the reply; `{ kind, bytes, .. }` binds two fields and ignores the rest.
-        // Why:  Only a blob is file content; a missing or differently typed object is a
-        //       failure the caller must not read as empty content.
+        // Why:  Only a blob is file content; a missing or differently typed object is a failure the caller must not
+        //       read as empty content.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -507,6 +556,111 @@ impl ObjectReader {
                 // `.clone()` copies the name so the table owns its key.
                 self.blobs.insert(object.clone(), Rc::clone(&shared));
                 return Ok(shared);
+            }
+        }
+    }
+
+    /// What:
+    ///  Read these objects ahead of the calls that ask for them,
+    ///  a window of request lines at a time,
+    ///  and remember each reply so the call that asks for it costs a lookup and no turn.
+    /// Why:
+    ///  One object's read costs a turn to `git cat-file --batch`:
+    ///  one write,
+    ///  one wake of Git and one read back,
+    ///  which the probe on the machine of 2026-12-04 puts at 8 to 10 microseconds of the 44 to 49 one
+    ///       object's read costs;
+    ///  a run of request lines costs one turn whatever number of names it carries.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readAhead(objects) { for (const window of chunks(objects, READ_AHEAD_WINDOW)) this.readWindow(window); }
+    /// ```
+    pub(crate) fn read_ahead(
+        &mut self,
+        objects: &[&ObjectId],
+    ) {
+        for window in objects.chunks(READ_AHEAD_WINDOW) {
+            // What: the names of this window that neither a reply nor a failure answers already,
+            //       in the order they were asked for.
+            // Why:  a second pass over the same objects costs no turn at all.
+            let mut wanted: Vec<&ObjectId> = Vec::with_capacity(window.len());
+            for object in window {
+                if self.blobs.contains_key(*object) || self.failed.contains_key(*object) {
+                    continue;
+                }
+                wanted.push(*object);
+            }
+            if wanted.is_empty() {
+                continue;
+            }
+            // A build made for controls counts one turn per window: the work a read-ahead removes.
+            #[cfg(test)]
+            note_a_turn();
+            self.watch.begin();
+            self.read_window(wanted.as_slice());
+            self.watch.end();
+        }
+    }
+
+    /// What:
+    ///  Write one window of request lines,
+    ///  then read one reply for each of them.
+    /// Why:
+    ///  Every reply of the window is read whatever one of them says,
+    ///  because a reply left in the pipe would answer the next window's request;
+    ///  a failure is remembered under its own object and the call that asks for that object reads it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readWindow(names) { write(names.map(n => n + '\n').join('')); for (const name of names) { if (!pipes) return; const reply = readReply(name); if (reply.error) { failed.set(name, reply.error); if (!pipes) return; } else keepReply(name, reply); } }
+    /// ```
+    fn read_window(
+        &mut self,
+        wanted: &[&ObjectId],
+    ) {
+        // `.with_capacity(..)` reserves room for one complete name and its line feed per object, so the run is one
+        //  buffer and one write.
+        let mut requests: Vec<u8> = Vec::with_capacity(wanted.len() * (SHA256_HEX_LENGTH + 1));
+        for object in wanted {
+            requests.extend_from_slice(object.as_str().as_bytes());
+            requests.push(b'\n');
+        }
+        let Some(pipes) = self.pipes.as_mut() else {
+            // A reader closed by an earlier failure answers nothing, and the call that asks meets that same failure.
+            return;
+        };
+        // One write carries the whole window: the pipe holds far more than a window of names.
+        if pipes.input.write_all(requests.as_slice()).is_err() {
+            // `None` is the "absent" variant: assigning it drops, and so closes, both pipes.
+            self.pipes = None;
+            return;
+        }
+        for object in wanted {
+            let read: Result<BatchReply, CandidateError> = match self.pipes.as_mut() {
+                Some(open) => read_batch_reply_within(
+                    &mut open.output,
+                    object.as_str().as_bytes(),
+                    self.ceiling,
+                ),
+                None => {
+                    // The stream ended with an earlier reply's failure, so nothing more can be read.
+                    return;
+                }
+            };
+            #[cfg(test)]
+            note_a_blob_read();
+            let reply: BatchReply = match read {
+                Ok(answered) => answered,
+                Err(error) => {
+                    // The rest of this stream can no longer be trusted, so both pipes go and the failure is kept.
+                    self.pipes = None;
+                    self.failed.insert((*object).clone(), error);
+                    return;
+                }
+            };
+            if let Err(error) = self.keep_reply(object, reply) {
+                self.failed.insert((*object).clone(), error);
             }
         }
     }
@@ -614,6 +768,59 @@ pub(crate) fn reset_blobs_read() {
 #[cfg(test)]
 pub(crate) fn blobs_read() -> usize {
     return BLOBS_READ.load(std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  The most request lines one read-ahead run of the reader sends before it reads their replies.
+/// Why:
+///  A run of request lines costs one turn of `git cat-file --batch` whatever number of names it carries,
+///  and one object's turn costs a write,
+///  a wake of Git and a read back,
+///  so the window is the number of objects one turn serves.
+///  Value:
+///   64,
+///   because the turn a run removes is 8 to 10 microseconds of the 44 to 49 one object's read costs
+///   (the probe of 2026-12-04 on the rented machine),
+///   and the arm with a window of 64 measured 704.7 to 728.7 milliseconds over 20,000 objects
+///   against 868.5 to 915.2 milliseconds one turn per object;
+///   a larger window buys no further turn and holds more of the pipe.
+pub(crate) const READ_AHEAD_WINDOW: usize = 64;
+
+/// What:
+///  How many turns of request lines and replies the reader took,
+///  counted only in a build made for controls.
+/// Why:
+///  A turn is the work a run of request lines costs and a per-object read repeats;
+///  the control that counts the work the read-ahead removes has to count the turns,
+///  and no shipped build carries the counter.
+#[cfg(test)]
+static TURNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// What:
+///  Count one turn of request lines and replies the reader took.
+/// Why:
+///  The control compares the turns of a pass over many objects with the turns a read-ahead takes.
+#[cfg(test)]
+fn note_a_turn() {
+    TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  Forget the turns counted so far.
+/// Why:
+///  One control counts one pass and starts from zero rather than from another control's figure.
+#[cfg(test)]
+pub(crate) fn reset_turns() {
+    TURNS.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  The turns of request lines and replies counted so far.
+/// Why:
+///  The control compares two passes' figures with the count each pass is expected to take.
+#[cfg(test)]
+pub(crate) fn turns() -> usize {
+    return TURNS.load(std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Process controls stay out of the release executable.

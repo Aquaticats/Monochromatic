@@ -6,7 +6,10 @@
  */
 // File justification: 104 lines; grouping functions share the same type
 // and patterns; splitting by-lang/by-name from by-tag would break cohesion.
-import type { Locale, } from '../i18n/index.ts';
+import {
+  locales,
+  type Locale,
+} from '../i18n/index.ts';
 
 import type { Post, } from './content.ts';
 
@@ -76,11 +79,27 @@ function groupPostsBy<const Key,>({
 }
 
 /**
+ Returns a locale's position in the site's own language order.
+ 
+ @param locale - language to place
+ 
+ @returns index in `locales`, which every page that lists languages follows
+ */
+function siteOrderOf(locale: Locale,): number {
+  return locales.indexOf(locale,);
+}
+
+/**
  Groups posts by language code.
+ 
+ The languages follow the site's own order (`locales`), not the order the posts arrive in: posts arrive newest
+ first, so an arrival order would move the root language chooser whenever a post in another language was edited.
+ Inside one language the posts keep their arrival order, which is the order a language's pages list them in.
  
  @param posts - all loaded posts
  
- @returns map from language codes to their posts; absent locales have no key rather than an empty bucket
+ @returns map from language codes to their posts, in the site's language order; absent locales have no key rather
+   than an empty bucket
  
  @example
  ```ts
@@ -89,18 +108,35 @@ function groupPostsBy<const Key,>({
  ```
  */
 export function groupByLang(posts: readonly Post[],): ReadonlyMap<Locale, Post[]> {
-  return groupPostsBy({
+  /**
+   Buckets in the order the posts arrived.
+   */
+  const byArrival = groupPostsBy({
     posts,
     keyForPost: postLanguage,
   },);
+  return new Map(locales.flatMap(function bucketOf(locale,) {
+    /**
+     Posts of this language, absent when none is written in it.
+     */
+    const bucket = byArrival.get(locale,);
+    if (bucket === undefined) return [];
+    return [[
+      locale,
+      bucket,
+    ] as const,];
+  },),);
 }
 
 /**
  Groups posts by slug name across all languages.
  
+ Each slug's translations follow the site's own language order, so the root chooser of a slug and every language
+ switcher list them the same way whichever translation was edited last.
+ 
  @param posts - all loaded posts
  
- @returns record mapping post names to all language variants
+ @returns record mapping post names to all language variants, in the site's language order
  
  @example
  ```ts
@@ -110,7 +146,12 @@ export function groupByLang(posts: readonly Post[],): ReadonlyMap<Locale, Post[]
  */
 export function groupByName(posts: readonly Post[],): Record<string, Post[]> {
   return Object.fromEntries(groupPostsBy({
-    posts,
+    posts: posts.toSorted(function bySiteLanguageOrder(
+      one,
+      other,
+    ) {
+      return siteOrderOf(one.lang,) - siteOrderOf(other.lang,);
+    },),
     keyForPost: postName,
   },),);
 }
