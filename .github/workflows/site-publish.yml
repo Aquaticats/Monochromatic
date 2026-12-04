@@ -9,8 +9,11 @@ name: site-publish
 #   stayed seven months old.
 # - dry-run defaults to true: it builds and sweeps, and every job after `sweep` carries `if: ${{ ! inputs.dry-run }}`,
 #   so a dry run creates no release and writes no mirror.
-# - One approval gates the publish: `environment: site-publish` sits on `release` alone, the origin's commit point.
-#   Nothing downstream of it can start until it finishes, so no other job needs an environment (design, "The workflow").
+# - No approval gates the publish since 2026-12-04, at the owner's request ("Can you make everything like this auto
+#   approve?"): the site-publish environment has no required reviewer. It stays on `release` alone, the origin's commit
+#   point, because it holds SITE_BUILDS_TOKEN, and it accepts runs from main only, so a workflow edited on another branch
+#   cannot reach that token. Nothing downstream of `release` can start until it finishes, so no other job needs an
+#   environment (design, "The workflow").
 # - One job writes to a repository from a token stored in this one: `release`, through SITE_BUILDS_TOKEN, which carries
 #   write on Aquaticats/aquati.cat-builds and nothing else. Its own `contents: read` is deliberate: the release it creates
 #   belongs to another repository.
@@ -136,6 +139,18 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
 
+    - name: Fetch the site's images from Git LFS
+      # .gitattributes keeps every raster image in Git LFS, and the checkout leaves each one as its pointer file unless
+      # it is asked to download them (actions/checkout's `lfs` input defaults to false). The build of 2026-12-04 copied
+      # those pointers into dist/, and the site served them in place of every picture. The pull covers this package
+      # alone: the repository holds 1689 files under the LFS patterns, about 248 MB, and the site needs 20 of them.
+      # The LFS server .lfsconfig names answers a download with no credential (measured 2026-12-04), so the checkout
+      # keeps persist-credentials: false. src/build/refuse-git-lfs-pointer-files.ts fails the build when a pointer is
+      # still there.
+      run: |
+        git lfs install --local
+        git lfs pull --include="package/ssg/aquati.cat/**"
+
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
 
@@ -218,7 +233,7 @@ jobs:
 
   release:
     # The origin's commit point: one release in the builds repository, holding every asset at once, because immutable
-    # releases forbid adding files later. Only this job asks for approval.
+    # releases forbid adding files later. Only this job uses the site-publish environment, which asks no approval.
     needs: [version, sweep]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest

@@ -252,8 +252,16 @@ export function httpGet(
    The request itself, whose error and whose deadline both end the exchange.
    */
   const request: ClientRequest = (target.protocol === 'https:')
-    ? httpsRequest(target, requestOptions, onResponse,)
-    : httpRequest(target, requestOptions, onResponse,);
+    ? httpsRequest(
+      target,
+      requestOptions,
+      onResponse,
+    )
+    : httpRequest(
+      target,
+      requestOptions,
+      onResponse,
+    );
   request.once(
     'error',
     function failOnTransportFailure(cause: unknown,) {

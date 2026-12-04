@@ -10449,14 +10449,37 @@ and a copy that ended always leaves its record.
       the others stay open with a comment each.
       Both merge lanes have an owner,
       and the shadow tools have theirs.
-      The pace ceiling for Pi rounds is 26 since 2026-12-04T07:14:38-05:00,
-      raised from 22 on that morning's readings:
-      21 to 22 rounds ran for over an hour with no cut by the writer pool,
-      and the plugin that waits a short window out is merged and loaded.
-      26 is the top of the range that set off the collapse of 2026-12-02,
-      which was before that plugin;
-      a watch of one hour ends at the first cut,
-      and a cut sends the ceiling back to 22.
+      The owner's instruction for this session,
+      of 2026-12-04:
+      "From here on this session:
+      Determine magic numbers yourself,
+      and prefer none."
+      So no value goes to the owner as a question:
+      the session determines it from a measurement or from the program that owns the limit,
+      and a design with no typed number comes first;
+      the decision record's newest section says which pending questions that withdraws.
+      The writer pool cut two runs on 2026-12-04,
+      at 08:16:40 and at 08:40:41,
+      each naming every member as held for hours,
+      while the other rounds received about a hundred model answers in every five minutes through the same pool;
+      a plugin round on that is queued first,
+      and both cut rounds start again when fewer than 22 rounds run.
+      The pace ceiling for Pi rounds is 22.
+      It stood at 26 from 2026-12-04T07:14:38-05:00 to 2026-12-04T08:31:09-05:00,
+      raised on a morning's readings with no cut at 21 to 22 rounds.
+      A watch of one hour saw no cut;
+      two minutes after it ended,
+      at 08:16:40,
+      the pool cut one run with 25 to 26 rounds running
+      (every member held,
+      the window that ended first 2.4 hours away).
+      By the kept summaries,
+      of 111 runs that ended at a ceiling of 22 since 2026-12-02T23:38-05:00 none ended on a pool cut,
+      and of 4 that ended at 26 one did,
+      so the ceiling went back.
+      Why that run met every member held while the other rounds went on is not established;
+      the cut round waits for room under the ceiling,
+      because the resume loop's pace helper holds the same 22.
       The loop that starts ended rounds again starts only rounds a provider's answer ended:
       its helper for a round whose branch conflicts with `main` was deleted by the scratch sweep,
       the loop logged nothing about it,
