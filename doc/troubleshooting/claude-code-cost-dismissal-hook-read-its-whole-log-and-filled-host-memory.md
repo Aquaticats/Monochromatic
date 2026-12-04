@@ -291,6 +291,64 @@ Not established:
 an alert from ordinary work,
 since none has fired by itself yet.
 
+## The alert line tells its three states apart and a live watch saw hook runs, recorded at 2026-12-03T22:43:02-05:00
+
+A round told the states apart,
+merged as `6fa32ccdcd`.
+A session's alert line now ends in one of four clauses:
+`oldest hook run <n> s (<program>)`,
+`no hook run open`,
+`no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command`,
+or `no hook run told: the cgroup line of <n> children could not be read`
+(`package/claude-cpu-cap/daemon/src/session-alert-text.ts`,
+`hookRunText`).
+The second is the state a person reads as nothing stuck;
+the third is a host where a tool command cannot be told from a hook run;
+the fourth is a child that started 60 seconds or more after its session whose `cgroup` file could not be read,
+which `readTextOrEmpty` answers for a file that is gone and for one with no `0::` line.
+Three controls ask each state for its own words and were red first,
+on the one sentence `no hook run could be told` (commit `15704b8c82`).
+The clause's value is still 0 when no run was judged,
+so the runbook's positive control of a limit at 0 fires as it says,
+and the words beside the clause say which state that 0 is.
+
+That round also read this host live,
+which no control had done before.
+It ran the package's own reading functions over the real process table for 150 seconds,
+at 50 ms polls,
+and took 2 626 polls in all,
+starting nothing and signalling nothing.
+A process met the hook-run test in 61 of those polls,
+and 66 distinct processes met it:
+61 read `node`,
+2 `node-MainThread`,
+2 `git` and one `monochromatic-git-policy-cli`.
+Every one of them was outside the `claude-code-bash` cgroup,
+and each was 0.0 to 0.3 seconds old when it was seen,
+which is the tens of milliseconds the section above measures hook runs at.
+A pass reads a program's name and nothing more of it,
+so what those 66 processes were doing is not recorded here.
+
+The watch counted what the test excluded as well,
+each direct child once,
+by the first condition it failed:
+15 756 started too soon after their session to be a hook run,
+11 103 were inside the tool cgroup,
+16 had a `cgroup` line that could not be read,
+and none was left unjudged for want of a reading,
+so the 26 952 children seen in 7 878 session-polls were all accounted for.
+Those 16 are the fourth clause,
+met by a live host rather than a planted one:
+they left 10 session readings naming children not classified instead of `no hook run open`,
+which is the state this record was missing.
+
+Not established:
+what the 66 processes were,
+since no command line is read;
+and an alert from ordinary work,
+which still has not fired by itself,
+because this reading ended no process and wrote no line to the journal.
+
 ## The block of polls: what a replay and two probes showed, and what the owner decided, recorded at 2026-12-03T22:21:39-05:00
 
 The cause named in the section on the failed live proof was an inference when it was written.

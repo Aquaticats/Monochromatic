@@ -179,8 +179,21 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
   The same line names the descendant count,
   the summed resident memory,
   how many descendants are outside the `claude-code-bash` cgroup (which is where the memory limit over tool commands sits)
-  and the oldest hook run with the program it is,
-  so the line is enough to act on.
+  and the hook runs:
+  the oldest run judged with the program it is,
+  or,
+  when no run was judged,
+  which of three states left it unjudged.
+  Those three read `no hook run open` (every direct child was judged and none met the test),
+  `no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command`,
+  and `no hook run told: the cgroup line of <n> children could not be read`
+  (a child that started 60 seconds or more after its session,
+  whose `cgroup` file could not be read,
+  which happens to a process that ended while the pass read the table).
+  The clause's value is 0 when no run was judged,
+  so a limit of 0 fires on such a session too,
+  and the words after the clause say which state that 0 is;
+  the line is enough to act on.
 - `ALERT memory-taken-percent=<value> (limit 85)`:
   the host's memory is short,
   with the room left,
