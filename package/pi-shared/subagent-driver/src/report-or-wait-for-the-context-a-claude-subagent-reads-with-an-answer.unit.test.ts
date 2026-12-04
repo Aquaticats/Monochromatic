@@ -48,6 +48,16 @@ const A_SENTENCE_IN_A_MESSAGE = 'Venetian blinds cover the observatory window';
 const SHORTEST_WORD_OF_A_MESSAGE = 5;
 
 /**
+ The status a report printed exits with, as the command's own README states it.
+ */
+const STATUS_OF_A_REPORT = 0;
+
+/**
+ The status a command a transcript stopped exits with.
+ */
+const STATUS_A_TRANSCRIPT_COULD_NOT_BE_READ = 2;
+
+/**
  The message id the repeated rows share.
  */
 const REPEATED_MESSAGE_ID = 'msg_01HANDRAIL';
@@ -568,7 +578,21 @@ await describe({
               expect(wordsOfAMessageIn(ran,),).toStrictEqual([],);
               expect(`${ran.stdout}${ran.stderr}`,).not.toContain(A_SENTENCE_IN_A_MESSAGE,);
             }
-            expect(longWordsOfAMessage().length,).toBeGreaterThan(0,);
+            // The search above is proven able to see a sentence before its empty answer is trusted, and each run is proven to
+            // have printed the line it exists to print: a command that printed nothing holds no word of a message and would
+            // pass a search that never ran.
+            expect(wordsOfAMessageIn({ stdout: A_SENTENCE_IN_A_MESSAGE, stderr: '', },),).toStrictEqual(longWordsOfAMessage(),);
+            expect(runs.map(function statusOf(ran,) {
+              return ran.status;
+            },),).toStrictEqual([
+              STATUS_OF_A_REPORT,
+              STATUS_OF_A_REPORT,
+              STATUS_A_TRANSCRIPT_COULD_NOT_BE_READ,
+              STATUS_OF_A_REPORT,
+            ],);
+            for (const ran of runs) {
+              expect(`${ran.stdout}${ran.stderr}`.length,).toBeGreaterThan(0,);
+            }
           },
         },),
       ],
