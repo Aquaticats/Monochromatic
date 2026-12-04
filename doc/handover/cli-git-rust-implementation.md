@@ -256,33 +256,95 @@ by their own reports:
 
 #### The layout findings `main` prints, which no line records
 
-The repository linter on `package/git-policy/cli` prints these eleven `rust/folder-uses-links` findings,
-all from the grammar round's wiring,
-and fourteen `rust/max-lines` findings.
+The repository linter on `package/git-policy/cli` prints the `rust/folder-uses-links` findings listed here,
+read on `main` at `efe6496e4f` at 2026-12-04T17:41:16-05:00.
+Each came with the wiring of a built piece into the command that reaches it,
+which the project merges with its findings unrecorded
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+"Wiring uses merge with their findings unrecorded").
+Those in `health`,
+`machine_route_facts`,
+`worktree_clone_add_route`,
+`worktree_clone_mount_handler` and `worktree_clone_shutdown_unmount_pass` came on 2026-12-04 with three pieces of the ZFS route
+(the watches comparison after a clone fill,
+`doctor`'s report of the route,
+and the shutdown unmount pass);
+the others stood before that day.
+One is a loop between two folders and not a use inside a loop the allow list tolerates:
+the handler's mode dispatch uses the shutdown unmount pass,
+whose files use the handler.
 A `rust/folder-uses-links` finding outside this list is a new tangle.
+The linter's `rust/max-lines` findings are not listed here.
 
-- `src/native/invocation/management.rs` line ?:
+- `src/native/health/doctor.rs` line 622:
+  `health` uses `machine_route_facts`;
+- `src/native/invocation/management.rs` line 89:
   `invocation` uses `worktree_clone_cancel_and_settle_commands`;
-- `src/native/invocation/management.rs` line ?:
+- `src/native/invocation/management.rs` line 94:
   `invocation` uses `worktree_clone_removal_cancel`;
-- `src/native/invocation/management_arguments.rs` line ?:
+- `src/native/invocation/management_arguments.rs` line 30:
   `invocation` uses `worktree_clone_record_settling`;
-- `src/native/worktree_clone_cancel_and_settle_commands/a_cancel_command_answered.rs` line ?:
+- `src/native/invocation/wrapped_command.rs` line 537:
+  `invocation` uses `worktree_clone_mount_protocol`;
+- `src/native/machine_route_facts/one_look_at_a_path.rs` line 30:
+  `machine_route_facts` uses `health/doctor_zfs_route`;
+- `src/native/machine_route_facts/the_boot_identity_read.rs` line 103:
+  `machine_route_facts` uses `foundation`;
+- `src/native/machine_route_facts/the_clone_requests_read.rs` line 47:
+  `machine_route_facts` uses `worktree_clone_mount_protocol`;
+- `src/native/machine_route_facts/the_datasets_read.rs` line 45:
+  `machine_route_facts` uses `worktree_clone_mount_handler`;
+- `src/native/machine_route_facts/the_delegation_read.rs` line 46:
+  `machine_route_facts` uses `worktree_clone_add_route`;
+- `src/native/machine_route_facts/the_facts_a_later_step_owns.rs` line 63:
+  `machine_route_facts` uses `worktree_clone_removal_cancel`;
+- `src/native/machine_route_facts/the_machines_route_facts.rs` line 113:
+  `machine_route_facts` uses `worktree_clone_mount`;
+- `src/native/machine_route_facts/the_machines_route_facts.rs` line 293:
+  `machine_route_facts` uses `subvolume`;
+- `src/native/machine_route_facts/the_route_layout.rs` line 39:
+  `machine_route_facts` uses `zfs_mounted_dataset`;
+- `src/native/machine_route_facts/the_route_places.rs` line 53:
+  `machine_route_facts` uses `worktree_clone_unmount`;
+- `src/native/worktree_clone_add_route/add_route_run_end.rs` line 34:
+  `worktree_clone_add_route` uses `worktree_clone_watch_rebinding`;
+- `src/native/worktree_clone_cancel_and_settle_commands/a_cancel_command_answered.rs` line 36:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_removal_cancel`;
-- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line 37:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_record_settling`;
-- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line 43:
   `worktree_clone_cancel_and_settle_commands` uses `zfs_mounted_dataset`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line 25:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_protocol`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line 32:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_removal_proof_and_plan`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line 25:
   `worktree_clone_cancel_and_settle_commands` uses `repo_read`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line 30:
   `worktree_clone_cancel_and_settle_commands` uses `worktree`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_pool_a_command_reads.rs` line ?:
-  `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_handler`.
+- `src/native/worktree_clone_cancel_and_settle_commands/the_pool_a_command_reads.rs` line 30:
+  `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_handler`;
+- `src/native/worktree_clone_forced_removal/the_acts_the_child_makes.rs` line 34:
+  `worktree_clone_forced_removal` uses `lock`;
+- `src/native/worktree_clone_mount_handler/handler_mode_dispatch.rs` line 51:
+  `worktree_clone_mount_handler` uses `worktree_clone_shutdown_unmount_pass`,
+  and the two use each other in a loop;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 42:
+  `worktree_clone_shutdown_unmount_pass` uses `subvolume`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 43:
+  `worktree_clone_shutdown_unmount_pass` uses `worktree_clone_mount`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 45:
+  `worktree_clone_shutdown_unmount_pass` uses `worktree_clone_unmount`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 55:
+  `worktree_clone_shutdown_unmount_pass` uses `clone_holder_scan`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 58:
+  `worktree_clone_shutdown_unmount_pass` uses `worktree_clone_mount_protocol`;
+- `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_places.rs` line 130:
+  `worktree_clone_shutdown_unmount_pass` uses `foundation`;
+- `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_request.rs` line 33:
+  `worktree_clone_shutdown_unmount_pass` uses `zfs_mounted_dataset`;
+- `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_sources.rs` line 40:
+  `worktree_clone_shutdown_unmount_pass` uses `mount_namespace_scan`.
 
 #### Rounds started at 2026-11-28T02:31:42-05:00
 

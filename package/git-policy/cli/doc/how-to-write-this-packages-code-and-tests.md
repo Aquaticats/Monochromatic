@@ -735,6 +735,23 @@ and a control whose subject is that registration runs the housekeeping itself,
 proving it keeps the registration Git made while removing one made by hand
 (`worktree_clone_add_route/add_index_tests.rs`).
 
+## A control names only a process it started
+
+A control that hands a shipped call a process names one the control started,
+whose number came back from its own `spawn`,
+and never this machine's first process,
+a number read from a file,
+or a group or session the test belongs to.
+A control that needs the state "this run may not pin that process" states it itself,
+through `process::member_signalled_through_its_pidfd::refuse_the_next_descriptors`,
+because the privilege a run happens to hold is no part of the state under test:
+the gate's container gives its first process to the suite's own account,
+and that process is the program that started the whole suite
+(`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
+A control of a call that signals reads the process table either side of it,
+this process's own tree and the runner above it among the rows,
+so a signal that left the fixture is a list of changes rather than a silent pass.
+
 ## The kernel lists a step command before the driver has recorded it
 
 A driver's step command runs in a process group of its own,

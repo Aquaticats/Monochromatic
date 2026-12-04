@@ -2,7 +2,9 @@
 //! what each answer says,
 //! and that a worktree that is there,
 //! or an instance that maps to nothing,
-//! is never stopped.
+//! is never touched.
+//! The service is ended through the note that names its process,
+//! so the controls hold addresses rather than a manager.
 
 use super::*;
 use crate::path_bytes_in_records::GITDIR_HEX_PREFIX;
@@ -10,11 +12,12 @@ use crate::process_wide_state_child_test_support::run_the_body_with_an_environme
 use crate::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
-    service_unit_instance,
     socket_path,
-    socket_unit_instance,
 };
-use crate::service_unit_manager_recorder_test_support::Recorder;
+use crate::service_instance_fixture_test_support::{
+    Machine,
+    machine,
+};
 use crate::service_units_of_removed_worktrees::{
     note_path,
     record_worktree,
@@ -23,7 +26,6 @@ use crate::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
 };
-use crate::systemd_dbus::CallError;
 use crate::test_support::{
     fixture,
     remove,
@@ -110,27 +112,13 @@ fn exit_parts(action: Action) -> (i32, String, String) {
     return (code, stdout, stderr);
 }
 
-/// The command stops the removed worktree's two units and names the worktree,
+/// The command ends the removed worktree's service and names the worktree,
 /// and says that it left the unknown instance running.
 #[test]
 fn the_command_stops_the_units_of_the_removed_worktree_and_names_it() {
     let world: World = world("stop-units-command");
-    let mut manager: Recorder = Recorder::default();
-    let (code, stdout, stderr) = exit_parts(stop_units_action(&world.folders(), &mut manager));
+    let (code, stdout, stderr) = exit_parts(stop_units_action(&world.folders()));
     assert_eq!(code, 0, "{stderr}");
-    assert_eq!(
-        manager.stops(),
-        vec![
-            format!(
-                "stop {}",
-                socket_unit_instance(world.gone_instance.as_str())
-            ),
-            format!(
-                "stop {}",
-                service_unit_instance(world.gone_instance.as_str())
-            )
-        ]
-    );
     assert!(
         stdout.contains("repository/.git/worktrees/gone")
             && stdout.contains(world.gone_instance.as_str()),
@@ -168,8 +156,7 @@ fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
     };
-    let mut manager: Recorder = Recorder::default();
-    let (code, _stdout, stderr) = exit_parts(stop_units_action(&folders, &mut manager));
+    let (code, _stdout, stderr) = exit_parts(stop_units_action(&folders));
     assert_eq!(code, 0, "{stderr}");
     assert!(
         stderr.contains(journal.display().to_string().as_str()),
@@ -186,7 +173,7 @@ fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
 /// What:
 ///  The command clears a journal of a removed worktree that no note or socket file names,
 ///  says where it was,
-///  and asks the manager to stop no unit that does not exist.
+///  and ends no service of an instance that is a journal alone.
 /// Why:
 ///   A removal that kept a journal took the note and the socket file with it,
 /// so the journals of earlier removals are reachable only through the journal itself;
@@ -222,18 +209,16 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
     };
-    let mut manager: Recorder = Recorder::default();
-    let (code, stdout, stderr) = exit_parts(stop_units_action(&folders, &mut manager));
+    let (code, stdout, stderr) = exit_parts(stop_units_action(&folders));
     assert_eq!(code, 0, "{stderr}");
     assert!(
-        manager.stops().is_empty(),
-        "no unit of that instance exists to stop: {:?}",
-        manager.stops()
+        !stdout.contains("ended the commit service of the removed worktree"),
+        "no service of that instance exists to end: {stdout}"
     );
     assert!(
         stdout.contains("removed the commit service journal of the removed worktree")
@@ -251,30 +236,35 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
     remove(world.root.as_path());
 }
 
-/// A manager that refuses a stop makes status 1 with the instance and the reason,
+/// A service the note does not let a command end makes status 1 with the instance and the reason,
 /// and the command can be run again.
+/// Why:
+///   The address answers and no note of the instance names a process this command could end,
+/// which is the state an earlier release's service leaves:
+/// the command says so instead of reporting the instance ended.
 #[test]
 fn a_refused_stop_is_status_one_with_the_instance_and_the_reason() {
-    let world: World = world("stop-units-refused");
-    let mut manager: Recorder = Recorder::default();
-    manager.refuse_stop_of(
-        socket_unit_instance(world.gone_instance.as_str()).as_str(),
-        CallError::TimedOut,
-    );
-    let (code, _stdout, stderr) = exit_parts(stop_units_action(&world.folders(), &mut manager));
+    let machine: Machine = machine("stop-units-refused");
+    let gone: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(gone.as_path());
+    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path())
+        .expect("the note of the worktree");
+    // The address of a service that is there, held by this control.
+    let _listening: std::os::unix::net::UnixListener = machine.listening_on(instance.as_str());
+    let (code, _stdout, stderr) = exit_parts(stop_units_action(&machine.folders()));
     assert_eq!(code, 1);
     assert!(
-        stderr.contains(world.gone_instance.as_str())
-            && stderr.contains("did not answer in time")
+        stderr.contains(instance.as_str())
+            && stderr.contains("still answers")
             && stderr.contains("run the command again"),
         "{stderr}"
     );
-    remove(world.root.as_path());
+    remove(machine.root.as_path());
 }
 
-/// With no gone worktree the command says so and asks the manager nothing.
+/// With no gone worktree the command says so and touches nothing.
 #[test]
-fn nothing_to_stop_is_said_and_asks_the_manager_nothing() {
+fn nothing_to_stop_is_said_and_touches_nothing() {
     let world: World = world("stop-units-nothing");
     std::fs::remove_file(socket_path(
         world.runtime.as_path(),
@@ -286,25 +276,23 @@ fn nothing_to_stop_is_said_and_asks_the_manager_nothing() {
         world.gone_instance.as_str(),
     ))
     .expect("note removed");
-    let mut manager: Recorder = Recorder::default();
-    let (code, stdout, _stderr) = exit_parts(stop_units_action(&world.folders(), &mut manager));
+    let (code, stdout, _stderr) = exit_parts(stop_units_action(&world.folders()));
     assert_eq!(code, 0);
     assert!(
-        stdout.contains("no commit service unit or journal belongs to a removed worktree"),
+        stdout.contains("no commit service or journal belongs to a removed worktree"),
         "{stdout}"
     );
-    assert!(manager.stops().is_empty());
     remove(world.root.as_path());
 }
 
-/// `doctor` counts the units of removed worktrees without changing a file,
+/// `doctor` counts the services of removed worktrees without changing a file,
 /// and says nothing when none is left.
 #[test]
 fn doctor_counts_the_units_of_removed_worktrees_and_names_the_command() {
     let world: World = world("stop-units-note");
     let note: String = units_note(world.environment().as_slice());
     assert!(
-        note.contains("1 removed worktree are still set up")
+        note.contains("1 removed worktree is still there")
             && note.contains(NAMED_COMMAND)
             && note.contains("nothing was changed"),
         "{note}"
@@ -401,7 +389,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
     ];
     let note: String = units_note(environment.as_slice());
     assert!(
-        note.contains("1 removed worktree are still set up"),
+        note.contains("1 removed worktree is still there"),
         "the journal that no unit names is counted: {note}"
     );
     assert!(
@@ -454,13 +442,12 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
     };
-    let mut manager: Recorder = Recorder::default();
-    let (code, stdout, stderr) = exit_parts(stop_units_action(&folders, &mut manager));
+    let (code, stdout, stderr) = exit_parts(stop_units_action(&folders));
     assert_eq!(code, 0, "{stderr}");
     assert!(
         !stdout.contains("no commit service unit or journal belongs to a removed worktree"),
@@ -509,8 +496,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
     };
-    let mut manager: Recorder = Recorder::default();
-    let (code, _stdout, stderr) = exit_parts(stop_units_action(&folders, &mut manager));
+    let (code, _stdout, stderr) = exit_parts(stop_units_action(&folders));
     assert_eq!(code, 0, "{stderr}");
     assert!(
         !stderr.contains("2 commit service instances cannot be matched"),
@@ -569,19 +555,18 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
 }
 
 /// What:
-///  A build made for tests takes no route to this account's manager from the environment the entry hands in:
+///  A build made for tests takes no runtime directory from the environment the entry hands in:
 ///  the command is handed this process's whole environment,
-///  with a runtime directory and a bus address a login session would name,
+///  with a runtime directory a login session would name,
 ///  and refuses because it has no session place of its own.
 /// Why:
-///  The two places this command acts under come through
-///  `foundation/session_runtime_directory_and_bus_address.rs`,
+///  The one place this command acts under comes through `foundation/session_runtime_directory_and_bus_address.rs`,
 ///  which a build made for tests answers only from what a control handed in (issue 6586),
-///  so even the environment a real session hands in names no manager here
+///  so even the environment a real session hands in names no runtime directory here
 ///  (the alpha.49 behaviour read's Low 3 asked what such a control would reach).
 ///  The body runs in a child with both switches cleared,
 ///  because the switches belong to the whole process,
-///  and it adds the two places to the inherited list itself:
+///  and it adds the place to the inherited list itself:
 ///  a control that read only the run's own environment would prove nothing in a run that has no login session.
 ///
 /// In TS you'd write (pseudocode):
@@ -590,10 +575,10 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
 /// expect(planStopUnitsOfRemovedWorktrees(environment)).toEqual({ code: 1, stderr: /XDG_RUNTIME_DIR is not set/ });
 /// ```
 #[test]
-fn the_environment_the_entry_hands_in_names_no_manager() {
+fn the_environment_the_entry_hands_in_names_no_runtime_directory() {
     run_the_body_with_an_environment_of_its_own(
         module_path!(),
-        "the_environment_the_entry_hands_in_names_no_manager",
+        "the_environment_the_entry_hands_in_names_no_runtime_directory",
         &[],
         &[RUNTIME_DIRECTORY_SWITCH, BUS_ADDRESS_SWITCH],
         || {
@@ -606,7 +591,6 @@ fn the_environment_the_entry_hands_in_names_no_manager() {
             // ```
             let runtime: PathBuf = fixture("stop-units-handed-in-session");
             std::fs::create_dir_all(runtime.as_path()).expect("the runtime directory");
-            std::fs::write(runtime.join("bus"), b"").expect("the stand-in bus");
             // What: this process's whole environment, without the two switches, and with the two places a session names.
             // Why:  the switches are what a build made for tests reads, so an arm that left them set would prove nothing.
             //
@@ -644,45 +628,38 @@ fn the_environment_the_entry_hands_in_names_no_manager() {
 }
 
 /// What:
-///  The same command takes both of its places from what a control hands in through the one file:
-///  with the two switches naming a runtime directory and a bus of the fixture,
-///  it reaches the bus and refuses because nothing answers there.
+///  The same command takes its runtime directory from what a control hands in through the one file:
+///  with the switch naming a runtime directory of the fixture,
+///  it looks at that directory's instances and says there is nothing of a removed worktree there.
 /// Why:
 ///  A control that only saw the refusal above could not tell a command reading the one file from a command that
 ///  read no place at all,
 ///  so this arm shows the probe able to see a route.
-///  The bus path names a plain file,
-///  which is no socket:
-///  the command asks to connect and learns that nothing answers,
-///  and no manager of this account is reached.
+///  The directory holds no instance,
+///  so the command answers that no service or journal belongs to a removed worktree and changes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// planStopUnitsOfRemovedWorktrees([]) // with the two switches set: { code: 1, stderr: /could not be reached/ }
+/// planStopUnitsOfRemovedWorktrees([]) // with the runtime switch set: { code: 0, stdout: /no commit service or journal/ }
 /// ```
 #[test]
 fn the_command_takes_its_places_from_the_one_file() {
     let runtime: PathBuf = fixture("stop-units-switched-session");
-    std::fs::create_dir_all(runtime.as_path()).expect("the runtime directory");
-    let bus: PathBuf = runtime.join("bus");
-    std::fs::write(bus.as_path(), b"").expect("the stand-in bus");
-    let address: OsString = OsString::from(format!("unix:path={}", bus.display()));
-    let named: [(&str, &std::ffi::OsStr); 2] = [
-        (RUNTIME_DIRECTORY_SWITCH, runtime.as_os_str()),
-        (BUS_ADDRESS_SWITCH, address.as_os_str()),
-    ];
+    std::fs::create_dir_all(runtime.join(SOCKET_DIRECTORY).as_path())
+        .expect("the runtime directory");
+    let named: [(&str, &std::ffi::OsStr); 1] = [(RUNTIME_DIRECTORY_SWITCH, runtime.as_os_str())];
     run_the_body_with_an_environment_of_its_own(
         module_path!(),
         "the_command_takes_its_places_from_the_one_file",
         named.as_slice(),
         &["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"],
         || {
-            let (code, _stdout, stderr) = exit_parts(plan_stop_units_of_removed_worktrees(&[]));
-            assert_eq!(code, 1, "{stderr}");
+            let (code, stdout, stderr) = exit_parts(plan_stop_units_of_removed_worktrees(&[]));
+            assert_eq!(code, 0, "{stderr}");
             assert!(
-                stderr.contains("could not be reached") && stderr.contains(NAMED_COMMAND),
-                "the runtime directory the control handed in holds a bus path and the command dialled it, \
-                 because the one file is what answers the two places: {stderr}"
+                stdout.contains("no commit service or journal belongs to a removed worktree"),
+                "the runtime directory the control handed in was looked at, \
+                 because the one file is what answers the place: {stdout}"
             );
         },
     );

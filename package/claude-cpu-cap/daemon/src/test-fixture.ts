@@ -22,8 +22,10 @@ export {
 export {
   FIXTURE_CONTROLLING_TERMINAL,
   notificationRecorder,
+  recordingEnding,
   writeMeminfo,
   writeProcess,
+  writeProcessProgress,
   writeUptime,
 } from './test-fixture-processes.ts';
 

@@ -404,6 +404,16 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the forwarded command's bounded look at its child; that path builds no runtime and adds nothing to a forwarded Git call",
     },
     Allowed {
+        file: "invocation/management_service_stop.rs",
+        rule: "blocking-sleep",
+        why: "the pause between two looks at whether a commit service's address is free, in the planning of the management \
+              word: it runs on the thread that entered the word, before anything is printed, and no task of this program \
+              awaits it, so a `tokio::time::sleep` here would need a runtime this call never builds. The wait ends at \
+              `STOP_BOUND` (`START_WAIT`, 10 s) and at nothing later, which the control \
+              `a_service_that_greets_and_does_not_leave_is_ended_by_the_note_that_names_it` shows by ending inside it. The \
+              entry goes when the management words are tasks that await their waits",
+    },
+    Allowed {
         file: "landing/service_commit_looking_for_what_landed.rs",
         rule: "blocking-sleep",
         why: "the landing loop's pause between looks; the loop becomes a task with the landing's own step",

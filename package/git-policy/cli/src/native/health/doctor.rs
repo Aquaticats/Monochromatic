@@ -24,6 +24,18 @@
 //!  It also says on standard error whether Git's own fsmonitor is off (one line) or which file and scope turn it on
 //!  (a finding with the command);
 //! that never changes the exit status (`doctor_fsmonitor.rs`).
+//!  It ends with the sections a person reads about where the checkout stands:
+//!  the filesystem facts (`doctor_filesystem.rs`),
+//!  and,
+//!  on a host with the ZFS route,
+//!  the route's own checks,
+//!  one line per check,
+//!  each answered from one gather of this machine's facts
+//!  (`machine_route_facts`).
+//!  A check this machine refused to prove answers unknown with that read's own
+//!  words,
+//!  and the route's report changes nothing on the machine but the two known
+//!  staging forms a killed writer left in the slot identity store.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -441,12 +453,13 @@ pub fn doctor_action(
     context: &GitContext,
     cwd: &Path,
 ) -> Finished {
-    return match run_on_runtime(doctor_action_with_section(
-        context,
-        cwd,
-        None,
-        &no_filesystem_section,
-    )) {
+    // What:     the two sections a synchronous caller prints, which are none.
+    // Why:      This face is the one a caller that is still synchronous uses, and it prints no host section of its own.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: &no_filesystem_section,
+        route: &no_route_section,
+    };
+    return match run_on_runtime(doctor_action_with_sections(context, cwd, None, sections)) {
         Ok(action) => action,
         Err(refusal) => {
             doctor_failure(format!("the runtime could not be entered: {refusal}").as_str())
@@ -480,6 +493,32 @@ pub struct CheckoutViewpoint<'a> {
     pub layout: CheckoutLayout,
     /// The home the invocation names.
     pub home: Option<&'a Path>,
+}
+
+/// What:
+///  The two host sections the report appends after its notes,
+///  each read from the running system by the executable and from a control's
+///  own text by a control:
+///  the filesystem section and the ZFS route's checks.
+/// Why:
+///  Both sections read this machine and neither changes its exit status,
+///  so both are handed in rather than called:
+///  a control's exact output then does not depend on the host it runs on,
+///  and no control of this report opens `/dev/zfs` or the route's store.
+///  The route's section is printed last,
+///  after the filesystem facts a person reads first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheDoctorsSections = { filesystem: (viewpoint: CheckoutViewpoint) => string; route: (viewpoint: CheckoutViewpoint) => string };
+/// ```
+pub(crate) struct TheDoctorsSections<'a> {
+    /// The filesystem section,
+    /// which describes the checkout Git named.
+    pub filesystem: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    /// The ZFS route's checks,
+    /// which read the same checkout's route.
+    pub route: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
 }
 
 /// What:
@@ -525,14 +564,104 @@ async fn checkout_of(
 ///  A filesystem section that is always empty.
 /// Why:
 ///   `doctor_action` prints no filesystem section,
-/// and `doctor_action_with_section` takes its section as a function,
+/// and `doctor_action_with_sections` takes its sections as functions,
 ///  so this named function stands where a closure that ignored its arguments stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noFilesystemSection = (_commonDirectory: string, _home: string | undefined) => '';
+/// const noFilesystemSection = (_viewpoint: CheckoutViewpoint) => '';
 /// ```
-fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+pub(crate) fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
+///  A route section that is always empty,
+///  for the report that prints no host facts at all.
+/// Why:
+///   The synchronous face and a control that judges the hook listing print no
+///  route,
+///  so this named function stands where a closure returning nothing would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noRouteSection = (_viewpoint: CheckoutViewpoint) => '';
+/// ```
+pub(crate) fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
+///  The doctor's ZFS route section read from the running system:
+///  one gather of this machine's route facts,
+///  one line per check,
+///  the words a check this machine refused to prove answered with,
+///  and the report of the two known staging forms the store's decision leaves
+///  to `doctor` to remove.
+/// Why:
+///  The checks and their gather were built ahead of the report that prints them,
+///  so this is the one call that makes `doctor` their caller,
+///  and the only change it makes to the machine is the store's two staging
+///  forms.
+///  It lives beside the report rather than in the invocation that passes it,
+///  because the route's folder and that one are already inside one loop a
+///  tolerated allow-list entry records,
+///  and a tolerated loop may only lose uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(viewpoint: CheckoutViewpoint): string; // one gather, one line per check
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    // What: whether this checkout is where the ZFS clone route can serve an add.
+    // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
+    let the_route_applies: bool =
+        crate::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+    return host_route_section_with(
+        &crate::machine_route_facts::the_machines_route_section,
+        the_route_applies,
+    );
+}
+
+/// What:
+///  The same section with the gather and that route verdict given.
+/// Why:
+///  The executable passes the gather this machine answers and the verdict this
+///  checkout answers,
+///  and a control passes its own text and verdict,
+///  so the control that the section is left out where the route cannot apply
+///  reads no device on the host it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSectionWith(section: () => string, theRouteApplies: boolean): string;
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section_with(
+    section: &dyn Fn() -> String,
+    the_route_applies: bool,
+) -> String {
+    // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
+    // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
+    return match the_route_applies {
+        true => section(),
+        false => String::new(),
+    };
+}
+
+/// What:
+///  A host with no ZFS route prints no section for it.
+/// Why:
+///  Every path and check of the route is that machine's own,
+///  and the modules that read them are compiled only there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(_viewpoint: CheckoutViewpoint): string { return ''; }
+/// ```
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
 
@@ -601,13 +730,42 @@ fn explained_shim_report(report: ExplainedReport<'_>) -> Vec<u8> {
 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function doctorWithSection({ context, cwd, home, section }): Promise<Finished>;
+/// async function doctorWithSection({ context, cwd, home, filesystemSection }): Promise<Finished>;
 /// ```
 pub async fn doctor_action_with_section(
     context: &GitContext,
     cwd: &Path,
     home: Option<&Path>,
     filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
+) -> Finished {
+    // What:     the filesystem section this caller supplied, and no route section, which that caller prints none of.
+    // Why:      One body builds the report, so the face that takes one section hands the other a function that answers nothing.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: filesystem_section,
+        route: &no_route_section,
+    };
+    return doctor_action_with_sections(context, cwd, home, sections).await;
+}
+
+/// What:
+///  The same report with both host sections the caller supplies,
+///  the filesystem facts a person reads first and the ZFS route's checks after
+///  them.
+/// Why:
+///  The executable hands in the two sections it reads from the running system,
+///  and a control hands in its own text,
+///  so one body decides which lines go where and neither caller can put the
+///  route's lines before the filesystem's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function doctorWithSections({ context, cwd, home, sections }): Promise<Finished>;
+/// ```
+pub(crate) async fn doctor_action_with_sections(
+    context: &GitContext,
+    cwd: &Path,
+    home: Option<&Path>,
+    sections: TheDoctorsSections<'_>,
 ) -> Finished {
     let location: HooksLocation = match locate_hooks(context, cwd).await {
         Ok(found) => found,
@@ -655,7 +813,13 @@ pub async fn doctor_action_with_section(
         layout,
         home,
     };
-    let section: String = filesystem_section(&viewpoint);
+    // What:     the filesystem section, then the route's section, in the order a person reads them.
+    // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
+    let section: String = format!(
+        "{}{}",
+        (sections.filesystem)(&viewpoint),
+        (sections.route)(&viewpoint)
+    );
     if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
         // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.
         return Finished::explaining(0, format!("{notes}{discarded}{section}").as_str());

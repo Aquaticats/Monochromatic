@@ -316,8 +316,9 @@ class FeedbackQueue private constructor(
             entry.message.id == message.id || entry.message.kind == message.kind
         }
         // What:     `FeedbackEntry(..., held = false)` records the new message as not being on screen for the user yet.
-        // Why:      A message that replaces the pill the user is on starts its own untouched visible time,
-        //           and the overlay reports the pointer or the focus again as soon as it draws the new one.
+        // Why:      A message that replaces the pill the user is on starts its own untouched visible time, and the
+        //           surface still under the user reports the pointer or the focus again whenever the message it draws
+        //           changes (`feedbackMessageSurface` in `FeedbackOverlay.kt`).
         //
         // In TS you'd write (pseudocode):
         // ```ts

@@ -518,11 +518,18 @@ await describe({
           .filter(line => line.includes('quota or balance is spent'),);
         expect(moves,).toHaveLength(1,);
         const line = moves.at(0,) ?? '';
+        /**
+         Message the logger was given, apart from the level and the record's own time the console sink
+         prints before it in two brackets: that time is a clock reading whose millisecond field may hold
+         429, so the wording is read after them, as `quota-routing.unit.test.ts` reads a logged record.
+         */
+        const levelEnd = line.indexOf('] ',);
+        const body = line.slice(line.indexOf('] ', levelEnd + 2,) + 2,);
         expect(line,).toContain(labelOf(HEAD,),);
         expect(line,).toContain(String(SPENT_QUOTA_STATUS,),);
         expect(line,).toContain(String(FAILED_REQUEST_HOLD_MS,),);
         // The wording separates a spent balance from a rate limit and from a server error.
-        expect(line,).not.toContain('429',);
+        expect(body,).not.toContain('429',);
         expect(line,).not.toContain('HTTP 5',);
       },
     },),

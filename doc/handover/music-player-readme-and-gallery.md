@@ -21,6 +21,27 @@ Its release facts,
 and the failures its dry runs met,
 are in `doc/runbook/release-the-music-player.md`.
 
+Music player 0.1.15 is being released,
+not yet published:
+the owner,
+asked whether to publish 0.1.15 with everything merged since 0.1.14,
+answered "Publish now.
+And this is standing authorization for this session."
+(received 2026-12-04T17:17:02-05:00).
+The version commit `61e65337a2` sits on branch `chore/music-player-release-0-1-15`
+(worktree `.claude/worktrees/music-player-release-0-1-15-2026-12-04`,
+with no upstream,
+so nothing it pushes reaches `main`);
+its dry run is run 47437313512,
+started 2026-12-04T17:21:01-05:00,
+watched by the user unit `music-player-0-1-15-dry-run-watch`,
+which writes its result under `~/temp/agent/music-player-release-status-check-2026-12-04/keep/`;
+a Claude Sonnet release gate reads the changes since `music-player-v0.1.14` beside it.
+The merge to `main` that publishes waits for both.
+Until then 0.1.14 stays the latest release,
+and the README's images show the inverse,
+centred pill that 0.1.14 does not have.
+
 The README on `main` shows every state `package/music-player/readme-gallery/doc/states.md` lists,
 54 desktop and 46 Android captures,
 each encoded at the owner's AVIF bar of 85
@@ -84,17 +105,17 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     while touch exploration is on;
     following it there too is a proposal,
     not built.
-    A DeepSeek review of the merge (report in
-    `~/temp/agent/music-player-apps-undo-pill-timer-pause-review-2026-12-04-scratch/keep/report.md`)
-    read in Slint's repeater that every projection rebuilds the desktop's feedback cards,
-    so a pill held by the pointer through a projection may never be released once the pointer leaves,
-    and that a message shown again under the same id is not held again;
-    round `music-player-apps-pill-hold-survives-the-overlay-redrawing-its-cards-2026-12-04` measures both first
-    and fixes what reproduces.
-    Round `music-player-apps-pill-timer-tests-reach-the-platform-call-and-name-what-they-mirror-2026-12-04`
-    adds tests for `accessibilityRecommendedTimeoutMs`,
-    which no test calls yet,
-    and corrects two test-side claims the review found.
+    A DeepSeek review of the merge found that every desktop projection rebuilt the feedback cards,
+    so a pill held through one was never released,
+    and that Android lost the stop when File details was shown again under its one id;
+    both reproduced red and are fixed on main (merge `d10875ac05`:
+    the desktop keeps one row model and rewrites rows in place),
+    and the Android platform call has its own tests (merge `89466edceb`).
+    Stated limits,
+    not built:
+    on Android a message shown again with the same id and the same text is equal,
+    so it is not reported again,
+    and a different id replacing a held pill gets a new surface that the round read as held only once the pointer moves.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:

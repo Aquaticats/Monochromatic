@@ -9,6 +9,7 @@ import {
   BAD_AFTER_SAMPLES,
   CLEAR_AFTER_SAMPLES,
   CLOCK_TICKS_PER_SECOND,
+  INTERVAL_MS,
 } from './constants.ts';
 import { resolveSessionLimits, } from './paths.ts';
 import { MEMORY_TAKEN_METRIC, } from './session-alert-text.ts';
@@ -20,6 +21,7 @@ import {
   FIXTURE_CONTROLLING_TERMINAL,
   makeHost,
   notificationRecorder,
+  recordingEnding,
   recordingLogger,
   TOOL_CGROUP_LEAF,
   writeMeminfo,
@@ -364,6 +366,11 @@ async function runPasses({
         state: await previous,
         paths: fixture.paths,
         limits,
+        // The ending records rather than sending, and in the report mode no control here ends a run.
+        ending: recordingEnding({
+          mode: 'report',
+          intervalMs: INTERVAL_MS,
+        },),
         l: fixture.l,
         notify: fixture.notify,
       },);
