@@ -9353,10 +9353,10 @@ a Zig project cache (`.zig-cache`,
 left out of a copy as a cache) and uv virtual environments (no project of this repository has
 one).
 
-#### The clone route's repair and its watches, built and reached by no command
+#### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end
-(`finish_the_add` in `src/native/worktree_clone_add_route/add_route_run.rs`),
+(`finish_the_add` in `src/native/worktree_clone_add_route/add_route_run_end.rs`),
 through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` where a lock and a `node_modules` are there,
 the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
@@ -9364,17 +9364,21 @@ and the mise launchers'.
 That runs only where the route serves the add,
 which plan step 19's migration makes possible,
 and the repair is the copy route's own.
-What plan step 21 builds is reached by no command:
+The end of that add then asks whether the slot still names the directory object the record holds:
 
 - `src/native/worktree_clone_watch_rebinding/` decides whether the slot's path names another directory object
   than the one the registration recorded,
   because an inotify watch belongs to the directory object it was set on and a mount over the slot covers it,
   and writes the sentence naming the watches a person must reopen.
   It never reopens another process's watch and never stops Git's fsmonitor daemon.
+  The add's end prints that sentence once,
+  after the repair and before it writes the record's last phase.
+  Where the comparison cannot read the record's object or the slot,
+  it prints one line saying so instead.
+  Neither changes the add's status or its records:
+  a line said to a person is the wrapper's whole part of that repair.
 - The skip of the separate ignored-file copy after a successful clone fill is not built:
   every rung still copies the ignored files.
-
-The wiring step is the one that calls the comparison after the fill.
 
 ### The descriptor mount of a ZFS worktree clone
 
@@ -12022,9 +12026,20 @@ nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,
 and the next git command in the worktree lands it once that merge is aborted.
 A conclusion moves the branch,
-so a merge that is concluded instead cannot land as it was saved:
-that command keeps its commit on the side ref it was saved on and says where it is,
+and the record of a merge saved this way keeps the ref that was typed,
+so that command also works out,
+apart from the checkout,
+whether that ref as it now stands merges cleanly into the branch the conclusion made:
+when it does,
+the command lands a merge of that ref on the new head,
+removes the side reference,
+and leaves the commit saved first unreferenced;
+when it would conflict,
+or that ref names nothing any more,
+or a file the second merge would write holds the person's own bytes,
+it starts nothing and keeps the saved commit on the side ref it was saved on and says where it is,
 which is the ending this specification already allows for a branch that moved under a command.
+A record written before this ending existed names no ref and takes that same ending.
 Until the open merge ends no command installs it,
 because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 The merge that is open is never touched:
@@ -12042,9 +12057,11 @@ a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
 and after the minute their merge is saved beside the checkout,
-ready to land once they abort their own and kept on its side ref,
+ready to land once they abort their own,
+and made again on the head their conclusion makes when they conclude it,
+kept on its side ref,
 named,
-once they conclude it.
+only where what they typed would conflict there.
 What that costs them is the whole of this:
 the minute of the wait,
 the record and the side reference that stand in the checkout until they finish their own merge,
