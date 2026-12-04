@@ -273,11 +273,11 @@
 //!   what a recovery does when this worktree has another branch checked out:
 //!   a merge nothing installed is discarded,
 //!   and one with something in this checkout is refused.
-//! - `merge_isolation_recovery_a_branch_that_moved.rs`:
-//!   what a recovery does when the branch is not at the commit the merge was computed on.
 //! - `merge_isolation_recovery_saved_merge_made_again.rs`:
 //!   the merge a command saved beside an open merge,
 //!   made again on the head that merge concluded at.
+//! - `merge_isolation_recovery_a_branch_that_moved.rs`:
+//!   what a recovery does when the branch is not at the commit the merge was computed on.
 //! - `merge_isolation_recovery.rs`:
 //!   recovery of an isolated merge whose process died.
 //! - `merge_isolation_report.rs`:
@@ -354,13 +354,13 @@
 //! - `merge_isolation_apply_moved.rs`:
 //!   what a landed merge does when its branch moved while its own carry ran:
 //!   the person's work is merged with the branch as it is now.
+//! - `merge_isolation_save_records_the_ref_that_was_typed.rs`:
+//!   the ref a save keeps for the merge the next command makes again.
 //! - `merge_isolation_apply_save.rs`:
 //!   the merge a command saves for a later one:
 //!   its commit on a side ref,
 //!   the record that names it,
 //!   and the line the person reads.
-//! - `merge_isolation_save_records_the_ref_that_was_typed.rs`:
-//!   the ref a save keeps for the merge the next command makes again.
 //! - `merge_isolation_apply_stops.rs`:
 //!   what a step of an isolated merge that stopped means for the command's ending,
 //!   and what a clear that met newer bytes does about them.

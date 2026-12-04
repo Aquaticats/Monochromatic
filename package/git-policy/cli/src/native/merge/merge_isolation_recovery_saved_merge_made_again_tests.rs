@@ -9,7 +9,8 @@
 //! Why:
 //!  The owner decided on 2026-12-04 what this state ends in
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "After the open merge is concluded, the next git command merges the typed branch again"),
+//!  "After the open merge is concluded,
+//!  the next git command merges the typed branch again"),
 //!  and every state the decision does not cover keeps the ending the tool already has:
 //!  the saved commit on its side ref,
 //!  named.
@@ -40,7 +41,8 @@ use std::path::PathBuf;
 /// The side ref a control's saved merge is kept on.
 const THE_SIDE_REF: &str = "refs/cli-git/kept/7";
 
-/// The ref the control typed, which the world's own `feature` branch holds.
+/// The ref the control typed,
+/// which the world's own `feature` branch holds.
 const THE_TYPED_REF: &str = "refs/heads/feature";
 
 /// What:

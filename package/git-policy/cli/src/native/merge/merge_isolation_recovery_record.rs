@@ -79,7 +79,8 @@ pub enum MergeRecoveryAction {
     /// Why:
     ///   The owner decided on 2026-12-04 that this state lands a merge of the branch that was typed
     ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-    ///  "After the open merge is concluded, the next git command merges the typed branch again"),
+    ///  "After the open merge is concluded,
+    ///  the next git command merges the typed branch again"),
     ///  and the commit saved first is named by nothing after it.
     MergedAgain,
 }

@@ -138,7 +138,8 @@ pub struct MergeIntent {
     ///  concludes at,
     ///  and making it again means resolving the name the person typed as it points by then
     ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-    ///  "After the open merge is concluded, the next git command merges the typed branch again").
+    ///  "After the open merge is concluded,
+    ///  the next git command merges the typed branch again").
     ///  A name that names no ref when the merge is saved is kept as nothing,
     ///  so a `FETCH_HEAD` another fetch repoints is never merged again.
     pub typed_ref: Option<String>,

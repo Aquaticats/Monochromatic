@@ -1997,7 +1997,8 @@ fn the_next_command_in(
 ///  The commit is the third way the owner of an open merge ends it,
 ///  and the owner answered on 2026-12-04 what becomes of a merge saved beside it
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "After the open merge is concluded, the next git command merges the typed branch again"):
+///  "After the open merge is concluded,
+///  the next git command merges the typed branch again"):
 ///  the next git command works out,
 ///  apart from the checkout,
 ///  whether the branch that was typed merges cleanly into the branch as it now stands,
@@ -2176,7 +2177,8 @@ fn a_held_merge_lands_with_the_commit_the_typed_branch_gained_meanwhile() {
 ///  The owner's answer starts nothing when the branch that was typed would conflict there,
 ///  and keeps the saved commit on its side ref with the line it prints today
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "After the open merge is concluded, the next git command merges the typed branch again").
+///  "After the open merge is concluded,
+///  the next git command merges the typed branch again").
 ///  The open merge changes `held.txt`,
 ///  which is the only path it touches,
 ///  so it leaves nothing of its own staged;

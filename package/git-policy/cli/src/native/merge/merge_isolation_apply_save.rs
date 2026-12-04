@@ -83,7 +83,8 @@ use crate::merge_isolation_run_types::{
     TAG,
     refused,
 };
-/// The ref the person typed, which a save beside an open merge keeps.
+/// The ref the person typed,
+/// which a save beside an open merge keeps.
 use crate::merge_isolation_save_records_the_ref_that_was_typed::the_ref_the_person_typed;
 /// A transaction identifier of the record that names the save.
 use crate::random_id::random_uuid;

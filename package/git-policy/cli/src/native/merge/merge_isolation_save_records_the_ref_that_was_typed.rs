@@ -5,7 +5,8 @@
 //!  The owner decided on 2026-12-04 that such a save is merged again on the head the open merge concluded at,
 //!  and making that merge again means resolving the name the person typed as it points by then
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "After the open merge is concluded, the next git command merges the typed branch again").
+//!  "After the open merge is concluded,
+//!  the next git command merges the typed branch again").
 //!  Only a name that is a ref of this repository is kept:
 //!  a file Git repoints behind the person's back,
 //!  such as `FETCH_HEAD`,

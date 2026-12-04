@@ -27,9 +27,11 @@ use crate::test_support::{
     remove,
     repository,
 };
-/// Real Git with the repository a control names, as an attempt names it.
+/// Real Git with the repository a control names,
+/// as an attempt names it.
 use crate::transaction_git::GitContext;
-/// Owned operating-system text, which a global option is.
+/// Owned operating-system text,
+/// which a global option is.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` an owned one.

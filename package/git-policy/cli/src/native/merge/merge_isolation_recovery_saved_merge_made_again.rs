@@ -5,9 +5,11 @@
 //!  the commit of that second merge,
 //!  and the install of its paths once nothing of the person's stands in the way.
 //! Why:
-//!  The owner decided on 2026-12-04 what becomes of such a save once the open merge is concluded
+//!  The owner decided on 2026-12-04 what becomes of such a save,
+//!  once the open merge is concluded,
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "After the open merge is concluded, the next git command merges the typed branch again"):
+//!  "After the open merge is concluded,
+//!  the next git command merges the typed branch again"):
 //!  the next git command works out,
 //!  apart from the checkout,
 //!  whether the branch that was typed merges cleanly into the branch as it now stands,
@@ -144,9 +146,11 @@ struct SavedCommit {
 ///  the record goes,
 ///  the side ref keeps the commit,
 ///  and the line names that ref.
-///  The merge is computed from objects alone and its paths are judged before any byte of the checkout
-///  changes, so a conflict, a missing branch or a file holding the person's own bytes leaves the checkout
-///  and the index exactly as they were.
+///  The merge is computed from objects alone,
+///  and its paths are judged before any byte of the checkout changes,
+///  so a conflict,
+///  a missing branch,
+///  or a file holding the person's own bytes all leave the checkout and the index exactly as they were.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
