@@ -37,6 +37,7 @@ use crate::service_server_queue_types_and_send::{
 };
 use crate::service_timing::{
     log,
+    retire_again_line,
     retire_line,
 };
 use std::time::Instant;
@@ -91,11 +92,14 @@ pub(crate) async fn answer_the_shadow_question(
 /// refuses what another instance serves,
 /// answers what needs no landing,
 /// and queues the rest.
+/// The retirement a service's life holds is `a_client_asked_to_retire`,
+/// which the run makes once and hands to every connection it accepts.
 pub(crate) async fn answer_request(
     line: &str,
     write_half: &mut OwnedWriteHalf,
     shared: &ConnectionShared,
     accepted: Instant,
+    a_client_asked_to_retire: &std::sync::atomic::AtomicBool,
 ) {
     // A message about another worktree is not this instance's to act on: each worktree has its own instance, so one that
     //  reaches the wrong socket is a mistake of the sender's, refused where it can be seen.
@@ -174,8 +178,19 @@ pub(crate) async fn answer_request(
             id,
         }) => withdraw(id, write_half, shared).await,
         Ok(ClientMessage::Retire) => {
-            log(retire_line(shared.release.as_str()).as_str());
-            let _queued = shared.queue.send(Job::Retire);
+            // What: The first ask of this service's life queues its retirement;
+            //       every later ask is answered with one line and queues nothing.
+            // Why:  A client of an older release asks at every pass until the address is free,
+            //       so a service that queued a retirement for each ask held a job per ask from one client,
+            //       and one client's hundred asks in ten seconds were a hundred jobs of the landing queue.
+            //       `swap` is the one place two connections decide it,
+            //       so exactly one of them queues and no lock is taken for it.
+            if a_client_asked_to_retire.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                log(retire_again_line(shared.release.as_str()).as_str());
+            } else {
+                log(retire_line(shared.release.as_str()).as_str());
+                let _queued = shared.queue.send(Job::Retire);
+            }
         }
         Err(reason) => {
             crate::service_warn!("refused a request line: {reason}");

@@ -1,7 +1,7 @@
 //! What:
 //!  The lines a service writes about its own life:
 //!  its start,
-//!  a retire request,
+//!  a retire request and the line a second request gets,
 //!  the words that name the repository a line is about,
 //!  and its exit with the reason and the uptime.
 //! Why:
@@ -46,6 +46,24 @@ pub fn started_line(
 pub fn retire_line(release: &str) -> String {
     return format!(
         "retire requested by a client; this service is release {release:?} and exits after its batch"
+    );
+}
+
+/// What:
+///  The line for a retire that arrived after this service's one retirement was already asked for.
+/// Why:
+///  A client of an older release asks at every pass until the service goes,
+///  and the line is the only answer such an ask gets:
+///  a reader of the journal has to see that the ask was refused and that nothing was queued for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// retireAgainLine('0.6.1-alpha.60') // 'this service is release "0.6.1-alpha.60", has already been asked to leave, and queues nothing'
+/// ```
+pub fn retire_again_line(release: &str) -> String {
+    return format!(
+        "a second retire arrived from a client; this service is release {release:?}, has already been asked to leave, and \
+         queues nothing"
     );
 }
 

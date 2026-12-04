@@ -95,9 +95,12 @@ fn user_of(credentials: tokio::net::unix::UCred) -> u32 {
 /// Reads one request line from a new connection,
 /// checks who sent it,
 /// and queues it.
+/// The run's one retirement is handed to it as well,
+/// so a second ask of one client queues nothing.
 pub(crate) async fn handle_connection(
     stream: UnixStream,
     shared: ConnectionShared,
+    a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) {
     let accepted: Instant = Instant::now();
     let sender_user: Option<u32> = stream.peer_cred().ok().map(user_of);
@@ -144,7 +147,14 @@ pub(crate) async fn handle_connection(
         );
         return;
     }
-    answer_request(&line, &mut write_half, &shared, accepted).await;
+    answer_request(
+        &line,
+        &mut write_half,
+        &shared,
+        accepted,
+        a_client_asked_to_retire.as_ref(),
+    )
+    .await;
 }
 
 /// The refusal paths of a connection are controlled in the test module.

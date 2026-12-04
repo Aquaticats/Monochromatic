@@ -57,6 +57,7 @@ pub use crate::service_timing_life_lines::{
     exit_line,
     in_the_repository_at,
     repository_label,
+    retire_again_line,
     retire_line,
     started_line,
 };
