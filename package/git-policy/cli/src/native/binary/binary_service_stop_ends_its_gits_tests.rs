@@ -35,6 +35,7 @@ use super::support::{
     Fixture,
     executable,
     fixture,
+    spawn_owned,
     while_test_lives,
 };
 use git_policy_cli::bounded_push::STOP_GRACE;
@@ -215,12 +216,11 @@ fn landing_stalled_in_git_with_variables(
         name,
         &["commit", "--quiet", "-m", "stopped commit", "--", "a.txt"],
     );
-    let client: Child = commit
+    commit
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the commit starts");
+        .stderr(Stdio::piped());
+    let client: Child = spawn_owned(&mut commit).expect("the commit starts");
     let began: Instant = Instant::now();
     let git_pid: u32 = loop {
         if let Some(pid) = pid_written_to(entered.as_path()) {
@@ -576,12 +576,11 @@ fn a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside
         name.as_str(),
         &["commit", "--quiet", "-m", "stopped commit", "--", "a.txt"],
     );
-    let client: Child = commit
+    commit
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the commit starts");
+        .stderr(Stdio::piped());
+    let client: Child = spawn_owned(&mut commit).expect("the commit starts");
     let began: Instant = Instant::now();
     let git_pid: u32 = loop {
         if let Some(pid) = pid_written_to(entered.as_path()) {
@@ -667,9 +666,7 @@ fn a_stop_of_an_idle_service_ends_it_by_the_signal_without_waiting() {
     );
     let mut landing: Landing = Landing {
         service,
-        client: Command::new("/bin/true")
-            .spawn()
-            .expect("a stand-in client"),
+        client: spawn_owned(&mut Command::new("/bin/true")).expect("a stand-in client"),
         git_pid: 0,
         release: PathBuf::new(),
     };

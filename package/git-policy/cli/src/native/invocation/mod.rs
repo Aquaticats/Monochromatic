@@ -210,6 +210,10 @@ pub mod git_version_cache;
 ///  after ordinary alias expansion.
 pub mod forwarded_command;
 
+/// The one option the wrapper adds to the word that names no command,
+///  in a file of its own so the resolution beside it stays inside the line budget.
+pub(crate) mod forwarded_command_without_autocorrection;
+
 /// The guarded decision about the command Git will really run,
 /// alias expansion included.
 pub mod guarded_forwarded_command;

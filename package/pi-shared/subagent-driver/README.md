@@ -1216,6 +1216,10 @@ and the order a run that names no model of its own takes the pools that accept o
   whose words about its speed are why a run moved there gets twice the wall clock it asked for,
   as on flex,
   until this pool's own runs have been timed.
+  No control holds this pool's factor of two in place,
+  so it can change with no test failing:
+  it stands on the owner's words about this pool's speed,
+  and this pool's own timed runs are what would move it.
   `PI_RUNS_POOL_LIMITS=opencode-go=0` closes it when its week is spent again,
   and default runs then go to `neuralwatt-flex`.
 - `neuralwatt`:

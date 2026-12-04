@@ -40,6 +40,7 @@ use super::support::{
     TIME_BOUND_SECONDS,
     bounded_for,
     executable,
+    spawn_owned,
     without_hint_fields,
 };
 use std::ffi::{
@@ -224,7 +225,7 @@ impl PassGate {
         // Both pipes are held at both ends before the wrapper starts, so no open waits for its other end at any point of the run.
         let waiting: std::fs::File = both_ends(self.reached.as_path());
         let release_held: std::fs::File = both_ends(self.release.as_path());
-        let child: Child = command.spawn().expect("the wrapper starts");
+        let child: Child = spawn_owned(&mut command).expect("the wrapper starts");
         let watched: u32 = child.id();
         let release: PathBuf = self.release.clone();
         let control: std::thread::JoinHandle<bool> = std::thread::spawn(move || {
