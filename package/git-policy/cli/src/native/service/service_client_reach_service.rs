@@ -197,7 +197,15 @@ pub(crate) fn reach_current_untimed(
                 if let Some(theirs) = release.as_deref()
                     && crate::service_release_order::compare(theirs, RELEASE).is_none()
                 {
-                    let _written = writeln!(
+                    // What: The sentence about the two texts that cannot be read against each other, said once beside the
+                    //       line that an update is under way.
+                    // Why:  The person reads the reason the service is not kept, and the two texts are the whole of it.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // notices.write(notOrderableNotice(theirs, ours) + '\n');
+                    // ```
+                    let _told = writeln!(
                         notices,
                         "{}",
                         crate::service_release_order::not_orderable_notice(theirs, RELEASE)
