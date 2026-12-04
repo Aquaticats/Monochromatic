@@ -132,8 +132,8 @@ import android.util.Log
 
 // What:     `import android.view.accessibility.AccessibilityManager` pulls in the platform service that knows the
 //           accessibility timeout the user set.
-// Why:      D8 as amended on 2026-12-04 makes the Undo and notice pill follow that timeout, and the activity is where the
-//           service is reachable outside composition.
+// Why:      D8 as amended on 2026-12-04 makes the Undo and notice pill follow that timeout,
+//           and the activity is where the service is reachable outside composition.
 //
 // In TS you'd write (pseudocode):
 // ```ts

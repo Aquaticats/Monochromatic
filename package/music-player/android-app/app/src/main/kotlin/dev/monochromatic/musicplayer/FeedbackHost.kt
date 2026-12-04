@@ -142,14 +142,16 @@ class FeedbackHostState(
     // ```
     /** Shows one message from the current clock time, replacing any visible message of its kind or id. */
     override fun showFeedback(message: FeedbackMessage) {
-        // What:     `visibleTimeMs(message)` is the message's own time, lengthened to the platform's timeout for the pill.
-        // Why:      D8 as amended on 2026-12-04 makes the Undo and notice pill follow the system accessibility timeout and
-        //           leaves the error message's timing as it was (D83).
+        // What:     `visibleTimeMs(message)` is the message's own time,
+        //           lengthened to the platform's timeout for the pill.
+        // Why:      D8 as amended on 2026-12-04 makes the Undo and notice pill follow the system accessibility timeout,
+        //           and leaves the error message's timing as it was (D83).
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // this.queue = this.queue.show(message, now(), this.visibleTimeMs(message));
         // ```
+        /** Visible time in milliseconds of this message, which the platform lengthens for the pill. */
         val durationMs: Long = visibleTimeMs(message)
         queue = queue.show(message = message, nowMs = clockMs(), durationMs = durationMs)
     }
@@ -161,7 +163,8 @@ class FeedbackHostState(
     // In TS you'd write (pseudocode):
     // ```ts
     // private visibleTimeMs(m) {
-    //   return m.kind.isPill ? this.recommendedTimeoutMs(m.kind.defaultDurationMs, m.actionLabel !== null) : m.kind.defaultDurationMs;
+    //   const original = m.kind.defaultDurationMs;
+    //   return m.kind.isPill ? this.recommendedTimeoutMs(original, m.actionLabel !== null) : original;
     // }
     // ```
     /** Returns the visible time in milliseconds of [message], which the platform lengthens for the pill. */
@@ -175,8 +178,8 @@ class FeedbackHostState(
     }
 
     // What:     `fun hold(id: String)` stops the visible time of the message with that id.
-    // Why:      The overlay reports that the pointer is over the pill or that keyboard focus is inside it, and from then
-    //           on the pill keeps its place however long the user stays (D8 as amended on 2026-12-04).
+    // Why:      The overlay reports that the pointer is over the pill or that keyboard focus is inside it,
+    //           and from then on the pill keeps its place however long the user stays (D8 as amended on 2026-12-04).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -236,8 +239,8 @@ class FeedbackHostState(
     }
 }
 
-// What:     `fun accessibilityRecommendedTimeoutMs(manager, originalMs, hasAction)` asks the platform how long a message
-//           the user asked for a longer timeout should stay.
+// What:     `fun accessibilityRecommendedTimeoutMs(manager, originalMs, hasAction)` asks the platform how long a
+//           message the user asked for a longer timeout should stay.
 // Why:      D8 as amended on 2026-12-04 makes the pill follow the system accessibility timeout, which Material 3's own
 //           snackbar host asks for through `AccessibilityManager.calculateRecommendedTimeoutMillis` with
 //           `containsIcons = true`, `containsText = true` and `containsControls = hasAction`
@@ -286,6 +289,7 @@ internal fun accessibilityRecommendedTimeoutMs(
     // let flags = FLAG_CONTENT_ICONS | FLAG_CONTENT_TEXT;
     // if (hasAction) flags |= FLAG_CONTENT_CONTROLS;
     // ```
+    /** Combination of the platform's three content flags that this message's own content asks for. */
     var flags: Int = AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT
     if (hasAction) {
         flags = flags or AccessibilityManager.FLAG_CONTENT_CONTROLS
@@ -298,11 +302,12 @@ internal fun accessibilityRecommendedTimeoutMs(
     // ```ts
     // const recommended = manager.getRecommendedTimeoutMillis(originalMs, flags);
     // ```
+    /** The platform's answer in milliseconds, which is the original time unless the user set a longer one. */
     val recommended: Int = manager.getRecommendedTimeoutMillis(originalMs.toInt(), flags)
     // What:     `recommended == Int.MAX_VALUE` is the platform's answer for an indefinite timeout.
-    // Why:      The queue reads the 64-bit Long, and the largest value it can hold never expires on its own, which is what
-    //           `Int.MAX_VALUE` means; Compose's own wrapper maps it the same way (`AndroidAccessibilityManager.android.kt`
-    //           line 62 of the compose ui 1.13.1 sources).
+    // Why:      The queue reads the 64-bit Long, and the largest value it can hold never expires on its own,
+    //           which is what `Int.MAX_VALUE` means; Compose's own wrapper maps it the same way
+    //           (`AndroidAccessibilityManager.android.kt` line 62 of the compose ui 1.13.1 sources).
     //
     // In TS you'd write (pseudocode):
     // ```ts

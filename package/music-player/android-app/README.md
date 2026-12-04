@@ -576,7 +576,7 @@ and the pointer anywhere over the card,
 both hold the message,
 and the whole visible time starts over once focus and the pointer have both left,
 so a keyboard user who tabs to `Undo` near the end still has the whole time to read the pill.
-Until that record both apps hid the pill after a fixed four seconds whatever the user was doing.
+Until that record the app hid the pill after its four seconds whatever the user was doing.
 
 When the user has set a longer system accessibility timeout the pill follows it:
 `FeedbackHostState` asks the platform through `AccessibilityManager.getRecommendedTimeoutMillis`
@@ -598,7 +598,8 @@ which `PlayerHost` passes to the host's `hold` and `release`.
 so a message that is dismissed,
 expired or replaced takes its stop with it,
 and a held message asks the expiry effect for no wake-up at all.
-`FeedbackQueueTest`, `FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause,
+`FeedbackQueueTest`,
+`FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause,
 the restart and a longer platform timeout,
 and the wiring case focuses the real pill's `Undo` control and reads the queue it left.
 

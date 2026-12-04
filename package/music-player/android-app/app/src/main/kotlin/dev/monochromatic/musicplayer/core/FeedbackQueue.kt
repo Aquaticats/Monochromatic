@@ -252,7 +252,7 @@ private data class FeedbackEntry(
     // ```ts
     // expiryMs(): number { return Math.min(Number.MAX_SAFE_INTEGER, this.shownAtMs + this.durationMs); }
     // ```
-    /** Clock value in milliseconds at which this entry's visible time has fully elapsed, saturating at Long.MAX_VALUE. */
+    /** Clock value in milliseconds at which this entry's visible time has fully elapsed, saturating at the largest. */
     fun expiryMs(): Long =
         if (durationMs > Long.MAX_VALUE - shownAtMs) Long.MAX_VALUE else shownAtMs + durationMs
 }
@@ -297,7 +297,7 @@ class FeedbackQueue private constructor(
     ): FeedbackQueue {
         // What:     `require(durationMs >= 1L)` refuses a visible time that would expire the message at once.
         // Why:      The longest visible time is not this queue's to type: the platform's accessibility timeout owns it
-        //           (D8 as amended on 2026-12-04), and Android's own setting offers two minutes, so only the floor stays.
+        //           (D8 as amended on 2026-12-04), and Android's setting offers two minutes, so only the floor stays.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -316,8 +316,8 @@ class FeedbackQueue private constructor(
             entry.message.id == message.id || entry.message.kind == message.kind
         }
         // What:     `FeedbackEntry(..., held = false)` records the new message as not being on screen for the user yet.
-        // Why:      A message that replaces the pill the user is on starts its own untouched visible time, and the overlay
-        //           reports the pointer or the focus again as soon as it draws the new one.
+        // Why:      A message that replaces the pill the user is on starts its own untouched visible time,
+        //           and the overlay reports the pointer or the focus again as soon as it draws the new one.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -344,7 +344,9 @@ class FeedbackQueue private constructor(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // hold(id: string): FeedbackQueue { return new FeedbackQueue(this.entries.map(e => e.message.id === id ? { ...e, held: true } : e)); }
+    // hold(id: string): FeedbackQueue {
+    //   return new FeedbackQueue(this.entries.map(e => (e.message.id === id ? { ...e, held: true } : e)));
+    // }
     // ```
     /** Returns a queue in which the message with [id] keeps its place however far the clock moves. */
     fun hold(id: String): FeedbackQueue = FeedbackQueue(
@@ -358,7 +360,9 @@ class FeedbackQueue private constructor(
     // In TS you'd write (pseudocode):
     // ```ts
     // release(id: string, nowMs: number): FeedbackQueue {
-    //   return new FeedbackQueue(this.entries.map(e => e.message.id === id ? { ...e, shownAtMs: nowMs, held: false } : e));
+    //   return new FeedbackQueue(
+    //     this.entries.map(e => (e.message.id === id ? { ...e, shownAtMs: nowMs, held: false } : e)),
+    //   );
     // }
     // ```
     /** Returns a queue in which the message with [id] is timed again from [nowMs] and no longer held. */
@@ -400,8 +404,8 @@ class FeedbackQueue private constructor(
 
     // What:     `fun nextExpiryMs(): Long?` returns the earliest clock value at which an entry that the user is not on
     //           expires.
-    // Why:      The wiring step can wait for one delay instead of polling, and null means nothing needs a timer, which is
-    //           the whole answer while the pill is held.
+    // Why:      The wiring step can wait for one delay instead of polling, and null means nothing needs a timer,
+    //           which is the whole answer while the pill is held.
     //
     // In TS you'd write (pseudocode):
     // ```ts
