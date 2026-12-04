@@ -67,12 +67,12 @@ const EARLIER_HOST = 'an earlier run';
  await writeRecord({ images: [keptEntry,], path: join(scratch.path, 'captures.json',), },);
  ```
  */
-async function writeRecord<Image extends { readonly name: string }>(
+async function writeRecord(
   {
     images,
     path,
   }: {
-    readonly images: readonly Image[];
+    readonly images: readonly { readonly name: string }[];
     readonly path: string;
   },
 ): Promise<void> {
@@ -83,39 +83,6 @@ async function writeRecord<Image extends { readonly name: string }>(
       host: EARLIER_HOST,
       images,
     },),
-  );
-}
-
-/**
- Takes a table's next images, which a case keeps some of from the record and shoots another.
-
- @param count - how many the case takes
-
- @param table - the platform's table of expected images
-
- @returns the images, in the order the table holds them
-
- @throws Error when the table is shorter than the case asked for
-
- @example
- ```ts
- const [keptBefore, shot, keptAfter,] = takeFromTable({ count: 3, table: expectedImages(), },);
- ```
- */
-function takeFromTable<Image extends { readonly name: string }>(
-  {
-    count,
-    table,
-  }: {
-    readonly count: number;
-    readonly table: readonly Image[];
-  },
-): readonly Image[] {
-  return Array.from(
-    { length: count, },
-    function at(index,): Image {
-      return nonNullishOrThrow(table[index],);
-    },
   );
 }
 
@@ -206,14 +173,13 @@ await describe({
               scratch.path,
               'captures.json',
             );
-            const [
-              keptBefore,
-              shot,
-              keptAfter,
-            ] = takeFromTable({
-              count: 3,
-              table: expectedImages(),
-            },);
+            /**
+             The desktop table's first three images: two the record already holds and one this run shot.
+             */
+            const table = expectedImages();
+            const keptBefore = nonNullishOrThrow(table[0],);
+            const shot = nonNullishOrThrow(table[1],);
+            const keptAfter = nonNullishOrThrow(table[2],);
             /**
              The entries an earlier run recorded, written in an order the table does not hold them.
              */
@@ -258,13 +224,12 @@ await describe({
               scratch.path,
               'captures.json',
             );
-            const [
-              shot,
-              kept,
-            ] = takeFromTable({
-              count: 2,
-              table: expectedImages(),
-            },);
+            /**
+             The desktop table's first two images: one the record already holds and one this run shot.
+             */
+            const table = expectedImages();
+            const shot = nonNullishOrThrow(table[0],);
+            const kept = nonNullishOrThrow(table[1],);
             /**
              What an earlier run measured for the image this run shoots again.
              */
@@ -311,14 +276,13 @@ await describe({
               scratch.path,
               'captures.json',
             );
-            const [
-              first,
-              second,
-              third,
-            ] = takeFromTable({
-              count: 3,
-              table: expectedImages(),
-            },);
+            /**
+             The desktop table's first three images, in the order the table holds them.
+             */
+            const table = expectedImages();
+            const first = nonNullishOrThrow(table[0],);
+            const second = nonNullishOrThrow(table[1],);
+            const third = nonNullishOrThrow(table[2],);
             /**
              Every image of a full run, in the order the run shot them.
              */
@@ -359,14 +323,13 @@ await describe({
               scratch.path,
               'android-captures.json',
             );
-            const [
-              keptBefore,
-              shot,
-              keptAfter,
-            ] = takeFromTable({
-              count: 3,
-              table: expectedAndroidImages(),
-            },);
+            /**
+             The Android table's first three images: two the record already holds and one this run shot.
+             */
+            const table = expectedAndroidImages();
+            const keptBefore = nonNullishOrThrow(table[0],);
+            const shot = nonNullishOrThrow(table[1],);
+            const keptAfter = nonNullishOrThrow(table[2],);
             /**
              The entries an earlier run recorded, written in an order the table does not hold them.
              */
