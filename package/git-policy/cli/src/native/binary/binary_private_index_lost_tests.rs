@@ -5,7 +5,8 @@
 //!  the scratch tree replaced by another directory,
 //!  the same loss under `--amend`,
 //!  and each of those again in the window between the preparation's presence question and the tree read,
-//!  and in the amend's tree read.
+//!  in the amend's tree read,
+//!  and before real `git commit` starts on that copy in the shadow,
 //! Why:
 //!  The private index is the wrapper's own copy of what the person staged,
 //!  and a commit's content is read from it after the staging is over.
@@ -80,6 +81,11 @@ const CHANGED_PATHS_READ: &str = "service-changed-paths-read";
 ///  which that amendment writes from the private index,
 /// and which is the other window the round closes.
 const TREE_READ: &str = "service-tree-read";
+
+/// The phase marker a commit reaches once the shadow stands and before real `git commit` starts in it,
+///  which reads the private index itself,
+/// and which is the window this round closes.
+const BUILD_START: &str = "service-build-start";
 
 /// The commit most controls of this file run:
 /// one named path,
@@ -528,6 +534,28 @@ fn an_amendment_whose_private_index_went_before_its_tree_refuses_and_lands_nothi
     let before: String = tip(&case);
     let (seen, index): (Observed, PathBuf) =
         commit_paused_at(&case, THE_AMEND, Loss::TheIndex, TREE_READ);
+    assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  A commit whose private index goes after the shadow stands
+///  and before real `git commit` starts on that copy refuses and lands nothing.
+/// Why:
+///  The last read of the private index that builds what a commit lands is the one Git does itself,
+///  which opens the file `GIT_INDEX_FILE` names,
+///  and nothing in the command asked whether that copy was still there before this round.
+///  A copy that goes in this window reads as an index with nothing staged,
+///  so the commit that landed held a tree without the paths the index held,
+///  and it exited `0`.
+///  The pause is the instant the shadow stands and the child has not started,
+///  and the control removes the one file and releases it.
+#[test]
+fn a_commit_whose_private_index_went_before_git_starts_refuses_and_lands_nothing() {
+    let case: Case = case("index-gone-at-build-start");
+    let before: String = tip(&case);
+    let (seen, index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, BUILD_START);
     assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
     remove_settled(&case.fixture);
 }

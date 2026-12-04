@@ -42,9 +42,13 @@ use crate::commit_preparation::{
 };
 use crate::commit_transaction::TransactionStop;
 use crate::global_arguments::global_layout;
+/// Reaching the marker a control can take the private index away at, before Git's own read of it.
+use crate::service_pruned::reach_service_phase;
 use crate::shadow_create::take_or_create_shadow;
 use crate::transaction_git::GitContext;
 use crate::transaction_journal::TransactionMode;
+/// The phases a commit reaches, which the service's own marker helper numbers.
+use crate::transaction_phase::Phase;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -266,6 +270,8 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
         commit_args: commit_args.as_slice(),
         object_directory: Some(input.capture.layout.object_directory.as_path()),
     };
+    // A test removes the private index here, between the shadow's creation and Git's own read of that copy.
+    reach_service_phase(Phase::ServiceBuildStart)?;
     input.clock.next("client build");
     let status: i32 = match run_native_commit(input.context, input.cwd, &request) {
         Ok(code) => code,
