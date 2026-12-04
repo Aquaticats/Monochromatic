@@ -650,7 +650,14 @@ fn a_service_that_is_there_and_does_not_answer_is_ended_by_the_note_that_names_i
     // ```ts
     // const process = aSilentServiceInAChild(socket);
     // ```
-    let mut process: Child = a_silent_service_in_a_child(socket.as_path()); // `id()` is the number the note names, and `try_from` keeps it in the width a process number is written in.
+    let process: Child = a_silent_service_in_a_child(socket.as_path());
+    // What: `id()` is the number the note names, and `try_from` keeps it in the width a process number is written in.
+    // Why:  The note holds exactly that number, so the door and this control mean one process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = process.id;
+    // ```
     let pid: i32 = i32::try_from(process.id()).expect("a process number");
     let note: PathBuf = note_for(directory.as_path(), "3f9a", pid);
     let stopped: Action =
@@ -714,7 +721,7 @@ fn a_service_that_greets_and_does_not_leave_is_ended_by_the_note_that_names_it()
     let listener: UnixListener = UnixListener::bind(socket.as_path()).expect("the service listens");
     a_greeter_that_holds(listener);
     // `a_process_to_end` is the process the note names, which the stand-in service is not.
-    let mut process: Child = a_process_to_end();
+    let process: Child = a_process_to_end();
     // `id()` is that process's number, and `try_from` keeps it in a note's width.
     let pid: i32 = i32::try_from(process.id()).expect("a process number");
     let note: PathBuf = note_for(directory.as_path(), "3f9a", pid);

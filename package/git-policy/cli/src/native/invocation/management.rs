@@ -757,7 +757,7 @@ pub fn plan_management_with_section(
             // ```
             let (real_git, notice): (Option<PathBuf>, Option<String>) = optional_real_git(inputs);
             let action: Action =
-                plan_service_stop(global_arguments, environment, real_git.as_deref());
+                plan_service_stop(git_global_arguments, environment, real_git.as_deref());
             return with_leading_notice(action, notice.as_deref());
         }
         ManagementAction::SettleEarlierBatches => {
