@@ -1,9 +1,11 @@
 //! Controls for added-path worktree completion on disposable worktrees.
 
 use super::*;
-/// The mode a correction carries, which decides whether its copy is recorded at all.
+/// The mode a correction carries,
+///  which decides whether its copy is recorded at all.
 use crate::candidate_object::CandidateMode;
-/// The child that runs a control's body in a process of its own, and the program that runs it.
+/// The child that runs a control's body in a process of its own,
+///  and the program that runs it.
 use crate::child_test_process::{
     ChildTest,
     ProgramRunningTheTest,
@@ -15,7 +17,8 @@ use crate::commit_worktree_records::selected_worktree_records;
 use crate::direct_fix_install::InstallChange;
 /// The object format a repository names its blobs under.
 use crate::repo_read_layout::ObjectFormat;
-/// The tracer a control counts syscalls with, and the rule that a run without one fails rather than passes.
+/// The tracer a control counts syscalls with,
+///  and the rule that a run without one fails rather than passes.
 use crate::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
@@ -34,7 +37,8 @@ use crate::worktree_completion_file_inspection::{
     identity_of,
     open_nonblocking,
 };
-/// `Rc<T>` is a shared, read-only handle to bytes no step may change.
+/// `Rc<T>` is a shared,
+///  read-only handle to bytes no step may change.
 use std::rc::Rc;
 
 /// A record for `path` moving from `original` to `intended` content.
@@ -427,7 +431,8 @@ mod a_commit_reads_each_corrected_copy_once {
     /// What:
     ///  The variable that names the repository whose install must be refused by the stand-in Git.
     /// Why:
-    ///   That arm is the object-reader count, and a run that asks fails here.
+    ///   That arm is the object-reader count,
+    ///  and a run that asks fails here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -438,7 +443,8 @@ mod a_commit_reads_each_corrected_copy_once {
     /// What:
     ///  The variable that names the repository whose install runs and whose opens are counted.
     /// Why:
-    ///   That arm is the read count, and an install that reads a copy twice shows here.
+    ///   That arm is the read count,
+    ///  and an install that reads a copy twice shows here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -447,7 +453,8 @@ mod a_commit_reads_each_corrected_copy_once {
     const COUNTED: &str = "CLI_GIT_WORKTREE_COMPLETION_READ_COUNT_COUNTED";
 
     /// What:
-    ///  The file the child writes what it reached into, for the parent to judge.
+    ///  The file the child writes what it reached into,
+    ///  for the parent to judge.
     /// Why:
     ///   A child's assertions are not its parent's,
     ///  so the child reports and the parent asserts.
@@ -461,7 +468,8 @@ mod a_commit_reads_each_corrected_copy_once {
     /// What:
     ///  The end of the name of each arm's log of the Git starts it made.
     /// Why:
-    ///   The two arms ask Git different things, so each count is read from a file of its own.
+    ///   The two arms ask Git different things,
+    ///  so each count is read from a file of its own.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -472,7 +480,8 @@ mod a_commit_reads_each_corrected_copy_once {
     /// What:
     ///  The file `strace` writes one line per traced system call into.
     /// Why:
-    ///   The count of the opens of a copy is read from here, and from nothing of the code under test.
+    ///   The count of the opens of a copy is read from here,
+    ///  and from nothing of the code under test.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -482,7 +491,8 @@ mod a_commit_reads_each_corrected_copy_once {
 
     /// What:
     ///  How many times one corrected copy is opened over the whole commit:
-    ///  once when its record is made, and once when it is installed.
+    ///  once when its record is made,
+    ///  and once when it is installed.
     /// Why:
     ///   A second open inside the install is the read this round removes,
     ///  and an open is where a whole read of the copy starts.
@@ -494,7 +504,8 @@ mod a_commit_reads_each_corrected_copy_once {
     const OPENS_PER_COPY: usize = 2;
 
     /// What:
-    ///  The name this control has in the test binary, which its own child is started on.
+    ///  The name this control has in the test binary,
+    ///  which its own child is started on.
     /// Why:
     ///   A child started on any other name runs nothing and passes.
     ///
@@ -505,7 +516,8 @@ mod a_commit_reads_each_corrected_copy_once {
     const CONTROL: &str = "worktree::worktree_completion::tests::a_commit_reads_each_corrected_copy_once::the_install_reads_each_corrected_copy_once_and_asks_no_object_reader";
 
     /// What:
-    ///  The bytes the policy read for `path`, which its worktree copy still holds.
+    ///  The bytes the policy read for `path`,
+    ///  which its worktree copy still holds.
     /// Why:
     ///   The record is made only while the copy is these bytes.
     ///
@@ -518,7 +530,8 @@ mod a_commit_reads_each_corrected_copy_once {
     }
 
     /// What:
-    ///  The bytes the policy made for `path`, which its private index entry holds.
+    ///  The bytes the policy made for `path`,
+    ///  which its private index entry holds.
     /// Why:
     ///   The correction is the final newline the policy's own pass adds.
     ///
@@ -531,7 +544,8 @@ mod a_commit_reads_each_corrected_copy_once {
     }
 
     /// What:
-    ///  One correction per path of the fixture, as a policy pass hands them to the commit.
+    ///  One correction per path of the fixture,
+    ///  as a policy pass hands them to the commit.
     /// Why:
     ///   The record and the install are both read from this list,
     ///  which is what the pass already holds in process.
@@ -556,10 +570,12 @@ mod a_commit_reads_each_corrected_copy_once {
     }
 
     /// What:
-    ///  A repository of this control's fixture, holding the three copies the policy read
+    ///  A repository of this control's fixture,
+    ///  holding the three copies the policy read
     ///  and a private index that holds their corrected blobs.
     /// Why:
-    ///   Both arms start from the same shape, and only their stand-in Git differs.
+    ///   Both arms start from the same shape,
+    ///  and only their stand-in Git differs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -688,9 +704,11 @@ mod a_commit_reads_each_corrected_copy_once {
 
     /// What:
     ///  One arm's worth of a pass:
-    ///  the records of a repository's corrections, and their install.
+    ///  the records of a repository's corrections,
+    ///  and their install.
     /// Why:
-    ///  Both arms run the same steps, and only their stand-in Git differs.
+    ///  Both arms run the same steps,
+    ///  and only their stand-in Git differs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -748,7 +766,9 @@ mod a_commit_reads_each_corrected_copy_once {
     }
 
     /// What:
-    ///  The body the child runs: both arms, in a process of its own.
+    ///  The body the child runs:
+    ///  both arms,
+    ///  in a process of its own.
     /// Why:
     ///   Only a process the tracer starts can have its system calls counted,
     ///  and the outcomes are written where the parent reads them.
@@ -773,13 +793,16 @@ mod a_commit_reads_each_corrected_copy_once {
 
     /// What:
     ///  A pass's corrected copies are each opened once by the record and once by the install,
-    ///  and the whole commit asks Git once, for the settled entries.
+    ///  and the whole commit asks Git once,
+    ///  for the settled entries.
     /// Why:
     ///   The pass holds both the original bytes and the corrected bytes,
     ///  so an install that reads them again from Git and opens each copy a third time pays for bytes it was handed.
     ///  Both counts are taken outside the code under test:
-    ///  a stand-in Git that logs every start and refuses the object reader, and the tracer's lines for the opens.
-    ///  The opens are counted on the arm whose install runs, because an arm that was refused never inspects a copy.
+    ///  a stand-in Git that logs every start and refuses the object reader,
+    ///  and the tracer's lines for the opens.
+    ///  The opens are counted on the arm whose install runs,
+    ///  because an arm that was refused never inspects a copy.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -938,7 +961,8 @@ mod a_commit_reads_each_corrected_copy_once {
 ///  copied from the `WorktreeFileState::Conflict` arm of
 ///  `src/native/worktree/worktree_completion.rs`.
 /// Why:
-///   The person reads this sentence, so a round that changes how the copy is read keeps it word for word.
+///   The person reads this sentence,
+///  so a round that changes how the copy is read keeps it word for word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -950,7 +974,8 @@ const CHANGED_WHILE_COMPLETING: &str = "changed or disappeared while monochromat
 ///  A copy edited between its record and its install is kept and reported as a conflict,
 ///  in the words the wrapper says for it.
 /// Why:
-///   The commit has already landed, so the person's own bytes are the only ones that may not be lost,
+///   The commit has already landed,
+///  so the person's own bytes are the only ones that may not be lost,
 ///  and a reader of the command must be told where they are.
 ///
 /// In TS you'd write (pseudocode):
@@ -1050,9 +1075,11 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
 
 /// What:
 ///  A commit name the fixture's gitlink entry holds.
-///  Nothing reads it: only the entry's mode decides what the record makes of the path.
+///  Nothing reads it:
+///  only the entry's mode decides what the record makes of the path.
 /// Why:
-///  `update-index --cacheinfo` wants a name of the right width, and a gitlink's own name is a commit's.
+///  `update-index --cacheinfo` wants a name of the right width,
+///  and a gitlink's own name is a commit's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1061,7 +1088,8 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
 const A_GITLINK_COMMIT: &str = "1111111111111111111111111111111111111111";
 
 /// What:
-///  A named pipe at `path`, which the kernel makes with `mkfifo(2)`.
+///  A named pipe at `path`,
+///  which the kernel makes with `mkfifo(2)`.
 /// Why:
 ///   A copy that was a FIFO is one of the states a worktree copy can be in,
 ///  and the install must judge it as a conflict without blocking on it.
@@ -1086,7 +1114,10 @@ fn make_a_named_pipe(path: &Path) {
 /// Why:
 ///   The record and the install are the two places a state is judged,
 ///  so a change to how the install reads the copy must leave both answers as they were:
-///  a symbolic link, a gitlink, a path with no settled entry, a missing copy,
+///  a symbolic link,
+///  a gitlink,
+///  a path with no settled entry,
+///  a missing copy,
 ///  a hard-linked copy and a named pipe are each left alone and never rewritten.
 ///
 /// In TS you'd write (pseudocode):
@@ -1344,7 +1375,8 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
 //region The installed bytes, and the tree, the index and the copy that must agree
 
 /// What:
-///  The bytes `a.txt` holds before its correction, whose second line and whose end the correction changes.
+///  The bytes `a.txt` holds before its correction,
+///  whose second line and whose end the correction changes.
 /// Why:
 ///   A correction that only appended a newline would pass a reader that copied the file's head,
 ///  so this copy's middle differs too.
@@ -1356,9 +1388,11 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
 const A_BEFORE: &[u8] = b"alpha\nBETA\ngamma";
 
 /// What:
-///  The bytes `a.txt` holds after its correction: a lowercase second line and one final newline.
+///  The bytes `a.txt` holds after its correction:
+///  a lowercase second line and one final newline.
 /// Why:
-///  The installed copy must be exactly these, at the middle and at the end.
+///  The installed copy must be exactly these,
+///  at the middle and at the end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1367,7 +1401,8 @@ const A_BEFORE: &[u8] = b"alpha\nBETA\ngamma";
 const A_AFTER: &[u8] = b"alpha\nbeta\ngamma\n";
 
 /// What:
-///  The bytes `b.txt` holds before its correction, whose end is already canonical.
+///  The bytes `b.txt` holds before its correction,
+///  whose end is already canonical.
 /// Why:
 ///   This copy proves that a correction changing only the middle of a file reaches the worktree,
 ///  which a reader that rewrote only the last line would miss.
@@ -1379,9 +1414,13 @@ const A_AFTER: &[u8] = b"alpha\nbeta\ngamma\n";
 const B_BEFORE: &[u8] = b"x\ny\nz\n";
 
 /// What:
-///  The bytes `b.txt` holds after its correction: the same end, and another middle.
+///  The bytes `b.txt` holds after its correction:
+///  the same end,
+///  and another middle.
 /// Why:
-///  The installed copy must be exactly these, and the tree, the index and the copy must agree on them.
+///  The installed copy must be exactly these,
+///  and the tree,
+///  the index and the copy must agree on them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1391,7 +1430,8 @@ const B_AFTER: &[u8] = b"x\nY\nz\n";
 
 /// What:
 ///  The installed bytes are the correction's,
-///  and the landed tree, the real index and the worktree copy agree on them.
+///  and the landed tree,
+///  the real index and the worktree copy agree on them.
 /// Why:
 ///   The bytes now travel from the pass that made them,
 ///  so a control must show that what the worktree receives is what the commit landed,

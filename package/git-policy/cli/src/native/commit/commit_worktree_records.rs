@@ -36,7 +36,8 @@ use crate::worktree_completion::{
 };
 use std::collections::BTreeMap;
 use std::path::Path;
-/// `Rc<T>` is a shared handle to bytes the pass made, which no reader may change.
+/// `Rc<T>` is a shared handle to bytes the pass made,
+///  which no reader may change.
 use std::rc::Rc;
 
 /// What:

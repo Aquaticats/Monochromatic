@@ -35,9 +35,11 @@ use crate::recovery_error::{
     RecoveryError,
     io_failure,
 };
-/// One added-path record, which carries the bytes the worktree copy receives.
+/// One added-path record,
+///  which carries the bytes the worktree copy receives.
 use crate::transaction_journal::AddedPath;
-/// The look at one copy, and the check that it is still the one that was read.
+/// The look at one copy,
+///  and the check that it is still the one that was read.
 pub use crate::worktree_completion_file_inspection::{
     InstallResult,
     WorktreeFileIdentity,
@@ -185,7 +187,8 @@ fn replace_through(
 ///  Bring every added path's worktree copy to its landed bytes.
 /// Why:
 ///   `installAddedWorktreeFiles`:
-///  the bytes are the record's own, which the pass that corrected the file holds,
+///  the bytes are the record's own,
+///  which the pass that corrected the file holds,
 ///       so nothing is read from the object store;
 ///  a copy already holding the landed bytes is left alone,
 ///       which makes recovery idempotent;
