@@ -371,16 +371,17 @@ pub(crate) fn retire_earlier_units(
             .chain(the_note_of_this_instance(runtime_dir, instance))
             .collect(),
     );
-    // What: The manager that is this session's own is asked to stop the socket units of this worktree, under the probe's bound.
+    // What: The manager that is this session's own is asked to stop the socket units of this worktree, under one bound.
     // Why:  A loaded socket unit keeps the name bound, so the stop is what makes the address free now;
     //       a stop that is not asked leaves the files gone and the old service serving, and the next command tries again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (client) removed.push(...stopUnitsWithTheManagersClient(client, instance));
+    // if (client) stopUnitsWith(client, instance, endAndReap); // the units the manager reported stopped
     // ```
     if let Some(client) = stop_client {
-        let _asked: bool = stop_units_with(client, instance, Box::new(end_and_reap_off_the_path));
+        let _stopped: Vec<String> =
+            stop_units_with(client, instance, Box::new(end_and_reap_off_the_path));
     }
     return removed;
 }

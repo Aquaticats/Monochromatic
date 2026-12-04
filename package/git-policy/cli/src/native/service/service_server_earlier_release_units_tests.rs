@@ -475,7 +475,7 @@ fn a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound() {
     let a_lag_behind_the_ask: Duration = PROBE_WAIT + Duration::from_millis(500);
     let (ended, the_ending) = std::sync::mpsc::channel::<()>();
     let began: Instant = Instant::now();
-    let asked: bool = stop_units_with(
+    let stopped: Vec<String> = stop_units_with(
         client.as_path(),
         instance,
         Box::new(move |child: Child| {
@@ -490,7 +490,7 @@ fn a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound() {
         "the client was started, so the ask is what the bound ended"
     );
     assert!(
-        !asked,
+        stopped.is_empty(),
         "a client that answered nothing is not a stop that happened"
     );
     assert!(
