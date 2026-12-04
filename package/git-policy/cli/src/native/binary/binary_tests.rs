@@ -1281,10 +1281,18 @@ mod option_order_guard;
 #[path = "binary_service_provision_tests.rs"]
 mod service_provision;
 
-/// A machine with no way to reach or start a service stops a commit plainly;
+/// A machine with no service manager lands a commit by starting the service itself;
 /// a directory with no repository gets Git's words.
 #[path = "binary_service_no_manager_tests.rs"]
 mod service_no_manager;
+
+/// A commit whose worktree has no service starts the service itself:
+/// the first commit starts it,
+/// the next finds it,
+/// two starts at once leave one,
+/// and a start that cannot greet names its log.
+#[path = "binary_service_starts_tests.rs"]
+mod service_starts;
 
 /// A commit whose service stopped reading,
 /// stopped answering,

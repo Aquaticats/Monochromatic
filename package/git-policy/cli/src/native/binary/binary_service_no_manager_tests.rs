@@ -1,17 +1,17 @@
 //! What:
-//!  The built wrapper on a machine where no commit service can be reached or started,
+//!  The built wrapper on a machine with no service manager at all,
 //! and in a directory that belongs to no
 //!  repository.
 //! Why:
 //!  The service is the only writer of a commit (`doc/planning/cli-git-resident-service.md`,
 //! "Provisioning").
-//! With no runtime
-//!  directory,
-//! no socket and no session bus the commit stops with the plain message of its platform,
-//! names the remedy,
-//!  and changes nothing;
-//! the wrapper never lands a commit by another way,
-//! and never starts the service itself.
+//! With no `XDG_RUNTIME_DIR` and no session bus the wrapper makes the folder it needs under the home it was given
+//!  and starts the service itself (`landing/service_route.rs`, and
+//! `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
+//! so the commit lands on a machine where no manager exists:
+//! real Git commits there, so this wrapper does.
+//! The wrapper still lands a commit by no other way,
+//! and the address it starts the service at is one under the home, never beside the worktree.
 //! Outside a
 //!  repository there is no worktree to send a commit for,
 //! and the person is told what native Git tells them there.
@@ -39,10 +39,12 @@ use super::support_a_full_standard_error::{
     started_on_a_full_pipe,
     wait_bounded,
 };
-use git_policy_cli::service_messages::{
-    LINGER_COMMAND,
-    NOTHING_CHANGED,
+use git_policy_cli::service_address_of_a_worktree::{
+    socket_address_of,
+    the_address_is_there,
 };
+use git_policy_cli::service_instance::instance_of;
+use git_policy_cli::service_server::Bind;
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
@@ -73,14 +75,23 @@ fn newest_subject(
         .to_string();
 }
 
-/// A commit run with no runtime directory and no session bus stops with the platform's message,
-/// names the way out,
-/// says that
-///  nothing changed,
-/// and leaves the commit unmade,
-/// the edit in place and no record of an unfinished commit behind.
+/// What:
+///  A commit run with no runtime directory and no session bus makes the folder it needs under its home,
+///  starts the service itself, and lands.
+/// Why:
+///   This is the state the round ends:
+///  on `main` this control read exit 1 and "this commit was not made", with the account's way to a manager as its remedy.
+///  A machine with no login session sets no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job), and real Git
+///  commits there, so this wrapper does.
+///  The address is the one under the home the command was given, and never one beside the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const committed = wrappedCommit(fixture, repo, 'commit --message=second -- a.txt').envWithout('XDG_RUNTIME_DIR').run();
+/// expect(committed.status).toBe(0); expect(addressIsThere(addressUnder(home))).toBe(true);
+/// ```
 #[test]
-fn a_commit_with_no_service_manager_stops_plainly_and_changes_nothing() {
+fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
     let (fixture, repo) = edited("no-manager-plain");
     let mut command = wrapped_commit(
         &fixture,
@@ -92,55 +103,44 @@ fn a_commit_with_no_service_manager_stops_plainly_and_changes_nothing() {
         .env_remove("DBUS_SESSION_BUS_ADDRESS");
     let output: Output = command.output().expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert_eq!(output.status.code(), Some(1), "{stderr}");
-    assert!(stderr.contains("this commit was not made"), "{stderr}");
-    assert!(
-        stderr.contains(LINGER_COMMAND),
-        "the remedy is named: {stderr}"
+    assert_eq!(output.status.code(), Some(0), "{stderr}");
+    assert_eq!(newest_subject(&fixture, &repo), "second", "the commit was made: {stderr}");
+    assert_eq!(
+        git_text(&fixture, &repo, &["diff", "--name-only"]).trim(),
+        "",
+        "the edit went into the commit"
     );
-    assert!(stderr.contains(NOTHING_CHANGED), "{stderr}");
+    // What: The service listens under the home the command was given, in the folder that stands in for a session's.
+    // Why:  A folder named anywhere else would be one this account does not certainly own, and the home is the one place it
+    //       has that survives a reboot.
+    let home: PathBuf = fixture.root.join("home");
+    // What: the folder this design makes under the home when the session names no runtime directory.
+    // Why:  The name is the design's own and no module of the release code exists for it before this round, so the control
+    //       spells it: what is checked is that the service stands in a folder of that name below the home, and a control that
+    //       imported the constant could not say it found one.
+    let runtime: PathBuf = home.join(".run");
+    let instance: String = instance_of(repo.join(".git").as_path());
+    let address: Bind = socket_address_of(runtime.as_path(), instance.as_str());
+    assert!(the_address_is_there(&address), "the address under the home answers: {address:?}");
+    let log: PathBuf = super::service_starts::the_log_beside(runtime.as_path(), repo.as_path());
+    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output is beside its address");
+    assert_eq!(written.matches("started release=").count(), 1, "one service started: {written}");
     for internal in ["XDG_RUNTIME_DIR", "socket", "D-Bus", "dbus"] {
         assert!(
             !stderr.contains(internal),
             "no internal term ({internal}) reaches the person: {stderr}"
         );
     }
-    assert_eq!(
-        newest_subject(&fixture, &repo),
-        "base",
-        "no commit was made"
-    );
-    assert_eq!(
-        git_text(&fixture, &repo, &["diff", "--name-only"]).trim(),
-        "a.txt",
-        "the edit is still in the worktree"
-    );
     assert!(
         !repo.join(".git/index.lock").exists(),
         "no lock is left behind"
     );
-    let leftovers: Vec<String> = std::fs::read_dir(repo.join(".git"))
-        .expect("git directory")
-        .flatten()
-        .map(|entry| {
-            return entry.file_name().to_string_lossy().into_owned();
-        })
-        .filter(|name| {
-            return name.starts_with("monochromatic-git-policy-cli") || name.starts_with("cli-git");
-        })
-        // The wrapper's own account of the processes it started (`lock/lock_holder_records.rs`,
-        //  `HOLDER_FOLDER`): every command writes it before its first Git, and a later command's pass
-        //  removes it once every process it names is gone, so it is bookkeeping and not a scratch
-        //  directory or a record of an unfinished commit (`binary_commit_form_refusal_tests.rs` says
-        //  the same of the same folder).
-        .filter(|name| {
-            return name != "cli-git-lock-holders";
-        })
-        .collect();
-    assert!(
-        leftovers.is_empty(),
-        "no scratch directory or record is left: {leftovers:?}"
-    );
+    // The service this command started is the control's to end, and it ends the way the product ends one.
+    git_policy_cli::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+    let began = std::time::Instant::now();
+    while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     remove_settled(&fixture);
 }
 

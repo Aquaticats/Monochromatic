@@ -229,11 +229,20 @@ fn a_finish_that_cannot_reach_the_commit_service_names_what_changed() {
     let fixture: Fixture = fixture("finish-no-service");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
     let head: String = text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
-    // No runtime directory and no session bus: this account has no way to start the commit service.
+    // What: A runtime directory of this control's own, with a directory where this worktree's address goes, and no session
+    //       bus.
+    // Why:  The wrapper starts the service itself where no manager may be asked, so the state in which a commit cannot reach
+    //       one is a service that cannot come up: the bind refuses a directory, and the start reports the file its output went
+    //       to. Nothing here reads this account's own runtime directory or bus.
+    let runtime: PathBuf = super::service_commit::runtime_for("finish-no-service");
+    std::fs::create_dir_all(&runtime).expect("runtime directory");
+    let instance: String = git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
+    std::fs::create_dir_all(git_policy_cli::service_instance::socket_path(runtime.as_path(), instance.as_str()).as_path())
+        .expect("a directory where the address goes");
     let observed: Observed = observe(
         wrapped(&fixture)
             .current_dir(repo.as_path())
-            .env_remove("XDG_RUNTIME_DIR")
+            .env("XDG_RUNTIME_DIR", runtime.as_path())
             .env_remove("DBUS_SESSION_BUS_ADDRESS")
             .args(arguments_of(Stop::Merge).as_slice()),
         b"",
@@ -241,6 +250,7 @@ fn a_finish_that_cannot_reach_the_commit_service_names_what_changed() {
     let said: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(1), "{said}");
     assert!(said.contains("this commit was not made"), "{said}");
+    assert!(said.contains(".log"), "the message names the file the service's output went to: {said}");
     assert!(
         said.contains("staged as resolved by the second merge pass"),
         "the pass says what it staged: {said}"
@@ -279,6 +289,7 @@ fn a_finish_that_cannot_reach_the_commit_service_names_what_changed() {
         last.contains("staged as resolved") && last.contains("git commit"),
         "the last word names the state and the way on: {last}"
     );
+    let _removed: std::io::Result<()> = std::fs::remove_dir_all(runtime.as_path());
     remove(&fixture);
 }
 
