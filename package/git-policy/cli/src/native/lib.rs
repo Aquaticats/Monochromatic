@@ -609,8 +609,8 @@ pub use worktree_clone_prune_pointer::*;
 ///  whether the slot still names the directory its registration recorded,
 ///  and the sentence that names the editor watcher and the fsmonitor daemon a
 ///  person must reopen.
-/// Plan step 21 builds it ahead of its wiring,
-///  and no wrapper command reaches it yet.
+/// Plan step 21 builds it,
+///  and the add's end calls it once the clone's fill is verified.
 /// It is Linux only,
 ///  like the identity it reads.
 #[cfg(target_os = "linux")]
