@@ -218,7 +218,7 @@ by `git diff --numstat` over the branch.
 and `index-of-the-round-tools.ts` is +6 −0.
 That is 324 added and 11 removed of source.
 `README.md` holds +23 −4 beside them,
-and this page is +227.
+and this page is +242.
 The test files and their fixture hold +1,230 beside all of that:
 `the-launcher-finds-a-batch-list-by-its-batch-name.unit.test.ts` +464,
 `stand-ins-of-a-launcher-and-a-pass-fixture.ts` +412,
