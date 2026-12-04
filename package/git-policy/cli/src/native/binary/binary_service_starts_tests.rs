@@ -343,12 +343,19 @@ fn two_starts_at_once_leave_one_service() {
 #[test]
 fn a_start_that_cannot_greet_names_its_log() {
     let (fixture, repo, runtime) = prepared("starts-no-greeting");
-    // A folder where the service would bind its address: the bind fails, so nothing can greet.
-    let socket: PathBuf = git_policy_cli::service_instance::socket_path(
-        runtime.as_path(),
-        instance_of(repo.join(".git").as_path()).as_str(),
-    );
-    std::fs::create_dir_all(socket.as_path()).expect("a directory where the address goes");
+    // What: A directory where the service's output would go, so the start itself is refused.
+    // Why:  A start that cannot greet is a service the wrapper tried to start and could not, and the base's one such
+    //       refusal is a log it cannot open: a directory at the log's name is what a person finds after a wipe that left a
+    //       folder behind, and it is a start that never greets rather than an address that is already there (a directory at
+    //       the address is a socket this release does not make, and the route uses it as it is).
+    let log: PathBuf = runtime
+        .join(git_policy_cli::service_instance::SOCKET_DIRECTORY)
+        .join(format!(
+            "{}{}",
+            instance_of(repo.join(".git").as_path()),
+            ".log"
+        ));
+    std::fs::create_dir_all(log.as_path()).expect("a directory where the log goes");
     let committed: Output = commit(&fixture, repo.as_path(), runtime.as_path());
     assert!(
         !committed.status.success(),
