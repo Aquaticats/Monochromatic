@@ -20,6 +20,12 @@
 //!  a `node_modules` or a `target` holds tens of thousands of files,
 //!  a line for each would bury the one file a person wrote beside it,
 //!  and the directory's own name is what tells them that its whole content went.
+//!  A directory that holds a repository of its own takes one more line per branch it holds:
+//!  the branch and the object it names.
+//!  Those objects die with the repository,
+//!  and no command can find them again afterwards,
+//!  so they are named before anything is deleted
+//!  (`worktree_removal_nested_repository.rs`).
 //!  The line is written before the deletion,
 //!  so a command killed between the two leaves a record naming entries that may still stand there,
 //!  which a person settles by looking at the worktree;
@@ -93,17 +99,20 @@ const IGNORED_WORDS: &[&str] = &[
 
 /// What:
 ///  Write one line for each ignored entry this removal is about to take from `target`,
+///  one line for each branch held by a nested repository among those entries,
 ///  and nothing when there is none.
 /// Why:
 ///   A person whose ignored directory went with a worktree needs to know what went,
 ///  and the entries are named before the deletion so that a kill cannot take the record with them.
+///  A nested repository's branches are named right after the entry they belong to,
+///  because their objects are what dies with the repository and no later command can name them.
 ///  `admin` is the worktree's own Git directory,
 ///  which Git is told about so that the answer comes from this worktree's own rules
 ///  and never from wherever this command happens to run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// recordTheEntriesARemovalTakes(context, commonDir, admin, target) // appends a line per entry, never throws
+/// recordTheEntriesARemovalTakes(context, commonDir, admin, target) // appends a line per entry and per branch, never throws
 /// ```
 pub(crate) fn record_the_entries_a_removal_takes(
     context: &GitContext,
@@ -149,6 +158,38 @@ pub(crate) fn record_the_entries_a_removal_takes(
                 .as_str(),
             );
             return;
+        }
+        // What:     the entry's own line is written first, and the branches of a repository inside it follow
+        //           it, one line each, still before anything is deleted.
+        // Why:      a removal killed between the two lines leaves a record that names the directory, which is
+        //           the entry a person would find first, and the branches it could not name are then the
+        //           only loss rather than the whole entry.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const branchLine of nestedRepositoryLines({ context, target, at, worktree, entry: spelled })) append(log, branchLine);
+        // ```
+        let branch_lines: Vec<String> =
+            crate::worktree_removal_nested_repository::nested_repository_lines(
+                context,
+                target,
+                at.as_str(),
+                worktree.as_str(),
+                String::from_utf8_lossy(entry).as_ref(),
+            );
+        for branch_line in branch_lines {
+            if let Err(error) = append_line(log.as_path(), branch_line.as_bytes(), &UNPINNED_LOG) {
+                crate::diagnostic_log::debug(
+                    TAG,
+                    format!(
+                        "the branches a nested repository of {} holds are not recorded in {}: {error}",
+                        target.display(),
+                        log.display()
+                    )
+                    .as_str(),
+                );
+                return;
+            }
         }
     }
 }

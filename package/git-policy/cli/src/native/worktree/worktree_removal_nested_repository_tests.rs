@@ -1,0 +1,130 @@
+//! Controls for the words a nested repository takes into the record of what a removal takes:
+//! one line per reference with the object it names,
+//! one line saying the references could not be read,
+//! and no line at all for a repository that holds none.
+
+// What:     `use super::{NestedRefs, lines_for_the_nested_repository};` brings this file's subject
+//           into scope: the two answers one nested repository can give, and the lines it writes for
+//           them.
+// Why:      the controls are about those words and nothing else, so they call the writer with the
+//           answers in hand rather than starting a removal.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { linesForTheNestedRepository, type NestedRefs } from './worktree_removal_nested_repository';
+// ```
+use super::{
+    NestedRefs,
+    lines_for_the_nested_repository,
+};
+
+/// What:
+///  The time a control's line carries.
+/// Why:
+///  Every control gives the writer the same time,
+///  so a failing assertion reads the words under test and not a clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AT = '2026-12-04T00:30:16.000Z';
+/// ```
+const AT: &str = "2026-12-04T00:30:16.000Z";
+
+/// What:
+///  The worktree a control's line names,
+///  already quoted as the record writes it.
+/// Why:
+///  The caller of the writer quotes the worktree,
+///  so this file passes the quoted text on and a control compares whole lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WORKTREE = '"worktree/path"';
+/// ```
+const WORKTREE: &str = "\"worktree/path\"";
+
+/// What:
+///  The entry a nested repository arrives as:
+///  a directory name with the trailing slash the listing gives it.
+/// Why:
+///  The record names the entry exactly as the listing spelled it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ENTRY = 'nested/';
+/// ```
+const ENTRY: &str = "nested/";
+
+/// What:
+///  A reference the nested repository holds with the object it names,
+///  and the line the record writes
+///  for it.
+/// Why:
+///  The fields after `takes` are what a person needs to find the commit again:
+///  the reference's own name and the object it named,
+///  and nothing else on the line.
+#[test]
+fn a_reference_of_a_nested_repository_is_one_line_with_its_object() {
+    let held: NestedRefs =
+        NestedRefs::Refs(vec![(
+            String::from("refs/heads/topic"),
+            String::from("1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d"),
+        )]);
+    let lines: Vec<String> = lines_for_the_nested_repository(AT, WORKTREE, ENTRY, &held);
+    assert_eq!(
+        lines.len(),
+        1,
+        "one reference writes one line: {lines:?}"
+    );
+    let expected: String = format!(
+        "{{\"at\":{AT},\"worktree\":{WORKTREE},\"takes\":\"nested/\",\"ref\":\"refs/heads/topic\",\"object\":\"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d\"}}\n"
+    );
+    assert_eq!(
+        lines[0], expected,
+        "the line names the entry, the reference and its object: {}",
+        lines[0]
+    );
+}
+
+/// What:
+///  A nested repository whose references could not be read is one line that says so and why.
+/// Why:
+///  A person reading the record must be able to tell "this repository held no reference" from "nothing
+///  could be read of it",
+///  and silence would read as the first.
+#[test]
+fn a_nested_repository_whose_refs_could_not_be_read_is_named_with_that_fact() {
+    let held: NestedRefs = NestedRefs::Unreadable(String::from(
+        "fatal: not a git repository: ../gone/.git",
+    ));
+    let lines: Vec<String> = lines_for_the_nested_repository(AT, WORKTREE, ENTRY, &held);
+    assert_eq!(
+        lines.len(),
+        1,
+        "one repository writes one line about it: {lines:?}"
+    );
+    let expected: String = format!(
+        "{{\"at\":{AT},\"worktree\":{WORKTREE},\"takes\":\"nested/\",\"refs\":\"cannot be read\",\"why\":\"fatal: not a git repository: ../gone/.git\"}}\n"
+    );
+    assert_eq!(
+        lines[0], expected,
+        "the line says the references could not be read and carries Git's reason: {}",
+        lines[0]
+    );
+}
+
+/// What:
+///  A nested repository that holds no reference writes no line at all.
+/// Why:
+///  A repository made a moment ago has no branch yet,
+///  so the record must not carry a line that names no object:
+///  the entry's own line is the whole truth about such a directory.
+#[test]
+fn a_nested_repository_with_no_reference_writes_no_line() {
+    let held: NestedRefs = NestedRefs::Refs(Vec::new());
+    let lines: Vec<String> = lines_for_the_nested_repository(AT, WORKTREE, ENTRY, &held);
+    assert!(
+        lines.is_empty(),
+        "a repository with no reference writes nothing: {lines:?}"
+    );
+}
