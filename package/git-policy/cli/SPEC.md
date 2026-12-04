@@ -11999,6 +11999,34 @@ so there is no merge for a side reference to keep,
 and that command still ends on Git's own refusal once the wait is over,
 with nothing changed.
 
+A merge typed with an option the wrapper passes to Git unchanged waits in that state too,
+which is the owner's answer of 2026-12-04
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A merge typed with an option the wrapper passes to Git waits for the open merge first").
+`merge_options.rs` forwards a strategy,
+`--squash`,
+`--no-commit`,
+`--ff-only`,
+`--edit`,
+an abbreviation Git accepts,
+a merge of several commits,
+and every other option it does not read,
+and such a command never becomes a merge this wrapper made.
+So it waits under the same bound and with the same lines as a merge the wrapper completes,
+and then the whole command is passed to native Git unchanged,
+with nothing saved and no side reference made for it:
+a merge that ends inside the wait lands as Git lands it on a free checkout,
+and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
+which beside a merge still open is Git's own refusal,
+with status 128,
+`error: Merging is not possible because you have unmerged files.`,
+`fatal: Exiting because of an unresolved conflict.` and nothing changed.
+A command on the merge that is open names no commit to merge,
+so `git merge --abort`,
+`git merge --continue` and `git merge --quit` reach native Git at once,
+as they do without the wait:
+a wait in front of them would make a person wait a minute to drop a merge they have decided against.
+
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
 says that the merge is not saved,
