@@ -143,7 +143,10 @@ pub trait RepositoryFacts {
     ///  those the worktree holds with bytes the index's own object does not match,
     ///  and that `git status` therefore lists nowhere.
     /// Asked before a form writes worktree files over such an entry.
-    fn changes_the_index_marks_hide(&mut self) -> Result<HiddenChanges, String>;
+    fn changes_the_index_marks_hide(
+        &mut self,
+        marks: MarksTheFormWritesOver,
+    ) -> Result<HiddenChanges, String>;
     /// The submodules this repository records whose own worktree holds tracked changes,
     ///  each with the paths its own status lists.
     /// Asked before a recursive form writes each submodule's worktree.

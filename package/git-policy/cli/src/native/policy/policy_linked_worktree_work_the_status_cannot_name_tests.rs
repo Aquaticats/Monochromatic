@@ -20,7 +20,6 @@ use super::{
     WorkTheStatusCannotName,
     refuse_work_the_status_cannot_name,
 };
-/// The scripted provider and the location its answers use.
 /// The engine's outcome,
 ///  which says whether a finding was given.
 use crate::policy_engine::PolicyOutcome;

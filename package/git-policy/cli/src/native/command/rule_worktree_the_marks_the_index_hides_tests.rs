@@ -364,7 +364,7 @@ fn the_forms_that_delete_or_replace_a_path_write_a_marked_entry() {
 #[test]
 fn every_guarded_form_answers_for_an_empty_region() {
     for command in GuardedCommand::ALL {
-        let expected: MarksTheFormWritesOver = match command {
+        let expected: MarksTheFormWritesOver = match *command {
             GuardedCommand::CheckoutPaths
             | GuardedCommand::RestoreWorktree
             | GuardedCommand::SwitchForce
@@ -373,7 +373,7 @@ fn every_guarded_form_answers_for_an_empty_region() {
             _ => NOTHING,
         };
         assert_eq!(
-            marks_the_form_writes_over(command, &[]),
+            marks_the_form_writes_over(*command, &[]),
             expected,
             "{command:?}"
         );

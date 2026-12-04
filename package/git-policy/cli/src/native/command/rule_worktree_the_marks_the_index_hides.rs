@@ -54,12 +54,10 @@ use crate::command_options_query::{
 /// The shapes the tokenizer answers with.
 use crate::command_options_types::{
     DEFAULT_MODE,
-    OptionSpec,
     ParsedOptions,
 };
 /// The `git reset` mode.
 use crate::command_reset::{
-    RESET_TABLE,
     ResetMode,
     parse_reset_region,
 };
@@ -81,7 +79,7 @@ use std::ffi::OsString;
 /// type MarksTheFormWritesOver = { assumeUnchanged: boolean; skipWorktree: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct MarksTheFormWritesOver {
+pub struct MarksTheFormWritesOver {
     /// Whether the form writes worktree files over the entries marked assume-unchanged.
     pub assume_unchanged: bool,
     /// Whether the form writes the entries marked skip-worktree,
@@ -125,7 +123,7 @@ pub(crate) fn marks_the_form_writes_over(
         // A checkout that overwrites writes whatever file its tree or its paths name.
         GuardedCommand::CheckoutPaths => MarksTheFormWritesOver {
             assume_unchanged: true,
-            skip_worktree: table_names_skip_worktree_entries(CHECKOUT_TABLE, region),
+            skip_worktree: checkout_names_skip_worktree_entries(region),
         },
         GuardedCommand::SwitchForce | GuardedCommand::Remove | GuardedCommand::Move => {
             MarksTheFormWritesOver {
@@ -168,23 +166,18 @@ pub(crate) fn marks_the_form_writes_over(
 }
 
 /// What:
-///  Whether a tokenized region asks a command whose table this is to write the entries the index marks
-///  skip-worktree as well.
-///  `&[OptionSpec]` is the borrowed table of that command.
+///  Whether a `git checkout` region names the entries the index marks skip-worktree.
 /// Why:
 ///   `checkout --ignore-skip-worktree-bits -- <path>` writes an entry Git otherwise leaves alone
-///  (measured with Git 2.56.1),
-///  and the row that says so is the same one in the tables that carry it.
+///  (measured with Git 2.56.1: it replaced the entry's file while `checkout -- <path>` refused the path),
+///  and the row that says so is the checkout table's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tableNamesSkipWorktreeEntries(table: OptionSpec[], region: string[]): boolean;
+/// function checkoutNamesSkipWorktreeEntries(region: string[]): boolean;
 /// ```
-fn table_names_skip_worktree_entries(
-    table: &[OptionSpec],
-    region: &[OsString],
-) -> bool {
-    return match parse_options(region, table, DEFAULT_MODE, &[]) {
+fn checkout_names_skip_worktree_entries(region: &[OsString]) -> bool {
+    return match parse_options(region, CHECKOUT_TABLE, DEFAULT_MODE, &[]) {
         Ok(parsed) => is_enabled(&parsed, CHECKOUT_IGNORE_SKIP_WORKTREE_BITS),
         Err(_) => false,
     };

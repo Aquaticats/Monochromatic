@@ -102,8 +102,7 @@ fn a_repository_with_a_dirty_submodule(name: &str) -> (PathBuf, PathBuf) {
     std::fs::write(repo.join("sub/s.txt"), b"the person's edit\n").expect("the edit");
     std::fs::write(repo.join("sub/untracked.txt"), b"untracked\n").expect("the untracked file");
     let excluded: PathBuf = git_exclude_file(repo.join("sub").as_path());
-    std::fs::create_dir_all(excluded.parent().expect("a folder").as_path())
-        .expect("the info folder");
+    std::fs::create_dir_all(excluded.parent().expect("a folder")).expect("the info folder");
     std::fs::write(excluded.as_path(), b"ignored.txt\n").expect("the exclude rule");
     std::fs::write(repo.join("sub/ignored.txt"), b"ignored\n").expect("the ignored file");
     return (root, repo);

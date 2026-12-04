@@ -35,6 +35,13 @@ use crate::rule_commit_sequencer::SequencerState;
 /// The discarding-command forms.
 use crate::rule_linked_worktree::GuardedCommand;
 use crate::rule_worktree_dirty::DirtyScope;
+/// Which index marks one form writes over.
+use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// The two shapes the hidden-work questions answer with.
+use crate::the_facts_a_repository_reads::{
+    HiddenChanges,
+    SubmoduleWork,
+};
 use crate::transaction_git::GitContext;
 use std::ffi::{
     OsStr,
@@ -184,6 +191,21 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         return self.inner.entries_those_forms_write_over(command, region);
     }
 
+    fn changes_the_index_marks_hide(
+        &mut self,
+        marks: MarksTheFormWritesOver,
+    ) -> Result<HiddenChanges, String> {
+        return self.inner.changes_the_index_marks_hide(marks);
+    }
+
+    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String> {
+        return self.inner.submodules_holding_changes();
+    }
+
+    fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
+        return self.inner.submodule_recursion_is_on();
+    }
+
     fn clean_deleted_paths(
         &mut self,
         arguments: Vec<OsString>,
@@ -292,6 +314,21 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         region: &[OsString],
     ) -> Result<Vec<String>, String> {
         return (**self).entries_those_forms_write_over(command, region);
+    }
+
+    fn changes_the_index_marks_hide(
+        &mut self,
+        marks: MarksTheFormWritesOver,
+    ) -> Result<HiddenChanges, String> {
+        return (**self).changes_the_index_marks_hide(marks);
+    }
+
+    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String> {
+        return (**self).submodules_holding_changes();
+    }
+
+    fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
+        return (**self).submodule_recursion_is_on();
     }
 
     fn clean_deleted_paths(
