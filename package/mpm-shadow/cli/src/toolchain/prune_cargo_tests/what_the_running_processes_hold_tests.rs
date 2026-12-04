@@ -1,13 +1,15 @@
 //! What:
-//! The four controls of a version directory a running process holds:
+//! The five controls of a version directory a running process holds:
 //! a real child standing inside one,
 //! whose version must stay,
 //! a process this run cannot describe that started before the version,
 //! which lets it go,
 //! one that started after it,
 //! which keeps it,
-//! and a version whose birth cannot be read,
-//! which stays.
+//! a version whose birth cannot be read,
+//! which stays,
+//! and one whose two times are the machine's own,
+//! which holds the birth read and the boot moment to what the file system and `/proc/stat` answer.
 //! Why:
 //! A cleanup pass that deletes such a version unlinks the files a running program is reading,
 //! so a build in progress fails and a working tool is gone.
@@ -40,6 +42,7 @@
 //! test('a hidden process that started before the version lets it go');
 //! test('a hidden process that started after the version keeps it');
 //! test('a version whose birth cannot be read stays');
+//! test('the two times a version made now is judged by are the machine\'s own');
 //! ```
 
 /// Imports what this file uses from `std::fs`,
@@ -122,6 +125,7 @@ use super::super::prune_cargo::{
     a_scan_a_control_named,
     prune_toolchain,
     read_the_table_as,
+    the_boot_moment,
 };
 
 /// What:
@@ -733,4 +737,149 @@ fn a_version_whose_birth_cannot_be_read_stays() {
             "the copy whose birth nothing reports stays: {version} {removed:?}"
         );
     }
+}
+
+/// What:
+/// The start a control names as one no machine has reached,
+/// in whole seconds since the boot.
+/// Why:
+/// A version directory of a fixture is made now,
+/// so any start the machine can report is either near its birth or long before it,
+/// and a start this far past the boot places a process after every version this test can make,
+/// which is the case that keeps the version whatever second the two readings fall in.
+/// The value is made up and stands for no program's output:
+/// what it holds is the order of two times,
+/// and no length of time is claimed by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_START_NO_MACHINE_HAS_REACHED = 2_147_483_647;
+/// ```
+const A_START_NO_MACHINE_HAS_REACHED: i64 = 2_147_483_647;
+
+/// What:
+/// Two finished copies of the tool,
+/// and the pass asked about them with the two times this machine states itself:
+/// a process that started at the boot lets both copies go,
+/// and a process that started after any version this test can make keeps them.
+/// Why:
+/// The three seam controls name a birth and a boot moment of their own,
+/// so nothing yet holds the birth `statx(2)` really reports,
+/// the boot moment `/proc/stat` really records,
+/// and the arithmetic between them.
+/// This control names no birth and no boot moment:
+/// it reads both from the machine and asks the pass through the real files,
+/// which is the one thing a fixture folder can prove about that half of the rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// const bootMoment = theBootMoment();
+/// readTheTableAs(aScanAControlNamed([], [0], bootMoment, undefined));
+/// expect(pruneToolchain(rig.scope, rig.runner, [], false)).toHaveLength(2);
+/// readTheTableAs(aScanAControlNamed([], [A_START_NO_MACHINE_HAS_REACHED], bootMoment, undefined));
+/// expect(pruneToolchain(rig.scope, rig.runner, [], false)).toHaveLength(0);
+/// ```
+#[test]
+fn the_two_times_a_version_made_now_is_judged_by_are_the_machines_own() {
+    // What: the boot moment this machine records, which is the one reading that turns a start into a
+    //  wall-clock second.
+    // Why: a control that typed a boot moment would prove nothing about the reading the pass makes in the
+    //  field, and the machine's own answer is what the comparison is written against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theMachinesBootMoment = theBootMoment();
+    // ```
+    let the_machines_boot_moment: i64 =
+        the_boot_moment().expect("this machine's own table reports the moment it booted");
+    // What: the fixture folder of this control, holding two finished copies and the lock.
+    // Why: the two copies are what the two cases of the comparison are asked about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { rig, root } = aFixtureWithTwoFinishedCopies();
+    // ```
+    let (rig, root) = a_fixture_with_two_finished_copies();
+    // What: the pass, driving the armed answer whose one hidden process started at the boot.
+    // Why: the boot is a whole second in the past of every version directory a fixture can make,
+    //  so the version goes, and the copies are asked for on disk afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // {
+    //   using scan = readTheTableAs(aScanAControlNamed([], [0], theMachinesBootMoment, undefined));
+    //   const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    //   expect(theCopyIsThere(root, THE_VERSIONS[0])).toBe(false);
+    // }
+    // ```
+    {
+        let _at_the_boot = read_the_table_as(a_scan_a_control_named(
+            Vec::new(),
+            vec![Some(0)],
+            Some(the_machines_boot_moment),
+            None,
+        ));
+        let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+            .expect("a lock that names no copy of the tool leaves the pass its own answer");
+        assert_eq!(
+            removed.len(),
+            THE_VERSIONS.len(),
+            "a process that started at the boot is before a version made now, whose birth is read by \
+             statx: {removed:?}"
+        );
+    }
+    // What: the two copies again, which the case above removed, written back for the second case.
+    // Why: one control asks two questions of the same fixture folder, so the folder is restaged rather
+    //  than shared with another control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const version of THE_VERSIONS) aFinishedCopy(root, version);
+    // ```
+    for version in THE_VERSIONS {
+        a_finished_copy(&root, version);
+    }
+    // What: the pass, driving the armed answer whose one hidden process started after any version this
+    //  test can make.
+    // Why: such a process may hold the copy, so the pass keeps both, and the birth it compared against is
+    //  the one the file system reported.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // {
+    //   using scan = readTheTableAs(aScanAControlNamed([], [A_START_NO_MACHINE_HAS_REACHED], theMachinesBootMoment, undefined));
+    //   const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    //   expect(removed).toHaveLength(0);
+    // }
+    // ```
+    {
+        let _after_every_version = read_the_table_as(a_scan_a_control_named(
+            Vec::new(),
+            vec![Some(A_START_NO_MACHINE_HAS_REACHED)],
+            Some(the_machines_boot_moment),
+            None,
+        ));
+        let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+            .expect("a lock that names no copy of the tool leaves the pass its own answer");
+        assert!(
+            removed.is_empty(),
+            "a process that started after the version keeps the copies, whatever the file system \
+             reported for their birth: {removed:?}"
+        );
+        for version in THE_VERSIONS {
+            assert!(
+                the_copy_is_there(&root, version),
+                "the copy stays while a hidden process may hold it: {version} {removed:?}"
+            );
+        }
+    }
+    // What: the boot moment this machine gave, asked about once, so a machine that reports none is named
+    //  where the test reads it rather than as a mismatch of the copies.
+    // Why: nothing else in this control reads that number, and a person reading a failure needs to know it
+    //  was there.
+    assert!(
+        the_machines_boot_moment > 0,
+        "the boot moment this machine records is a moment of the wall clock: {the_machines_boot_moment}"
+    );
 }
