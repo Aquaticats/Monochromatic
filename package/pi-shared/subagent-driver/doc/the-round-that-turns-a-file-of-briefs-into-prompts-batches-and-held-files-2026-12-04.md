@@ -492,6 +492,35 @@ and why:
   `doc/the-round-that-turns-a-file-of-briefs-into-prompts-batches-and-held-files-2026-12-04.md`,
   which is outside the counts above because they are of the commits before it.
 
+## 11b. Each commit of the round
+
+- `dec85784e3`:
+  the modules of the reading,
+  the checks and the plan,
+  the entry moved out of the frame command,
+  and the exports.
+- `0045f7e78e`:
+  the tests,
+  and the control,
+  committed red with the command making no check yet.
+- `73d8e543d6`:
+  the command calls the check,
+  and the control turns green.
+- `38a128dba3`:
+  the README's section and the package's task.
+- `92a29687d0`:
+  the README's two examples are one run's own lines.
+- `2d0aa972b3`:
+  the first merge of `origin/main`.
+- `3f07b556ed`:
+  this report.
+- `38995280a9`:
+  the second merge of `origin/main`.
+- `33604c0fad`:
+  this report names that merge and the checks run on it.
+- `3da997515e`:
+  this report points at the rendered files it read.
+
 ## 12. Which commit of `main` the work rests on
 
 `9d4668d8057a092f69a000006a174f83654ef509`,
