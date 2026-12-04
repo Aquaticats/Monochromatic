@@ -4518,6 +4518,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
         version: 1.7.0(@smithy/signature-v4@5.7.5)(zod@4.6.7)
+      '@monochromatic-dev/agent-harness-shared-shell-command-analyzer':
+        specifier: workspace:*
+        version: link:../../agent-harness-shared/shell-command-analyzer
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
