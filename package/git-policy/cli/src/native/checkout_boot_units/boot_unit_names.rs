@@ -104,18 +104,36 @@ pub const NESTED_UNIT_NAME_PREFIX: &str = "git-worktree-nested-";
 /// The suffix of a nested dataset's unit name.
 pub const NESTED_UNIT_NAME_SUFFIX: &str = "-mount.service";
 
-/// The words every unit line spells before a mode word,
-/// which the root-owned file's dispatch reads.
+/// The program's own word,
+/// which begins every line a root mode is started by.
 /// Value:
-///  `monochromatic-git-policy-cli zfs-root`,
+///  `monochromatic-git-policy-cli`,
+/// which the program answers to
+///  (`doc/planning/git-policy-cli-program-rename.md`).
+/// Why here:
+///  the words a unit line spells are this folder's to write,
+///  and a use of the folder that owns the mode grammar would close a loop the
+///  layout rule reports,
+///  so the pair stands here and a control beside this file holds it equal to
+///  the words the dispatch answers.
+pub const PROGRAM_WORD: &str = "monochromatic-git-policy-cli";
+
+/// The group word between the program's word and a mode word.
+/// Value:
+///  `zfs-root`,
 /// from the root-modes record's
 ///  choice 2.
-/// Why a function:
-///  the group word is that design's constant,
-/// so a rename moves every unit text
-///  with it.
+pub const ROOT_GROUP_WORD: &str = "zfs-root";
+
+/// The words every unit line spells before a mode word,
+/// which the root-owned file's dispatch reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = rootWords(); // 'monochromatic-git-policy-cli zfs-root'
+/// ```
 pub fn root_words() -> String {
-    return crate::worktree_clone_mount_handler::handler_install_paths::root_modes_name();
+    return format!("{PROGRAM_WORD} {ROOT_GROUP_WORD}");
 }
 
 /// The path a unit is installed at.

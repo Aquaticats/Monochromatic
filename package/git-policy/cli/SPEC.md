@@ -10518,10 +10518,10 @@ because one malformed clone must not leave every later clone unmounted;
 a listing that stopped does end it,
 and the clones it already attached keep their mounts.
 
-#### The boot and shutdown units, built and reached by no command
+#### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's texts live in `src/native/checkout_boot_units/`,
-and no command writes one of them:
+and `zfs-root write-boot-units` is the one command that writes them:
 
 - `reconcile-git-worktree-clone-mounts.service`:
   `Type=oneshot`,
@@ -10543,10 +10543,61 @@ and no command writes one of them:
   in `src/native/checkout_underlay_entry/`,
   which an attach verifies before it serves a clone.
 
-No command installs any of it:
+`zfs-root write-boot-units --checkout <path>` writes every file above,
+in the order this section lists them,
+at the paths systemd reads:
+
+- It proves the checkout first.
+  The route's record under `/var/lib/monochromatic-git-policy-cli/` holds the
+  path a root run proved against the kernel,
+  the mode refuses when nothing stands there or when the record names another
+  checkout,
+  and its refusal names `record-checkout` as the way forward.
+- It builds every text with `install_plan` before it writes one,
+  so a value a systemd line cannot carry answers the plan's own refusal and
+  nothing is written:
+  no file of a half-built plan,
+  and the propagation pair never beside a gate
+  whose text lacks `ExecReload=`.
+- It writes no file outside `/etc/systemd/system`.
+  A plan path outside that folder is refused as this build's own defect.
+- A file that already holds this build's text is left alone and answered as
+  standing,
+  so a setup run that runs twice changes nothing;
+  a file another writer left,
+  a hand edit or an older release's,
+  answers a refusal that names it and every other file is left unwritten,
+  and `--replace` is the one way this build's text is written over it.
+- `--print` answers the same texts,
+  each after its path,
+  and writes nothing,
+  which is the list `doctor`'s boot setup check compares with what stands.
+- The gate's key lines name no key-loading unit in this build,
+  because no reader of a dataset's encryption root exists outside the pool read
+  this mode does not make;
+  `doctor` reports whether the machine has such a unit,
+  and a machine with one gets a gate that can run before the key is loaded,
+  which the provider drop-in's reload repairs after `zfs mount -a`.
+- No nested dataset's unit is written either,
+  because no reader inventories the datasets whose mountpoint lies inside the
+  checkout.
+  The five files of the route are what this mode writes.
+
+It loads nothing,
+enables nothing and installs nothing:
+`systemctl daemon-reload`,
+`systemctl enable --now reconcile-git-worktree-clone-mounts.service` and the
+install of the root-owned file every unit line starts stay the person's acts,
+and the help row and the mode's own answer both say so.
+The mode runs no `systemctl` and starts no unit.
+
+What stays unwired:
 `doctor` prints the root-once commands and runs none,
-no release writes a unit file,
-and `zfs-root shutdown-unmount` answers with the refusal that names plan step 19.
+no release installs the root-owned file,
+the ZED link or the configuration,
+the checkout record is written by `record-checkout` rather than installed,
+and `zfs-root shutdown-unmount` answers with the refusal that names plan step
+19.
 
 ##### The shutdown pass, built and reached by no command
 
@@ -11879,7 +11930,8 @@ One cause is the owner's explicit exception to "Commits should never fail.":
 a commit whose admission record cannot be written is refused,
 and the sentence names that folder and the operating system's answer there
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"A commit whose admission record cannot be written is refused, and the refusal names the cause",
+"A commit whose admission record cannot be written is refused,
+and the refusal names the cause",
 issue 6289).
 A commit that names a conflicted path is not a refusal:
 owner,
