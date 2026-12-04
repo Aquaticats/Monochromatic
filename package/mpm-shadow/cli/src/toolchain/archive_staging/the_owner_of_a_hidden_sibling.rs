@@ -237,7 +237,8 @@ enum Existence {
 /// type StartTime = { at: bigint } | 'gone' | 'unreadable';
 /// ```
 /// It is readable by the rest of `toolchain` because the cleanup of a version directory judges a process it cannot
-/// describe by that process's start, which is this same record
+/// describe by that process's start,
+/// which is this same record
 /// (`prune_cargo/what_the_running_processes_hold.rs`).
 pub(in crate::toolchain) enum StartTime {
     /// The record says when the process started.

@@ -19,8 +19,6 @@
 //! function removeCrateDirectory(crateDir: string): void;
 //! ```
 
-/// Imports the sorted collection the plan of deletions is held in.
-use std::collections::BTreeMap;
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `ErrorKind` from `std::io`.
@@ -44,16 +42,6 @@ use super::super::cargo_installs::{
 };
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports the install directory of one tool version.
-use super::super::layout::tool_install_dir;
-/// Imports the release-archive tools a lock names,
-/// their removal plan and their link.
-use super::super::published_archive::{
-    NamedArchive,
-    plan_archive_prune,
-    point_current_at_newest_archive,
-    present_archive_versions,
-};
 /// Imports `Runner` from `super::super::runner`.
 use super::super::runner::Runner;
 /// Imports the scope whose toolchain root this prune works on.
@@ -76,11 +64,15 @@ use crate::constants::OWN_CRATE_PREFIX;
 /// The hidden installs this prune removes,
 /// and the ones it names and leaves.
 mod the_hidden_installs_it_names;
+/// The older versions of this repository's own release-archive tools.
+mod the_release_archives;
 
 /// Imports that pass,
 /// which the prune runs after the versions and the release archives,
 /// on the tool directories listed before any lock was read.
 use self::the_hidden_installs_it_names::prune_hidden_siblings;
+/// Imports the removal of the older release-archive versions of this repository's own tools.
+use self::the_release_archives::prune_archives;
 
 /// Imports the rule that picks the versions to delete.
 use super::the_rule_that_decides_what_goes::{
@@ -111,12 +103,6 @@ use super::the_version_directories_under_the_toolchain_root::{
 };
 /// Imports every version directory the scan found.
 use super::the_versions_on_disk::present_versions;
-/// Imports the read of this account's processes,
-/// which keeps a version a running process holds or may hold.
-use super::what_the_running_processes_hold::{
-    WhatTheRunningProcessesHold,
-    what_the_running_processes_hold,
-};
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
@@ -127,6 +113,12 @@ use super::what_a_failed_run_says_it_removed::{
 use super::what_the_known_locks_name::{
     NamedByTheLocks,
     named_by_all,
+};
+/// Imports the read of this account's processes,
+/// which keeps a version a running process holds or may hold.
+use super::what_the_running_processes_hold::{
+    WhatTheRunningProcessesHold,
+    what_the_running_processes_hold,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -180,69 +172,6 @@ pub(super) fn tool_directories(
     }
     found.sort();
     return Ok(found);
-}
-
-/// What:
-/// Deletes (or,
-/// with `dry_run`,
-/// lists) the versions of repository-published release-archive tools that are older than the newest finished one,
-/// and points each tool's `current` link at that version.
-/// Why:
-/// Older repository-published tools are never kept,
-/// whichever route installed them.
-/// Only tools some known lock names are judged:
-/// an archive directory nothing names cannot be told from a third-party tool's.
-/// A version a running process holds stays,
-/// so the files it is reading are not unlinked under it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pruneArchives(scope: Scope, named: Map<string, NamedArchive>, dryRun: boolean, removed: string[], held: WhatTheRunningProcessesHold): void
-/// ```
-fn prune_archives(
-    scope: &Scope,
-    named: &BTreeMap<String, NamedArchive>,
-    dry_run: bool,
-    removed: &mut Vec<PathBuf>,
-    running: &WhatTheRunningProcessesHold,
-) -> Result<(), ToolchainError> {
-    let present = present_archive_versions(&scope.toolchain_root, named);
-    if !dry_run {
-        // What: every named archive tool's `current` is repointed before anything is deleted.
-        // Why: it names the newest finished version, which is never one of the deletions below,
-        // so moving the link first leaves a run killed at any later point with a link that resolves.
-        for (id, archive) in named {
-            point_current_at_newest_archive(&scope.toolchain_root, id, &archive.first_bin)
-                .map_err(|error| return after_removing(error, removed))?;
-        }
-    }
-    for (id, version) in plan_archive_prune(&present) {
-        let directory: PathBuf = tool_install_dir(&scope.toolchain_root, &id, &version)
-            .map_err(|error| return after_removing(error, removed))?;
-        // What: whether a running process holds this version.
-        // Why: the files a running program reads are unlinked under it by a removal,
-        // so a version a process holds is no version this pass deletes, and the next pass judges it again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (running.keeps(directory)) continue;
-        // ```
-        if running.keeps(&directory) {
-            continue;
-        }
-        // What: whether this run unlinked the copy, which is false when another prune took it first.
-        // Why: the same rule the cargo versions follow, on the same window between this run's read and its deletions.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!dryRun && removeAVersionDirectory(directory, removed)) removed.push(directory);
-        // ```
-        if !dry_run && !remove_a_version_directory(&directory, removed)? {
-            continue;
-        }
-        removed.push(directory);
-    }
-    return Ok(());
 }
 
 /// What:
@@ -537,12 +466,7 @@ pub fn prune_toolchain(
         &mut removed,
         &running,
     )?;
-    prune_version_directories(
-        &copies_the_walk_judges,
-        dry_run,
-        &mut removed,
-        &running,
-    )?;
+    prune_version_directories(&copies_the_walk_judges, dry_run, &mut removed, &running)?;
     prune_hidden_siblings(&names.every_archive, &listed, dry_run, &mut removed)?;
     return Ok(removed);
 }
