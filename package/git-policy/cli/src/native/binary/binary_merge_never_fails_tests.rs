@@ -44,6 +44,7 @@ use super::merge_isolation::{
 use super::support::{
     Fixture,
     Observed,
+    direct,
     fixture,
     git,
     observe,
@@ -2151,4 +2152,177 @@ fn a_second_merge_whose_paths_the_open_merge_holds_is_refused_and_leaves_it_alon
         &["fsck", "--strict", "--no-dangling"],
     );
     remove_settled(&fixture);
+}
+
+/// The line every wait of this round prints,
+/// and so the line a command that does not wait never writes.
+const THE_WAIT_LINE: &str = "waits for the merge that is already open in this checkout";
+
+/// What:
+///  `git merge --abort` asked through the built wrapper while another merge is open
+///  ends that merge as native Git ends it,
+///  and the wrapper does not wait first.
+/// Why:
+///  The abort is the owner's own command on the merge that is open.
+///  A wait in front of it would make a person wait for the minute
+///  before they can drop a merge they have decided against,
+///  and it would answer with a merge computed in a checkout they are trying to clear.
+///  `merge_options.rs` forwards every option it does not read,
+///  so the state is read as native Git's, as on `main`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await wrapped(['merge','--abort']); expect(ended.code).toBe(0); expect(ended.stderr).not.toContain(THE_WAIT_LINE);
+/// expect(await exists('.git/MERGE_HEAD')).toBe(false); expect(await revParse('HEAD')).toEqual(head);
+/// ```
+#[test]
+fn an_abort_through_the_wrapper_ends_the_open_merge_and_does_not_wait() {
+    let fixture: Fixture = fixture("merge-open-abort-through-the-wrapper");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let ended: Observed = run_commit(&fixture, repo.as_path(), &["merge", "--abort"]);
+    let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
+    assert!(
+        !said.contains(THE_WAIT_LINE),
+        "the abort does not wait for the merge it is ending: {said}"
+    );
+    assert_eq!(ended.code, Some(0), "the abort ends the open merge: {said}");
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the merge that was open is gone"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        head,
+        "the branch did not move"
+    );
+    for file in ["one.txt", "two.txt"] {
+        assert_eq!(
+            std::fs::read_to_string(repo.join(file)).expect("a file the abort restored"),
+            format!("{file} main\n"),
+            "the checkout is back to the branch's own bytes"
+        );
+    }
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  `git merge --continue` asked through the built wrapper while another merge is open
+///  goes on as native Git does in the same state,
+///  and the wrapper does not wait first.
+/// Why:
+///  The continuation is the other command the owner of the open merge runs on it.
+///  The comparison is a second checkout in the same state,
+///  where real Git runs the same command,
+///  so the control says what the wrapper adds to that answer,
+///  which is nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapped = await wrappedMergeContinue(); const plain = await directMergeContinue();
+/// expect(wrapped.stderr).not.toContain(THE_WAIT_LINE); expect(wrapped.code).toBe(plain.code);
+/// ```
+#[test]
+fn a_continuation_through_the_wrapper_concludes_the_open_merge_as_native_git_does() {
+    let wrapped_fixture: Fixture = fixture("merge-open-continue-through-the-wrapper");
+    let wrapped_repo: PathBuf = a_checkout_where_other_conflicts(&wrapped_fixture);
+    leave_the_merge_of_other_open(&wrapped_fixture, wrapped_repo.as_path());
+    let head_before: String = git_text(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["rev-parse", "HEAD"],
+    )
+    .trim()
+    .to_owned();
+    stage_the_resolution(&wrapped_fixture, wrapped_repo.as_path());
+    let plain_fixture: Fixture = fixture("merge-open-continue-direct");
+    let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
+    leave_the_merge_of_other_open(&plain_fixture, plain_repo.as_path());
+    stage_the_resolution(&plain_fixture, plain_repo.as_path());
+    let mut command: Command = wrapped_commit(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["merge", "--continue"],
+    );
+    command.env("GIT_EDITOR", "true");
+    let wrapped: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(wrapped.stderr.as_slice()).into_owned();
+    let plain: Observed = observe(
+        direct(&plain_fixture)
+            .current_dir(plain_repo.as_path())
+            .args(["merge", "--continue"])
+            .env("GIT_EDITOR", "true"),
+        b"",
+    );
+    let plain_said: String = String::from_utf8_lossy(plain.stderr.as_slice()).into_owned();
+    assert!(
+        !said.contains(THE_WAIT_LINE),
+        "the continuation does not wait for the merge it is ending: {said}"
+    );
+    assert_eq!(
+        wrapped.code, plain.code,
+        "the wrapper ends as native Git does: wrapped {said}, direct {plain_said}"
+    );
+    assert_eq!(
+        wrapped.code,
+        Some(0),
+        "the continuation concludes it: {said}"
+    );
+    assert!(
+        !wrapped_repo.join(".git/MERGE_HEAD").exists(),
+        "the merge that was open is concluded"
+    );
+    assert_eq!(
+        git_text(
+            &wrapped_fixture,
+            wrapped_repo.as_path(),
+            &["log", "--format=%s", "-1"]
+        ),
+        git_text(
+            &plain_fixture,
+            plain_repo.as_path(),
+            &["log", "--format=%s", "-1"]
+        ),
+        "both commits carry the message the merge wrote"
+    );
+    let other: String = git_text(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["rev-parse", "other"],
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(
+        parents_of(&wrapped_fixture, wrapped_repo.as_path(), "HEAD"),
+        vec![head_before, other],
+        "the concluded merge is the merge it was, on the branch it was asked for"
+    );
+    git(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&wrapped_fixture);
+    remove_settled(&plain_fixture);
+}
+
+/// The person stages a resolution of both conflicted paths,
+/// and says nothing else,
+/// so the next command concludes the merge.
+fn stage_the_resolution(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} resolved\n")).expect("file");
+    }
+    git(fixture, repo, &["add", "--", "one.txt", "two.txt"]);
 }
