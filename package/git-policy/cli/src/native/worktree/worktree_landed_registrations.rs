@@ -29,23 +29,19 @@
 
 use crate::worktree_registration_proof::read_record_here;
 use std::collections::HashSet;
+// What:     `use std::os::unix::ffi::OsStrExt as _;` imports the trait that turns the bytes of a
+//           path record into a path without a text conversion in between.
+// Why:      A worktree path is bytes, and a text conversion loses any byte that is not UTF-8.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { pathFromBytes } from '../path_bytes';
+// ```
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// One registration of the repository,
-/// as the sweep needs it.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Registration {
-    /// The administrative directory.
-    pub(crate) admin: PathBuf,
-    /// The worktree root the registration names.
-    pub(crate) worktree: PathBuf,
-    /// The branch its `HEAD` names,
-    /// as a full ref name.
-    pub(crate) branch: String,
-}
 
 /// One registration of the repository,
 /// with the branch its `HEAD` names when it names one.
@@ -73,50 +69,26 @@ pub(crate) struct RegisteredWorktree {
 }
 
 /// What:
-///  Every linked worktree the repository registers,
-///  with the branch each one has checked out.
-/// Why:
-///   The registrations are the only list of worktrees this repository owns,
-///  and each one's `HEAD` names its branch without a Git start:
-///  a file read decides which candidates exist,
-///  and Git runs only for a branch that landed.
-///  A worktree on a detached `HEAD` names no branch,
-///  so it is no candidate:
-///  nothing can land on a branch it does not have.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const registered = registrationsOf(commonDir); // throws the reason
-/// ```
-pub(crate) fn registrations_of(common_dir: &Path) -> Result<Vec<Registration>, String> {
-    let mut found: Vec<Registration> = Vec::new();
-    for one in registered_worktrees(common_dir)? {
-        let Some(branch) = one.branch else { continue };
-        found.push(Registration {
-            admin: one.admin,
-            worktree: one.worktree,
-            branch,
-        });
-    }
-    return Ok(found);
-}
-
-/// What:
 ///  Every registration of the repository,
 ///  in one listing of its `worktrees` folder,
 ///  with the branch each one's `HEAD` names when it names one.
 /// Why:
-///   The sweep and the report ask the same files the same question,
-/// and only what they keep differs:
-/// one
-///  needs a branch,
-/// the other needs the registration.
+///   Every question the sweep asks is asked of this one reading,
+///  and only what a caller keeps differs:
+///  a candidate needs a branch,
+///  because nothing can land on a branch a worktree does not have,
+///  and the question whether a worktree stands inside another needs the registration itself,
+///  whose `HEAD` may name no branch at all.
+///  A reader that kept only branch-bearing registrations made a worktree on a detached `HEAD`
+///  invisible,
+///  and a removal of the worktree around it took that worktree's edit and its own
+///  record with it (issue 6428's finding 3).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const registered = registeredWorktrees(commonDir); // throws the reason
 /// ```
-fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWorktree>, String> {
+pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWorktree>, String> {
     let folder: PathBuf = common_dir.join("worktrees");
     let listing = match std::fs::read_dir(folder.as_path()) {
         Ok(listing) => listing,
@@ -131,7 +103,7 @@ fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWorktree>, St
     let mut found: Vec<RegisteredWorktree> = Vec::new();
     for entry in listing.flatten() {
         let admin: PathBuf = entry.path();
-        let Some(worktree) = registered_worktree(admin.as_path()) else {
+        let Ok(worktree) = recorded_worktree(admin.as_path()) else {
             continue;
         };
         let branch: Option<String> = head_branch(admin.as_path());
@@ -142,25 +114,6 @@ fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWorktree>, St
         });
     }
     return Ok(found);
-}
-
-/// The worktree root a registration's `gitdir` file names,
-/// when that root is still a directory.
-fn registered_worktree(admin: &Path) -> Option<PathBuf> {
-    let text: Vec<u8> = read_record_here(
-        admin.join("gitdir").as_path(),
-        "the record that names its worktree",
-    )
-    .ok()?;
-    let recorded: PathBuf =
-        PathBuf::from(String::from_utf8_lossy(text.trim_ascii_end()).into_owned());
-    let pointer: PathBuf = if recorded.is_absolute() {
-        recorded
-    } else {
-        admin.join(recorded)
-    };
-    let root: PathBuf = std::fs::canonicalize(pointer.parent()?).ok()?;
-    return root.is_dir().then_some(root);
 }
 
 /// What:
@@ -235,9 +188,11 @@ pub(crate) fn registrations_a_removal_takes(
 ///  or the reason that record cannot be read.
 /// Why:
 ///  The record is the only thing that says where the worktree is,
-///  and one that is not text,
-///  or one that cannot be read at all,
-///  may name a worktree inside the one being removed:
+///  and its own bytes are the path it names:
+///  one that is not text still names a worktree,
+///  and the reading keeps every byte it was given rather than putting a replacement character where one stood
+///  (issue 6428's finding 4).
+///  A record that cannot be read at all may name a worktree inside the one being removed:
 ///  a reading that answered "not there" for it deletes that worktree's files and its own record with the outer one.
 ///  A path whose directory has gone is kept as recorded,
 ///  because a registration Git has not pruned yet may stand for a worktree that is still there.
@@ -258,13 +213,18 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
             refusal.into_words()
         );
     })?;
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return format!(
-            "the record that names the worktree of the registration {} is not text this program can read, so nothing proves no other worktree lies inside this one",
-            admin.display()
-        );
-    })?;
-    let recorded: PathBuf = PathBuf::from(text.trim_end());
+    // What: the record's own bytes, kept as bytes, never turned into text.
+    // Why:  a reader that decoded them put a replacement character where a byte that is not UTF-8 stood,
+    //       canonicalized a path that names nothing,
+    //       and skipped the registration as one to read,
+    //       so a removal of the worktree around it took that worktree's files and its own record
+    //       (issue 6428's finding 4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = Buffer.from(bytes.subarray(0, trimEnd)); // the bytes, never a lossy decode
+    // ```
+    let recorded: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(bytes.trim_ascii_end()));
     let pointer: PathBuf = if recorded.is_absolute() {
         recorded
     } else {
@@ -276,6 +236,15 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
             admin.display()
         ));
     };
+    // A word that names no folder of its own is a record nothing can place: its own bytes are kept, so a path
+    // that is not text resolves like any other, and one that resolves to the registration's own folder names no
+    // worktree at all. Reading it as "nothing inside" would answer for a tree that holds a worktree.
+    if parent == admin {
+        return Err(format!(
+            "the record that names the worktree of the registration {} names no folder of its own, so nothing proves no other worktree lies inside this one",
+            admin.display()
+        ));
+    }
     return Ok(std::fs::canonicalize(parent).unwrap_or_else(|_| return parent.to_path_buf()));
 }
 
@@ -331,9 +300,9 @@ impl RegisteredBefore {
     /// ```
     pub(crate) fn holds(
         &self,
-        one: &Registration,
+        admin: &Path,
     ) -> bool {
-        return self.admins.contains(&one.admin);
+        return self.admins.contains(admin);
     }
 }
 
