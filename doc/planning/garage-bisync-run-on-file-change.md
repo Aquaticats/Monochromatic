@@ -767,7 +767,8 @@ with the owner's request to fix the conflicts permanently:
   and "Rolled out on this PC at 2026-12-04T09:00:41-05:00".
 - Where:
   "Both, PC first (Recommended)":
-  the Mac's agent switches once this PC runs cleanly.
+  the Mac's agent switched at 2026-12-04T09:17:36-05:00,
+  after this PC ran cleanly.
 
 The settle pass stays;
 with no phantom left it finds nothing to do after an upload,

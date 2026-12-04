@@ -2062,6 +2062,29 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     fs::write(git.join(COMPLETE_MARKER), "github:example/b-tool 0.5.0\n")
         .expect("write the Git copy's completion marker");
     // A `cargo-binstall` copy: the program, and cargo's own record of the crate inside the version's folder.
+    // What: two finished names newer than `10.5.0`, of the same crate.
+    // Why: a third-party crate keeps its two newest finished versions, so the copy this run deletes is the one
+    //  outside them, and the folder keeps holding a version.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['1000.0.1', '1000.0.2']) {
+    //   const dir = join(root, 'cargo', 'fd-find', newer);
+    //   writeProgram(join(dir, 'bin', 'fd'));
+    //   writeFileSync(join(dir, '.crates.toml'), `"fd-find ${newer} (registry+https://github.com/rust-lang/crates.io-index)" = ["fd"]\n`);
+    // }
+    // ```
+    for newer in ["1000.0.1", "1000.0.2"] {
+        let directory: PathBuf = root.join("cargo").join("fd-find").join(newer);
+        write_program(&directory.join("bin").join("fd"));
+        fs::write(
+            directory.join(".crates.toml"),
+            format!(
+                "\"fd-find {newer} (registry+https://github.com/rust-lang/crates.io-index)\" = [\"fd\"]\n"
+            ),
+        )
+        .expect("write cargo's record of a newer finished version");
+    }
     let binstall: PathBuf = root.join("cargo").join("fd-find").join("10.5.0");
     write_program(&binstall.join("bin").join("fd"));
     fs::write(

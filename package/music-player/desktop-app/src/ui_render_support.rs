@@ -117,21 +117,25 @@ use slint::platform::{
     WindowEvent,
 };
 /// What:
-/// `use slint::{ComponentHandle, PlatformError, Rgb8Pixel};` imports a trait that gives windows `.window()` and `.global()`
+/// `use slint::{ComponentHandle, LogicalPosition, PlatformError, Rgb8Pixel};` imports a trait that gives windows
+/// `.window()` and `.global()`
 /// (a trait method is callable only when its trait is imported),
+/// the logical-pixel position a pointer event carries,
 /// the platform error type,
 /// and the 8-bit-per-channel pixel type.
 /// Why:
 /// the window needs the first,
-/// the platform's signature needs the second,
-/// and the frame buffer is made of the third.
+/// the pointer helper passes the second,
+/// the platform's signature needs the third,
+/// and the frame buffer is made of the fourth.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ComponentHandle, PlatformError, Rgb8Pixel } from "slint";
+/// import { ComponentHandle, LogicalPosition, PlatformError, Rgb8Pixel } from "slint";
 /// ```
 use slint::{
     ComponentHandle,
+    LogicalPosition,
     PlatformError,
     Rgb8Pixel,
 };
@@ -1174,6 +1178,46 @@ impl Rendered {
         // return [on, off];
         // ```
         return (on, off);
+    }
+
+    /// What:
+    /// `pub(crate) fn move_pointer_to(&self, x, y)` sends a pointer-move event to a place in the window and lets it settle.
+    /// Why:
+    /// a state layer shows only under the pointer,
+    /// and a drawn test has to put the pointer there to read the layer's pixels.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// movePointerTo(x: number, y: number): void { this.window.dispatchEvent({ kind: "pointerMoved", position: { x, y } }); this.wait(160); }
+    /// ```
+    pub(crate) fn move_pointer_to(
+        &self,
+        x: f32,
+        y: f32,
+    ) {
+        // What:     `self.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) });`
+        //           hands the window one pointer event at a logical pixel position; `{ position: ... }` builds that
+        //           event's one field.
+        // Why:      Slint hit-tests the element under the position from this event, which is what sets a TouchArea's
+        //           `has-hover`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.window.dispatchEvent({ kind: "pointerMoved", position: { x, y } });
+        // ```
+        self.window
+            .dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(x, y),
+            });
+        // What:     `self.wait(160);` lets the 100 ms state-layer fade finish before a frame is drawn; 160 ms is the
+        //           same settle the focus tests wait out.
+        // Why:      a frame drawn mid-fade would show a blend of the layer's colour and the fill under it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await this.wait(160);
+        // ```
+        self.wait(160);
     }
 }
 

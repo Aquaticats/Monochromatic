@@ -138,6 +138,9 @@ function fakePiApi(): {
     appendEntry(customType: string,) {
       registrations.push(`entry:${customType}`,);
     },
+    appendUsage(_record: unknown,) {
+      // Pi 1.8.0 lets an extension record usage the session's own messages do not carry; this host keeps no ledger.
+    },
     setSessionName() {
       registrations.push('session-name:set',);
     },

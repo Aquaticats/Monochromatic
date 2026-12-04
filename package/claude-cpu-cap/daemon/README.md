@@ -113,7 +113,9 @@ and the only watcher that noticed logged one line into a journal nobody was read
 - The process table under `<procRoot>`,
   which is `/proc` unless `CPU_WATCH_PROC_ROOT` points it at a fixture:
   one `stat` read per process gives the parent,
-  the program name the kernel holds and the start time.
+  the program name the kernel holds,
+  the start time,
+  the POSIX session and the controlling terminal.
 - The memory,
   cgroup and executable of the descendants of every session only,
   which are a handful:
@@ -136,27 +138,53 @@ and the only watcher that noticed logged one line into a journal nobody was read
 
 ### What a hook run is, and what a pass does when it cannot tell
 
-A session's descendants are of three kinds,
-measured on this host on 2026-12-02 between 22:59:15 and 23:08:16 -05:00,
-by 464 samples of four sessions one second apart and by 2 106 polls of their direct children 50 ms apart
-(the round's report names both tables):
+Claude Code starts a command hook in a session of its own,
+with no controlling terminal.
+The hooks reference says both things,
+and its own words are:
 
-- two standing servers per session,
-  direct children that appear 0.5 to 2.8 seconds after the session and live as long as it does;
-- tool commands,
-  inside the `claude-code-bash` cgroup;
-- hook runs,
-  direct children that are outside that cgroup and appear at tool calls,
-  living tens of milliseconds.
+> command hooks run in their own session without a controlling terminal
 
-A pass judges a direct child of a session by age when it is outside the tool cgroup
-and started 60 seconds or more after the session did,
-which is 20 times the latest standing server measured.
-Comparing the whole cgroup path by component,
-not its last,
-keeps a process in a cgroup nested below the tool cgroup inside it.
+> Shell form runs when `args` is absent.
+> The command string is passed to a shell:
+> `sh -c` on macOS and Linux,
+> Git Bash on Windows,
+> or PowerShell when Git Bash isn't installed.
 
-What cannot be told is never judged by age and never alerts by age:
+> Source:
+> `https://code.claude.com/docs/en/hooks`,
+> the page titled "Hooks reference - Claude Code Docs",
+> read 2026-12-04 with `agent-browser` (the quotes are in
+> `doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`).
+
+So the hook program itself is a direct child of the session,
+it leads a POSIX session of its own,
+and its controlling terminal is 0.
+Every other child of a session inherits the session's own session and its terminal:
+the two standing servers,
+and the shell of a tool command (which leads a session of its own too,
+as a hook does,
+and is told from one by its cgroup).
+
+A pass therefore judges a direct child of a session a hook run when all three hold:
+
+- `stat` field 6,
+  the POSIX session,
+  is the child's own process id;
+- `stat` field 7,
+  the controlling terminal,
+  is 0;
+- the child is outside the `claude-code-bash` cgroup,
+  where Claude Code caps a session's tool commands.
+  The whole cgroup path is compared by component,
+  not its last,
+  so a cgroup nested below the tool cgroup stays inside it.
+
+No age is read,
+and no command line:
+the two fields come from the one `stat` read a pass already makes for every process.
+
+What cannot be told is never judged a hook run and never alerts:
 
 - a child whose `cgroup` line cannot be read;
 - every child on a host whose tool cgroup directory does not exist,
@@ -167,10 +195,17 @@ A session's alert line names which of those states left it without a judged run,
 and says `no hook run open` when every child was judged and none was one;
 the three clauses stand in "What the owner sees".
 
-Two limits of that test are known:
+What the test still misses,
+and what it can take that is not a hook,
+measured on this host on 2026-12-04:
 
-- a standing server that starts more than 60 seconds after its session reads as a hook run,
-  and its age keeps that session's hook-run alert standing;
+- a hook run that Claude Code ever starts inside the session's own session is not told and is left alone;
+  no run of this host had that shape.
+- a helper Claude Code starts for its own purposes the same way is judged a hook run.
+  Seven processes of the `claude` program itself had the shape in the measurement below,
+  the longest of them 129 ms old;
+  no run judged there lived past 2.9 seconds,
+  so a window of 3 seconds or more ends none of them.
 - a session whose `comm` is not `claude` is not seen at all,
   which every session of this host is.
 
@@ -197,6 +232,10 @@ and a limit of 0 is the positive control that makes it fire.
   No hook run lived longer than the 50 ms poll of a 150 second watch,
   the slowest run of the incident took 0.65 seconds on a quiet host,
   and the pile lived minutes.
+  A later measurement of 2026-12-04 saw the same:
+  of the runs it watched,
+  the median lived tens of milliseconds and the
+  longest lived seconds (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`).
 - `memory-taken-percent` 85:
   percent of the host's memory not available.
   The measurement above saw at most 52.9 percent taken (29.7 GiB of room of 61.7 GiB),
@@ -267,12 +306,20 @@ It ends no process and signals none.
 It reads,
 logs and tells.
 
-Ending a session's runaway child on its own needs a test that cannot mistake something a session needs for a hook run,
-and the age test here has that known false positive:
-a server that starts 60 seconds or more after its session reads as a hook run.
-So nothing here kills,
-and which process could be killed safely is the project's decision,
-not this package's.
+The owner has decided that a hook which makes no progress may be ended by this watcher,
+once its test for a hook run is
+exact and once a window and a number of bytes are measured and chosen
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of the owner,
+recorded at 2026-12-04T05:48:50-05:00").
+The test is exact now (the false positive the answer named,
+a server that starts late reading as a hook run,
+is gone),
+and the progress real hook runs make is measured
+(`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`),
+but no window and no number of bytes is chosen yet:
+until the owner picks one,
+nothing here kills.
 
 The unit is not restarted by a change to this package;
 the coordinating session restarts `claude-cpu-watch.service` after a merge,

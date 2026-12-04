@@ -749,25 +749,73 @@ Fastly or the server.
   (verbatim) of the lint findings,
   which covers the oxlint errors and warnings and the Markdown findings of this package's files.
 
-- 2026-12-04T09:14:00-05:00, answered by the owner through the question tool, after the session built three first-screen directions
-  (`design/first-screen-directions-2026-12-04/`, commit `95c48b8c79`):
-  - "On the home page: None of these are satisfactory. AI is still unable to make good designs. Keep the general design unchanged for now." (verbatim),
-    so the first-screen layout and the visual design stay as they are, and the directions stay on record as rejected;
-  - "Strip their metadata" for the four photo originals, whose EXIF and XMP held the camera body serial number and Lightroom data
-    (no GPS, no name): commit `5f4f402c65` rewrote them with `jpegtran -copy icc`, same decoded pixels;
-  - "Delete old release archives" for the copies of `src/content/monochromatic-homepage.avif`, a screenshot that names the college,
-    which commit `76b73849ba` removed from the content (and whose message quotes the image's text, the session's mistake);
-  - "It's a public site and we don't need any permission." (verbatim) for a screenshot of Xinyan Chen's site.
-  Found while answering: every build's archive is also served from the bucket's rollback prefix through CloudFront
+- 2026-12-04T09:14:00-05:00,
+  answered by the owner through the question tool,
+  after the session built three first-screen directions
+  (`design/first-screen-directions-2026-12-04/`,
+  commit `95c48b8c79`):
+  - "On the home page:
+    None of these are satisfactory.
+    AI is still unable to make good designs.
+    Keep the general design unchanged for now."
+    (verbatim),
+    so the first-screen layout and the visual design stay as they are,
+    and the directions stay on record as rejected;
+  - "Strip their metadata" for the four photo originals,
+    whose EXIF and XMP held the camera body serial number and Lightroom data
+    (no GPS,
+    no name):
+    commit `5f4f402c65` rewrote them with `jpegtran -copy icc`,
+    same decoded pixels;
+  - "Delete old release archives" for the copies of `src/content/monochromatic-homepage.avif`,
+    a screenshot that names the college,
+    which commit `76b73849ba` removed from the content (and whose message quotes the image's text,
+    the session's mistake);
+  - "It's a public site and we don't need any permission."
+    (verbatim) for a screenshot of Xinyan Chen's site.
+  Found while answering:
+    every build's archive is also served from the bucket's rollback prefix through CloudFront
   (`https://amazon.aquati.cat/builds/<build>/aquati.cat_<build>.tar` answered 200 on 2026-12-04),
   so deleting a GitHub release leaves its archive public until the bucket's `builds/<build>/` copy goes too.
 
-- Where the work stands, 2026-12-04T09:16:00-05:00: build `2026.12.04.134136-515f014eed11` is live on all five names with real images
-  (browser check: 30 loads, none broken).
-  Run 47350855296 publishes `76b73849ba` (no college image); a publish of `5f4f402c65` (stripped photos) is queued behind it.
-  Open: delete the releases `2026.12.04.134136-515f014eed11` and `2026.12.04.124636-e3b3f06f8575` and their bucket rollback copies once run 47350855296 ends;
-  the lint findings (Pi unit `pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`);
-  the case studies, whose facts need the owner;
+- 2026-12-04T09:25:00-05:00,
+  the session acted on the owner's "Delete old release archives":
+  run 47350855296 published `76b73849ba` (build `2026.12.04.140949-76b73849ba12`,
+  all eight jobs green);
+  then the releases `2026.12.04.134136-515f014eed11` and `2026.12.04.124636-e3b3f06f8575` of `Aquaticats/aquati.cat-builds` were deleted with their tags
+  (GitHub allows deleting an immutable release,
+  and its tag name cannot be reused),
+  their `builds/<build>/` copies in the bucket were deleted,
+  and CloudFront `/builds/*` was invalidated.
+  Checked after:
+  `/monochromatic-homepage.5884e1ecca.avif` answers 404 on all five names,
+  and the old archive answers 404 on both AWS names and as a GitHub release download.
+  A rollback to those two builds is no longer possible,
+  which the owner accepted with that option.
+  The owner answered "Draft them;
+  I correct (Recommended)" for the case studies;
+  a Pi writer drafts them on the branch `feat/ssg-aquati-cat-case-study-drafts`,
+  and nothing is published until the owner corrects them.
+
+- 2026-12-04T09:58:00-05:00:
+  run 47352311833 published the stripped photos (the live `slinky.a70444ae86.jpg` reads no metadata with `exiv2 -pa`),
+  and run 47354208183 published commit `ed76c9991c`,
+  where the Using MDX page stops calling the site "this Astro theme"
+  (a leftover from the template it was copied from) in English,
+  Catalan and Chinese;
+  the live `/en/mdx` reads "on this site".
+
+- Where the work stands,
+  2026-12-04T09:58:00-05:00:
+  build `2026.12.04.144236-ed76c9991c1d` is live on all five names.
+  Open:
+  the lint findings (Pi unit `pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`,
+  worktree `.claude/worktrees/pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`),
+  to review and merge when its unit ends;
+  the case-study drafts (Pi unit `pi-ssg-aquati-cat-case-study-drafts`,
+  branch `feat/ssg-aquati-cat-case-study-drafts`),
+  to show the owner for corrections before anything is published,
+  then the Catalan copies;
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building

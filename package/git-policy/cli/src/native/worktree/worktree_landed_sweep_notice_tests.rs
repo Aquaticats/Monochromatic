@@ -34,6 +34,7 @@ fn a_sweep_that_removed() -> LandedSweep {
         removed: vec![RemovedWorktree {
             worktree: PathBuf::from("/a worktree/with a space"),
             branch: String::from("refs/heads/feature"),
+            past_programs: Vec::new(),
         }],
         ..LandedSweep::default()
     };
@@ -88,6 +89,47 @@ fn a_removed_worktree_says_an_ignored_directory_went_unread() {
 /// ```ts
 /// expect(landedSweepLines(aSweepThatHandedOneOver())[0]).toContain('handed the removal of the worktree');
 /// ```
+/// What:
+///  A removal that went on past a listed program says so in a line of its own,
+///  naming the program as the kernel shows it,
+///  and never says the program is outside the worktree.
+/// Why:
+///  The owner's answer of 2026-12-04:
+///  the notice names the program and says the removal went on past a listed program
+///  (issue 6321),
+///  and the answer of 2026-11-15 is that the gap is said in those words rather than by calling such a process outside.
+///  What the list gives up is in the same line,
+///  so a person whose program really worked there reads what it cost.
+#[test]
+fn a_removal_that_went_past_a_listed_program_names_it_and_says_so() {
+    let sweep: LandedSweep = LandedSweep {
+        landed_branch: String::from("main"),
+        removed: vec![RemovedWorktree {
+            worktree: PathBuf::from("/a worktree/locked"),
+            branch: String::from("refs/heads/feature"),
+            past_programs: vec![String::from("kscreenlocker_g")],
+        }],
+        ..LandedSweep::default()
+    };
+    let lines: Vec<String> = landed_sweep_lines(&sweep);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    let line: &str = lines[1].as_str();
+    assert!(line.contains("named `kscreenlocker_g`"), "{line}");
+    assert!(line.contains("/a worktree/locked"), "{line}");
+    assert!(
+        line.contains("went on past a listed program"),
+        "the line says what the removal did: {line}"
+    );
+    assert!(
+        line.contains("A listed program that really works there loses that folder"),
+        "the line says what the list costs: {line}"
+    );
+    assert!(
+        !line.contains("is outside"),
+        "the line never says the program is outside the worktree: {line}"
+    );
+}
+
 #[test]
 fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
     let sweep: LandedSweep = LandedSweep {
@@ -108,6 +150,7 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
                 tries: 0,
                 transport: false,
             },
+            past_programs: Vec::new(),
         }],
         ..LandedSweep::default()
     };
@@ -266,6 +309,7 @@ fn a_commit_a_removal_would_have_deleted_is_said_before_the_removal() {
         removed: vec![RemovedWorktree {
             worktree: PathBuf::from("/a worktree/held"),
             branch: String::from("refs/heads/feature"),
+            past_programs: Vec::new(),
         }],
         ..LandedSweep::default()
     };

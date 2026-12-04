@@ -360,6 +360,26 @@ pub fn run(arguments: &[String]) -> i32 {
             return EXIT_NOT_LISTENING;
         }
     };
+    // What:
+    //  The record of the real Git this service runs is written beside the address it bound, before it serves.
+    // Why:
+    //  A command whose `PATH` offers no real Git reads it back (`invocation/real_git_record.rs`),
+    //  and a service a command starts itself writes no unit for that command to read instead.
+    //  An abstract address has no file beside it, and a run that serves no instance names no worktree to record for;
+    //  a record that cannot be written is one line of the service's log and never a refusal to serve.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (address has a path && instance !== undefined) writeRecordedGit(recordFile(dirname(address.path), instance), git);
+    // ```
+    if let (Bind::Path(socket), Some(instance)) = (&address, named_instance.as_deref())
+        && let Err(error) =
+            crate::real_git_record::written_beside(socket.as_path(), instance, git.as_path())
+    {
+        crate::service_warn!(
+            "the record of the real Git this service runs cannot be written: {error}"
+        );
+    }
     let context: LandContext = LandContext {
         git: GitContext {
             real_git: git,

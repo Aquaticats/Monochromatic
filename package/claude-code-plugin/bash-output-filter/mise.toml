@@ -1,5 +1,16 @@
 [tasks.lint]
-extends = "lint"
+description = "Check that the committed bundle is what this package's build writes, then type check this package and lint it"
+# Three steps in order, not the shared fanout template.  `check:bundle` goes first because it holds the state every session on this
+# machine runs at each Bash call, and this package's `lint:oxlint` dies on the TypeScript 7.1.0-beta panic behind its semantic bridge
+# often enough that a step after it can go unrun: five rounds on 2026-12-04 failed 4 of them with the same panic, and the same four
+# of five failed with the round's new file moved away (`doc/troubleshooting/typescript-7-config-registry-nil-panic.md`).
+run = ["mise run check:bundle", "mise run lint:types", "mise run lint:oxlint"]
+
+[tasks."check:bundle"]
+description = "Build this package, then fail when a committed file under bundle/node differs from what the build writes, naming each file with the digest the commit holds and the digest the build writes"
+# The build runs first, through `depends` rather than a `run` array, so this task reads the files a build of this tree has just written.
+depends = ["build:js:node"]
+run = "node src/check-the-committed-bundle-is-what-its-source-builds.ts"
 
 [tasks."lint:types"]
 extends = "lint:types"

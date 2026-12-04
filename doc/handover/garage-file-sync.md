@@ -46,10 +46,13 @@ with `--conflict-resolve path2` (owner's pick of 2026-12-04T08:53:16-05:00),
 so a save between the passes no longer makes a conflict copy;
 the steps and measurements are in the troubleshooting doc,
 section "Rolled out on this PC at 2026-12-04T09:00:41-05:00".
-The Mac's agent runs both passes with `--conflict-resolve newer` since 2026-11-25T21:15:56-05:00,
-and switches next (owner's pick:
+The Mac's agent made the same switch at 2026-12-04T09:17:36-05:00 (owner's pick:
 both machines,
 this PC first).
+The Windows template in Stage D still compares times and is untested with the hasher remote;
+switch it the same way,
+and prove it,
+before installing it.
 
 Open:
 
@@ -67,8 +70,21 @@ Open:
   The throwaway proof passed with `--conflict-resolve path2` and a `hasher` remote on the local side
   (troubleshooting doc,
   section "Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00");
-  this PC switched at 2026-12-04T09:00:41-05:00,
-  and the Mac's agent is next.
+  this PC switched at 2026-12-04T09:00:41-05:00 and the Mac's agent at 09:17:36-05:00.
+- At 2026-12-04T09:06:31-05:00 two files this PC had deleted at 08:07:18 (a rename) came back into the bucket,
+  uploaded by neither this PC nor the Mac;
+  this PC downloaded them at 09:10:16.
+  The owner named FolderSync on Android as the only other writer;
+  its log shows a run that started at 09:00 and transferred 17 files,
+  `.typ` files among them,
+  so FolderSync put them back,
+  although its "Sync deletions" is on (owner).
+  Why is unknown:
+  FolderSync is closed source,
+  and the owner chose not to run a probe file through two of its runs (2026-12-04T09:28:04-05:00).
+  Both files were deleted from the bucket,
+  this PC and the Mac in one command at about 2026-12-04T09:16:59-05:00 (owner:
+  delete everywhere).
 - The five `main.kdbx.conflictN` copies were removed from this PC,
   the bucket and the Mac at 2026-11-25T23:19:24-05:00.
 - The other 29 conflict copies were resolved by 2026-11-25T23:53:24-05:00,
@@ -565,7 +581,7 @@ The
          <array>
              <string>/bin/sh</string>
              <string>-c</string>
-             <string>/opt/homebrew/bin/rclone bisync garage:files/Plain /Users/USERNAME/Plain --config /Users/USERNAME/.config/rclone/rclone.conf --filter-from /Users/USERNAME/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --conflict-resolve newer --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v &amp;&amp; /opt/homebrew/bin/rclone bisync garage:files/Plain /Users/USERNAME/Plain --config /Users/USERNAME/.config/rclone/rclone.conf --filter-from /Users/USERNAME/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --conflict-resolve newer --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v</string>
+             <string>/opt/homebrew/bin/rclone bisync garage:files/Plain :hasher,remote=/Users/USERNAME/Plain,hashes=md5: --config /Users/USERNAME/.config/rclone/rclone.conf --filter-from /Users/USERNAME/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --compare size,checksum --conflict-resolve path2 --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v &amp;&amp; /opt/homebrew/bin/rclone bisync garage:files/Plain :hasher,remote=/Users/USERNAME/Plain,hashes=md5: --config /Users/USERNAME/.config/rclone/rclone.conf --filter-from /Users/USERNAME/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --compare size,checksum --conflict-resolve path2 --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v</string>
          </array>
          <key>StartCalendarInterval</key>
          <dict>

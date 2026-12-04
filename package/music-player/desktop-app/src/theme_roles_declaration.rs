@@ -87,8 +87,7 @@ define_role_set! {
     deck => "deck",
     /// Background of the playing row.
     current_row => "currentRow",
-    /// Menus,
-    /// search header and snackbar surface.
+    /// Menus and search header surface.
     surface_high => "surfaceHigh",
     /// Primary text and icons.
     on_surface => "onSurface",
@@ -226,8 +225,7 @@ pub(super) struct SchemeSpec {
     pub(super) deck: Role,
     /// The background of the playing row.
     pub(super) current_row: Role,
-    /// Menus,
-    /// search header and snackbar surface.
+    /// Menus and search header surface.
     pub(super) surface_high: Role,
     /// Primary text and icons.
     pub(super) on_surface: Role,

@@ -77,6 +77,13 @@ pub struct RemovedWorktree {
     /// The branch it had checked out,
     /// which is kept.
     pub branch: String,
+    /// The programs whose hidden processes the removal went on past,
+    /// each by the name the kernel shows for it,
+    /// empty when it went past none.
+    /// Private because it is only ever words for a person:
+    /// the notice a merge prints is the one reader,
+    /// and nothing here decides what is removed.
+    pub(crate) past_programs: Vec<String>,
 }
 
 /// A worktree this sweep removed and left something in:
@@ -93,6 +100,11 @@ pub struct RemovedAroundWorktree {
     /// What stands where it was,
     /// each with what it is.
     pub left: Vec<Boundary>,
+    /// The programs whose hidden processes the removal went on past,
+    /// each by the name the kernel shows for it,
+    /// empty when it went past none.
+    /// Private for the reason `RemovedWorktree::past_programs` gives.
+    pub(crate) past_programs: Vec<String>,
 }
 
 /// A worktree this sweep left,
@@ -132,6 +144,11 @@ pub struct UnfinishedWorktree {
     /// What the removal said,
     /// which names the registration that stayed and every command that finishes it.
     pub report: String,
+    /// The programs whose hidden processes the removal went on past,
+    /// each by the name the kernel shows for it,
+    /// empty when it went past none.
+    /// Private for the reason `RemovedWorktree::past_programs` gives.
+    pub(crate) past_programs: Vec<String>,
 }
 
 /// A worktree whose branch landed and whose removal the commit service performs,
@@ -147,6 +164,12 @@ pub struct HandedOverWorktree {
     /// The record the service reads,
     /// whose id is the name this wrapper keeps what became of the removal under.
     pub record: WorkItem,
+    /// The programs whose hidden processes this merge's own reading went on past,
+    /// each by the name the kernel shows for it,
+    /// empty when it went past none.
+    /// Private because it is only ever words for a person,
+    /// exactly as `RemovedWorktree::past_programs` is.
+    pub(crate) past_programs: Vec<String>,
 }
 
 /// A worktree whose branch landed and which nothing proves the wrapper made.
