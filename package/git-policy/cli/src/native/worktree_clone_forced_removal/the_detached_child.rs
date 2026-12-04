@@ -116,9 +116,10 @@ use std::path::{
 /// Why:
 ///  These moved to `the_acts_the_child_makes.rs` as the child's own subject
 ///  (`AGENTS.md` rule `MXL`),
-///  and `the_childs_act.rs`,
-///  `the_holders_a_force_ends.rs` and the test sidecars
-///  write the paths they wrote before.
+///  and three callers write the paths they wrote before:
+///  `the_childs_act.rs`,
+///  `the_holders_a_force_ends.rs`,
+///  and the two test sidecars.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
