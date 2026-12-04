@@ -187,16 +187,16 @@ pub(crate) enum NestedRefs {
 /// ```
 fn own_git_pointer(entry: &str) -> Option<String> {
     let directory: &str = entry.strip_suffix('/')?;
-    // What:     `format!("{directory}{GIT_POINTER}")` builds owned text by filling the two names into
+    // What:     `format!("{directory}/{GIT_POINTER}")` builds owned text by filling the two names into
     //           a template.
-    // Why:      the pointer's path is the entry's own name with `.git` after it, and it is kept as
+    // Why:      the pointer's path is the directory's own name and `.git` below it, and it is kept as
     //           owned text because the entry is only borrowed here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `${entry}.git`;
+    // return `${directory}/.git`;
     // ```
-    return Some(format!("{directory}{GIT_POINTER}"));
+    return Some(format!("{directory}/{GIT_POINTER}"));
 }
 
 /// What:

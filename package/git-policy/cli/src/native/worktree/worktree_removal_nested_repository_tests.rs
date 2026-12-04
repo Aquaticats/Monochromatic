@@ -16,6 +16,7 @@
 use super::{
     NestedRefs,
     lines_for_the_nested_repository,
+    own_git_pointer,
 };
 
 /// What:
@@ -126,5 +127,32 @@ fn a_nested_repository_with_no_reference_writes_no_line() {
     assert!(
         lines.is_empty(),
         "a repository with no reference writes nothing: {lines:?}"
+    );
+}
+
+/// What:
+///  The `.git` a directory entry would hold is that entry's own name and `.git` below it.
+/// Why:
+///  The first version of this file joined the two without the slash between them,
+///  so every control of the removal passed a directory whose pointer it never looked at,
+///  and the record named no tip at all.
+///  This control holds the shape without a removal,
+///  so the next edit to it fails here rather than in a run on a rented machine.
+#[test]
+fn the_pointer_of_a_directory_entry_is_that_entry_and_dot_git_below_it() {
+    assert_eq!(
+        own_git_pointer("nested/"),
+        Some(String::from("nested/.git")),
+        "a directory entry's pointer is the entry's own name and `.git` below it"
+    );
+    assert_eq!(
+        own_git_pointer("a/b/"),
+        Some(String::from("a/b/.git")),
+        "an entry several folders deep keeps its own path"
+    );
+    assert_eq!(
+        own_git_pointer("output.bin"),
+        None,
+        "a file of the listing is no working copy, so it has no pointer"
     );
 }
