@@ -5,6 +5,21 @@
 //! and the note that names no process that is there.
 
 use super::*;
+/// What:
+///  `wait_within` waits for a child the caller owns,
+///  and ends it past the ceiling it is given;
+///  `fixture` names a folder of this call's own,
+///  `spawn_owned_quiet` starts a child the thread's fixtures end and whose three streams nobody reads.
+/// Why:
+///  A child's own end is waited for with a bound the control states,
+///  and both fixtures are this package's own rather than a copy here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './process/child_waited_for_within_a_ceiling.js';
+/// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::test_support::{
     fixture,
     spawn_owned_quiet,

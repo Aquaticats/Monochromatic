@@ -6,6 +6,19 @@
 //! and the note's own life beside the address a service bound.
 
 use super::*;
+/// What:
+///  `Duration` is a length of time,
+///  kept as a count of nanoseconds and a count of seconds;
+///  the siblings a reader might expect are `Instant` (a moment) and `SystemTime` (a wall clock).
+/// Why:
+///  The control's own waits are stated as spans,
+///  which a channel's `recv_timeout` takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // milliseconds, as `node` reads them
+/// ```
+use std::time::Duration;
 
 /// The instance these controls write a note for:
 /// a worktree's own name,
@@ -296,7 +309,7 @@ fn two_writes_of_one_note_at_once_both_succeed() {
             // ```ts
             // letGo.send();
             // ```
-            let _sent: Result<(), ()> = let_go.send(());
+            let _sent: Result<(), std::sync::mpsc::SendError<()>> = let_go.send(());
         }
         for thread in threads {
             // What: `join()` waits for the thread, `expect` gives its answer or ends the control, and `result` is what its write answered.
