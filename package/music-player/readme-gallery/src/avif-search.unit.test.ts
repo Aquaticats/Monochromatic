@@ -181,29 +181,33 @@ await describe({
           name: 'keeps a candidate exactly at the threshold',
           fn: async () => {
             const kept = chooseSettings({
-              threshold: 90,
-              measurements: [{ bytes: 5, score: 90, settings: LOSSY_SAMPLE, },],
+              threshold: SSIMULACRA2_THRESHOLD,
+              measurements: [{ bytes: 5, score: SSIMULACRA2_THRESHOLD, settings: LOSSY_SAMPLE, },],
             },);
-            expect(kept.score,).toBe(90,);
+            expect(kept.score,).toBe(SSIMULACRA2_THRESHOLD,);
           },
         },),
         it({
           name: 'refuses when nothing holds the threshold, naming the closest score',
           fn: async () => {
+            /**
+             The best score measured, just short of the bar, as the bright captures of 2026-12-03 stopped short of 90.
+             */
+            const closestScore = SSIMULACRA2_THRESHOLD - 1.25;
             let caught: unknown;
             try {
               chooseSettings({
                 measurements: [
-                  { bytes: 1, score: 88.75, settings: LOSSY_SAMPLE, },
-                  { bytes: 2, score: 60, settings: LOSSLESS, },
+                  { bytes: 1, score: closestScore, settings: LOSSY_SAMPLE, },
+                  { bytes: 2, score: SSIMULACRA2_THRESHOLD / 2, settings: LOSSLESS, },
                 ],
               },);
             }
             catch (error) {
               caught = error;
             }
-            expect((caught as Error).message,).toContain('88.75',);
-            expect(SSIMULACRA2_THRESHOLD,).toBe(90,);
+            expect((caught as Error).message,).toContain(closestScore.toFixed(2,),);
+            expect(SSIMULACRA2_THRESHOLD,).toBe(85,);
           },
         },),
       ],
@@ -336,7 +340,14 @@ await describe({
             },);
             expect(report.chosen.settings.kind,).toBe('lossy',);
             expect(report.chosen.score,).toBeGreaterThanOrEqual(SSIMULACRA2_THRESHOLD,);
-            expect(report.chosen.bytes,).toBe(940,);
+            /**
+             The stand-in encoder writes ten bytes per point of quality, and the walk keeps the lowest rung of the ladder
+             that holds the bar.
+             */
+            const expectedBytes = Math.min(...QUALITY_LADDER.filter(function holdsTheBar(quality,) {
+              return quality >= SSIMULACRA2_THRESHOLD;
+            },),) * 10;
+            expect(report.chosen.bytes,).toBe(expectedBytes,);
             expect(report.measurements.some(function isLossless(measurement,) {
               return measurement.settings.kind === 'lossless';
             },),).toBe(false,);

@@ -1,0 +1,192 @@
+# Report: the held cargo-shadow branch of issue 6440 against `main`
+
+Unapproved and non-final.
+A read-only survey for issue 6440,
+written by an agent on 2026-12-02.
+The owner declares completion.
+Nothing was built,
+run from source,
+or changed;
+no repository file was written and no commit of this round exists.
+Every verdict rests on reading the code,
+the controls and the repository's records,
+and `keep/table.md` names which for each one.
+
+## The count of states by verdict
+
+Eighteen states,
+counted from the headings of `keep/table.md`:
+
+- `KEPT` (main covers it today): 12,
+  `S1`, `S5`, `S6`, `S7`, `S8`, `S9`, `S10`, `S11`, `S13`, `S14`, `S16`, `S17`.
+- `ROUND`: 4,
+  `S2`, `S3`, `S4`, `S15`.
+- `SENTENCE`: 2,
+  `S12`, `S18`.
+
+## Each `ROUND` in one line
+
+- `S2`, a short volume removes whole toolchain folders, oldest first.
+  Lost: the space, and with it the runs on that volume
+  (6.5 MB free on 2026-11-11;
+  two passes on 2026-11-13 judged 60,400 and 62,259 trees and kept every one).
+  Reached without forcing: the build base grows past the volume's free space while old folders stand.
+  Cheapest safe change: one folder-level step in `lean run`, before the trees pass, that runs only under the bound,
+  takes the oldest `toolchain/<name>` folders first and removes them through `main`'s existing claim and trash
+  primitive;
+  one control: a short volume with two old folders removes the older whole and keeps the newer.
+- `S3`, a pinned toolchain's old folder goes too.
+  Lost: the build artifacts of that folder, which costs a rebuild (the owner accepted that price on 2026-11-15).
+  Reached without forcing: a worktree still pins an old nightly and does not build with it;
+  53 did on 2026-11-13 while none built, keeping 1.17 TB.
+  Cheapest safe change: the folder step of `S2` does not consult the pin set, which stays the toolchain step's own
+  question;
+  one control: a pinned folder older than the age with no process in it goes, and with a process in it stays.
+- `S4`, the three approved bounds (296 GiB free, six hours, thirty minutes).
+  Lost: nothing by themselves;
+  a recorded decision of 2026-11-15 names them, and no run has acted on them.
+  Reached without forcing: every pass of the mechanism acts on them.
+  Cheapest safe change: three constants in `src/lean_policy.rs` beside their measurements and the answer's line,
+  with the run's shorter deadline winning;
+  one control: a folder five hours old stays under a short volume.
+- `S15`, a directory that is not a build folder is left alone.
+  Lost: whatever a person's directory under the build base holds, with no copy.
+  Reached without forcing: a directory below `toolchain/<any name>/` (or below `<base>/<2 hex>/`) that holds a
+  subdirectory and nothing of Cargo's is listed as a tree and removed after twenty-one idle days.
+  No record shows a real run meeting it.
+  Cheapest safe change: refuse to judge a directory whose own name is not a build layout's, and name it;
+  one control: a person's directory below `toolchain/` stays at thirty idle days while a real tree still goes.
+
+## Each branch in one line
+
+- `origin/feat/cargo-shadow-cli-removes-by-itself-the-build-folders-of-old-toolchains-by-size-and-last-modified-time`
+  (tip `b4984b5749`, 6 commits ahead, 14,758 behind):
+  it alone holds the whole-folder free-space mechanism (`S2`), the pin-free folder rule (`S3`), the three bounds
+  (`S4`) and the layout refusal (`S15`),
+  and it would take back part of `S17`;
+  it does not merge cleanly today (`git merge-tree --write-tree` exits 1, six conflicted files).
+- `refs/heads/test/review-cargo-shadow-cli-removes-by-itself-...` (local only, tip `744824fdc2`, 4 ahead, 16,114
+  behind):
+  it holds the first four commits of the same work and neither of the tip's two fixes;
+  it was never pushed, so it is no merge candidate.
+
+## The decisions that bear on it, one line each
+
+- `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17` to `:36`:
+  each tool cleans up what it made, "by size and last-modified time";
+  the branch rests on it for the folder unit and the folder's own time and reads "size" as the volume's free space.
+- `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53` to `:57`:
+  the three bounds and "pinned toolchains included when old" approved;
+  main carries none of the four.
+- `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:2499` to `:2565`:
+  age removal belongs inside `cargo-shadow lean`, per build unit, whole, under cargo's own lock;
+  the branch rests on the "inside lean" half and departs in unit and lock (it takes none).
+- `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:1235`:
+  "not used for a day" reads as an access time more than two days old;
+  main rests on it for `UNIT_AGE_BAR_SECONDS`, and a rebuilt folder step must say which kind of age it weighs.
+- `doc/planning/lean-build-dirs.md:711` to `:726`:
+  mechanisms A to F decided, the toolchain step removing unpinned nightlies after the grace;
+  the branch adds a sixth mechanism and names it G, which `:1523` already uses for another subject.
+- `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md:1741` to `:1750` and `:486` to `:520`:
+  the tree rule's fate is open and the retired-toolchain arm is what ships;
+  a round that builds `S2` has to say what happens to the tree rule and the toolchain step beside it.
+- `doc/decision/cargo-build-dir-host-cache.md:302` to `:307` and `:324` to `:326`:
+  throwaway builds outlive their worktree and empty shard directories are harmless;
+  the branch removes the toolchain folder itself, a byte-free difference.
+- `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md:263` to `:276`:
+  the hold is over for issues 6377, 6386, 6425 and 6440;
+  this is what lets a round of the issue start in a worktree.
+
+## What the table says for each of the three ways forward
+
+- Merged as it stands once brought up to `main`:
+  it brings `S2`, `S3`, `S4` and `S15`,
+  duplicates ten states `main` already covers,
+  takes back part of `S17` (its `is_claim_name` accepts `2026-11-28-notes`),
+  and needs a rewrite of the wiring in four files,
+  because `main` moved 350 commits and 5,450 insertions under the branch's paths and moved `run_toolchains` and
+  `run_mechanism` into files of their own.
+- Its states rebuilt on `main` by a fix round:
+  four states, three of them one mechanism, each with one control already named;
+  every safety they need exists on `main` (claim and identity check, sweep, process scan, activity re-check, bars,
+  free-space read, pin set),
+  and the branch's 20 tests are the specification.
+  The round must also answer the two questions the owner's 2026-11-28 answer leaves open and say what happens to the
+  tree rule.
+- Left where it is:
+  `main` keeps every tree of a pinned toolchain and every tree inside its seven-day bar, so the 6.5 MB state and the
+  1.17 TB have no answer on `main`;
+  the 2026-11-13 decision has no folder-level implementation;
+  and the branch ages (14,758 commits behind, six conflicts, a version file 23 alphas behind the source).
+
+The table recommends none of the three.
+
+## The verdicts I could not reach by reading, and what would settle each
+
+- Whether the branch compiles and its 885 tests pass today:
+  a build and `cargo nextest` in a worktree of the branch after a merge of `main`, or `cargo check` on its
+  merge-base commit in a guest.
+- Whether a real run has removed a person's directory under the build base (`S15`):
+  a read of the journaled `lean run` passes and of the tool's state records for a removal line naming a path that is
+  not a build tree.
+  The unit is installed and disabled here, so no pass is running now.
+- Whether the issue's 2026-11-13 figures (60,400 and 62,259 trees; 1,090, 885, 583 and 107 GiB) are right:
+  the journal of the service for that day.
+- Whether a merged tree passes the package's lint and type checks and the format check:
+  a build of the merged tree.
+
+## Seen on the way
+
+- The issue's sentence that nothing under `package/cargo-shadow/cli/src` changed on `main` since 2026-11-14 no longer
+  holds: 430 files and 150,879 added lines changed under the package since the merge base.
+- `lean run` prints each place's free space before and after and acts on none of it, which a reader of a summary can
+  take for a bound the tool does not have.
+- The branch's mechanism letter G collides with the plan's option G.
+
+## The paths of the two outputs
+
+- `keep/table.md`
+- `keep/report.md`
+
+## What I chose that the brief did not decide
+
+- I counted a state once even where an issue sentence and a branch test both name it,
+  and said so at the heading where it is defined.
+- I read the local review branch as well as the one `origin` holds, and gave it one line rather than a dry merge,
+  because it was never pushed.
+- I took the issue's 2026-11-13 figures as the issue's own and did not re-read the journal for them.
+- I verified every cited line by printing it (`keep/citation-check.txt`) and every quotation by a script against the
+  cited files (`keep/quote-check.txt`, `keep/blockquote-check.txt`).
+- I used `git merge-tree --write-tree`, which writes objects but no worktree.
+- I did not merge `origin/main` into this worktree, because the round makes no commit and a merge would only have
+  moved the tree the citations refer to;
+  instead I fetched `origin/main`, printed every cited package line again from it and compared
+  (61 of 61 byte-identical, `keep/citation-check-against-latest-main.txt`).
+- I did not run the package linter or any repository task, because no repository file changed;
+  the two Markdown files I wrote were rendered with `pandoc --from=gfm --to=html5` and read.
+
+## What I did not read, and why
+
+- The service journal of 2026-11-11 to 2026-11-13:
+  the issue's figures are quoted as the issue's,
+  and a bounded journal read was not needed for a verdict about the code.
+- The whole of the package's `README.md` (4,712 lines):
+  I read its mechanism list, its tree-rule section and its release passage,
+  which are the parts this table cites.
+- The branch's `lean_toolchain_folder_pieces.rs` beyond the parts this table cites: the head, the drive reading's
+  functions and the claim.
+  The removal walk itself is `main`'s shared primitive, which I read in full.
+- The two 2026-11-28 and 2026-11-29 owner-answer pages' full texts:
+  I read the quoted sections and the pages' own context around them.
+
+## Processes and cleanup
+
+No process, unit, container or guest of mine is left running.
+This round started no background job, no container and no guest,
+and every other command it ran was a read (`git`, `rg`, `sed`, `gh`, `systemctl --user --no-ask-password`,
+`pandoc`, `node` on its own check scripts) that ended when it returned.
+It started one `systemd-run --user --scope true` whose only purpose was to see whether a scope could be made at all;
+the command was `true`, the scope ended at once, and
+`systemctl --user --no-ask-password list-units 'run-p53437*'` now lists 0 units.
+`systemctl --user list-units 'cargo-shadow*'` reported no loaded unit,
+and no other command of mine needed a scope.

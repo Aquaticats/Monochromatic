@@ -42,6 +42,13 @@ import {
   type AndroidSetupName,
 } from './android/setups.ts';
 import type { AndroidViewName, } from './android/steps.ts';
+import {
+  ANDROID_VIEW_DESCRIPTIONS,
+  ANDROID_VIEW_ORDER,
+  DESKTOP_VIEW_ORDER,
+  VIEW_DESCRIPTIONS,
+} from './capture-list-views.ts';
+import { SSIMULACRA2_THRESHOLD, } from './avif-settings.ts';
 
 /**
  One desktop image as the list records it: what the capture promised and what the files hold.
@@ -123,54 +130,13 @@ export type CaptureSection<Image> = {
 };
 
 /**
- What one desktop view shows, in a sentence, so the list says what a reader is looking at.
+ The Android views the platform draws inside a card of the app's own, whose crop is the card's rectangle rather than
+ the app's content rectangle below the system bars.
  */
-const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
-  library: 'the two-pane library with a track playing, its rows carrying their lengths and true peaks',
-  search: 'the Search page over a query that matches several invented titles and folders',
-  settings: 'the Settings page, with its templates, the Auto-play on select switch and the Text size group',
-  menu: 'the track menu opened from the keyboard',
-
-  hints: 'the key hint badges, held visible with Ctrl down',
-  empty: 'the first-run pane of a library that holds nothing',
-  player: 'the player with a track playing and its seek position moved',
-  folders: 'the folder picker of the narrow window, open over the track list',
-  'template-none':
-    'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
-};
-
-/**
- What one Android view shows, in a sentence.
- */
-const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>> = {
-  library: 'the cover library with a track playing, its rows carrying their lengths and true peaks',
-  menu: 'the row menu of the playing track, opened by holding its row, with the six actions and their access keys',
-  folders: 'the folder picker of the cover layout, open over the track list',
-
-  search: 'the Search page over a query that matches several invented titles and folders',
-  settings: 'the Settings page, with its templates, the Auto-play on select switch and the Licenses row',
-  'template-none':
-    'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
-  empty: 'the first-run pane of a device whose music permission is refused',
-  player: 'the playing library and its deck, with the seek position moved',
-};
-
-/**
- The Android views the list can describe, in the order it introduces them.
-
- It is written out rather than read from the description record's keys, so the list's order is a decision here and no
- key list is asserted into the view type.
- */
-const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
-  'library',
-  'menu',
-  'folders',
-  'search',
-  'settings',
-  'template-none',
-  'empty',
-  'player',
-];
+const CARD_VIEWS: ReadonlySet<AndroidViewName> = new Set([
+  'notification',
+  'lock-screen',
+],);
 
 /**
  Renders the whole list as Markdown.
@@ -227,8 +193,8 @@ export function renderCaptureList(
           ?? 'unknown'}), headless, with a private appearance portal and a private PipeWire`
         + ' null sink.',
       'Every desktop image below was written by `mise run //package/music-player/readme-gallery:capture:desktop`,'
-        + ' which builds the invented library, drives the app, strips each screenshot, and searches the AVIF settings'
-        + ' of each capture.',
+        + ' which builds the invented library, drives the app and strips each screenshot;'
+        + ' `avif` then searches the AVIF settings of each capture.',
       '',
       '## The window shapes',
       '',
@@ -297,7 +263,7 @@ export function renderCaptureList(
   lines.push(
     '## The views',
     '',
-    ...VIEWS.filter(function shownIn(view,): boolean {
+    ...DESKTOP_VIEW_ORDER.filter(function shownIn(view,): boolean {
       return (desktop?.images ?? []).some(function isView(image,): boolean {
         return image.view === view;
       },);
@@ -365,7 +331,11 @@ export function renderCaptureList(
         `- View: ${ANDROID_VIEW_DESCRIPTIONS[image.view as AndroidViewName]}`,
         `- Setup: ${image.setup}, ${String(image.displayWidthPx,)} by ${String(image.displayHeightPx,)} pixels`,
         `- Colour scheme: ${image.scheme as Scheme}`,
-        `- Crop: \`${image.crop}\`, which removes the status bar, the display cutout and the navigation bar`,
+        `- Crop: \`${image.crop}\`, ${
+          CARD_VIEWS.has(image.view,)
+            ? 'the rectangle the platform draws the app\'s media card in'
+            : 'which removes the status bar, the display cutout and the navigation bar'
+        }`,
         `- README width: ${
           readmeWidthSentence({
             displayWidthCss: image.displayWidthCss,
@@ -383,30 +353,25 @@ export function renderCaptureList(
   lines.push(
     '## What the AVIF settings mean',
     '',
-    `The owner's rule of 2026-12-02 keeps, for each image, the settings of the smallest file that scores at least 90 in`
-      + ' SSIMULACRA 2 against the PNG capture. The settings searched are `avifenc`\'s quality, speed, chroma'
+    `The owner's rule of 2026-12-02 keeps, for each image, the settings of the smallest file that scores at least ${
+      String(SSIMULACRA2_THRESHOLD,)
+    } in SSIMULACRA 2 against the PNG capture, the bar the owner set on 2026-12-03T21:00:36-05:00.`
+      + ' The settings searched are `avifenc`\'s quality, speed, chroma'
       + ' subsampling and codec tuning, plus its lossless setting.',
     'The search walks a quality ladder at one reference cell and stops at the first quality that holds the threshold;'
       + ' it widens to the other speeds, subsamplings and tunings only when a lossy setting qualified, and it always'
       + ' measures the lossless setting as its fallback.',
     '',
     '## What is not here',
-    '',
-  );
-  if (android !== undefined) {
-    lines.push(
-      '- The Fold half-opened in tabletop posture: E3 (the tabletop layout) is not on main, so those views wait for'
-        + ' it. `mise run //package/music-player/readme-gallery:capture:android` shoots them once the app it installs'
-        + ` logs \`tabletopBand=\`.`,
-    );
-  }
-  lines.push(
-    "- The Android app's feedback messages and its trash flow, which neither half of the gallery shows.",
-    '- Nothing of the owner\'s D135 to D139 round: it landed on main before the desktop capture ran, so every desktop'
-      + ' image shows the merged deck and Settings, including the template editor\'s "None for this track" at'
-      + ' `desktop-template-none-two-pane-light`.',
     '- The desktop title bar, the taskbar progress and the loading indicators, which the nested compositor does not'
-      + ' draw or which do not last long enough for a stable frame.',
+      + ' draw or which do not last long enough for a stable frame (the owner\'s exclusion of 2026-12-02).',
+    '- A pressed or hovered control, which is a moment of one pointer or key press rather than a state a reader'
+      + ' returns to.',
+    '- The Android system\'s own surfaces that an action opens: the trash confirmation sheet, the permission dialog'
+      + ' and the on-screen keyboard. They belong to the platform rather than to the app, and the keyboard can carry a'
+      + ' vendor\'s name, so the capture dismisses them before it shoots.',
+    '- The Android lock screen and notification shade as whole screens. The two captures crop to the media card the'
+      + ' app feeds, which is the part of them the app draws.',
     '',
   );
   return lines.join('\n',);

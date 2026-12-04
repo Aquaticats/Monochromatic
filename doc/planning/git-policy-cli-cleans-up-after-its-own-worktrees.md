@@ -950,6 +950,11 @@ Cost:
  108.0,
  97.7 and 95.5 ms over five rounds on this host with 1 567 processes,
  paid once per worktree a merge considers removing.
+That figure is the descriptor read alone:
+ the read of each process's working folder in the same scan,
+ one link read per process,
+ was not timed,
+ and no page states the two together.
 A kernel has no reverse lookup from a directory to the processes holding it open,
  so a scan is what the truth costs.
 
