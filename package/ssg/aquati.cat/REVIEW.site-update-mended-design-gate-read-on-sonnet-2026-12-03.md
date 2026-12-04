@@ -163,7 +163,7 @@ Nothing a decision rules out is built in:
 - **Resume-PDF gate:** the `resume-pdf-sha256` input.
 - **Server layout and timer:**
   - `InstancesMax=3`, `/srv/aquati.cat/releases`, seed `aquati.cat_0.0.0-seed` retired after "a week" (1401).
-  - The transfer file name `70-aquati.cat.transfer`, own unit and timer names (not the shipped timer), `OnBootSec=2min`, `RandomizedDelaySec=30s`.
+  - The transfer file name `70-aquati.cat.transfer` (renamed `70-aquati.cat.conf` on 2026-12-04, because systemd 255 reads only `.conf`), own unit and timer names (not the shipped timer), `OnBootSec=2min`, `RandomizedDelaySec=30s`.
   - A `/usr/bin/` path for the binary (see B4).
 - **Build id and release:**
   - Build id format `YYYY.MM.DD.HHMMSS-<commit12>`, used as the tag, with an explicit `--latest`.
