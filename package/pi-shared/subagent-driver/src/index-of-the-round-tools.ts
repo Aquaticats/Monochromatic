@@ -42,8 +42,12 @@ export {
   startingLineOf,
 } from './a-batch-started-in-turn.ts';
 export {
+  type HandledBrief,
   type PlanOfABriefsFile,
   type PlannedBrief,
+  type WrittenBrief,
+  WRAPPER_ROUND_FRAME,
+  frameOfAKind,
   planOfABriefsFile,
 } from './a-briefs-file-becomes-prompts-and-batches.ts';
 export {
@@ -63,9 +67,6 @@ export {
   environmentForTheChild,
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
-export {
-  problemsOfTwoBriefsOnOneFile,
-} from './two-briefs-that-name-one-file.ts';
 export {
   CEILING_ROUNDS,
   CUT_LINE_AGE_SECONDS,
