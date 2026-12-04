@@ -989,14 +989,25 @@ What is still open:
     in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
 4.  `markdown/autofix` for HTML images needs a `monochromatic-lint` release newer than 0.5.2-alpha.31;
     until then the session runs the linter built from main for that step.
-5.  Owner questions asked 2026-12-03T20:27-05:00:
-    the AVIF rule against its 9.5 MB cost,
-    E3's 7.5 mm hinge floor,
-    four smaller veto-open choices,
-    and the Pixel 6 for two checks
-    (a media Play key with nothing saved,
-    untested in the published 0.1.14;
-    and `EM1`'s `--one-device` server leaving the phone alone).
+5.  Owner answers of 2026-12-03T21:00:36-05:00,
+    to the questions asked through the question tool:
+    the AVIF bar becomes 85 ("Change the bar to 85.",
+    a free-text answer in place of keeping 90 or scoring at display size);
+    E3's 7.5 mm hinge floor stays;
+    the four smaller veto-open choices stay
+    (all recorded in `package/music-player/design/decisions.md` under E3,
+    D135 and D139);
+    the two Pixel 6 checks are skipped for now,
+    so a media Play key with nothing saved stays untested in the published 0.1.14,
+    and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
+    The bar change is built after the coverage round (item 1) ends,
+    in its worktree,
+    where its captures are:
+    `SSIMULACRA2_THRESHOLD` in `package/music-player/readme-gallery/src/avif-settings.ts` becomes 85,
+    with the package README,
+    the task description,
+    the capture list's generated text and the unit test that names the value,
+    and `mise run //package/music-player/readme-gallery:avif` re-encodes every image.
 6.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
