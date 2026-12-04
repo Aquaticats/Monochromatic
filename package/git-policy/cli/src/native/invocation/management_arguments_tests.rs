@@ -366,25 +366,65 @@ fn the_service_command_takes_stop_units_of_removed_worktrees_alone() {
     }
 }
 
-/// `service` takes exactly the word `status` or the word `settle-earlier-batches`,
+/// `service` takes exactly its four words -- `status`, `settle-earlier-batches`,
+/// `stop` and `stop-units-of-removed-worktrees` --
 /// and anything else (the retired `install` and
-///  `uninstall` included) is a usage error.
+///  `uninstall` included, and a fifth word after any of the four) is a usage error.
 #[test]
-fn the_service_command_takes_only_status_and_settle_earlier_batches() {
+fn the_service_command_takes_only_its_four_words() {
     assert_eq!(
         parse(&["service", "settle-earlier-batches"]),
         Ok(ManagementAction::SettleEarlierBatches)
+    );
+    // What: the word this round adds, asked of the parser without naming the action it will carry.
+    // Why:  before the round the parser refuses it, so this arm fails and the control is red on `main`;
+    //       after the round the action is named, which the separate assertion below holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(parse(['service', 'stop'])).toBeOk();
+    // ```
+    assert!(
+        parse(&["service", "stop"]).is_ok(),
+        "stop is the fourth word of the service namespace"
     );
     for bad in [
         vec!["service", "settle-earlier-batches", "--now"],
         vec!["service", "settle-earlier-batches", "status"],
         vec!["service", "settle"],
+        // What: a fifth word after `stop`, and a word that only begins like it.
+        // Why:  the namespace names four words and nothing of its words takes an argument.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const bad of [['service','stop','now'], ['service','stopped']]) expect(parse(bad)).toEqual(Err('usage'));
+        // ```
+        vec!["service", "stop", "now"],
+        vec!["service", "stop", "status"],
+        vec!["service", "stopped"],
     ] {
         assert_eq!(parse(&bad), Err(ManagementRefusal::Usage), "{bad:?}");
     }
     for text in [MANAGEMENT_USAGE, MANAGEMENT_HELP] {
         assert!(text.contains("settle-earlier-batches"), "{text}");
     }
+    // What: the usage line lists `stop` between `status` and `settle-earlier-batches`,
+    //       and the help gives `stop` its own sentence.
+    // Why:  a word the grammar takes and the help never explains is a word a person cannot find.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(MANAGEMENT_USAGE).toContain('service (status | stop |');
+    // expect(MANAGEMENT_HELP).toContain('\n           stop: ');
+    // ```
+    assert!(
+        MANAGEMENT_USAGE.contains("service (status | stop |"),
+        "the usage names stop: {MANAGEMENT_USAGE}"
+    );
+    assert!(
+        MANAGEMENT_HELP.contains("\n           stop: "),
+        "the help gives stop its own sentence: {MANAGEMENT_HELP}"
+    );
     assert!(
         MANAGEMENT_HELP.contains("no wrapper of the earlier release"),
         "the help states the condition: {MANAGEMENT_HELP}"
