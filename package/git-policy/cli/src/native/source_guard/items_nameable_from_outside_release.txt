@@ -7597,6 +7597,7 @@ service::service_units_of_removed_worktrees field SweepOutcome::journals_removed
 service::service_units_of_removed_worktrees field SweepOutcome::stopped
 service::service_units_of_removed_worktrees field SweepOutcome::survey
 service::service_units_of_removed_worktrees fn stop_units
+service::service_units_of_removed_worktrees fn stop_units_of_a_gone_worktree
 service::service_units_of_removed_worktrees fn stop_units_of_gone_worktrees
 service::service_units_of_removed_worktrees struct SweepOutcome
 service::service_warm_request fn ask_running_service_to_warm
