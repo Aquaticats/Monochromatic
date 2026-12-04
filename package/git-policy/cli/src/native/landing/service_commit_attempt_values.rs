@@ -57,7 +57,8 @@ pub(crate) struct TheAttempt {
     pub(crate) provisioning: Option<ProvisionHost>,
     /// What starting the service's server itself needs,
     /// where no service manager may be asked;
-    /// absent where a manager provisions, and where an address another program made is used as it is.
+    /// absent where a manager provisions,
+    /// and where an address another program made is used as it is.
     pub(crate) host: Option<ServiceHost>,
     /// The arguments after the subcommand,
     /// which every reader of the person's line asks for.

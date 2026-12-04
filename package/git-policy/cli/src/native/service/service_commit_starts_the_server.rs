@@ -1,18 +1,27 @@
 //! What:
 //!  The first thing a commit does about the service when it needs one:
 //!  makes sure the worktree's service exists,
-//!  starting it when nothing answers, and says why when it does not come up.
+//!  starting it when nothing answers,
+//!  and says why when it does not come up.
 //! Why:
-//!   A commit that never reaches the service (a declined one, one a policy blocked, one abandoned in the editor) must not
-//!  start one, so this runs at the first submission and nowhere else, and its time is the timing record's `provisionMs`.
-//!  Where a service manager may be asked, that manager is asked and its units are what start the service, exactly as before
-//!  (`service_provision.rs`), so a machine that has a manager behaves as it did.
-//!  Where no manager may be asked, the wrapper starts the server itself
-//!  (`service_server_start_by_the_wrapper.rs`), which is the base the whole design rests on: a machine with no service
-//!  manager is a machine where a commit still lands.
+//!   A commit that never reaches the service (a declined one,
+//!  one a policy blocked,
+//!  one abandoned in the editor) must not start one,
+//!  so this runs at the first submission and nowhere else,
+//!  and its time is the timing record's `provisionMs`.
+//!  Where a service manager may be asked,
+//!  that manager is asked and its units are what start the service,
+//!  exactly as before
+//!  (`service_provision.rs`),
+//!  so a machine that has a manager behaves as it did.
+//!  Where no manager may be asked,
+//!  the wrapper starts the server itself
+//!  (`service_server_start_by_the_wrapper.rs`),
+//!  which is the base the whole design rests on:
+//!  a machine with no service manager is a machine where a commit still lands.
 //!  A start that another command of the same worktree is making is not a failure:
-//!  this returns as provisioned and the submit's own connect wait takes over, because the other command is making the same
-//!  service exist.
+//!  this returns as provisioned and the submit's own connect wait takes over,
+//!  because the other command is making the same service exist.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,7 +78,8 @@ pub(crate) fn make_the_service_exist(
 }
 
 /// What:
-///  Starts the server and reports a start that does not greet, naming the file its output went to.
+///  Starts the server and reports a start that does not greet,
+///  naming the file its output went to.
 /// Why:
 ///   The one failure left on the commit path is a service the wrapper started that never came up,
 ///  and the only record of why is that file.

@@ -6,7 +6,8 @@
 use super::*;
 use std::path::PathBuf;
 
-/// A folder of this test's own, short enough for a socket path.
+/// A folder of this test's own,
+/// short enough for a socket path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

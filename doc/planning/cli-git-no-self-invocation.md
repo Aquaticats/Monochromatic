@@ -67,11 +67,11 @@ The rule as built:
   The second is the commit server,
   which the owner answered on 2026-12-02
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  the section "Issue 6386: the commit server is the one exception to the rule on a program starting itself"),
+  the section "Issue 6386:
+  the commit server is the one exception to the rule on a program starting itself"),
   choosing the option it records as "One exception",
   whose words are:
-  "the guard's allowed list in
-  `source_guard/no_self_invocation_rules_tests.rs`
+  "the guard's allowed list in `source_guard/no_self_invocation_rules_tests.rs`
   gains one entry for the one file that runs the server,
   named by an argument and never by the file name it was started as".
   The record reads the rule of 2026-11-03 to stand for every other file,

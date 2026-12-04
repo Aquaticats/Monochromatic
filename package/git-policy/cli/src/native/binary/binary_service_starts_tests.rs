@@ -7,11 +7,13 @@
 //! Why:
 //!  This is the base the whole design rests on
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`):
-//!  nothing here may need a service manager, a session bus or a unit file,
+//!  nothing here may need a service manager,
+//!  a session bus or a unit file,
 //!  and every control runs with none of them.
 //!  Each control names the service by its address and by the line the service writes about itself,
 //!  never by the note round A3 adds beside it:
-//!  the address is what a commit is sent to, in a runtime directory or under the kernel's own name for it.
+//!  the address is what a commit is sent to,
+//!  in a runtime directory or under the kernel's own name for it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -104,7 +106,8 @@ pub(super) fn address_of(
 ///  which is where the service's output goes.
 /// Why:
 ///  The control names the file the way a person would find it rather than importing the name:
-///  the whole subject here is a file that appears beside the address, and a control that imports the constant cannot say
+///  the whole subject here is a file that appears beside the address,
+///  and a control that imports the constant cannot say
 ///  that it found one.
 ///
 /// In TS you'd write (pseudocode):
@@ -166,12 +169,14 @@ fn unit_files_under(root: &Path) -> Vec<PathBuf> {
 }
 
 /// What:
-///  Asks the service at `address` to finish and leave, then waits bounded for its address to go,
+///  Asks the service at `address` to finish and leave,
+///  then waits bounded for its address to go,
 ///  and removes the runtime directory the control made.
 /// Why:
 ///  The service outlives the command that started it by design,
 ///  so a control ends it the way the product ends one and never by a signal to a number it read from a file.
-///  A retire on a service that served nothing stops the service's own socket, which is what the wait sees.
+///  A retire on a service that served nothing stops the service's own socket,
+///  which is what the wait sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,7 +201,9 @@ pub(super) fn leave(
 ///  and leaves the files this design names and no unit file at all.
 /// Why:
 ///   This is the whole base in one control:
-///  no session bus, no manager, and the commit lands.
+///  no session bus,
+///  no manager,
+///  and the commit lands.
 #[test]
 fn a_first_commit_starts_the_service_itself_and_writes_no_unit_file() {
     let (fixture, repo, runtime) = prepared("starts-first");
@@ -232,7 +239,8 @@ fn a_first_commit_starts_the_service_itself_and_writes_no_unit_file() {
 }
 
 /// What:
-///  The next command finds the service the first one started, and does not start a second one.
+///  The next command finds the service the first one started,
+///  and does not start a second one.
 /// Why:
 ///   One service per worktree is what keeps two commits from landing at once,
 ///  and a start per command would put two servers on one address.
@@ -277,13 +285,14 @@ fn the_next_command_finds_the_service_the_first_one_started() {
 }
 
 /// What:
-///  Two commands that both find no service start one service between them, and the one that loses waits.
+///  Two commands that both find no service start one service between them,
+///  and the one that loses waits.
 /// Why:
 ///   The start is coordinated by one exclusive publication (`service_server_start_by_the_wrapper.rs`),
 ///  and the address itself is the ownership:
 ///  a lost race costs a wait and never two services.
-///  What the two leave is one line in the service's own log and one address, and the marker of the start is gone once
-///  a start is over.
+///  What the two leave is one line in the service's own log and one address,
+///  and the marker of the start is gone once a start is over.
 #[test]
 fn two_starts_at_once_leave_one_service() {
     let (fixture, repo, runtime) = prepared("starts-race");

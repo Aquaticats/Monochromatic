@@ -5,8 +5,8 @@ use super::*;
 /// A host of this control's own,
 /// naming no folder and no program that exists.
 /// Why:
-///  Every path here is derived from the fields, so none of the controls below reads a folder of the machine that runs the
-///  suite.
+///  Every path here is derived from the fields,
+/// so none of the controls below reads a folder of the machine that runs the suite.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +60,8 @@ fn the_paths_are_the_ones_the_unit_used_to_name() {
 }
 
 /// What:
-///  The state folder is the environment's, and a home without one names `.local/state`.
+///  The state folder is the environment's,
+///  and a home without one names `.local/state`.
 /// Why:
 ///  A journal that moved would lose the batches of every earlier release,
 ///  and a session that names no state folder still has a home to keep it under.
@@ -86,8 +87,8 @@ fn the_state_folder_comes_from_the_environment() {
 ///  A named runtime folder is used as it is,
 ///  and an account that names none gets a folder of its own under its home.
 /// Why:
-///   A container and a service's own child set no `XDG_RUNTIME_DIR`, and a commit must land there as it does on a machine
-///   with a login session.
+///   A container and a service's own child set no `XDG_RUNTIME_DIR`,
+///  and a commit must land there as it does on a machine with a login session.
 #[test]
 fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
     assert_eq!(
@@ -119,8 +120,8 @@ fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
 ///  which is what lets a commit land in a container.
 /// Why:
 ///   The kernel refuses a path name past `SOCKET_ADDRESS_BYTES`,
-///  and no wrapper setting raises it, so the folder the stand-in names must be short enough for the longest instance name
-///   this program writes.
+///  and no wrapper setting raises it,
+///  so the folder the stand-in names must be short enough for the longest instance name this program writes.
 #[test]
 fn the_fallback_folder_leaves_room_for_a_socket_name() {
     let folder: PathBuf = runtime_directory(None, Some(Path::new("/home/a"))).expect("a folder");

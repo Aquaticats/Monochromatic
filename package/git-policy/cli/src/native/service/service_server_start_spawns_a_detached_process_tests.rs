@@ -12,7 +12,8 @@ fn folder(name: &str) -> PathBuf {
     return root;
 }
 
-/// The field of `/proc/<pid>/stat` that names a process's session (field 6, index 3 after the command name).
+/// The field of `/proc/<pid>/stat` that names a process's session (field 6,
+/// index 3 after the command name).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,7 +25,8 @@ fn session_of(pid: i32) -> Option<u32> {
     return after.split(' ').nth(3)?.parse().ok();
 }
 
-/// The field of `/proc/<pid>/stat` that names a process's process group (field 5, index 2).
+/// The field of `/proc/<pid>/stat` that names a process's process group (field 5,
+/// index 2).
 fn group_of(pid: i32) -> Option<u32> {
     let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let after: &str = stat.get(stat.rfind(')')? + 2..)?;
@@ -32,9 +34,11 @@ fn group_of(pid: i32) -> Option<u32> {
 }
 
 /// What:
-///  The started process is in a session and a process group of its own, and its output is in the file it was given.
+///  The started process is in a session and a process group of its own,
+///  and its output is in the file it was given.
 /// Why:
-///  A command's terminal, its shell and the signal that ends them must not end the service;
+///  A command's terminal,
+///  its shell and the signal that ends them must not end the service;
 ///  the program is the one the control names and its own sleep keeps it there while the control reads.
 #[test]
 fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
@@ -75,8 +79,12 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
 }
 
 /// What:
-///  A program that is not there costs a start that ends, never a hang, and leaves the file it was given.
-/// Why:  The one failure left is a service that does not come up, and its record is that file.
+///  A program that is not there costs a start that ends,
+///  never a hang,
+///  and leaves the file it was given.
+/// Why:
+///   The one failure left is a service that does not come up,
+///  and its record is that file.
 #[test]
 fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
     let root: PathBuf = folder("missing");
@@ -96,10 +104,12 @@ fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
 }
 
 /// What:
-///  A log that is not a plain file is refused, and nothing is started into it.
+///  A log that is not a plain file is refused,
+///  and nothing is started into it.
 /// Why:
-///  A named pipe at the log's name held every commit for ever: the append waited for a reader that never came, so the
-///  type is read before anything is opened or started.
+///  A named pipe at the log's name held every commit for ever:
+///  the append waited for a reader that never came,
+///  so the type is read before anything is opened or started.
 #[test]
 fn a_log_that_is_not_a_plain_file_is_refused() {
     let root: PathBuf = folder("pipe");

@@ -1,16 +1,24 @@
 //! What:
 //!  What one wrapper command knows about the commit service of the worktree it runs in:
-//!  the folders its files live in, the worktree's instance, its address and its journal, the wrapper's own program and
-//!  the real Git the service runs.
+//!  the folders its files live in,
+//!  the worktree's instance,
+//!  its address and its journal,
+//!  the wrapper's own program and the real Git the service runs.
 //! Why:
 //!   A command that reaches the service or starts it needs the same paths,
-//!  and each of them is derived from the worktree and the account's folders, never from a service manager:
-//!  the address sits beside the worktree's other service files under the runtime directory, and the journal is under the
-//!  state directory, which is where the unit's `StateDirectory=` used to put it, so an upgrade keeps every record it had.
+//!  and each of them is derived from the worktree and the account's folders,
+//!  never from a service manager:
+//!  the address sits beside the worktree's other service files under the runtime directory,
+//!  and the journal is under the state directory,
+//!  which is where the unit's `StateDirectory=` used to put it,
+//!  so an upgrade keeps every record it had.
 //!  Nothing here names a manager.
 //!  A session that names no runtime directory gets a folder of its own under its home
-//!  (`runtime_directory`), because a container, a service's own child and a cron job set none,
-//!  and real Git commits on those machines, so this wrapper must.
+//!  (`runtime_directory`),
+//!  because a container,
+//!  a service's own child and a cron job set none,
+//!  and real Git commits on those machines,
+//!  so this wrapper must.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,12 +38,14 @@ use std::path::{
     PathBuf,
 };
 
-/// The folder, under the home directory, that holds the account's commit service files when the session names no runtime
-/// directory.
+/// The folder,
+/// under the home directory,
+/// that holds the account's commit service files when the session names no runtime directory.
 /// Why the name:
-///  `.run` is four characters, which leaves a socket address the room it needs for an instance name
-///  (`the_fallback_folder_leaves_room_for_a_socket_name`), and it says what it holds without a word of this program's
-///  own invention.
+///  `.run` is four characters,
+/// which leaves a socket address the room it needs for an instance name
+///  (`the_fallback_folder_leaves_room_for_a_socket_name`),
+/// and it says what it holds without a word of this program's own invention.
 pub(crate) const FALLBACK_FOLDER: &str = ".run";
 
 /// What one command needs to reach or start a worktree's commit service.
@@ -65,8 +75,8 @@ impl ServiceHost {
     /// What:
     ///  The folder every worktree's socket sits in.
     /// Why:
-    ///  The wrapper makes it private before a server listens in it, and a person told where a service's files are reads
-    ///  this folder.
+    ///  The wrapper makes it private before a server listens in it,
+    ///  and a person told where a service's files are reads this folder.
     pub(crate) fn socket_directory(&self) -> PathBuf {
         return self.runtime_dir.join(SOCKET_DIRECTORY);
     }
@@ -137,15 +147,20 @@ pub(crate) fn state_dir_of(
 ///  `.run` in the home directory.
 /// Why:
 ///   A machine with no login session sets no `XDG_RUNTIME_DIR` (a container,
-/// a service's own child, a cron job), and a commit must land there as it does anywhere else:
-/// real Git commits there, so this wrapper does.
+/// a service's own child,
+///  a cron job),
+///  and a commit must land there as it does anywhere else:
+/// real Git commits there,
+///  so this wrapper does.
 /// The home is the one place an account has of its own that survives a reboot,
-/// and `.run` is four characters, which leaves a socket address the room it needs.
+/// and `.run` is four characters,
+///  which leaves a socket address the room it needs.
 /// A folder the wrapper makes is private (0700);
 /// the start sets that at every start (`service_server_start_by_the_wrapper.rs`).
 /// An account with neither a named folder nor a home has nowhere of its own to put a socket,
 /// and says so instead of guessing a folder that is not its
-/// (`landing/service_route.rs`, `NoRoute::NoRuntimeDirectory`).
+/// (`landing/service_route.rs`,
+///  `NoRoute::NoRuntimeDirectory`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

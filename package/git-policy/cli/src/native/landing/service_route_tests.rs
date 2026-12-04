@@ -1,7 +1,6 @@
 //! Controls for the route decision:
 //! an existing socket is used as it is,
-//! the session bus and the wrapper's own executable together
-//!  mean the wrapper provisions,
+//! the session bus and the wrapper's own executable together mean the wrapper provisions,
 //! and a session with a runtime directory and a program starts the server itself where no bus answers.
 
 use super::*;
@@ -276,8 +275,10 @@ fn the_bus_and_the_program_mean_provisioning() {
 /// What:
 ///  A session without a program to start,
 ///  or without a runtime directory to put an address in,
-///  and with no socket, has no route;
-///  and a session with a program and no bus has one, which starts the server itself.
+///  and with no socket,
+///  has no route;
+///  and a session with a program and no bus has one,
+///  which starts the server itself.
 /// Why:
 ///   The two absences are the ones left after the round:
 ///  a place of the account's own and a program are all a start needs,
@@ -528,16 +529,20 @@ fn the_status_of_an_unreachable_git_directory_says_the_cause() {
 }
 
 /// What:
-///  A session that names a runtime directory and a program, where no bus answers and nothing listens,
+///  A session that names a runtime directory and a program,
+///  where no bus answers and nothing listens,
 ///  has a route whose start is the wrapper's own.
 /// Why:
 ///   This is the state the round ends:
-///  on `main` it was the absence of a route, and the commit stopped with a sentence naming the account's manager.
-///  Now the wrapper starts the server itself (`service_server_start_by_the_wrapper.rs`), so the route names the program
-///  and the folder and nothing else is needed, and the machine without a manager is a machine where a commit lands.
+///  on `main` it was the absence of a route,
+///  and the commit stopped with a sentence naming the account's manager.
+///  Now the wrapper starts the server itself (`service_server_start_by_the_wrapper.rs`),
+///  so the route names the program
+///  and the folder and nothing else is needed,
+///  and the machine without a manager is a machine where a commit lands.
 ///  The second arm is what makes the first one a measurement:
-///  the same inputs with a bus beside them provision as they did, so a manager that is there is still what a machine with
-///  one uses.
+///  the same inputs with a bus beside them provision as they did,
+///  so a manager that is there is still what a machine with one uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -702,11 +707,9 @@ fn greeting_at_an_abstract_address(
 ///  The status command without a worktree finds the account's service where it stands at an abstract name.
 /// Why:
 ///   The status is what a failed commit's message sends a person to,
-/// so "does not answer" while a service runs and answers
-///  contradicts the machine.
+/// so "does not answer" while a service runs and answers contradicts the machine.
 /// Under a long runtime directory the service has no socket file,
-/// and its name cannot be guessed without the
-///  instance,
+/// and its name cannot be guessed without the instance,
 /// which the note provisioning writes names.
 ///
 /// In TS you'd write (pseudocode):

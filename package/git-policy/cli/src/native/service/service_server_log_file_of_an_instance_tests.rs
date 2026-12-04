@@ -1,5 +1,6 @@
 //! Controls of the file a service's output goes to:
-//! its name, beside the files of its instance.
+//! its name,
+//! beside the files of its instance.
 
 use super::*;
 
@@ -20,10 +21,11 @@ fn folder(name: &str) -> std::path::PathBuf {
 }
 
 /// What:
-///  The file is named after the instance, in the folder the caller gives.
+///  The file is named after the instance,
+///  in the folder the caller gives.
 /// Why:
-///  Two worktrees' services write two files, and the one a start that did not greet names is the one of the worktree
-///  the commit was for.
+///  Two worktrees' services write two files,
+///  and the one a start that did not greet names is the one of the worktree the commit was for.
 #[test]
 fn the_file_is_named_after_the_instance() {
     let root: std::path::PathBuf = folder("path");

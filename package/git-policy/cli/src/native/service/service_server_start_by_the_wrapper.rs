@@ -1,11 +1,14 @@
 //! What:
 //!  Makes a worktree's commit service exist when nothing answers at its address:
-//!  one command starts it, and every other command of the same worktree waits for the one that is starting it.
+//!  one command starts it,
+//!  and every other command of the same worktree waits for the one that is starting it.
 //! Why:
 //!   Without a service manager the first command that needs the service starts it,
 //!  and two commands that both find nothing must not both start one:
-//!  the loser would exit on an address that is already bound, after writing its own log and paying its own start.
-//!  The coordination is one exclusive publication, which the kernel grants to exactly one process:
+//!  the loser would exit on an address that is already bound,
+//!  after writing its own log and paying its own start.
+//!  The coordination is one exclusive publication,
+//!  which the kernel grants to exactly one process:
 //!  the starter marker is made whole in a private file and published with one `link`,
 //!  so a command that reads it always reads a name and never half of one,
 //!  and it names its owner by process birth identity,
@@ -13,11 +16,14 @@
 //!  and no lock is taken and no command ever waits on a lock.
 //!  The address itself stays the ownership:
 //!  a leaked marker costs a duplicated start and never two servers,
-//!  because binding an address is one process's at a time, so only one bind succeeds.
-//!  The wait for the greeting has its own bound, so a service that starts and dies is reported rather than waited for.
+//!  because binding an address is one process's at a time,
+//!  so only one bind succeeds.
+//!  The wait for the greeting has its own bound,
+//!  so a service that starts and dies is reported rather than waited for.
 //!  What this file does not do is ask a service manager:
 //!  a manager is an enhancement another round builds (`service_server_start_through_the_manager.rs` on the branch this
-//!  round was surveyed on), and the base is whole with none (`doc/decision/`
+//!  round was surveyed on),
+//!  and the base is whole with none (`doc/decision/`
 //!  `cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
 //!
 //! In TS you'd write (pseudocode):
@@ -46,6 +52,10 @@ use crate::service_server_start_spawns_a_detached_process::{
     spawn,
     text_argument,
 };
+use crate::service_server_start_what_a_start_needs::{
+    ServerToStart,
+    StartAttempt,
+};
 use std::io::BufReader;
 use std::path::{
     Path,
@@ -66,128 +76,6 @@ pub(crate) const GREETING_POLL: Duration = Duration::from_millis(25);
 pub(crate) const GREETING_READ: Duration = Duration::from_secs(1);
 
 /// What one call to `start` came to.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum StartAttempt {
-    /// The service answered,
-    /// either before this call started anything or once it had.
-    Greeted,
-    /// Another command of this worktree holds the starter marker,
-    /// or holds the address,
-    /// so this one waits for the service that command is starting.
-    AnotherCommandStartsIt,
-    /// This command started the service and it sent no greeting within the wait;
-    /// the file the service's output went to.
-    DidNotGreet(PathBuf),
-}
-
-/// What one start needs.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ServerToStart {
-    /// What:
-    ///  Where the service listens:
-    ///  a socket file when the runtime directory's path fits one address,
-    ///  and the kernel's own name for it when it does not (`service_address_of_a_worktree.rs`).
-    /// Why:
-    ///  A runtime directory is the person's to choose,
-    ///  and a path too long for a socket address made every commit in it fail where real Git made the commit.
-    pub address: Bind,
-    /// What:
-    ///  The folder the instance's own files sit in:
-    ///  its log,
-    ///  the marker of the command that starts it,
-    ///  and the address itself when it is a file.
-    /// Why:
-    ///  They are files beside the socket's name,
-    ///  and an address the kernel names has no file there at all,
-    ///  so the folder is what they are made in either way.
-    pub directory: PathBuf,
-    /// What:
-    ///  The runtime directory this command found or fell back to.
-    /// Why:
-    ///  The note that names an instance's worktree lives under the runtime directory,
-    ///  where the sweep of removed worktrees reads it.
-    pub runtime_dir: PathBuf,
-    /// The worktree's instance name,
-    /// which names its files beside the socket.
-    pub instance: String,
-    /// What:
-    ///  The worktree's own Git directory.
-    /// Why:
-    ///  The note that names the worktree of an instance is written before a server is started,
-    ///  and that note is what tells a service whose service it is and what the sweep of a removed worktree reads:
-    ///  without it a first start maps its worktree to nothing, never asks again, and a service of a removed worktree
-    ///  listens until its idle exit.
-    pub git_dir: PathBuf,
-    /// The folder the service keeps its journal in.
-    pub journal: PathBuf,
-    /// The real Git the service runs.
-    pub git: PathBuf,
-    /// The wrapper's own executable,
-    /// which is the service's program too.
-    pub program: PathBuf,
-}
-
-impl ServerToStart {
-    /// The folder the instance's files sit in.
-    pub(crate) fn directory(&self) -> PathBuf {
-        return self.directory.clone();
-    }
-
-    /// The file the service's output is appended to.
-    pub(crate) fn log(&self) -> PathBuf {
-        return log_file::path(self.directory().as_path(), self.instance.as_str());
-    }
-
-    /// The marker the one starting command holds.
-    pub fn starter_marker(&self) -> PathBuf {
-        return self
-            .directory()
-            .join(format!("{}{STARTER_MARKER_ENDING}", self.instance));
-    }
-
-    /// What:
-    ///  The words the service's mode is started with.
-    /// Why:
-    ///  The address is given, never inherited:
-    ///  nothing hands this process a socket,
-    ///  so the two words that name it are the address itself.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// server.arguments() // ['monochromatic-git-policy-cli', 'service', 'run', '--path', path, '--journal', journal, '--git', git, '--instance', instance]
-    /// ```
-    pub(crate) fn arguments(&self) -> Vec<std::ffi::OsString> {
-        // The three words that select the service mode, then the ones it needs to serve this worktree.
-        let mut words: Vec<std::ffi::OsString> = vec![
-            text_argument("monochromatic-git-policy-cli"),
-            text_argument("service"),
-            text_argument("run"),
-        ];
-        match &self.address {
-            Bind::Path(path) => {
-                words.push(text_argument("--path"));
-                words.push(argument(path.as_path()));
-            }
-            Bind::Abstract(name) => {
-                words.push(text_argument("--abstract"));
-                words.push(text_argument(name.as_str()));
-            }
-            // A server this command starts is given its address; it is never handed a descriptor, and the service refuses an
-            // address it was told nothing about.
-            Bind::Inherited => {}
-        }
-        words.extend(vec![
-            text_argument("--journal"),
-            argument(self.journal.as_path()),
-            text_argument("--git"),
-            argument(self.git.as_path()),
-            text_argument("--instance"),
-            text_argument(self.instance.as_str()),
-        ]);
-        return words;
-    }
-}
-
 /// What:
 ///  Starts the service unless it answers or another command is starting it.
 /// Why:
@@ -296,11 +184,13 @@ pub(crate) fn start_within(
 }
 
 /// What:
-///  The folder the address and the marker live in is made, private to this account.
+///  The folder the address and the marker live in is made,
+///  private to this account.
 /// Why:
 ///  A marker cannot be created in a folder that is not there,
 ///  and a start that could not even take its marker must not be reported as another command's start.
-///  A folder this program makes is 0700, and one that was there is set to 0700 as well:
+///  A folder this program makes is 0700,
+///  and one that was there is set to 0700 as well:
 ///  the socket beside it carries a review credential and the log beside it can name branches and paths.
 ///
 /// # Errors
@@ -342,11 +232,14 @@ enum Waited {
 }
 
 /// What:
-///  Waits for a greeting until `deadline`, and ends early when the process this command started is gone.
+///  Waits for a greeting until `deadline`,
+///  and ends early when the process this command started is gone.
 /// Why:
-///  The number is the one the middle process reported, so it names the service this command started or nothing;
+///  The number is the one the middle process reported,
+///  so it names the service this command started or nothing;
 ///  reading whether it is alive only makes the wait shorter,
-///  and a number the kernel hands to another process makes it longer, which the deadline bounds.
+///  and a number the kernel hands to another process makes it longer,
+///  which the deadline bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -420,13 +313,16 @@ pub(crate) fn answered(address: &Bind) -> bool {
 }
 
 /// What:
-///  Waits, bounded, for the service to greet.
+///  Waits,
+///  bounded,
+///  for the service to greet.
 /// Why:
 ///  The wait has a deadline of its own rather than a count of tries,
 ///  and each look inside it is bounded too:
 ///  a connection is made within `CONNECT_CEILING` and a greeting is read within `GREETING_READ`,
 ///  so one look can cost seconds and never the whole wait.
-///  The wait can outlast its bound by at most one look, which is what the caller's own ceiling allows for.
+///  The wait can outlast its bound by at most one look,
+///  which is what the caller's own ceiling allows for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -454,11 +350,13 @@ pub(crate) fn waits_for_a_greeting(
 ///  whole.
 /// Why:
 ///   The file's content names its owner by process birth identity,
-///  so a marker whose owner is gone is nobody's, and taking it needs no lock and no wait.
+///  so a marker whose owner is gone is nobody's,
+///  and taking it needs no lock and no wait.
 ///  It is published complete and never written through its own name:
 ///  a marker that appears empty to a second command is one that command reads as nobody's,
 ///  and removes while the first is still starting.
-///  It is also removed only by the command whose own text it holds, for the same reason.
+///  It is also removed only by the command whose own text it holds,
+///  for the same reason.
 ///
 /// `take` gives nothing when another live command holds the marker,
 ///  and an error when the marker could not be created at all.
@@ -476,7 +374,10 @@ struct StarterMarker {
 /// Distinguishes the private files one process publishes markers through at the same instant.
 static MARKER_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// A name beside `path` that no other publication can have: the marker's own name, this process, the clock and a counter.
+/// A name beside `path` that no other publication can have:
+/// the marker's own name,
+/// this process,
+/// the clock and a counter.
 fn a_private_name_beside(path: &Path) -> PathBuf {
     let unique: u64 = MARKER_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let nanos: u128 = std::time::SystemTime::now()
@@ -536,9 +437,11 @@ fn publish_a_whole_marker(
 /// What one attempt to take a marker another command left ended in.
 /// Why:
 ///  A marker that names nobody is taken away and the publication tried again;
-///  one that names a live command is that command's, and this one stops.
+///  one that names a live command is that command's,
+/// and this one stops.
 enum Taken {
-    /// The marker named nobody, and it is gone now.
+    /// The marker named nobody,
+    /// and it is gone now.
     NobodyIsNamed,
     /// The marker named a live command and was put back for it.
     ACommandIsNamed,
@@ -547,7 +450,9 @@ enum Taken {
 }
 
 /// What:
-///  Moves a marker away and asks, of the file this command now holds alone, whether it names a live command.
+///  Moves a marker away and asks,
+///  of the file this command now holds alone,
+///  whether it names a live command.
 /// Why:
 ///   Asking about the path and then removing the path are two steps:
 ///  another command may have published its own whole marker between them,
@@ -638,14 +543,17 @@ impl Drop for StarterMarker {
     }
 }
 
-/// The call `take` makes between a marker's making and its publication: none.
+/// The call `take` makes between a marker's making and its publication:
+/// none.
 fn do_nothing() {}
 
 /// What:
 ///  Whether the marker's owner is still a process with that birth identity.
 /// Why:
-///  A marker that cannot be read or parsed names nobody, so it is nobody's and the next start takes it;
-///  a marker that is a named pipe is no marker either, and the read answers at once rather than waiting for a writer.
+///  A marker that cannot be read or parsed names nobody,
+///  so it is nobody's and the next start takes it;
+///  a marker that is a named pipe is no marker either,
+///  and the read answers at once rather than waiting for a writer.
 fn holder_is_alive(path: &Path) -> bool {
     let Some(text) = read_plain_text(path).ok() else {
         return false;

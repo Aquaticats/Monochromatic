@@ -1,7 +1,10 @@
 //! What:
 //!  Starts the commit service's program as a process that outlives the command,
 //!  the terminal and the shell that started it:
-//!  a session of its own, no standard input, its output in a file, and its address given rather than inherited.
+//!  a session of its own,
+//!  no standard input,
+//!  its output in a file,
+//!  and its address given rather than inherited.
 //! Why:
 //!   A command that exits must leave the service running,
 //!  and a terminal that closes or a shell that is killed must not take it along.
@@ -9,19 +12,23 @@
 //!  so the service has no controlling terminal,
 //!  no `SIGHUP` from one,
 //!  and can be signalled as a group when it has to be replaced
-//!  (Bazel's `daemonize` does the same: `setsid` then `execv`,
+//!  (Bazel's `daemonize` does the same:
+//!  `setsid` then `execv`,
 //!  `src/main/tools/daemonize.cc`).
 //!  Two processes are forked:
 //!  the middle one only forks the service and exits,
 //!  so the command waits for a known child and reaps it,
 //!  and the service itself is nobody's child that anyone waits for.
 //!  Nothing is allocated between a fork and the `execv`:
-//!  the program's name, its arguments and the two descriptors are made whole before the first fork,
+//!  the program's name,
+//!  its arguments and the two descriptors are made whole before the first fork,
 //!  because the wrapper has threads and a fork of a threaded process may only call async-signal-safe functions until
 //!  it execs.
 //!  The service also starts in no directory of the command's and with no descriptor of it above the standard three:
-//!  a script, a harness or a `make` jobserver waits for the end of a descriptor a service that outlives the command
-//!  would otherwise hold for hours, and the directory it kept pinned the first command's worktree.
+//!  a script,
+//!  a harness or a `make` jobserver waits for the end of a descriptor a service that outlives the command
+//!  would otherwise hold for hours,
+//!  and the directory it kept pinned the first command's worktree.
 //!  The service inherits the command's environment:
 //!  the service's own children get the deliberate overlay (`child_environment.rs`).
 //!
@@ -48,7 +55,8 @@ use std::path::{
 };
 
 /// How long the middle process is waited for before the start is called done anyway.
-/// It forks and exits, which is a few system calls;
+/// It forks and exits,
+/// which is a few system calls;
 /// a bound keeps a stopped machine from holding a commit at a wait nobody watches.
 pub(crate) const MIDDLE_PROCESS_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
@@ -57,7 +65,8 @@ pub(crate) const MIDDLE_PROCESS_WAIT: std::time::Duration = std::time::Duration:
 pub(crate) struct Detached {
     /// The program to run.
     pub(crate) program: PathBuf,
-    /// Its arguments, without the program's own name.
+    /// Its arguments,
+    /// without the program's own name.
     pub(crate) arguments: Vec<OsString>,
     /// The file its standard output and standard error are appended to.
     pub(crate) log: PathBuf,
@@ -124,16 +133,20 @@ pub(crate) fn spawn(detached: &Detached) -> std::io::Result<Option<i32>> {
     return spawn_twice(program_ptr(program.as_ptr()), pointers, nothing_fd, log_fd);
 }
 
-/// The program pointer as an integer, because a pointer is not `Send` and the fork's child reads it after the split.
+/// The program pointer as an integer,
+/// because a pointer is not `Send` and the fork's child reads it after the split.
 fn program_ptr(program: *const libc::c_char) -> usize {
     return program as usize;
 }
 
 /// What:
-///  Closes every descriptor of this process above the standard three, from the child before it execs.
+///  Closes every descriptor of this process above the standard three,
+///  from the child before it execs.
 /// Why:
-///  A descriptor the caller left open is the caller's, and a service that outlives the caller must not keep it:
-/// `close_range` does it in one call, and the loop is for a kernel older than 5.9.
+///  A descriptor the caller left open is the caller's,
+///  and a service that outlives the caller must not keep it:
+/// `close_range` does it in one call,
+///  and the loop is for a kernel older than 5.9.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,7 +224,9 @@ fn spawn_twice(
     return Ok(pid);
 }
 
-/// The decimal text of a process number, written into `buffer` from its end, which allocates nothing.
+/// The decimal text of a process number,
+/// written into `buffer` from its end,
+/// which allocates nothing.
 fn decimal_of(
     number: libc::pid_t,
     buffer: &mut [u8; 24],
@@ -272,14 +287,19 @@ fn read_the_number(reading: libc::c_int) -> Option<i32> {
 
 /// What:
 ///  Becomes the server:
-///  a session of its own, the root directory, standard input from the null device, standard output and error to the log,
+///  a session of its own,
+///  the root directory,
+///  standard input from the null device,
+///  standard output and error to the log,
 ///  and then the program.
 /// Why:
 ///   Every call here is async-signal-safe;
 /// a failure is the child's death with status 127 and the caller's waiting for a greeting names the log.
-///  The action this process had for `SIGPIPE` is read before the replacement and put back after it, which is the rule the
-///  crate's scan over process replacement holds every file to (`every_exec_puts_the_signal_action_back_tests.rs`), and
-///  here it costs two calls on a path that ends the child: nothing is written after the `execv` that fails.
+///  The action this process had for `SIGPIPE` is read before the replacement and put back after it,
+///  which is the rule the
+///  crate's scan over process replacement holds every file to (`every_exec_puts_the_signal_action_back_tests.rs`),
+///  and here it costs two calls on a path that ends the child:
+///  nothing is written after the `execv` that fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,7 +338,8 @@ fn become_the_server(
 ///  and gives what it said.
 /// Why:
 ///   Reaping it while the command is alive leaves no zombie in the command;
-/// the bound is a stopped machine's, never an ordinary wait.
+/// the bound is a stopped machine's,
+///  never an ordinary wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

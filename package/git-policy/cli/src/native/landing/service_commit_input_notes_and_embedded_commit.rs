@@ -2,12 +2,10 @@
 //!  The small steps of a service commit:
 //! the arguments after the subcommand,
 //! the name of a switched branch,
-//! the standard input
-//!  the commit reads,
+//! the standard input the commit reads,
 //! the message when no repository is found,
 //! the lines printed after a landing,
-//! and the commit the service
-//!  builds itself from the message embedded in the command line.
+//! and the commit the service builds itself from the message embedded in the command line.
 //! Why:
 //!  `service_commit.rs` holds the retry loop around them;
 //! none of them uses the loop.
@@ -95,8 +93,7 @@ pub(crate) fn arguments_after_subcommand(
 /// What:
 ///  How a branch is named to the person when the worktree switched under a commit:
 /// a detached head by those words,
-/// any other
-///  reference by its branch name.
+/// any other reference by its branch name.
 /// Why:
 ///   `HEAD` is not a branch name,
 /// and the full reference of a branch is not what the person typed.
@@ -256,8 +253,7 @@ pub(crate) struct Embedded {
 /// Why:
 ///   Returns nothing when Git alone can say what the line means (an unreadable message file,
 /// a date it does not read,
-/// no
-///  identity configured,
+/// no identity configured,
 /// an empty message),
 /// and Git then builds the commit and gives the person its own words.
 ///
@@ -397,8 +393,7 @@ pub(crate) fn route_for_this_worktree(
 ///  The settings of the client that submits a commit to the service:
 /// the address,
 /// the waits and ceilings,
-/// and the watch on the
-///  service manager when the service may have to be started.
+/// and the watch on the service manager when the service may have to be started.
 /// Why:
 ///  The retry loop copies it for each wait and adds the scratch directory to keep fresh.
 ///
@@ -428,7 +423,9 @@ pub(crate) fn managed_client_config(
 /// What:
 ///  The stop for a worktree that has no route to a service.
 /// Why:
-///  The two causes are named, and both are the platform's own sentence, which is true of them:
+///  The two causes are named,
+///  and both are the platform's own sentence,
+///  which is true of them:
 ///  a session that names neither a runtime directory nor a home has nowhere of its own to put an address,
 ///  and a Git directory that cannot be resolved (a link to a drive that is not mounted) names no service instance.
 ///  A session that has a place of its own and a program always has a route,

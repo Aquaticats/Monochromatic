@@ -1,12 +1,16 @@
 //! Controls of the one start of a worktree's service:
-//! the starter marker, its takeover when its owner is gone, and the greeting that says a service is there.
+//! the starter marker,
+//! its takeover when its owner is gone,
+//! and the greeting that says a service is there.
 
 use super::*;
 
 /// What:
-///  A folder of this test's own, short enough for a socket path.
+///  A folder of this test's own,
+///  short enough for a socket path.
 /// Why:
-///  A socket path holds about a hundred bytes, which a fixture root the person points the tests at would not leave.
+///  A socket path holds about a hundred bytes,
+///  which a fixture root the person points the tests at would not leave.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,8 +59,8 @@ fn one_taker_of_the_marker_wins() {
 ///  A marker whose owner is gone is nobody's and is taken over.
 /// Why:
 ///  A command killed between the marker and the greeting must not block every later start;
-///  a process number the kernel has since given to another process is no owner either, which is why the birth identity is
-///  what the marker holds.
+///  a process number the kernel has since given to another process is no owner either,
+///  which is why the birth identity is what the marker holds.
 #[test]
 fn a_marker_whose_owner_is_gone_is_taken_over() {
     let root: PathBuf = folder("takeover");
@@ -75,7 +79,8 @@ fn a_marker_whose_owner_is_gone_is_taken_over() {
 }
 
 /// What:
-///  A marker a live command holds is left alone, by its own text and by the takeover.
+///  A marker a live command holds is left alone,
+///  by its own text and by the takeover.
 /// Why:
 ///  The takeover asks whether the marker names a live command before it takes the place,
 ///  and a marker removed by path alone would let a second command start beside the first.
@@ -100,8 +105,10 @@ fn a_marker_a_live_command_holds_is_not_taken() {
 }
 
 /// What:
-///  Nothing at an address answers, and a service that greets does.
-/// Why:  The greeting is what tells this service from a file someone left at its address.
+///  Nothing at an address answers,
+///  and a service that greets does.
+/// Why:
+///   The greeting is what tells this service from a file someone left at its address.
 #[test]
 fn only_a_service_that_greets_answers() {
     let root: PathBuf = folder("greeting");
@@ -164,10 +171,12 @@ fn a_wait_with_nothing_at_the_address_ends_at_its_bound() {
 /// What:
 ///  A command that finds an address accepting but greeting nothing starts no server and keeps waiting.
 /// Why:
-///   A service that is recovering, starved or stopped in a debugger holds its address and says nothing;
+///   A service that is recovering,
+///  starved or stopped in a debugger holds its address and says nothing;
 ///  a server started beside it could not bind and would exit,
 ///  and the command would report a start that did not greet while a live service was there all along.
-///  The waiting is what makes the address's silence safe: the command's own ceiling bounds it.
+///  The waiting is what makes the address's silence safe:
+///  the command's own ceiling bounds it.
 #[test]
 fn a_command_waits_at_an_address_that_accepts_and_greets_nothing() {
     let root: PathBuf = folder("waits-while-silent");
@@ -208,9 +217,11 @@ fn a_command_waits_at_an_address_that_accepts_and_greets_nothing() {
 }
 
 /// What:
-///  A server to start at `socket`, whose program runs and exits without binding.
+///  A server to start at `socket`,
+///  whose program runs and exits without binding.
 /// Why:
-///  Nothing about these controls then depends on the wrapper: what is started is a program of the machine's own,
+///  Nothing about these controls then depends on the wrapper:
+///  what is started is a program of the machine's own,
 ///  and the address is what the control judges.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,7 +248,8 @@ fn server_at(
 }
 
 /// What:
-///  A start whose program exits without binding reports the file its output went to, inside the bound it was given.
+///  A start whose program exits without binding reports the file its output went to,
+///  inside the bound it was given.
 /// Why:
 ///  The one failure left on the commit path is a service the wrapper started that never came up,
 ///  and the only record of why is that file.

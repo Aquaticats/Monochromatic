@@ -1,19 +1,19 @@
 //! What:
 //!  The built wrapper on a machine with no service manager at all,
-//! and in a directory that belongs to no
-//!  repository.
+//! and in a directory that belongs to no repository.
 //! Why:
 //!  The service is the only writer of a commit (`doc/planning/cli-git-resident-service.md`,
 //! "Provisioning").
 //! With no `XDG_RUNTIME_DIR` and no session bus the wrapper makes the folder it needs under the home it was given
-//!  and starts the service itself (`landing/service_route.rs`, and
-//! `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
+//!  and starts the service itself (`landing/service_route.rs`,
+//!  and `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
 //! so the commit lands on a machine where no manager exists:
-//! real Git commits there, so this wrapper does.
+//! real Git commits there,
+//!  so this wrapper does.
 //! The wrapper still lands a commit by no other way,
-//! and the address it starts the service at is one under the home, never beside the worktree.
-//! Outside a
-//!  repository there is no worktree to send a commit for,
+//! and the address it starts the service at is one under the home,
+//!  never beside the worktree.
+//! Outside a repository there is no worktree to send a commit for,
 //! and the person is told what native Git tells them there.
 
 use super::commit::{
@@ -77,13 +77,19 @@ fn newest_subject(
 
 /// What:
 ///  A commit run with no runtime directory and no session bus makes the folder it needs under its home,
-///  starts the service itself, and lands.
+///  starts the service itself,
+///  and lands.
 /// Why:
 ///   This is the state the round ends:
-///  on `main` this control read exit 1 and "this commit was not made", with the account's way to a manager as its remedy.
-///  A machine with no login session sets no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job), and real Git
-///  commits there, so this wrapper does.
-///  The address is the one under the home the command was given, and never one beside the worktree.
+///  on `main` this control read exit 1 and "this commit was not made",
+///  with the account's way to a manager as its remedy.
+///  A machine with no login session sets no `XDG_RUNTIME_DIR` (a container,
+///  a service's own child,
+///  a cron job),
+///  and real Git commits there,
+///  so this wrapper does.
+///  The address is the one under the home the command was given,
+///  and never one beside the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

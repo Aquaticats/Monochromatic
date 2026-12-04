@@ -56,12 +56,14 @@ fn a_session_that_names_no_place_or_no_program_keeps_the_platform_message() {
 
 /// What:
 ///  A session that names neither a runtime directory nor a home has the platform's sentence,
-///  and that is the only absence left: a session with a runtime directory and a program has a route,
+///  and that is the only absence left:
+///  a session with a runtime directory and a program has a route,
 ///  because the wrapper starts the server itself.
 /// Why:
 ///  The round ended the state that named a program a manager would start,
 ///  so the words a person reads must not promise one:
-///  a place to listen in is the one thing a session can lack, and this command says so.
+///  a place to listen in is the one thing a session can lack,
+///  and this command says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
