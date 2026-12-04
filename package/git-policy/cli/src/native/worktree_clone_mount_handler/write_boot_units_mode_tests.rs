@@ -20,16 +20,16 @@
 //! const answer = runWith(places, { checkout: fixture.checkout, print: false, replace: false }, true, 0);
 //! ```
 
-use super::write_boot_units_mode::{
+use super::{
     WriteBootUnitsPlaces,
     run_with,
 };
-use super::write_boot_units_mode_refusals::WriteBootUnitsFailure;
-use super::write_boot_units_mode_writing::{
+use crate::worktree_clone_mount_handler::write_boot_units_mode_refusals::WriteBootUnitsFailure;
+use crate::worktree_clone_mount_handler::write_boot_units_mode_writing::{
     WhatOneFileNeeds,
-    target_of,
-    what_each_file_needs,
     write_one,
+    what_each_file_needs,
+    target_of,
 };
 use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
