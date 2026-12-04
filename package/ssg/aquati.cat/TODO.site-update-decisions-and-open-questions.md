@@ -393,6 +393,13 @@ and anything on AWS, Fastly or the server.
   Dry run 4 (run 47179933682, commit `fbbbcb53ec`) passed `version`, `build` and `sweep` on a GitHub runner.
 - Runbook step 17 now names the two managed policies and the clean-URL function the throwaway distribution passed with.
 
+- Where the work stands, 2026-12-03T18:20-05:00: everything but the server is set up and tested,
+  the publish workflow passed a dry run on a GitHub runner, and the release-age exemption for `@fastly/js-compute` 4.4.2 is gone (lock unchanged).
+  Open, in order: the owner runs "Before the first publish" from the runbook on the server and says so
+  (four questions asking for it, from 11:17 to 16:20, each reached the question tool's two-hour limit unanswered);
+  then the session dispatches the first publish (`dry-run=false`), the owner approves the `release` job and enables the timer,
+  and the session runs steps 17 to 19 (CloudFront switch with the two managed policies, the Fastly domain move, the four-name check).
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
