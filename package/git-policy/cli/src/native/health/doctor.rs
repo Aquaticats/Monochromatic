@@ -571,7 +571,7 @@ async fn checkout_of(
 /// ```ts
 /// const noFilesystemSection = (_viewpoint: CheckoutViewpoint) => '';
 /// ```
-fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+pub(crate) fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
 
@@ -587,7 +587,7 @@ fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// ```ts
 /// const noRouteSection = (_viewpoint: CheckoutViewpoint) => '';
 /// ```
-fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+pub(crate) fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
 

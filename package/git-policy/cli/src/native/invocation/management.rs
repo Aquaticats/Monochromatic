@@ -38,6 +38,8 @@ use crate::doctor::{
 use crate::health::doctor::{
     TheDoctorsSections,
     doctor_action_with_sections,
+    no_filesystem_section,
+    no_route_section,
 };
 /// The listing of the references the wrapper keeps commits on,
 /// and one pruning of them.
@@ -758,37 +760,6 @@ pub fn plan_management(
         sections,
         start,
     );
-}
-
-/// What:
-///  The doctor's filesystem section for a plan that has none to show:
-/// the empty text.
-/// Why:
-///  `plan_management` hands it to `plan_management_with_section` where no caller supplies a section of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const noFilesystemSection = (_viewpoint: CheckoutViewpoint): string => '';
-/// ```
-fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return String::new();
-}
-
-/// What:
-///  The doctor's route section for a plan that prints none:
-/// the empty text.
-/// Why:
-///  A control that judges the hook listing and the filesystem facts reads
-///  these lines alone,
-///  and a route section it did not build would make its exact output depend on
-///  the machine it runs on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const noRouteSection = (_viewpoint: CheckoutViewpoint): string => '';
-/// ```
-fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return String::new();
 }
 
 /// What:

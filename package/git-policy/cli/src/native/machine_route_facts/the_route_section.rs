@@ -51,12 +51,8 @@ use crate::doctor_zfs_route::{
     StagingRemovalRequest,
     remove_known_staging_forms,
 };
-/// The store folder,
-/// and the refusal of one this account may not open.
-use crate::worktree_clone_mount::{
-    SlotIdentityStore,
-    StoreRefusal,
-};
+/// The store folder the removal acts on.
+use crate::worktree_clone_mount::SlotIdentityStore;
 
 /// What:
 ///  The words every line of this section starts with,
@@ -184,29 +180,17 @@ fn the_staging_forms_removed(
     let store: SlotIdentityStore =
         match SlotIdentityStore::open_under_root_control(places.store.as_path()) {
             Ok(opened) => opened,
+            // What:     `format!`-free shape of the removal's refusal: the store's own message, which names the file and the cause.
+            // Why:      The removal travels with the store's vocabulary instead of a second one, so a person acts on the same words.
             Err(refusal) => {
-                return Err(the_refusals_words(&refusal));
+                return Err(StagingRemovalRefusal {
+                    why: refusal.message(),
+                });
             }
         };
     return remove_known_staging_forms(StagingRemovalRequest {
         store: &store,
     });
-}
-
-/// What:
-///  The store's own refusal in the words a person can act on.
-/// Why:
-///  The store's message names the file and the cause,
-///  so the removal travels with that vocabulary instead of a second one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = { why: storeRefusal.message() };
-/// ```
-fn the_refusals_words(refusal: &StoreRefusal) -> StagingRemovalRefusal {
-    return StagingRemovalRefusal {
-        why: refusal.message(),
-    };
 }
 
 /// What:
