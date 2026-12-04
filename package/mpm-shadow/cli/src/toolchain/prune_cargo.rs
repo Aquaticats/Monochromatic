@@ -53,7 +53,9 @@
 //! ```
 
 /// The row of a lock this build cannot read,
-/// which one read refuses, with the file and the row named, before any reader of the same text runs.
+/// which one read refuses,
+/// with the file and the row named,
+/// before any reader of the same text runs.
 mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]

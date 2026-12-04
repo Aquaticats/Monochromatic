@@ -4,9 +4,12 @@
 //! and a lock whose rows are whole still lets the pass remove a copy of a tool no lock names.
 //! Why:
 //! The owner answered on 2026-11-15 that a damaged row in a lock file makes the whole file unreadable and is named
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 30 to 32),
-//! and every reader of one lock's text skipped such a row, so the tool it names was judged as one no lock names
-//! and every finished copy of it went, the version the lock asks for among them.
+//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! lines 30 to 32),
+//! and every reader of one lock's text skipped such a row,
+//! so the tool it names was judged as one no lock names
+//! and every finished copy of it went,
+//! the version the lock asks for among them.
 //! The second control holds the other half of the same rule:
 //! a lock whose rows are all whole is still read as naming nothing for a tool it leaves out,
 //! so the refusal is about damage and not about every tool a lock does not name.
@@ -70,7 +73,8 @@ use super::super::archive_staging::write_complete_marker;
 use super::super::fakes::Rig;
 /// Imports the cleanup this file holds to its promise.
 /// Why:
-/// It is the command itself, not a helper of it,
+/// It is the command itself,
+/// not a helper of it,
 /// so a control that passes says what `prune --toolchain` does.
 ///
 /// In TS you'd write (pseudocode):
@@ -100,7 +104,8 @@ const THE_TOOL: &str = "cmake";
 /// Why:
 /// The loss needs two finished copies:
 /// one the lock asks for and removes with the rest,
-/// and one no lock names, which a whole row's lock would remove on its own.
+/// and one no lock names,
+/// which a whole row's lock would remove on its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,7 +145,8 @@ const A_LOCK_WHOSE_ROWS_ARE_WHOLE: &str = "{\"schemaVersion\":1,\"tools\":{\
 /// What:
 /// Writes one finished copy of the tool at `version` under `root`,
 /// the way an archive install leaves it:
-/// the program under `bin`, then the completion marker.
+/// the program under `bin`,
+/// then the completion marker.
 /// Why:
 /// A copy the walk does not judge as finished is kept whatever the locks say,
 /// so a control of a deletion has to hand the pass a copy it judges.
@@ -246,9 +252,11 @@ fn write_the_lock(
 /// A lock whose row for a tool is a text where the row's object belongs,
 /// two finished copies of that tool,
 /// and a `prune --toolchain` run.
-/// The refusal names the file and the row, and both copies are still there.
+/// The refusal names the file and the row,
+/// and both copies are still there.
 /// Why:
-/// Read as no row at all, the lock names the tool nowhere,
+/// Read as no row at all,
+/// the lock names the tool nowhere,
 /// so the walk over the toolchain root judges both copies and removes them,
 /// the version the lock itself asks for among them:
 /// a working tool lost to one damaged row.
