@@ -565,7 +565,10 @@ Read-only commands,
    and the worktree copies follow the committed bytes while they still hold what the bump was computed on.
   A dependent whose copy holds anything else is left out of the commit and named on standard error,
    so the commit lands and nobody's work is overwritten.
-  The same content policies scan what a manual `git push` newly publishes.
+  The same content policies scan what a manual `git push` newly publishes,
+   and a push from a bare repository runs them too:
+   such a repository names no top of a working tree,
+   so each pushed candidate is asked for its own pathname.
 - After a landed commit.
   The wrapper checks the committed bytes again,
    then pushes the branch.

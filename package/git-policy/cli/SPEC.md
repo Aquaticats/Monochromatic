@@ -29432,6 +29432,12 @@ never from the worktree:
   or the pushed tip tree,
   that first lists each path.
 
+A repository that names no top of a working tree,
+as a bare repository and a `--mirror` clone do,
+is asked for its candidates' own pathnames,
+which Git resolves from that repository's root,
+and one that names a top level keeps the absolute names under it that mean the same file from any directory.
+
 Git resolves the attribute,
 so nested `.gitattributes` files,
 macros,
