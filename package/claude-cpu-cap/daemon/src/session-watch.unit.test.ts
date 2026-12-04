@@ -82,12 +82,13 @@ function startTicksAgo(seconds: number,): number {
 }
 
 /**
- Writes the two standing servers and one tool command of an ordinary session, the shape measured on this host.
+ Writes a session with the two standing servers and the one tool command of an ordinary session and no hook run at all, the
+ shape measured on this host.
 
  @param root - root of the fixture host
  @param session - process id and start ticks of the session to write them under
  */
-async function writeOrdinarySession({
+async function writeSessionWithoutAHookRun({
   root,
   session,
 }: Readonly<{
@@ -124,6 +125,25 @@ async function writeOrdinarySession({
     startTicks: startTicksAgo(100,),
     residentKb: 4 * KIB_PER_MIB,
     cgroupLeaf: TOOL_CGROUP_LEAF,
+  },);
+}
+
+/**
+ Writes an ordinary session: the two standing servers and one tool command, and one hook run 10 s old, below the 30 s limit.
+
+ @param root - root of the fixture host
+ @param session - process id and start ticks of the session to write it under
+ */
+async function writeOrdinarySession({
+  root,
+  session,
+}: Readonly<{
+  root: string;
+  session: Readonly<{ pid: number; startTicks: number }>;
+}>,): Promise<void> {
+  await writeSessionWithoutAHookRun({
+    root,
+    session,
   },);
   // A hook run that started 9 990 s into the session and is 10 s old: judged by age, below the 30 s limit.
   await writeProcess({
@@ -433,6 +453,92 @@ await describe({
         },);
         expect(fixture.l.messages.warn[0],).toContain('session-hook-run-age-s=10.0 (limit 0)',);
         expect(fixture.sent,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'a session with no hook run open says so, not that none could be told',
+      fn: async function noHookRunOpen() {
+        await using fixture = await makeFixture();
+        // Two standing servers within 3 s of the session and one tool command in the tool cgroup: no child meets the test.
+        await writeSessionWithoutAHookRun({
+          root: fixture.root,
+          session: ORDINARY_SESSION,
+        },);
+        await runPasses({
+          fixture,
+          passes: BAD_AFTER_SAMPLES,
+          limits: resolveSessionLimits({ CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '0', },),
+        },);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain('session-hook-run-age-s=0.0 (limit 0)',);
+        expect(fixture.l.messages.warn[0],).toContain('no hook run open',);
+        expect(fixture.l.messages.warn[0],).not.toContain('no hook run told',);
+      },
+    },),
+    it({
+      name: 'a host without the tool cgroup says in its alert line that no hook run can be told',
+      fn: async function hostCannotTellInTheAlertLine() {
+        await using fixture = await makeFixture();
+        await writeSessionWithoutAHookRun({
+          root: fixture.root,
+          session: ORDINARY_SESSION,
+        },);
+        await rm(
+          join(
+            fixture.root,
+            'cgroup',
+          ),
+          { recursive: true, },
+        );
+        await runPasses({
+          fixture,
+          passes: BAD_AFTER_SAMPLES,
+          limits: resolveSessionLimits({ CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '0', },),
+        },);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain(
+          `no hook run told: this host has no ${TOOL_CGROUP_LEAF} cgroup`,
+        );
+        expect(fixture.l.messages.warn[0],).not.toContain('no hook run open',);
+      },
+    },),
+    it({
+      name: 'a child whose cgroup line cannot be read is named as not told',
+      fn: async function unreadableChildCgroupLine() {
+        await using fixture = await makeFixture();
+        await writeSessionWithoutAHookRun({
+          root: fixture.root,
+          session: ORDINARY_SESSION,
+        },);
+        /**
+         A child that started 9 950 s into the session, late enough to be a hook run, whose `cgroup` file is gone.
+         */
+        const unreadablePid = ORDINARY_SESSION.pid + 9;
+        await writeProcess({
+          root: fixture.root,
+          pid: unreadablePid,
+          comm: 'node',
+          parentPid: ORDINARY_SESSION.pid,
+          startTicks: startTicksAgo(50,),
+          residentKb: 30 * KIB_PER_MIB,
+          cgroupLeaf: SESSION_CGROUP_LEAF,
+        },);
+        await rm(join(
+          fixture.root,
+          'proc',
+          String(unreadablePid,),
+          'cgroup',
+        ),);
+        await runPasses({
+          fixture,
+          passes: BAD_AFTER_SAMPLES,
+          limits: resolveSessionLimits({ CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '0', },),
+        },);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain(
+          'no hook run told: the cgroup line of 1 child could not be read',
+        );
+        expect(fixture.l.messages.warn[0],).not.toContain('no hook run open',);
       },
     },),
     it({
