@@ -178,6 +178,16 @@ pub(crate) use self::the_owner_of_a_hidden_sibling::{
     WhyItCannotBeJudged,
     is_boot_id,
 };
+/// Re-exports the read of one process's start and its three answers,
+/// which the cleanup of the version directories makes for a process it cannot describe
+/// (`prune_cargo/what_the_running_processes_hold.rs`).
+/// Why it is here and not there:
+/// one record is read by one reader,
+/// and that reader already tells a process that ended from a record that could not be read.
+pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
+    StartTime,
+    start_time_of,
+};
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
