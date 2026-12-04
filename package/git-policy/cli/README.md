@@ -3526,8 +3526,7 @@ and the copy goes when the namespace's last task has ended and no descriptor hol
 A locked namespace that holds no task the act may end still refuses `holder-locked`
 where the preflight is read,
 and its sentence names the act a person can take instead.
-The stop is the manager's `StopUnit`,
-made once the act's last refusal has passed
+The stop is the manager's `StopUnit`, made once the act's last refusal has passed
 (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
 over `src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
@@ -3549,8 +3548,7 @@ ended for it
 (`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
-These tasks are endings too,
-so the journal keeps one `units-tasks-ended` entry for them.
+These tasks are endings too, so the journal keeps one `units-tasks-ended` entry for them.
 The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
 first that a unit whose own stop ends it takes no fallback,
 and the phase `locked-holder-stopped-through-its-unit` watches the stop itself.
@@ -4826,105 +4824,6 @@ The rule is:
    so the guard asks each submodule that is checked out in its own repository.
   It asks for tracked changes alone,
    because a recursive form leaves a submodule's untracked and ignored files where they are (measured with Git 2.56.1),
-   and a submodule the guard cannot ask stops the command.
-  A region that spells no `--recurse-submodules` is answered by `submodule.recurse`,
-   which Git honours for all five forms.
-  The rejection names each submodule and the paths its own status lists.
-- A form that only moves `HEAD` (`git checkout <branch>`,
-  `git switch <branch>`) is rejected in any worktree
-   only while it holds uncommitted tracked changes.
-- A `git rm`,
-  a `git mv` and a `git checkout-index` read a force by its first spelling,
-  so `git rm -f --no-force <path>` and `git checkout-index -f --no-force <path>` are refused with
-  the message below where Git refuses the command or runs it itself;
-  a `git checkout` and a `git switch` read theirs by the last spelling,
-  as Git's own option table does.
-- A forced form reads its first positional word as the tree it writes,
-  so `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` are refused where Git itself
-  refuses them without writing anything
-  (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
-  measured with Git 2.56.1);
-  the words the guard must read are `HEAD`,
-  a branch name,
-  and a revision that names a commit.
-- A word that listing does not read as a tree is never read as `HEAD`'s either:
-  Git's own branch guess resolves a name only a remote-tracking ref holds,
-  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
-  writes that branch's tree while `git ls-tree topic` refuses the word
-  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
-  and `Switched to a new branch 'topic'` from the checkout).
-  The guarded form is refused there,
-  naming the word,
-  Git's own line about it,
-  and the opt-out;
-  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
-  A tree whose object cannot be read,
-  and a read a signal ended,
-  stop the form the same way,
-  because a question Git cannot answer is never read as clean.
-- Every fact the guard asks Git is bounded,
-  and the two file-system reads beside it are not:
-  whether `<git dir>/index` exists (`symlink_metadata` in
-  `src/native/command/rule_worktree_dirty.rs`) and the walk of a directory a clean would delete
-  (`read_dir` and `symlink_metadata` in
-  `src/native/command/command_clean_nested_repositories.rs`).
-  A mount whose server stopped answering holds the command there until the mount answers or the
-  person ends it.
-- A `git checkout` or `git switch` that changes any file is forwarded with `--no-overwrite-ignore`,
-  so Git itself refuses a switch that would replace an ignored file the target branch tracks,
-  and names the file instead.
-  Nothing is lost when nothing would be replaced,
-  and a person who means it can still write `git checkout --overwrite-ignore <branch>`.
-- A forced `git checkout -f`,
-  a forced `git switch -f` and a `git reset --hard` (`--merge`,
-  `--keep`) override that token,
-  so in a linked worktree they are rejected while the worktree holds an ignored file at a path the tree they
-  write tracks,
-  or where one of those paths needs a directory,
-  and the rejection names the path.
-  The tracked state of the worktree is still what makes the worktree clean or dirty.
-- A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
-   `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
-   so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
-  The guard compares those entries itself,
-   hashing each worktree file the way Git hashes it when it fills the index,
-   so the repository's own filters and line-ending rules decide and a modification time that was put back
-   proves nothing,
-   and reading a link's own object whole because `git hash-object` follows a link instead.
-  A path whose file is not in the worktree holds nothing to lose,
-   which is exactly what a sparse checkout's entries are.
-  Which forms are asked follows Git's own behaviour (measured with Git 2.56.1):
-   `git reset --hard`,
-  `git checkout -f`,
-  `git checkout -- <path>`,
-  `git switch --discard-changes`,
-  `git restore`,
-  `git read-tree -u`,
-  `git checkout-index -f` in the worktree,
-  `git rm -f` and `git mv -f`
-   write an `assume-unchanged` entry.
-   while `git reset --keep`,
-  `git reset --merge`,
-  `git read-tree -m -u` and the forms that only move `HEAD` leave it,
-   and a `skip-worktree` entry is written only by the spellings that name it,
-   `--ignore-skip-worktree-bits` on `git checkout`,
-  `git restore` and `git checkout-index`.
-  The rejection names the paths and the mark,
-   and `git ls-files -v` prints the mark of each entry.
-- A recursive form is rejected while a submodule's own worktree holds uncommitted tracked changes:
-   `git checkout -f --recurse-submodules <tree>`,
-  `git switch --discard-changes --recurse-submodules <tree>`,
-  `git reset --hard --recurse-submodules`,
-  `git read-tree --reset -u --recurse-submodules <tree>`, and
-  `git restore --recurse-submodules -- <submodule>`,
-   move each submodule to the commit the target tree records,
-   writing that submodule's own worktree.
-  The outer status names nothing there while the repository sets `submodule.<name>.ignore`,
-   which `git help config` documents,
-   so the guard asks each submodule that is checked out in its own repository,
-   for the tracked changes alone:
-   a recursive form leaves a submodule's untracked and ignored files where they are (measured with Git 2.56.1),
-   so they are not a reason to refuse,
    and a submodule the guard cannot ask stops the command.
   A region that spells no `--recurse-submodules` is answered by `submodule.recurse`,
    which Git honours for all five forms.
@@ -6973,13 +6872,10 @@ none is waited out or retried on the moved head yet:
   such as `No space left on device` or `Permission denied`,
   says that nothing in the repository changed,
   and says what to do:
-  free space on the disk that holds that folder,
-  or make that folder writable,
+  free space on the disk that holds that folder, or make that folder writable,
   then run the same command.
   The folder sits under the wrapper's state folder
-  (`$XDG_STATE_HOME`,
-  or `~/.local/state`),
-  which is not the disk the repository may live on,
+  (`$XDG_STATE_HOME`, or `~/.local/state`), which is not the disk the repository may live on,
   so the command no longer sends the person to the service's log for a cause it knows.
   The journal line keeps the file and the system's own error number for a diagnosis.
 - The content a commit captured was pruned from the object store before it landed (`ClientFailure::ContentPruned`).
@@ -9598,8 +9494,7 @@ mise run //package/git-policy/cli:test:service-manager:install -- --image <tag> 
   and no older release binary is fetched for it.
   The choice behind the planted reload is the owner's of 2026-12-02,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "Issue 6286:
-  the proof of the reload remedy plants one reload".
+  section "Issue 6286: the proof of the reload remedy plants one reload".
 - `test:service-manager:install` (`bin/service-manager-install-proof.ts`)
   proves that an install of one release over the one before it leaves no wrapper unit failing a start,
   and that two commits of one worktree made at once across the upgrade each land once.
@@ -12153,9 +12048,7 @@ journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --pri
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).
-A service this package's tests start is given neither half:
-a standard error of its own,
-no `JOURNAL_STREAM`,
+A service this package's tests start is given neither half: a standard error of its own, no `JOURNAL_STREAM`,
 and a journal socket name nothing listens at,
 so no test's words reach the journal of the machine running it
 (`doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`).

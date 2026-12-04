@@ -235,7 +235,7 @@ fn options_of(region: &[OsString]) -> Vec<&[u8]> {
     return tokens;
 }
 
-/// Whether a token separates an option's name from its inline value.
+/// Whether a byte separates an option's name from its inline value.
 pub(crate) fn is_equals(byte: &u8) -> bool {
     return *byte == b'=';
 }

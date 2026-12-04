@@ -275,8 +275,7 @@ fn names_the_worktree_itself(prefix: &[u8]) -> bool {
 }
 
 /// One guard's reading of the option tables,
-///  its own region and the two spellings that write a
-///  skip-worktree entry.
+///  its own region and the two spellings that write a skip-worktree entry.
 #[cfg(test)]
 #[path = "rule_worktree_the_marks_the_index_hides_tests.rs"]
 mod tests;
