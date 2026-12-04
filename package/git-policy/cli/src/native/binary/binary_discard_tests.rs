@@ -3956,26 +3956,19 @@ fn a_form_never_writes_over_an_edit_the_index_mark_hides() {
         linked.as_path(),
         &["update-index", "--assume-unchanged", "--", "f.txt"],
     );
+    // A path checkout writes the entry's own bytes whatever the mark says, so the opt-out's effect is
+    //  the loss the refusal kept back: `git checkout -- f.txt` replaced the marked edit (Git 2.56.1).
     let opted_out: Observed = run_wrapped(
         &fixture,
         linked.as_path(),
-        &[
-            "reset",
-            WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
-            "--hard",
-            "topic",
-        ],
+        &["checkout", WORKTREE_ENFORCEMENT_ESCAPE_HATCH, "--", "f.txt"],
     );
     assert!(!rejected_by_policy(&opted_out), "{}", stderr_of(&opted_out));
     assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
     assert_eq!(
-        std::fs::read(linked.join("f.txt")).expect("the reset file"),
+        std::fs::read(linked.join("f.txt")).expect("the checked-out file"),
         b"base\n",
-        "the opt-out did not run the form as Git runs it: the tree of topic holds the entry's own bytes"
-    );
-    assert!(
-        linked.join("topic.txt").is_file(),
-        "the opt-out ran the reset: the topic's own file arrived"
+        "the opt-out did not run the form as Git runs it"
     );
     assert!(
         repo.join("f.txt").is_file(),
