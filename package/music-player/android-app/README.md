@@ -617,10 +617,10 @@ and a held message asks the expiry effect for no wake-up at all.
 `FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause,
 the restart and a longer platform timeout;
 three cases drive the real pill,
-one focusing its `Undo` control,
-one resting a pointer on its text and then on that control,
-and one resting a pointer on a File details notice and showing that notice again for another track,
-and each reads the queue it left.
+each reading the queue it left:
+one focuses its `Undo` control,
+one rests a pointer on its text and then on that control,
+and one rests a pointer on a File details notice and shows that notice again for another track.
 
 ### What colour the Undo and notice pill takes
 
