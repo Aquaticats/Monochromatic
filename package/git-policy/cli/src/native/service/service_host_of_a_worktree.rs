@@ -84,8 +84,7 @@ pub struct ServiceHost {
     ///  The session bus address the environment gave this command (`DBUS_SESSION_BUS_ADDRESS`).
     /// Why:
     ///  The manager is found by that bus,
-    ///  so its socket's directory is what says whether the manager belongs
-    ///  to this runtime directory at all.
+    ///  so its socket's directory is what says whether that manager belongs to this runtime directory at all.
     pub(crate) bus_address: Option<String>,
 }
 
