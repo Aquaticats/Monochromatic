@@ -52,7 +52,7 @@ const FIRST_ATTEMPT = 1;
  Made up: no capture; the boundary is that a logged time may carry the digits of a rate limit's
  status while the pool's own wording names none.
  */
-const MOVE_LOG_TIME = Date.UTC(2026, 11, 4, 21, 34, 9, 429,);
+const MOVE_LOG_TIME = Date.UTC(2_026, 11, 4, 21, 34, 9, 429,);
 
 /**
  An answer about this round's own work that quotes the recorded sentence inside it.
