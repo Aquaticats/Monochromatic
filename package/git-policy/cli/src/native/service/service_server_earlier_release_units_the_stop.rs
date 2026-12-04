@@ -123,7 +123,7 @@ pub(crate) fn stop_units_with(
 ) -> Vec<String> {
     let deadline: std::time::Instant = std::time::Instant::now() + PROBE_WAIT;
     let mut stopped: Vec<String> = Vec::new();
-    let mut hand_back: Box<dyn FnOnce(Child) + Send> = end_and_reap;
+    let mut hand_back: Option<Box<dyn FnOnce(Child) + Send>> = Some(end_and_reap);
     for name in stop_unit_names(instance) {
         let remaining: std::time::Duration =
             deadline.saturating_duration_since(std::time::Instant::now());
@@ -146,9 +146,18 @@ pub(crate) fn stop_units_with(
             // ```ts
             // case 'ran-out': { const hand = endAndReap; endAndReap = () => {}; thread(() => hand(child)); break; }
             // ```
+            // What: The first child the bound ended goes to the ending the caller gave, and a later one to this file's own.
+            // Why:  The caller's ending is one function and may be called once, and the second child of a stop that ran out
+            //       twice must still be ended and reaped; a child nobody ends outlives the commit that started it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'ran-out': { const hand = handBack ?? endAndReapOffThePath; handBack = undefined; thread(() => hand(child)); break; }
+            // ```
             Asked::RanOut(child) => {
-                let hand: Box<dyn FnOnce(Child) + Send> = hand_back;
-                hand_back = Box::new(|_already_handed: Child| {});
+                let hand: Box<dyn FnOnce(Child) + Send> = hand_back.take().unwrap_or_else(|| {
+                    return Box::new(end_and_reap_off_the_path);
+                });
                 std::thread::spawn(move || {
                     hand(child);
                 });
