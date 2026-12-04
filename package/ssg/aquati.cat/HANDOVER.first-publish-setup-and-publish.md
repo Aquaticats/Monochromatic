@@ -988,7 +988,8 @@ after an agent has proven the same trust shape on a throwaway one.
     (`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers `"use_immutable_subject":true`);
     the name-only `repo:Aquaticats/Monochromatic:ref:refs/heads/main` failed the first publish's `aws` job
     with `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`
-    (run 47337251580, 2026-12-04;
+    (run 47337251580,
+    2026-12-04;
     `doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
 7.  Check the two AWS facts from the terminal:
     `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` and `aws iam list-open-id-connect-providers`.
@@ -1619,9 +1620,23 @@ so the service holds this build's collection.
     and it is what Restore points the name back at.
 2.  Move `fastly.aquati.cat` from the VCL service to the Compute service of step 10,
     and confirm the certificate covers the name.
+    The name is an account-level domain (Fastly's Domains API),
+    linked to a service and not listed on any service version,
+    so the move is one call with no gap
+    (measured 2026-12-04:
+    the VCL service's active version 4 lists no domains):
+    ```sh
+    fastly domain list --fqdn fastly.aquati.cat --json
+    fastly domain update --domain-id <the id it printed> --service-id <Compute service id>
+    ```
     Expected:
-    the Compute service's **Domains** lists `fastly.aquati.cat`,
-    and the VCL service no longer does.
+    `SUCCESS: Updated domain 'fastly.aquati.cat'`,
+    and a second `fastly domain list` shows the Compute service's id.
+    `fastly domain update` takes no `--json`;
+    a run that passes one fails and leaves the domain where it was.
+    `mirror.fastly.aquati.cat` is a second domain on the VCL service;
+    the owner chose on 2026-12-04 to move it to the Compute service the same way,
+    so it no longer depends on the server.
     Whether the certificate carries over is not checked by anything before this step;
     the first `curl` of item 3 is
     where it is read.
@@ -1877,20 +1892,25 @@ Do them in any order except where an item says otherwise.
   with `gpg --import` of the revocation certificate and `gpg --keyserver` upload,
   and say so in the issue of step 3.
 - **The CloudFront switch.**
-  Send the saved configuration back with the saved ETag:
+  Send the saved configuration back with the distribution's current ETag
+  (the saved `etag.txt` named the configuration before step 17,
+  and step 17's own update replaced it,
+  so CloudFront refuses it with `PreconditionFailed`):
   ```sh
   cd cloudfront-before
-  aws cloudfront update-distribution --id <distribution id> --if-match "$(cat etag.txt)" \
+  aws cloudfront update-distribution --id <distribution id> \
+    --if-match "$(aws cloudfront get-distribution-config --id <distribution id> --query ETag --output text)" \
     --distribution-config file://distribution-config-before.json
   ```
   Expected:
   the call answers a new `ETag` and `Distribution.Status` reads `InProgress`,
   then `Deployed` within about fifteen minutes.
   Both AWS names then answer from their old origin again.
-  The `--if-match` is what makes this a rollback and not a race against another change.
+  The `--if-match` read just before the call is what makes this a rollback and not a race against another change.
 - **The Fastly switch.**
-  In the control panel,
-  point `fastly.aquati.cat` back at the VCL service's saved active version from step 18,
+  Point `fastly.aquati.cat` and `mirror.fastly.aquati.cat` back at the VCL service,
+  one call each:
+  `fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
   and confirm the certificate still covers the name.
   Expected:
   `curl --include https://fastly.aquati.cat/en/about` answers the page from the old service,
