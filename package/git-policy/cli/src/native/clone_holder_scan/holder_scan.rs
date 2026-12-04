@@ -46,6 +46,9 @@
 //! ```
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
+/// Import the count of the findings this scan may still list,
+///  which its reading spends and whose own file holds it.
+use crate::clone_holder_scan::holder_scan_detail_budget::DetailBudget;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::mount_namespace_scan::mount_namespace_tasks::{
@@ -276,45 +279,6 @@ impl HolderScan {
             }
         }
         return counted_links.max(listed_links) + others;
-    }
-}
-
-/// What:
-///  The findings one scan may still list,
-///  and whether it ran out.
-/// Why:
-///   Every finding costs one line of the result's text,
-///  so the writer and its reader share one budget rather than two guesses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const budget = { left: 1024, exceeded: false };
-/// ```
-struct DetailBudget {
-    /// How many more findings may be listed.
-    left: usize,
-    /// Whether a finding was refused because none was left.
-    exceeded: bool,
-}
-
-impl DetailBudget {
-    /// A budget of `lines` findings.
-    fn new(lines: usize) -> Self {
-        return DetailBudget {
-            left: lines,
-            exceeded: false,
-        };
-    }
-
-    /// Take one line for a finding,
-    /// or answer that none is left.
-    fn take(&mut self) -> bool {
-        if self.left == 0 {
-            self.exceeded = true;
-            return false;
-        }
-        self.left -= 1;
-        return true;
     }
 }
 

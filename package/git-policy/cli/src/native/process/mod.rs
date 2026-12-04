@@ -160,6 +160,10 @@
 //!   the reads that tell whether a locked holder runs in a service unit of this
 //!   account's own user manager,
 //!   and so whether a stop of that unit may end it.
+//! - `the_units_state_after_the_last_signal.rs`:
+//!   the four states a read of that unit answers after the act's last signal,
+//!   the functions that make one of them,
+//!   and the sentence a failed exchange with the bus becomes.
 //! - `a_service_unit_stopped_through_the_accounts_manager.rs`:
 //!   the stop of that unit through the account's own manager,
 //!   the wait that follows it,
@@ -361,6 +365,11 @@ pub mod wait_after_the_stop_saying_the_kernel_holds_it;
 /// account's own user manager,
 /// and so whether a stop of that unit may end it.
 pub mod a_locked_holders_own_unit;
+
+/// The four states a read of that unit answers after the act's last signal,
+/// the functions that make one of them,
+/// and the sentence a failed exchange with the bus becomes.
+pub mod the_units_state_after_the_last_signal;
 
 /// The stop of that unit through the account's own manager,
 /// and the wait that follows it.
