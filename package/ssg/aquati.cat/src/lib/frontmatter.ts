@@ -116,11 +116,12 @@ export function parseFrontmatter(raw: string,): ParsedFrontmatter {
    Starting offset for the closing-fence scan; first character after the opening newline.
    */
   const searchFrom = afterOpen + 1;
+  /* oxlint-disable no-restricted-syntax/no-function-root-let -- parser cursor advanced across multiple loop iterations */
   /**
    Cursor advanced through the loop while hunting for a column-zero closing fence.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-function-root-let -- parser cursor advanced across multiple loop iterations
   let closeStart = searchFrom;
+  /* oxlint-enable no-restricted-syntax/no-function-root-let */
 
   for (;;) {
     const idx = str.indexOf(

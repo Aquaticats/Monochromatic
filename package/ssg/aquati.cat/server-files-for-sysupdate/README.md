@@ -47,6 +47,5 @@ steps 3 and 5.
 
 A new signing key
 (every two years,
-issue #6907)
-replaces `import-pubring.pgp` and `signature-check/`.
+issue #6907) replaces `import-pubring.pgp` and `signature-check/`.
 The other three change only with the design.
