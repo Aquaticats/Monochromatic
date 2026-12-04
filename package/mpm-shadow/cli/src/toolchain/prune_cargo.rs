@@ -74,6 +74,9 @@ mod the_tool_folders_no_known_lock_names_tests;
 mod the_version_directories_under_the_toolchain_root;
 /// The versions installed on disk now.
 mod the_versions_on_disk;
+/// The rule the owner set for how much of one tool the pass keeps:
+/// its two newest version names and every version a lock pins.
+pub(crate) mod the_versions_the_pass_keeps;
 /// What a failed run says it has already removed.
 mod what_a_failed_run_says_it_removed;
 /// The cargo versions and release-archive tools the known locks name.
@@ -83,6 +86,9 @@ mod what_the_known_locks_name;
 pub use self::the_prune_command::run_prune_command;
 /// Re-exports the cleanup of the version directories no lock names.
 pub use self::the_prune_itself::prune_toolchain;
+/// Re-exports the rule that answers which version names of one tool stay,
+/// which the three kinds of version the pass judges all read.
+pub(crate) use self::the_versions_the_pass_keeps::the_names_that_stay;
 /// Re-exports the versions one crate has installed,
 /// and the rule that decides which of them go.
 pub use self::the_rule_that_decides_what_goes::{

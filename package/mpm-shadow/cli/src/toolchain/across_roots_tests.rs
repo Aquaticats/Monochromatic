@@ -823,14 +823,22 @@ fn a_stale_current_in_the_winning_root_is_repaired_before_another_scope_links_th
 /// the link has to end on the finished version that survives,
 /// or commands through `current/bin` fail.
 #[test]
-fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_newer_deletion() {
+fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_deletion() {
     let duo = Duo::new();
     fs::write(
         &duo.rig.scope.lock_file,
         "{\"schemaVersion\":1,\"tools\":{}}",
     )
     .expect("a lock that names nothing");
-    for version in ["1.0.0", "1.1.0"] {
+    // What: three finished versions, with the global root forwarding to the middle one.
+    // Why: the owner's answer keeps the two newest names, so the one a pass deletes is the third,
+    //  and the link has to be moved off it onto a version that stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const version of ['0.9.0', '1.0.0', '1.1.0']) finishInstall(...);
+    // ```
+    for version in ["0.9.0", "1.0.0", "1.1.0"] {
         finish_install(
             &version_directory(&duo.repository_root(), GIT_CRATE, version),
             GIT_CRATE,
@@ -838,9 +846,9 @@ fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_newer_del
             &[GIT_BIN],
         );
     }
-    // The repository root runs 1.1.0, and the global root forwards to the older 1.0.0, so 1.0.0 is kept and 1.1.0 is not.
-    symlink("1.1.0", current_link(&duo.repository_root(), GIT_CRATE))
-        .expect("current at the newer version");
+    // The repository root runs 0.9.0, and the global root forwards to it, so 0.9.0 is kept and the link must leave it.
+    symlink("0.9.0", current_link(&duo.repository_root(), GIT_CRATE))
+        .expect("current at the oldest version");
     fs::create_dir_all(duo.global_root().join("cargo").join(GIT_CRATE))
         .expect("make the global crate directory");
     symlink(
@@ -853,17 +861,17 @@ fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_newer_del
 
     let link = current_link(&duo.repository_root(), GIT_CRATE);
     assert!(
-        !version_directory(&duo.repository_root(), GIT_CRATE, "1.1.0").exists(),
-        "the newer version this run deletes goes"
+        version_directory(&duo.repository_root(), GIT_CRATE, "0.9.0").is_dir(),
+        "the forwarded version stays, whatever the two newest names are"
     );
     assert!(
-        version_directory(&duo.repository_root(), GIT_CRATE, "1.0.0").is_dir(),
-        "the forwarded version stays"
+        version_directory(&duo.repository_root(), GIT_CRATE, "1.1.0").is_dir(),
+        "the newest name stays"
     );
     assert_eq!(
         fs::read_link(&link).expect("a link"),
-        PathBuf::from("1.0.0"),
-        "current names the finished version that survives"
+        PathBuf::from("1.1.0"),
+        "current names the newest finished version that survives"
     );
     assert!(fs::metadata(&link).is_ok(), "and the link resolves");
 }
@@ -979,7 +987,20 @@ fn prune_never_removes_a_version_the_other_root_forwards_to() {
         "{\"schemaVersion\":1,\"tools\":{}}",
     )
     .expect("a lock that names nothing");
-    forwarded.install_under(&forwarded.repository_root(), "0.4.5");
+    // What: three finished versions, with the link on the oldest, which is the one a pass plans to delete.
+    // Why: the owner's answer keeps the two newest names, so the state this control is about is a copy the forward
+    //  holds while the rule would otherwise remove it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const version of ['0.4.5', '0.5.0', '0.6.0']) forwarded.installUnder(repo, version);
+    // symlink('0.4.5', currentLink(repo));
+    // ```
+    for version in ["0.4.5", "0.5.0", "0.6.0"] {
+        forwarded.install_under(&forwarded.repository_root(), version);
+    }
+    symlink("0.4.5", current_link(&forwarded.repository_root(), GIT_CRATE))
+        .expect("current at the forwarded version");
     fs::create_dir_all(forwarded.global_root().join("cargo").join(GIT_CRATE))
         .expect("make the global crate directory");
     symlink(
@@ -1005,7 +1026,9 @@ fn prune_never_removes_a_version_the_other_root_forwards_to() {
         "{\"schemaVersion\":1,\"tools\":{}}",
     )
     .expect("a lock that names nothing");
-    alone.install_under(&alone.repository_root(), "0.4.5");
+    for version in ["0.4.5", "0.5.0", "0.6.0"] {
+        alone.install_under(&alone.repository_root(), version);
+    }
     alone.list_own_worktree();
     prune_toolchain(&alone.rig.scope, &alone.rig.runner, &[], false).expect("pruned");
     assert!(!version_directory(&alone.repository_root(), GIT_CRATE, "0.4.5").exists());

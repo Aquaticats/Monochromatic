@@ -26,8 +26,9 @@ use std::collections::{
 /// Imports the directory a removal names.
 use std::path::PathBuf;
 
-/// Imports the prefix that marks a crate this repository publishes.
-use crate::constants::OWN_CRATE_PREFIX;
+/// Imports the keep rule this crate's three kinds of version share.
+use super::the_versions_the_pass_keeps::the_names_that_stay;
+
 /// Imports the version order every newest-wins rule here uses.
 use crate::version::compare_versions;
 /// One version directory found on disk.
@@ -42,13 +43,18 @@ pub struct PresentVersion {
 
 /// What:
 /// The rule:
-/// which `(crate, version)` pairs to delete.
-/// A crate this repository publishes keeps its newest finished version when any lock names the crate,
-/// and nothing otherwise;
-/// any other crate keeps exactly the versions some lock names.
+/// which `(crate, version)` pairs to delete,
+/// which is every version of a crate that is neither one of the crate's two newest version names nor a version
+/// some known lock pins.
 /// Why:
 /// Pure over plain maps,
-/// so tests feed it allowed and rejected cases without a file system.
+/// so tests feed allowed and rejected cases without a file system,
+/// and the keep rule itself is the one function the three kinds of version share
+/// ([`the_names_that_stay`]).
+/// A crate this repository publishes keeps the same two names plus its pins as any other:
+/// the owner's answer is "Only keep the newest 2 of any tool",
+/// with a pinned version kept beside them
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,43 +64,29 @@ pub fn plan_prune(
     present: &BTreeMap<String, Vec<PresentVersion>>,
     named: &BTreeMap<String, BTreeSet<String>>,
 ) -> Vec<(String, String)> {
+    // What: the pairs to delete, gathered in one list.
+    // Why: the caller deletes exactly these and prints one line for each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removals: [string, string][] = [];
+    // ```
     let mut removals: Vec<(String, String)> = Vec::new();
     for (crate_name, versions) in present {
-        let named_here: Option<&BTreeSet<String>> = named.get(crate_name);
-        if crate_name.starts_with(OWN_CRATE_PREFIX) {
-            let mut newest: Option<&str> = None;
-            for candidate in versions {
-                if !candidate.finished {
-                    continue;
-                }
-                let is_newer: bool = match newest {
-                    Some(kept) => compare_versions(&candidate.version, kept).is_gt(),
-                    None => true,
-                };
-                if is_newer {
-                    newest = Some(&candidate.version);
-                }
-            }
-            for candidate in versions {
-                let keep: bool = match (named_here, newest) {
-                    (Some(_), Some(kept)) => !compare_versions(&candidate.version, kept).is_lt(),
-                    (Some(_), None) => true,
-                    (None, _) => false,
-                };
-                if !keep {
-                    removals.push((crate_name.clone(), candidate.version.clone()));
-                }
-            }
-            continue;
-        }
+        // What: the version names of this crate that stay, which is the owner's keep rule for one tool.
+        // Why: a version of a crate no lock names keeps its place among the two newest exactly as a pinned one
+        //  does, so one answer serves both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stay = theNamesThatStay(versions, named.get(crateName));
+        // ```
+        let stay: BTreeSet<String> = the_names_that_stay(versions, named.get(crate_name));
         for candidate in versions {
-            let is_named: bool = match named_here {
-                Some(set) => set.contains(&candidate.version),
-                None => false,
-            };
-            if !is_named {
-                removals.push((crate_name.clone(), candidate.version.clone()));
+            if stay.contains(&candidate.version) {
+                continue;
             }
+            removals.push((crate_name.clone(), candidate.version.clone()));
         }
     }
     return removals;

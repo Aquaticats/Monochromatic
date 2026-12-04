@@ -108,6 +108,12 @@ use super::what_the_known_locks_name::{
     NamedCopies,
 };
 
+/// Imports the keep rule the three kinds of version share,
+/// and the version a rule reads.
+use super::{
+    PresentVersion,
+    the_names_that_stay,
+};
 /// Imports every tool directory under the toolchain root,
 /// which the prune lists once for this walk and the one over hidden names.
 use super::the_prune_itself::tool_directories;
@@ -569,21 +575,57 @@ pub(super) fn the_copies_the_walk_judges(
         if install_dir_name(name) != name {
             continue;
         }
+        // What: the programs a known lock declares for this tool, which the finish question reads.
+        // Why: a copy that no longer holds one of them is not finished, and one question serves every version below.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bins = copies?.bins ?? [];
+        // ```
+        let bins: &[String] = match copies {
+            Some(found) => found.bins.as_slice(),
+            None => &[],
+        };
+        // What: the version names of this tool that stay, which is the owner's keep rule for one tool:
+        //  its two newest finished names and every version a known lock pins.
+        // Why: the walk judges the copies of a tool that keeps one directory per version exactly as the crate and
+        //  archive passes judge theirs, so one tool cannot keep less here than it keeps there,
+        //  and the two newest names stay even when no lock names the tool at all
+        //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asPresent = tool.versions.map((v) => ({ version: v.name, finished: theCopyFinished(join(tool.directory, v.name), v.finish, bins) }));
+        // const stay = theNamesThatStay(asPresent, copies?.versions);
+        // ```
+        let as_present: Vec<PresentVersion> = tool
+            .versions
+            .iter()
+            .map(|version| {
+                return PresentVersion {
+                    version: version.name.clone(),
+                    finished: the_copy_finished(
+                        &tool.directory.join(&version.name),
+                        &version.finish,
+                        bins,
+                    ),
+                };
+            })
+            .collect();
+        let stay: BTreeSet<String> =
+            the_names_that_stay(&as_present, copies.map(|found| return &found.versions));
         for version in &tool.versions {
-            // What: whether some known lock names this version of this tool.
-            // Why: another tree may run it, and this command deletes what no lock names, never what one does.
+            // What: whether this version is one of the names that stay, which is what the owner's answer keeps.
+            // Why: a lock that pins it and a place among the two newest names are the two reasons a copy stays,
+            //  and both are decided in one place.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (copies?.versions.has(version.name)) continue;
+            // if (stay.has(version.name)) continue;
             // ```
-            if copies.is_some_and(|found| return found.versions.contains(&version.name)) {
+            if stay.contains(&version.name) {
                 continue;
             }
-            let bins: &[String] = match copies {
-                Some(found) => found.bins.as_slice(),
-                None => &[],
-            };
             // What: the version directory itself, which is what the removal takes and what a line names.
             // Why: a copy whose install did not finish is kept, because it may be an install running now.
             //

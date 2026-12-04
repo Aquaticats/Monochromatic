@@ -866,6 +866,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     )
     .expect("write the machine-global lock");
     let root = global_toolchain_root(&fixture);
+    a_newer_copy_of_each_route(&root);
     // What: a copy an `archive` install of a third-party release leaves: the program and the completion marker.
     // Why: the marker is what that route writes last, and its text is the form
     //  `write_complete_marker` writes (`archive_staging/the_completion_marker.rs`).
@@ -1368,6 +1369,21 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
     );
     fs::write(marked.join(COMPLETE_MARKER), "android-sdk 24.0\n")
         .expect("write the marked copy's completion marker");
+    // Two newer finished copies of the same tool, so the marked copy below is the one the owner's two-name rule
+    // leaves for the pass to remove.
+    for version in ["1000.0.1", "1000.0.2"] {
+        let newer: PathBuf = root.join("android-sdk").join(version);
+        write_program(
+            &newer
+                .join("cmdline-tools")
+                .join(version)
+                .join("bin")
+                .join("android"),
+        );
+        write_program(&newer.join("platform-tools").join("adb"));
+        fs::write(newer.join(COMPLETE_MARKER), format!("android-sdk {version}\n"))
+            .expect("write the newer copy's completion marker");
+    }
 
     let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
@@ -2016,6 +2032,46 @@ fn a_finished_archive_copy(
     return directory;
 }
 
+/// What:
+/// A finished copy of each of the three routes a control stages a copy for,
+/// under version names newer than any a control stages.
+/// Why:
+/// The owner.s answer keeps the two newest version names of a tool while the stores are inside their bound
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
+/// so a tool holding one or two copies keeps them all and a control of a removal would see nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function twoNewerCopiesOfEachRoute(root: string): void {
+///   for (const version of ['1000.0.0', '1000.0.1']) {
+///     aFinishedArchiveCopy(root, 'uv', version, 'uv');
+///     writeProgram(join(root, 'goserve', version, 'bin', 'goserve'));
+///     writeProgram(join(root, 'android-sdk', version, 'cmdline-tools', version, 'bin', 'android'));
+///     writeFileSync(join(root, 'android-sdk', version, COMPLETE_MARKER), `android-sdk ${version}\n`);
+///   }
+/// }
+/// ```
+fn a_newer_copy_of_each_route(root: &Path) {
+    for version in ["1000.0.1", "1000.0.2"] {
+        a_finished_archive_copy(root, "uv", version, "uv");
+        write_program(&root.join("goserve").join(version).join("bin").join("goserve"));
+        let android: PathBuf = root.join("android-sdk").join(version);
+        write_program(
+            &android
+                .join("cmdline-tools")
+                .join(version)
+                .join("bin")
+                .join("android"),
+        );
+        write_program(&android.join("platform-tools").join("adb"));
+        fs::write(
+            android.join(COMPLETE_MARKER),
+            format!("android-sdk {version}\n"),
+        )
+        .expect("write the newer Android copy's completion marker");
+    }
+}
+
 #[test]
 fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     let fixture = Fixture::new();
@@ -2068,6 +2124,7 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     );
     let android_finished: PathBuf =
         a_finished_archive_copy(&root, "android-sdk", "24.0", "android");
+    a_newer_copy_of_each_route(&root);
 
     // What: the folders this run has to name, in the order the rule answers with them:
     //  the crate folders first, then the tool folders, each half in name order.
@@ -2198,6 +2255,7 @@ fn the_prune_says_nothing_about_tool_folders_when_every_one_is_named() {
     // aFinishedArchiveCopy(root, 'uv', '0.13.10', 'uv');
     // ```
     let named: PathBuf = a_finished_archive_copy(&root, "uv", "0.13.10", "uv");
+    a_newer_copy_of_each_route(&root);
     a_global_lock_naming_the_uv_copy(&fixture);
     let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
@@ -2229,6 +2287,7 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
     // chmodSync(join(root, 'goserve'), 0o555);
     // ```
     let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
+    a_newer_copy_of_each_route(&root);
     let folder: PathBuf = root.join("goserve");
     let writable = fs::metadata(&folder)
         .expect("the folder's metadata")
