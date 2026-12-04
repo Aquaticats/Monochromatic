@@ -413,6 +413,18 @@ and anything on AWS, Fastly or the server.
   The session dispatched the first publish at that commit:
   run 47337251580, commit `e3b3f06f85750093fdb2b9d63f7d6489252dc118`, `dry-run=false`.
 
+- 2026-12-04T07:59:37-05:00, the first publish's `aws` job failed to assume the site role:
+  `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+  The repository has GitHub's immutable subject on,
+  so the token's subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+  and the trust named the name-only form.
+  The trust now names the minted subject (the old document is kept outside the repository),
+  and the failed jobs were re-run on run 47337251580.
+  Design section "Corrections from the first publish's `aws` job".
+  The origin already served build `2026.12.04.124636-e3b3f06f8575` before the failure,
+  and the owner reported `readlink` printing nothing,
+  which the origin's answer shows did not stop `current` from naming the new build.
+
 - Where the work stands, 2026-12-04T07:18:55-05:00: everything but the server is set up and tested,
   the publish workflow passed a dry run on a GitHub runner, and the release-age exemption for `@fastly/js-compute` 4.4.2 is gone (lock unchanged).
   Open, in order: the owner runs the corrected "Before the first publish" from the runbook on the server and says so

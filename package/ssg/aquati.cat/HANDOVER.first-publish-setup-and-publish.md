@@ -969,7 +969,7 @@ after an agent has proven the same trust shape on a throwaway one.
           "Condition": {
             "StringEquals": {
               "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-              "token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main",
+              "token.actions.githubusercontent.com:sub": "repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main",
               "token.actions.githubusercontent.com:job_workflow_ref":
                 "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"
             }
@@ -983,6 +983,13 @@ after an agent has proven the same trust shape on a throwaway one.
     The subject names the **branch** and not an environment,
     because the `aws` job carries no environment and therefore presents `ref:refs/heads/main`;
     a trust naming an environment would never match.
+    The subject carries the owner and repository IDs
+    because this repository has GitHub's immutable subject on
+    (`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers `"use_immutable_subject":true`);
+    the name-only `repo:Aquaticats/Monochromatic:ref:refs/heads/main` failed the first publish's `aws` job
+    with `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`
+    (run 47337251580, 2026-12-04;
+    `doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
 7.  Check the two AWS facts from the terminal:
     `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` and `aws iam list-open-id-connect-providers`.
     Expected:

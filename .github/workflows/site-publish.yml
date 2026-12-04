@@ -376,8 +376,8 @@ jobs:
   aws:
     # Writes the S3 copy both AWS names serve, through Origin Access Control. No stored key: the job assumes
     # vars.AWS_SITE_ROLE_ARN with the OIDC token, and the role's trust names
-    # repo:Aquaticats/Monochromatic:ref:refs/heads/main with job_workflow_ref pinned to this file on main
-    # (design, runbook step 7).
+    # repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main (GitHub's immutable subject, on for this repository) with job_workflow_ref
+    # pinned to this file on main (design, runbook step 7; doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md).
     needs: [version, wait-origin]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest

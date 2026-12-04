@@ -205,6 +205,28 @@ which reads the programs each called task starts from the task's own module,
 holds each to an earlier install step of the same job, and reddens on the workflow as it stood before this round.
 No workflow was dispatched and no live call was made.
 
+## Corrections from the first publish's `aws` job
+
+Recorded at 2026-12-04T07:59:37-05:00.
+The first publish (run 47337251580, commit `e3b3f06f85`) passed `version`, `build`, `sweep`, `release` and `wait-origin`,
+and the origin served build `2026.12.04.124636-e3b3f06f8575`.
+Its `aws` job then failed at "Assume the site role through GitHub OIDC", twelve times:
+`Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+The repository has GitHub's immutable subject on
+(`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers
+`{"use_default":true,"use_immutable_subject":true,"sub_claim_prefix":"repo:Aquaticats@343218767/Monochromatic@710240121"}`),
+so the token's subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+and the role's trust named `repo:Aquaticats/Monochromatic:ref:refs/heads/main`.
+This repository met the same rewrite on 2026-10-21 for pnpr
+(`doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
+The trust policy now names the minted subject, with `job_workflow_ref` and `aud` unchanged
+(AWS lists `token.actions.githubusercontent.com:job_workflow_ref` among its GitHub condition keys),
+and the failed jobs were re-run on the same run.
+No run proved the assume from a GitHub runner before this one:
+runbook step 8's throwaway role was never made
+(decisions file: "the session held the owner's sessions instead"),
+so the throwaway publishes ran on the owner's own session and never presented the token.
+
 ## Corrections from the owner's Ubuntu 24.04 server
 
 Folded into the runbook and the server files at 2026-12-04T07:18:55-05:00,
@@ -1072,6 +1094,11 @@ question about it), so this environment leaves that rule off and the owner appro
 Because `aws` carries no environment, the OIDC token it presents names the branch and not the environment:
 its subject is `repo:Aquaticats/Monochromatic:ref:refs/heads/main` (second gate read, B1, from GitHub's OIDC
 reference).
+Corrected 2026-12-04:
+this repository has GitHub's immutable subject on,
+so the subject the `aws` job presents is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+and the name-only subject failed the first publish's `aws` job
+(section "Corrections from the first publish's `aws` job").
 The role's trust policy names that subject, with `job_workflow_ref` pinned to
 `.github/workflows/site-publish.yml@refs/heads/main`, so only this workflow on `main` can assume it (runbook step 7).
 An agent proves the whole assume on the throwaway role before the owner creates the live one (runbook step 8),
@@ -1872,6 +1899,8 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `"token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main"` together with
     `"token.actions.githubusercontent.com:job_workflow_ref":
     "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"`.
+    Corrected 2026-12-04: the subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`
+    (section "Corrections from the first publish's `aws` job").
     The live role itself is created in step 8, after an agent has proven the same trust shape on a throwaway role, so
     the ordering is the second gate read's B1 as written: proven on a throwaway role before the live one exists.
     Check: `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` answers with no error, and
