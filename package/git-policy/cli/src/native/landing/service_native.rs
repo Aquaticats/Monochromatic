@@ -35,7 +35,8 @@ use crate::commit_args::{
 /// The build phase's stretches,
 /// which the creation and Git's build mark as they go.
 use crate::commit_build_part_durations::BuildPartClock;
-/// The private index this module's child reads, and the question asked before it starts.
+/// The private index this module's child reads,
+/// and the question asked before it starts.
 use crate::commit_index::the_private_index_or_refuse;
 use crate::commit_preparation::{
     PreparationRequest,
@@ -44,12 +45,14 @@ use crate::commit_preparation::{
 };
 use crate::commit_transaction::TransactionStop;
 use crate::global_arguments::global_layout;
-/// Reaching the marker a control can take the private index away at, before Git's own read of it.
+/// Reaching the marker a control can take the private index away at,
+/// before Git's own read of it.
 use crate::service_pruned::reach_service_phase;
 use crate::shadow_create::take_or_create_shadow;
 use crate::transaction_git::GitContext;
 use crate::transaction_journal::TransactionMode;
-/// The phases a commit reaches, which the service's own marker helper numbers.
+/// The phases a commit reaches,
+/// which the service's own marker helper numbers.
 use crate::transaction_phase::Phase;
 use std::ffi::OsString;
 use std::path::{
