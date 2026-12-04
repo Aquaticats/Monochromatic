@@ -323,6 +323,7 @@ fn a_second_pass_over_the_same_objects_reads_no_bytes_again() {
         specs.push(OsString::from(path.as_str()));
     }
     let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
+    crate::policy_final_newline_canonical_objects::forget_every_judged_object();
     candidate_reader::reset_blobs_read();
     let first: PolicyOutcome = check_final_newline(
         &mut ContentState::new(),

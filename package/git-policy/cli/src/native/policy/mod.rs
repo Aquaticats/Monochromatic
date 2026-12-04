@@ -232,6 +232,10 @@ pub mod policy_content;
 ///  findings.
 pub mod policy_final_newline;
 
+/// The object names a final-newline pass has already judged canonical,
+/// so the gate over a landed commit reads none of those bytes again.
+pub mod policy_final_newline_canonical_objects;
+
 /// The optional root-context policy:
 ///  no top-level `CONTEXT.md` enters the index.
 pub mod policy_root_context;
