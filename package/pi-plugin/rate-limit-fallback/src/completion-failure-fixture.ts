@@ -54,6 +54,17 @@ const RECORDED_SENTENCE = COMPLETION_FAILURE_TEXT.slice(
 export type Exposed = 'toolCall' | 'thinking' | 'text' | 'none';
 
 /**
+ The JSON a member's `error` frame carried, which decides whether the answer keeps the SDK's marks.
+
+ `a bare JSON string` is what the completion failure and the backend failure recorded: the SDK
+ stringifies that value, so the pool reads the sentence with the two quotation marks around it
+ (`openai` 7.59.0 `core/error.mjs`, `makeMessage`). `an object naming its message` prints the
+ message bare, which is the shape the answer that it did not begin responding in time arrived in:
+ the recorded text carries no marks and no status.
+ */
+export type ErrorFrameShape = 'a bare JSON string' | 'an object naming its message';
+
+/**
  Serialize provider events as the OpenAI SDK's server-sent-event body reads them.
 
  @param events - frames the adapter consumes in order
@@ -270,6 +281,9 @@ export type FailedStreamFacts = {
 
  @param exposed - output the member exposes before it fails
 
+ @param errorFrame - JSON the failure frame's `error` member carried, which decides whether the answer
+ keeps the SDK's two quotation marks; the captures that keep them leave this out
+
  @returns physical stream that fails with that sentence
 
  @example
@@ -283,7 +297,11 @@ export function failedAfterOutputStream({
   context,
   options,
   exposed,
-}: FailedStreamFacts & { readonly sentence: string; },): AssistantMessageEventStream {
+  errorFrame = 'a bare JSON string',
+}: FailedStreamFacts & {
+  readonly sentence: string;
+  readonly errorFrame?: ErrorFrameShape;
+},): AssistantMessageEventStream {
   /**
    One in-memory body: the exposed output, then the failure frame; the adapter reaches no network.
    */
@@ -291,7 +309,7 @@ export function failedAfterOutputStream({
     ...exposedFrames(exposed,),
     {
       type: 'error',
-      data: sentence,
+      data: errorFrame === 'a bare JSON string' ? sentence : { message: sentence, },
     },
   ],);
   return streamCompletions(
