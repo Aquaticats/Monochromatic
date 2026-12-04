@@ -16,7 +16,6 @@
 
 use super::{
     ReconcilePlaces,
-    run_at,
     run_at_with_the_step,
 };
 use crate::start_probe::{
@@ -88,9 +87,12 @@ fn the_installed_places_are_the_designs() {
 #[test]
 fn a_boot_with_no_probe_record_publishes_no_readiness() {
     let fixture: Fixture = Fixture::new("no-record");
+    let mut step: TheStepAControlAnswers = TheStepAControlAnswers::new("boot-reconcile-no-record");
+    step.answers_a_private_mount();
     let document: String = format!(
-        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "zpcachyos/nosnap/checkout" }} }}"#,
-        fixture.path.display()
+        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,
+        step.checkout.display(),
+        step.dataset
     );
     let configuration: PathBuf = fixture.configuration(document.as_str());
     let places: ReconcilePlaces = ReconcilePlaces::at(
@@ -99,7 +101,9 @@ fn a_boot_with_no_probe_record_publishes_no_readiness() {
         fixture.path.join("probe-record"),
     );
     let readiness: ReadinessFile = ReadinessFile::at(fixture.path.join("readiness"), 0);
-    let Err(said): Result<String, String> = run_at(&places, &readiness) else {
+    let Err(said): Result<String, String> =
+        run_at_with_the_step(&places, &readiness, &step.the_step())
+    else {
         panic!("a boot with no probe record answered a report");
     };
     assert!(

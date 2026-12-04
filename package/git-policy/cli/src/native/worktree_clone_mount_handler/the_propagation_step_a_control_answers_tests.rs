@@ -130,6 +130,33 @@ impl TheStepAControlAnswers {
     }
 
     /// What:
+    ///  Script a checkout whose mount is already private:
+    ///  the one read says `private`,
+    ///  the table carries its row,
+    ///  and nothing is set,
+    ///  so the step reaches `already-private`.
+    /// Why:
+    ///  A control whose subject is a check after the step needs a step that
+    ///  answers,
+    ///  and `already-private` is the state a step leaves a mount it found as the
+    ///  route wants it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// step.answersAPrivateMount(); // reads: [private]; table: [row of the private mount]
+    /// ```
+    pub(crate) fn answers_a_private_mount(&mut self) {
+        let private: MountPropagation = MountPropagation::of_the_kernel_set(libc::MS_PRIVATE)
+            .expect("a private set is one of the kernel's");
+        // What: the one read and the table row are made before the script takes them, because each reads this control's own checkout and dataset.
+        // Why: the step runs no set on a mount that carries no shared flag, so one read is the whole script.
+        let read: DescriptorMount = self.facts_of(private);
+        let row: MountFacts = self.the_table_row_of(private);
+        self.calls.reads = RefCell::new(vec![read]);
+        self.calls.table = vec![row];
+    }
+
+    /// What:
     ///  Script an open the kernel refuses,
     ///  so the step refuses at its first act and changes nothing.
     /// Why:

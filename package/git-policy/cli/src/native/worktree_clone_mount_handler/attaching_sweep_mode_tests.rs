@@ -135,9 +135,12 @@ fn an_unreadable_configuration_is_refused_before_anything_is_opened() {
 #[test]
 fn a_boot_with_no_probe_record_is_refused_before_the_device() {
     let fixture: Fixture = Fixture::new("no-record");
+    let mut step: TheStepAControlAnswers = TheStepAControlAnswers::new("attaching-sweep-no-record");
+    step.answers_a_private_mount();
     let document: String = format!(
-        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "zpcachyos/nosnap/checkout" }} }}"#,
-        fixture.path.display()
+        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,
+        step.checkout.display(),
+        step.dataset
     );
     let configuration: PathBuf = fixture.configuration(document.as_str());
     let places: SweepPlaces = SweepPlaces::at(
@@ -145,7 +148,7 @@ fn a_boot_with_no_probe_record_is_refused_before_the_device() {
         fixture.path.join("store"),
         fixture.path.join("probe-record"),
     );
-    let Err(said): Result<String, String> = run_at(&places) else {
+    let Err(said): Result<String, String> = run_at_with_the_step(&places, &step.the_step()) else {
         panic!("a run with no probe record answered a report");
     };
     assert!(
