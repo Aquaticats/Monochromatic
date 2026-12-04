@@ -202,11 +202,42 @@ pub(crate) fn manager_of_this_session(
     runtime_dir: &Path,
     bus_address: Option<&str>,
 ) -> Option<PathBuf> {
-    // What: no manager is asked until the change that follows decides for this session.
-    // Why:  the control of this gate is red before that change, which is the state this file is committed in.
-    let _unread: (Option<&Path>, &Path, Option<&str>) =
-        (named_runtime_dir, runtime_dir, bus_address);
-    return None;
+    // What: `named_runtime_dir?` takes the directory the environment named, and a function that returns nothing answers nothing when it is absent.
+    // Why: a session that named no runtime directory has no bus of its own to find a manager by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = namedRuntimeDir; if (named === undefined) return undefined;
+    // ```
+    let named: &Path = named_runtime_dir?;
+    // What: `named != runtime_dir` compares the directory the environment named with the one the start will use, and answers no manager when they differ.
+    // Why: the fallback folder is no session, so a bus that sits in it would reach a manager this command does not belong to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (named !== runtimeDir) return undefined;
+    // ```
+    if named != runtime_dir {
+        return None;
+    }
+    // What: `bus_is_ours` asks whether the inherited bus resolves to a socket inside that directory.
+    // Why: that is the one fact that says the manager is this session's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!busIsOurs(runtimeDir, busAddress)) return undefined;
+    // ```
+    if !bus_is_ours(runtime_dir, bus_address) {
+        return None;
+    }
+    // What: `find_on_path` answers the manager's program, or nothing, and is this function's tail.
+    // Why: without the program there is nothing to ask, and the base's start runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return findOnPath(PROGRAM);
+    // ```
+    return find_on_path(PROGRAM);
 }
 
 /// What:
@@ -228,9 +259,68 @@ pub(crate) fn bus_is_ours(
     runtime_dir: &Path,
     address: Option<&str>,
 ) -> bool {
-    // What: nothing is proven ours until the change that follows reads the address.
-    // Why:  the control of this gate is red before that change, which is the state this file is committed in.
-    let _unread: (&Path, Option<&str>) = (runtime_dir, address);
+    // What: `let Some(spelled) = address else { }` reads the address, and the `else` answers "not ours" because nothing names a bus.
+    // Why: a command with no bus address has no bus to find a manager by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spelled = address; if (spelled === undefined) return false;
+    // ```
+    let Some(spelled) = address else {
+        return false;
+    };
+    // What: the loop reads one address of the `;`-separated list at a time, in the order the environment gave them.
+    // Why: a session may name several addresses, and the first one that names a path is the fact this asks about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const one of spelled.split(';')) { ... }
+    // ```
+    for one in spelled.split(';') {
+        // What: `strip_prefix("unix:path=")` reads the part of one address that names a file, and `continue` skips an address that names none.
+        // Why: only a path can be compared with the runtime directory, and an abstract or a `runtime=yes` address is never proven ours.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rest = one.startsWith('unix:path=') ? one.slice('unix:path='.length) : undefined; if (rest === undefined) continue;
+        // ```
+        let Some(rest) = one.strip_prefix("unix:path=") else {
+            continue;
+        };
+        // What: `split(',').next()` reads the socket's path and drops the options the address may carry after it (`guid` and the like), and `unwrap_or(rest)` keeps the whole text when there is no comma.
+        // Why: the path is the fact, and an option after it is not part of a path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = rest.split(',')[0] ?? rest;
+        // ```
+        let text: &str = rest.split(',').next().unwrap_or(rest);
+        // What: `Path::new(text).parent()` reads the directory the socket sits in, and `continue` skips an address with no directory.
+        // Why: an address at the file system's root has no directory to compare, so it is never this session's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const directory = dirname(text); if (directory === undefined) continue;
+        // ```
+        let Some(directory) = Path::new(text).parent() else {
+            continue;
+        };
+        // What: the first address that names a path decides, with `==` against the runtime directory, and is this function's tail.
+        // Why: a second address of the list is only read when the first named none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return directory === runtimeDir;
+        // ```
+        return directory == runtime_dir;
+    }
+    // What: `false` is the answer when no address of the list named a path.
+    // Why: an abstract-only bus is never proven to be this session's, so the base's start runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return false;
+    // ```
     return false;
 }
 
@@ -311,10 +401,14 @@ fn find_on_path(name: &str) -> Option<PathBuf> {
 /// probe(program) // exit 0 before PROBE_WAIT
 /// ```
 pub(crate) fn probe(program: &Path) -> bool {
-    // What: every manager is answered for until the change that follows runs the probe.
-    // Why:  the controls of the probe's bound and of the scope are red before that change, which is the state this file is committed in.
-    let _unprobed: &Path = program;
-    return true;
+    // What: `probe_with` is the probe with how an ended child is dealt with given by the caller, and the tail hands in the production one.
+    // Why: a control hands in a way that never returns, which is the state a child in an uninterruptible call is in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return probeWith(program, endAndReapOffThePath);
+    // ```
+    return probe_with(program, Box::new(end_and_reap_off_the_path));
 }
 
 /// What:
@@ -371,10 +465,106 @@ fn probe_with(
     program: &Path,
     end_and_reap: Box<dyn FnOnce(Child) + Send>,
 ) -> bool {
-    // What: no probe is run, and no child is ended, until the change that follows asks the manager.
-    // Why:  the control of a probe child that cannot be reaped is red before that change, which is the state this file is committed in.
-    let _unasked: (&Path, Box<dyn FnOnce(Child) + Send>) = (program, end_and_reap);
-    return false;
+    // What: `Command::new(program)` is the manager's own client, and `mut` allows its words to be added before it starts.
+    // Why: the probe is the manager's program and no client of this crate's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawnCommand(program);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(program);
+    // What: `.args([...])` gives the manager's own words: `--user` for this account's manager, `--scope` for a transient scope, `--quiet` so a scope reports no line, `--` before the command, and `/bin/true` as the command.
+    // Why: that is the probe Bazel runs, and `/bin/true` ends at once whether or not the scope can be made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.args(['--user', '--scope', '--quiet', '--', '/bin/true']);
+    // ```
+    command
+        .args(["--user", "--scope", "--quiet", "--", "/bin/true"])
+        // What: the three streams are the null device.
+        // Why: the probe's answer is its exit status, and nothing of the manager's own chatter belongs on this command's streams.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // command.stdin('ignore').stdout('ignore').stderr('ignore');
+        // ```
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    // What: `spawn_retrying` starts the child and takes it, and the `let Ok(...) else { }` answers "no manager" when the start itself fails.
+    // Why: a start the system refused started nothing, so the base's start runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let child; try { child = spawnRetrying(command); } catch { return false; }
+    // ```
+    let Ok(mut child) = crate::start_retry::RetryStart::spawn_retrying(&mut command) else {
+        return false;
+    };
+    // What: `Instant::now() + PROBE_WAIT` is the moment the probe is over.
+    // Why: a wait needs a moment it ends at, never a count of tries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deadline = Date.now() + PROBE_WAIT;
+    // ```
+    let deadline: Instant = Instant::now() + PROBE_WAIT;
+    // What: the loop asks the child's state again and again until it ends or the moment passes.
+    // Why: a probe that ends at once answers at once, and one that does not is looked at until its bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (;;) { ... }
+    // ```
+    loop {
+        // What: `try_wait()` asks whether the child has ended, and the match reads its three answers.
+        // Why: an ended child's exit status is the manager's answer, and a child still running is not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = child.tryWait();
+        // ```
+        match child.try_wait() {
+            // What: `Ok(Some(status))` is an ended child, and `status.success()` is this function's tail for it.
+            // Why: an exit status of zero is the manager's yes, and every other status is its no.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'ended': return status === 0;
+            // ```
+            Ok(Some(status)) => return status.success(),
+            // What: `Ok(None)` past the deadline is a manager still thinking, so the child is handed to a thread that ends and reaps it, and the answer is "no manager".
+            // Why: a signal cannot end a child inside an uninterruptible call, and waiting for such a child here would hold the command for as long as that took.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'running' && Date.now() >= deadline: thread(() => endAndReap(child)); return false;
+            // ```
+            Ok(None) if Instant::now() >= deadline => {
+                std::thread::spawn(move || {
+                    end_and_reap(child);
+                });
+                return false;
+            }
+            // What: `Ok(None)` before the deadline sleeps a little and asks again.
+            // Why: a loop that asked without pausing would spend the whole bound on processor time.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'running': sleep(10); continue;
+            // ```
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            // What: `Err(_unreadable)` is a child whose state cannot be read, and the answer is "no manager".
+            // Why: nothing of the manager's answer is known then, and the base's start is what runs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'error': return false;
+            // ```
+            Err(_unreadable) => return false,
+        }
+    }
 }
 
 /// What:
@@ -404,12 +594,41 @@ pub(crate) fn start(
     program: &Path,
     server: &ServerToStart,
 ) -> std::io::Result<Option<i32>> {
-    // What: the manager is asked for nothing until the change that follows writes its words.
-    // Why:  the control of those words is red before that change, which is the state this file is committed in.
-    let _unasked: (&Path, &ServerToStart) = (program, server);
-    return Err(std::io::Error::other(
-        "the manager's start comes in the change that follows",
-    ));
+    // What: the list begins with the manager's own words and then the server's program.
+    // Why: everything after `--` is the manager's command, and its first word is the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments = [text('--user'), text('--scope'), text('--quiet'), text('--'), argument(server.program)];
+    // ```
+    let mut arguments: Vec<OsString> = vec![
+        text_argument("--user"),
+        text_argument("--scope"),
+        text_argument("--quiet"),
+        text_argument("--"),
+        argument(server.program.as_path()),
+    ];
+    // What: `extend` adds the base's own words for the service after the program.
+    // Why: the scope's child is exactly the process the base would have started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // arguments.push(...server.arguments());
+    // ```
+    arguments.extend(server.arguments());
+    // What: `Detached` names the program, its words and the log, and `spawn` starts it and takes the reported number, which is the tail.
+    // Why: the manager's client outlives the command the way the server does, and its output goes where the server's does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return spawn({ program, arguments, log: server.log() });
+    // ```
+    let detached: Detached = Detached {
+        program: program.to_path_buf(),
+        arguments,
+        log: server.log(),
+    };
+    return spawn(&detached);
 }
 
 /// Controls of the enhancement stay out of the release executable.

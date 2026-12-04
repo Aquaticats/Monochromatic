@@ -200,20 +200,47 @@ pub(crate) fn start_seamed(
         // What: The scope is asked for in the manager's own words, and a manager that refuses that ask made no scope.
         // Why:  `systemd-run` exits nonzero when it could not create the scope, and its exit status is the whole answer:
         //       a refusal here is "no enhancement" and never an error of the commit.
-        let (_scope_asked, _leader): (bool, Option<i32>) = match manager_start(manager, server) {
+        let (scope_asked, leader): (bool, Option<i32>) = match manager_start(manager, server) {
             Ok(number) => (true, number),
             Err(_refused) => (false, None),
         };
-        // What: The scope's start is waited for the base's own wait plus `SCOPE_START_EXTRA`, and the base's start follows when it does not greet.
-        // Why:  The manager's call sits between the server's word and the server's bind, so a scope is given the extra second this round ships.
-        //       A scope that does not greet in that time is ended before the base's start, which the change that follows makes its own.
-        let deadline: Instant = Instant::now() + wait + SCOPE_START_EXTRA;
-        let greeted: bool = matches!(
-            waits_for_a_greeting_of(&server.address, deadline, None),
-            Waited::Greeted
-        );
+        // What: A scope whose middle process reported a number is waited for the base's own wait plus `SCOPE_START_EXTRA`; one that reported none is waited for nothing.
+        // Why:  The number is evidence that the manager's program is running, so the greeting has something to come from; a scope that reported none may
+        //       still start a server, and the base's start is what must not be held back by it: a server that comes up later finds the address taken and exits
+        //       with its reason in the log (`service_server_socket_binding.rs`).
+        let greeted: bool = match leader {
+            Some(_reported) => {
+                let deadline: Instant = Instant::now() + wait + SCOPE_START_EXTRA;
+                matches!(
+                    waits_for_a_greeting_of(
+                        &server.address,
+                        deadline,
+                        None
+                    ),
+                    Waited::Greeted
+                )
+            }
+            None => false,
+        };
         if greeted {
             return StartAttempt::Greeted;
+        }
+        if scope_asked {
+            // What: A service that answers is not ended, whatever the scope's wait came to.
+            // Why:  One that greeted after the bound is a service other commands may be waiting on, and ending it takes their service away.
+            if answered(&server.address) {
+                return StartAttempt::Greeted;
+            }
+            // What: A scope that made nothing answer is ended through the note this worktree's service writes, and the base's start is what this command does instead.
+            // Why:  The ending is round A3's own (`service_ended_through_a_pinned_handle.rs`) and no second one: the note's birth identity is what proves the
+            //       process is this worktree's service, and the signal goes through a descriptor made for that process. The number the middle process
+            //       reported names the manager's client and never the server, so it proves nothing about what to end; this command holds the starter marker
+            //       from above, so no other command of this worktree is starting a service, and its own base start has not begun yet.
+            let _ended: bool =
+                crate::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
+                    server.directory().as_path(),
+                    server.instance.as_str(),
+                );
         }
     }
     let deadline: Instant = Instant::now() + wait;

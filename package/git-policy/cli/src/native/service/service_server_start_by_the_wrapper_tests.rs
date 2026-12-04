@@ -5,10 +5,8 @@
 
 use super::*;
 use crate::process_identity::process_birth_identity;
-use crate::service_server_pid_note_of_an_instance::{
-    path as pid_note,
-    write as write_pid_note,
-};
+use crate::service_server_start_through_the_manager::SCOPE_START_EXTRA;
+use crate::service_server_pid_note_of_an_instance::path as pid_note;
 use std::process::Child;
 
 /// What:
@@ -33,6 +31,22 @@ fn folder(name: &str) -> PathBuf {
     crate::test_support::track_for_this_thread(directory.as_path());
     return directory;
 }
+
+/// What:
+///  The wait the two controls of the scope's path give the start,
+///  shorter than the commit's own `START_WAIT`.
+/// Why:
+///  A control that gave `START_WAIT` would spend ten seconds proving that a scope which must not answer before the
+///  ending does not answer,
+///  and the greeting the control itself starts is what answers the wait;
+///  the code's own bound is proved in the start's own controls,
+///  which give it the whole of `START_WAIT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONTROLS_OWN_WAIT = 1_000;
+/// ```
+const A_CONTROLS_OWN_WAIT: Duration = Duration::from_secs(1);
 
 /// What:
 ///  A holder of this control's own,
@@ -325,11 +339,18 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
     std::fs::create_dir_all(journal.as_path()).expect("the journal folder");
     std::fs::create_dir_all(root.as_path()).expect("the instance folder");
     let base_started: PathBuf = root.join("base-started.txt");
+    // What: the base's start is a stand-in that records that it ran, then lives two seconds and ends by itself.
+    // Why:  the base's own wait ends early when the program it started is gone, so a stand-in that exited at once would hide the greeting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = writeStandIn(join(root, 'service-program'), `#!/bin/sh\nprintf 'started\\n' >> '${baseStarted}'\nexec sleep 2\n`);
+    // ```
     let program: PathBuf = root.join("service-program");
     std::fs::write(
         program.as_path(),
         format!(
-            "#!/bin/sh\nprintf 'started\\n' >> '{}'\n",
+            "#!/bin/sh\nprintf 'started\\n' >> '{}'\nexec sleep 2\n",
             base_started.display()
         ),
     )
@@ -355,15 +376,22 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
     // const servicePid = service.pid;
     // ```
     let service_pid: i32 = i32::try_from(service.id()).expect("a process number");
-    // What: the note the service writes when it binds: its number and its birth identity.
-    // Why: that identity is what proves the number still names that process, and the ending requires it.
+    // What: the note the service writes when it binds: its number, one space, and the birth identity of that process.
+    // Why: the note's writer takes the identity of the process that calls it, which is this control, so the text is built here
+    //      from the service's own identity, which is what proves the number still names that process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writePidNote(pidNote(root, '3f9a'), servicePid);
+    // writeFileSync(pidNote(root, '3f9a'), `${servicePid} ${processBirthIdentity(servicePid)}\n`);
     // ```
-    write_pid_note(pid_note(root.as_path(), "3f9a").as_path(), service_pid)
-        .expect("the service's own note");
+    let service_identity: String = process_birth_identity(i64::from(service_pid))
+        .expect("the birth identity is readable")
+        .expect("the service is there");
+    std::fs::write(
+        pid_note(root.as_path(), "3f9a").as_path(),
+        format!("{service_pid} {service_identity}\n"),
+    )
+    .expect("the service's own note");
     assert!(
         process_birth_identity(i64::from(service_pid))
             .expect("a readable identity")
@@ -397,23 +425,22 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         Box::new(move |_program, _server| {
             return Ok(Some(stranger_pid));
         });
-    // What: the greeting: once the service the note names is gone, a server binds the address and greets.
-    // Why:  the control then cannot wait out the start's own bound, and a scope that never ends its service is named by the greeting
-    //       that follows it and by the assertion below, never by a hang.
+    // What: the greeting: a server binds the address just after the scope's own wait has passed, which is when the ending has run.
+    // Why:  the control's own wait is what its greeting answers, so no control here waits a service that did not come up;
+    //       and whether the service was ended is the assertion below, never this greeting.
+    // Gotcha:
+    //  A process this control killed is a zombie until the control reaps it, and a zombie still answers a signal, so the
+    //  greeter waits on the scope's own wait and not on the service's death.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const greeter = thread(() => { while (alive(servicePid) && before(deadline)) sleep(20); listen(socket); });
+    // const greeter = thread(() => { sleep(A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + 50); listen(socket); });
     // ```
     let greeted_socket: PathBuf = socket.clone();
     let greeter = std::thread::spawn(move || {
-        let began: Instant = Instant::now();
-        while crate::auto_push_reconcile_basics_and_limits::process_is_alive(
-            u64::try_from(service_pid).unwrap_or(0),
-        ) && began.elapsed() < Duration::from_secs(15)
-        {
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        std::thread::sleep(
+            A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + Duration::from_millis(50),
+        );
         let Ok(listener) = std::os::unix::net::UnixListener::bind(greeted_socket.as_path()) else {
             return;
         };
@@ -446,7 +473,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         manager: Some(PathBuf::from("/bin/true")),
     };
     let began: Instant = Instant::now();
-    let attempt: StartAttempt = start_seamed(&server, START_WAIT, asked.as_mut());
+    let attempt: StartAttempt = start_seamed(&server, A_CONTROLS_OWN_WAIT, asked.as_mut());
     let took: Duration = began.elapsed();
     assert_eq!(
         attempt,
@@ -493,18 +520,18 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
     let root: PathBuf = folder("scope-without-a-number");
     let socket: PathBuf = root.join("3f9a.sock");
     let base_started: PathBuf = root.join("base-started.txt");
-    // What: the base's start is a stand-in that records that it ran, and binds nothing.
-    // Why:  the control's claim is that the base started before the scope's server was up.
+    // What: the base's start is a stand-in that records that it ran, lives two seconds and ends by itself, and binds nothing.
+    // Why:  the control's claim is that the base started before the scope's server was up, and the base's own wait ends early when its program is gone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const program = writeStandIn(join(root, 'service-program'), `#!/bin/sh\nprintf 'started\\n' >> '${baseStarted}'\n`);
+    // const program = writeStandIn(join(root, 'service-program'), `#!/bin/sh\nprintf 'started\\n' >> '${baseStarted}'\nexec sleep 2\n`);
     // ```
     let program: PathBuf = root.join("service-program");
     std::fs::write(
         program.as_path(),
         format!(
-            "#!/bin/sh\nprintf 'started\\n' >> '{}'\n",
+            "#!/bin/sh\nprintf 'started\\n' >> '{}'\nexec sleep 2\n",
             base_started.display()
         ),
     )
@@ -562,7 +589,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
             });
             return Ok(None);
         });
-    let attempt: StartAttempt = start_seamed(&server, START_WAIT, asked.as_mut());
+    let attempt: StartAttempt = start_seamed(&server, A_CONTROLS_OWN_WAIT, asked.as_mut());
     assert_eq!(
         attempt,
         StartAttempt::Greeted,

@@ -194,7 +194,14 @@ fn the_bus_is_ours_only_when_its_socket_sits_in_our_runtime_directory() {
 #[test]
 fn a_manager_is_asked_only_for_this_commands_own_session() {
     let root: PathBuf = folder("session");
-    let program: PathBuf = stand_in(root.as_path(), 0);
+    // What: the stand-in is made for the file it is, which is what the search path finds; its path is not read here again.
+    // Why:  the folder's name carries the process that made it, so the search path the parent hands in is not the folder the body sees.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // standIn(join(root, 'systemd-run'), 0);
+    // ```
+    let _stand_in: PathBuf = stand_in(root.as_path(), 0);
     // What: the one folder on the child's `PATH` is the folder the stand-in is in, so the gate finds it there and nowhere else.
     // Why:  this process's own `PATH` is shared with every thread of the run, and a control that changed it would change every other control's search.
     //
@@ -210,9 +217,24 @@ fn a_manager_is_asked_only_for_this_commands_own_session() {
         || {
             let ours: PathBuf = root.join("bus");
             let bus: String = format!("unix:path={}", ours.display());
+            // What: the program the search path holds, which is the folder this child was started with.
+            // Why:  the folder's name carries the process that made it, so the child's own fixture folder is not the one the parent handed in.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const searched = join(process.env.PATH ?? '', 'systemd-run');
+            // ```
+            let searched: PathBuf = PathBuf::from(
+                std::env::var_os("PATH").expect("the search path this child was started with"),
+            )
+            .join(PROGRAM);
+            assert!(
+                searched.is_file(),
+                "the stand-in sits in the folder the search path names: {searched:?}"
+            );
             assert_eq!(
                 manager_of_this_session(Some(root.as_path()), root.as_path(), Some(bus.as_str())),
-                Some(program.clone()),
+                Some(searched),
                 "our own session's bus and the program are both there"
             );
             assert_eq!(
