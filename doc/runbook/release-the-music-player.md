@@ -98,7 +98,7 @@ and fails loudly on:
     because they are never cached)
     in parallel with the Android build,
     then a checksum job and the release job.
-5.  Open the release page `https://github.com/Aquaticat/Monochromatic/releases/tag/music-player-v<version>`
+5.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 6.  Verify one file as a user would (see the section on verifying attestations).
 
@@ -270,7 +270,7 @@ unless the failed job had already uploaded its file:
 the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
 The release job can fail after it started.
-Look at `gh release list --repo Aquaticat/Monochromatic`:
+Look at `gh release list --repo Aquaticats/Monochromatic`:
 
 - No entry,
   or a draft entry:
@@ -307,10 +307,10 @@ because cargo-about and `cargo tree` compile nothing.
 
 ```bash
 # List the entries with their sizes.
-gh cache list --repo Aquaticat/Monochromatic --key music-player- --limit 50
+gh cache list --repo Aquaticats/Monochromatic --key music-player- --limit 50
 
 # Delete one entry, for example when it is suspected to be bad.
-gh cache delete <key> --repo Aquaticat/Monochromatic
+gh cache delete <key> --repo Aquaticats/Monochromatic
 ```
 
 To invalidate every entry at once,
@@ -375,7 +375,7 @@ so the key must never be lost or replaced casually.
 
 Where it lives:
 
-- Four repository secrets in `Aquaticat/Monochromatic`:
+- Four repository secrets in `Aquaticats/Monochromatic`:
   `MUSIC_PLAYER_KEYSTORE_BASE64` (the PKCS12 keystore,
   base64),
   `MUSIC_PLAYER_KEYSTORE_PASSWORD`,
@@ -418,7 +418,7 @@ create a new key:
       -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore <file> \
       -storepass:file <password file> -keypass:file <password file>
     ```
-2.  Set the four secrets with `gh secret set <name> --repo Aquaticat/Monochromatic < <file>`
+2.  Set the four secrets with `gh secret set <name> --repo Aquaticats/Monochromatic < <file>`
     (the keystore secret is the base64 of the file).
 3.  Replace `EXPECTED_ANDROID_CERT_SHA256` in the workflow with the new certificate fingerprint.
 4.  Back up the new keystore and passwords as described above.
