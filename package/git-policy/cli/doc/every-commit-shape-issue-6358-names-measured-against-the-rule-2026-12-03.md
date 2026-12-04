@@ -1109,19 +1109,23 @@ and this round's kept logs of the two visits are
 split the pass over the same 20,000 candidates into microseconds per candidate:
 
 - the round trip to `git cat-file --batch`,
-  47.3:
-  one request line built and written 3.9,
+  49.4,
+  which is one request line built and written 3.9,
   the reply's header line read back 28.4,
   its header parsed 2.2,
   its content read 13.7,
-  and the watch's two marks 0.3;
+  the watch's two marks 0.3,
+  and the exchange's own bookkeeping 0.9;
 - the copy of the reply's bytes into the shared handle,
   1.1;
 - the policy's own work on those bytes,
   the NUL scan,
   the UTF-8 validation,
   and the backward search for the last byte that is not a line feed,
-  0.05.
+  0.05;
+- and the pass's whole figure,
+  52.3,
+  the rest of which is the 20,000 lookups in the reader's table of answered objects.
 
 One further figure is no part of what the pass waits for:
 the watcher's own 10,000 `/proc` samples cost 1,027 ms of another thread during the same pass.
