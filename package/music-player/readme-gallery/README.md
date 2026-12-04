@@ -38,6 +38,13 @@ run as the package's tasks:
   the rectangle the platform's insets leave, and writes one stripped PNG per view.
 - `avif` searches the encoder settings of every PNG and writes the AVIF the README links to.
 
+The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
+"The generated library should have CJK,
+extra short names,
+and extra long names."
+Its loose tracks sit at ordinary levels,
+as the library answer of 2026-12-02T20:26:37-05:00 asked.
+
 ```sh
 # the release build the desktop capture drives, and the debug build the Android one drives
 mise run //package/music-player/desktop-app:build
@@ -56,6 +63,31 @@ every launch of the same AVD copy stops before it opens its console port
 The AVIF files land in `package/music-player/asset/readme/`,
 the PNG captures and the records of what was measured in this package's `target/gallery/`,
 and the list of every capture in `package/music-player/readme-gallery/doc/captures.md`.
+
+## What a capture may show
+
+The owner's capture answer of 2026-12-02T20:26:37-05:00 asks for a committed task per platform
+that builds the invented library,
+drives the app,
+captures,
+crops,
+strips the metadata and writes the PNGs into `package/music-player/asset/readme/`,
+and every image is viewed before it is committed.
+The rules below hold for every image the tasks write.
+
+- Only generated names and generated audio,
+  on disposable app state and storage,
+  never the owner's real library.
+- Every region of every image inspected,
+  with notifications,
+  account names,
+  host paths,
+  device identifiers and unrelated windows masked or removed.
+- Image metadata stripped,
+  and no audio captured.
+- The intended rendered state confirmed before each capture:
+  a finished input is not a finished frame.
+- The nested compositor units and every emulator process ended after the captures.
 
 ## How wide each image is
 
@@ -114,6 +146,17 @@ the same phone in landscape by the emulator's own `rotate`,
 and the Fold half-opened in tabletop posture by `adb emu posture 2`,
 whose committed state is read back from `dumpsys device_state`,
 because `cmd device_state print-state` prints the state's identifier rather than its name.
+The owned AVD is `Pixel_9_Pro_Fold`,
+the one the SDK lists;
+the phone is a `Nexus 5` device definition on the installed system image.
+
+No tablet and no Android desktop windowing are captured,
+and the desktop side is the standard two-pane window,
+the narrow window,
+an ultrawide window,
+a portrait monitor and the smallest window the app allows
+(owner's devices and windows answer of 2026-12-02T20:39-05:00,
+picked at 2026-12-02T20:48:41-05:00).
 
 The tabletop views are E3's own visual check,
 and the layout is on main:
