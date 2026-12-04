@@ -2288,7 +2288,14 @@ or when the rounds whose files it touches have merged.
 The queue is a folder of files,
 one per held batch,
 named `<order>-<the batch list's name>`,
-whose content is the batch list's name.
+whose content is the batch list's name,
+which is the batch's own name:
+a list is `batch-of-<the day it was written on>-<the batch>.json`,
+and the day says only when the list was written.
+The launcher finds a list by the batch name a held file carries,
+whatever day the list's own name holds,
+and it matches that name whole,
+so the batch `round` never finds the list of `a-round`.
 A file is written under a dotted name and renamed into place,
 so a pass never reads half a name,
 and a started batch's file moves to the folder of started batches.
@@ -2478,6 +2485,13 @@ and one line per pass that holds the queue:
 `--period-seconds`,
 and `--start-deadline-seconds`.
 
+Each `--batch` names a batch,
+and the list is found by that name among the runs folder's entries,
+whatever day the list's name holds:
+the day is read from the name and never typed into the command.
+A name that no list carries is refused in the line this command already printed for a list that is not there,
+and a name that two lists carry is refused with both lists named,
+because one batch name names one list and a round started from the wrong list is worse than one not started.
 For each batch,
 in order:
 it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
@@ -2958,6 +2972,8 @@ resumes: a-round | run 2 | note of 10 words | prompt /home/a/temp/agent/pi-runs/
 BATCH one-round-resumed-with-a-note-the-guards-list
 ```
 
+The list is `batch-of-<the day of the resume>-<that name>.json`,
+and the launcher finds it by the batch name whatever day the list's own name holds.
 It starts nothing:
 the session starts that batch through `start-a-batch-in-its-own-unit`,
 and the driver masks the session it resumes into a copy before Pi reads it.
@@ -3020,6 +3036,8 @@ or the scratch folder's two lines refuses to write a prompt at all.
 It writes `<name>-prompt.md` under a dotted name renamed into place,
 and the batch list of one entry that names it,
 whose provider and model are the virtual writer's unless `--provider` names another.
+The list is `batch-of-<the day the command runs on>-<the round's name>.json`,
+and the launcher finds it by the round's name whatever day the list's own name holds.
 It starts nothing:
 
 ```text
@@ -3118,9 +3136,10 @@ and `hold-a-batch-until-every-named-round-has-merged` is the command the session
 `--already-handled` names a round whose brief the session has already written and held:
 nothing is written for it and it takes no order,
 so a session that adds a brief to the file runs the command again without writing the others twice.
-No day is typed into a batch list's name:
-it is `batch-of-<the day the command runs on>-<the round's name>.json`,
-and the held file's content is the round's name.
+No day is typed into either a batch list's name or the search for it:
+the list is `batch-of-<the day the command runs on>-<the round's name>.json`,
+the held file's content is the round's name,
+and the launcher finds the list by that name whatever day the list's own name holds.
 The provider and the model are the virtual writer's unless `--provider` names another.
 
 ```text

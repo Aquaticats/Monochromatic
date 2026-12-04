@@ -13,7 +13,6 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
 import {
   chmod,
   mkdir,
@@ -22,16 +21,21 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { delimiter, dirname, join, } from 'node:path';
-import { promisify, } from 'node:util';
+import {
+  delimiter,
+  dirname,
+  join,
+} from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { isDigitsOnly, } from './text-of-an-option.ts';
+import {
+  type CommandOutput,
+  runCommandWithChildProcess,
+} from '../dist/final/node/index.mjs';
 
 /**
- Specialized promisified `execFile`, typed through Node's own adapter contract.
+ The mode a stand-in program is written with, which lets its own account run it and no one else write it.
  */
-const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-const execFileAsync = promisifyExecFile(execFile,);
+const PROGRAM_MODE = 0o700;
 
 /**
  The variable the stand-in `systemd-run` reads the folder a batch's rounds get run folders in from.
@@ -92,7 +96,11 @@ export type LauncherFolder = {
 /**
  Writes one stand-in program, which the caller's `PATH` finds by its name.
 
- @param request - where it goes, its name and the lines it runs
+ @param folder - the folder it is written in
+
+ @param name - the name the stand-in answers to
+
+ @param body - the lines it runs
 
  @example
  ```ts
@@ -121,7 +129,7 @@ async function writeProgram({
   );
   await chmod(
     file,
-    0o700,
+    PROGRAM_MODE,
   );
 }
 
@@ -259,7 +267,7 @@ exit 0`,
       // The words of a state question carry `is-active` whatever else is on the line, so every caller is answered by the same
       // stand-in: `systemctl --user is-active` and `systemctl --user --no-ask-password is-active`.
       'for word in "$@"; do',
-      '  if [ "$word" = "is-active" ]; then printf \'%s\\n\' \'inactive\'; exit 3; fi',
+      String.raw`  if [ "$word" = "is-active" ]; then printf '%s\n' 'inactive'; exit 3; fi`,
       'done',
       `printf '%s\\n' 'pi-a-round-that-was-running.service loaded active running a round'`,
     ].join('\n',),
@@ -303,7 +311,9 @@ exit 0`,
 /**
  Reads the run folders one round has in a runs folder, which is every entry named `<the round's name>-<digits>`.
 
- @param request - the folder the test made and the round's name
+ @param folder - the folder the test made
+
+ @param name - the round's name
 
  @returns the entries, in the runs folder's order
 
@@ -320,14 +330,46 @@ export async function runFoldersOf({
   readonly name: string;
 },): Promise<readonly string[]> {
   return (await readdir(folder.runs,)).filter(function isItsRunFolder(entry,) {
-    return entry.startsWith(`${name}-`,) && isDigitsOnly(entry.slice(name.length + 1,),);
+    return entry.startsWith(`${name}-`,) && isDigitsOnly({ text: entry.slice(name.length + 1,), });
   },);
+}
+
+/**
+ Reads whether text is made of digits and nothing else.
+
+ @param text - the text to read
+
+ @returns whether every character of it is a digit, and there is at least one
+
+ @example
+ ```ts
+ const isANumber = isDigitsOnly({ text: '42' },);
+ ```
+ */
+function isDigitsOnly({ text, }: { readonly text: string },): boolean {
+  if (text.length === 0) {
+    return false;
+  }
+  for (let index = 0; index < text.length; index += 1) {
+    /**
+     The character at this position.
+     */
+    const character = text.charAt(index,);
+    if ((character < '0') || (character > '9')) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
  Runs one command of this package as a program, in the folder the test made.
 
- @param request - the folder, the command's own file, and the words it is given
+ @param folder - the folder the test made
+
+ @param command - the command's own file
+
+ @param words - the words it is given
 
  @returns the status and both streams
 
@@ -344,55 +386,27 @@ export async function runACommand({
   readonly folder: LauncherFolder;
   readonly command: string;
   readonly words: readonly string[];
-},): Promise<{
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}> {
-  try {
-    /**
-     What the command printed.
-     */
-    const done = await execFileAsync(process.execPath, [
+},): Promise<CommandOutput> {
+  return await runCommandWithChildProcess({
+    command: process.execPath,
+    words: [
       command,
       ...words,
-    ], {
-      cwd: folder.path,
-      // The stand-in programs come first on the `PATH`, the folder is the account's home, and the bus this workstation's commands
-      // would ask is left unset: no command of a test reaches a unit of this account.
-      env: {
-        PATH: [
-          folder.bins,
-          dirname(process.execPath,),
-          '/usr/bin',
-        ].join(delimiter,),
-        HOME: folder.path,
-        DBUS_SESSION_BUS_ADDRESS: '',
-        [STAND_IN_RUNS_VARIABLE]: folder.runs,
-        [STAND_IN_LOG_VARIABLE]: folder.systemdRunLog,
-      },
-      encoding: 'utf8',
-      timeout: 120_000,
-    },);
-    return {
-      status: 0,
-      stdout: done.stdout,
-      stderr: done.stderr,
-    };
-  }
-  catch (caught) {
-    /**
-     What the failure carries.
-     */
-    const failure = caught as {
-      readonly code?: unknown;
-      readonly stdout?: unknown;
-      readonly stderr?: unknown;
-    };
-    return {
-      status: ((typeof failure.code) === 'number') ? failure.code : 1,
-      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
-      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
-    };
-  }
+    ],
+    folder: folder.path,
+    timeoutMilliseconds: 120_000,
+    // The stand-in programs come first on the `PATH`, the folder is the account's home, and the bus a command would ask is left
+    // unset: no command of a test reaches a unit of this account.
+    environment: {
+      PATH: [
+        folder.bins,
+        dirname(process.execPath,),
+        '/usr/bin',
+      ].join(delimiter,),
+      HOME: folder.path,
+      DBUS_SESSION_BUS_ADDRESS: '',
+      [STAND_IN_RUNS_VARIABLE]: folder.runs,
+      [STAND_IN_LOG_VARIABLE]: folder.systemdRunLog,
+    },
+  },);
 }

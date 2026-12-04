@@ -423,11 +423,9 @@ await describe({
         },);
         expect(ran.status,).not.toBe(0,);
         expect(ran.stderr,).toContain('2 batch lists carry the batch name c-round',);
-        /* oxlint-disable eslint/no-await-in-loop -- one line of the refusal named for each list it names. */
         for (const name of twoDays) {
           expect(ran.stderr,).toContain(join(folder.runs, name,),);
         }
-        /* oxlint-enable eslint/no-await-in-loop */
         expect(ran.stdout,).toBe('',);
         // Nothing was started: no unit was asked for, and the round has no run folder.
         expect(await readFile(folder.systemdRunLog, 'utf8',),).toBe('',);
