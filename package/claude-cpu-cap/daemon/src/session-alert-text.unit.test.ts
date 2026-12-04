@@ -148,7 +148,7 @@ await describe({
           kind: 'processes',
           value: 41,
           limit: 600,
-        },),],),).toContain('no hook run could be told',);
+        },),],),).toContain('no hook run open',);
       },
     },),
     it({
