@@ -3376,7 +3376,6 @@ fn a_commit_word_that_is_not_text_beside_an_open_merge_waits_and_is_then_passed_
     let fixture: Fixture = fixture("merge-open-not-text-waits");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
-    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
     // The word as one argument of the start: bytes that are not text, so no `&str` can spell the command.
     let word: OsString = a_word_that_is_not_text(0xff);
     let mut command: Command = wrapped_commit(&fixture, repo.as_path(), &["merge"]);
@@ -3423,10 +3422,12 @@ fn a_commit_word_that_is_not_text_beside_an_open_merge_waits_and_is_then_passed_
         "Git's own words name the word it cannot read: {}",
         String::from_utf8_lossy(their.stderr.as_slice())
     );
-    assert_eq!(
-        the_open_merges_state(&fixture, repo.as_path()),
-        before,
-        "the merge that is open stands byte for byte"
+    // What: the open merge is gone because this control's own act ended it, and nothing of the wrapper wrote a side
+    //       reference or a record for the command it passed on.
+    // Why:  the state before the wait is not a comparison here, because the act that ends the wait aborts that merge.
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the control's own abort ended the merge that was open"
     );
     assert_eq!(
         kept_refs(&fixture, repo.as_path()),
