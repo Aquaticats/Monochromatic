@@ -34,7 +34,8 @@ which is what the last functions of the session's own scratch folder did until 2
 `list-the-notes-a-run-was-sent-and-whether-pi-took-each` reads back whether Pi took each note,
 `print-the-whole-final-message-of-a-run` reads a run's whole report out of its session file,
 and `list-unmerged-branches-of-finished-rounds` lists the finished rounds whose branch the integration lacks.
-The section "The functions issue 6370 lists, and who owns each" says which items of that list another package owns instead.
+The section "The functions issue 6370 lists,
+and who owns each" says which items of that list another package owns instead.
 
 Two more commands read the same runs folder:
 `watch-overdue-pi-runs` ends when a run should have come back,
@@ -2716,12 +2717,15 @@ so its own commands read the repository the rounds belong to.
    and use `write-a-prompt-and-its-batch-entry-from-a-frame` for the next brief.
 6.
    Steer a round with `send-a-note-to-each-run-named` instead of writing into its `inbox/` by hand,
-   read whether Pi took the note with `list-the-notes-a-run-was-sent-and-whether-pi-took-each`,
-   read a round's whole report with `print-the-whole-final-message-of-a-run`,
+   which is the write that stopped a start on 2026-11-27,
+   and read whether Pi took the note with `list-the-notes-a-run-was-sent-and-whether-pi-took-each`.
+   Read a round's whole report with `print-the-whole-final-message-of-a-run`,
    and read which finished rounds are still unmerged with `list-unmerged-branches-of-finished-rounds`
    instead of the listing script.
-   The scratch copies are then no longer what runs and may be deleted.
-   No round deletes them: the session does, once this branch has merged (`AGENTS.md`, rules `PX2` and `SGO`).
+   The scratch copies are then no longer what runs and may be deleted,
+   and the session deletes them once this branch has merged,
+   never a round (`AGENTS.md`,
+rules `PX2` and `SGO`).
 
 ## Reviewing a change
 
@@ -3243,11 +3247,19 @@ the branch is pushed,
 and these lines are of the report the run ended with.
 ```
 
-The summary keeps `lastAssistantText` cut to 900 characters, which is a head and not a report; this reads the last assistant
-message whole out of the Pi session file the summary names, which is the file a review's last message is saved from
-(`src/last-message-of-a-review.ts`). A run whose summary names no session, whose session file is not there, or whose session holds
-no assistant message is answered with one line naming the run and why, on standard error, and the command exits `1`; the other runs
-named still print. Nothing here starts, signals or writes a run.
+The summary keeps `lastAssistantText` cut to 900 characters,
+which is a head and not a report;
+this reads the last assistant message whole out of the Pi session file the summary names,
+which is the file a review's last message is saved from
+(`src/last-message-of-a-review.ts`).
+A run whose summary names no session,
+whose session file is not there,
+or whose session holds no assistant message is answered with one line naming the run and why,
+on standard error,
+and the command exits `1`,
+which still leaves the other runs named printing.
+Nothing here starts,
+signals or writes a run.
 
 ### `list-unmerged-branches-of-finished-rounds`
 
@@ -3273,9 +3285,11 @@ which is the same reading `hold-a-batch-until-every-named-round-has-merged` and
 `wait-for-the-rounds-a-session-acts-on` make.
 The command fetches `origin` first;
 a fetch that failed is one line on standard error and the merges are read as the last fetch left them.
-A finished round whose prompt names no branch cannot be checked at all: it is named on standard error and the command exits `1`,
+A finished round whose prompt names no branch cannot be checked at all:
+it is named on standard error and the command exits `1`,
 because a round silently left out of a merge list is the state this command exists to end.
-It starts, ends and merges nothing.
+It starts,
+ends and merges nothing.
 
 ### `send-a-note-to-each-run-named`
 
@@ -3301,8 +3315,11 @@ so a note published between the launcher making the folder and the driver starti
 which is what issue 6566 met on 2026-11-27.
 A run that refuses the note is one line on standard error and the other runs named still take it,
 and the command exits `1` when any refused.
-A name with a leading dot, a name holding `/`, and a name already standing in the inbox are each refused rather than written over.
-The note's own words are kept exactly as the file holds them: a note is a prompt.
+A name with a leading dot,
+a name holding `/`,
+and a name already standing in the inbox are each refused rather than written over.
+The note's own words are kept exactly as the file holds them:
+a note is a prompt.
 
 ### `list-the-notes-a-run-was-sent-and-whether-pi-took-each`
 
@@ -3327,13 +3344,17 @@ A note Pi kept aside is a note the round never acted on,
 and a note that stands in the inbox with no line yet is one the driver has not looked at,
 so a session that steered a round reads this rather than assuming the round took the correction.
 Its branch is not steered by the check:
-nothing here starts, ends or steers a run.
+nothing here starts,
+ends or steers a run.
 
 ## The functions issue 6370 lists, and who owns each
 
-Issue 6370 asks that every scratch function a coordinating session uses to launch, watch and clean up Pi runs becomes a tested
-command of this package, or is dropped with its reason. Its "not ported" list is answered here one item at a time, beside the
-commands above, so a person choosing between them reads what stands and what does not.
+Issue 6370 asks one of two things of each scratch function a coordinating session uses to launch and to watch and clean up,
+and each of its seven is answered here beside the commands above.
+Four are a tested command of this package,
+which is a section above.
+Three are dropped,
+and each of those gives the package that owns it instead.
 
 - The whole final report from a session file:
   `print-the-whole-final-message-of-a-run`,
@@ -3351,7 +3372,8 @@ commands above, so a person choosing between them reads what stands and what doe
   `remove-finished-worktrees` answers it and is not built again here.
   A run's worktree is removed only when `git status` holds nothing uncommitted,
   and the line says the worktree is kept for the entries it holds
-  (`src/finished-worktrees.ts`, `decideWorktree`).
+  (`src/finished-worktrees.ts`,
+  `decideWorktree`).
   A worktree no run folder claims is the one exception,
   with the owner's own answer of 2026-12-02 for it,
   and every branch is kept in both.
@@ -3360,7 +3382,8 @@ commands above, so a person choosing between them reads what stands and what doe
   The build trees of this repository's worktrees are `package/cargo-shadow/cli`'s,
   which walks the cargo build base and removes the tree of every workspace that is gone,
   under the bar it keeps for its own removals
-  (`package/cargo-shadow/cli/README.md`, the sections on the `lean` pass and on a build tree's bar);
+  (`package/cargo-shadow/cli/README.md`,
+  section "Keeping the build folders lean");
   a second cleaner here would delete directories that tool cannot prove gone and would have no bar of its own.
   What this package does own is the one clean that belongs to a removal:
   `remove-finished-worktrees --clean-folder=target --clean-word=cargo --clean-word=clean`
@@ -3371,8 +3394,10 @@ commands above, so a person choosing between them reads what stands and what doe
   A rescue snapshot is the Git wrapper's,
   `package/git-policy/cli`,
   and its removal takes one for every linked worktree whose records the removal would take with it,
-  before `git worktree remove` runs, settling it later into the notices a person must see
-  (`package/git-policy/cli/src/native/worktree/worktree_removal_rescue.rs`, the module's own "What" note);
+  before `git worktree remove` runs,
+  settling it later into the notices a person must see
+  (`package/git-policy/cli/src/native/worktree/worktree_removal_rescue.rs`,
+  the module's own "What" note);
   a snapshot taken by this package would be a second copy of a record that package settles.
   The removal here runs `git worktree remove` as the `git` the session has,
   which the launcher has already asked to be that package's wrapper
