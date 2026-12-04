@@ -381,6 +381,7 @@ function scriptedNight({
             exitCode: 0,
             timedOut: false,
             outputScan: '',
+            outputScanStandardOutput: '',
             outputTail: '',
           },);
       }
@@ -393,6 +394,7 @@ function scriptedNight({
             exitCode: resolution.exitCode,
             timedOut: false,
             outputScan: resolution.output,
+            outputScanStandardOutput: '',
             outputTail: resolution.output,
           },);
       }
@@ -402,6 +404,7 @@ function scriptedNight({
             exitCode: 0,
             timedOut: false,
             outputScan: '',
+            outputScanStandardOutput: '',
             outputTail: '',
           },);
       }
@@ -419,6 +422,7 @@ function scriptedNight({
             exitCode: 0,
             timedOut: false,
             outputScan: '',
+            outputScanStandardOutput: '',
             outputTail: '',
           },);
       }
@@ -432,6 +436,7 @@ function scriptedNight({
             exitCode: resolution.exitCode,
             timedOut: false,
             outputScan: resolution.output,
+            outputScanStandardOutput: '',
             outputTail: resolution.output,
           },);
       }
@@ -448,12 +453,14 @@ function scriptedNight({
               exitCode: 0,
               timedOut: false,
               outputScan: '',
+              outputScanStandardOutput: '',
               outputTail: '',
             },)
             : Promise.resolve({
               exitCode: 1,
               timedOut: false,
               outputScan: `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: the workspace has ${declaredRange()} and the lock has ${String(recorded,)}`,
+              outputScanStandardOutput: '',
               outputTail: 'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
             },);
       }
@@ -462,6 +469,7 @@ function scriptedNight({
           exitCode: 0,
           timedOut: false,
           outputScan: '',
+          outputScanStandardOutput: '',
           outputTail: '',
         },);
       }

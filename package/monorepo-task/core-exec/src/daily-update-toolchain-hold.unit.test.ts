@@ -23,6 +23,7 @@ import {
   type GhResult,
   type GroupReport,
   runUpdateWithChecks,
+  THE_UPDATE_HELD_TOOLS_EXIT_CODE,
   type UpdateCommand,
   type UpdateWithChecksResult,
 } from '../dist/final/node/testing.mjs';
@@ -104,6 +105,11 @@ type Scripted = {
    What the command printed, both streams together as the update reads them.
    */
   readonly output: string;
+  /**
+   What it printed on standard output alone, which is where a report it prints goes and what the step's reading reads;
+   empty for a command whose every word went to standard error.
+   */
+  readonly standardOutput: string;
 };
 
 /**
@@ -155,7 +161,7 @@ type Night = {
 
  @example
  ```ts
- const night = scriptedNight({ answers: { [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, }, }, },);
+ const night = scriptedNight({ answers: { [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }), }, },);
  ```
  */
 function scriptedNight({
@@ -195,6 +201,7 @@ function scriptedNight({
         ...answered,
         exitCode: script.exitCode,
         outputScan: script.output,
+        outputScanStandardOutput: script.standardOutput,
         outputTail: script.output,
       };
     },
@@ -213,6 +220,35 @@ function scriptedNight({
         groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
       },);
     },
+  };
+}
+
+/**
+ What a night answers for the command that holds tools: the report it printed on standard output, and, when the test says
+ so, the whole capture both streams together.
+
+ @param options - the report, the whole capture when a task runner wrote lines around it, and the status
+
+ @returns the answer the night's stand-in command gives
+
+ @example
+ ```ts
+ updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, },);
+ ```
+ */
+function updateAnswer({
+  report,
+  captured,
+  exitCode = THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+}: {
+  readonly report: string;
+  readonly captured?: string;
+  readonly exitCode?: number;
+},): Scripted {
+  return {
+    exitCode,
+    output: captured ?? report,
+    standardOutput: report,
   };
 }
 
@@ -361,7 +397,7 @@ await describe({
       name: 'lands the lock the held step wrote, runs the checks after it, and counts the night as landed',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, }, },
+          answers: { [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }), },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
@@ -388,7 +424,7 @@ await describe({
       name: 'names the held tool and the reason the command printed to the owner, once, and opens one issue for it',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, }, },
+          answers: { [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }), },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         await night.run();
@@ -435,7 +471,7 @@ await describe({
       name: 'opens no second issue for a tool held again, and comments on the issue that keeps its first night',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 3, output: REPORT_NOTHING_MOVED_ONE_HELD, }, },
+          answers: { [UPDATE]: updateAnswer({ report: REPORT_NOTHING_MOVED_ONE_HELD, }), },
           // The tracker the first night left: the open issue whose body carries the held tool's marker.
           gh: function trackerWithTheFirstNight(request,) {
             if (request.args[1] === 'list') {
@@ -489,8 +525,8 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: {
-            [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, },
-            [INSTALL]: { exitCode: 1, output: INSTALL_REFUSED_PLAN_AHEAD, },
+            [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }),
+            [INSTALL]: { exitCode: 1, output: INSTALL_REFUSED_PLAN_AHEAD, standardOutput: '', },
           },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
@@ -514,8 +550,8 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: {
-            [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, },
-            [INSTALL]: { exitCode: 1, output: INSTALL_ROW_FAILED, },
+            [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }),
+            [INSTALL]: { exitCode: 1, output: INSTALL_ROW_FAILED, standardOutput: '', },
           },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
@@ -533,7 +569,7 @@ await describe({
       name: 'lands nothing from the group and tells the owner as before when the lookups failed',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 1, output: REPORT_LOOKUPS_FAILED, }, },
+          answers: { [UPDATE]: updateAnswer({ exitCode: 1, report: REPORT_LOOKUPS_FAILED, }), },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
@@ -556,7 +592,7 @@ await describe({
       name: 'counts a status the update does not know as a failure',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 4, output: REPORT_ONE_HELD_REST_MOVED, }, },
+          answers: { [UPDATE]: updateAnswer({ exitCode: 4, report: REPORT_ONE_HELD_REST_MOVED, }), },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
@@ -570,7 +606,7 @@ await describe({
       name: 'tells a night whose lookups all failed as one failure of the step and names no tool as held',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 3, output: REPORT_NOTHING_LOOKED_UP, }, },
+          answers: { [UPDATE]: updateAnswer({ report: REPORT_NOTHING_LOOKED_UP, }), },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
@@ -612,10 +648,9 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: {
-            [UPDATE]: {
-              exitCode: 3,
-              output: `${REPORT_ONE_HELD_REST_MOVED}\nchanged every tool of the plan`,
-            },
+            [UPDATE]: updateAnswer({
+              report: `${REPORT_ONE_HELD_REST_MOVED}\nchanged every tool of the plan`,
+            },),
           },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
@@ -638,7 +673,12 @@ await describe({
       name: 'reads the kept night whole when mise writes its own lines around the report',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 3, output: capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,), }, },
+          answers: {
+            [UPDATE]: updateAnswer({
+              report: REPORT_ONE_HELD_REST_MOVED,
+              captured: capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,),
+            },),
+          },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
@@ -667,7 +707,12 @@ await describe({
       name: 'tells a night whose lookups all failed as one event when mise writes its own lines around the report',
       fn: async () => {
         const night = scriptedNight({
-          answers: { [UPDATE]: { exitCode: 3, output: capturedAroundMise(REPORT_NOTHING_LOOKED_UP,), }, },
+          answers: {
+            [UPDATE]: updateAnswer({
+              report: REPORT_NOTHING_LOOKED_UP,
+              captured: capturedAroundMise(REPORT_NOTHING_LOOKED_UP,),
+            },),
+          },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
@@ -687,20 +732,16 @@ await describe({
       name: 'still names whole a line that is neither the update\'s nor mise\'s',
       fn: async () => {
         /**
-         A line no command of this night printed.
+         A line no command of this night printed, at the end of the report the command printed.
          */
         const invented = 'changed every tool of the plan';
+        const report = [REPORT_ONE_HELD_REST_MOVED, invented,].join('\n',);
         const night = scriptedNight({
           answers: {
-            [UPDATE]: {
-              exitCode: 3,
-              output: [
-                MISE_ECHO_OF_THE_UPDATE_COMMAND,
-                REPORT_ONE_HELD_REST_MOVED,
-                invented,
-                MISE_SAYS_THE_UPDATE_TASK_FAILED,
-              ].join('\n',),
-            },
+            [UPDATE]: updateAnswer({
+              report,
+              captured: capturedAroundMise(report,),
+            },),
           },
           edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
