@@ -10286,7 +10286,9 @@ and a copy that ended always leaves its record.
       move the rest,
       and give that outcome a status of its own;
       its round merged as `a93a777561`,
-      `mpm-shadow` `0.2.7-alpha.34` carries it (published 2026-12-04, installed here by moving its lock row alone),
+      `mpm-shadow` `0.2.7-alpha.34` carries it
+      (published 2026-12-04,
+      installed here by moving its lock row alone),
       and a held tool ends the update with status 3.
       Until the queued round for the daily update's reading of that status merges,
       the nightly run reads status 3 as a failed step and still lands nothing.
