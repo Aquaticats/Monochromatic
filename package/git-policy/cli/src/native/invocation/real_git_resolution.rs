@@ -1,19 +1,20 @@
 //! What:
 //!  The one resolution of the real Git that every start uses:
 //!  the first real Git on `PATH`,
-//! otherwise the Git the commit service's unit records,
+//! otherwise the Git a worktree's commit service records beside its socket,
+//! or,
+//! for a service an earlier release's unit names,
+//! the Git that unit records,
 //! with a notice.
 //! Why:
 //!  The coordinator picked,
 //! under the owner's delegation and open to the owner's veto
 //!  (`doc/planning/cli-git-no-self-invocation.md`,
-//! section "Falling back to the Git the commit service was set up
-//!  with"),
+//! section "Falling back to the Git the commit service was set up with"),
 //! that a wrapper which is found but has no real Git after it on `PATH` uses the Git it was set up with instead
 //!  of stopping.
 //! The search of `PATH` stays in `real_git.rs`;
-//! this module adds the fallback after it and the types that
-//!  carry its result,
+//! this module adds the fallback after it and the types that carry its result,
 //! so no caller can take the path and drop the notice.
 //!
 //! In TS you'd write (pseudocode):
@@ -56,21 +57,27 @@ use std::path::{
 };
 
 /// What:
-///  The real Git a unit file records,
+///  The real Git a record names,
 ///  with the verdict the `PATH` candidate checks gave it.
 /// Why:
 ///   When the fallback is refused,
-///  the failure names the unit and the recorded file,
+///  the failure names the file the record was read from and the recorded path,
 ///  so the person sees that the record was read and why it was not used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RecordedGit = { unitFile: string; candidate: SearchedCandidate };
+/// type RecordedGit = { recordFile: string; candidate: SearchedCandidate };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RecordedGit {
-    /// The unit file the path was read from.
-    pub unit_file: PathBuf,
+    /// What:
+    ///  The file the path was read from:
+    ///  the record beside the worktree's socket,
+    ///  or an earlier release's unit text.
+    /// Why:
+    ///  The failure names it,
+    ///  so a person can read the record and see what it holds.
+    pub record_file: PathBuf,
     /// The recorded path and the verdict about it.
     pub candidate: SearchedCandidate,
 }
@@ -97,6 +104,56 @@ pub struct ResolvedGit {
 }
 
 /// What:
+///  The Git a worktree's commit service recorded,
+///  and the file it was read from:
+///  the record beside the socket of this worktree when one is there,
+///  and otherwise the unit text of an earlier release's service.
+///  `Option<(PathBuf, PathBuf)>` is the pair or nothing (`[string, string] | undefined`).
+/// Why:
+///  A service a command starts itself writes no unit,
+///  so its record is its own file
+///  (`real_git_record.rs`);
+///  a service a manager started from an earlier release's unit has no such file,
+///  so the unit that names its Git is read until the units go.
+///  The worktree is found from the directory the command ran in,
+///  because the record is named after the instance that worktree's Git directory gives,
+///  and no Git can be run to ask which worktree that is:
+///  the one thing the fallback has not got is a real Git.
+///  Nothing is started from either file but the Git it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordedGit(inputs) { const folder = inputs.recordFolder; const gitDir = folder && worktreeGitDirAbove(inputs.currentDirectory); const instance = gitDir && tryInstanceOf(gitDir); const beside = instance && readRecordedGit(recordFile(folder, instance)); return beside ? [recordFile(folder, instance), beside] : inputs.serviceUnit && [inputs.serviceUnit, readRecordedGitFromTheUnit(inputs.serviceUnit)]; }
+/// ```
+fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
+    // What:
+    //  `let Some(...)` takes the folder out of an `Option`;
+    //  `.as_deref()` gives the optional owned path as an optional borrowed one.
+    // Why:
+    //  Inputs that name no folder have no record beside a socket to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = inputs.recordFolder; if (folder !== undefined) { ... }
+    // ```
+    if let Some(folder) = inputs.record_folder.as_deref()
+        && let Some(git_dir) =
+            crate::real_git_record::worktree_git_dir_above(&inputs.current_directory)
+        && let Ok(instance) = crate::service_instance::try_instance_of(git_dir.as_path())
+    {
+        // `record_file` names the file this worktree's service wrote, and nothing else is looked at.
+        let record: PathBuf = crate::real_git_record::record_file(folder, instance.as_str());
+        if let Some(recorded) = read_recorded_git(record.as_path()) {
+            return Some((record, recorded));
+        }
+    }
+    // A unit that cannot be read, or that names no absolute Git, is no record either.
+    let unit_file: &Path = inputs.service_unit.as_deref()?;
+    let recorded: PathBuf = crate::real_git_record::read_recorded_git_from_the_unit(unit_file)?;
+    return Some((unit_file.to_path_buf(), recorded));
+}
+
+/// What:
 ///  The one line a person reads when the recorded Git was used because `PATH` offered none.
 ///  `&OsStr` and `&Path` borrow operating-system text and a path (siblings:
 /// `OsString` and `PathBuf` own them).
@@ -107,7 +164,7 @@ pub struct ResolvedGit {
 ///  It says what happened (no real Git after the wrapper on `PATH`,
 /// and which `PATH`),
 ///  what was done (which file,
-/// read from which unit),
+/// read from beside the worktree's socket or from an earlier release's unit),
 ///  and the one way to make it stop (put the file's directory on the `PATH` of the program that ran the command).
 ///  An empty `PATH` is said in words,
 /// as the failure does.
@@ -115,12 +172,12 @@ pub struct ResolvedGit {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fallbackNotice(path: string, git: string, unit: string): string;
+/// function fallbackNotice(path: string, git: string, recordFile: string): string;
 /// ```
 fn fallback_notice(
     path: &OsStr,
     git: &Path,
-    unit_file: &Path,
+    record_file: &Path,
 ) -> String {
     // What:
     //  An `if`/`else` that yields a value, the last expression of each branch.
@@ -175,14 +232,14 @@ fn fallback_notice(
          the commit service starts; to silence this notice, add {directory} to the PATH of the program that ran this \
          command.\n",
         git.display(),
-        unit_file.display()
+        record_file.display()
     );
 }
 
 /// What:
 ///  Select the real Git for every start:
 ///  the first `PATH` candidate that is real Git,
-///  otherwise the Git the commit service's unit records when that file passes the same checks.
+///  otherwise the Git a worktree's commit service records beside its socket when that file passes the same checks.
 ///  `Result<ResolvedGit, RealGitNotFound>` is the selection with its notice,
 ///  or the typed failure.
 /// Why:
@@ -197,6 +254,7 @@ fn fallback_notice(
 /// or a script that starts it,
 ///  and it must be an executable file that exists.
 ///  A refusal keeps the stop and adds the record to the failure.
+///  Nothing is started from a record but the Git it names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,22 +284,19 @@ pub fn resolve_real_git(inputs: &ResolutionInputs) -> Result<ResolvedGit, RealGi
         Err(failure) => failure,
     };
     // What:
-    //  `let Some(unit_file) = ... else { ... };` takes the value out of an `Option` or runs the `else` block,
-    //  which must leave the function.
-    //  `.as_deref()` lends the optional owned path as an optional borrowed one.
+    //  `let Some((record_file, recorded)) = ... else { ... };` takes the value out of an `Option` or runs the `else`
+    //  block, which must leave the function.
     //  `Err(not_found)` returns the failure unchanged.
     // Why:
-    //  Inputs that name no unit file have no record, and the stop stays as it was.
+    //  Inputs that name no file with a record in it have no record, and the stop stays as it was.
+    //  The record beside the socket is read first: it is the one this worktree's own service wrote,
+    //  and the unit text is an earlier release's file a service manager started a service from.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (inputs.serviceUnit === undefined) throw notFound;
+    // const found = recordedGit(inputs); if (found === undefined) throw notFound; const [recordFile, recorded] = found;
     // ```
-    let Some(unit_file) = inputs.service_unit.as_deref() else {
-        return Err(not_found);
-    };
-    // A unit that cannot be read, or that names no absolute Git, is no record either.
-    let Some(recorded) = read_recorded_git(unit_file) else {
+    let Some((record_file, recorded)) = recorded_git(inputs) else {
         return Err(not_found);
     };
     // What:
@@ -258,8 +313,11 @@ pub fn resolve_real_git(inputs: &ResolutionInputs) -> Result<ResolvedGit, RealGi
     let kind: CandidateKind =
         classify_candidate(recorded.as_path(), inputs.own_executable.as_path());
     if kind == CandidateKind::RealGit {
-        let notice: String =
-            fallback_notice(inputs.path.as_os_str(), recorded.as_path(), unit_file);
+        let notice: String = fallback_notice(
+            inputs.path.as_os_str(),
+            recorded.as_path(),
+            record_file.as_path(),
+        );
         // `Some(notice)` wraps the line the caller must print.
         return Ok(ResolvedGit {
             path: recorded,
@@ -278,7 +336,7 @@ pub fn resolve_real_git(inputs: &ResolutionInputs) -> Result<ResolvedGit, RealGi
     // notFound.recorded = { unitFile, candidate: { path: recorded, kind } };
     // ```
     not_found.recorded = Some(RecordedGit {
-        unit_file: unit_file.to_path_buf(),
+        record_file,
         candidate: SearchedCandidate {
             path: recorded,
             kind,

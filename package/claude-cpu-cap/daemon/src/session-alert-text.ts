@@ -81,8 +81,8 @@ function childrenText(count: number,): string {
  none.
 
  The three states a session without a judged run can be in read differently, because a person acts differently on each: none
- is open, this host cannot tell a hook run from a tool command, or a child that started late enough to be one had a `cgroup`
- line that could not be read.
+ is open, this host cannot tell a hook run from a tool command, or a child with the shape of a hook run had a `cgroup` line
+ that could not be read.
 
  @param hookRun - what the pass saw of the session's hook runs
 

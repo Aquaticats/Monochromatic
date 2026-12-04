@@ -54,6 +54,7 @@ fn inputs(
         common_paths: Vec::<PathBuf>::new(),
         own_executable: root.join("wrapper/git"),
         service_unit: None,
+        record_folder: None,
         // These controls read the PATH and nothing that depends on a terminal.
     };
 }

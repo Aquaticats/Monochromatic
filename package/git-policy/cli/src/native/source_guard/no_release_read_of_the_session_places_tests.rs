@@ -129,10 +129,10 @@ const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &st
     ),
     (
         "invocation/real_git.rs",
-        "environment_value(environment, \"XDG_RUNTIME_DIR\").and_then(service_unit_below);",
+        "environment_value(environment, \"XDG_RUNTIME_DIR\").map(PathBuf::from);",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
-        "finds the unit file a session wrote below the runtime directory the invocation handed in, reads its \
-         program path and starts nothing from it",
+        "finds, below the runtime directory the invocation handed in, the folder a worktree's service keeps its own \
+         files in and the unit file a session wrote, reads the real Git each records and starts nothing from either",
     ),
 ];
 

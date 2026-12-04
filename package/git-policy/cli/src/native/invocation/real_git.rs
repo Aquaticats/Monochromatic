@@ -25,7 +25,6 @@ use crate::real_git_candidate::{
     CandidateKind,
     classify_candidate,
 };
-use crate::real_git_record::service_unit_file;
 /// `pub use` re-exports names so callers keep importing the resolution from this module.
 pub use crate::real_git_resolution::{
     RecordedGit,
@@ -121,8 +120,17 @@ pub struct ResolutionInputs {
     /// The unit file of the commit service,
     ///  whose `--git` option records the real Git the wrapper last set the service up with;
     ///  nothing when the runtime directory is unknown.
-    ///  It is read only when `PATH` offers no real Git.
+    ///  It is read only when `PATH` offers no real Git and no record is beside the worktree's socket.
     pub service_unit: Option<PathBuf>,
+    /// What:
+    ///  The folder a worktree's commit service keeps its own files in,
+    ///  `<runtime directory>/monochromatic-git-policy-cli`;
+    ///  nothing when neither the runtime directory nor the home names one.
+    /// Why:
+    ///  The record of the real Git that worktree's service runs sits there,
+    ///  named after the worktree's instance,
+    ///  and it is read only when `PATH` offers no real Git.
+    pub record_folder: Option<PathBuf>,
 }
 
 /// What:
@@ -178,8 +186,8 @@ pub struct RealGitNotFound {
     /// The `PATH` value the search read;
     /// empty when unset.
     pub path: OsString,
-    /// The Git the commit service's unit records and the verdict on it,
-    ///  when the unit names one that was refused;
+    /// The Git a record names and the verdict on it,
+    ///  when the record names one that was refused;
     ///  nothing when there is no record or it is not readable.
     pub recorded: Option<RecordedGit>,
 }
@@ -248,14 +256,14 @@ impl std::fmt::Display for RealGitNotFound {
                 verdict_words(candidate.kind)
             )?;
         }
-        // `if let Some(x) = &field` runs only when a unit named a Git;
+        // `if let Some(x) = &field` runs only when a file recorded a Git;
         //  the line says where the name was read and why it was not used.
         if let Some(recorded) = &self.recorded {
             write!(
                 formatter,
-                "\n  {}: recorded by the commit service unit {} as the Git it starts, {}",
+                "\n  {}: recorded in {} as the Git the commit service starts, {}",
                 recorded.candidate.path.display(),
-                recorded.unit_file.display(),
+                recorded.record_file.display(),
                 verdict_words(recorded.candidate.kind)
             )?;
         }
@@ -578,27 +586,6 @@ pub fn host_platform() -> Platform {
 }
 
 /// What:
-///  The unit file of the commit service below a runtime directory,
-///  when that directory is an absolute path.
-/// Why:
-///   A relative runtime directory would name a different file for each directory the wrapper runs in,
-///  which is no record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function serviceUnitBelow(runtime: string): string | undefined { return isAbsolute(runtime) ? serviceUnitFile(runtime) : undefined; }
-/// ```
-fn service_unit_below(runtime: OsString) -> Option<PathBuf> {
-    let directory: PathBuf = PathBuf::from(runtime);
-    if !directory.is_absolute() {
-        // `None` says there is no record to look for.
-        return None;
-    }
-    // `Some(...)` wraps the unit file's path.
-    return Some(service_unit_file(directory.as_path()));
-}
-
-/// What:
 ///  Gather resolution inputs from the running process,
 ///  given the directory the process was started in.
 ///       `std::io::Result<T>` is `Result<T, std::io::Error>`.
@@ -643,15 +630,22 @@ pub fn process_resolution_inputs(
     let path: OsString = environment_value(environment, "PATH").unwrap_or_default();
     let path_extensions: OsString = environment_value(environment, "PATHEXT")
         .unwrap_or(OsString::from(DEFAULT_WINDOWS_PATH_EXTENSIONS));
-    // What: The unit file is looked for below an absolute runtime directory only.
-    // Why:  A relative one would name a different file for each directory the wrapper runs in, which is no record.
+    // What: The two files a record of the real Git can be in. A relative runtime directory names a different file
+    //       for each directory the wrapper runs in, which is no record; the folder the record sits in is read from the
+    //       two variables the service's own start reads (`service_host_of_a_worktree.rs`).
+    // Why:  A session with no `XDG_RUNTIME_DIR` keeps its service in `.run` under its home, so the record is tried there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const runtime = env.XDG_RUNTIME_DIR; const serviceUnit = runtime && isAbsolute(runtime) ? serviceUnitFile(runtime) : undefined;
+    // const recordFolder = recordFolderBelow(env.XDG_RUNTIME_DIR, env.HOME);
     // ```
-    let service_unit: Option<PathBuf> =
-        environment_value(environment, "XDG_RUNTIME_DIR").and_then(service_unit_below);
+    let runtime: Option<PathBuf> =
+        environment_value(environment, "XDG_RUNTIME_DIR").map(PathBuf::from);
+    let home: Option<PathBuf> = environment_value(environment, "HOME").map(PathBuf::from);
+    let service_unit: Option<PathBuf> = crate::real_git_record::unit_text_below(runtime.as_deref());
+    let record_folder: Option<PathBuf> =
+        crate::real_git_record::record_folder_below(runtime.as_deref(), home.as_deref());
     return Ok(ResolutionInputs {
         platform,
         path,
@@ -660,6 +654,7 @@ pub fn process_resolution_inputs(
         common_paths: common_git_paths(platform, environment),
         own_executable,
         service_unit,
+        record_folder,
     });
 }
 
@@ -668,7 +663,7 @@ pub fn process_resolution_inputs(
 #[path = "real_git_tests.rs"]
 mod tests;
 
-/// Controls for the fallback to the Git the commit service's unit records.
+/// Controls for the fallback to the Git a record names.
 #[cfg(test)]
 #[path = "real_git_fallback_tests.rs"]
 mod fallback_tests;

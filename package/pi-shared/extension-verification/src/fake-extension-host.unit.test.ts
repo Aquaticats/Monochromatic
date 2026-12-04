@@ -38,6 +38,7 @@ import {
  */
 const EXPECTED_MEMBERS: Readonly<Record<keyof ExtensionAPI, true>> = {
   appendEntry: true,
+  appendUsage: true,
   events: true,
   exec: true,
   getActiveTools: true,
@@ -180,6 +181,20 @@ function FIXTURE_TRANSFORMER(markdown: string,): string {
  The config of an MCP server an extension registers.
  */
 const FIXTURE_MCP_SERVER_CONFIG: Parameters<ExtensionAPI['registerMcpServer']>[1] = { url: 'https://example.invalid', };
+
+/**
+ A usage record an extension reports: the fields Pi's `UsageRecord` names, in the
+ example the installed `docs/extensions.md` gives for `pi.appendUsage()`.
+
+ The `usage` itself is left empty because no case here reads a token or cost count.
+ */
+const FIXTURE_USAGE = {
+  kind: 'subagent',
+  provider: 'openai',
+  model: 'gpt-6',
+  usage: {},
+  note: 'explorer',
+} as unknown as Parameters<ExtensionAPI['appendUsage']>[0];
 
 //endregion Fixtures
 
@@ -378,6 +393,23 @@ await describe({
 
         expect(host.registrations(),).toEqual([],);
         expect(host.calls('registerMarkdownTransformer',),).toHaveLength(1,);
+      },
+    },),
+
+    it({
+      name: 'records a usage entry as a call that adds no registration name',
+      fn: async function recordsUsage(): Promise<void> {
+        /**
+         Host under test.
+         */
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        host.api.appendUsage(FIXTURE_USAGE,);
+
+        expect(host.registrations(),).toEqual([],);
+        expect(host.calls('appendUsage',),).toEqual([{
+          member: 'appendUsage',
+          arguments: [FIXTURE_USAGE,],
+        },],);
       },
     },),
 
