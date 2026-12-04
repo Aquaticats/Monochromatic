@@ -23,6 +23,7 @@ use crate::service_files_of_a_stopped_instance_journal_entries::{
 use crate::service_instance::{
     instance_of,
     service_unit_instance,
+    socket_path,
 };
 use crate::service_journal::{
     CLAIM_EXTENSION,

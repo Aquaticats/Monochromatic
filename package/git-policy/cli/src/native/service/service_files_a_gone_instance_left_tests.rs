@@ -9,6 +9,7 @@ use crate::service_instance_fixture_test_support::{
     machine,
 };
 use crate::test_support::remove;
+use std::path::PathBuf;
 
 /// An instance name the controls remove the files of.
 const INSTANCE: &str = "0000000000000000000000000000000a";
