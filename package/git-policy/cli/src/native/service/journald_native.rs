@@ -2,7 +2,8 @@
 //!  The service's way into the journal:
 //! the native journal protocol over a datagram socket when the service's standard
 //!  error is the journal,
-//! and a plain line on standard error otherwise.
+//! and a plain line on standard error otherwise,
+//! which a datagram goes beside when the error is a file of the service's own and a journal is there.
 //! Why:
 //!  A line on a journal stream socket is stamped by journald when it processes it,
 //! so under load the times are seconds

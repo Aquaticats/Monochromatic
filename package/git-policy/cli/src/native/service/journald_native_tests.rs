@@ -272,6 +272,103 @@ fn standard_error_that_is_not_the_journal_keeps_the_plain_line() {
     );
 }
 
+/// What:
+///  A line the journal takes is also written to the plain file when the sink keeps a copy beside it,
+///  which is the state of a service the wrapper starts.
+/// Why:
+///   Such a service's standard error is its own log file and not the journal's stream,
+///  so without the copy the journal would hold no line of it at all;
+///  a person reading the file after a stop reads the lines the journal holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sink = new Sink({ native: open(), alsoPlain: true });
+/// expect(sink.deliver('started', 'service started\n')).toBe('native');
+/// expect(receiver.recv()).toContain('MESSAGE=started');
+/// expect(file).toBe('service started\n');
+/// ```
+#[test]
+fn a_line_the_journal_takes_is_also_written_to_a_plain_file() {
+    let (receiving, target) = receiver("also-plain");
+    // A standard error that is not the journal's stream, a socket that answers and the copy beside each datagram: no argument
+    //  of `choose` says this, because the process's own sink asks the socket (`from_environment`).
+    let mut sink: Sink = Sink::choose(None, None, &target);
+    sink.native = Sink::open();
+    sink.also_plain = true;
+    let mut file: Vec<u8> = Vec::new();
+    let delivery: Delivery = sink.deliver(
+        Priority::Info,
+        "started",
+        &[],
+        "monochromatic-git-policy-cli-service: started at_ms=1\n",
+        &mut file,
+    );
+    assert_eq!(delivery, Delivery::Native);
+    let mut buffer: Vec<u8> = vec![0; 4096];
+    let read: usize = receiving
+        .recv(buffer.as_mut_slice())
+        .expect("the journal took the entry");
+    let found = parsed(&buffer[..read]);
+    assert_eq!(found["MESSAGE"], "started");
+    assert_eq!(
+        std::str::from_utf8(file.as_slice()).expect("the file holds text"),
+        "monochromatic-git-policy-cli-service: started at_ms=1\n",
+        "the file keeps the line the journal took"
+    );
+}
+
+/// A file that cannot take the line costs the journal nothing:
+/// the entry has already gone.
+#[test]
+fn a_plain_file_that_takes_nothing_still_lets_the_journal_have_the_entry() {
+    /// What:
+    ///  A stream that refuses every write it is given,
+    ///  with the error a full disk answers,
+    ///  and a flush that succeeds.
+    /// Why:
+    ///   A log file whose disk is full takes none of the line,
+    ///  which is the state this control reads,
+    ///  and the entry the journal took is the only record of it that is still there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class Full { write() { throw new Error('ENOSPC'); } flush() {} }
+    /// ```
+    struct Full;
+    impl std::io::Write for Full {
+        fn write(
+            &mut self,
+            _bytes: &[u8],
+        ) -> std::io::Result<usize> {
+            return Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            return Ok(());
+        }
+    }
+    let (receiving, target) = receiver("also-plain-full");
+    let mut sink: Sink = Sink::choose(None, None, &target);
+    sink.native = Sink::open();
+    sink.also_plain = true;
+    assert_eq!(
+        sink.deliver(
+            Priority::Info,
+            "started",
+            &[],
+            "monochromatic-git-policy-cli-service: started at_ms=1\n",
+            &mut Full
+        ),
+        Delivery::Native,
+        "the entry is the journal's whatever the file could take"
+    );
+    let mut buffer: Vec<u8> = vec![0; 4096];
+    assert!(
+        receiving.recv(buffer.as_mut_slice()).is_ok(),
+        "the entry went to the journal"
+    );
+}
+
 /// A journal that is not listening (restarting,
 /// or gone) costs no entry:
 /// it goes to standard error with the priority prefix
