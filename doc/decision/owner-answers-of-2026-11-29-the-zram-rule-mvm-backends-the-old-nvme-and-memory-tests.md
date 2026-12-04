@@ -7658,3 +7658,145 @@ whole:
 This changes the answer of 2026-12-02 for that one case only.
 A person's message,
 a task notification and any other tool call between the two calls still let the second through.
+
+## The owner's four answers read at 2026-12-04T05:07:13-05:00: the endings a merge beside an open merge still had
+
+Issue 6908 is the owner's ask of 2026-12-03,
+in the owner's words "Can we not refuse or at least refuse less often here?",
+about a `git merge` that Git refused because another session's merge was open in the main checkout.
+Its round merged as `12ec8b3ece` and is in the wrapper's `0.6.1-alpha.61`:
+such a merge waits up to one minute for the open merge,
+and one that is still open then leaves the second merge saved on a side reference with exit 0.
+Reading the SPEC's section "Merges and commits never fail" as covering this state is the coordinating session's reading,
+open to the owner's veto.
+Four endings were left,
+and no recorded run has met any of them.
+A draft of the questions went through a gate read by Claude Sonnet,
+a second pass by the drafter's own vendor and not an independent review,
+and its corrections were made before the questions were asked through the question tool.
+
+### After the open merge is concluded, the next git command merges the typed branch again
+
+When the open merge is aborted,
+the next git command lands the saved merge.
+When it is concluded with a commit,
+the saved merge did not land at `12ec8b3ece`:
+the next git command exits 0,
+says the saved merge "cannot land as it was saved" and gives `git merge <saved commit>` to run by hand.
+The session ranked landing the saved commit first,
+merging the branch again second and leaving it third.
+The owner chose the option labelled "`Merge the branch again`".
+Its text,
+whole:
+
+> Not built.
+> As the first option,
+> but the wrapper merges the branch name that was typed again on the new head and drops the first saved commit.
+> Gives you:
+> one merge commit,
+> as if the merge had been typed after the other one ended.
+> Gives up:
+> it merges whatever that name points at by then,
+> which can be newer than what the person asked for,
+> and the first result is left unreferenced.
+
+That text begins "As the first option".
+The first option was labelled "`Land the saved commit (Recommended)`",
+and its text,
+whole,
+was:
+
+> Not built.
+> How it would work:
+> when the next git command in that worktree (from any session) finds the open merge concluded,
+> the wrapper first works out,
+> apart from the checkout,
+> whether the saved merge commit merges cleanly into the branch as it now stands.
+> If it does,
+> it lands that merge and removes the side reference.
+> If it would conflict,
+> it starts nothing and leaves the commit on the side reference with the line it prints today.
+> Gives you:
+> the saved merge reaches the branch with nobody acting,
+> and the two printed promises become true.
+> Changes for good:
+> the branch's history holds the saved merge commit and one more merge commit joining it.
+> Gives up:
+> a merge lands later than it was typed,
+> set off by an unrelated command.
+
+The session reads the two together this way,
+and a round builds that reading:
+when the next git command in that worktree finds the open merge concluded,
+the wrapper first works out,
+apart from the checkout,
+whether the branch that was typed merges cleanly into the branch as it now stands;
+if it does,
+it lands that merge,
+removes the side reference and leaves the first saved commit unreferenced;
+if it would conflict,
+it starts nothing and leaves the saved commit on the side reference with the line it prints today.
+
+### A second merge that changes the paths the open merge holds unmerged stays refused
+
+After the wait,
+a second merge that changes the very paths the open merge holds unmerged is refused with status 2,
+nothing is written,
+and the line names the paths.
+The owner chose the option labelled "`Keep the refusal (Recommended)`".
+Its text,
+whole:
+
+> As merged.
+> After the wait:
+> status 2,
+> nothing saved,
+> the paths named,
+> both ways on.
+> Gives you:
+> nothing stored,
+> nothing touched,
+> and the person knows within the minute.
+> Gives up:
+> this stays one place where a typed merge ends nonzero because of what another process did,
+> against the rule that merges never fail.
+
+### A merge that makes no commit still ends on Git's refusal after the wait
+
+A fast-forward,
+or a merge with nothing to merge,
+has nothing a side reference could keep.
+Typed as plain `git merge <branch>` beside an open merge,
+it waits the minute and is then passed to Git,
+which ends it with status 128 and changes nothing.
+The owner chose the option labelled "`Leave Git's refusal (Recommended)`".
+Its text,
+whole:
+
+> As merged.
+> Gives you:
+> nothing stored;
+> the person sees the refusal after at most a minute and runs the merge again when the other one has ended.
+> Gives up:
+> a typed merge that ends nonzero because of another process's open merge.
+
+### A merge typed with an option the wrapper passes to Git waits for the open merge first
+
+A merge typed with `--ff-only`,
+`--squash`,
+`--no-commit`,
+`--edit` or a merge strategy is passed straight to Git and did not wait at `12ec8b3ece`:
+beside an open merge it ended at once on Git's refusal.
+The owner chose the option labelled "`Wait first, then pass on (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> The wrapper would wait up to one minute for the open merge to end,
+> naming what it waits for,
+> then pass the command to Git unchanged.
+> Gives you:
+> a merge typed with one of these options beside a merge that ends within the minute succeeds instead of failing at once.
+> Gives up:
+> when the open merge outlasts the minute,
+> the same refusal comes a minute later than it does today.
