@@ -269,14 +269,14 @@ internal fun feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackCo
         action = scheme.onErrorContainer,
     )
     FeedbackKind.UNDO -> FeedbackColors(
-        container = scheme.surfaceContainerHigh,
-        content = scheme.onSurface,
-        action = scheme.onSurface,
+        container = scheme.inverseSurface,
+        content = scheme.inverseOnSurface,
+        action = scheme.inversePrimary,
     )
     FeedbackKind.NOTICE -> FeedbackColors(
-        container = scheme.surfaceContainerHigh,
-        content = scheme.onSurface,
-        action = scheme.onSurface,
+        container = scheme.inverseSurface,
+        content = scheme.inverseOnSurface,
+        action = scheme.inversePrimary,
     )
 }
 
@@ -316,12 +316,12 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
         colors = FocusRingColors.SURFACE,
     )
     FeedbackKind.UNDO -> FeedbackRing(
-        placement = FocusRingPlacement.OUTSIDE,
-        colors = FocusRingColors.SURFACE,
+        placement = FocusRingPlacement.INSIDE,
+        colors = FocusRingColors.INVERSE,
     )
     FeedbackKind.NOTICE -> FeedbackRing(
-        placement = FocusRingPlacement.OUTSIDE,
-        colors = FocusRingColors.SURFACE,
+        placement = FocusRingPlacement.INSIDE,
+        colors = FocusRingColors.INVERSE,
     )
 }
 
