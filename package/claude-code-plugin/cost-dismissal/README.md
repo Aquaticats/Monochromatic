@@ -98,8 +98,14 @@ because `06267488ab` turned the hook off on 2026-12-02 by the owner's word,
 so no event starts the Claude Code writer on this machine today.
 Pi reaches the Pi events the same way:
 `recordCostDismissals`
-(`package/pi-plugin/cost-dismissal/src/index.ts:508`) registers the three handlers,
-and Pi fires them on the session's own tool calls and turn end.
+(`package/pi-plugin/cost-dismissal/src/index.ts:508`) registers four handlers:
+one on `message_end`,
+which folds a message into the session's state and writes nothing,
+and three that write a record,
+on `tool_call`,
+`tool_result` and `turn_end`.
+Pi fires them on the session's own messages,
+tool calls and turn end.
 Its default export `piCostDismissal` at `:673` registers nothing today,
 so turning that writer on is calling `recordCostDismissals` from it.
 
