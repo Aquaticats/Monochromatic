@@ -22,11 +22,10 @@
 
 use crate::candidate_prediction::CandidateRequest;
 use crate::candidate_reader;
+use crate::commit_index_checks::carry_selected_staged_additions;
 use crate::commit_index_selection::IndexSelection;
 use crate::commit_named_ignored_files::named_ignored_files;
 use crate::commit_selection_staging::add_selected_paths;
-use crate::commit_staged_additions::StagedAddition;
-use crate::commit_staged_additions::staged_additions_selected;
 use crate::commit_staged_deletions::staged_deletions_present_on_disk;
 use crate::policy_content::{
     ContentState,
@@ -130,6 +129,32 @@ fn named_selection<'selection>(
     };
 }
 
+/// What:
+///  The recorder with the in-process readers left on,
+///  and the repository whose Git directory holds the input of a start that carries one.
+/// Why:
+///  The shared recording context switches the readers off,
+///  which sends every question to Git by design;
+///  a control that counts the starts a reader saves needs them on,
+///  and a start that carries standard input writes it under the repository's own scratch directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { context, log } = recordingContext(root); return { context: { ...context, overlay: isolatedOverlay(), commonDir: join(repo, '.git') }, log };
+/// ```
+fn recording_context_with_readers_on(
+    root: &Path,
+    repo: &Path,
+) -> (GitContext, PathBuf) {
+    let (recorded, log): (GitContext, PathBuf) = recording_context(root);
+    let context: GitContext = GitContext {
+        overlay: isolated_overlay(),
+        common_dir: Some(repo.join(".git")),
+        ..recorded
+    };
+    return (context, log);
+}
+
 /// Every start the recorder logged whose command is `command`.
 fn starts_of(
     log: &Path,
@@ -163,12 +188,22 @@ fn words_of(start: &str) -> Vec<&str> {
 fn the_two_questions_about_the_real_index_start_no_git_for_named_paths() {
     let root: PathBuf = fixture("counted-questions-named");
     let (repo, base): (PathBuf, String) = committed_files(root.as_path());
-    let (context, log): (GitContext, PathBuf) = recording_context(root.as_path());
+    let (context, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
     let elements: Vec<OsString> = counted_elements();
+    let selection: IndexSelection<'_> = named_selection(elements.as_slice(), base.as_str());
     let real_index: PathBuf = repo.join(".git").join("index");
-    // The base index is the real index here: nothing is staged, so the index holds exactly the base's entries.
-    let base_index: PathBuf = repo.join(".git").join("base.index");
-    std::fs::copy(real_index.as_path(), base_index.as_path()).expect("a copy of the base index");
+    // The base index is the real index here: nothing is staged, so the private index holds exactly the base's entries,
+    //  which is the state the commit's own private index is in when the additions question is asked.
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("base.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    std::fs::copy(real_index.as_path(), indexes.captured_index.as_path())
+        .expect("a copy of the real index");
+    std::fs::copy(real_index.as_path(), indexes.commit_index.as_path())
+        .expect("a copy of the index reset to the base");
     let present: Vec<Vec<u8>> = staged_deletions_present_on_disk(
         &context,
         repo.as_path(),
@@ -183,18 +218,14 @@ fn the_two_questions_about_the_real_index_start_no_git_for_named_paths() {
         Vec::<Vec<u8>>::new(),
         "no named path carries a staged deletion"
     );
-    let additions: Vec<StagedAddition> = staged_additions_selected(
-        &context,
-        repo.as_path(),
-        real_index.as_path(),
-        base.as_str(),
-        elements.as_slice(),
-    )
-    .expect("the additions question is answered");
+    carry_selected_staged_additions(&context, repo.as_path(), &indexes, &selection)
+        .expect("the additions question is answered");
+    // The carry writes no entry, because no named path is an addition, and the two questions leave no `diff-index` start.
+    let staged: Vec<String> = starts_of(log.as_path(), "update-index");
     assert_eq!(
-        additions,
-        Vec::<StagedAddition>::new(),
-        "no named path is an addition"
+        staged,
+        Vec::<String>::new(),
+        "no addition was carried over paths both indexes hold"
     );
     let starts: Vec<String> = starts_of(log.as_path(), "diff-index");
     assert_eq!(
@@ -216,7 +247,8 @@ fn the_two_questions_about_the_real_index_start_no_git_for_named_paths() {
 fn the_staging_of_a_named_selection_carries_no_path_in_its_arguments() {
     let root: PathBuf = fixture("counted-staging-words");
     let (repo, base): (PathBuf, String) = committed_files(root.as_path());
-    let (context, log): (GitContext, PathBuf) = recording_context(root.as_path());
+    let (context, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
     let elements: Vec<OsString> = counted_elements();
     let selection: IndexSelection<'_> = named_selection(elements.as_slice(), base.as_str());
     for path in counted_paths() {
@@ -272,13 +304,13 @@ fn the_staging_of_a_named_selection_carries_no_path_in_its_arguments() {
 fn the_ignored_path_question_starts_no_git_for_named_paths_the_index_holds() {
     let root: PathBuf = fixture("counted-ignored-question");
     let (repo, base): (PathBuf, String) = committed_files(root.as_path());
-    let (recorded, log): (GitContext, PathBuf) = recording_context(root.as_path());
+    let (recorded, log): (GitContext, PathBuf) =
+        recording_context_with_readers_on(root.as_path(), repo.as_path());
     // The readers stay on, and the environment carries a pathspec mode, which is what a person's shell often does.
-    let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
+    let mut overlay: Vec<(OsString, OsString)> = recorded.overlay.clone();
     overlay.push((OsString::from("GIT_LITERAL_PATHSPECS"), OsString::from("1")));
     let context: GitContext = GitContext {
         overlay,
-        common_dir: Some(repo.join(".git")),
         ..recorded
     };
     let elements: Vec<OsString> = counted_elements();
