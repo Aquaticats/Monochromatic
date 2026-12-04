@@ -981,7 +981,11 @@ fn surviving_names(
         }
         names.push(one.clone());
     }
-    names.append(&mut surviving_log_names(context, common_dir, references.as_slice())?);
+    names.append(&mut surviving_log_names(
+        context,
+        common_dir,
+        references.as_slice(),
+    )?);
     return Ok(names);
 }
 

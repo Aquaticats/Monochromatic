@@ -1148,8 +1148,11 @@ fn a_commit_an_amend_took_off_the_branch(worktree: &Path) -> String {
         .expect("a printed object name")
         .trim()
         .to_owned();
-    std::fs::write(tracked.as_path(), b"# fixture, edited again for the amend\n")
-        .expect("an edit to a tracked file");
+    std::fs::write(
+        tracked.as_path(),
+        b"# fixture, edited again for the amend\n",
+    )
+    .expect("an edit to a tracked file");
     age(tracked.as_path());
     git(
         worktree,
@@ -1261,8 +1264,7 @@ fn a_commit_an_expired_log_entry_alone_names_is_gone_once_a_removal_asks_nothing
 ///  and a reader that answered "keep" for every log entry would be nothing but a slower way to never remove a worktree.
 #[test]
 fn a_commit_a_log_entry_inside_the_expiry_names_lets_the_worktree_go() {
-    let fixture: Fixture =
-        a_repository_with_a_worktree("second-look-live-log-entry", ".claude/\n");
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-live-log-entry", ".claude/\n");
     let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
     let why: Option<String> = the_second_look_names(&fixture);
     assert_eq!(

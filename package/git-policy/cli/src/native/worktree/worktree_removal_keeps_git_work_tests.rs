@@ -227,7 +227,10 @@ fn a_reflog_lines_message_is_what_follows_its_first_tab() {
 fn the_answers_a_dry_run_gives_are_read_against_the_entries_it_was_asked_about() {
     let messages: Vec<&str> = vec!["commit: c1", "commit (amend): c2"];
     assert_eq!(
-        the_answers_git_gave("keep commit: c1\nwould prune  commit (amend): c2\n", &messages),
+        the_answers_git_gave(
+            "keep commit: c1\nwould prune  commit (amend): c2\n",
+            &messages
+        ),
         Ok(Some(vec![true, false]))
     );
     assert_eq!(
