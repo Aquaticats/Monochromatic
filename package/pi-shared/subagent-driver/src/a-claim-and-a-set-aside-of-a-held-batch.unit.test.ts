@@ -71,6 +71,12 @@ const SLOW_LAUNCHER_MILLISECONDS = 3_000;
 const SECOND_PASS_STAGGER_MILLISECONDS = 300;
 
 /**
+ The bound the controls that never reach it hand in, which is not the number the command ships: a control names its own bound, so no
+ control asserts the shipped one by typing it.
+ */
+const A_BOUND_NO_CONTROL_MEANS_TO_REACH = 5;
+
+/**
  How long one look of a wait waits before it looks again.
  */
 const LOOK_AGAIN_MILLISECONDS = 20;
@@ -633,7 +639,7 @@ await describe({
              */
             const one = startTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             await pause({ milliseconds: SECOND_PASS_STAGGER_MILLISECONDS, },);
             /**
@@ -641,7 +647,7 @@ await describe({
              */
             const other = startTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             const [oneEnding, otherEnding,] = await Promise.all([endedWith(one.child,), endedWith(other.child,),],);
             expect(oneEnding,).toEqual({ code: 0, },);
@@ -701,7 +707,7 @@ await describe({
              */
             const ran = await runTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             expect(ran.stdout,).toContain(`the claim on the held file 98-a-round named the process ${String(goneNumber,)}, which is gone, so this pass took it again`,);
             expect(ran.stdout,).toContain('started the held batch a-round',);
@@ -722,7 +728,7 @@ await describe({
              */
             const killed = startTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             expect(await waitForALineIn({
               path: folder.launches,
@@ -737,7 +743,7 @@ await describe({
              */
             const ran = await runTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             expect(ran.stdout,).toContain('which is gone, so this pass took it again',);
             expect(ran.stdout,).toContain('started the held batch a-round',);
@@ -759,7 +765,7 @@ await describe({
              */
             const ran = await runTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             expect(ran.stdout,).toContain('the claim on the held file 98-a-round (',);
             expect(ran.stdout,).toContain('could not be read (its content names no process number and start tick), so nothing is started for it',);
@@ -790,7 +796,7 @@ await describe({
              */
             const ran = await runTheStarter({
               folder,
-              failedStartsBeforeSetAside: 7,
+              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
             },);
             expect(ran.stdout,).toContain('the held file 98-a-round holds a set-aside record, so this pass starts its batch a-round again and counts its failed starts from nothing',);
             // The batch's name reached the launcher, not the record's JSON, and its first failed start counts from one.
@@ -799,7 +805,7 @@ await describe({
                 return line !== '';
               },),).toEqual(['a-round',],);
             expect(ran.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read)',);
-            expect(ran.stdout,).toContain('(1 of 7 failed starts)',);
+            expect(ran.stdout,).toContain(`(1 of ${String(A_BOUND_NO_CONTROL_MEANS_TO_REACH,)} failed starts)`,);
             /**
              What the count of the entry put back holds.
              */
