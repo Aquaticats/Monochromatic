@@ -212,11 +212,7 @@ pub(crate) fn start_seamed(
             Some(_reported) => {
                 let deadline: Instant = Instant::now() + wait + SCOPE_START_EXTRA;
                 matches!(
-                    waits_for_a_greeting_of(
-                        &server.address,
-                        deadline,
-                        None
-                    ),
+                    waits_for_a_greeting_of(&server.address, deadline, None),
                     Waited::Greeted
                 )
             }

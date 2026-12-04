@@ -5,8 +5,8 @@
 
 use super::*;
 use crate::process_identity::process_birth_identity;
-use crate::service_server_start_through_the_manager::SCOPE_START_EXTRA;
 use crate::service_server_pid_note_of_an_instance::path as pid_note;
+use crate::service_server_start_through_the_manager::SCOPE_START_EXTRA;
 use std::process::Child;
 
 /// What:
@@ -76,10 +76,9 @@ fn a_process_group_of_this_controls_own(name: &str) -> Child {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    return crate::test_support::spawn_owned(&mut command)
-        .unwrap_or_else(|error| {
-            panic!("{name} could not be started: {error}");
-        });
+    return crate::test_support::spawn_owned(&mut command).unwrap_or_else(|error| {
+        panic!("{name} could not be started: {error}");
+    });
 }
 
 /// What:
@@ -438,9 +437,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
     // ```
     let greeted_socket: PathBuf = socket.clone();
     let greeter = std::thread::spawn(move || {
-        std::thread::sleep(
-            A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + Duration::from_millis(50),
-        );
+        std::thread::sleep(A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + Duration::from_millis(50));
         let Ok(listener) = std::os::unix::net::UnixListener::bind(greeted_socket.as_path()) else {
             return;
         };
@@ -565,8 +562,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
             let scope_socket: PathBuf = late_socket.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(300));
-                let Ok(listener) =
-                    std::os::unix::net::UnixListener::bind(scope_socket.as_path())
+                let Ok(listener) = std::os::unix::net::UnixListener::bind(scope_socket.as_path())
                 else {
                     return;
                 };

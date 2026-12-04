@@ -79,6 +79,10 @@
 /// import type { PathLike } from 'node:fs'; import { posix } from 'node:path';
 /// ```
 use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///  `Child` is a program this command started and has not yet reaped.
 /// Why:
@@ -90,10 +94,6 @@ use std::ffi::OsString;
 /// import type { ChildProcess } from 'node:child_process';
 /// ```
 use std::process::Child;
-use std::path::{
-    Path,
-    PathBuf,
-};
 use std::time::{
     Duration,
     Instant,

@@ -487,11 +487,8 @@ fn with_a_manager_of_this_session_the_service_is_started_as_its_scope() {
     let (fixture, repo, runtime) = prepared("starts-through-the-manager");
     let calls: PathBuf = a_manager_that_runs_the_command(&fixture);
     let met: Instant = Instant::now();
-    let committed: Output = commit_with_a_manager_of_this_session(
-        &fixture,
-        repo.as_path(),
-        runtime.as_path(),
-    );
+    let committed: Output =
+        commit_with_a_manager_of_this_session(&fixture, repo.as_path(), runtime.as_path());
     assert!(
         committed.status.success(),
         "the commit lands through a scope: {}",
@@ -550,11 +547,8 @@ fn with_a_manager_that_does_not_answer_in_time_the_base_starts_the_service() {
     let (fixture, repo, runtime) = prepared("starts-manager-too-slow");
     let calls: PathBuf = a_manager_that_never_answers(&fixture);
     let began: Instant = Instant::now();
-    let committed: Output = commit_with_a_manager_of_this_session(
-        &fixture,
-        repo.as_path(),
-        runtime.as_path(),
-    );
+    let committed: Output =
+        commit_with_a_manager_of_this_session(&fixture, repo.as_path(), runtime.as_path());
     let took: Duration = began.elapsed();
     assert!(
         committed.status.success(),

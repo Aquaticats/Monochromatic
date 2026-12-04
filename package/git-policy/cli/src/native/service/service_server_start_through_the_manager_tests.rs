@@ -94,11 +94,8 @@ fn stand_in(
     // ```ts
     // chmodSync(program, 0o700);
     // ```
-    std::fs::set_permissions(
-        program.as_path(),
-        std::fs::Permissions::from_mode(0o700),
-    )
-    .expect("the stand-in runs");
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the stand-in runs");
     return program;
 }
 
@@ -139,11 +136,8 @@ fn a_manager_that_never_answers(root: &Path) -> PathBuf {
     // ```ts
     // chmodSync(program, 0o700);
     // ```
-    std::fs::set_permissions(
-        program.as_path(),
-        std::fs::Permissions::from_mode(0o700),
-    )
-    .expect("the stand-in runs");
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the stand-in runs");
     return program;
 }
 
@@ -284,7 +278,10 @@ fn a_probe_that_does_not_answer_in_time_is_no_manager() {
     std::fs::create_dir_all(root.join("quick").as_path()).expect("folder");
     let quick: PathBuf = stand_in(root.join("quick").as_path(), 0);
     let began: Instant = Instant::now();
-    assert!(probe(quick.as_path()), "a manager that answers at once is asked");
+    assert!(
+        probe(quick.as_path()),
+        "a manager that answers at once is asked"
+    );
     assert!(
         began.elapsed() < PROBE_WAIT,
         "and the answer costs less than the bound"
