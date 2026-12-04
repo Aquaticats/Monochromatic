@@ -4114,7 +4114,9 @@ read from `/var/log/audit/audit.log` with `sudo --non-interactive grep` the same
 
 - `pdfinfo` opening five PDFs under `~/Plain/Text/Docs/` (5)
   and a PDF that `typst compile` wrote into a scratch folder under `~/temp/agent/` (1);
-  each printed "I/O Error: Couldn't open file ...: Permission denied."
+  each printed "I/O Error:
+  Couldn't open file ...:
+  Permission denied."
   and exited 1.
 - `pdftoppm` opening a PDF under `~/Plain/Text/Docs/` (1),
   with the same message.
@@ -4122,7 +4124,8 @@ read from `/var/log/audit/audit.log` with `sudo --non-interactive grep` the same
   the stock profile and the twelfth batch grant only `~/Plain`.
 
 `pdfinfo` and `pdftoppm` had no `local/` file before this batch.
-Minutes later `pdffonts` met the same two refusals (one under `~/Plain`, one under `~/temp/agent`),
+Minutes later `pdffonts` met the same two refusals (one under `~/Plain`,
+one under `~/temp/agent`),
 and had no `local/` file either.
 
 ### What was applied
@@ -4240,7 +4243,9 @@ under `~/.local/state` it may write only its own `gh` folder.
 
 The aquati.cat build signing key had to be made in a throwaway `GNUPGHOME` under `~/temp/agent`.
 An earlier run read the failure as the agent's own confinement;
-the owner answered "Not agent confinement. Widen apparmor instead for gpg." at 2026-12-03T08:21-05:00.
+the owner answered "Not agent confinement.
+Widen apparmor instead for gpg."
+at 2026-12-03T08:21-05:00.
 
 ### What was denied
 
@@ -4268,7 +4273,9 @@ The `gpg-agent` denial showed only for a home whose folder is not named `gnupg`.
 The `gpg` rules replace a first narrower block (scratch homes named `gnupg` only),
 which the signing check then showed too narrow.
 `/etc/apparmor.d/local/gpg-agent` is new.
-Rules for `keyboxd`, added by analogy in the first round, were removed again:
+Rules for `keyboxd`,
+added by analogy in the first round,
+were removed again:
 no command needed them.
 
 ```text
@@ -4329,7 +4336,8 @@ which the 2026-12-03 rule (`owner @{HOME}/temp/agent/**`) already covers
 because `@{HOME}` includes `/root/`.
 A block for `systemd-pull`'s own `/tmp/gpghome*` and `/tmp/sig*` paths
 (systemd `v255` `src/import/pull-common.c:384`)
-was appended to `/etc/apparmor.d/local/gpg` at 07:14 from that source read, before any denial,
+was appended to `/etc/apparmor.d/local/gpg` at 07:14 from that source read,
+before any denial,
 and removed at 07:15:
 with it removed and the profile reloaded,
 `systemd-pull`'s signature check passed in the container

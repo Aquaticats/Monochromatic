@@ -14,7 +14,6 @@ import { createHash, } from 'node:crypto';
 import {
   appendFile,
   mkdir,
-  readFile,
 } from 'node:fs/promises';
 import {
   homedir,
@@ -25,6 +24,7 @@ import {
 } from 'node:path';
 
 import { unitsOfMessage, } from './message-units.ts';
+import { readShadowLogTail, } from './shadow-log-tail.ts';
 
 import {
   COST_TERMS,
@@ -383,7 +383,13 @@ function createShadowWriter(logPath: string,): ShadowWriter {
    */
   let seeded = false;
   /**
-   Seeds the seen set from the log tail, once per process.
+   Seeds the seen set from the log's tail, once per process.
+
+   The window is the log's last `SEEN_LOG_BYTES` bytes, 512 KiB, which holds the
+   number of records the Claude Code handler of the same log keeps. A hit
+   recorded before that window is not in the set, so an event carrying it again
+   records it a second time; nothing rotates or prunes the log
+   (`package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts`).
    */
 
   async function seed(): Promise<void> {
@@ -391,14 +397,10 @@ function createShadowWriter(logPath: string,): ShadowWriter {
     seeded = true;
     try {
       /**
-       Log text of the tail read.
+       Records of the log tail this seed reads.
        */
-      const raw = await readFile(
-        logPath,
-        'utf8',
-      );
-      for (const line of raw.split('\n',)) {
-        if (line === '') continue;
+      const { lines, } = await readShadowLogTail({ logPath, },);
+      for (const line of lines) {
         /**
          Parsed record, or the skip sentinel for a malformed line.
          */
@@ -674,6 +676,13 @@ export default function piCostDismissal(_pi: ExtensionAPI,): void {
 
 //endregion
 
+export type { ShadowLogTail, } from './shadow-log-tail.ts';
+
 export type { DismissalHit, };
+
+export {
+  readShadowLogTail,
+  SEEN_LOG_BYTES,
+} from './shadow-log-tail.ts';
 
 export { findSizeDismissal, };

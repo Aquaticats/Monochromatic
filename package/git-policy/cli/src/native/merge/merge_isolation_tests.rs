@@ -4,6 +4,73 @@
 
 use super::*;
 use crate::merge_isolation_git_reads::parse_maybe_bool;
+use std::ffi::OsString;
+
+/// The words of a merge command line as the wrapper holds them.
+fn region_of(words: &[&str]) -> Vec<OsString> {
+    return words.iter().map(OsString::from).collect();
+}
+
+/// What:
+///  A line that names a commit to merge is a merge of a branch,
+///  whatever options stand beside it;
+///  a command on the merge that is open names none,
+///  and does not wait for the merge it ends.
+/// Why:
+///   A wait in front of a command that ends the open merge would make a person wait for it,
+///  so the wait a merge typed with an option the wrapper passes to Git makes falls on those three:
+///  `git merge --abort`,
+///  `--continue`,
+///  or `--quit`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(region(['--ff-only', 'feature']).some((w) => !w.startsWith('-'))).toBe(true);
+/// expect(region(['--abort']).some((w) => !w.startsWith('-'))).toBe(false);
+/// ```
+#[test]
+fn only_a_merge_that_names_a_commit_waits_for_the_one_that_is_open() {
+    for words in [
+        vec!["feature"],
+        vec!["--ff-only", "feature"],
+        vec!["--squash", "feature"],
+        vec!["-s", "ours", "feature"],
+        vec!["--no-e", "feature"],
+        vec!["--no-commit", "--no-ff", "feature"],
+        vec!["feature", "second"],
+        vec!["--no-edit", "--", "feature"],
+    ] {
+        assert!(names_a_commit_to_merge(&region_of(&words)), "{words:?}");
+    }
+    for words in [
+        vec!["--abort"],
+        vec!["--continue"],
+        vec!["--quit"],
+        vec!["--quiet", "--abort"],
+        Vec::new(),
+    ] {
+        assert!(!names_a_commit_to_merge(&region_of(&words)), "{words:?}");
+    }
+}
+
+/// What:
+///  The line the wait writes names the command as it was typed.
+/// Why:
+///   A command line no shape of `merge_options.rs` reads has no reference to name,
+///  so a line that named one would name a commit the person did not type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theCommandAsTyped(['--ff-only', 'feature'])).toBe('--ff-only feature');
+/// ```
+#[test]
+fn the_command_is_named_as_it_was_typed() {
+    assert_eq!(
+        the_command_as_typed(&region_of(&["--ff-only", "feature"])),
+        "--ff-only feature"
+    );
+    assert_eq!(the_command_as_typed(&region_of(&[])), "");
+}
 
 /// Git's boolean spellings,
 /// in any letter case;
