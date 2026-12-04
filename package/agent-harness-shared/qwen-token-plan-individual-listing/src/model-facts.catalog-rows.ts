@@ -8,7 +8,14 @@
  is never picked up because no id here names it. The effort maps stay typed
  because `OLR` reaches limits, not selectors
  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
- "Four answers of 2026-11-30 at about 07:50 on typed limits"). @module
+ "Four answers of 2026-11-30 at about 07:50 on typed limits").
+
+ A typed map is still a claim about Pi, so the plugin's pinned-table tripwire
+ compares it: `deepseek-v4-flash-0731` and `deepseek-v4-pro-0813` gained
+ `low: 'low'` on 2026-12-04 because every row of the installed
+ `@earendil-works/pi-ai` 1.8.0 catalog maps `low` to `low` for them
+ (`dist/providers/data/qwen-token-plan-individual.json`), and the table's
+ earlier maps sent the level as unsupported. @module
  */
 
 import type { QwenTokenPlanEffortsDict, } from './thinking-level-map.ts';
@@ -84,6 +91,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4-flash-0731',
     efforts: {
+      low: 'low',
       high: 'high',
       max: 'max',
     },
@@ -98,6 +106,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4-pro-0813',
     efforts: {
+      low: 'low',
       high: 'high',
       max: 'max',
     },

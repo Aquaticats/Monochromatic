@@ -143,12 +143,15 @@ The route pins `thinkingFormat: "qwen"`,
 so a selected level dispatches as the top-level `reasoning_effort` parameter
 beside `enable_thinking`,
 and the same pins the builtin catalog carries
-(`supportsDeveloperRole: false`,
-`supportsStore: false`,
+(`supportsStore: false`,
 `supportsStrictMode: true`,
 `supportsReasoningEffort` true exactly when the model offers efforts)
 land per model,
 so a model the builtin also serves dispatches identically to the builtin.
+No `supportsDeveloperRole` pin is among them:
+pi-ai 1.8.0's catalog rows carry none,
+and pi-ai resolves the role from its own detection
+(`@earendil-works/pi-ai` 1.8.0 `dist/api/openai-completions.js:1284`).
 
 ## Credential seam
 
