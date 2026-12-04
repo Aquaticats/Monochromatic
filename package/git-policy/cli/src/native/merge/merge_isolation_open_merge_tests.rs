@@ -17,7 +17,6 @@ use crate::test_support::{
     git_context,
     git_output,
     git_text,
-    isolated_overlay,
     remove,
     repository,
 };
