@@ -3,11 +3,12 @@
 
  It runs the sweep twice over two fixtures in this folder:
 
- - `fixtures-of-a-build-with-two-planted-defects`, a page with a box 900px wide and a date at
-   2.85:1 on white, which the sweep must fail on, naming overflow and contrast, with the overflow
-   only in the 320px arms and the contrast only in the light ones;
- - `fixtures-of-a-clean-build`, a page with nothing planted, which the sweep must pass, having
-   measured all four arms of one page.
+ - `fixtures-of-a-build-with-planted-defects`, a page with a box 900px wide, a date at 2.85:1 on
+   white and an image whose bytes are a Git LFS pointer, which the sweep must fail on, naming
+   overflow, contrast and the broken image, with the overflow only in the 320px arms, the contrast
+   only in the light ones and the broken image in every arm;
+ - `fixtures-of-a-clean-build`, a page with nothing planted and one image that decodes, which the
+   sweep must pass, having measured all four arms of one page.
 
  The design's step 10 asks for exactly this before the sweep is trusted on a real build
  (`AGENTS.md` rule `QPC`: a null result counts only from a probe proven able to show one).
@@ -41,7 +42,7 @@ const CONTROL_OUTPUT_FOLDER = '.cache/sweep-control';
 /**
  The fixture the sweep must fail on.
  */
-const PLANTED_TREE = 'fixtures-of-a-build-with-two-planted-defects';
+const PLANTED_TREE = 'fixtures-of-a-build-with-planted-defects';
 
 /**
  The fixture the sweep must pass.
@@ -216,7 +217,7 @@ function findingsOf({
 }
 
 /**
- Checks the run over the tree with two planted defects.
+ Checks the run over the tree with planted defects.
 
  @param outDir - Absolute path of the folder the planted run wrote to.
 
@@ -251,14 +252,25 @@ async function checksOfThePlantedRun({ outDir }: { readonly outDir: string; },):
     summary,
     kind: 'contrast',
   },);
+  /**
+   The broken-image findings it holds.
+   */
+  const brokenImages = findingsOf({
+    summary,
+    kind: 'broken-image',
+  },);
   return [
     {
       description: 'the run over the planted tree failed',
       held: run.exitCode !== 0,
     },
     {
-      description: 'its failure names overflow and contrast',
-      held: (overflow.length > 0) && (contrast.length > 0),
+      description: 'its failure names overflow, contrast and a broken image',
+      held: (overflow.length > 0) && (contrast.length > 0) && (brokenImages.length > 0),
+    },
+    {
+      description: 'it names the broken image once in every load, since the image breaks at any width and scheme',
+      held: brokenImages.length === summary.loads,
     },
     {
       description: `every overflow finding is in the ${String(OVERFLOWING_WIDTH,)}px arms`,

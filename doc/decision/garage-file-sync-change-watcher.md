@@ -139,6 +139,19 @@ The repository holds none of those four files:
     `rclone-bisync-garage-recovered@.service` and the watch unit,
     then `systemctl --user daemon-reload` and `systemctl --user restart rclone-bisync-garage.timer`.
 
+## Amendment at 2026-12-04T08:53:16-05:00: the passes compare size and checksum
+
+The owner chose to have both bisync passes compare size and MD5 through an inline hasher remote,
+with `--conflict-resolve path2`,
+on both machines,
+this PC first;
+live on this PC since 2026-12-04T09:00:41-05:00.
+The watcher,
+the timer and the two passes are unchanged.
+Record:
+`doc/planning/garage-bisync-run-on-file-change.md`,
+section "Owner answers, round 9".
+
 ## Revisit when
 
 - `toolchain:update` moves directory-watcher past 3.2.1:

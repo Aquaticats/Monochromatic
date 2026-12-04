@@ -18,13 +18,15 @@
 <!--
   A build with nothing planted, which the control requires the sweep to pass: no box wider than a
   320px viewport, every text run above the ratio its size needs in both schemes, no console call, no
-  page error and no request that is not served. It is what makes the planted build's red mean
+  page error, no request that is not served, and one image that decodes (a PNG of one pixel, as a data
+  URL), so a sweep that refused every image would fail here. It is what makes the planted build's red mean
   something: a probe that fails everything would catch the plants too.
 -->
 <main>
 <h1>A page with nothing planted</h1>
 <p>One paragraph of running text.</p>
 <time datetime="2026-12-03">3 December 2026</time>
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" alt="a picture one pixel wide">
 </main>
 </body>
 </html>

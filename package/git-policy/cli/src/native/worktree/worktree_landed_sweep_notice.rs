@@ -83,6 +83,38 @@ fn record_place(one: &HandedOverWorktree) -> String {
 }
 
 /// What:
+///  The lines that say a removal of `worktree` went on past a program whose working folder the kernel hides,
+///  one line for each such program and each named as the kernel shows it.
+/// Why:
+///  A removal that could not read a program's working folder went past that program on the strength of the program's
+///  own short list,
+///  and a person who reads that their worktree went must read which program the removal went past and that nothing
+///  proves the program was working elsewhere:
+///  the words say the removal went on past a listed program,
+///  never that the program is outside the worktree,
+///  which is the wording the owner's answer of 2026-11-15 asked for (issue 6321).
+///  What the list gives up is in the same line,
+///  so the person can decide about that folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pastProgramLines('/a worktree', ['kscreenlocker_g']) // ['monochromatic-git-policy-cli: the removal ... went on past ...']
+/// ```
+fn past_program_lines(
+    worktree: &Path,
+    past: &[String],
+) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for name in past {
+        lines.push(format!(
+            "{PREFIX}the removal of the worktree {} went on past a program named `{name}`, whose working folder the kernel hides: this program keeps a short list of programs whose hidden processes do not keep a landed worktree, so the removal went on past a listed program and nothing here proves that program was working elsewhere. A listed program that really works there loses that folder.",
+            worktree.display()
+        ));
+    }
+    return lines;
+}
+
+/// What:
 ///  The lines one sweep prints on standard error,
 ///  each without its newline.
 /// Why:
@@ -127,6 +159,10 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             removed.branch,
             sweep.landed_branch
         ));
+        lines.extend(past_program_lines(
+            removed.worktree.as_path(),
+            removed.past_programs.as_slice(),
+        ));
     }
     // A worktree whose volume went away during its pass is said as that path's own ending: the emptied root went with one
     // `rmdir`, and nothing this removal deleted is what freed the space its snapshot held, because the subvolume had gone by
@@ -139,6 +175,10 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             removed.worktree.display(),
             removed.branch,
             sweep.landed_branch
+        ));
+        lines.extend(past_program_lines(
+            removed.worktree.as_path(),
+            removed.past_programs.as_slice(),
         ));
     }
     // A worktree removed around something someone else put inside it is said with what was left and what frees the path, and
@@ -153,6 +193,10 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
                 removed.left.as_slice(),
             ),
         );
+        lines.extend(past_program_lines(
+            removed.worktree.as_path(),
+            removed.past_programs.as_slice(),
+        ));
     }
     for unfinished in &sweep.unfinished {
         lines.push(format!(
@@ -162,6 +206,10 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             sweep.landed_branch
         ));
         lines.push(unfinished.report.clone());
+        lines.extend(past_program_lines(
+            unfinished.worktree.as_path(),
+            unfinished.past_programs.as_slice(),
+        ));
     }
     // A removal that is Git's own reading of every file there is recorded for the commit service before this line is printed:
     //  the merge waits for none of it, so the person reads where its outcome is and what stands until then.
@@ -173,6 +221,10 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             sweep.landed_branch,
             record_place(handed),
             removal_command(handed.worktree.as_path())
+        ));
+        lines.extend(past_program_lines(
+            handed.worktree.as_path(),
+            handed.past_programs.as_slice(),
         ));
     }
     // A removal that refused already says what stands in the way and what clears it, so no line here adds the command that

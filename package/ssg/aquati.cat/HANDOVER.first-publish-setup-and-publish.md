@@ -133,12 +133,9 @@ and tell the session.
 
 ### At the first publish
 
-When the session says the run waits for your approval,
-approve it in GitHub
-(the run's **Review deployments**,
-tick **site-publish**,
-**Approve and deploy**),
-or type the one command the session gives you here with `!` in front.
+Since 2026-12-04 a publish asks for no approval
+(the `site-publish` environment's required reviewer was removed at your request),
+so there is nothing to approve.
 When the session says the release exists,
 turn on the timer,
 install the release at once,
@@ -253,8 +250,9 @@ because GitHub makes fine-grained tokens only there.
   16 and 20,
   and step 21's key copy,
   because no SSH access to the server is shared.
-- **The owner** gives each publish its one approval in step 14:
-  an approval made from the session with the owner's own account would empty that check.
+- **The owner** gave each publish its one approval in step 14 until 2026-12-04,
+  when the owner asked that publishes run without one ("Can you make everything like this auto approve?");
+  the `site-publish` environment now has no required reviewer and accepts runs from `main` only.
 - **The signing key.**
   The first try was stopped by an AppArmor denial,
   not by an agent's confinement:
@@ -988,7 +986,8 @@ after an agent has proven the same trust shape on a throwaway one.
     (`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers `"use_immutable_subject":true`);
     the name-only `repo:Aquaticats/Monochromatic:ref:refs/heads/main` failed the first publish's `aws` job
     with `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`
-    (run 47337251580, 2026-12-04;
+    (run 47337251580,
+    2026-12-04;
     `doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
 7.  Check the two AWS facts from the terminal:
     `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` and `aws iam list-open-id-connect-providers`.
@@ -1097,18 +1096,20 @@ Nothing live is published in this step.
     and `aws iam get-role-policy` names the five actions.
     The two reads are in the policy because the publish reads objects back after the prune and a rollback
     reads the `builds/` copies.
-7.  Create the environment the publish asks approval in:
+7.  Create the environment that holds the release token:
     open `https://github.com/Aquaticats/Monochromatic/settings/environments`,
     select **New environment**,
     type `site-publish`,
-    then under **Deployment protection rules** enable **Required reviewers**,
-    add your own account,
-    and leave **Prevent self-review** unchecked,
-    because you are the only approver.
-    Select **Save protection rules**.
+    leave **Required reviewers** off
+    (a publish asks no approval since 2026-12-04,
+    at the owner's request),
+    and under **Deployment branches and tags** choose **Selected branches and tags** and add the branch `main`,
+    so a workflow edited on another branch cannot reach the token.
     Expected:
     the environments list names `site-publish`,
-    and its page shows one required reviewer.
+    and its page shows one branch rule,
+    `main`,
+    and no required reviewer.
 
 #### Step 9. CloudFront: the throwaway distribution with the live policies
 
@@ -1397,9 +1398,9 @@ Every publish after the first runs this phase alone.
 
 **Runs in GitHub in the browser.**
 
-One approval prompt appears,
-on the `release` job,
-and it is the only one.
+No approval prompt appears:
+the `site-publish` environment has no required reviewer since 2026-12-04,
+at the owner's request.
 
 1.  Open `https://github.com/Aquaticats/Monochromatic/actions/workflows/site-publish.yml` and select **Run workflow**.
     Expected:
@@ -1419,25 +1420,20 @@ and it is the only one.
     Expected:
     a new run appears at the top of the list,
     and it starts with `version`.
-5.  Watch the run until the `release` job asks for approval.
+5.  Watch the run.
     Expected:
     `version`,
     `build` and `sweep` finish green,
-    the run shows a waiting approval for the `site-publish` environment,
-    and no other job has started.
-6.  Select **Review deployments**,
-    tick **site-publish**,
-    and select **Approve and deploy**.
-    Expected:
-    `release` starts,
-    then `wait-origin`,
+    then `release`,
+    `wait-origin`,
     `aws`,
-    `fastly` and `verify` in that order.
-7.  Read the `version` job's log and write the build id down as `<build id>`.
+    `fastly` and `verify` run in that order,
+    with no approval asked.
+6.  Read the `version` job's log and write the build id down as `<build id>`.
     Expected:
     one line shaped `build 2026.12.03.041500-4f3a1b2c9d0e`,
     and the same id on the `build` job's manifest step.
-8.  Read the `release` job's log.
+7.  Read the `release` job's log.
     Expected:
     a line shaped:
     ```text
@@ -1619,9 +1615,23 @@ so the service holds this build's collection.
     and it is what Restore points the name back at.
 2.  Move `fastly.aquati.cat` from the VCL service to the Compute service of step 10,
     and confirm the certificate covers the name.
+    The name is an account-level domain (Fastly's Domains API),
+    linked to a service and not listed on any service version,
+    so the move is one call with no gap
+    (measured 2026-12-04:
+    the VCL service's active version 4 lists no domains):
+    ```sh
+    fastly domain list --fqdn fastly.aquati.cat --json
+    fastly domain update --domain-id <the id it printed> --service-id <Compute service id>
+    ```
     Expected:
-    the Compute service's **Domains** lists `fastly.aquati.cat`,
-    and the VCL service no longer does.
+    `SUCCESS: Updated domain 'fastly.aquati.cat'`,
+    and a second `fastly domain list` shows the Compute service's id.
+    `fastly domain update` takes no `--json`;
+    a run that passes one fails and leaves the domain where it was.
+    `mirror.fastly.aquati.cat` is a second domain on the VCL service;
+    the owner chose on 2026-12-04 to move it to the Compute service the same way,
+    so it no longer depends on the server.
     Whether the certificate carries over is not checked by anything before this step;
     the first `curl` of item 3 is
     where it is read.
@@ -1877,20 +1887,25 @@ Do them in any order except where an item says otherwise.
   with `gpg --import` of the revocation certificate and `gpg --keyserver` upload,
   and say so in the issue of step 3.
 - **The CloudFront switch.**
-  Send the saved configuration back with the saved ETag:
+  Send the saved configuration back with the distribution's current ETag
+  (the saved `etag.txt` named the configuration before step 17,
+  and step 17's own update replaced it,
+  so CloudFront refuses it with `PreconditionFailed`):
   ```sh
   cd cloudfront-before
-  aws cloudfront update-distribution --id <distribution id> --if-match "$(cat etag.txt)" \
+  aws cloudfront update-distribution --id <distribution id> \
+    --if-match "$(aws cloudfront get-distribution-config --id <distribution id> --query ETag --output text)" \
     --distribution-config file://distribution-config-before.json
   ```
   Expected:
   the call answers a new `ETag` and `Distribution.Status` reads `InProgress`,
   then `Deployed` within about fifteen minutes.
   Both AWS names then answer from their old origin again.
-  The `--if-match` is what makes this a rollback and not a race against another change.
+  The `--if-match` read just before the call is what makes this a rollback and not a race against another change.
 - **The Fastly switch.**
-  In the control panel,
-  point `fastly.aquati.cat` back at the VCL service's saved active version from step 18,
+  Point `fastly.aquati.cat` and `mirror.fastly.aquati.cat` back at the VCL service,
+  one call each:
+  `fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
   and confirm the certificate still covers the name.
   Expected:
   `curl --include https://fastly.aquati.cat/en/about` answers the page from the old service,

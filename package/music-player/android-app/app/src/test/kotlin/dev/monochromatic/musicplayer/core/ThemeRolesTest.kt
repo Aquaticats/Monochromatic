@@ -169,10 +169,52 @@ class ThemeRolesTest {
     }
 
     /** The whole contrast guarantee of one scheme: every pair the window draws, with its state layers. */
-    private fun textStates(set: RoleSet): List<TextState> = surfaceStates(set) + fillStates(set)
+    private fun textStates(set: RoleSet, other: RoleSet): List<TextState> = surfaceStates(set) + fillStates(set) + pillStates(set, other)
+
+    // What:     `pillStates(set, other)` is the contrast guarantee of the Undo and notice pill (D8 as amended on
+    //           2026-12-04): its text, its action and its two focus rings, at rest and under the hover and pressed
+    //           layers its controls carry.
+    // Why:      The pill is the one surface the window lays out besides the four above, and its action takes the other
+    //           scheme's primary, which no other pair names, so the check needs both schemes at once. Its surface is the
+    //           scheme's on-surface and its content the scheme's canvas, which is what the inverse roles are. Each
+    //           control tints its own layer with its own content colour, as Material 3's snackbar does, so the action's
+    //           pairs sit on a layer of the action colour. Its rings are the inverse primary near and the pill's own
+    //           fill around it (D117 as amended on 2026-12-04).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pillStates = (set: RoleSet, other: RoleSet): TextState[] => [
+    //   { label: "pill text on the inverse surface", foreground: set.canvas, background: set.onSurface, minimum: 4.5 },
+    //   { label: "pill action on the inverse surface", foreground: other.primary, background: set.onSurface, minimum: 4.5 },
+    //   /* ... the same under the hover and pressed layers, each in its control's own colour ... */
+    //   { label: "pill near ring on the inverse surface", foreground: other.primary, background: set.onSurface, minimum: 3 },
+    //   { label: "pill outer ring on its near ring", foreground: set.onSurface, background: other.primary, minimum: 3 },
+    // ];
+    // ```
+    /** Every pair the Undo and notice pill draws in one scheme, whose action is [other]'s primary. */
+    private fun pillStates(set: RoleSet, other: RoleSet): List<TextState> {
+        val states = mutableListOf<TextState>()
+        /** The pill's fill: the scheme's on-surface, which is Material 3's inverse surface. */
+        val surface: Srgb8 = set.onSurface
+        /** The pill's text and glyphs: the scheme's canvas, which is the inverse on-surface. */
+        val content: Srgb8 = set.canvas
+        /** The pill's action label: the other scheme's primary, which is the inverse primary. */
+        val action: Srgb8 = other.primary
+        for ((name, alpha) in listOf("at rest" to 0.0, "hovered" to HOVER_ALPHA, "pressed" to PRESSED_ALPHA)) {
+            /** The pill's fill under the layer the text control carries, which is the content colour. */
+            val textLayered: Srgb8 = if (alpha == 0.0) surface else compositeOver(content, alpha, surface)
+            /** The pill's fill under the layer the action control carries, which is the action colour. */
+            val actionLayered: Srgb8 = if (alpha == 0.0) surface else compositeOver(action, alpha, surface)
+            states += TextState("the pill's text on the inverse surface, $name", content, textLayered, AA_TEXT)
+            states += TextState("the pill's action on the inverse surface, $name", action, actionLayered, AA_TEXT)
+        }
+        states += TextState("the pill's near ring on the inverse surface", action, surface, AA_NON_TEXT)
+        states += TextState("the pill's outer ring on its near ring", surface, action, AA_NON_TEXT)
+        return states
+    }
 
     /** Names every pair of [textStates] below its minimum, with the measured ratio. */
-    private fun failingStates(set: RoleSet): List<String> = textStates(set).mapNotNull { state ->
+    private fun failingStates(set: RoleSet, other: RoleSet): List<String> = textStates(set, other).mapNotNull { state ->
         val ratio: Double = contrastRatio(state.foreground, state.background)
         if (ratio < state.minimum) "${state.label} ($ratio below ${state.minimum})" else null
     }
@@ -184,8 +226,8 @@ class ThemeRolesTest {
     }
 
     /** Asserts that no pair of one scheme falls below its minimum. */
-    private fun checkSchemeContrast(label: String, set: RoleSet) {
-        val failing: List<String> = failingStates(set)
+    private fun checkSchemeContrast(label: String, set: RoleSet, other: RoleSet) {
+        val failing: List<String> = failingStates(set, other)
         assertTrue("$label: $failing", failing.isEmpty())
     }
 
@@ -202,14 +244,14 @@ class ThemeRolesTest {
     @Test
     fun theBaselinePassesEveryDrawnStateInBothSchemes() {
         val palette: ThemePalette = deriveRoles(null)
-        checkSchemeContrast("baseline dark", palette.dark)
-        checkSchemeContrast("baseline light", palette.light)
+        checkSchemeContrast("baseline dark", palette.dark, palette.light)
+        checkSchemeContrast("baseline light", palette.light, palette.dark)
     }
 
     /** Positive control: the list reports exactly the states the old light baseline fell below AA in. */
     @Test
     fun theContrastListReportsTheStatesTheOldLightBaselineFailed() {
-        val failing: List<String> = failingStates(oldLightRoles())
+        val failing: List<String> = failingStates(oldLightRoles(), deriveRoles(null).dark)
         println("old light baseline falls below AA in: $failing")
         for (expected in listOf(
             "on-surface-variant on the surface-high, pressed",
@@ -226,7 +268,7 @@ class ThemeRolesTest {
     @Test
     fun theContrastListReportsALightenedSecondaryTextColor() {
         val lightened: RoleSet = deriveRoles(null).light.copy(onSurfaceVariant = Srgb8.fromRgbInt(0x80828D))
-        assertTrue(failingStates(lightened).isNotEmpty())
+        assertTrue(failingStates(lightened, deriveRoles(null).dark).isNotEmpty())
     }
 
     /** Confirms AA text contrast on every surface and state layer for more than a thousand roots in both schemes. */
@@ -234,11 +276,22 @@ class ThemeRolesTest {
     fun everySweptRootKeepsAaContrastInBothSchemes() {
         val roots: List<Srgb8> = sweptRoots()
         assertTrue("the sweep is too small: ${roots.size}", roots.size > MINIMUM_SWEEP)
+        // Every miss is collected instead of stopping at the first root, so one run names every accent that misses a
+        // floor and by how much, which is what a reader needs to judge it.
+        val failures = mutableListOf<String>()
         for (root in roots) {
             val palette: ThemePalette = deriveRoles(root)
-            checkSchemeContrast("dark root ${root.toHex()}", palette.dark)
-            checkSchemeContrast("light root ${root.toHex()}", palette.light)
+            for ((scheme, set, other) in listOf(
+                Triple("dark", palette.dark, palette.light),
+                Triple("light", palette.light, palette.dark),
+            )) {
+                for (entry in failingStates(set, other)) {
+                    failures += "$scheme root ${root.toHex()}: $entry"
+                }
+            }
         }
+        println("${failures.size} pairs miss a floor over the sweep: $failures")
+        assertTrue("the sweep missed a floor: $failures", failures.isEmpty())
     }
 
     /** Confirms the Settings page pairs hold AA: Settings is drawn on the canvas alone (D109). */

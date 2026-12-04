@@ -19,7 +19,7 @@ export struct RoleSet {
     deck: color,
     // Background of the playing row.
     current-row: color,
-    // Menus, search header and snackbar surface.
+    // Menus and search header surface.
     surface-high: color,
     // Primary text and icons.
     on-surface: color,
@@ -136,6 +136,16 @@ export global Theme {
     out property <color> error: root.roles.error;
     out property <color> error-container: root.roles.error-container;
     out property <color> on-error-container: root.roles.on-error-container;
+
+    // Inverse roles, which the Undo and notice pill takes (D8 as amended on 2026-12-04): the pill's surface is the
+    // scheme's on-surface, its content is the scheme's canvas, and its action is the other scheme's primary. These are
+    // roles `src/theme_roles.rs` already derives, read out of the scheme each belongs to, which is how the Android theme
+    // builds Material 3's inverse roles (`PlayerTheme.kt`); no color is derived for them and no literal is added here.
+    out property <color> inverse-surface: root.roles.on-surface;
+    out property <color> inverse-on-surface: root.roles.canvas;
+    // The other scheme's primary, so the action reads on the inverse surface: the pill is dark in light mode and takes
+    // the dark scheme's accent, and light in dark mode and takes the light scheme's accent.
+    out property <color> inverse-primary: root.dark ? root.light-roles.primary : root.dark-roles.primary;
 
 
     // Type scale in logical pixels (Material 3 roles used by the design).

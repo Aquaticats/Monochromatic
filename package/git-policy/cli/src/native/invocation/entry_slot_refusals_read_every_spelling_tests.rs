@@ -137,6 +137,7 @@ fn inputs(root: &Path) -> ResolutionInputs {
         common_paths: Vec::<PathBuf>::new(),
         own_executable: own,
         service_unit: None,
+        record_folder: None,
     };
 }
 

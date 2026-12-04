@@ -415,3 +415,42 @@ and a run on either virtual selection holds no slot in any member pool.
 Branch `feat/pi-plugin-rate-limit-fallback-the-router-passes-over-a-member-too-small-for-the-request-and-the-pool-advertises-its-heads-window`,
 over the branch that carried "The writer's members become the reviewer's",
 unapproved and non-final.
+
+## Neuralwatt's standard pool is open again, just before the flex pool (owner, 2026-12-04T08:59:14-05:00)
+
+The owner wrote,
+in the coordinating session on 2026-12-04:
+
+> Re-open the Neuralwatt standard pool,
+> placed just before the flex pool.
+> Retire it whenever flex-10 goes live.
+
+Shortly before,
+the owner had written "Replace neuralwatt's -flex with -flex-10",
+pasted Neuralwatt's announcement of planned flex tiers
+(a tier named `flex-10` with a hold of about a minute at most),
+and then withdrawn it:
+"Oh,
+sorry,
+it's not live yet.
+Forget about it.
+I'll tell you when it's live."
+
+What this changes:
+
+- Neuralwatt's standard DeepSeek pool takes new runs again.
+  It had been closed since the qwen plan replaced it
+  (`package/pi-shared/subagent-driver/src/pool-limits.ts` holds the entry and the reason it carried),
+  and it left the virtual writer's member list on 2026-11-26
+  (`package/pi-plugin/rate-limit-fallback/src/model-pools.ts`).
+- Its place is just before Neuralwatt's DeepSeek flex pool,
+  in the driver's pool table and in the list both virtual pools ask,
+  which stays one list for the writer and the reviewer by the section
+  "The writer's members become the reviewer's".
+- It is retired again when the owner says `flex-10` is live.
+  On that day the flex pool's model name changes as the owner first asked,
+  and the standard pool closes.
+
+By the owner's instruction of the same morning the session determines values itself and prefers none:
+the pool's limit is read from Neuralwatt's own rate-limit answer where the code can read it,
+and a typed number cites the reading it came from.

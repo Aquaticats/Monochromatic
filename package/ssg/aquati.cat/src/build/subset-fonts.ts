@@ -71,17 +71,20 @@ const l = tagged({
  `await` points after `getWasm()` returns; concurrent `Promise.all` calls
  therefore cannot interleave mid-allocation.
  */
+/**
+ Both modules' bytes, read in parallel before either module starts.
+ */
+const [subsetWasm, woff2Wasm,] = await Promise.all([
+  readFile(
+    fileURLToPath(import.meta.resolve('hb-subset-wasm/hb-subset.wasm',),),
+  ),
+  readFile(
+    fileURLToPath(import.meta.resolve('woff2-encode-wasm/encoder.wasm',),),
+  ),
+],);
 await Promise.all([
-  initSubset(
-    await readFile(
-      fileURLToPath(import.meta.resolve('hb-subset-wasm/hb-subset.wasm',),),
-    ),
-  ),
-  initWoff2(
-    await readFile(
-      fileURLToPath(import.meta.resolve('woff2-encode-wasm/encoder.wasm',),),
-    ),
-  ),
+  initSubset(subsetWasm,),
+  initWoff2(woff2Wasm,),
 ],);
 
 //endregion

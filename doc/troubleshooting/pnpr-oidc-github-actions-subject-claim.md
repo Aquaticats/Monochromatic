@@ -357,7 +357,8 @@ so no exemption applies.
 ## The same rewrite at the aquati.cat site publisher's AWS role (2026-12-04T07:59:37-05:00)
 
 The aquati.cat publish workflow's `aws` job
-(`.github/workflows/site-publish.yml`, run 47337251580)
+(`.github/workflows/site-publish.yml`,
+run 47337251580)
 failed at `aws-actions/configure-aws-credentials` twelve times,
 then gave up:
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A: work-first column</title><link rel="icon" href="data:,"><link rel="stylesheet" href="shared.css"><style>
+main { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+.hero { padding: 56px 0 40px; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; margin: 0 0 16px; letter-spacing: -0.02em; max-width: 20ch; }
+.hero p { font-size: 1.15rem; max-width: 60ch; margin: 0 0 24px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+h2 { font-size: 1.5rem; margin: 48px 0 16px; }
+.case { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: center; padding: 24px 0; border-top: 1px solid var(--color-border); }
+.case img, .case .tile-text { border-radius: var(--radius); width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.case img { background: var(--color-surface); }
+.case h3 { font-size: 1.35rem; margin: 4px 0 8px; }
+.case h3 a { color: var(--color-fg); text-decoration: none; }
+.case h3 a:hover { text-decoration: underline; }
+.case p { margin: 0 0 12px; }
+.read { font-weight: 700; display: inline-flex; min-height: 48px; align-items: center; }
+@media (max-width: 720px) { .case { grid-template-columns: 1fr; } .hero { padding-top: 32px; } }
+</style></head>
+<body><header class="site-header">
+  <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,1 31,16 16,31 1,16" fill="#bf97e3"/><polygon points="16,1 31,16 16,16" fill="#d9c0f0"/><polygon points="1,16 16,16 16,31" fill="#8f63c9"/></svg><span class="label">Aquaticat</span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="#work" aria-current="page">Work</a>
+    <a href="#about">About</a>
+    <a href="#resume">Resume</a>
+    <a href="#lang" class="icon" aria-label="Switch language"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></a>
+    <a href="#theme" class="icon" aria-label="Invert theme"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></a>
+  </nav>
+</header><main>
+<section class="hero"><p class="eyebrow">Aquaticat</p><h1>Front-End Developer · UI/UX Designer</h1><p class="stack">TypeScript, Rust, AI Coding-Agent Tooling</p><p>I design interfaces and build them. I graduated in April 2026 from an Interactive Media Design program in Ontario, and I am looking for work, in Ontario or remote.</p>
+<div class="actions"><a class="button primary" href="#work">See my work</a><a class="button secondary" href="#resume">Resume (PDF)</a></div></section>
+<h2 id="work">Selected work</h2>
+<article class="case"><div class="tile-text" role="img" aria-label="Placeholder for a screenshot of Xinyan Chen's site, shown only with her permission">Xinyan Chen's site<br><small style="font-weight:500;font-size:0.9rem">(screenshot with her permission)</small></div><div><p class="role">Client work · 2026 · design to code</p><h3><a href="#">Portfolio site for a product designer</a></h3><p>Built Xinyan Chen's portfolio from her drawings in HTML, CSS and JavaScript, checked in Chromium and Safari from 320 to 1920 px, with a contact form behind a captcha.</p><a class="read" href="#">Read the case study →</a></div></article>
+<article class="case"><img src="../../../../music-player/asset/readme/android-player-phone-360-light.avif" alt="The music player on an Android phone, playing a track" loading="eager"><div><p class="role">Personal product · 2026 · Slint, Jetpack Compose, Rust</p><h3><a href="#">Music player for desktop and Android</a></h3><p>A local-first player that treats the folder tree as the library, with true-peak metering shared by the desktop and Android apps; 13 pre-releases in October 2026.</p><a class="read" href="#">Read the case study →</a></div></article>
+<article class="case"><img src="monochromatic-repository-on-github-1280.png" alt="The Monochromatic repository's page on GitHub" loading="eager"><div><p class="role">Lead maintainer · 2024 to now · TypeScript, Rust</p><h3><a href="#">Monochromatic, an open-source monorepo</a></h3><p>A CSS design system, utility libraries and developer tooling, built under specifications, rules and review steps I designed for AI coding agents.</p><a class="read" href="#">Read the case study →</a></div></article>
+<article class="case"><div class="tile-text" role="img" aria-label="Morph Apply">Morph Apply</div><div><p class="role">Design lead · team project · Figma</p><h3><a href="#">Morph Apply, a job tracker redesign</a></h3><p>Led the design of a job application tracker: a branding style guide, wireframes and interactive prototypes.</p><a class="read" href="#">Read the case study →</a></div></article>
+<h2>Writing, quizzes and experiments</h2><ul class="more-list"><li><a href="#"><span>Link vs Button: tricky questions</span><span>quiz</span></a></li><li><a href="#"><span>DONE: to-do list app</span><span>UX case study</span></a></li><li><a href="#"><span>Portfolio website</span><span>case study</span></a></li><li><a href="#"><span>Magicbread.ca fictional bakery</span><span>design</span></a></li><li><a href="#"><span>Guess the tagline</span><span>quiz</span></a></li><li><a href="#"><span>Resources for learning front-end</span><span>list</span></a></li><li><a href="#"><span>Photos and other experiments</span><span>6 posts</span></a></li></ul>
+</main><footer>Prototype of a first-screen direction for aquati.cat, 2026-12-04. Links go nowhere.</footer></body></html>

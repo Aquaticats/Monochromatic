@@ -175,20 +175,27 @@ function wordsOf({ text }: { readonly text: string; },): readonly string[] {
 
  @param anchor - the text that introduces the word
 
- @returns the word between the quotes after the anchor, or undefined when the anchor or its quotes are absent
+ @param absentMessage - what the failure says when the anchor or its quotes are absent, naming the rule the
+ module broke
+
+ @returns the word between the quotes after the anchor
+
+ @throws Error with absentMessage when the anchor or its closing quote is absent
  */
 function quotedAfter({
   source,
   anchor,
+  absentMessage,
 }: {
   readonly source: string;
   readonly anchor: string;
-},): string | undefined {
+  readonly absentMessage: string;
+},): string {
   /**
    Where the anchor stands, or -1 when it is absent.
    */
   const at = source.indexOf(anchor,);
-  if (at === (-1)) return undefined;
+  if (at === (-1)) throw new Error(absentMessage,);
   /**
    Where the word inside the quotes starts.
    */
@@ -197,7 +204,8 @@ function quotedAfter({
    Where it ends.
    */
   const to = source.indexOf('\'', from,);
-  return to === (-1) ? undefined : source.slice(
+  if (to === (-1)) throw new Error(absentMessage,);
+  return source.slice(
     from,
     to,
   );
@@ -599,21 +607,26 @@ type WorkflowStep = {
 };
 
 /**
+ Marks a workflow line that opens no job.
+ */
+const LINE_OPENS_NO_JOB: unique symbol = Symbol('workflow line opens no job',);
+
+/**
  Reads the job key a line opens, when it opens one.
 
  A job is a two-space key under `jobs:` whose name is lowercase letters, digits and dashes.
 
  @param line - the line to read
 
- @returns the job's name, or undefined when the line opens no job
+ @returns the job's name, or {@link LINE_OPENS_NO_JOB} when the line opens no job
  */
-function jobOfLine({ line }: { readonly line: string; },): string | undefined {
+function jobOfLine({ line }: { readonly line: string; },): string | typeof LINE_OPENS_NO_JOB {
   /**
    Whether the line is indented exactly as a job key is.
    */
   const indented = leadingSpaces(line,) === 2;
-  if (!indented) return undefined;
-  if (!line.endsWith(':',)) return undefined;
+  if (!indented) return LINE_OPENS_NO_JOB;
+  if (!line.endsWith(':',)) return LINE_OPENS_NO_JOB;
   /**
    The name between the line's indentation and its colon.
    */
@@ -626,8 +639,13 @@ function jobOfLine({ line }: { readonly line: string; },): string | undefined {
     allowed: KEY_WORD_CHARACTERS,
   },)
     ? name
-    : undefined;
+    : LINE_OPENS_NO_JOB;
 }
+
+/**
+ Marks the reader standing between steps, with no step open.
+ */
+const NO_STEP_OPEN: unique symbol = Symbol('no workflow step is being read',);
 
 /**
  Splits the workflow into its steps, each keeping the job it belongs to.
@@ -653,19 +671,19 @@ function stepsOf({ workflow }: { readonly workflow: string; },): readonly Workfl
    */
   let insideJobs = false;
   /**
-   The lines of the step being read, or nothing between steps.
+   The lines of the step being read, or {@link NO_STEP_OPEN} between steps.
    */
-  let current: string[] | undefined;
+  let current: string[] | typeof NO_STEP_OPEN = NO_STEP_OPEN;
   /**
    Closes the step being read, when one is open.
    */
   function closeStep(): void {
-    if (current === undefined) return;
+    if (current === NO_STEP_OPEN) return;
     steps.push({
       job,
       lines: current,
     },);
-    current = undefined;
+    current = NO_STEP_OPEN;
   }
   for (const line of workflow.split('\n',)) {
     if (line === 'jobs:') {
@@ -677,7 +695,7 @@ function stepsOf({ workflow }: { readonly workflow: string; },): readonly Workfl
      The job name this line opens, when it opens one.
      */
     const opened = jobOfLine({ line, },);
-    if (opened !== undefined) {
+    if (opened !== LINE_OPENS_NO_JOB) {
       closeStep();
       job = opened;
       continue;
@@ -687,7 +705,7 @@ function stepsOf({ workflow }: { readonly workflow: string; },): readonly Workfl
       current = [line,];
       continue;
     }
-    if (current !== undefined) current.push(line,);
+    if (current !== NO_STEP_OPEN) current.push(line,);
   }
   closeStep();
   return steps;
@@ -711,14 +729,21 @@ function unquoted(value: string,): string {
 }
 
 /**
+ Marks a line of a `with:` block that opens no input.
+ */
+const LINE_OPENS_NO_INPUT: unique symbol = Symbol('with-block line opens no input',);
+
+/**
  Reads one input of a step's `with:` block, when a line opens one.
 
  @param line - the line to read
 
- @returns the input's name and its value, or undefined when the line opens no input
+ @returns the input's name and its value, or {@link LINE_OPENS_NO_INPUT} when the line opens no input
  */
-function inputOfLine({ line }: { readonly line: string; },): { readonly name: string; readonly value: string } | undefined {
-  if (leadingSpaces(line,) !== INPUT_KEY_DEPTH) return undefined;
+function inputOfLine(
+  { line }: { readonly line: string; },
+): { readonly name: string; readonly value: string } | typeof LINE_OPENS_NO_INPUT {
+  if (leadingSpaces(line,) !== INPUT_KEY_DEPTH) return LINE_OPENS_NO_INPUT;
   /**
    The line after its indentation.
    */
@@ -727,7 +752,7 @@ function inputOfLine({ line }: { readonly line: string; },): { readonly name: st
    Where the input's name ends.
    */
   const colon = rest.indexOf(': ',);
-  if (colon === (-1)) return undefined;
+  if (colon === (-1)) return LINE_OPENS_NO_INPUT;
   /**
    The name before the colon.
    */
@@ -738,12 +763,17 @@ function inputOfLine({ line }: { readonly line: string; },): { readonly name: st
   if (!isWordOf({
     text: name,
     allowed: KEY_WORD_CHARACTERS,
-  },)) return undefined;
+  },)) return LINE_OPENS_NO_INPUT;
   return {
     name,
     value: rest.slice(colon + 2,),
   };
 }
+
+/**
+ Marks the reader standing outside any block scalar of a `with:` block.
+ */
+const NO_BLOCK_SCALAR_OPEN: unique symbol = Symbol('no with-block scalar is being read',);
 
 /**
  Reads the `with:` inputs of one step.
@@ -765,7 +795,7 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
   /**
    The input name a block scalar belongs to, while one is being read.
    */
-  let blockName: string | undefined;
+  let blockName: string | typeof NO_BLOCK_SCALAR_OPEN = NO_BLOCK_SCALAR_OPEN;
   /**
    The lines of that block scalar.
    */
@@ -774,12 +804,12 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
    Closes the block scalar being read, when one is open.
    */
   function closeBlock(): void {
-    if (blockName === undefined) return;
+    if (blockName === NO_BLOCK_SCALAR_OPEN) return;
     fields.set(
       blockName,
       blockLines.join('\n',),
     );
-    blockName = undefined;
+    blockName = NO_BLOCK_SCALAR_OPEN;
     blockLines = [];
   }
   for (let index = opensAt + 1; index < step.lines.length; index += 1) {
@@ -792,7 +822,7 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
      */
     const trimmed = line.trim();
     // A block scalar's own lines stand deeper than its key, and a blank or comment line inside one belongs to it.
-    if ((blockName !== undefined)
+    if ((blockName !== NO_BLOCK_SCALAR_OPEN)
       && ((trimmed === '') || trimmed.startsWith('#',) || (leadingSpaces(line,) > INPUT_KEY_DEPTH))) {
       blockLines.push(trimmed,);
       continue;
@@ -802,7 +832,7 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
      The input this line opens, when it opens one.
      */
     const input = inputOfLine({ line, },);
-    if (input !== undefined) {
+    if (input !== LINE_OPENS_NO_INPUT) {
       if (input.value === '|') {
         blockName = input.name;
         continue;
@@ -821,6 +851,16 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
 }
 
 /**
+ Marks a step that has no line for the key asked about.
+ */
+const STEP_HAS_NO_SUCH_KEY: unique symbol = Symbol('workflow step has no line for the key',);
+
+/**
+ What a report calls a step that has no `name`.
+ */
+const UNNAMED_STEP_LABEL = 'unnamed';
+
+/**
  Reads the value of one step-level key, such as `uses`, `name` or `run`.
 
  A step's first key shares the line with its dash (`    - name: ...`) and every later one is indented six spaces, so
@@ -830,7 +870,7 @@ function withFieldsOf({ step }: { readonly step: WorkflowStep; },): ReadonlyMap<
 
  @param key - the key whose line is read
 
- @returns the value, or undefined when the step has no such line
+ @returns the value, or {@link STEP_HAS_NO_SUCH_KEY} when the step has no such line
  */
 function stepValueOf({
   step,
@@ -838,7 +878,7 @@ function stepValueOf({
 }: {
   readonly step: WorkflowStep;
   readonly key: string;
-},): string | undefined {
+},): string | typeof STEP_HAS_NO_SUCH_KEY {
   /**
    The key written on the line that opens the step.
    */
@@ -851,7 +891,7 @@ function stepValueOf({
     if (line.startsWith(withDash,)) return unquoted(line.slice(withDash.length,).trim(),);
     if (line.startsWith(later,)) return unquoted(line.slice(later.length,).trim(),);
   }
-  return undefined;
+  return STEP_HAS_NO_SUCH_KEY;
 }
 
 /**
@@ -861,7 +901,10 @@ type ArtifactMove = {
   readonly job: string;
   readonly action: 'upload' | 'download';
   readonly name: string;
-  readonly path: string | undefined;
+  /**
+   The `path` input, absent when the step names none.
+   */
+  readonly path?: string;
   readonly stepName: string;
 };
 
@@ -879,13 +922,13 @@ function artifactMovesOf({ steps }: { readonly steps: readonly WorkflowStep[]; }
   const moves: ArtifactMove[] = [];
   for (const step of steps) {
     /**
-     The action the step runs, or undefined when it runs none.
+     The action the step runs, when it runs one.
      */
     const uses = stepValueOf({
       step,
       key: 'uses',
     },);
-    if (uses === undefined) continue;
+    if (uses === STEP_HAS_NO_SUCH_KEY) continue;
     /**
      Whether the step uploads, when it is an artifact action at all.
      */
@@ -908,15 +951,23 @@ function artifactMovesOf({ steps }: { readonly steps: readonly WorkflowStep[]; }
      */
     const name = fields.get('name',);
     if (name === undefined) continue;
+    /**
+     The step's `path` input, when it names one.
+     */
+    const path = fields.get('path',);
+    /**
+     The step's `name`, when it has one.
+     */
+    const stepName = stepValueOf({
+      step,
+      key: 'name',
+    },);
     moves.push({
       job: step.job,
       action: uploads ? 'upload' : 'download',
       name,
-      path: fields.get('path',),
-      stepName: stepValueOf({
-        step,
-        key: 'name',
-      },) ?? '',
+      ...(path === undefined ? {} : { path, }),
+      stepName: stepName === STEP_HAS_NO_SUCH_KEY ? UNNAMED_STEP_LABEL : stepName,
     },);
   }
   return moves;
@@ -1012,13 +1063,18 @@ function flagsAmong({ words }: { readonly words: readonly string[]; },): readonl
 }
 
 /**
+ Marks a flag a call does not give a value: the flag is absent, or it is the last word.
+ */
+const FLAG_HAS_NO_VALUE: unique symbol = Symbol('task call gives the flag no value',);
+
+/**
  Reads the value written after one flag.
 
  @param words - everything written after the task name
 
  @param flag - the flag whose value is read
 
- @returns the word after the flag, or undefined when the flag is absent or last
+ @returns the word after the flag, or {@link FLAG_HAS_NO_VALUE} when the flag is absent or last
  */
 function valueOf({
   words,
@@ -1026,12 +1082,18 @@ function valueOf({
 }: {
   readonly words: readonly string[];
   readonly flag: string;
-},): string | undefined {
+},): string | typeof FLAG_HAS_NO_VALUE {
   /**
    Where the flag stands among the words, or -1 when it is absent.
    */
   const index = words.indexOf(flag,);
-  return index === (-1) ? undefined : words[index + 1];
+  if (index === (-1)) return FLAG_HAS_NO_VALUE;
+  /**
+   The word after the flag, which a call that ends on the flag does not have.
+   */
+  const next = words[index + 1];
+  if (next === undefined) return FLAG_HAS_NO_VALUE;
+  return next;
 }
 
 /**
@@ -1736,10 +1798,7 @@ await describe({
             const reportFolderName = quotedAfter({
               source: sweepSource,
               anchor: 'const DEFAULT_OUTPUT_FOLDER_NAME = \'',
-            },);
-            requireTrue({
-              condition: reportFolderName !== undefined,
-              message: 'sweep/read-the-sweep-command-line.ts must still default its report folder by name, which is what the upload step is held to',
+              absentMessage: 'sweep/read-the-sweep-command-line.ts must still default its report folder by name, which is what the upload step is held to',
             },);
             /**
              The call that sweeps the downloaded build.
@@ -1759,7 +1818,7 @@ await describe({
               flag: '--dist',
             },);
             requireTrue({
-              condition: distWord !== undefined,
+              condition: distWord !== FLAG_HAS_NO_VALUE,
               message: 'the call of test:sweep must name the tree to sweep with --dist',
             },);
             /**
@@ -1767,7 +1826,7 @@ await describe({
              */
             const expected = join(
               dirname(SITE_TREE,),
-              reportFolderName ?? '',
+              reportFolderName,
             );
             /**
              Every upload of the sweep's report.
@@ -1819,11 +1878,11 @@ await describe({
             /**
              Whether the call names any word for the folder at all.
              */
-            const isGiven = assetsWord !== undefined;
+            const isGiven = assetsWord !== FLAG_HAS_NO_VALUE;
             /**
              Whether that word is a workflow expression the task cannot resolve.
              */
-            const isRawExpression = (assetsWord ?? '').startsWith('${{',);
+            const isRawExpression = (assetsWord !== FLAG_HAS_NO_VALUE) && assetsWord.startsWith('${{',);
             requireTrue({
               condition: isGiven,
               message: 'the call of publish:aws must give --release-assets a word that names the folder the release assets were downloaded into',

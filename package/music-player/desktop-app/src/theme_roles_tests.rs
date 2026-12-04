@@ -406,14 +406,103 @@ fn text_states(set: &RoleSet) -> Vec<TextState> {
 }
 
 /// What:
-/// `failing_states(set)` names every pair of `text_states` below its minimum,
+/// `pill_states(set, other)` is the contrast guarantee of the Undo and notice pill (D8,
+/// amended 2026-12-04):
+/// the pairs its fill,
+/// its text,
+/// its action and its two focus rings draw,
+/// at rest and under the hover and pressed layers its controls carry.
+/// Why:
+///  the pill is the one surface the window lays out besides the four above,
+/// and its action takes the other scheme's primary,
+/// which no other pair names,
+/// so the check needs both schemes at once.
+/// The pill's surface is the scheme's on-surface and its content the scheme's canvas,
+/// which is what the inverse roles are.
+/// Each control tints its hover and pressed layer with its own content color,
+/// as Material 3's snackbar does,
+/// so the text's pairs sit on a layer of the content color and the action's on one of the action color.
+/// Its controls draw the action color near and the pill's own fill around it (D117,
+/// amended 2026-12-04).
+fn pill_states(
+    set: &RoleSet,
+    other: &RoleSet,
+) -> Vec<TextState> {
+    let mut states: Vec<TextState> = Vec::new();
+    let surface: Srgb8 = set.on_surface;
+    let content: Srgb8 = set.canvas;
+    let action: Srgb8 = other.primary;
+    let layers: [(&str, f64); 3] = [
+        ("at rest", 0.0),
+        ("hovered", HOVER_ALPHA),
+        ("pressed", PRESSED_ALPHA),
+    ];
+    for (layer_name, alpha) in layers {
+        // What:     `composite_over(content, alpha, surface)` blends the text control's own color over the pill, and
+        //           `composite_over(action, alpha, surface)` does the same for the action control's.
+        // Why:      a control's hover and pressed layer takes the color of the control's own content, which is what the
+        //           apps draw and what Material 3's snackbar does, so each pair is measured on the layer under it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const layered = (tint: Rgb): Rgb => (alpha === 0 ? surface : compositeOver(tint, alpha, surface));
+        // ```
+        let text_layered: Srgb8 = if alpha == 0.0 {
+            surface
+        } else {
+            composite_over(content, alpha, surface)
+        };
+        let action_layered: Srgb8 = if alpha == 0.0 {
+            surface
+        } else {
+            composite_over(action, alpha, surface)
+        };
+        push_state(
+            &mut states,
+            &format!("the pill's text on the inverse surface, {layer_name}"),
+            content,
+            text_layered,
+            4.5,
+        );
+        push_state(
+            &mut states,
+            &format!("the pill's action on the inverse surface, {layer_name}"),
+            action,
+            action_layered,
+            4.5,
+        );
+    }
+    push_state(
+        &mut states,
+        "the pill's near ring on the inverse surface",
+        action,
+        surface,
+        3.0,
+    );
+    push_state(
+        &mut states,
+        "the pill's outer ring on its near ring",
+        surface,
+        action,
+        3.0,
+    );
+    return states;
+}
+
+/// What:
+/// `failing_states(set, other)` names every pair of `text_states` and of `pill_states` below its minimum,
 /// with the measured ratio.
 /// Why:
 ///  returns the list instead of panicking,
-/// so the positive control can compare it to the known failures.
-fn failing_states(set: &RoleSet) -> Vec<String> {
+/// so the positive control can compare it to the known failures;
+/// the pill's action is the other scheme's primary,
+/// so its pairs need the other scheme.
+fn failing_states(
+    set: &RoleSet,
+    other: &RoleSet,
+) -> Vec<String> {
     let mut failing: Vec<String> = Vec::new();
-    for state in text_states(set) {
+    for state in text_states(set).into_iter().chain(pill_states(set, other)) {
         let ratio: f64 = contrast_ratio(state.foreground, state.background);
         if ratio < state.minimum {
             failing.push(format!(
@@ -426,12 +515,15 @@ fn failing_states(set: &RoleSet) -> Vec<String> {
 }
 
 /// What:
-/// `check_scheme_contrast(label, set)` asserts that no pair of one scheme falls below its minimum.
+/// `check_scheme_contrast(label, set, other)` asserts that no pair of one scheme,
+/// or of the pill drawn on it,
+/// falls below its minimum.
 fn check_scheme_contrast(
     label: &str,
     set: &RoleSet,
+    other: &RoleSet,
 ) {
-    let failing: Vec<String> = failing_states(set);
+    let failing: Vec<String> = failing_states(set, other);
     assert!(failing.is_empty(), "{label}: {failing:?}");
 }
 
@@ -443,11 +535,25 @@ fn every_swept_root_keeps_aa_contrast_in_both_schemes() {
         "the sweep is too small: {}",
         roots.len()
     );
+    // Every miss is collected instead of stopping at the first root, so one run names every accent that misses a floor
+    // and by how much, which is what a reader needs to judge it.
+    let mut failures: Vec<String> = Vec::new();
     for root in roots {
         let palette: ThemePalette = derive_roles(Some(root));
-        check_scheme_contrast(&format!("dark root {root:?}"), &palette.dark);
-        check_scheme_contrast(&format!("light root {root:?}"), &palette.light);
+        for (scheme_name, set, other) in [
+            ("dark", palette.dark, palette.light),
+            ("light", palette.light, palette.dark),
+        ] {
+            for entry in failing_states(&set, &other) {
+                failures.push(format!("{scheme_name} root {root:?}: {entry}"));
+            }
+        }
     }
+    println!(
+        "{} pairs miss a floor over the sweep: {failures:#?}",
+        failures.len()
+    );
+    assert!(failures.is_empty(), "the sweep missed a floor");
 }
 
 #[test]
@@ -641,15 +747,15 @@ fn old_light_roles() -> RoleSet {
 #[test]
 fn the_baseline_passes_every_drawn_state_in_both_schemes() {
     let palette: ThemePalette = derive_roles(None);
-    check_scheme_contrast("baseline dark", &palette.dark);
-    check_scheme_contrast("baseline light", &palette.light);
+    check_scheme_contrast("baseline dark", &palette.dark, &palette.light);
+    check_scheme_contrast("baseline light", &palette.light, &palette.dark);
 }
 
 #[test]
 fn the_contrast_list_reports_the_states_the_old_light_baseline_failed_a_positive_control() {
     // Without this, a list that cannot fail would make the sweep above prove nothing. The old light literals fell
     // below AA in exactly these drawn states (the settings card and back-tonal surfaces no longer exist, D109).
-    let failing: Vec<String> = failing_states(&old_light_roles());
+    let failing: Vec<String> = failing_states(&old_light_roles(), &derive_roles(None).dark);
     println!("old light baseline falls below AA in: {failing:#?}");
     for expected in [
         "on-surface-variant on the surface-high, pressed",
@@ -674,7 +780,7 @@ fn the_contrast_list_reports_a_lightened_secondary_text_color_on_the_new_baselin
     // A second control on the new baseline: lightening on-surface-variant by a few steps must be reported.
     let mut set: RoleSet = derive_roles(None).light;
     set.on_surface_variant = hex(0x80828D);
-    assert!(!failing_states(&set).is_empty());
+    assert!(!failing_states(&set, &derive_roles(None).dark).is_empty());
 }
 
 #[test]
