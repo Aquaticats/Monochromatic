@@ -37,6 +37,7 @@ pub const MODE_WORDS: &[&str] = &[
     "adopt-worktree-parent",
     "record-checkout",
     "mount-path-descendant",
+    "write-boot-units",
 ];
 
 /// The word that prints the help.
@@ -61,8 +62,14 @@ pub const DATASET_OPTION: &str = "--dataset";
 pub const NONCE_OPTION: &str = "--nonce";
 
 /// The option that replaces a recorded checkout's GUID with the one the kernel
-/// shows now.
+/// shows now,
+/// and that a boot-units write answers as the person's ask to write this
+/// build's text over a file another writer left.
 pub const REPLACE_OPTION: &str = "--replace";
+
+/// The option that answers a boot-units write with the plan's texts and writes
+/// nothing.
+pub const PRINT_OPTION: &str = "--print";
 
 /// What:
 ///  The word the usage prints where the root-owned file's path belongs.
@@ -115,6 +122,12 @@ pub fn usage() -> String {
         String::from("                       a legitimate restore changed"),
         String::from("  mount-path-descendant --dataset <name>"),
         String::from("                       mount one nested dataset at its own mountpoint, under the recorded checkout"),
+        String::from("  write-boot-units --checkout <path> [--print] [--replace]"),
+        String::from("                       write the route's boot and shutdown units at the paths systemd reads, or `--print`"),
+        String::from("                       the same texts and write nothing; `--replace` writes this build's text over a file"),
+        String::from("                       another writer left. It loads, enables and installs nothing: the manager's own re-read"),
+        String::from("                       of the unit files it holds, enabling the gate, and the root-owned file's install are"),
+        String::from("                       the person's acts, and this mode writes files and runs no other program"),
         String::from("  --help               print this text"),
         String::from("  --version            print this build's version"),
         format!("Every mode with a word is reached through the words `{ROOT_MODE_FILE_PLACEHOLDER} {named} <mode>`,"),
