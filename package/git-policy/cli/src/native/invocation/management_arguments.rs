@@ -74,7 +74,7 @@ pub const MANAGEMENT_USAGE: &str = "\
 Usage: git monochromatic-git-policy-cli check (--all | -- <pathspec>...) [--policy <id>]...
        git monochromatic-git-policy-cli fix (--all | -- <pathspec>...) [--policy <id>]...
        git monochromatic-git-policy-cli doctor
-       git monochromatic-git-policy-cli service (status | settle-earlier-batches | stop-units-of-removed-worktrees)
+       git monochromatic-git-policy-cli service (status | stop | settle-earlier-batches | stop-units-of-removed-worktrees)
        git monochromatic-git-policy-cli kept-references [--prune]
        git monochromatic-git-policy-cli migrate-to-subvolume [--dry-run | --rollback | --remove-old]
        git monochromatic-git-policy-cli convert-worktree-to-subvolume [--dry-run | --abandon] (--all | <worktree>...)
@@ -95,6 +95,8 @@ Commands:
   check    Check policies over an explicit scope.
   fix      Apply policy fixes over an explicit scope.
   service  status: whether the commit service answers (it sets itself up when a commit needs it).
+           stop: ask this worktree's commit service to finish what it holds and leave, and end it when it is there and
+           does not answer or does not leave; an address nothing answers on is nothing to stop.
            settle-earlier-batches: finish the batches an earlier release's commit service left open for this worktree (doctor
            says how many). Run it only when no wrapper of the earlier release is in use in this worktree at that moment; it
            refuses while an earlier socket listens or an earlier helper runs, and says what to do.
@@ -196,6 +198,10 @@ pub enum ManagementAction {
     /// whether the commit service answers (a diagnostic;
     /// the wrapper sets the service up itself).
     ServiceStatus,
+    /// `service stop`:
+    /// ask this worktree's commit service to finish what it holds and leave,
+    /// and end one that is there and does not answer or does not leave.
+    ServiceStop,
     /// `service settle-earlier-batches`:
     /// finish the batches an earlier release's commit service left open,
     /// when no earlier
@@ -530,6 +536,7 @@ pub fn parse_management_arguments(
     if name == "service" {
         return match rest {
             [word] if word == "status" => Ok(ManagementAction::ServiceStatus),
+            [word] if word == "stop" => Ok(ManagementAction::ServiceStop),
             [word] if word == "settle-earlier-batches" => {
                 Ok(ManagementAction::SettleEarlierBatches)
             }

@@ -30,23 +30,6 @@
 //! const ended = endTheService(dir, instance, { only: leader }); // 'sent' | 'gone' | 'unproven' | 'not-ours'
 //! ```
 
-// What:
-//  The door has no caller in the release yet:
-//  rounds A4, A5 and B1 of
-//  `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`
-//  are what call it, and this round proves it through its own controls.
-// Why:
-//  Every item of this file is reached from that door, so the compiler would report the whole file as code nothing
-//  uses until the first of those rounds lands.
-//  The line goes when it does.
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the door waits for rounds A4, A5 and B1 (doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md); delete this line when the first of them lands"
-    )
-)]
-
 /// What:
 ///  `ServerProcess` is the process a note names (its number and its birth identity),
 ///  `path` names an instance's note beside its socket,
@@ -198,15 +181,32 @@ pub(crate) fn end_the_service(
 
 /// What:
 ///  Ends the service the note names,
-///  which is what a person's stop and a removed worktree's sweep do.
+///  which is what a removed worktree's sweep does,
+///  and answers whether no service is left behind.
 /// Why:
-///   Both act on the service of this worktree,
+///   A sweep acts on the service of this worktree,
 /// and the note's birth identity is what says the service is that one.
+///   A person's own stop reads the door's four answers instead (`end_the_service`),
+/// so it must tell "it was ended" from "its note names no process that is still running",
+/// and this shorter question has no caller in the release until round B1's sweep lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// endTheServiceTheNoteNames(dir, instance) // true when the service is not there any more
 /// ```
+// What:
+//  This question waits for its one caller: round B1's removal of a worktree, which answers nothing else.
+// Why:
+//  Every other item of this file is reached from the door a person's stop calls, and only this one has no caller in
+//  the release yet, so the compiler would report it as code nothing uses until B1 lands.
+//  The line goes with that round.
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "the sweep of round B1 is this question's only caller in the release (doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md); delete this line when it lands"
+    )
+)]
 pub(crate) fn end_the_service_the_note_names(
     directory: &Path,
     instance: &str,

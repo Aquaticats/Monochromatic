@@ -105,6 +105,7 @@ group-file src/native/invocation management_direct_commands.rs
 group-file src/native/invocation management_selection.rs
 group-file src/native/invocation management_service_repository_selection.rs
 group-file src/native/invocation management_service_settle_earlier_batches.rs
+group-file src/native/invocation management_service_stop.rs
 group-file src/native/invocation management_service_stop_units_of_removed_worktrees.rs
 group-file src/native/invocation panic_notice.rs
 group-file src/native/invocation real_git.rs
