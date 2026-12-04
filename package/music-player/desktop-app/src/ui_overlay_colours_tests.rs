@@ -1,4 +1,5 @@
-//! Rendered tests of the colours of the Undo and notice pill (D8, amended 2026-12-04).
+//! Rendered tests of the colours of the Undo and notice pill decided by D8
+//! as amended on 2026-12-04.
 //!
 //! What:
 //! each test draws the real window on the software renderer with one feedback message showing,
@@ -46,7 +47,8 @@ use slint::ComponentHandle;
 /// its pixels and the element box reader.
 /// Why:
 /// the colours under test are properties of the drawn picture,
-/// so a test needs the renderer, the frame and the card's position in the same place.
+/// so a test needs the renderer,
+/// the frame and the card's position in the same place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,7 +195,8 @@ fn hex(color: [u8; 3]) -> String {
 /// as `(x, y, width, height)` in logical pixels.
 /// Why:
 /// the card is the drawn pill,
-/// and its box is the area whose pixels are the pill's fill, text and action.
+/// and its box is the area whose pixels are the pill's fill,
+/// text and action.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,7 +231,8 @@ fn pill_card(app: &crate::AppWindow) -> (f32, f32, f32, f32) {
 /// `pixels_inside(frame, card)` lists every pixel of a frame that lies inside the card's box,
 /// row by row.
 /// Why:
-/// the fill, the text and the label are three colours in one box,
+/// the fill,
+/// the text and the label are three colours in one box,
 /// so the box is counted rather than sampled at one point.
 ///
 /// In TS you'd write (pseudocode):
@@ -379,7 +383,8 @@ fn most_common(pixels: &[[u8; 3]]) -> ([u8; 3], usize) {
 /// What:
 /// `assert_pill_colours(app, frame, scheme_name)` checks one scheme's pill against the theme's inverse roles.
 /// Why:
-/// the fill, the text and the action are three separate claims,
+/// the fill,
+/// the text and the action are three separate claims,
 /// and a failure must name which of them and which measured colour missed.
 ///
 /// In TS you'd write (pseudocode):
