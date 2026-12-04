@@ -48,6 +48,7 @@ import {
   DESKTOP_VIEW_ORDER,
   VIEW_DESCRIPTIONS,
 } from './capture-list-views.ts';
+import { SSIMULACRA2_THRESHOLD, } from './avif-settings.ts';
 
 /**
  One desktop image as the list records it: what the capture promised and what the files hold.
@@ -352,8 +353,10 @@ export function renderCaptureList(
   lines.push(
     '## What the AVIF settings mean',
     '',
-    `The owner's rule of 2026-12-02 keeps, for each image, the settings of the smallest file that scores at least 90 in`
-      + ' SSIMULACRA 2 against the PNG capture. The settings searched are `avifenc`\'s quality, speed, chroma'
+    `The owner's rule of 2026-12-02 keeps, for each image, the settings of the smallest file that scores at least ${
+      String(SSIMULACRA2_THRESHOLD,)
+    } in SSIMULACRA 2 against the PNG capture, the bar the owner set on 2026-12-03T21:00:36-05:00.`
+      + ' The settings searched are `avifenc`\'s quality, speed, chroma'
       + ' subsampling and codec tuning, plus its lossless setting.',
     'The search walks a quality ladder at one reference cell and stops at the first quality that holds the threshold;'
       + ' it widens to the other speeds, subsamplings and tunings only when a lossy setting qualified, and it always'
