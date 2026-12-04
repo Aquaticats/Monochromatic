@@ -10,18 +10,20 @@
 //!  and a clone's mount covers the folder Git registered at the slot
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Dependency repair and watchers").
-//!  So the watches a person's editor and Git's fsmonitor daemon set before
-//!  the mount see none of the clone's writes,
+//!  So the watches a person's editor set before the mount,
+//!  and Git's fsmonitor daemon's,
+//!  see none of the clone's writes,
 //!  and step 21's whole part of the repair is the sentence that names them
-//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`, step 21).
+//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 21).
 //!  A mount costs privilege,
 //!  so every control here hands the comparison a value instead:
 //!  the recorded identity of a fixture folder,
-//!  and a path that another folder takes over, which is the same shape for a
-//!  watch that a mount has.
+//!  and a path that another folder takes over,
+//!  which is the same shape for a watch that a mount has.
 //!  The finish must go on answering what it answered before,
-//!  so the last control reads the file for where the line stands and that
-//!  nothing of it can end the add.
+//!  so the last control reads the file for where the line stands,
+//!  and for what nothing of it can end.
 
 use super::the_line_about_the_watches;
 use crate::test_support::{
@@ -29,19 +31,16 @@ use crate::test_support::{
     remove,
 };
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  A fixture root holding the slot and the folder that takes the slot's path,
-///  and the identity the record holds for the slot.
+///  with the identity the record holds for the slot.
 /// Why:
-///  The record's identity is taken while the slot is empty and before anything
-///  covers it,
-///  which is the moment `step_slot` takes it in a real add,
-///  and a folder can be renamed over only an empty one,
+///  The record's identity is taken while the slot is empty,
+///  and before anything covers it,
+///  which is the moment `step_slot` takes it in a real add.
+///  A folder can be renamed over only an empty one,
 ///  so the stand-in tree holds what a mount would bring.
 ///
 /// In TS you'd write (pseudocode):
@@ -61,15 +60,15 @@ fn a_scene(name: &str) -> (PathBuf, PathBuf, PathBuf, FolderIdentity) {
 
 /// What:
 ///  A slot whose tree was replaced names another directory object,
-///  so the add prints the comparison's sentence,
-///  and the sentence is the comparison's own, not a second one written here.
+///  so the add prints the comparison's own sentence,
+///  which names the slot and both watchers.
 /// Why:
 ///  This is the state every add the route serves is in:
 ///  the fill leaves the clone mounted over the slot,
-///  and a watch an editor set on the empty slot before it sees no write in
-///  the clone's tree.
-///  A person who is not told keeps editing a folder that is no longer the
-///  slot's tree.
+///  and a watch an editor set on the empty slot before it,
+///  which is the covered folder,
+///  sees no write in the clone's tree.
+///  A person who is not told edits a folder that the slot no longer names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,8 +88,10 @@ fn a_slot_whose_directory_object_changed_prints_the_sentence_for_the_watches() {
     // ```
     let answered: Option<String> = the_line_about_the_watches(slot.as_path(), Some(recorded));
     let line: String = answered.expect("a sentence for the person");
-    // What: the slot's own path as the person typed it, which the sentence names, ...
-    // Why:  a reader must know which folder to reopen, and a sentence about "the worktree" alone is not one.
+    // What: the slot's own path as the person typed it,
+    //  which the sentence names, ...
+    // Why:  a reader must know which folder to reopen,
+    //  and a sentence about "the worktree" alone is not one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -101,7 +102,11 @@ fn a_slot_whose_directory_object_changed_prints_the_sentence_for_the_watches() {
         line.contains(named.as_str()),
         "the sentence names the slot: {line}"
     );
-    for needle in ["editor", "git fsmonitor--daemon status", "git fsmonitor--daemon stop"] {
+    for needle in [
+        "editor",
+        "git fsmonitor--daemon status",
+        "git fsmonitor--daemon stop",
+    ] {
         assert!(
             line.contains(needle),
             "the sentence gives the person {needle:?} to act on: {line}"
@@ -115,14 +120,14 @@ fn a_slot_whose_directory_object_changed_prints_the_sentence_for_the_watches() {
 }
 
 /// What:
-///  A slot that still names the object the record holds writes no line about
-///  the watches.
+///  A slot that still names the object the record holds writes nothing about the watches.
 /// Why:
-///  An add whose mount is gone is not a reason to ask a person to reopen an
-///  editor,
+///  An add whose mount is gone is not a reason to ask a person to reopen an editor,
 ///  and a line that appeared anyway would teach readers to ignore it.
 ///  The same call is the control of the one above:
-///  one fixture, one recorded identity, one difference made between them.
+///  one fixture,
+///  one recorded identity,
+///  and one difference made between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +145,8 @@ fn a_slot_that_still_names_its_recorded_object_says_nothing_about_the_watches() 
 }
 
 /// What:
-///  A slot whose own path cannot be read is reported in one line that says
-///  what could not be read,
+///  A slot whose own path cannot be read is reported in one line,
+///  which says what could not be read,
 ///  and not with the sentence for a blind watch.
 /// Why:
 ///  The comparison cannot tell whether the watches are blind there,
@@ -176,8 +181,8 @@ fn a_slot_that_cannot_be_read_says_that_the_watches_cannot_be_judged() {
 ///  because there is no object to compare the path with.
 /// Why:
 ///  A record at an early phase holds no identity yet,
-///  and a comparison against nothing would answer "still the same tree" and
-///  hide the blindness it was asked about.
+///  and a comparison against nothing would answer "still the same tree",
+///  and hide the blindness it was asked about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,13 +205,13 @@ fn a_record_that_names_no_slot_identity_says_that_the_watches_cannot_be_judged()
 }
 
 /// What:
-///  The line a file is asked for, its comment lines left out,
+///  The line a file is asked for,
+///  its comment lines left out,
 ///  joined into one text with no whitespace at all.
 /// Why:
-///  A control over a file's shape must not read the words a doc comment
-///  spends on it,
-//  and `rustfmt` breaks one call over other lines in this crate,
-//  which a comparison of positions would otherwise count as another call.
+///  A control over a file's shape must not read the words a doc comment spends on it,
+///  and `rustfmt` breaks one call over other lines in this crate,
+///  which a comparison of positions would otherwise count as another call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,19 +231,18 @@ fn the_code_of_a_file(text: &str) -> String {
 }
 
 /// What:
-///  The add's finish says the line after it repaired the worktree and before it
-///  writes the record's last phase,
+///  The add's finish says the line after it repaired the worktree,
+///  and before it writes the record's last phase,
 ///  and nothing of the line can end the add.
 /// Why:
-///  The fill has been verified by then,
+///  The fill is verified by then,
 ///  and the slot shows the tree the fill left,
 ///  which is the only moment the two objects can be compared.
 ///  The add's status and its records are the fill's and the record's own:
 ///  the comparison answers a line and never a refusal,
-///  and a body that propagated one would end an add the person cannot resume
-///  from a phase it did not write.
+///  and a body that propagated one would end an add whose records name a phase it never wrote.
 ///  The file is read rather than run because the finish needs a pool,
-///  a claim and a record home the host cannot give it,
+///  a claim and a record home this host cannot give it,
 ///  and because the claim is about where the call stands.
 ///
 /// In TS you'd write (pseudocode):
