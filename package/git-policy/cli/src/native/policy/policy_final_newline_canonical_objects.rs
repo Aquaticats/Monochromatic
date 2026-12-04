@@ -62,6 +62,11 @@ fn empty_judged() -> Mutex<HashSet<String>> {
 }
 
 /// The names this process has judged canonical since the set was last emptied.
+/// Lock kept:
+///  one set of object names that a content pass adds to and the gate over a landed commit reads,
+///  held for one insert or one lookup and nothing else,
+///  and the bytes it stands for are a function of the name,
+///  so no reader can see a half-changed answer.
 static JUDGED_CANONICAL: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(empty_judged);
 
 /// What:
