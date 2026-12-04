@@ -314,3 +314,41 @@ working-directory persistence,
 and startup-warning behavior.
 The full evidence and final **READY** review are recorded in
 [`doc/planning/claude-code-bash-blocking-timeout.md`](../../../doc/planning/claude-code-bash-blocking-timeout.md).
+
+## The filter's bound is live, recorded at 2026-12-04T07:04:15-05:00
+
+The merge `692360cf3c` rebuilt `bundle/node/filter.mjs`,
+the file every wrapped Bash call of a session runs:
+the filter now holds at most 120,000 bytes of a command's output and forwards the rest unfiltered.
+The merge owner rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and ran its piped checks against the rebuilt bundle,
+the branch's committed one and `main`'s,
+with none failing.
+The proof in the coordinating session,
+straight after the merge:
+
+- the filter in the checkout carries the SHA-256 the merge owner's logs hold;
+  it begins `c03d6649653c`;
+- 40 copies of one line,
+  under the bound:
+  one line came back,
+  ending "(x40 repeated lines)",
+  as before the merge;
+- 3,770 copies of one 32-byte line,
+  120,640 bytes,
+  just past the bound:
+  one line came back for the first 3,750 copies,
+  ending "(x3750 repeated lines)",
+  then the last 20 copies whole,
+  then one line on standard error,
+  `bash-output-filter: output passed the filter's 120000-byte bound, forwarding 640 bytes after it unfiltered`.
+
+The hook entry beside it,
+`bundle/node/index.mjs`,
+is byte for byte what `main` held before the merge.
+The merge owner found that a build of `main` alone writes a different `index.mjs`,
+33 bytes longer than the committed one:
+the committed hook entry is older than its own source,
+by a change this merge did not make,
+and a round takes that up.
