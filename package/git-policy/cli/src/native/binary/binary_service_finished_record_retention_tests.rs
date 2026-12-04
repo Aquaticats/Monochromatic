@@ -30,6 +30,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
     start_fixture_service,
 };
 use git_policy_cli::claim_time::ClaimTime;
@@ -598,17 +599,18 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
             .service
             .runtime
             .join(format!("pruning-service-{copy}.sock"));
-        let child: Child = super::support::service_command()
-            .args(["--journal"])
-            .arg(scene.journal.as_path())
-            .arg("--path")
-            .arg(&socket)
-            .args(["--instance", instance_of(git_dir.as_path()).as_str()])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to())
-            .spawn()
-            .expect("a service starts");
+        let child: Child = spawn_owned(
+            super::support::service_command()
+                .args(["--journal"])
+                .arg(scene.journal.as_path())
+                .arg("--path")
+                .arg(&socket)
+                .args(["--instance", instance_of(git_dir.as_path()).as_str()])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+        )
+        .expect("a service starts");
         services.push(child);
         sockets.push(socket);
     }

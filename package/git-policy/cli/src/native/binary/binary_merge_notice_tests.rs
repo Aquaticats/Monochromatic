@@ -43,6 +43,7 @@ use super::support::{
     git,
     observe,
     repository,
+    spawn_owned,
     wrapper_first_path,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
@@ -313,12 +314,11 @@ fn a_save_that_fills_a_kept_path_leaves_one_line_about_it() {
         PHASE_SIGNAL_VARIABLE,
         format!("merge-carry-index:pause:{}", markers.display()),
     );
-    let child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the merge starts");
+        .stderr(Stdio::piped());
+    let child = spawn_owned(&mut command).expect("the merge starts");
     let began = std::time::Instant::now();
     while !markers.join("merge-carry-index.reached").exists() {
         assert!(
