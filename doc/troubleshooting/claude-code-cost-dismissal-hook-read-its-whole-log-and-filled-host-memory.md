@@ -222,6 +222,48 @@ Subagent transcripts carry the same row kind:
 one of 2026-12-02 held two such rows among 343,
 read by kind on 2026-12-03.
 
+Fixed by the follow-up round named above,
+which landed as `53d7fd56c3`;
+the section below records what it measured.
+
+## The block of polls counts what an entry is, measured at 2026-12-03T03:20:24-05:00
+
+Branch `fix/claude-code-plugin-guardrail-the-block-of-polls-denies-a-poll-in-a-live-session-whatever-rows-the-harness-adds`,
+unapproved and non-final.
+The block now asks which row is an entry,
+from a list of the six things a person or the harness puts in the conversation,
+and reads every other row as the harness's own bookkeeping.
+A row kind none of those lists holds is no entry either,
+and the thread's record keeps the kinds it warned about,
+so standard error gets one line naming each such kind once in a record's life.
+The lists are in `package/claude-code-plugin/source/src/handler/guardrail-poll-row-kinds.ts`,
+each kind read off this project's 16 transcripts of 2026-12-03
+(1,545,638 rows,
+printed as kinds,
+keys and counts and never a message's text).
+
+`data-flow-records` is bookkeeping there,
+so the six rows of the live session above are a call,
+its two hook records,
+its result,
+the request row and one bookkeeping row:
+no entry stands between the two calls,
+and the second call is denied.
+That shape is a unit test and a pipe test of the built bundle,
+and the same control is red on the sources before the fix.
+Of the 6,920 identical consecutive calls in those transcripts,
+6,501 have nothing but the first call's own rows between them,
+and none of the rows between any of them is a kind nothing has classified.
+
+Not established:
+no live Claude Code session was run against this branch,
+so whether the harness has written a call's own row when the hook reads the transcript size is still open,
+as it was at the merge above;
+if it has,
+an ordinary repeat is allowed,
+which lets a poll through and never denies wrongly.
+The coordinating session owns that proof.
+
 ## The cost-dismissal log is still written by Pi runs older than the turn-off, measured at 2026-12-03T01:44:57-05:00
 
 A new `shadow.jsonl` stands beside the log that was set aside,
@@ -426,3 +468,45 @@ it is active and wrote its `WATCHER-STARTED` line.
 Not established:
 an alert from ordinary work,
 since none has fired by itself yet.
+
+## The block of polls is live: the proof in a live session, recorded at 2026-12-03T23:36:58-05:00
+
+The block merged on 2026-12-03 as `de99949b14`,
+by the coordinating session's own hand,
+after a merge owner on Claude Sonnet had rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and run its two matrices of piped calls with none failing
+(63 calls for the order of the harness's writes,
+56 for a hook asked twice about one call).
+It carries three rounds:
+the harness's bookkeeping rows are no entry;
+only what stands after the previous call's own row counts as lying between two calls;
+and a hook asked a second time about one and the same call answers what it answered the first time.
+The last was added because the session's own piped test of the round before it showed such a second ask denied,
+which would have denied every tool call of a session whose harness asked twice.
+
+The proof,
+in the coordinating session,
+Claude Code 2.1.335,
+straight after the merge:
+
+- the same Bash call made twice in a row,
+  with nothing between,
+  at 23:36:33:
+  the second came back denied,
+  and the denial begins "poll blocked";
+- one other call was made and went through;
+- the same call again,
+  at 23:36:41:
+  it went through.
+
+The limit the owner decided on 2026-12-03 stands in the package's README:
+a repeated call that follows only a sentence or thought written in its own message is denied,
+because Claude Code writes a call's message to the transcript after the hook has read it
+(`doc/troubleshooting/claude-code-pretooluse-hook-reads-the-transcript-before-the-calls-own-message.md`).
+Two identical calls inside one assistant message are denied too.
+
+The way out,
+if a live call is ever denied in a way that stops work:
+a revert of the merge `de99949b14` by the owner's hand,
+since a session whose calls are denied cannot make it.
