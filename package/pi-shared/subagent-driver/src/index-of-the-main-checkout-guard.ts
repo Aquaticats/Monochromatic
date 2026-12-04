@@ -1,6 +1,7 @@
 /**
- Library surface of the guard that keeps one run's `edit` and `write` calls out of the repository's main checkout: the folders it
- holds, the words the driver and Pi exchange about it, the extension Pi loads, and the decision it answers.
+ Library surface of the guard that keeps one run out of the repository's main checkout: the folders it holds, the words the driver and
+ Pi exchange about it, the extension Pi loads, the decisions it answers for an `edit`, a `write` and a shell command, and the paths a
+ shell command writes.
 
  Kept in a file of its own, as the other surfaces are, so no one list outgrows the line budget a file is allowed.
 
@@ -39,8 +40,16 @@ export {
   type MainCheckoutRefusal,
   NOT_REFUSED,
   refusalOfAnEditOrWrite,
-  refusalWords,
 } from './refusal-of-a-write-to-the-main-checkout.ts';
+export { refusalOfAShellCommand, } from './refusal-of-a-shell-command-that-writes-to-the-main-checkout.ts';
+export {
+  type APathAShellCommandWrites,
+  pathsAShellCommandWrites,
+} from './paths-a-shell-command-writes.ts';
+export {
+  refusalWords,
+  refusalWordsForAShellCommand,
+} from './the-words-of-a-refusal-of-a-write-to-the-main-checkout.ts';
 export {
   isInside,
   resolveWithSymbolicLinks,

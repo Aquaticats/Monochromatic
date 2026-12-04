@@ -256,6 +256,74 @@ export function isCompletionFailure({ message, }: { readonly message: FailureEvi
 }
 
 /**
+ Refusal wording in which a member says its own inference backend failed.
+
+ Capture: `"Error from inference backend: engine-core error: engine core reported fatal failure"`, 85
+ characters, recorded in `doc/captures.md` under "A member's own backend failure, quoted form", from
+ two runs that ended on it on 2026-12-03. Both came from
+ `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`, both after part of an answer had been written
+ (38 and 328 output tokens), and neither carried a status in front of it.
+
+ The words are the provider's own declaration that its inference backend failed, which is the member's
+ serving rather than the request: the 500 of 2026-11-30 opens with the same prefix behind a status
+ (`500 "Error from inference backend: 500 Internal server error"`, `doc/captures.md`, "A member's
+ server error, quoted form"), and a message that opens with a status is read by that status, never by
+ this wording.
+
+ A wording in neither this list nor the readings above is not one of these: the request ends at the
+ member that answered it, and `doc/captures.md` says how a new wording is added once a capture exists.
+ */
+const BACKEND_FAILURE_WORDINGS = ['error from inference backend:',] as const;
+
+/**
+ Whether a member reported that its own inference backend failed, with no HTTP status in front.
+
+ This is the member's own breakdown rather than the request's own fault: a provider documents a request
+ fault with a status, so a 400, a 401, a 403, a 404, a 413 or a 422 is the member's answer about the
+ request, a refused login is a 401, and a refusal for size names its status or Pi's own overflow
+ wording. None of those arrives without a status, while a member whose serving failed says so in words
+ that name its own backend.
+
+ Read after every refusal above, so a status the member stated, or the adapter exposed, outranks the
+ sentence.
+
+ @param message - terminal assistant result, which never represents a successful reply here
+
+ @param status - HTTP status Pi's adapter exposed, absent when it exposed none
+
+ @returns whether the pool reads this failure as the member's own backend failing
+
+ @example
+ ```ts
+ isBackendFailure({ message: { stopReason: 'error', errorMessage: '"Error from inference backend: engine-core error: engine core reported fatal failure"' } }); // true
+ ```
+ */
+export function isBackendFailure({
+  message,
+  status,
+}: {
+  readonly message: FailureEvidence;
+  readonly status?: number;
+},): boolean {
+  if (message.stopReason !== 'error')
+    return false;
+  // An answer the member refused this request with is its answer about the request, and the status it
+  // refused with decides what that answer is. A status below {@link HTTP_REFUSAL_START} is the
+  // response the answer came on, which every mid-stream failure carries.
+  if ((status !== undefined) && (status >= HTTP_REFUSAL_START))
+    return false;
+  /**
+   Case-folded failure text, so a member that capitalizes it differently still reads.
+   */
+  const text = foldProviderText(message.errorMessage ?? '',);
+  if (leadingStatus(text,) !== 0)
+    return false;
+  return BACKEND_FAILURE_WORDINGS.some(function statesBackendFailure(wording,) {
+    return text.includes(wording,);
+  },);
+}
+
+/**
  Whether the failure opens with OpenAI's own policy-stop sentence.
 
  Only this sentence moves a request on to the next member: another vendor's content stop, and a

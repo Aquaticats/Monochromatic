@@ -584,12 +584,22 @@ with the worktree's copy of that path
 (issue 6636;
 `package/pi-shared/subagent-driver/README.md`,
 "The main checkout is read-only for a run").
-That refusal covers those two tools and no shell command:
-a `sed --in-place`,
-a `cp`,
+A `bash` call is read too:
 a redirect,
-or a command run after a change into the main checkout still lands there,
-so a run still keeps to the worktree by its own discipline.
+a `cp`,
+an `mv`,
+a `tee`,
+a `touch`,
+an in-place `sed`,
+a `git -C` that changes the checkout,
+or a write reached after a change into the checkout,
+which is refused the same way,
+while a command that only reads the checkout stays allowed
+(issue 6378;
+`package/pi-shared/subagent-driver/README.md`,
+"A shell command that writes the main checkout").
+What that reading still lets through is named there,
+so a run keeps to the worktree by its own discipline beside the guard.
 Where a brief says a file is on `main`,
 read the worktree's copy:
 the worktree was made from `main`,

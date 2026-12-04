@@ -25344,6 +25344,15 @@ for the preparation,
 and "Nothing in the repository changed."
 for the capture.
 Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
+The preparation's question stands at the start of each read that builds what the commit lands,
+not once before them,
+so a copy that goes after one question is still refused by the read it was asked for
+(`the_private_index_or_refuse` in the same file):
+the change list the service builds the commit from,
+the intended tree,
+the diff-index listing the commit carries,
+and the tree an amendment records,
+whose read is the same `write_private_tree` the intended tree is written by.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,
 while the time since its first build is under the ceiling;
