@@ -1,6 +1,6 @@
 # The emulator's posture and console commands: `adb emu` is a host command, and the state's name is in `dumpsys`
 
-Three facts a capture of the half-opened Fold needs, each measured on this machine on 2026-12-03 against the private
+The facts a capture of the half-opened Fold needs, each measured on this machine on 2026-12-03 against the private
 AVD copy `Pixel9ProFold_GalleryCaptures` (android-37.2, `google_apis_playstore_ps16k`, x86_64).
 
 ## `adb emu` is the host's route to the console, never a shell command
@@ -42,6 +42,24 @@ the posture, which is how this was found.
 
 The console's own answer is also not proof: `OK` means the console accepted the command, not that the platform
 committed the state, so the run reads the dump afterwards.
+
+## An emulator started with `-ports` registers as `emulator-<console>`, and `adb emu kill` needs that serial
+
+An emulator started with `-ports <console>,<adb>` registers in `adb devices` as `emulator-<console>`,
+the console port and not the adb port beside it.
+A round of 2026-12-03 named the serial after the adb port,
+so every adb command missed the guest and the boot wait burned its whole bound.
+The serial is read from `adb devices` after the launch,
+never built from the arguments.
+
+`adb emu kill` aimed at a serial that is not there exits 1 with `could not connect to TCP port <console>`
+and leaves the emulator's unit active,
+so a stop step checks the status rather than assuming the console answered.
+
+The private server itself is started as `adb -P <port> --one-device <serial> start-server`,
+and the run waits until `adb -P <port> devices` lists exactly that serial before it drives anything;
+`doc/troubleshooting/adb-server-of-an-emulator-run-claims-the-owners-usb-phone.md`
+has that command and why it is needed.
 
 ## A fresh `HOME` for the emulator makes every adb call unauthorized
 

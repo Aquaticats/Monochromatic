@@ -169,11 +169,43 @@ which makes `getState` report `STATE_READY` and media3 report the playing state 
   which media3's receiver starts as a media-playback foreground service,
   the service type the app already declares.
 
+## The runs on the device that confirmed it
+
+The fix arrived in three commits:
+`89e8c23907` (2026-12-03T06:14-05:00) fills in the callback,
+the set-media-item command and the manifest receiver;
+`a517c1c38d` (2026-12-03T08:06-05:00) keeps the resumed track loaded while the scan runs
+and shows it while the queue names no current track;
+`b007c1b257` fixes the ended engine,
+because a resumed track that played to its end left every later Play opening an empty ring silently.
+
+Before the last of them the device read said the play was honoured and the defect was elsewhere:
+`dumpsys media_session` showed `state=PAUSED` and `position=8019`,
+the track's whole length,
+and the app's log held `track ended; advancing` 2.6 s after the media key.
+
+Verified on the owner's Pixel 6 at 2026-12-03T08:53-05:00,
+with a debug build of `main` at `targetSdk` 37 and a 60 s second track:
+track 1 advanced to track 2 with the app in the background,
+and after a pause and a `kill -9` of the process the media Play key resumed the saved track
+in the restarted process with `state=PLAYING`;
+`dumpsys audio` held no `AudioHardening` line for the app.
+The phone was restored afterwards (media volume 11,
+the test folder and the debug build removed,
+the release app installed).
+
+The kill in that check is `run-as <package> kill -9 <pid>`,
+because `am kill` leaves a process that holds a foreground service alive.
+
+How the check reaches the app at all,
+and which server of the machine owns the phone while it runs,
+is in `doc/troubleshooting/adb-server-of-an-emulator-run-claims-the-owners-usb-phone.md`.
+
 ## Limits
 
-- The third condition's evidence is two device logs from the owner's runs;
-  the run after this branch is merged is what confirms that the state now reads `PLAYING` with a title,
-  and that the track plays again after it has reached its end.
+- The third condition's evidence was two device logs from the owner's runs;
+  the run of 2026-12-03T08:53-05:00 is the one that confirmed the state now reads `PLAYING` with a title,
+  and that a track plays again after it has reached its end.
 - The second repeat's audio: the engine rendered the frames (its playhead reached the track's length),
   and the operator heard nothing.
   The app's log holds nothing about the phone's media volume, which no run recorded,
