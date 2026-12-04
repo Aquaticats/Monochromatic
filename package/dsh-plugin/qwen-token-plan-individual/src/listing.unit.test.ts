@@ -17,6 +17,7 @@ import {
   type QwenTokenPlanModelFacts,
 } from '../dist/final/node/index.mjs';
 import {
+  PI_AI_1_8_0_THINKING_LEVEL_VALUES,
   piAiQwenTokenPlanIndividualCatalog,
 } from '@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/test-fixtures';
 import {
@@ -61,7 +62,6 @@ const NON_REASONING_FACTS: QwenTokenPlanModelFacts = {
   reasoning: false,
   compat: {
     thinkingFormat: 'qwen',
-    supportsDeveloperRole: false,
     supportsStore: false,
     supportsStrictMode: true,
     supportsReasoningEffort: false,
@@ -294,7 +294,7 @@ await describe({
       children: Object.values(piAiQwenTokenPlanIndividualCatalog)
         .map(function byRow(row) {
           return it({
-            name: `equals the builtin row field for field on ${row.id}`,
+            name: `equals the builtin row field for field but the developer-role pin on ${row.id}`,
             fn: async () => {
               const model = servedModelOf(row.id);
               if (model === undefined) {
@@ -307,7 +307,18 @@ await describe({
               expect(model.contextWindow).toBe(row.contextWindow);
               expect(model.maxTokens).toBe(row.maxTokens);
               expect(model.input).toEqual(row.input);
-              expect(model.compat).toEqual(row.compat);
+              // The pinned fixture copies pi-ai 1.5.2, whose rows pinned the
+              // developer role to false. The installed 1.8.0 rows carry no such
+              // pin, so the facts table states none and pi-ai resolves the role
+              // from its own detection (`@earendil-works/pi-ai` 1.8.0
+              // `dist/api/openai-completions.js:1284`); every other pin the
+              // fixture records is compared as it stands.
+              expect(model.compat).toEqual({
+                thinkingFormat: row.compat.thinkingFormat,
+                supportsStore: row.compat.supportsStore,
+                supportsStrictMode: row.compat.supportsStrictMode,
+                supportsReasoningEffort: row.compat.supportsReasoningEffort,
+              });
               if (row.thinkingLevelMap !== undefined) {
                 /**
                  Efforts the served profile declares for a builtin row that
@@ -318,8 +329,15 @@ await describe({
                 if ((efforts === undefined) || (efforts === false)) {
                   throw new Error(`expected a declared efforts dict for ${row.id}`);
                 }
+                // The frozen fixture records pi-ai 1.5.2; the levels 1.8.0
+                // moved are recorded beside it and applied here, so the
+                // projected map is compared with Pi's current value, not a
+                // withdrawn one.
                 expect(expandQwenTokenPlanThinkingLevelMap({ efforts, }))
-                  .toEqual(row.thinkingLevelMap);
+                  .toEqual({
+                    ...row.thinkingLevelMap,
+                    ...PI_AI_1_8_0_THINKING_LEVEL_VALUES[row.id],
+                  });
               } else if (row.reasoning) {
                 expect(Object.hasOwn(
                   model,
