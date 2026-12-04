@@ -37,8 +37,30 @@ started 2026-12-04T17:21:01-05:00,
 watched by the user unit `music-player-0-1-15-dry-run-watch`,
 which writes its result under `~/temp/agent/music-player-release-status-check-2026-12-04/keep/`;
 a Claude Sonnet release gate reads the changes since `music-player-v0.1.14` beside it.
-The merge to `main` that publishes waits for both.
-Until then 0.1.14 stays the latest release,
+Both dry runs passed all 18 jobs:
+47437313512 on `61e65337a2`,
+and 47441300008 on `8eab8a5afd`,
+the branch after `main`'s daily updates of 2026-12-04 were merged in
+(they moved both lock files and the Rust nightly the jobs install).
+The gate found nothing that fails the workflow or ships a regression;
+its findings are folded into `doc/runbook/release-the-music-player.md` (`74a1e328d9`).
+The merge `284b1354a0` (2026-12-04T18:26:16-05:00,
+its tree the one checked against the dry run) started release run 47446746918.
+Its first attempt failed in `test-alpine-x86_64`,
+so nothing was published and no tag was made:
+the smoke's PipeWire scenario waited for "audio output buffer sizes",
+and the engine's only meter report held one short callback,
+which logs the underrun warning instead and never the sizes line.
+The failed job is rerun as attempt 2,
+watched by the user unit `music-player-0-1-15-release-run-attempt-2-watch`.
+The smoke fix,
+which accepts either line,
+is on branch `fix/music-player-desktop-app-alpine-smoke-reads-an-underrun-report-as-the-buffer-sizes`
+(worktree `.claude/worktrees/music-player-alpine-smoke-underrun-report-2026-12-04`),
+shown by a busybox `grep` control in Alpine 3.24.2;
+its CI dry run waits until the release run has ended,
+because a dispatch would join the release's concurrency group.
+Until 0.1.15 is published 0.1.14 stays the latest release,
 and the README's images show the inverse,
 centred pill that 0.1.14 does not have.
 
