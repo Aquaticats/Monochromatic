@@ -1055,20 +1055,21 @@ pub const A_FINISHED_RECORD_IS_READ: Duration = ANSWER_CEILING
     .saturating_add(WITHDRAW_CEILING)
     .saturating_add(LOOKING_FOR_A_LANDED_COMMIT);
 
-/// How long a command that stopped an instance's service waits for the manager to report its processes gone
+/// How long a command that ended an instance's service waits for the note and the address to say its process is gone
 /// before it leaves the instance's journal to a later sweep.
 /// Why:
-///   A stop call returns when the job is queued (`systemd_dbus.rs`),
-/// so the journal may still be written while the report says the stop was taken,
+///   A signal is taken before the process acts on it,
+/// so the journal may still be written while the ending reports the signal was taken,
 /// and removing it then can delete a record the service published in between
-/// or make its next write fail.
+/// or make its next write fail
+/// (`service_is_gone_after_a_stop.rs`).
 ///  Measured:
-/// nothing measures how long a service with nothing in flight takes to end after a stop;
+/// nothing measures how long a service with nothing in flight takes to end after a signal;
 /// the service's own bound on settling a stop is `SETTLE_CEILING` (tens of seconds),
 /// which a worktree removal must not wait for.
 /// Two seconds is a pick under this brief,
 /// and a service that outlasts it keeps its journal and the files that name it,
-/// which the next sweep removes once the manager reports it gone.
+/// which the next sweep removes once its note names no living process and its address answers nothing.
 /// Open to the owner's veto.
 pub const SERVICE_GONE_AFTER_A_STOP: Duration = Duration::from_secs(2);
 

@@ -22,7 +22,15 @@
 //! and a stop of its own unit from inside would signal it before it finished what it was doing.
 //! A manager that cannot
 //!  be asked only logs,
-//! and the next command in that worktree starts the unit again.
+//! and the next command in that worktree starts the service again.
+//!  The manager call here is kept for one stop and names it:
+//! the socket unit an earlier release loaded for this instance,
+//! which is the only thing that can start this release's service again behind a client that keeps retiring it.
+//! A service this release started has no unit,
+//! so its own address goes as this process ends and the next command starts a service itself.
+//! The stop of an earlier release's units is round C2's
+//! (`service_server_earlier_release_units.rs`),
+//! and this call goes when that file owns it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
