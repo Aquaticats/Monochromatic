@@ -1765,11 +1765,30 @@ The stop lives on the queue's entry,
 so a message that is dismissed,
 expired or replaced takes its stop with it,
 and a held message asks the expiry timer for no wake-up at all.
+
+That stop has to survive the redraw the rest of the window does.
+The overlay's list property holds one model for the window's lifetime,
+and a projection rewrites only the rows whose message changed (`reconcile_rows` in `src/ui_overlays.rs`),
+because Slint's repeater drops every row of a list whose model is replaced
+(`Repeater::model` in `i-slint-core` 1.19.1 `src/model/repeater.rs` compares the model by identity),
+and a card built again starts with no hover and no focus.
+Until that was fixed,
+the analysis sweep's own projection (`src/ui_screen_throttle.rs`, up to four times a second)
+left a held pill with nothing that could release it,
+so it never expired at all.
+A card that starts drawing a different message reports its state again (`shown-id`),
+so a message that replaces the pill the user is on is held too,
+since the queue's entry for the new message starts unheld.
+
 `src/feedback_tests.rs` pins the pause,
 the restart and the untouched error message on exact clock values,
 and `src/ui_interaction_window_tests.rs` moves a real pointer over the drawn card,
 presses real `Tab` keys onto the pill's controls,
 and reads the expiry the window scheduled.
+Four of its cases run a projection between the signal and the leave:
+a pill under the pointer and a pill whose `Undo` control holds focus must both expire one whole visible time after the pointer and the focus left,
+the stop must survive three projections with the pointer still on the pill,
+and a notice that replaces the pill under the pointer must be held too.
 
 #### What colour the pill takes
 

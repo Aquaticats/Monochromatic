@@ -604,14 +604,23 @@ reads both signals in composition,
 `Modifier.hoverable` for the pointer and `Modifier.onFocusChanged` for focus inside the pill,
 and reports each change through `onInUseChange`,
 which `PlayerHost` passes to the host's `hold` and `release`.
+The report watches the message itself as well as the two signals (`LaunchedEffect(message, inUse)`),
+so a message that appears again under the same id keeps the stop:
+File details names every track by the one id `TRACK_DETAILS_ID` in `core/TrackFileMessages.kt`,
+so a second File details notice replaces the first inside the surface the user is still on,
+and with a report that watched the id alone the queue's fresh entry for it would expire under the user.
 `core/FeedbackQueue.kt` keeps the stop on the entry itself,
 so a message that is dismissed,
 expired or replaced takes its stop with it,
 and a held message asks the expiry effect for no wake-up at all.
 `FeedbackQueueTest`,
 `FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause,
-the restart and a longer platform timeout,
-and the wiring case focuses the real pill's `Undo` control and reads the queue it left.
+the restart and a longer platform timeout;
+three cases drive the real pill,
+one focusing its `Undo` control,
+one resting a pointer on its text and then on that control,
+and one resting a pointer on a File details notice and showing that notice again for another track,
+and each reads the queue it left.
 
 ### What colour the Undo and notice pill takes
 
