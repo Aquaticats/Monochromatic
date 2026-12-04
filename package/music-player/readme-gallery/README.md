@@ -99,6 +99,8 @@ GitHub's README column is at most 1012 CSS px wide,
 so a window that may fill the column is captured at the smallest compositor scale that reaches 3036 pixels across,
 and a window narrower than that is shown at a third of its pixel width,
 which the capture list states for each of its images.
+The scale is the compositor's own `--scale`,
+not the app's `SLINT_SCALE_FACTOR`.
 
 ## The AVIF settings
 
@@ -111,6 +113,10 @@ and `avif-search.ts` walks the search.
 The measurement the search is designed around,
 and the settings it lands on for crisp text,
 are recorded in `doc/captures.md`.
+The rule stays as written:
+scoring at display size instead would discard the detail the three-pixel capture exists for.
+The encoder is `avifenc` of the system `libavif` package,
+as the desktop runner already depends on the system ImageMagick.
 
 Measured on 2026-12-03 over the gallery's 34 captures,
 correcting the count an earlier commit message gave (14 lossless and 20 lossy):
@@ -153,6 +159,7 @@ the one the SDK lists;
 the phone is a `Nexus 5` device definition on the installed system image.
 
 No tablet and no Android desktop windowing are captured,
+no macOS and no Windows capture is committed either,
 and the desktop side is the standard two-pane window,
 the narrow window,
 an ultrawide window,

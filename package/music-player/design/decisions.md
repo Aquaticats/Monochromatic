@@ -847,6 +847,9 @@ the rows past the hinge pause and then jump.
 (Clarified by the session on 2026-12-03,
 after a round read the earlier wording as moving only the drawn text,
 which left a text over its neighbour's row and away from its own tap target.)
+Asked on 2026-12-03 for the tabletop captures,
+the human answered "Build E3,
+then capture".
 Built on Android in `20710fb077` (2026-12-03):
 the strip is as tall as the gap from the band's bottom edge to the crossing row's highest text,
 and the deck moves its groups whole.
