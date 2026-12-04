@@ -852,10 +852,10 @@ fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_deletion(
     fs::create_dir_all(duo.global_root().join("cargo").join(GIT_CRATE))
         .expect("make the global crate directory");
     symlink(
-        version_directory(&duo.repository_root(), GIT_CRATE, "1.0.0"),
+        version_directory(&duo.repository_root(), GIT_CRATE, "0.9.0"),
         current_link(&duo.global_root(), GIT_CRATE),
     )
-    .expect("the global root forwards to the older version");
+    .expect("the global root forwards to the oldest version");
     duo.list_own_worktree();
     prune_toolchain(&duo.rig.scope, &duo.rig.runner, &[], false).expect("pruned");
 
@@ -999,6 +999,16 @@ fn prune_never_removes_a_version_the_other_root_forwards_to() {
     for version in ["0.4.5", "0.5.0", "0.6.0"] {
         forwarded.install_under(&forwarded.repository_root(), version);
     }
+    // What: the link moved back to the oldest version, which is the one the rule plans to delete.
+    // Why: `install_under` points the link at the newest version it installed, and this control is about a copy
+    //  the forward keeps while the rule would otherwise remove it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unlinkSync(currentLink(repo)); symlink('0.4.5', currentLink(repo));
+    // ```
+    fs::remove_file(current_link(&forwarded.repository_root(), GIT_CRATE))
+        .expect("unlink the link the last install pointed at its newest version");
     symlink("0.4.5", current_link(&forwarded.repository_root(), GIT_CRATE))
         .expect("current at the forwarded version");
     fs::create_dir_all(forwarded.global_root().join("cargo").join(GIT_CRATE))
