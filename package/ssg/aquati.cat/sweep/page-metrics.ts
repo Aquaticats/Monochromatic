@@ -950,13 +950,14 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
       },),
       other: background,
     },);
+    /* oxlint-disable unicorn/prefer-number-coercion -- the computed font size arrives with its unit, and Number('16px') is NaN where the leading number is the size */
     /**
      The run's computed font size in CSS pixels.
 
      The browser serializes a computed length with its unit (`16px`), and this reads the number in front of it.
      */
-    /* oxlint-disable-next-line unicorn/prefer-number-coercion -- the computed font size arrives with its unit, and Number('16px') is NaN where the leading number is the size */
     const fontSizePx = Number.parseFloat(style.fontSize,);
+    /* oxlint-enable unicorn/prefer-number-coercion */
     /**
      Whether the run's computed weight reaches what this probe calls bold.
      */

@@ -199,6 +199,7 @@ function numberOr({
     flag,
     fallback: String(fallback,),
   },);
+  /* oxlint-disable unicorn/prefer-number-coercion -- a flag's word has always been read as the digits it opens with, where Number() reads the whole word: 250ms is NaN there and 1e3 is a thousand */
   /**
    The text as a whole number.
 
@@ -206,11 +207,11 @@ function numberOr({
    digits and goes on is read as those digits, and `Number` would read the whole word instead
    (`sweep/README.md`, "Why the numbers a flag carries keep their parser").
    */
-  /* oxlint-disable-next-line unicorn/prefer-number-coercion -- a flag's word has always been read as the digits it opens with, where Number() reads the whole word: 250ms is NaN there and 1e3 is a thousand */
   const value = Number.parseInt(
     text,
     10,
   );
+  /* oxlint-enable unicorn/prefer-number-coercion */
   if (Number.isNaN(value,)) throw new Error(`${flag} needs a whole number, not ${text}`,);
   return value;
 }
@@ -245,14 +246,15 @@ function numbersOr({
   },);
   return text.split(',',)
     .map(function asNumber(part,) {
-    /**
-     The part as a whole number, read as the digits it opens with, exactly as a single number flag is read.
-     */
-      /* oxlint-disable-next-line unicorn/prefer-number-coercion -- one member of a list is read the way a single flag's word is, and Number() would read the whole part: 250ms is NaN there */
+      /* oxlint-disable unicorn/prefer-number-coercion -- one member of a list is read the way a single flag's word is, and Number() would read the whole part: 250ms is NaN there */
+      /**
+       The part as a whole number, read as the digits it opens with, exactly as a single number flag is read.
+       */
       const value = Number.parseInt(
         part.trim(),
         10,
       );
+      /* oxlint-enable unicorn/prefer-number-coercion */
       if (Number.isNaN(value,)) throw new Error(`${flag} needs whole numbers, not ${part}`,);
       return value;
     },);
