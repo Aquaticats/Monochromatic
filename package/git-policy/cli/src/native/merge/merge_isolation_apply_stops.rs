@@ -29,10 +29,7 @@ use crate::diagnostics::{
 };
 /// The merge another command left open in this checkout,
 /// which a save that found one names instead of a lock.
-use crate::merge_isolation_a_merge_that_is_open::{
-    AnOpenMerge,
-    an_open_merge,
-};
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 use crate::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
     WhyTheMergeIsSaved,
@@ -48,6 +45,9 @@ use crate::merge_isolation_apply_save::{
 use crate::merge_isolation_carry_apply::CarryFailure;
 use crate::merge_isolation_git_reads::Session;
 use crate::merge_isolation_journal::MergeIntent;
+/// The reading of that merge,
+/// which says which of the two holds the checkout.
+use crate::merge_isolation_open_merge::an_open_merge;
 use crate::merge_isolation_recovery::{
     MergeRecoveryAction,
     RecoveryPlace,

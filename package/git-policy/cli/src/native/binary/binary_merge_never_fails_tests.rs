@@ -52,6 +52,7 @@ use super::support::{
     run_wrapped,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
@@ -1386,7 +1387,8 @@ fn the_scan_sees(
 ///  The variable that shortens the wait a merge makes for a merge another command left open,
 ///  so a control of what a held merge does reaches that bound in a moment instead of a minute.
 /// Why:
-///  The shipped bound is `MERGE_LOCK_CEILING`, and three controls of the owner's own commands would pay it each;
+///  The shipped bound is `MERGE_LOCK_CEILING`,
+///  and three controls of the owner's own commands would pay it each;
 ///  a build without the `test-only-switches` feature answers nothing to this variable.
 ///
 /// In TS you'd write (pseudocode):
@@ -1583,7 +1585,8 @@ fn conclude_the_open_merge(
 ///  Native Git refuses such a merge at once with `error: Merging is not possible because you have unmerged files.`,
 ///  `fatal: Exiting because of an unresolved conflict.` and status 128,
 ///  and the owner's bar is that nothing other processes do ends a merge the person typed with a nonzero status
-///  (`SPEC.md`, "Merges and commits never fail").
+///  (`SPEC.md`,
+///  "Merges and commits never fail").
 ///  The merge that concludes inside the wait is the case where the second merge runs on the new head,
 ///  so its first parent is the merge commit the first one became.
 ///
@@ -1665,7 +1668,8 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
 /// Why:
 ///  This is the behaviour the owner's answer gives a merge that meets a lock another program holds,
 ///  applied to the other thing another process does to the checkout
-///  (`SPEC.md`, "Merges and commits never fail"):
+///  (`SPEC.md`,
+///  "Merges and commits never fail"):
 ///  the branch has not moved,
 ///  nothing of the held merge is in the checkout,
 ///  and the next git command finishes it once that merge is concluded.

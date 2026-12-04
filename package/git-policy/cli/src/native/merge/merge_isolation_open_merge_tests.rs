@@ -6,6 +6,9 @@
 //! Each runs real Git in a disposable repository.
 
 use super::*;
+/// The markers of the operations that are not a merge,
+/// which this file keeps because it is declared before the round's own list.
+use crate::merge_isolation_a_merge_that_is_open::OTHER_OPERATIONS;
 /// The sentence that names the merge another command left open.
 use crate::merge_isolation_open_merge_words::the_merge_that_is_open;
 use crate::test_support::{
@@ -357,4 +360,29 @@ fn the_wait_ends_when_the_open_merge_concludes() {
         "the branch names a merge commit"
     );
     remove(parent.as_path());
+}
+
+/// What:
+///  The markers that say a checkout is not a plain merge are the ones the round leaves to native Git,
+///  less `MERGE_HEAD` itself.
+/// Why:
+///   The list in `merge_isolation_a_merge_that_is_open.rs` is written before the round's own constant is declared,
+///  because the folder's file order forbids one file to use a file listed after it,
+///  so the list is a copy,
+///  and a copy of a list drifts:
+///  this control fails on the day either list learns a marker the other lacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(OTHER_OPERATIONS).toEqual(IN_PROGRESS_MARKERS.filter((name) => name !== MERGE_HEAD));
+/// ```
+#[test]
+fn the_markers_of_other_operations_are_the_ones_the_round_knows() {
+    let mut the_rounds: Vec<&str> = Vec::new();
+    for name in crate::merge_isolation_run_types::IN_PROGRESS_MARKERS {
+        if *name != MERGE_HEAD {
+            the_rounds.push(name);
+        }
+    }
+    assert_eq!(OTHER_OPERATIONS, the_rounds.as_slice());
 }

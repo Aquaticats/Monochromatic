@@ -182,7 +182,8 @@ pub struct Plan<'a> {
     /// The merge another command left open in this checkout,
     /// when its wait ended with that merge still open:
     /// this merge's result is saved beside the checkout for a later command instead of being applied here.
-    pub an_open_merge: Option<&'a AnOpenMerge>,
+    /// Crate-visible because that merge's own record is not part of this library's published surface.
+    pub(crate) an_open_merge: Option<&'a AnOpenMerge>,
 }
 
 /// The text a finding or failure puts on standard error,
