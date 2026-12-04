@@ -81,6 +81,13 @@ const REFUSING_SIZE_AT_THE_HEAD = 'refuse-size-at-the-head';
 const REFUSING_UNRECOGNIZED = 'refuse-unrecognized';
 
 /**
+ Behaviour whose head member writes part of an answer and then reports its own backend failing, so the
+ request ends at that member in a wording Pi's retry repeats and the retried request reaches the next
+ member.
+ */
+export const FAILING_AFTER_OUTPUT = 'fail-after-output';
+
+/**
  Every behaviour a session may select, so a typo fails the run instead of answering.
  */
 const BEHAVIOURS: ReadonlySet<string> = new Set([
@@ -93,6 +100,7 @@ const BEHAVIOURS: ReadonlySet<string> = new Set([
   REFUSING_SIZE_EVERYWHERE,
   REFUSING_SIZE_AT_THE_HEAD,
   REFUSING_UNRECOGNIZED,
+  FAILING_AFTER_OUTPUT,
 ],);
 
 //endregion Behaviour the session chooses
@@ -146,6 +154,24 @@ const SERVER_ERROR_500_QUOTED = '500 "Error from inference backend: 500 Internal
  from the `modelError` field of both runs' `summary.json` of 2026-12-01.
  */
 const SPENT_QUOTA_QUOTED = '402 "Insufficient quota and token balance: consider upgrading your subscription on https://synthetic.new/billing"';
+
+/**
+ The backend failure two writer runs recorded after part of an answer had been written, in the quoted
+ form the installed adapter gives a mid-stream frame.
+
+ Capture: 85 characters, `doc/captures.md` under "A member's own backend failure, quoted form", from
+ the `modelError` field of both runs' `summary.json` of 2026-12-03.
+ */
+const BACKEND_FAILURE_QUOTED = '"Error from inference backend: engine-core error: engine core reported fatal failure"';
+
+/**
+ Prose the head member writes before its backend fails.
+
+ Made up: no run kept the frames that carried a mid-stream failure, only what had reached Pi, so no
+ claim about a member's prose rests on it. Boundary: output exposed before the failure, which is what
+ decides that the request ends at that member instead of moving on.
+ */
+const PARTIAL_ANSWER = 'The failing test names the record, so I will read it first';
 
 /**
  Cloudflare 523, as that error page heads it.
@@ -396,6 +422,72 @@ function answerStream({
 }
 
 /**
+ Report output and then a failure as two kinds of event Pi's stream reader takes.
+
+ @param model - member that failed
+
+ @param errorMessage - failure text the member reported
+
+ @returns stream that exposes prose and then fails
+
+ @example
+ ```ts
+ failingAfterOutputStream({ model, errorMessage: BACKEND_FAILURE_QUOTED });
+ ```
+ */
+function failingAfterOutputStream({
+  model,
+  errorMessage,
+}: {
+  readonly model: MemberIdentity;
+  readonly errorMessage: string;
+},): AssistantMessageEventStream {
+  /**
+   Stream the pool reads to its terminal event.
+   */
+  const stream = createAssistantMessageEventStream();
+  /**
+   Part of an answer the member had written when it failed.
+   */
+  const message: AssistantMessage = {
+    ...messageOf({
+      model,
+      text: PARTIAL_ANSWER,
+    },),
+    stopReason: 'error',
+    errorMessage,
+  };
+  stream.push({
+    type: 'start',
+    partial: message,
+  },);
+  stream.push({
+    type: 'text_start',
+    contentIndex: 0,
+    partial: message,
+  },);
+  stream.push({
+    type: 'text_delta',
+    contentIndex: 0,
+    delta: PARTIAL_ANSWER,
+    partial: message,
+  },);
+  stream.push({
+    type: 'text_end',
+    contentIndex: 0,
+    content: PARTIAL_ANSWER,
+    partial: message,
+  },);
+  stream.push({
+    type: 'error',
+    reason: 'error',
+    error: message,
+  },);
+  stream.end(message,);
+  return stream;
+}
+
+/**
  Size of everything a member would receive, counted in characters.
 
  @param context - transcript the pool forwards
@@ -551,6 +643,12 @@ function play({
     return refusalStream({
       model,
       errorMessage: SIZE_REFUSAL,
+    },);
+  }
+  if ((behaviour === FAILING_AFTER_OUTPUT) && isHead) {
+    return failingAfterOutputStream({
+      model,
+      errorMessage: BACKEND_FAILURE_QUOTED,
     },);
   }
   if (behaviour === REFUSING_UNRECOGNIZED) {
