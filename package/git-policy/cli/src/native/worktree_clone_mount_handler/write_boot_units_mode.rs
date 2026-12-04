@@ -221,7 +221,7 @@ fn write_plan(
         .count();
     let stood: usize = lines.len() - wrote;
     return Ok(format!(
-        "the plan's {} file(s) under {SYSTEM_UNIT_DIRECTORY}: {} written and {} already as this build writes them\n{}\nnothing was loaded or enabled: `systemctl daemon-reload` and `systemctl enable --now` are the person's acts, and this mode starts no unit and installs none of the other root-owned files",
+        "the plan's {} file(s) under {SYSTEM_UNIT_DIRECTORY}: {} written and {} already as this build writes them\n{}\nnothing was loaded or enabled: the manager's own re-read of the unit files it holds and the enabling of the gate are the person's acts, and this mode starts no unit, runs no other program and installs none of the root-owned files",
         plan.len(),
         wrote,
         stood,

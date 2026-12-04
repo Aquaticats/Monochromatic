@@ -28,6 +28,11 @@
 
 use crate::checkout_boot_units::InstalledUnitFile;
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::foundation::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+    write_plain_file,
+};
 use crate::worktree_clone_mount_handler::write_boot_units_mode_refusals::WriteBootUnitsFailure;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -130,7 +135,7 @@ pub fn what_each_file_needs(
     let mut needs: Vec<WhatOneFileNeeds> = Vec::with_capacity(plan.len());
     for file in plan {
         let target: PathBuf = target_of(root, file.path.as_path())?;
-        let standing: Option<Vec<u8>> = match std::fs::read(target.as_path()) {
+        let standing: Option<Vec<u8>> = match read_plain_file(target.as_path(), SMALL_FILE_LIMIT) {
             Ok(bytes) => Some(bytes),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => {
@@ -237,7 +242,7 @@ pub fn write_one(
         };
     })?;
     let writing: PathBuf = beside(path, "writing");
-    let written: std::io::Result<()> = std::fs::write(writing.as_path(), text.as_bytes())
+    let written: std::io::Result<()> = write_plain_file(writing.as_path(), text.as_bytes())
         .and_then(|()| {
             return std::fs::set_permissions(
                 writing.as_path(),

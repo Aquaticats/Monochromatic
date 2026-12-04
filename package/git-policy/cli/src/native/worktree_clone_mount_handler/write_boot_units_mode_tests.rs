@@ -359,8 +359,13 @@ fn a_second_run_over_bytes_another_writer_left_refuses_and_replaces_nothing() {
     let request: WriteBootUnitsRequest = fixture.request();
     let plan: Vec<InstalledUnitFile> = plan_for(fixture.checkout().as_path());
     let first: &InstalledUnitFile = plan.first().expect("the plan's first file");
+    let second: &InstalledUnitFile = plan.get(1).expect("the plan's second file");
     let at: PathBuf = written(&fixture, first.path.as_path());
+    let absent: PathBuf = written(&fixture, second.path.as_path());
     let _mine: String = write(&fixture, &request, true).expect("the route's own facts");
+    // A file the refused run must not recreate is taken away, so "nothing was written" is a fact about this run rather
+    // than about the first one.
+    std::fs::remove_file(absent.as_path()).expect("the second file is taken away");
     const ANOTHER_WRITER: &str = "[Service]\nExecStart=/bin/false\n";
     std::fs::write(at.as_path(), ANOTHER_WRITER).expect("the other writer's file");
     let failure: WriteBootUnitsFailure = write(&fixture, &request, true)
@@ -376,17 +381,11 @@ fn a_second_run_over_bytes_another_writer_left_refuses_and_replaces_nothing() {
         ANOTHER_WRITER,
         "the file another writer left stands exactly as it was"
     );
-    for file in &plan {
-        let one: PathBuf = written(&fixture, file.path.as_path());
-        if one == at {
-            continue;
-        }
-        assert!(
-            !one.exists(),
-            "the run that refused wrote {} as well",
-            one.display()
-        );
-    }
+    assert!(
+        !absent.exists(),
+        "the run that refused wrote {} as well",
+        absent.display()
+    );
 }
 
 /// What:

@@ -3679,18 +3679,30 @@ and then the same stop says so instead of claiming a route:
 it names the plan's file and the reader's reason,
 and names the pool's answer for the clone's name as the read that failed.
 
-#### The boot and shutdown units, built and reached by no command
+#### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's unit and drop-in texts are built in `src/native/checkout_boot_units/`,
 with the immutable underlay entry's verdict beside them in `src/native/checkout_underlay_entry/`,
-and no command installs one of them:
-`doctor` prints the root-once commands and runs none,
-no release writes a unit file,
-and `zfs-root shutdown-unmount` refuses,
-naming the step whose boot unit runs it.
+and one command writes them where systemd reads them:
+`monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`.
+It reads the checkout the route's record proved,
+builds every text before it writes one so a value a unit line cannot carry
+writes nothing,
+writes only inside `/etc/systemd/system`,
+leaves a file that already stands as this build writes it,
+refuses a file another writer left unless you pass `--replace`,
+and `--print` answers the same texts and writes nothing.
+It loads nothing and enables nothing,
+installs none of the root-owned files,
+and runs no `systemctl`:
+the manager's own re-read of the unit files,
+enabling the gate and installing the root-owned file stay your acts.
 The migration,
-the property changes and the install are your own act,
+the property changes and the install are your own act too,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
+`doctor` prints the root-once commands and runs none,
+and `zfs-root shutdown-unmount` still refuses,
+naming the step whose boot unit runs it.
 The texts themselves are read by a real manager in a throwaway guest only:
 `e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
