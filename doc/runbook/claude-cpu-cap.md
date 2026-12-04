@@ -360,18 +360,24 @@ it only records what the machine does under real work (user decision,
 
 ## Known gaps
 
-- The session watch ends no process and signals none:
-  it reads,
-  logs and tells.
-  Since 2026-12-04 it tells a hook run from every other direct child of a session by the POSIX session and the controlling
+- The session watch tells a hook run from every other direct child of a session by the POSIX session and the controlling
   terminal the kernel started it in,
   not by its age,
   so the false positive the owner recorded (a server that starts late reading as a hook run) is gone;
   what the test can still take for a hook run,
   and what it misses,
   is the package README's list.
-  Nothing is ended on it yet:
-  the window and the byte number a no-progress test would use are not decided.
+- A hook run that makes no progress is ended by the session watch,
+  with its descendants,
+  once nothing of it moved across two of the watcher's own intervals;
+  which word the unit starts the watcher with decides whether it ends,
+  `Environment=CPU_WATCH_HOOK_RUN_MODE` in `systemd/claude-cpu-watch.service`,
+  and the unit in the repository says `report`,
+  which writes the line it would write and signals nothing.
+  The package README,
+  "A hook run that makes no progress",
+  gives the test,
+  the two signals and what the test gives up.
 - A session whose process name (`comm`) is not `claude` is not seen by the session watch.
   Every session on this host is `claude` (measured 2026-12-02T23:44:57-05:00).
 - The session watch counts a process that a tool command started through `systemd-run --scope` as outside the
