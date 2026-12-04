@@ -93,12 +93,13 @@ fn unlisted_policies_run_only_when_built_in() {
     assert_eq!(
         off,
         [
+            // Registry order, which is the order the pass runs them in.
+            PolicyId::NameDescription,
             PolicyId::MarkdownAutofix,
             PolicyId::ForbiddenRootContext,
             PolicyId::DependentVersionBump,
             PolicyId::CatalogSpecifiers,
             PolicyId::ForbiddenStrings,
-            PolicyId::NameDescription,
         ]
     );
 }
