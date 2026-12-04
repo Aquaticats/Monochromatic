@@ -9316,6 +9316,9 @@ the queue's own states,
 `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
 and the commit service's journal,
 so a person who reads that a filling happens after the add returns is told where to look for what became of it.
+The detail of a relink's hand-over also names the record that hand-over wrote,
+which is the name the queue files under those states,
+so one look there answers whether the relinking has finished.
 A repair that did not finish,
 including a missing tool,
 prints one line per failure,

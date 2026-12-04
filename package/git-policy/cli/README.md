@@ -4487,6 +4487,16 @@ for as long as the service has not run the record,
  so run the command from your own line below if you need that state before the service gets to it.
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
+The success line names that record,
+ and the queue's states it moves through,
+ `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
+ and the commit service's journal beside them,
+ so one look answers whether the relinking has finished:
+ `done` says the service finished the record,
+ `pending` and `claimed` say it has not,
+ and `failed` says the service gave it up.
+The line this section words under "When a relink does not finish" is named by that same id,
+ so a record in `failed` and the line about it are found by one name.
 When no service can be reached at all (a session with no user service manager,
  such as a container,
  or a service program that cannot load under the limit on open files it is given),
