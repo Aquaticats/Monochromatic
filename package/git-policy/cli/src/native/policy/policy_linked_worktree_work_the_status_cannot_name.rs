@@ -162,13 +162,13 @@ fn refuse(request: WorkTheStatusCannotName<'_>) -> Result<Option<PolicyOutcome>,
         return Ok(None);
     }
     let message: String = submodule_work_message(request.command, holding.as_slice());
-    let named: Vec<String> = audit_entries(holding.as_slice());
+    let recorded: Vec<String> = audit_entries(holding.as_slice());
     return Ok(Some(reject(
         request.location,
         request.command,
         request.seen,
         "submoduleWork",
-        named.as_slice(),
+        recorded.as_slice(),
         message,
     )));
 }
