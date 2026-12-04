@@ -1733,6 +1733,17 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    never the birth time of the worktree's own folder,
    which a snapshot keeps from the subvolume it was taken from:
    a worktree made as a snapshot therefore does not read as old as the checkout it came from;
+   a process this account cannot see into whose kernel-shown program name is on the wrapper's short list is gone past
+   instead of keeping the worktree,
+   and the notice names the program and says the removal went on past a listed program rather than that the program is
+   outside the worktree:
+   the list holds `kscreenlocker_g`,
+   the KDE screen locker,
+   which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+   adding a program is a change to the wrapper and never a setting,
+   and the list gives up that a listed program which really works in the worktree loses that folder,
+   that nothing measures the screen locker never does,
+   and that any program whose first 15 characters match also matches;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,

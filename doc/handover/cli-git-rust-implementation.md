@@ -10293,8 +10293,22 @@ and a copy that ended always leaves its record.
       Nobody has run the whole `source_guard` module or the layout lint on `main` since `6a2ecdda93`:
       every wrapper merge after it ran them on its own branch,
       and several landed on trees nobody built.
-      A round runs them on `main`'s tip and mends what a list or a placement mends,
-      and a green run of both on the release's tip is a condition of the wrapper's next alpha.
+      A round ran them on `main`'s tip on 2026-12-04:
+      no guard is red,
+      and the layout lint's findings are those that already stood at `6a2ecdda93`
+      (the folder links that the crate split untangles,
+      files over the line limit,
+      and a lint library that does not build against the pinned nightly,
+      issue 6766);
+      no wrapper merge since brought one.
+      So the wrapper's next alpha asks for the guards green on the release's tip
+      and no layout finding beyond those.
+      The gate after `0.6.1-alpha.61` ended red and incomplete:
+      a signal ended its suite after a test of the forced removal's stop stage failed,
+      and a test of a commit's shadow tree failed only in the gate's container;
+      `package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.61-2026-12-04.md` holds the run,
+      a round is queued on each of the two,
+      and the next alpha also waits for a gate that runs to its last test.
       Issue 6358,
       the cost of a commit of thousands of files:
       a round's four mends merged as `4530203451`,
