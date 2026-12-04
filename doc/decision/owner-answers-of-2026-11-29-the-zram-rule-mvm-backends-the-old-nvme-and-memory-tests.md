@@ -7801,7 +7801,7 @@ whole:
 > when the open merge outlasts the minute,
 > the same refusal comes a minute later than it does today.
 
-## The owner's three answers read at 2026-12-04T05:44:00-05:00: the screen locker, and the name policy of issue 574
+## The owner's three answers recorded at 2026-12-04T05:41:43-05:00: the screen locker, and the name policy of issue 574
 
 Three questions went through the question tool after a gate read by Claude Sonnet of their draft,
 a second pass by the same vendor as the coordinating session and not an independent review.
