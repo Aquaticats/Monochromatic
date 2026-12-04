@@ -19,8 +19,12 @@ export type Label =
     | 'siteDescription'
     | 'chooseALang'
     | 'searchPlaceholder'
+    | 'searchNoResults'
+    | 'searchFailed'
     | 'postNotInLang'
-    | 'redirectingToLangChooser'
+    | 'postNotInLangBody'
+    | 'notFoundTitle'
+    | 'notFoundBody'
     | 'themeToggle'
     | 'langSwitcher'
     | 'published'
@@ -30,4 +34,6 @@ export type Label =
     | 'alertImportant'
     | 'alertNote'
     | 'alertTip'
-    | 'alertWarning';
+    | 'alertWarning'
+    | 'verdictCorrect'
+    | 'verdictWrong';

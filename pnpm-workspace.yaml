@@ -1,4 +1,8 @@
 allowBuilds:
+  # Its postinstall only fetches Wasmtime for local `fastly compute serve` testing; the site's
+  # Fastly app builds and publishes without it (package/ssg/aquati.cat/fastly-serve/README.md),
+  # and an unlisted script fails the install with ERR_PNPM_IGNORED_BUILDS.
+  '@fastly/js-compute': false
   '@vscode/ripgrep': false
   core-js: false
   esbuild: false
@@ -56,6 +60,12 @@ catalog:
   '@earendil-works/pi-coding-agent': '>=1.7.0'
   '@earendil-works/pi-tui': '>=1.7.0'
   '@electron/packager': '>=20.3.1'
+  # The Fastly mirror's three packages, pinned exactly rather than with a caret: the technology vetting approved exactly
+  # these versions and the design's step 11 control compares them to what pnpm installs
+  # (package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md, "Recommendation", condition 1).
+  '@fastly/cli': '17.2.0'
+  '@fastly/compute-js-static-publish': '8.1.1'
+  '@fastly/js-compute': '4.4.2'
   '@homebridge/dbus-native': '>=0.7.9'
   '@inquirer/checkbox': '>=5.3.1'
   '@inquirer/input': '>=5.2.1'
@@ -254,6 +264,17 @@ nodeLinker: isolated
 
 overrides:
   '@anthropic-ai/sdk': 'catalog:'
+  # Clear the node-tar advisories Dependabot opened on tar@7.5.24 (19 alerts,
+  # 18 high and 1 medium; GHSA-xm6h-2993-3ch9 and its siblings, whose first
+  # patched versions are 8.0.0 and 8.0.2). The one consumer is
+  # @bytecodealliance/weval@0.5.1, which @fastly/js-compute@4.4.2 brings into
+  # the Fastly mirror's build; tar 8 changed extract() from a stream to an
+  # async call taking the archive as `input`, so weval's single call is patched
+  # beside this override (patches/@bytecodealliance__weval@0.5.1.patch).
+  # 8.0.5 is the newest 8.x inside the 24h minimumReleaseAge. Drop the pair when
+  # weval reads tar 8 itself.
+  # doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md
+  '@bytecodealliance/weval>tar': '8.0.5'
   # Drop @earendil-works/pi-* transitive deps that this workspace does not
   # exercise: either unused in the published dist, loaded only via lazy
   # `import()` inside provider modules, or loaded through an optional fallback.
@@ -491,6 +512,12 @@ overrides:
   # every consumer accepts `^4` or `^3.25 || ^4`, so the floor stays in range.
   'zod': '>=4.6.6'
 
+patchedDependencies:
+  # weval 0.5.1 pipes its decompressed tar.xz release asset into
+  # tar.extract({cwd, strip, filter}); tar 8 takes it as `input` and returns a
+  # promise. The patch moves that one call, and nothing else.
+  '@bytecodealliance/weval@0.5.1': patches/@bytecodealliance__weval@0.5.1.patch
+
 packageExtensions:
   # mitata calls `import('@mitata/counters')` at runtime to add hardware
   # performance counters (cycles, instructions, IPC, cache, branches) to its
@@ -554,6 +581,10 @@ packageExtensions:
 packageImportMethod: clone-or-copy
 packages:
   - 'package/*/*'
+  # The Fastly Compute app is its own npm project inside the site package. It is a workspace member so that the three
+  # versions it uses come from the catalog above, which is the only place this repository writes a version, and so that
+  # CI installs it with the one frozen install the publish then calls the publisher's CLI out of.
+  - 'package/ssg/aquati.cat/fastly-serve'
 peerDependencyRules:
   allowedVersions:
     # rolldown-plugin-dts 0.28.8 declares `typescript: ~7.0.0`, but it only

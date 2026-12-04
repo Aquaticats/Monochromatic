@@ -201,7 +201,8 @@ pub struct Bootstrap {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Options = { rustComponents?: string[]; rustTargets?: string[]; cargoFeatures?: string[]; ... };
+/// type Options = { rustComponents?: string[]; rustTargets?: string[]; cargoFeatures?: string[];
+///   cargoNoDefaultFeatures?: boolean; ... };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Options {
@@ -211,6 +212,21 @@ pub struct Options {
     pub rust_targets: Option<Vec<String>>,
     /// `cargo binstall --features` values.
     pub cargo_features: Option<Vec<String>>,
+    /// What:
+    /// Whether a `cargo-binstall` row compiles the crate with its default features off,
+    /// which the route passes as `--no-default-features`.
+    /// Why:
+    /// A crate whose default features link a library this machine no longer exports builds only this way,
+    /// and a `cargo-binstall` row that names no prebuilt archive is compiled.
+    /// A boolean rather than the `Option<Vec<String>>` its siblings take,
+    /// because cargo's own `--no-default-features` is a switch and names no value;
+    /// `false` reads the same as the field being absent.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// cargoNoDefaultFeatures: boolean;
+    /// ```
+    pub cargo_no_default_features: bool,
     /// Release-asset glob that picks one asset when a repository's asset names are ambiguous.
     pub asset: Option<String>,
     /// Tag prefix that selects one program's releases in a repository that tags several programs
@@ -332,6 +348,16 @@ pub struct LockedTool {
     pub artifacts: Vec<(String, Artifact)>,
 }
 
+/// What:
+/// The methods of `LockedTool`.
+/// Why:
+/// One lock entry's declaration and its resolved version are read together,
+/// so the questions a row answers live beside the type instead of in each caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the functions that read a lock entry
+/// ```
 impl LockedTool {
     /// What:
     /// The rustup channel this row names:

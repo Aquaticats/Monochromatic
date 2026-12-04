@@ -67,6 +67,37 @@ on 2026-12-02 about 21:15 to 21:17 local time.
   `cmd audio set-enable-hardening` is not in the help text (not run);
   `cmd media_session volume --stream 3 --set 10` twice after the override was cleared.
 
+## The music player's `targetSdk` 37 probe on this device
+
+The music player ran this check on 2026-12-02T21:15:32 to 21:17-05:00,
+with the installed 0.1.13 app (Android 17,
+API 37,
+`targetSdk` 36) and `cmd audio set-hardening enable`,
+which applies the API 37 background-audio rules to every app whatever its target:
+
+- playback started by a media key while the app was visible kept advancing for 20 s on the home screen;
+- it paused from the background,
+  and resumed from the background on a media key after 20 s paused;
+- the app held a `mediaPlayback` foreground service (media3),
+  and `dumpsys audio` logged no `AudioHardening` line for the app,
+  while its section did log lines for the shell's volume calls,
+  so the probe can show a block.
+
+The owner heard the background playback.
+Not covered then:
+the next track starting by itself at a track's end in the background,
+and the notification or lock screen buttons after the process was killed.
+The first was checked on the same device on 2026-12-03 and works;
+the second is the playback resumption of
+[the media3 record](music-player-android-media3-playback-resumption-requirements.md).
+So `targetSdk` moves to 37,
+and `package/music-player/android-app/app/build.gradle.kts` carries the value and its reason.
+Audio focus regained after a call was ruled out of scope by the owner (D140).
+The phone was restored:
+playback paused,
+the hardening override cleared (`mHardeningOverride=0`),
+media volume 10.
+
 ## Verified workarounds
 
 - Use `set-hardening` and `clear-hardening`;

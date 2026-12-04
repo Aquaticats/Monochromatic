@@ -249,7 +249,22 @@ fun feedbackOverlay(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
         messages.forEach { message ->
             key(message.id) {
-                feedbackMessageSurface(message = message, onDismiss = onDismiss, onAction = onAction)
+                // What:     A message is one block, so it hops whole past the hinge band of tabletop posture (E3).
+                // Why:      The overlay floats over the content, and a notice whose words sat on the fold would be
+                //           unreadable; the block's own text is what the band is measured against.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <HoppedBlock band={band}>{(measure) => <Message modifier={measure} />}</HoppedBlock>
+                // ```
+                tabletopHoppedBlock(band = LocalTabletopBand.current) { textBounds ->
+                    feedbackMessageSurface(
+                        message = message,
+                        onDismiss = onDismiss,
+                        onAction = onAction,
+                        textBounds = textBounds,
+                    )
+                }
             }
         }
     }
@@ -270,6 +285,7 @@ private fun feedbackMessageSurface(
     message: FeedbackMessage,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
+    textBounds: Modifier = Modifier,
 ) {
     // What:     `val container` selects the surface color for the message kind.
     // Why:      Error state uses the error container and Undo uses the neutral high surface,
@@ -333,7 +349,16 @@ private fun feedbackMessageSurface(
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = FEEDBACK_TEXT_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).padding(vertical = FEEDBACK_TEXT_VERTICAL_INSET),
+                // What:     The message's own words report themselves, and the hop is answered from them (E3).
+                // Why:      The surface's buttons are taller than its text, so a box would answer the strip too low.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <span ref={measure} style={{ paddingBlock: 4 }}>{message.text}</span>
+                // ```
+                modifier = Modifier.weight(1f, fill = false)
+                    .padding(vertical = FEEDBACK_TEXT_VERTICAL_INSET)
+                    .then(textBounds),
             )
             // What:     `message.actionLabel?.let` draws the action only when the message carries a label.
             // Why:      The Undo message offers its action through this label, and a null label means no action.

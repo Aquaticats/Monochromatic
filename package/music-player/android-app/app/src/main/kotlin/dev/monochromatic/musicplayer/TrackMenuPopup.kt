@@ -29,7 +29,10 @@ import androidx.compose.foundation.BorderStroke
 import dev.monochromatic.musicplayer.core.MenuAnchorOffset
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 import dev.monochromatic.musicplayer.core.MenuAnchorRequest
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
 import dev.monochromatic.musicplayer.core.TrackMenuAction
+import dev.monochromatic.musicplayer.core.tabletopBandInPopup
 import dev.monochromatic.musicplayer.core.accessKey
 import dev.monochromatic.musicplayer.core.label
 import dev.monochromatic.musicplayer.core.menuAnchorOffset
@@ -47,6 +50,7 @@ import androidx.compose.ui.input.key.type
 // import { widthIn, heightIn, padding, roundedCorners, verticalScroll } from "compose/foundation";
 // ```
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -88,6 +92,8 @@ import androidx.compose.material3.Text
 // ```
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -152,6 +158,16 @@ private val MENU_MAX_WIDTH: Dp = 280.dp
 // ```
 /** Corner radius of the popup container. */
 private val MENU_CORNER_RADIUS: Dp = 12.dp
+
+// What:     `private const val MENU_HEADING_CHILD: Int = 0` numbers the menu's heading among its own lines (E3).
+// Why:      The hinge strip is inserted before a child of the menu, and the heading that names the track comes first.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MENU_HEADING_CHILD = 0;
+// ```
+/** Index of the track-name heading among the menu's own lines. */
+private const val MENU_HEADING_CHILD: Int = 0
 
 // What:     `private val MENU_ELEVATION: Dp = 3.dp` lifts the menu container above the rows behind it.
 // Why:      The menu is a floating surface, so it casts a shadow the way the platform menus do.
@@ -351,10 +367,63 @@ fun trackMenuPopup(
     val density = LocalDensity.current
     /** Start inset in window pixels, which the placement rule uses as the menu's leftmost edge. */
     val startInsetPx: Int = with(density) { startInset.roundToPx() }
-    /** Position provider that places the menu at its row, rebuilt only when the row or the inset changes. */
+    // What:     `val popupOrigin` holds where the popup window was placed inside the host window (E3).
+    // Why:      The menu's rows report their own bounds inside the popup's window, so the hinge band has to be said in
+    //           that window's pixels before the two can be compared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [popupOrigin, setPopupOrigin] = useState(null);
+    // ```
+    /** Where the popup window sits in the host window's pixels, or null before its first placement. */
+    var popupOrigin: IntOffset? by remember { mutableStateOf<IntOffset?>(null) }
+    /**
+     * Position provider that places the menu at its row and records where it placed it, rebuilt when the row
+     * changes.
+     */
     val positionProvider: PopupPositionProvider = remember(anchor, startInsetPx) {
-        trackMenuPositionProvider(anchor = anchor, startInsetPx = startInsetPx)
+        /** The placement rule of D114, which answers where the menu goes. */
+        val placed: PopupPositionProvider = trackMenuPositionProvider(anchor = anchor, startInsetPx = startInsetPx)
+        object : PopupPositionProvider {
+            /**
+             * Window offset this menu is placed at, recorded so the hinge band can be said in the popup's own
+             * pixels (E3).
+             */
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset {
+                /** Where the rule puts this menu, in the host window's pixels. */
+                val at: IntOffset = placed.calculatePosition(
+                    anchorBounds = anchorBounds,
+                    windowSize = windowSize,
+                    layoutDirection = layoutDirection,
+                    popupContentSize = popupContentSize,
+                )
+                popupOrigin = at
+                return at
+            }
+        }
     }
+    // What:     `val bandHere` is the hinge band in the popup window's own pixels (E3).
+    // Why:      Without the translation the band would be compared with bounds measured from another window's zero,
+    //           and the menu would hop at the wrong place or not at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bandHere = band && popupOrigin ? tabletopBandInPopup(band, popupOrigin.y) : null;
+    // ```
+    /** The hinge band in this popup's pixels, or null when the window is not half-opened or the menu is not placed. */
+    val bandHere: TabletopBand? = LocalTabletopBand.current?.let { band ->
+        popupOrigin?.let { origin -> tabletopBandInPopup(band = band, originY = origin.y) }
+    }
+    /** Where the menu's own texts laid out, and the strip it opens at the hinge band (E3). */
+    val textHop = remember { TabletopChildHop() }
+    /** The strip this menu opens, from the text of its heading and its rows. */
+    val hop: TabletopRowHop by remember(textHop, bandHere) { derivedStateOf { textHop.hop(band = bandHere) } }
+    SideEffect { textHop.retain(children = (0..actions.size).toSet()) }
     // What:     `val dividers` holds one divider flag per action for this render pass.
     // Why:      Each row reads its own flag, so the divider decision is computed once.
     //
@@ -449,19 +518,32 @@ fun trackMenuPopup(
                 // ```ts
                 // heading({ text: title, maxLines: 1, overflow: "ellipsis" });
                 // ```
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(
-                        start = ROW_HORIZONTAL_PADDING + startInset,
-                        end = ROW_HORIZONTAL_PADDING,
-                        top = ROW_VERTICAL_PADDING,
-                        bottom = ROW_VERTICAL_PADDING,
-                    ),
-                )
+                Box(modifier = Modifier.fillMaxWidth().tabletopRowOffset(child = MENU_HEADING_CHILD, hop = hop)) {
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // What:     The heading reports its own glyph box, before the space around it (E3).
+                        // Why:      Only text may not sit on the band, and the heading's padding is not text (D130).
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // <div ref={measure(MENU_HEADING_CHILD)} style={{ padding: '8px 16px' }}>{title}</div>
+                        // ```
+                        modifier = Modifier.tabletopChildBounds(
+                            child = MENU_HEADING_CHILD,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ).fillMaxWidth().padding(
+                            start = ROW_HORIZONTAL_PADDING + startInset,
+                            end = ROW_HORIZONTAL_PADDING,
+                            top = ROW_VERTICAL_PADDING,
+                            bottom = ROW_VERTICAL_PADDING,
+                        ),
+                    )
+                }
                 for ((index, action) in actions.withIndex()) {
                     if (dividers[index]) {
                         HorizontalDivider(
@@ -507,8 +589,19 @@ fun trackMenuPopup(
                             }
                         }
                     }
+                    /** Child index of this action's row among the menu's own lines (E3). */
+                    val rowChild: Int = MENU_HEADING_CHILD + 1 + index
                     DropdownMenuItem(
-                        text = { Text(text = rowText) },
+                        text = {
+                            Text(
+                                text = rowText,
+                                modifier = Modifier.tabletopChildBounds(
+                                    child = rowChild,
+                                    hop = textHop,
+                                    drawnUnder = hop,
+                                ),
+                            )
+                        },
                         onClick = { onSelect(action) },
                         leadingIcon = { Icon(imageVector = trackMenuIcon(action), contentDescription = null) },
                         colors = MenuDefaults.itemColors(textColor = foreground, leadingIconColor = foreground),
@@ -519,6 +612,7 @@ fun trackMenuPopup(
                             bottom = ROW_VERTICAL_PADDING,
                         ),
                         modifier = Modifier
+                            .tabletopRowOffset(child = MENU_HEADING_CHILD + 1 + index, hop = hop)
                             .padding(horizontal = FOCUS_RING_OUTSET)
                             .widthIn(min = ITEM_MIN_TARGET)
                             .heightIn(min = ITEM_MIN_TARGET)

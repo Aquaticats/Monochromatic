@@ -26,6 +26,7 @@ import {
   FAKE_BINSTALL_SOURCE,
   FAKE_CURL_SCENARIO_VARIABLE,
   FAKE_CURL_SOURCE,
+  FAKE_NPM_SOURCE,
   FAKE_PODMAN_SOURCE,
   FAKE_POLICY_CLI_SOURCE,
   FAKE_RECORD_DIRECTORY_VARIABLE,
@@ -343,6 +344,20 @@ export function binstallSource(): string {
  */
 export function releaseProgramSource(): string {
   return FAKE_RELEASE_PROGRAM_SOURCE;
+}
+
+/**
+ Source of the stand-in `npm`, for a test of the route that installs a locked npm package.
+
+ @returns Node script source
+
+ @example
+ ```ts
+ await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
+ ```
+ */
+export function npmSource(): string {
+  return FAKE_NPM_SOURCE;
 }
 
 /**

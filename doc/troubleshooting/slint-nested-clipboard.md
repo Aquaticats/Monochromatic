@@ -151,6 +151,41 @@ or clipboard persistence after its owner exits.
 Clipboard management is available to clients connected to the nested socket,
 not to a separately bridged host selection.
 
+## An app's own `arboard` needs the `wayland-data-control` feature
+
+The music player's own copy path had the same shape one crate later.
+`copy_text` (`package/music-player/desktop-app/src/ui_files.rs`) used `arboard` 3.7.0 with no features,
+and in a nested Wayland session without X11 the app logged
+`feedback message shown in the window id=error-1 kind=Error` at the copy.
+
+In `arboard` 3.7.0,
+`Clipboard::new` (`src/platform/linux/mod.rs`,
+lines 132 to 149 of that release)
+tries the Wayland data-control clipboard only under the crate's `wayland-data-control` feature,
+and otherwise uses X11,
+which such a session does not have.
+With the feature,
+the clipboard's default wait is `foreground(false)`
+(`src/platform/linux/wayland.rs` line 65 of that release),
+so the copied text outlives the `Clipboard` value.
+
+The app now builds `arboard` with `features = ["wayland-data-control"]` on Linux,
+with its lock entries.
+After that,
+`row/ctrl-shift-c` and `click-through/toast-wide` each passed alone in the nested session
+(1 passed,
+0 failed),
+where every earlier run of that evening had failed them.
+
+A failed copy also explains a second check's failure through one toast:
+`click-through/toast-wide` raises its toast with `Ctrl+Shift+C` and waits `NOTICE_GONE_MS`
+(5,200 ms in `package/music-player/desktop-e2e/src/wide-interaction.ts`)
+before its control click on the row under the toast,
+a wait sized for the "Copied" toast.
+A failed copy raised an Error toast instead (`id=error-6 duration_ms=10760` at 03:49:59),
+still showing at the control click,
+so the row could not answer and the check timed out.
+
 ## What does not work
 
 Setting `WAYLAND_DISPLAY` alone does not guarantee clipboard isolation.

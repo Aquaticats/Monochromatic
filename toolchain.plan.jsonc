@@ -711,6 +711,16 @@
         "pagefind"
       ]
     },
+    // The browser driver the site sweep runs (package/ssg/aquati.cat/sweep/browse-with-agent-browser.ts). It is in the
+    // plan so the published workflow installs the version the lock records rather than whatever the runner has, the same
+    // way the build gets pagefind; its own `install` fetches the browser it drives, which no lock row can name.
+    "npm:agent-browser": {
+      "request": "npm:agent-browser@latest",
+      "route": "mpm-pnpm",
+      "bins": [
+        "agent-browser"
+      ]
+    },
     "betterleaks": {
       "request": "github:betterleaks/betterleaks@latest",
       "route": "bin-sourced",

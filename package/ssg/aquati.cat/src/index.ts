@@ -31,6 +31,17 @@ export {
 } from './build/compress-lib.ts';
 
 /**
+ Web app manifest the favicon generator writes.
+
+ @internal
+ */
+export {
+  WEB_MANIFEST_BACKGROUND_COLOR,
+  type WebManifest,
+  webManifest,
+} from './build/favicon.ts';
+
+/**
  Fingerprinted-filename primitives.
 
  @internal
@@ -55,7 +66,10 @@ export {
 
  @internal
  */
-export { css as calloutAlertCss, } from './component/callout-alert.ts';
+export {
+  css as calloutAlertCss,
+  type AlertType,
+} from './component/callout-alert.ts';
 
 /**
  Alert callout component, for its localized indicator label.
@@ -89,7 +103,10 @@ export { css as langSwitcherStyles, } from './component/lang-switcher.ts';
 
  @internal
  */
-export { html as postCardHtml, } from './component/post-card.ts';
+export {
+  css as postCardCss,
+  html as postCardHtml,
+} from './component/post-card.ts';
 
 /**
  Post grid markup.
@@ -141,11 +158,22 @@ export {
 } from './component/site-header.ts';
 
 /**
- Search widget styles.
+ Search widget styles and markup, for the font token, the phone-width dock and
+ the lines the client shows in place of results.
 
  @internal
  */
-export { css as siteSearchStyles, } from './component/site-search.ts';
+export {
+  css as siteSearchStyles,
+  html as siteSearchHtml,
+} from './component/site-search.ts';
+
+/**
+ Clean-URL rewrite the search dropdown applies to Pagefind result links.
+
+ @internal
+ */
+export { cleanResultUrl, } from './client/search-result-url.ts';
 
 /**
  Locale registry and the label vocabulary the pages render.
@@ -165,6 +193,17 @@ export {
  @internal
  */
 export { LANG_NAMES, } from './i18n/lang-names.ts';
+
+/**
+ Tag display names per locale, and the lookup that fails loudly on a gap.
+
+ @internal
+ */
+export {
+  MissingTagNameError,
+  TAG_NAMES,
+  tagName,
+} from './i18n/tag-names.ts';
 
 /**
  Content loading, frontmatter parsing, and post grouping.
@@ -193,6 +232,30 @@ export { warnOnAuthoredDateDivergence, } from './lib/date-divergence.ts';
  @internal
  */
 export { authorOffsetMinutes, } from './lib/git-dates.ts';
+
+/**
+ Git-derived post dates: the content-changing commit query, the skip-list
+ filter over its result, and the per-post resolution.
+ 
+ @internal
+ */
+export {
+  ABSENT,
+  type CommitAuthorDate,
+  dropSkippedCommits,
+  getPostDates,
+  splitCommitAuthorDate,
+} from './lib/git-dates.ts';
+
+/**
+ Full hashes of the mechanical commits a post's `updated` date ignores.
+
+ @internal
+ */
+export {
+  UPDATED_DATE_SKIP_HASHES,
+  UPDATED_DATE_SKIP_HASH_SET,
+} from './lib/updated-date-skips.ts';
 
 /**
  YAML frontmatter fence scanner.
@@ -261,17 +324,41 @@ export type { Logger, } from './lib/types.ts';
 
 /**
  Root index page: the language picker.
-
+ 
  @internal
  */
 export { indexPage, } from './page/index.ts';
+
+/**
+ The site's own not-found page, served for every missing address.
+ 
+ @internal
+ */
+export { notFoundPage, } from './page/not-found.ts';
+
+/**
+ Post language chooser page.
+
+ @internal
+ */
+export { namePage, } from './page/name.ts';
 
 /**
  Full post page and its missing-translation fallback.
 
  @internal
  */
-export { postPage, } from './page/post.ts';
+export {
+  postPage,
+  type PostTranslation,
+} from './page/post.ts';
+
+/**
+ Per-tag post listing page.
+
+ @internal
+ */
+export { tagPage, } from './page/tag.ts';
 
 /**
  Shared CSS-side constants.
@@ -281,6 +368,13 @@ export { postPage, } from './page/post.ts';
 export { FONT_WEIGHT_EMPHASIS, } from './style/constants.ts';
 
 /**
+ Global base styles, for the body rule that names the body font token.
+
+ @internal
+ */
+export { resetStyles, } from './style/global.ts';
+
+/**
  Colour tokens and the brand hexes the head metadata interpolates.
 
  @internal
@@ -288,8 +382,29 @@ export { FONT_WEIGHT_EMPHASIS, } from './style/constants.ts';
 export {
   PRIMARY_DARK,
   PRIMARY_LIGHT,
+  darkModeTokenStyles,
   tokenStyles,
 } from './style/tokens.ts';
+
+/**
+ The remembered theme's storage key, attribute, value, and the head script that
+ applies them before the first paint.
+
+ @internal
+ */
+export {
+  prepaintThemeScript,
+  THEME_ATTRIBUTE,
+  THEME_INVERT_VALUE,
+  THEME_STORAGE_KEY,
+} from './lib/theme-storage.ts';
+
+/**
+ The whole site stylesheet, as the build writes it.
+
+ @internal
+ */
+export { generateSiteCss, } from './style/base.ts';
 
 /**
  `<head>` template the pages compose.
@@ -300,3 +415,245 @@ export {
   headFragment,
   type ArticleDates,
 } from './template/head.ts';
+
+/**
+ The build manifest's shape, its three cache classes, and the content types a
+ served file is answered with.
+
+ @internal
+ */
+export {
+  ERROR_RESPONSE_CACHE_CONTROL,
+  IMMUTABLE_CACHE_CONTROL,
+  REVALIDATE_CACHE_CONTROL,
+  SITE_BUILD_SCHEMA_VERSION,
+  SiteBuildManifestError,
+  cacheControlForKind,
+  contentTypeForFileName,
+  isFingerprintedFileName,
+  servedFileKind,
+  writeSiteBuildManifest,
+  type ServedFileKind,
+  type SiteBuildFileEntry,
+  type SiteBuildManifest,
+} from './build/publish-manifest.ts';
+
+/**
+ Reading a build manifest back, and the shape checks every reader shares.
+
+ @internal
+ */
+export {
+  isSiteBuildManifest,
+  parseSiteBuildManifest,
+  readSiteBuildManifest,
+} from './build/site-build-manifest-read.ts';
+
+/**
+ Which files under `dist/` a visitor is served, and the manifest's own file name.
+
+ @internal
+ */
+export {
+  SITE_BUILD_MANIFEST_FILE,
+  isServedToVisitors,
+  siteBuildServedPaths,
+} from './build/site-build-walk.ts';
+
+/**
+ The language codes the content tree holds, which the manifest and the CloudFront
+ function both record.
+
+ @internal
+ */
+export { readContentLanguages, } from './build/content-languages.ts';
+
+/**
+ The publish tasks' command-line options.
+
+ @internal
+ */
+export {
+  UsageError,
+  optionValues,
+  parseOptions,
+  requireOption,
+  switchGiven,
+  type OptionKind,
+  type OptionSpec,
+  type ParsedOptions,
+} from '../publish/options.ts';
+
+/**
+ One line per assertion, and the failure that ends a check after all of them.
+
+ @internal
+ */
+export {
+  VerifyFailedError,
+  assertVerifyLines,
+  verifyLine,
+  type VerifyLine,
+} from '../publish/verify-lines.ts';
+
+/**
+ The content-tree assertions `publish:verify --only-content` makes.
+
+ @internal
+ */
+export {
+  contentTreeLines,
+  missingSiblingTranslations,
+  postFileNames,
+  staleSiblingExemptions,
+} from '../publish/verify-content.ts';
+
+/**
+ The routes a publish check asks about, and the manifest key each answers with.
+
+ @internal
+ */
+export {
+  NOT_FOUND_PROBE_PATH,
+  SampleRouteError,
+  fingerprintedAssetInHtml,
+  routeToServedKey,
+  sampleRoutes,
+  withoutLeadingSlashes,
+  type SampleRoute,
+} from '../publish/verify-routes.ts';
+
+/**
+ One GET request answered as the bytes that crossed the wire.
+
+ @internal
+ */
+export {
+  HttpRequestError,
+  REMOTE_REQUEST_TIMEOUT_MS,
+  headersFromRawHeaders,
+  httpGet,
+  type HttpResponse,
+} from '../publish/http-get.ts';
+
+/**
+ The network assertions `publish:verify` makes against every named base.
+
+ @internal
+ */
+export {
+  manifestLines,
+  namedAsset,
+  remoteLines,
+} from '../publish/verify-remote.ts';
+
+/**
+ Reading a base's answers, and the classes and digests a response is held to.
+
+ @internal
+ */
+export {
+  IDENTITY_ENCODING,
+  NOT_FOUND_KEY,
+  NOT_FOUND_STATUS,
+  OK_STATUS,
+  ROOT_INDEX_KEY,
+  ZSTD_ENCODING,
+  getOutcome,
+  readBaseManifest,
+  routeUrl,
+  withoutTrailingSlash,
+  type BaseManifest,
+  type GetOutcome,
+} from '../publish/verify-read.ts';
+
+/**
+ The digest assertions a publish check makes.
+
+ @internal
+ */
+export {
+  entryFor,
+  manifestDifference,
+  routeLines,
+} from '../publish/verify-digests.ts';
+
+/**
+ The cache-class assertions a publish check makes.
+
+ @internal
+ */
+export {
+  assetLine,
+  compressedLine,
+  notFoundLines,
+  revalidatingLine,
+} from '../publish/verify-classes.ts';
+
+/**
+ The `aws` command lines one mirror publish is made of, and what its prune
+ removes.
+
+ @internal
+ */
+export {
+  ROLLBACK_PREFIX,
+  archiveNameForBuild,
+  deleteArguments,
+  headArguments,
+  listArguments,
+  objectAddress,
+  parseKeyListing,
+  prunableKeys,
+  releaseAssetNames,
+  rollbackCopyArguments,
+  uploadArguments,
+} from '../publish/aws-arguments.ts';
+
+/**
+ One mirror publish, run against an injected `aws` runner.
+
+ @internal
+ */
+export {
+  AwsPublishError,
+  awsPublishOptions,
+  runAwsPublish,
+  type AwsCommand,
+  type AwsCommandRunner,
+  type AwsPublishOptions,
+} from '../publish/aws-publish.ts';
+
+/**
+ The distribution's viewer-request function, rendered from its template and the
+ content's languages.
+
+ @internal
+ */
+export {
+  CLOUDFRONT_TEMPLATE_PLACEHOLDER,
+  CloudFrontFunctionError,
+  directoryIndexLiteral,
+  renderCloudFrontFunction,
+  renderFromContent,
+} from '../publish/cloudfront-function.ts';
+
+/**
+ The commit a checkout holds, read through `git`.
+
+ @internal
+ */
+export {
+  HeadCommitError,
+  readHeadCommit,
+} from '../publish/git-commit.ts';
+
+/**
+ Date rendering: the bare `<time>` element and the unbreakable run around it.
+
+ @internal
+ */
+export {
+  prettyDate,
+  prettyDateRun,
+} from './template/pretty-date.ts';

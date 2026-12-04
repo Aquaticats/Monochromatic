@@ -98,7 +98,7 @@ and fails loudly on:
     because they are never cached)
     in parallel with the Android build,
     then a checksum job and the release job.
-5.  Open the release page `https://github.com/Aquaticat/Monochromatic/releases/tag/music-player-v<version>`
+5.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 6.  Verify one file as a user would (see the section on verifying attestations).
 
@@ -270,7 +270,7 @@ unless the failed job had already uploaded its file:
 the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
 The release job can fail after it started.
-Look at `gh release list --repo Aquaticat/Monochromatic`:
+Look at `gh release list --repo Aquaticats/Monochromatic`:
 
 - No entry,
   or a draft entry:
@@ -283,6 +283,25 @@ Look at `gh release list --repo Aquaticat/Monochromatic`:
   because the release is immutable and its tag is reserved even if you delete the release.
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
+
+### Failure modes a previous run met
+
+The 0.1.14 runs met these failures that no job name explains:
+
+- A committed file whose name holds a colon cannot be checked out on Windows.
+  Dry run 47217363381 failed at checkout on evidence files with colons in their names,
+  and they were renamed in `b608c23bb7`.
+- A path past 260 characters needs `core.longpaths true` before the checkout,
+  which every Windows job sets with `git config --global core.longpaths true`.
+  The same dry run failed at checkout without it.
+- The Android job's toolchain install made GitHub lookups without a token,
+  which the anonymous rate limit refuses.
+  `f32d472df3` fixed that lookup path.
+- `bundle:macos` read no version from the manifests,
+  which `f32d472df3` fixed as well,
+  and that fix corrected the release notes' tested-platform text too.
+- A desktop deck test that fixes its window width assumes Linux font metrics and fails on Windows.
+  The deck tests now measure each arrangement's width (`817bddc8d6`).
 
 ## Caches
 
@@ -307,10 +326,10 @@ because cargo-about and `cargo tree` compile nothing.
 
 ```bash
 # List the entries with their sizes.
-gh cache list --repo Aquaticat/Monochromatic --key music-player- --limit 50
+gh cache list --repo Aquaticats/Monochromatic --key music-player- --limit 50
 
 # Delete one entry, for example when it is suspected to be bad.
-gh cache delete <key> --repo Aquaticat/Monochromatic
+gh cache delete <key> --repo Aquaticats/Monochromatic
 ```
 
 To invalidate every entry at once,
@@ -375,7 +394,7 @@ so the key must never be lost or replaced casually.
 
 Where it lives:
 
-- Four repository secrets in `Aquaticat/Monochromatic`:
+- Four repository secrets in `Aquaticats/Monochromatic`:
   `MUSIC_PLAYER_KEYSTORE_BASE64` (the PKCS12 keystore,
   base64),
   `MUSIC_PLAYER_KEYSTORE_PASSWORD`,
@@ -418,7 +437,7 @@ create a new key:
       -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore <file> \
       -storepass:file <password file> -keypass:file <password file>
     ```
-2.  Set the four secrets with `gh secret set <name> --repo Aquaticat/Monochromatic < <file>`
+2.  Set the four secrets with `gh secret set <name> --repo Aquaticats/Monochromatic < <file>`
     (the keystore secret is the base64 of the file).
 3.  Replace `EXPECTED_ANDROID_CERT_SHA256` in the workflow with the new certificate fingerprint.
 4.  Back up the new keystore and passwords as described above.
@@ -444,6 +463,12 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 Dry runs are not attested.
 
+The 0.1.14 release,
+published on 2026-12-03T20:15-05:00 by run 47237815617,
+holds all twelve files and `SHA256SUMS`.
+Its Linux x64 archive passed `sha256sum --check` against that file
+and `gh attestation verify --owner Aquaticats`.
+
 ## Platforms that are not tested
 
 The project has run only the Linux x86_64 build and the Android app on emulators.
@@ -456,5 +481,7 @@ on debug builds and not on the released
 files,
 and the release waits on it.
 No real Alpine machine has run them.
-No build has run on a real Android device.
+No released build has run on a real Android device other than the owner's Pixel 6,
+where 0.1.13 was installed while the targetSdk 37 check ran on 2026-12-02,
+and a debug build at targetSdk 37 was installed beside it on 2026-12-03.
 A bug report from one of these platforms is the first evidence about it.

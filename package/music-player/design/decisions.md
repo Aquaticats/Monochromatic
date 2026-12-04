@@ -245,7 +245,8 @@ Per the MD3 list spec (one-line 56,
  three-line 88).
  Line one is the track
 title;
- line two is `duration · true-peak` (e.g. `4:35 · −1.2 dBTP`),
+ line two is `duration · true-peak` (e.g.
+ `4:35 · −1.2 dBTP`),
  tabular numerals.
 Note added 2026-10-06:
  line two is now what the supporting-line template yields (D81),
@@ -308,8 +309,13 @@ Visible labels are `Repeat`,
  the current
 prototype therefore says `Shuffle Camellia`.
  Cap one-row subdirectory content at the
-rendered width of `Camellia`.
- Longer subdirectory names use a middle ellipsis in the
+rendered width of `Camellia`,
+ which now decides only whether one row fits:
+ once a row is chosen the Shuffle segment takes the width the other three leave
+ (D136).
+ In the 2×2 block and the one-per-row arrangement the folder name uses the cell's whole label width
+ (D135).
+ A name wider than the room its segment has uses a middle ellipsis in the
 name only;
  the `Shuffle` prefix remains complete.
  D135 and D136 amend that cap (2026-12-02):
@@ -646,6 +652,11 @@ before touching the picker:**
 Settled presentation:
  **D31**.
 
+The navigation precedent the design weighed:
+ [MusicBee's library navigation elements](https://musicbee.fandom.com/wiki/Library_Navigation_Elements),
+ [Roon's folder browsing](https://blog.roonlabs.net/folder-browsing/) and
+ [foobar2000's Facets](https://www.foobar2000.org/components/view/foo_facets).
+
 ### D18. Transport block layout (revised 2026-09-04; volume row removed by D20)
 Centred on the half's axis:
  title and subtitle centred;
@@ -813,6 +824,76 @@ this behaviour is Android-only by nature.
  Splitting the screen into list-above / controls-below at the hinge
 (tabletop-a),
  and a posture-agnostic layout (tabletop-b).
+**Amended 2026-12-03 by the human.**
+Asked after a first build hid the text of the row on the hinge instead of moving the row,
+the human answered "Row hops the hinge,
+but only the edge of text avoids hinge",
+and chose "All text keeps off the hinge" over the track list only.
+So in tabletop posture a row hops past the hinge only when its text would touch the hinge band,
+and the clearance is measured from the text's edges:
+the row's box,
+fill,
+state layers and ring may still cross the hinge (D130).
+The row hops whole,
+its box,
+fill,
+ring and tap target with its text,
+and the rows after it follow it,
+so the list stays continuous with an empty strip at the hinge;
+the option the human chose said so,
+and named its cost:
+while scrolling,
+the rows past the hinge pause and then jump.
+(Clarified by the session on 2026-12-03,
+after a round read the earlier wording as moving only the drawn text,
+which left a text over its neighbour's row and away from its own tap target.)
+Asked on 2026-12-03 for the tabletop captures,
+the human answered "Build E3,
+then capture".
+Built on Android in `20710fb077` (2026-12-03):
+the strip is as tall as the gap from the band's bottom edge to the crossing row's highest text,
+and the deck moves its groups whole.
+Measured on the Fold's inner display (390 dpi,
+band 110 px):
+while scrolling,
+a crossing one-line row holds for one row pitch (117 px of scroll),
+then jumps 169 px (the band plus its text);
+a row with a supporting line holds 175 px and jumps 213 px.
+No emulator frame of this rule existed at the merge;
+the README gallery's tabletop capture is its visual check.
+`831cb36203` (2026-12-03) carries the band to every destination
+(it had reached only the player screen)
+and applies the same rule to Search results and status,
+Settings and its template editor,
+Licenses,
+the first-run pane,
+the track menu popup and the feedback overlay;
+the top bars stay above the band and do not hop.
+Measured on the emulator's half-opened Fold,
+whole 2152 by 2076 display:
+no text pixel inside the widened band (rows 982 to 1094) in the track list,
+folder grid,
+rail,
+Search results,
+Settings,
+template editor,
+track menu and first-run frames,
+with the empty strip visible wherever a row crossed
+(`package/music-player/android-app/tabletop-hinge-band-frames-2026-12-03.md`).
+The same holds for every text the hinge crosses:
+the track list,
+the folder grid,
+the alphabet rail and the player deck.
+The band is the platform's fold bounds widened to D110's 7.5 mm floor (110 px on the Fold's inner display),
+because the platform reports the half-opened hinge as a line of no height:
+adopted from the first build,
+open to the human's veto.
+The human answered at 2026-12-03T21:00:36-05:00 through the question tool:
+"Keep 7.5 mm" for the band,
+and "Keep all four" for the smaller choices asked with it,
+two of which are E3's:
+the top bars stay above the hinge and never hop,
+and a folder-grid cell that the hinge crosses moves whole.
 
 ---
 
@@ -4205,7 +4286,8 @@ and ruled on its conflicts.
   giving `ylan`),
   the first recomposition at
   13 ms,
-  the effect that placed the caret at 22 ms and the recomposition showing it at 27 ms. A field fed a
+  the effect that placed the caret at 22 ms and the recomposition showing it at 27 ms.
+  A field fed a
   `TextFieldValue` can only take a new value at composition,
   one frame at the earliest,
   so no composition-based
@@ -5141,11 +5223,16 @@ so the deck still does not re-lay itself out while the person browses (D18).
 Applies to desktop and Android.
 Prototype captures:
 `questions/render/ui-fix/p360-cap0-full1-*.avif`.
+The Shuffle label always reserves room for the check mark,
+so its width never changes with the selected mode:
+kept by the human at 2026-12-03T21:00:36-05:00 ("Keep all four",
+asked through the question tool with three other veto-open choices).
 
 ### D136. The mode control spans the seek row, and in one row the Shuffle segment takes the width left (2026-12-02)
 
 The human answered option 2 of the same form with:
-"expand, but the outside of the modes selector should always align with the outside of 0:04 and 3:47".
+"expand,
+but the outside of the modes selector should always align with the outside of 0:04 and 3:47".
 So in every arrangement the mode control's outer left edge lines up with the outer left edge of the elapsed time label,
 and its outer right edge with the outer right edge of the total time label.
 In one row the Repeat,
@@ -5165,6 +5252,13 @@ Confirmed by the human on 2026-12-02T22:52-05:00 ("Same switch as today"):
 the control still chooses one row only when the four segments fit with the Shuffle label at D1's "Camellia" width,
 and otherwise falls back to 2×2 and then one per row as D1 orders;
 the extra width is given to the Shuffle segment only after one row is chosen.
+The human answered on 2026-12-03 (asked through the question tool after the cross-vendor review found the conflict):
+"Align only on its own row".
+So in very wide windows,
+where the transport buttons and the mode control share one line,
+that line stays as it was (the one-row control hugs its content beside the transport,
+D18),
+and the edge alignment applies whenever the mode control has a row of its own.
 Applies to desktop and Android.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
@@ -5207,3 +5301,83 @@ the label stays:
 asked on 2026-12-02T22:52-05:00,
 the human chose "Hide only if the title then fits" over hiding it whenever the title is cut.
 Applies to desktop and Android.
+On Android the folder button reads "Open" and keeps that word as its spoken name when the label hides:
+kept by the human at 2026-12-03T21:00:36-05:00 ("Keep all four",
+asked through the question tool with three other veto-open choices).
+
+### D140. Audio focus after a phone call is out of scope (2026-12-03)
+
+The human,
+2026-12-03,
+on the audio focus check after a phone call that the targetSdk 37 device runs had left for them:
+"not in scope,
+ever".
+No check,
+test,
+capture or release step covers audio focus after a call,
+on Android or desktop,
+and no brief or plan lists it as open.
+
+### D141. The README sells the app first and repeats no component README (2026-12-02)
+
+The README's audience is people deciding whether to try the app,
+and they come first
+(answered through the question tool on 2026-12-02T20:28:53-05:00).
+The first screen holds a short pitch,
+a hero image,
+a few highlights and a link to the downloads;
+the gallery follows,
+then the detailed behaviour,
+with build,
+architecture and contributing last.
+Length is not a limit:
+"The README has no length limits,
+but we shouldn't duplicate stuff either."
+(answered 2026-12-02T20:33:28-05:00).
+So product behaviour lives in the package's `README.md`,
+exhaustive commands and implementation detail in the component READMEs,
+linked rather than repeated,
+and the README never repeats what a component README holds.
+The gallery covers every user-visible state at least once,
+with the strongest views first and no separate gallery page
+(same time,
+"No length limits."),
+about 45 images per colour scheme
+(answered 2026-12-02T21:13:15-05:00).
+No staleness check is added:
+the capture tasks are run again when someone notices the gallery is out of date
+(answered 2026-12-02T20:28:53-05:00).
+The gallery shows the committed applications only,
+never a Claude Design export,
+and the README states the availability as under active development,
+with pre-release downloads and a build from source,
+without implying that the repository extraction in `doc/planning/music-player-repository-extraction.md` has happened.
+
+The answer that started this work named two app weak spots and no more:
+the mode button whose label is cut to `Shuffle Ast…ale` (D135),
+and the Settings preview that picks a loose track whose Folder field reads `No value yet` (D137,
+D138).
+Any other weak spot gets its own decision
+(answered 2026-12-02T20:26:37-05:00).
+
+### D142. The gallery opens with a hero pair and shows every view in both colour schemes (2026-12-02T22:19:09-05:00)
+
+The human delegated the layout,
+answering the form `design/questions/readme-presentation.html`:
+"I'm delegating the full creative options to you,
+and don't omit anything."
+The session's picks,
+each keeping every view and both colour schemes in sight:
+the hero is the desktop window beside the Fold's cover display,
+following the reader's colour scheme through a `<picture>` (form option 1A);
+every view shows light and dark as two full-size images,
+stacked (2C),
+because a `<picture>` per view would hide one scheme from each reader and the human set no length limit;
+the narrow windows and phones show light and dark side by side near true size in one image (3B);
+and a row of three accents (`#4E5E8B`,
+`#2563EB`,
+`#0F766E`) shows the accent-derived theme (4A).
+The hero's `<picture>` needs `markdown/lfs-image-url` and `markdown/autofix` to read HTML images,
+which they do since `78673d8bf3`.
+Each image's window shape,
+setup and shown width are in `readme-gallery/doc/captures.md`.

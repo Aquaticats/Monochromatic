@@ -1516,6 +1516,17 @@
       "options": {},
       "artifacts": {}
     },
+    "npm:agent-browser": {
+      "request": "npm:agent-browser@latest",
+      "version": "0.45.0",
+      "route": "mpm-pnpm",
+      "bins": [
+        "agent-browser"
+      ],
+      "env": {},
+      "options": {},
+      "artifacts": {}
+    },
     "betterleaks": {
       "request": "github:betterleaks/betterleaks@latest",
       "version": "1.10.1",
@@ -1682,5 +1693,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:952cb8e916927ff85797d4210d1ed2212d3a1676f33aeb17c9227853f4c7b3d0"
+  "digest": "sha256:79aca31a4f53d47692ca452d4c0fd14a63403a113b66210ca72bc6a10da6e7f1"
 }

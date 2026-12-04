@@ -1,37 +1,374 @@
 # Music Player
 
-Music Player is a native,
-local-first player for people whose music library is already organised in folders.
-It treats the directory tree and filenames as the library,
-so an existing collection stays navigable without requiring tags,
+Music Player plays a library that is already sorted into folders.
+It reads the directory tree and the filenames as the library,
+so a collection that is already ordered stays navigable without tags,
 albums,
 artwork,
 a server,
 or an import step.
 
+Search answers from the folder and track names,
+every track's true peak is measured automatically,
+and both apps follow the operating system's light or dark setting and its accent colour.
+
 Status:
 under active development.
-Pre-release builds are published for download,
-and the source is there to build.
+Pre-release builds are attached to the GitHub releases,
+and the source is here to build.
+[Download a pre-release](#install) or [build from source](#build-from-source).
 
-Version `0.1.0` builds a Slint desktop application and a Jetpack Compose Android application.
-They provide corresponding product behaviour through separate platform implementations and share true-peak metering.
-Their platform UIs,
-storage access,
-and audio output remain native to each platform.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/bce67f7dd2a058187ef84b20560ede6f91022c6c7dac167dd46cb9832896ed34/package/music-player/asset/readme/desktop-library-two-pane-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/3eb18377e1aa246ddeabce587f6f16332783d31352ecf4aa29533a22b449420f/package/music-player/asset/readme/desktop-library-two-pane-light.avif" width="620" align="top" alt="The two-pane desktop window with a track playing">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/8e8067983dd86b3870d726395982ff626acda2dc2a4283bd5d4e3e58a90d2f63/package/music-player/asset/readme/android-library-fold-cover-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/99eeb3a57729a23c525a0db86f487694af1c201b56963d72ba56f73ad6afd8c3/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" align="top" alt="The cover display of a folded phone with a track playing">
+</picture>
 
-## Contents
+## Highlights
 
-- [What works today](#what-works-today)
-- [Gallery](#gallery)
-- [Design record](#design-record)
-- [Install](#install)
-- [Build from source](#build-from-source)
-- [Architecture](#architecture)
-- [Contributing](#contributing)
-- [Related documentation](#related-documentation)
+- The folder tree and the filenames are the library,
+  so an existing collection needs no tags,
+  no artwork and no import step.
+- [Search](#search) ranks folders and tracks in one list,
+  and answers while a scan is still adding tracks.
+- Every track's true peak is measured automatically,
+  and [playback](#playback) only ever attenuates,
+  to a ceiling of `-1 dBTP`.
+- Both apps take the system's light or dark setting and its accent colour,
+  and derive every other colour from the accent.
+- Nearly every action has a [keyboard shortcut](#track-menu-and-keyboard),
+  and the desktop draws the key on each control it triggers.
+- One behaviour on two platforms:
+  a [desktop application](#the-desktop-app) for Linux,
+  macOS and Windows,
+  and an Android app whose panes follow the window from a phone to an open foldable.
+
+## Gallery
+
+Every image is a screenshot of the current build,
+driven on Linux in the repository's nested Wayland compositor and on an Android emulator,
+from a generated library of invented names:
+artist folders across the alphabet,
+Japanese,
+Chinese and Korean names,
+a one-character name,
+a very long name,
+and loose tracks at the root.
+The audio is generated too,
+and every capture holds the application's own area,
+with no system bars,
+no notifications and no path of anyone's own.
+
+Each view appears in light and in dark.
+The narrow windows and the phones put the two schemes side by side near their own size,
+and every other view stacks them at the width of GitHub's README column,
+where each image keeps three pixels for every CSS pixel it is shown at.
+The capture method,
+every image's pixel size and the AVIF settings of each file are in
+[`readme-gallery/README.md`](readme-gallery/README.md) and the capture list it writes,
+[`readme-gallery/doc/captures.md`](readme-gallery/doc/captures.md).
+
+### The desktop app
+
+Wide windows show the folder list and the transport deck on one side,
+and the selected folder's tracks on the other.
+Each pane scrolls on its own,
+and the folder list carries a rail that jumps by letter.
+
+#### The library window
+
+The playing track carries bold text,
+a soft fill and a bar on its leading edge,
+so it does not rely on colour alone.
+Every row shows its title,
+its length and its true peak,
+and a folder's subfolders appear as headings with their track counts.
+The line under the deck's title comes from the Playing track template,
+and the mode control sits under the seek bar.
+
+![The two-pane window in light appearance, with a track playing](https://monochromatic-lfs.aquaticat.workers.dev/3eb18377e1aa246ddeabce587f6f16332783d31352ecf4aa29533a22b449420f/package/music-player/asset/readme/desktop-library-two-pane-light.avif)
+
+![The two-pane window in dark appearance, with a track playing](https://monochromatic-lfs.aquaticat.workers.dev/bce67f7dd2a058187ef84b20560ede6f91022c6c7dac167dd46cb9832896ed34/package/music-player/asset/readme/desktop-library-two-pane-dark.avif)
+
+#### The track menu
+
+The menu was opened on the playing row with the `Menu` key.
+It holds Play,
+Start shuffle from here,
+File details,
+Show in file manager,
+Copy filename and Move to trash,
+each with an underlined access letter,
+and the rows that have a shortcut show it.
+
+![The track menu opened with the keyboard in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/4814ac1d071f62adcfd29f60368b99e5c40d646d55d2573beb637c8c5e73f21a/package/music-player/asset/readme/desktop-menu-two-pane-light.avif)
+
+![The track menu opened with the keyboard in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/d476ac28ef6b750f17026c525ee64722ab69e8edf336c9978555948fa53a5fe8/package/music-player/asset/readme/desktop-menu-two-pane-dark.avif)
+
+#### Key hint badges
+
+Holding `Ctrl` for 300 ms badges every control that a `Ctrl` chord triggers:
+`F` on Search,
+`G` on the playing track's title,
+`M` on the mode control,
+and `Left` and `Right` on previous and next.
+The ring on the playing row shows keyboard focus.
+
+![The key hint badges while Ctrl is held, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/721cbd9a30416989435aa5d69942b21b07130fd7778f5dc307cf02195bb9c48d/package/music-player/asset/readme/desktop-hints-two-pane-light.avif)
+
+![The key hint badges while Ctrl is held, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/3aff582d428b0a9e6a56874745a1b7c26c2c77c2b0a34853ec88175e89721012/package/music-player/asset/readme/desktop-hints-two-pane-dark.avif)
+
+#### Search over the track list
+
+Search replaces the track pane with its own page:
+one header that holds Back,
+the query and Clear,
+then folders and tracks in one ranked list.
+The query `lan` finds a loose track,
+two folders and three tracks,
+each result with its glyph and its matching text highlighted,
+and the ring on the first result shows keyboard focus.
+
+![Search results for the query lan in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/c97d874abfebe3e5591a3e2f86b298721cd30d8733a2fdf6f24159a4f31570fd/package/music-player/asset/readme/desktop-search-two-pane-light.avif)
+
+![Search results for the query lan in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/6208ef3b905e0337290dada84186c075914f633d95479968795169b62457e2e7/package/music-player/asset/readme/desktop-search-two-pane-dark.avif)
+
+#### Settings and templates
+
+The Track rows template is selected when Settings opens,
+and its editor,
+a preview from the open library and the list of insertable fields fill the second pane.
+The list holds the two templates,
+the Playback group with the Auto-play on select switch,
+and the Text size group that sets the pane titles,
+the group heading letter,
+the folder names and the track titles.
+
+![Settings with the Track rows template, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/26dd4cded917080f7ebe0a6d41754313e39bf229e63313c5aa7757cd0672b521/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
+
+![Settings with the Track rows template, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/0086a2534b5a22db5173df56c4abcac58fd4dde6ef250ede1c95c3d7dea93874/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
+
+#### A library with nothing to play
+
+A folder without playable audio says so,
+names the folder it read,
+and offers Open a folder and Settings.
+
+![The empty library state in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/72127a4660a2e000b81879380919263e9ac56688eb9a42176931159bb32d5948/package/music-player/asset/readme/desktop-empty-two-pane-light.avif)
+
+![The empty library state in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/e3e75a0396192dd3e0b8905bcf0553ccfdbdb6cef14a2454eff8c402fa3929c8/package/music-player/asset/readme/desktop-empty-two-pane-dark.avif)
+
+#### A narrow window
+
+A window narrower than 600 pixels shows one pane,
+with the folder title,
+Search,
+Open folder and Settings in the header,
+and the deck under the track list.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/064d21acb0e69769e49dd6ceab6c503d3132537be17bcd6fd77e54326e014fc8/package/music-player/asset/readme/desktop-player-narrow-light.avif" width="443" alt="The narrow window in light appearance, with the track list and the deck"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/17c4d00ce0745ce31c71d241703031d4ba64bf653d9f6d244c41e4b8d453370d/package/music-player/asset/readme/desktop-player-narrow-dark.avif" width="443" alt="The narrow window in dark appearance, with the track list and the deck">
+
+The folder button opens the folder list in place of the track list,
+and the deck stays in view.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/3992a36c07eaefc5cbbe9c2813504e7b8fa3b5b4efba1bc7d76596eb81c93766/package/music-player/asset/readme/desktop-folders-narrow-light.avif" width="443" alt="The narrow window in light appearance, with the folder list open"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/2af4fa0f0ae19298c38d166627705d2ac69db2cab27552b4110fca1dec11aec1/package/music-player/asset/readme/desktop-folders-narrow-dark.avif" width="443" alt="The narrow window in dark appearance, with the folder list open">
+
+Search takes the whole window here.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/2a7a072d224937c9bea0c48a235ea8432d236d0ff389c56fba4d7c6763aa3cfe/package/music-player/asset/readme/desktop-search-narrow-light.avif" width="443" alt="Search results in the narrow window, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/7c09bb1b1f1f1c578104141a250d1f4fc2e503b9fa966d47c8e164dfd95b8d65/package/music-player/asset/readme/desktop-search-narrow-dark.avif" width="443" alt="Search results in the narrow window, in dark appearance">
+
+#### An ultrawide window
+
+At 3440 by 1440 each pane takes half the window,
+with the deck under the folder list,
+so the extra width never stretches a line of text.
+The window is wide enough for the mode control to share a line with the transport buttons,
+where it hugs its content.
+
+![The player in an ultrawide window in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/8b82957094e246634e688e86ac6b679b2f1345db857382ba4443f38ac20a654d/package/music-player/asset/readme/desktop-player-ultrawide-light.avif)
+
+![The player in an ultrawide window in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/7db9a28d8bdbe88acce8a58552ba5b8781242ef5442c891a8bcb9ce55d12bcbc/package/music-player/asset/readme/desktop-player-ultrawide-dark.avif)
+
+![Search in an ultrawide window in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d180aa0d68554a796d59a620a864aa2ef95de72ba097fab0102921388e27c200/package/music-player/asset/readme/desktop-search-ultrawide-light.avif)
+
+![Search in an ultrawide window in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/5ef8665a8bf0c3ef285b13b1e468a520a1b70da5f55cbd14470d4b6a4e7bd3ea/package/music-player/asset/readme/desktop-search-ultrawide-dark.avif)
+
+#### A portrait monitor
+
+At 1440 by 2560 the window is tall,
+each pane keeps half its width,
+and the folder list shows many letters at once.
+The deck is narrow enough that the mode control falls back to a two by two block,
+where a folder name wider than its cell is shortened with an ellipsis in its middle.
+
+![The player on a portrait monitor in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/8083d56cca2e696eb1d9e2df52f236103082f82a1b1c8d171be3ca3d1920dba4/package/music-player/asset/readme/desktop-player-portrait-light.avif)
+
+![The player on a portrait monitor in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/03993c8ee5ca1493786fd6cbabe380decd0dbc224bfa72f4875a171d13a8bd94/package/music-player/asset/readme/desktop-player-portrait-dark.avif)
+
+![Search on a portrait monitor in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/ed0ec28274c300c3d438f952bdc80fe56370a5a9d5c73ed752a7bcab9f003d65/package/music-player/asset/readme/desktop-search-portrait-light.avif)
+
+![Search on a portrait monitor in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/6769933d357caab9b263e7bc29cf82d783f67909a503100f5906b4a863ff7089/package/music-player/asset/readme/desktop-search-portrait-dark.avif)
+
+#### The smallest window
+
+At the smallest width the app allows,
+360 pixels,
+one pane remains,
+and the mode control falls back to one mode per row.
+The Open folder button keeps its icon only here,
+which is what lets the folder title show whole.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/c2522f05f58bb2b73ee3712ca8146cca94c075154ad024278c979422f61a35f3/package/music-player/asset/readme/desktop-player-smallest-light.avif" width="360" alt="The smallest window in light appearance, with the track list and the deck"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/56f4a7edb82278d11bca6b438e4b557ac9d3f6fc22bdaaf6d3390546f8b3341c/package/music-player/asset/readme/desktop-player-smallest-dark.avif" width="360" alt="The smallest window in dark appearance, with the track list and the deck">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/a8ac3738795f7e8a3b654eeee05c12aca7439cd773b8db8cd68330d12dcf407d/package/music-player/asset/readme/desktop-search-smallest-light.avif" width="360" alt="Search results in the smallest window, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/0792c4ad23ab8374c043e6cc2b7c4f897253f41ae0393c95cbb785abb7ff8c7f/package/music-player/asset/readme/desktop-search-smallest-dark.avif" width="360" alt="Search results in the smallest window, in dark appearance">
+
+#### The accent colour
+
+Only the accent differs between these three views of the same library,
+so the playing row's fill,
+the selection and the check mark follow the accent while the canvas stays white.
+The three accents are the baseline `#4E5E8B`,
+`#2563EB` and `#0F766E`.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/3eb18377e1aa246ddeabce587f6f16332783d31352ecf4aa29533a22b449420f/package/music-player/asset/readme/desktop-library-two-pane-light.avif" width="330" alt="The two-pane window with the baseline accent #4E5E8B"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6738cf77a92200f375b73b1320eb9eaf4431fc3118823d06668e040049647807/package/music-player/asset/readme/desktop-library-two-pane-light-2563EB.avif" width="330" alt="The two-pane window with the blue accent #2563EB"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/1b9ffb7cb113d3db3ca9969670765f076461fd894a353d2d3fa980f17efa771c/package/music-player/asset/readme/desktop-library-two-pane-light-0F766E.avif" width="330" alt="The two-pane window with the teal accent #0F766E">
+
+#### A track outside every folder
+
+The template editor over a library whose files all lie loose at its root:
+the Folder field of the example track reads None for this track,
+while its title,
+file name,
+extension and path keep their values.
+
+![The Track rows editor over loose files, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/0e42a03a66631dae22b1b3160c556bef82bb14a5e6c26485e88ca2002f13ba83/package/music-player/asset/readme/desktop-template-none-two-pane-light.avif)
+
+![The Track rows editor over loose files, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/26af72b4372971416e00188377a00cd902dad473d541a14c7e3731da31a9a2aa/package/music-player/asset/readme/desktop-template-none-two-pane-dark.avif)
+
+### The Android app
+
+The main Android device is the Fold,
+whose cover display shows every view.
+Its inner display,
+a 360 dp phone,
+that phone in landscape and the Fold half open in tabletop posture each add the player and Search.
+
+#### The cover display
+
+On the closed foldable the app draws one pane:
+the track list above the deck,
+with the folder button in the header.
+Rows sit under their subfolder headings with a track count,
+each row shows its duration and its true peak,
+and the playing track carries bold text and a soft fill.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/99eeb3a57729a23c525a0db86f487694af1c201b56963d72ba56f73ad6afd8c3/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" alt="The cover display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/8e8067983dd86b3870d726395982ff626acda2dc2a4283bd5d4e3e58a90d2f63/package/music-player/asset/readme/android-library-fold-cover-dark.avif" width="360" alt="The cover display in dark appearance, with a track playing">
+
+The folder button opens the folder list in place of the track list,
+with the letter rail on the left and the selected folder underlined,
+while the deck stays in view.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/49513984fa7a1b9d34bb1fdc0a0aa67329cd3cc8d89fe67be769f9a47354073a/package/music-player/asset/readme/android-folders-fold-cover-light.avif" width="360" alt="The folder list on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/490db2dccdd825131cd11d244e7fdcb091a138623b5dd2700b21c42fe1b5063d/package/music-player/asset/readme/android-folders-fold-cover-dark.avif" width="360" alt="The folder list on the cover display in dark appearance">
+
+#### The row menu on the cover display
+
+The menu opens on a long press of the playing row,
+with Play,
+Start shuffle from here,
+File details,
+Show in file manager,
+Copy filename and Move to trash,
+each with its underlined access letter,
+and Move to trash in red with its trash icon.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/fca956417fb0c8ef7398f8c9a1868640a1d04f65a3582edc483b98118e754897/package/music-player/asset/readme/android-menu-fold-cover-light.avif" width="360" alt="The row menu on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e7ecb6a0cfc9a971004a01dd6a7edd77e13e85df296b95f9aa4f3146e075064b/package/music-player/asset/readme/android-menu-fold-cover-dark.avif" width="360" alt="The row menu on the cover display in dark appearance">
+
+#### Search on the cover display
+
+Search is its own page:
+one header with Back,
+the query and Clear,
+then results with their glyph discs and the matching text highlighted.
+The keyboard was closed before the capture,
+so the results fill the display.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/ee112f8b28a8f054f6910240043f7a3ce9db254f2a2ff3abb8685a350dc4845a/package/music-player/asset/readme/android-search-fold-cover-light.avif" width="360" alt="Search results on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/89b1b012ee8d63d52bf6428c42ecc5287f542e46195b290b44c4676b146137e2/package/music-player/asset/readme/android-search-fold-cover-dark.avif" width="360" alt="Search results on the cover display in dark appearance">
+
+#### Settings on the cover display
+
+Settings lists the two templates with a preview line each,
+the Auto-play on select switch under the Playback heading,
+the Text size group,
+and the Licenses row under the About heading.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/7e0148bdebc21fe389406e7a538e148eb80010bcda7f3edb3c9901d390885c08/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/af1e5becfb8cf558ab41481c9b90cae95797e72d8cd31145e15bae3598451e26/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
+
+#### A track outside every folder on Android
+
+The same template editor over a library of loose files only,
+where the Folder field reads None for this track.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/aae51c3ec7edc5fc35d07fd34cc85eba0126de4a163df27ca0ed3bc460e9232c/package/music-player/asset/readme/android-template-none-fold-cover-light.avif" width="360" alt="The template editor over loose files on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ce5d01b26c9bcafbf2fb493700aaa86fba11e750fa26c986509c5eb0b2888f92/package/music-player/asset/readme/android-template-none-fold-cover-dark.avif" width="360" alt="The template editor over loose files on the cover display in dark appearance">
+
+#### Before the music permission
+
+The first launch asks for audio access before the library is read,
+and a device whose music permission is refused says so and offers to open a folder instead.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/d49e7716e7b9cd35b8cbfc85bcb1700771fc7781a2fc1e494b73143421e6253b/package/music-player/asset/readme/android-empty-fold-cover-light.avif" width="360" alt="The first-run pane on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/394fc8dcc55f1c393c0a6928325d08946fa18ea16bc0aaf7bf2d9ed616bf7570/package/music-player/asset/readme/android-empty-fold-cover-dark.avif" width="360" alt="The first-run pane on the cover display in dark appearance">
+
+#### The inner display
+
+Unfolded,
+the left pane holds the folder list with the deck beneath it,
+and the right pane holds the selected folder's tracks under their subfolder headings.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/cfbd1d4c1e23bac632bd6843cd613ee77de706bb4e09f5256f174d352c08a06f/package/music-player/asset/readme/android-player-fold-inner-light.avif" width="500" alt="The Fold's inner display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/69f667cf8be09c67dac0f61b2b50e8fd1842b63618ba13eaaf89d96c0e79ac22/package/music-player/asset/readme/android-player-fold-inner-dark.avif" width="500" alt="The Fold's inner display in dark appearance, with a track playing">
+
+Search opens as its own page here too.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/9a9be406febd17070f3488f02b0a859d16e8133a6cb9c620c79a57630103d6ee/package/music-player/asset/readme/android-search-fold-inner-light.avif" width="500" alt="Search on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/f526c72d6464e97f2228f2b61d60980703029d7cfd0cc8cbdba1e8699843eddc/package/music-player/asset/readme/android-search-fold-inner-dark.avif" width="500" alt="Search on the Fold's inner display in dark appearance">
+
+#### A 360 dp phone
+
+A 360 dp phone shows the cover layout in one pane,
+with the deck under the track list.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/48dfe9492d14dd75fed515eedbc42dce3dba865e6927060de2f9ab88477ff9a7/package/music-player/asset/readme/android-player-phone-360-light.avif" width="360" alt="The 360 dp phone in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/437df85b464dc2b5343fa308566743d1dabf01909e80799f9230abd69377d8fd/package/music-player/asset/readme/android-player-phone-360-dark.avif" width="360" alt="The 360 dp phone in dark appearance, with a track playing">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/75a756452265c403ea5b7ef5ad2e0485b52dcb0859743e828ddcca91ab9d02e1/package/music-player/asset/readme/android-search-phone-360-light.avif" width="360" alt="Search on the 360 dp phone in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6d3ffd93249095933e11f8ddfa870880c2df96a4ce31ac3c3b97a1d0a2c4794d/package/music-player/asset/readme/android-search-phone-360-dark.avif" width="360" alt="Search on the 360 dp phone in dark appearance">
+
+#### A phone in landscape
+
+Turned on its side,
+the phone is 640 dp wide,
+so the app draws its two panes.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/93033d56cf700fab999ce34dca24b0a41badea4bf0d666a52d38bf0968c040d7/package/music-player/asset/readme/android-player-phone-landscape-light.avif" width="500" alt="The phone in landscape in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ad7b539dfa3628742af7e240bc242b12e8065d15003a2775f207818618f32cd5/package/music-player/asset/readme/android-player-phone-landscape-dark.avif" width="500" alt="The phone in landscape in dark appearance, with a track playing">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/646f5b1d7b614ec4e1524c69c0dd90482b2ff7cae20d407088f42fb760e092c7/package/music-player/asset/readme/android-search-phone-landscape-light.avif" width="500" alt="Search on the phone in landscape, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6e956eecbe9f834679be5a49c15a5c19cd1bbced6ce521ff11181e02bb52dc87/package/music-player/asset/readme/android-search-phone-landscape-dark.avif" width="500" alt="Search on the phone in landscape, in dark appearance">
+
+#### The Fold in tabletop posture
+
+Half open,
+the Fold keeps both panes,
+and only the row whose text would touch the hinge moves:
+the row hops past the band whole,
+with the rows after it,
+so a strip at the hinge stays empty.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/81104e21b3103abee142d3e4e7ee73b8925bb621cc84f5f8c1a3d636520d156b/package/music-player/asset/readme/android-player-fold-tabletop-light.avif" width="500" alt="The Fold in tabletop posture in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4b847da370ad983c8e61e87b5b968a98eda05f08f61f606be103e037c84aafc8/package/music-player/asset/readme/android-player-fold-tabletop-dark.avif" width="500" alt="The Fold in tabletop posture in dark appearance, with a track playing">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/277d895608b85908f016564e0348accfad2b04f742bb14820d81465654ca44ac/package/music-player/asset/readme/android-search-fold-tabletop-light.avif" width="500" alt="Search on the Fold in tabletop posture, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ad48f471407907c5da3f999f6246c6b14a68ef0f60393a3280bca8f8b1c005e4/package/music-player/asset/readme/android-search-fold-tabletop-dark.avif" width="500" alt="Search on the Fold in tabletop posture, in dark appearance">
 
 ## What works today
+
+Version `0.1.14` ships a Slint desktop application and a Jetpack Compose Android application.
+They provide corresponding product behaviour through separate platform implementations and share true-peak metering.
+Their platform UIs,
+storage access and audio output remain native to each platform.
 
 ### Library sources
 
@@ -97,11 +434,34 @@ A narrower window shows one pane,
 with a folder button in the header that opens the folder list over the track list while the deck stays in view.
 The folder list carries a rail that jumps by letter.
 
+When the folder title in a narrow header is cut,
+and showing Open folder as its icon alone would let the title show whole,
+the button drops its label and keeps its tooltip,
+its spoken name and its target.
+When the title would stay cut even then,
+the label stays.
+On Android the action reads Open and keeps that spoken name.
+
 Desktop rows show a title cleaned from the filename,
 without the extension and without text that every file of the folder starts with,
 and a supporting line.
 The supporting line is the track length and the true peak by default.
 The Settings page edits it.
+
+### Foldables and tabletop posture
+
+A foldable reports its hinge to the app,
+and the app keeps the track list continuous across it.
+A row whose text would touch the hinge band moves past the band whole,
+with its fill,
+its focus ring and its tap target,
+and the rows after it follow,
+so an empty strip stays at the hinge.
+Every text the hinge crosses moves the same way,
+in the folder list,
+in the letter rail and in the deck.
+The band is the platform's fold bounds widened to a floor of 7.5 mm,
+and a row that crosses it while the list scrolls holds for a moment and then jumps.
 
 ### Search
 
@@ -136,8 +496,8 @@ and the playback mode.
 On both platforms,
 clicking or tapping a track row that is not the current track selects it and leaves it paused,
 and any track that was playing stops (D124),
-when the Auto-play on select setting is off (D129);
-the setting is on by default (D133),
+when the Auto-play on select setting is off;
+the setting is on by default,
 and with it on the click also starts the track at once.
 Clicking or tapping the current row toggles play and pause,
 which also starts a track restored from the last session.
@@ -149,7 +509,7 @@ A Search result for a track follows the same rule (D127):
 the first activation selects the track and leaves it paused,
 and the second toggles play and pause,
 or,
-with Auto-play on select on (the default),
+with Auto-play on select on,
 the first activation also starts it.
 The Play item of the track menu starts a track at once with the setting on or off.
 
@@ -164,38 +524,27 @@ and the app saves it:
 
 A manual Next at the last track still wraps to the first.
 
-The Storage Access Framework source accepts these filename suffixes:
-`flac`,
-`wav`,
-`wave`,
-`mp3`,
-`ogg`,
-`oga`,
-`opus`,
-`m4a`,
-`m4b`,
-`mp4`,
-`aac`,
-`aiff`,
-`aif`,
-and `aifc`.
-Desktop folder scans use the same list.
-This extension recognition filters a library source.
-It is not a decoder-support claim.
-The MediaStore source relies on Android's music classification instead.
+The mode control is one connected segmented control of outlined radio segments,
+in a single row when its four labels fit,
+else a two by two block,
+else one mode per row.
+Its labels read Repeat,
+In order,
+Shuffle followed by the folder's name,
+and Shuffle all.
+Where the control has a row of its own,
+its outer edges line up with the elapsed time and the total time labels,
+and the Shuffle segment takes the width the other three leave,
+so it shows a folder name whole when it fits and shortens a longer one with an ellipsis in its middle.
+Where it shares a line with the transport buttons it hugs its content.
+Every segment keeps room for the check mark,
+so a label keeps its width whichever mode is selected.
 
-Desktop decodes FLAC,
-WAV and PCM,
-MP3,
-Vorbis in Ogg,
-Opus,
-AAC-LC,
-ALAC,
-ADPCM,
-and AIFF.
-It opens each track at its native sample rate and leaves device resampling to PipeWire,
-CoreAudio,
-or WASAPI.
+Android keeps playback resumption always on,
+and it is not a setting:
+when the system has stopped the app in the background,
+a Play from the media controls resumes the saved track at the saved position,
+and the app shows that track while it reads the library again.
 
 ### Track menu and keyboard
 
@@ -230,6 +579,9 @@ Track rows and Playing track,
 which shape the supporting line of a track row and the line under the playing track's title.
 The template language has fields and formatting functions,
 and a preview shows the result for the tracks of the open library.
+The preview and the field list use the first two tracks of the library that sit in a folder,
+so a library whose files all lie loose at its root still shows every field with a value,
+and a field whose value the example track does not have reads None for this track.
 A window that is wide enough for two panes (the player's width test) shows the list on one side and the selected
 template's editor on the other,
 so selecting a row never navigates.
@@ -238,25 +590,27 @@ and a row opens that template's editor page.
 Under the templates,
 a Playback group holds one switch row,
 Auto-play on select,
-which is on by default (D133).
+which is on by default.
 With it on,
 a click,
 tap or `Enter` on a track that is not the current track,
 and a Search result for one,
-selects the track and starts it at once (D129).
+selects the track and starts it at once.
 The row toggles in place by click,
 tap,
 `Space` or `Enter`,
 opens no editor and leaves the selected template as it is;
 in a narrow list pane the switch sits under the supporting line.
-The page is drawn on the one canvas color,
+The page ends with a Licenses row under an About heading,
+which opens the notices the app carries.
+The page is drawn on the one canvas colour,
 pure white in light and pure black in dark.
 
 ### Appearance
 
-Both apps follow the operating system's light or dark setting and its accent color.
-The accent is the only color taken from the platform:
-every other color is derived from it in OKLCH (D108),
+Both apps follow the operating system's light or dark setting and its accent colour.
+The accent is the only colour taken from the platform:
+every other colour is derived from it in OKLCH (D108),
 and every text role is fitted to WCAG AA contrast on the surfaces it is drawn on.
 Without an accent the root is the baseline `#4E5E8B`.
 Dark uses a pure black canvas and light a pure white one.
@@ -301,7 +655,7 @@ the other desktop targets are built by CI and have not been tested by hand on th
 The desktop source implements LauncherEntry D-Bus taskbar progress on Linux and native taskbar progress on Windows.
 These shell integrations are best-effort and are not shown in the gallery.
 
-The Android build declares API 26 as its minimum SDK and API 36 as its target SDK.
+The Android build declares API 26 as its minimum SDK and API 37 as its target SDK.
 Its Kotlin layer owns permissions,
 MediaStore and Storage Access Framework access,
 persistence,
@@ -312,262 +666,22 @@ Its Rust engine decodes,
 measures true peak,
 and drives AAudio.
 Background playback is available through Android media controls,
-including the notification and lock screen.
+including the notification and the lock screen,
+and the media keys resume the saved track after the system has stopped the app.
+The window manager reports the fold of a foldable,
+and the app keeps its text off the hinge band.
 The first launch asks for audio access before the library is read.
 If access is declined,
 the app says so and offers to open a folder instead.
 
-## Gallery
-
-The gallery has a desktop section and an Android section.
-Each says how its captures were taken.
-
-### Desktop
-
-Every capture is a screenshot of the release build in the repository's nested Wayland compositor,
-taken with the session helpers of [`desktop-e2e`](desktop-e2e).
-Audio went to a private PipeWire null sink,
-and the app and the compositor ran in their own systemd user unit.
-The library is synthetic:
-invented artist folders and track names with generated tones.
-The accent is `#4E5E8B`,
-and the PNGs were stripped of capture metadata.
-Captures hold the application window only,
-with no system bars or notifications.
-The only paths visible are synthetic and relative to the library.
-
-#### Two panes
-
-Wide windows show the folder list and the transport deck on one side,
-and the selected folder's tracks on the other.
-The playing track has bold text,
-a soft fill,
-and a bar on its leading edge,
-so it does not rely on color alone.
-The mode group under the seek bar offers Repeat,
-In order,
-Shuffle the folder,
-and Shuffle all.
-
-![Two-pane window in light appearance with a playing track](https://monochromatic-lfs.aquaticat.workers.dev/b5403787cf65072d0d2c9cfe18009016e35fb4632d8008642481377af9d4af10/package/music-player/asset/readme/desktop-two-pane-light.png)
-
-![Two-pane window in dark appearance with a playing track](https://monochromatic-lfs.aquaticat.workers.dev/531d61ba09fe7eb7d514a3b49c813884b31df36890fec730a195fa29d1fb0be4/package/music-player/asset/readme/desktop-two-pane-dark.png)
-
-#### Search
-
-Search covers the track pane.
-The query `lan` finds a loose track,
-a folder,
-and a track with its parent folder,
-each with the matching text highlighted.
-The ring on the first result shows keyboard focus.
-
-![Search results for a query in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/31bce84b95e2d27efc5a081447eab47f75d585fef0634faff8ac5b435afa6399/package/music-player/asset/readme/desktop-search-light.png)
-
-![Search results for a query in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/3a69f0b9b347366cb600654e5210f891585f5e3eee92b640f90e911be4f85da5/package/music-player/asset/readme/desktop-search-dark.png)
-
-#### Settings
-
-The Track rows template is selected when Settings opens.
-Its editor,
-a preview from the open library,
-and the list of insertable fields fill the second pane.
-The Playback group under the templates holds the Auto-play on select switch.
-
-![Settings with the Track rows template and the Auto-play on select switch off in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/2848bc4d7c2d10a659f5708a26f7da6d70e3d419be264efbe8b0a9f4fe13b34a/package/music-player/asset/readme/desktop-settings-light.png)
-
-![Settings with the Track rows template and the Auto-play on select switch off in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/44d7735d2401ece941e3aa4f94bf5546f4f033c8e3e92b56f12ece8d42ac2364/package/music-player/asset/readme/desktop-settings-dark.png)
-
-#### Track menu and key hints
-
-The menu was opened on the playing row with the `Menu` key.
-Each row has an underlined access letter,
-and the rows that have a shortcut show it.
-
-![Track menu opened with the keyboard in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d0225b90acf06c3f0e925cd568bee8c15e30ac616828fe9e6dc49d24cf426e06/package/music-player/asset/readme/desktop-menu-light.png)
-
-![Track menu opened with the keyboard in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/f3e68dda2676018e3a6412c5e8490ebe6c77ddc537edf77cb81dfa70a8aa91bb/package/music-player/asset/readme/desktop-menu-dark.png)
-
-Holding `Ctrl` shows a badge on each control that a `Ctrl` chord triggers:
-`F` on Search,
-`G` on the playing track's title,
-`M` on the mode group,
-and `Left` and `Right` on previous and next.
-The ring on the track row shows keyboard focus.
-
-![Key hint badges while Ctrl is held](https://monochromatic-lfs.aquaticat.workers.dev/7a2a9c6a23db12b2a8cdea1deaae9f6f29643c7f1e7aafff72d13ede839cc26e/package/music-player/asset/readme/desktop-hints-dark.png)
-
-#### Narrow window
-
-A window narrower than 600 pixels shows one pane.
-The header carries the folder button with a caret,
-Search,
-the Open folder button,
-and Settings.
-
-![Narrow window with the track list and the deck in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/c598228affe2e3ab81231eb27bf56a7f8ff4266e31bbe2b9f74b0344ec720865/package/music-player/asset/readme/desktop-narrow-player-dark.png)
-
-The folder button opens the folder list in place of the track list,
-and the deck stays in view.
-
-![Narrow window with the folder list open in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/bda22d27984c754117e63e8a0be1fb0f8283512b39fef7691ccb8ed832f64fe4/package/music-player/asset/readme/desktop-narrow-folders-light.png)
-
-#### Empty library
-
-A folder without playable audio says so and offers to open a different folder.
-
-![Empty library state in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/c40cbdc76be430bc7b22468051e6aff8f469d6bf8caf27bb941dfbf0b897d27d/package/music-player/asset/readme/desktop-empty-light.png)
-
-### Android
-
-Every capture is a screenshot of the debug build of this checkout.
-It ran on an Android Emulator 37.2.12.0 with the Pixel 9 Pro Fold virtual device on Android 17 (API 37),
-using the host GPU and no audio device.
-Keys were sent to the emulator with `adb shell input`.
-The library is the device-wide MediaStore collection,
-and it holds only generated files:
-invented artist folders and track names with generated tones.
-The accent comes from the system accent of the emulator's wallpaper,
-not from the baseline `#4E5E8B`.
-Captures hold the app area only:
-the status bar and the gesture bar are cropped away,
-so no clock,
-notification,
-or carrier name appears.
-The cover display captures are 1080 pixels wide and the inner display captures are 2076 pixels wide,
-the widths of the two panels.
-The PNGs were stripped of capture metadata.
-The only paths visible are synthetic and relative to the library.
-
-#### Cover display
-
-On the closed foldable the app has one pane.
-The folder button in the header opens the folder list in place of the track list,
-and the deck stays in view.
-The letter rail at the left jumps between letters,
-and the selected folder,
-`Aster Vale`,
-is underlined.
-The line under the playing title reads `4 of 9` with the track's true peak.
-
-![Cover display with the folder list open in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/b89584991247b2e50442be03eae3d7ffb3a3bb5300a3d71e83f7cf3fe8286291/package/music-player/asset/readme/android-cover-library-light.png)
-
-With the folder list closed,
-the track list fills the display above the deck.
-Rows sit under their subfolder headings with a track count,
-and each row shows its duration and true peak.
-The playing track has bold text and a soft fill,
-and the deck shows a pause control.
-The mode group offers Repeat,
-In order,
-Shuffle Aster Vale (its name is shortened to fit),
-and Shuffle all,
-with a check mark on In order.
-
-![Cover display with the track list and the deck in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/1d589fe188ecc82d9cbd80c744b36ce52a083b82cfb419ddedf2a008805df1bf/package/music-player/asset/readme/android-cover-player-dark.png)
-
-Search is its own page with one header that holds Back,
-the query,
-and Clear.
-The query `lan` finds a loose track,
-a folder,
-and a track with its parent folder,
-each with the matching text highlighted.
-The header,
-the status strip and the results share one tone,
-a thin divider closes the header,
-and each result keeps its glyph in a round tonal disc.
-The on-screen keyboard was closed before the capture so that the results fill the display.
-
-![Search results for a query on the cover display in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/b83ee72ae828794c5aa7b8ae7b471d232440f11417517328930db95d2b39a736/package/music-player/asset/readme/android-cover-search-light.png)
-
-The menu was opened on the playing row with the `Menu` key,
-after `Alt+2` had focused the track list.
-A ring just inside the edges of the row and a ring around Start shuffle from here show keyboard focus,
-which the `Down` and `Up` keys move through the six rows.
-Rings appear only while the keyboard drives focus,
-and no other capture in this Android section shows one.
-Each row has an underlined access letter,
-and Move to trash has a red label and a trash icon.
-
-![Track menu opened with the keyboard on the cover display in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/98007d69d82c56fdf7d154d21279e0a020ab660e29cf49f16d8049ffb2b834e8/package/music-player/asset/readme/android-cover-menu-dark.png)
-
-On the cover display Settings is a single pane.
-It lists the two templates,
-Track rows and Playing track,
-each with a preview line,
-the Auto-play on select switch under a Playback heading,
-and the Licenses row under an About heading.
-The Licenses row opens a page of its own with the license notices of the app,
-its Android libraries and its native crates,
-read from the APK's `assets/THIRD-PARTY-LICENSES.txt` and listed lazily;
-Back returns to Settings.
-
-![Settings with the Auto-play on select switch off on the cover display in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/eafa459ad9fd32bf09cf26e3b6d04c277ba94cd282b6a7fd2169a2be10b4fb92/package/music-player/asset/readme/android-cover-settings-light.png)
-
-#### Inner display
-
-Unfolded,
-the left pane holds the folder list with the deck beneath it,
-and the right pane holds the tracks of the selected folder under their subfolder headings.
-The playing track has bold text and a soft fill,
-and the mode group wraps to two rows.
-
-![Inner display with two panes in light appearance and a playing track](https://monochromatic-lfs.aquaticat.workers.dev/164afb1462092d47ba2acda0961a2ab2df717790f1c65d45eda0b7c6fb2db797/package/music-player/asset/readme/android-inner-two-pane-light.png)
-
-![Inner display with two panes in dark appearance and a playing track](https://monochromatic-lfs.aquaticat.workers.dev/bdfe6255fecba3dca4a8ebb349494e8ee2282c80757e011eeda75f5f2eeb2825/package/music-player/asset/readme/android-inner-two-pane-dark.png)
-
-On the inner display Settings keeps the template list on the left with Track rows selected,
-the Auto-play on select switch under it,
-below the Playback heading,
-and the Licenses row below the About heading.
-The Licenses page covers the whole window (the right half on a creased screen,
-so no text crosses the fold),
-and Back or Escape returns to the two panes.
-The right pane shows that template's preview from the open library,
-its template text,
-and the fields that can be inserted,
-each with an example value and its `mi(...)` name.
-
-![Settings with the Track rows template and the Auto-play on select switch off on the inner display in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/0d57342b59f546353cae871dbd8d771fd0d9d943f2b62058c4e6c46d4bb6628a/package/music-player/asset/readme/android-inner-settings-dark.png)
-
-## Design record
-
-The accepted interface decisions,
-the candidates behind them,
-and the open questions live in the [`design`](design) package,
-with the decision history in [`design/decisions.md`](design/decisions.md).
-Folders and filenames stay canonical.
-Metadata browsing,
-tag-derived facets,
-and album art remain outside the product (D19).
-
-The scale the design targets is about 1,000 folders (D30) and a library of 1,000,000 tracks.
-[`desktop-app/README.md`](desktop-app/README.md#search-and-scale) records the measurements taken on desktop at 1,000,000
-tracks,
-and `ScaleSearchTest` in the Android app's unit tests builds a library of 1,000,000 tracks for its search index.
-Those numbers come from that README and that test,
-and this README does not restate them as guarantees.
-
-### Shared core direction
-
-[`PROPOSAL.shared-core.md`](PROPOSAL.shared-core.md) describes the proposed migration to a shared Rust domain core with
-thin desktop and Android adapters.
-Only the shared true-peak meter and gain math have migrated so far.
-Queueing,
-pagination,
-session handling,
-decoding,
-output,
-and platform integration still have platform-specific implementations.
-
 ## Install
 
 Pre-release builds are attached to the GitHub releases of
-[`Aquaticat/Monochromatic`](https://github.com/Aquaticat/Monochromatic/releases),
+[`Aquaticats/Monochromatic`](https://github.com/Aquaticats/Monochromatic/releases),
 because this package still lives in that repository.
 Look for a release titled `Music Player <version> (pre-release)` with a tag named `music-player-v<version>`;
-the same page lists releases of other packages.
+the latest one is `music-player-v0.1.14`.
+The same page lists releases of other packages.
 If it lists no Music Player release yet,
 [build from source](#build-from-source).
 
@@ -594,8 +708,7 @@ A release holds one file per platform and a `SHA256SUMS` file:
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
   tablets and foldables (64-bit ARM),
-  and
-  `music-player-<version>-android-x86_64.apk` for x86_64 devices and emulators.
+  and `music-player-<version>-android-x86_64.apk` for x86_64 devices and emulators.
 - License notices:
    `music-player-<version>-desktop-third-party-licenses.txt` and
    `music-player-<version>-android-third-party-licenses.txt`
@@ -604,11 +717,11 @@ A release holds one file per platform and a `SHA256SUMS` file:
 ### What has been tested
 
 The project has run the Linux `x86_64` build on Wayland with PipeWire,
-and the Android app on emulators.
+and the Android app on emulators and on one Pixel phone.
 Every other file is built by CI,
 not yet tested on this platform:
 CI starts each desktop program once with `--version` and does nothing more.
-No build has run on a real Android device,
+No build has run on a real Android device other than that phone,
 on macOS or on Windows.
 The Alpine files have more checking than the other CI-built files,
 though not on real hardware:
@@ -711,8 +824,7 @@ the X11 path is untested.
 The binary is dynamically linked against musl and runs only on musl systems.
 The other differences from a Fedora desktop (fonts,
 the folder chooser,
-notifications) are in
-[Alpine Linux](#alpine-linux).
+notifications) are in [`desktop-app/README.md`](desktop-app/README.md#alpine-linux).
 
 ### Android
 
@@ -724,8 +836,7 @@ and the `arm64-v8a` or `x86_64` instruction set.
 
 The APK is signed with the project's release key,
 and an update installs over it only if it carries the same key.
-The certificate's SHA-256 fingerprint is
-`9de6e9a475f182c36f2513179fd4b14763b0e00fe068c9b8f3e6f08103616926`;
+The certificate's SHA-256 fingerprint is `9de6e9a475f182c36f2513179fd4b14763b0e00fe068c9b8f3e6f08103616926`;
 compare it with `apksigner verify --print-certs <file>.apk`.
 A debug build made from source uses a different key,
 so Android refuses to update one into the other:
@@ -759,7 +870,7 @@ and [`doc/decision/music-player-releases.md`](../../doc/decision/music-player-re
  and run commands.
 Run these commands from the repository root.
 
-### Desktop
+### The desktop application
 
 ```bash
 # Build a release binary.
@@ -772,75 +883,21 @@ mise run //package/music-player/desktop-app:run -- path/to/music-folder
 mise run //package/music-player/desktop-app:test
 ```
 
-Linux builds use host development libraries when available and otherwise use the package's CachyOS container.
-The application itself runs on the host session.
- Linux requires Wayland and PipeWire;
- Alpine Linux also runs the player over ALSA
-(see [Alpine Linux](#alpine-linux)).
- macOS builds target Apple
-Silicon,
- and Windows builds target `x86_64` and `aarch64` (MSVC) and `x86_64` (GNU);
- all build natively on Windows,
-and the GNU one also cross-compiles in a container.
-The desktop application accepts one optional file or directory path;
- a file selects its parent directory.
-Pass `--start-playing` only when automatic playback on launch is required.
-`--licenses` prints the license notices the program carries and exits
-(see [Third-party licenses](#third-party-licenses)).
-
+Linux builds use host development libraries when available and otherwise use the package's CachyOS container,
+and the application itself runs on the host session.
+macOS builds target Apple Silicon,
+and Windows builds target `x86_64` and `aarch64` (MSVC) and `x86_64` (GNU),
+all natively on Windows,
+with the GNU one also cross-compiling in a container.
 See [`desktop-app/README.md`](desktop-app/README.md) for platform prerequisites,
  codecs,
  container behaviour,
+Alpine builds,
 session locations,
  build verification,
  and signing work.
 
-### Alpine Linux
-
-The player runs on Alpine Linux (musl libc) on x86_64 and aarch64 as a dynamically linked build;
-a static binary cannot open a window.
-Install the runtime packages,
-then run it with a runtime directory:
-
-```sh
-apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon \
-  mesa-egl mesa-gles mesa-dri-gallium alsa-lib
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"
-mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-music-player path/to/music-folder
-```
-
-Expect these differences from a Fedora desktop:
-
-- A font package is required;
-  with none installed the player panics at startup.
-- Sound uses PipeWire when a daemon runs (`apk add pipewire wireplumber`),
-  otherwise the default ALSA device.
-  With neither,
-  the window says that no sound output is available.
-- "Open folder" needs a desktop portal or `zenity`;
-  without either the window says so,
-  and a folder can be passed on
-  the command line.
-- Notifications and the appearance setting need a D-Bus session bus.
-
-Build from source on Alpine:
-
-```sh
-apk add rust cargo build-base cmake samurai pkgconf linux-headers clang21-libclang \
-  pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
-cd package/music-player/desktop-app
-SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
-```
-
-`mise run //package/music-player/desktop-app:test:alpine` runs the unit tests and a smoke test in Alpine containers,
-and a GitHub workflow runs it on both architectures.
-The full list of packages,
-results and limits is in
-[`desktop-app/README.md`](desktop-app/README.md#alpine-linux) and
-[`doc/decision/music-player-alpine.md`](../../doc/decision/music-player-alpine.md).
-
-### Android
+### The Android application
 
 ```bash
 # Provision the repository-managed Android tools and required SDK components.
@@ -860,13 +917,11 @@ Use an API 26 or later device or emulator.
 
 See [`android-app/README.md`](android-app/README.md) for native-build details,
  release builds,
- instrumented
-tests,
+ instrumented tests,
  non-destructive device testing,
- lint commands,
- and control-sizing guidance.
+ lint commands and control-sizing guidance.
 
-### Shared true-peak core
+### The shared true-peak core
 
 ```bash
 mise run //package/music-player/truepeak-core:test
@@ -875,9 +930,7 @@ mise run //package/music-player/truepeak-core:lint:clippy
 
 [`truepeak-core/README.md`](truepeak-core/README.md) explains its policy identity,
  cache boundary,
- public
-surface,
- and staged migration status.
+ public surface and staged migration status.
  [`truepeak-core.bench/README.md`](truepeak-core.bench/README.md) documents
 the corpus evaluation used to choose the current shared policy.
 
@@ -887,15 +940,12 @@ the corpus evaluation used to choose the current shared policy.
 
 [`desktop-app`](desktop-app) is a Rust library plus a thin binary.
 The Slint UI sends commands to an engine worker thread,
- which owns queue state,
- decoding,
- output,
- session
-reconciliation,
- and peak-cache interaction.
- A single-producer,
- single-consumer ring buffer separates that
-worker from the audio callback.
+which owns queue state,
+decoding,
+output,
+session reconciliation and peak-cache interaction.
+A single-producer,
+single-consumer ring buffer separates that worker from the audio callback.
 
 The desktop Source Root is recursive and watched.
 The folders and the rows of the selected one come from a page index that the window state builds once per queue,
@@ -905,22 +955,18 @@ and the queue builds the same index to scope In order and Shuffle the folder to 
 
 [`android-app`](android-app) is a Gradle application with a nested Rust `cdylib`.
 Jetpack Compose renders the interface.
- Kotlin owns Android-specific file access,
- persisted folder grants,
+Kotlin owns Android-specific file access,
+persisted folder grants,
 MediaSession integration,
- activity and service lifecycle,
- background work,
- and user preferences.
- Kotlin passes
-media file descriptors and coarse commands across JNI;
- decoded audio and realtime buffers stay in Rust.
+activity and service lifecycle,
+background work and user preferences.
+Kotlin passes media file descriptors and coarse commands across JNI;
+decoded audio and realtime buffers stay in Rust.
 
 `PlaybackService` owns the player controller,
- so audio can continue when the activity is recreated or
-backgrounded.
- `LibrarySource` selects a live persisted Storage Access Framework tree before falling back to
-MediaStore,
- ensuring foreground playback and background peak work see the same library identity.
+so audio can continue when the activity is recreated or backgrounded.
+`LibrarySource` selects a live persisted Storage Access Framework tree before falling back to MediaStore,
+ensuring foreground playback and background peak work see the same library identity.
 
 ### Shared true-peak core
 
@@ -932,38 +978,63 @@ window-placement math,
 The shared core keeps meter and gain calculations aligned while leaving platform source access and higher-level
 playback policy at their appropriate boundaries.
 
+## Design record
+
+The accepted interface decisions,
+the candidates behind them,
+and the open questions live in the [`design`](design) package,
+with the decision history in [`design/decisions.md`](design/decisions.md).
+Folders and filenames stay canonical.
+Metadata browsing,
+tag-derived facets,
+and album art remain outside the product (D19).
+
+The scale the design targets is about 1,000 folders (D30) and a library of 1,000,000 tracks.
+[`desktop-app/README.md`](desktop-app/README.md#search-and-scale) records the measurements taken on desktop at 1,000,000
+tracks,
+and `ScaleSearchTest` in the Android app's unit tests builds a library of 1,000,000 tracks for its search index.
+Those numbers come from that README and that test,
+and this README does not restate them as guarantees.
+
+### Shared core direction
+
+[`PROPOSAL.shared-core.md`](PROPOSAL.shared-core.md) describes the proposed migration to a shared Rust domain core with
+thin desktop and Android adapters.
+Only the shared true-peak meter and gain math have migrated so far.
+Queueing,
+pagination,
+session handling,
+decoding,
+output,
+and platform integration still have platform-specific implementations.
+
 ## Contributing
 
 Start with the child README for the component you are changing,
- then run its narrow test and lint tasks through
-Mise.
+ then run its narrow test and lint tasks through Mise.
  The package boundaries are deliberate:
 
 - Change desktop UI,
    filesystem watching,
    desktop output,
-   or desktop session behaviour in
-  [`desktop-app`](desktop-app).
+   or desktop session behaviour in [`desktop-app`](desktop-app).
 - Change Android Compose UI,
    Android services,
    media sources,
    permissions,
-   or Kotlin queue behaviour in
-  [`android-app`](android-app).
+   or Kotlin queue behaviour in [`android-app`](android-app).
 - Change shared peak measurement or gain math in [`truepeak-core`](truepeak-core),
-   with its tests and corpus
-  evaluation considered together.
+  with its tests and corpus evaluation considered together.
 - Keep platform behaviour distinct until the shared-core migration explicitly moves ownership.
 - Change exploratory interface decisions and visual candidates in [`design`](design),
    then update its handover as the work proceeds.
 
 Use synthetic audio and folder names when creating visual fixtures.
-The desktop captures in the gallery come from the session helpers of [`desktop-e2e`](desktop-e2e),
-which play into a private null sink.
-The method of this gallery,
-and the facts for retaking the Android gallery,
-are in
-[`doc/handover/music-player-readme-and-gallery.md`](../../doc/handover/music-player-readme-and-gallery.md).
+Every image in the gallery comes from [`readme-gallery`](readme-gallery),
+which builds the invented library,
+drives both apps and picks the AVIF settings of each capture.
+The method and the record of each frame are in [`readme-gallery/README.md`](readme-gallery/README.md)
+and [`readme-gallery/doc/captures.md`](readme-gallery/doc/captures.md).
 
 ## Related documentation
 
@@ -1037,8 +1108,7 @@ Version 2.0 (`LICENSES/Apache-2.0.txt` at the repository root).
 Each icon is the Outlined style at weight 400,
 grade 0 and optical size 24,
 unfilled,
-from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg`
-at commit `49d4db35df873165d6bd6ba09b063c7dafbac2f4`:
+from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d4db35df873165d6bd6ba09b063c7dafbac2f4`:
 
 - `queue_music`,
   for the Track rows template.
@@ -1054,4 +1124,4 @@ at commit `49d4db35df873165d6bd6ba09b063c7dafbac2f4`:
 Each app embeds the path data as vector code,
 with no icon font and no network access at run time.
 The Android copy is `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt`.
-The desktop copy is in `desktop-app/ui/settings.slint`.
+The desktop copy is `desktop-app/ui/settings.slint`.

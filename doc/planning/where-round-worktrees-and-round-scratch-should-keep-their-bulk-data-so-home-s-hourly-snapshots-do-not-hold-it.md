@@ -1377,8 +1377,8 @@ It stays an open owner decision this page records and cannot carry.
 
 Held.
 The rows:
-`scratch-01:00:30.tsv` gives 2,885,000,192 bytes for the folder whose name ends `-scratch`;
-`scratch-02:00:01.tsv` gives 69,632 bytes for it,
+`scratch-01-00-30.tsv` gives 2,885,000,192 bytes for the folder whose name ends `-scratch`;
+`scratch-02-00-01.tsv` gives 69,632 bytes for it,
 so the folder still stands and 2.69 GiB of its content is gone;
 and five snapshots span four hours.
 Changed:

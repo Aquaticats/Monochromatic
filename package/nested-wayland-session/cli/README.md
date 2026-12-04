@@ -529,6 +529,13 @@ the hosted client inherits its usual session bus.
 With `--launcher-log` alone the client gets the same private bus but no Settings portal,
 so a toolkit that asks for appearance receives `ServiceUnknown` there.
 
+The Settings service answers the way `xdg-desktop-portal` does,
+ because toolkits are written for that:
+`ReadOne` carries the setting inside one variant,
+ and the deprecated `Read` inside two,
+ which is the pair libadwaita 1.10 unwraps before it applies a color scheme or an accent color.
+A GTK 4 dialog such as `zenity` reads that pair and draws its window in the nested session.
+
 Normal shutdown removes the private socket directory.
 A forced `SIGKILL` bypasses process cleanup and can leave its PID-named temporary directory behind.
 
@@ -2120,7 +2127,12 @@ and why.
   so a client's portal call fails with `ServiceUnknown`.
   A dialog tool that opens its own window,
   such as `zenity` or `kdialog`,
-  works.
+  works,
+  and it needs one of the private-bus options to do so:
+  with no bus option the client inherits the host's session bus,
+  where gvfs falls back to that bus and the dialog can wait before it maps
+  (measured with `zenity` 4.2.2 and GTK 4.24.2;
+  `doc/troubleshooting/gtk4-dialog-does-not-map-in-nested-wayland-session.md`).
 - AT-SPI actions,
   text ranges,
   and change events:
