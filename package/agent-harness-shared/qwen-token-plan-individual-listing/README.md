@@ -212,7 +212,17 @@ every field included
 ...).
 Workspace consumers reach it through the `test-fixtures` subpath
 (`@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/test-fixtures`),
-so the pi plugin can reuse it for full-row equality against its projection.
+so a harness that cannot see the installed Pi can still compare against Pi's rows.
+
+The same module carries `PI_AI_1_8_0_THINKING_LEVEL_VALUES`:
+what pi-ai 1.8.0 moved in those rows after the extraction,
+read from `dist/providers/data/qwen-token-plan-individual.json`.
+It records one change those rows' levels took:
+`low` went from `null` to `"low"` on `deepseek-v4-flash-0731`,
+and on `deepseek-v4-pro-0813`.
+A comparison against the verbatim 1.5.2 rows applies that overlay,
+so a projection built from this workspace's facts is compared with Pi's current values,
+and the frozen record stays a record.
 
 ## Tasks
 
