@@ -510,3 +510,38 @@ The way out,
 if a live call is ever denied in a way that stops work:
 a revert of the merge `de99949b14` by the owner's hand,
 since a session whose calls are denied cannot make it.
+
+## The Pi extension's seed reads the log's tail, and its whole read is measured, recorded at 2026-12-04T02:12:00-05:00
+
+The Pi extension of the same name (`package/pi-plugin/cost-dismissal`) seeded its seen set from the whole log too,
+and the reading above of what its loads cost was a gap this section closes.
+Its seed now reads the log's last 512 KiB,
+and drops a partial leading record,
+which is `readShadowLogTail` in `package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts`.
+The bound holds the 512 records the Claude Code `cccd` handler's `SEEN_LOG_LINES` window keeps,
+at the largest record measured in the set-aside log,
+which is 917 bytes.
+
+Measured by the same round on planted reflink copies of that set-aside log,
+one load of the built entry with a stand-in host that registers the four handlers and fires one `tool_call`,
+and the peak read from the child's own `process.resourceUsage().maxRSS`:
+
+- 318,906,348 bytes gave 862.1 MiB before the change,
+  60.7 to 62.6 MiB after it in four readings;
+- 2,000 records gave 65.3 MiB before,
+  60.8 to 61.8 MiB after.
+
+So a load of that log held about 862 MiB,
+close to the 846.1 MiB a Claude Code hook run of the same log peaked at,
+and the gap between the arms is about 400 times the run-to-run spread the after readings show.
+
+What the window costs,
+stated in the seed's own doc and in the package's README:
+a hit recorded before it is forgotten,
+so an event that carries it again records it a second time.
+
+Two things this record leaves where they stand:
+the record a call carrying no hit appends,
+which the owner's growth question covers,
+and turning the Pi extension on again,
+which is a later round.
