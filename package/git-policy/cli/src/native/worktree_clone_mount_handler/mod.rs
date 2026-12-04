@@ -136,6 +136,10 @@
 //! - `sweep_first_attach.rs`:
 //!   this boot's first attach,
 //!   claimed after the key check and written before the receipt.
+//! - `sweep_probe_refusals.rs`:
+//!   why a run attaches nothing,
+//!   one cause per finding,
+//!   and the words each cause answers with.
 //! - `sweep_probe_record.rs`:
 //!   this boot's identifier,
 //!   the start probe's record for it and the fingerprint it must agree with.
@@ -359,7 +363,12 @@ pub mod sweep_one_clone;
 /// One whole sweep run and the lines it reports.
 pub mod sweep_run;
 
-/// The start probe's record for this boot and the words it answers with.
+/// Why a run attaches nothing,
+/// one cause per finding,
+/// and the words each cause answers with.
+pub mod sweep_probe_refusals;
+
+/// The start probe's record for this boot and the standing it carries.
 pub mod sweep_probe_record;
 
 /// The checkout's covered entry read at a sweep's head.

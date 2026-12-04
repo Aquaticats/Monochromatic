@@ -42,7 +42,8 @@
 //!   The sweep walks the mounted checkout to reach its slots,
 //!   so the mount answer is the one a sweep meets whenever its own prerequisites hold,
 //!   and refusing it would refuse every attach the route exists for.
-//!   The limit that leaves is stated in the sweep's own passage of `package/git-policy/cli/SPEC.md`:
+//!   The limit that leaves is stated as
+//!   "The checkout's covered entry verified before the first attach" in `package/git-policy/cli/SPEC.md`:
 //!   the sweep cannot prove the flag while the checkout is mounted,
 //!   so a boot's gate reports the reading,
 //!   and the protection is due before the checkout's own mount.
@@ -65,7 +66,7 @@ use crate::diagnostic_log::{
     debug,
     warn,
 };
-use crate::worktree_clone_mount_handler::sweep_probe_record::ProbeRefusal;
+use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
@@ -77,8 +78,9 @@ const TAG: &str = "sweepCoveredEntry";
 ///  the account of the folder that holds the checkout.
 /// Why:
 ///  the verdict compares the entry's owner with this one,
-///  and a check that compared it with the reading process's own account would compare root with the account,
-///  and refuse every entry.
+///  and a check that compared it with the reading process's own account would compare
+///  root with the account,
+///  so it would refuse the account-owned entry the route serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

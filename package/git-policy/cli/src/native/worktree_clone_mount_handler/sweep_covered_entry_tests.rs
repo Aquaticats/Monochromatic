@@ -37,7 +37,7 @@ use crate::checkout_underlay_entry::underlay_entry_verdict::{
     UnprovenReason,
     verify,
 };
-use crate::worktree_clone_mount_handler::sweep_probe_record::ProbeRefusal;
+use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 use std::cell::RefCell;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
