@@ -64,8 +64,11 @@ use crate::global_arguments::{
 use crate::guarded_forwarded_command::GuardedForwarded;
 /// The two host sections the doctor's report ends with,
 /// read from this machine,
-/// and the plan that runs the command they belong to.
-use crate::health::doctor::TheDoctorsSections;
+/// which the plan below hands to the report.
+use crate::health::doctor::{
+    TheDoctorsSections,
+    host_route_section,
+};
 /// The coordinated run and its one command,
 /// which are steps of their own.
 use crate::index_writer_forward_step::{
@@ -83,7 +86,6 @@ use crate::invocation::entry_run_forwarded_actions::{
 };
 use crate::management::{
     host_filesystem_section,
-    host_route_section,
     plan_management_with_sections,
 };
 /// How many finishes are entered and have not answered.

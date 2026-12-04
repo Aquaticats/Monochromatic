@@ -592,6 +592,80 @@ pub(crate) fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 }
 
 /// What:
+///  The doctor's ZFS route section read from the running system:
+///  one gather of this machine's route facts,
+///  one line per check,
+///  the words a check this machine refused to prove answered with,
+///  and the report of the two known staging forms the store's decision leaves
+///  to `doctor` to remove.
+/// Why:
+///  The checks and their gather were built ahead of the report that prints them,
+///  so this is the one call that makes `doctor` their caller,
+///  and the only change it makes to the machine is the store's two staging
+///  forms.
+///  It lives beside the report rather than in the invocation that passes it,
+///  because the route's folder and that one are already inside one loop a
+///  tolerated allow-list entry records,
+///  and a tolerated loop may only lose uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(viewpoint: CheckoutViewpoint): string; // one gather, one line per check
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    // What: whether this checkout is where the ZFS clone route can serve an add.
+    // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
+    let the_route_applies: bool =
+        crate::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+    return host_route_section_with(
+        &crate::machine_route_facts::the_machines_route_section,
+        the_route_applies,
+    );
+}
+
+/// What:
+///  The same section with the gather and that route verdict given.
+/// Why:
+///  The executable passes the gather this machine answers and the verdict this
+///  checkout answers,
+///  and a control passes its own text and verdict,
+///  so the control that the section is left out where the route cannot apply
+///  reads no device on the host it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSectionWith(section: () => string, theRouteApplies: boolean): string;
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section_with(
+    section: &dyn Fn() -> String,
+    the_route_applies: bool,
+) -> String {
+    // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
+    // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
+    return match the_route_applies {
+        true => section(),
+        false => String::new(),
+    };
+}
+
+/// What:
+///  A host with no ZFS route prints no section for it.
+/// Why:
+///  Every path and check of the route is that machine's own,
+///  and the modules that read them are compiled only there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(_viewpoint: CheckoutViewpoint): string { return ''; }
+/// ```
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
 ///  The same decision with a filesystem section appended to standard error.
 ///  `&dyn Fn(&Path, Option<&Path>) -> String` is a borrowed function from the repository's common Git directory and
 /// the home the invocation names to the section text.
