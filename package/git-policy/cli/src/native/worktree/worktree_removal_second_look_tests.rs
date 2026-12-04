@@ -12,7 +12,7 @@
 
 use super::{
     SecondLook,
-    why_the_worktree_stays,
+    why_the_worktree_stays_and_the_programs_it_went_past,
 };
 use crate::fs_btrfs_test_support::btrfs_fixture;
 use crate::fs_kind::is_subvolume_root;
@@ -50,6 +50,32 @@ use std::time::{
     Duration,
     SystemTime,
 };
+
+/// What:
+///  The proof's answer for one fixture,
+///  read with no program's name kept.
+/// Why:
+///  Every control here asks what keeps a worktree or what lets it go,
+///  and none of them is about the name of a program the walk went past,
+///  so the ledger the answer collects is one this file never reads.
+///  The name is the module's own, so each control below reads the question as it always has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const why = whyTheWorktreeStays(look, worktree, admin); // string | undefined
+/// ```
+fn why_the_worktree_stays(
+    look: &SecondLook<'_>,
+    worktree: &Path,
+    admin: &Path,
+) -> Option<String> {
+    return why_the_worktree_stays_and_the_programs_it_went_past(
+        look,
+        worktree,
+        admin,
+        &mut Vec::new(),
+    );
+}
 
 /// A repository and one linked worktree of it,
 /// with the ignore rules a control writes in its first commit.
@@ -311,6 +337,46 @@ fn a_hidden_process_in_this_namespace_stops_the_second_look_and_names_its_progra
     ] {
         assert!(said.contains(words), "the reason says {words}: {said}");
     }
+}
+
+/// What:
+///  A hidden process whose kernel-shown name is one the program's list holds does not stop the second look,
+///  and the name the walk went past comes back with the answer.
+/// Why:
+///  The service that performs a handed-over removal asks this same question immediately before it destroys anything,
+///  so a locked screen kept every handed-over worktree until this answer went past the screen locker as well
+///  (issue 6321).
+///  The fixture writes the program's whole name and the list holds the fifteen characters the kernel shows,
+///  so the answer is the cut form.
+#[test]
+fn a_hidden_process_whose_name_is_on_the_list_does_not_stop_the_second_look() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-hidden-listed", ".claude/\n");
+    let context: crate::transaction_git::GitContext = git_context();
+    let table: PathBuf =
+        a_table_with_a_hidden_process(fixture.root.as_path(), 4242, THE_TABLE_OF_THIS_COMMAND);
+    saying_its_program_is(table.as_path(), 4242, "kscreenlocker_greet");
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: table.as_path(),
+        source: Some(fixture.main.as_path()),
+    };
+    let mut past: Vec<String> = Vec::new();
+    let why: Option<String> = why_the_worktree_stays_and_the_programs_it_went_past(
+        &look,
+        fixture.worktree.as_path(),
+        fixture.admin().as_path(),
+        &mut past,
+    );
+    assert!(
+        why.is_none(),
+        "a listed program's hidden process does not keep the worktree: {why:?}"
+    );
+    assert_eq!(
+        past,
+        vec![String::from("kscreenlocker_g")],
+        "the answer names the program as the kernel shows it"
+    );
 }
 
 /// What:
