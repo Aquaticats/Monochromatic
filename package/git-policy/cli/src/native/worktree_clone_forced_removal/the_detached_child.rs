@@ -116,7 +116,8 @@ use std::path::{
 /// Why:
 ///  These moved to `the_acts_the_child_makes.rs` as the child's own subject
 ///  (`AGENTS.md` rule `MXL`),
-///  and `the_childs_act.rs`, `the_holders_a_force_ends.rs` and the test sidecars
+///  and `the_childs_act.rs`,
+///  `the_holders_a_force_ends.rs` and the test sidecars
 ///  write the paths they wrote before.
 ///
 /// In TS you'd write (pseudocode):
@@ -150,7 +151,8 @@ use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
 };
 
 /// What:
-///  The guard a control plants, the call that plants it,
+///  The guard a control plants,
+///  the call that plants it,
 ///  and the call that takes a reading of the threads at the fork,
 ///  re-exported where the controls of two folders already name them.
 /// Why:
