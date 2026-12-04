@@ -19,6 +19,7 @@ import {
   MEMBER_LIMITS,
   memberLimitsOf,
   paddingAboveWindow,
+  paddingAround,
   paddingBelowWindow,
   paddingNearWindow,
 } from './member-limits-fixture.ts';
@@ -32,12 +33,12 @@ import {
 
 /**
  Writer members in the pool's order: the head, the member the owner's first example passes over, the
- member that answers it, and the last member.
+ member that answers it, Neuralwatt's standard lane, and the last member, Neuralwatt's flex lane.
  */
-const [HEAD, SECOND, THIRD, LAST,] = WRITER_TARGETS;
+const [HEAD, SECOND, THIRD, FOURTH, LAST,] = WRITER_TARGETS;
 
 /**
- Contract of the four members' windows and output limits, read from the fixture that records them.
+ Contract of the five members' windows and output limits, read from the fixture that records them.
  */
 const HEAD_LIMITS = memberLimitsOf(HEAD,);
 
@@ -45,6 +46,16 @@ const HEAD_LIMITS = memberLimitsOf(HEAD,);
  Limits the second member reports, the one the owner's first example is too large for.
  */
 const SECOND_LIMITS = memberLimitsOf(SECOND,);
+
+/**
+ Limits the third member reports, whose window holds the owner's first example.
+ */
+const THIRD_LIMITS = memberLimitsOf(THIRD,);
+
+/**
+ Limits Neuralwatt's standard lane reports, the member the owner re-opened on 2026-12-04.
+ */
+const FOURTH_LIMITS = memberLimitsOf(FOURTH,);
 
 /**
  Limits the last member reports, the pool's largest window.
@@ -217,6 +228,65 @@ await describe({
     },),
 
     //endregion The owner's two examples
+
+    //region Neuralwatt's standard lane, re-opened just before the flex lane
+
+    it({
+      name: 'asks Neuralwatt\'s standard lane for a request its own window can hold and no earlier member can',
+      fn: async function standardLaneHoldsIt() {
+        /**
+         Request larger than the third member's window and smaller than the standard lane's, which
+         only that lane can hold.
+         */
+        const request = requestCarrying(paddingAround(THIRD_LIMITS.contextWindow + ((FOURTH_LIMITS.contextWindow - THIRD_LIMITS.contextWindow) / 2),),);
+        /**
+         Input tokens this request is estimated to carry.
+         */
+        const input = estimateRequestTokens(request,);
+        // Controls on the case's own claim: the request really is too large for every member before the
+        // standard lane, and really inside that lane's window.
+        expect(input,).toBeGreaterThan(THIRD_LIMITS.contextWindow,);
+        expect(input,).toBeGreaterThan(SECOND_LIMITS.contextWindow,);
+        expect(input,).toBeLessThan(FOURTH_LIMITS.contextWindow,);
+        const { calls, result, } = await dispatch({
+          request,
+          play({ model, }) { return immediate({ model, },); },
+        },);
+        // The size decided before anything was sent: only the standard lane was asked, because every
+        // member before it reports a window this request is too large for.
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(FOURTH,),],);
+        expect(result.provider,).toBe(FOURTH.provider,);
+        expect(result.model,).toBe(FOURTH.id,);
+        expect(result.stopReason,).toBe('stop',);
+      },
+    },),
+    it({
+      name: 'passes over Neuralwatt\'s standard lane for a request above its window, as it passes over any member',
+      fn: async function aboveStandardWindow() {
+        /**
+         Request larger than the standard lane's window, and larger than every other member's.
+         */
+        const request = requestCarrying(paddingAboveWindow(FOURTH_LIMITS.contextWindow,),);
+        /**
+         Input tokens this request is estimated to carry.
+         */
+        const input = estimateRequestTokens(request,);
+        expect(input,).toBeGreaterThan(FOURTH_LIMITS.contextWindow,);
+        const { calls, result, } = await dispatch({
+          request,
+          play: refuseAtTheHead,
+        },);
+        // Nothing was sent to the standard lane: its own window is what left it out.
+        expect(calls,).toEqual([],);
+        expect(result.stopReason,).toBe('error',);
+        const message = result.errorMessage ?? '';
+        expect(message,).toContain(`${FOURTH.provider}/${FOURTH.id}`,);
+        expect(message,).toContain(`its window is ${String(FOURTH_LIMITS.contextWindow,)} tokens`,);
+        expect(message,).toContain(`estimated at ${String(input,)} tokens`,);
+      },
+    },),
+
+    //endregion Neuralwatt's standard lane, re-opened just before the flex lane
 
     //region A request no member can hold
 
