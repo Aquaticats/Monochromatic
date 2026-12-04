@@ -2320,7 +2320,14 @@ or when the rounds whose files it touches have merged.
 The queue is a folder of files,
 one per held batch,
 named `<order>-<the batch list's name>`,
-whose content is the batch list's name.
+whose content is the batch list's name,
+which is the batch's own name:
+a list is `batch-of-<the day it was written on>-<the batch>.json`,
+and the day says only when the list was written.
+The launcher finds a list by the batch name a held file carries,
+whatever day the list's own name holds,
+and it matches that name whole,
+so the batch `round` never finds the list of `a-round`.
 A file is written under a dotted name and renamed into place,
 so a pass never reads half a name,
 and a started batch's file moves to the folder of started batches.
@@ -2495,6 +2502,13 @@ and one line per pass that holds the queue:
 `--period-seconds`,
 and `--start-deadline-seconds`.
 
+Each `--batch` names a batch,
+and the list is found by that name among the runs folder's entries,
+whatever day the list's name holds:
+the day is read from the name and never typed into the command.
+A name that no list carries is refused in the line this command already printed for a list that is not there,
+and a name that two lists carry is refused with both lists named,
+because one batch name names one list and a round started from the wrong list is worse than one not started.
 For each batch,
 in order:
 it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
@@ -2659,7 +2673,8 @@ and each is the one the record of 2026-12-02 states:
   against the 60,000 ms Pi's retry waits,
   so the request was not waited for at all"
   (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
-  section "What a day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00").
+  section "What a day of rounds showed on 2026-12-02,
+  measured at 2026-12-02T21:23:30-05:00").
 - `--ceiling-rounds` is 20,
   which this command reads from the gate's own constant (`CEILING_ROUNDS`),
   so one number in this package owns it rather than two.
@@ -2684,7 +2699,9 @@ Commit `afcd6680dc` (2026-12-02T23:21:06-05:00) changed the premise:
 a request now waits out a short window instead of ending its run,
 so a cut inside the window means something other than what it meant on 2026-12-02,
 and the six and the ceiling were read under the older behaviour
-(that record's section "What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again").
+(that record's section "What changed on 2026-12-02T23:21:06-05:00:
+the waiting is a budget,
+and it is waited again").
 A session measures them again under the plugin's wait;
 this package does not,
 because a measurement of the pool takes many rounds and provider requests.
@@ -2975,6 +2992,8 @@ resumes: a-round | run 2 | note of 10 words | prompt /home/a/temp/agent/pi-runs/
 BATCH one-round-resumed-with-a-note-the-guards-list
 ```
 
+The list is `batch-of-<the day of the resume>-<that name>.json`,
+and the launcher finds it by the batch name whatever day the list's own name holds.
 It starts nothing:
 the session starts that batch through `start-a-batch-in-its-own-unit`,
 and the driver masks the session it resumes into a copy before Pi reads it.
@@ -3037,6 +3056,8 @@ or the scratch folder's two lines refuses to write a prompt at all.
 It writes `<name>-prompt.md` under a dotted name renamed into place,
 and the batch list of one entry that names it,
 whose provider and model are the virtual writer's unless `--provider` names another.
+The list is `batch-of-<the day the command runs on>-<the round's name>.json`,
+and the launcher finds it by the round's name whatever day the list's own name holds.
 It starts nothing:
 
 ```text
@@ -3135,9 +3156,10 @@ and `hold-a-batch-until-every-named-round-has-merged` is the command the session
 `--already-handled` names a round whose brief the session has already written and held:
 nothing is written for it and it takes no order,
 so a session that adds a brief to the file runs the command again without writing the others twice.
-No day is typed into a batch list's name:
-it is `batch-of-<the day the command runs on>-<the round's name>.json`,
-and the held file's content is the round's name.
+No day is typed into either a batch list's name or the search for it:
+the list is `batch-of-<the day the command runs on>-<the round's name>.json`,
+the held file's content is the round's name,
+and the launcher finds the list by that name whatever day the list's own name holds.
 The provider and the model are the virtual writer's unless `--provider` names another.
 
 ```text
@@ -3195,7 +3217,7 @@ rule `PX2`).
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \
        --checkout-folder=/home/user/Monochromatic \
-       --gate="$(mise exec -- which node)"\ /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
+       --gate=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
        --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
        --resume-log=/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
        --resume-unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service
@@ -3203,6 +3225,15 @@ rule `PX2`).
 
 The two commands the pass starts are named by their built files,
 because a unit inherits a `PATH` and nothing else of the session's shell.
+Each is named by its file alone:
+the pass starts both with its own Node (`src/a-pass-of-held-batches.ts`),
+so a gate written as a Node path and a file is read as one file name that is not there.
+The session's first start of this unit,
+at 2026-12-04T17:21:46-05:00,
+was written that way:
+its pass held the whole queue and said "the gate could not answer (Error:
+Cannot find module",
+and the start at 2026-12-04T17:22:29-05:00 with the file alone answered.
 `--checkout-folder` is the main checkout:
 the launcher is started there,
 so its own commands read the repository the rounds belong to.

@@ -489,36 +489,44 @@ fn the_sweep_is_named_by_the_zed_start_and_never_by_a_row_under_the_words() {
     );
 }
 
-/// The shutdown-unmount row says what the mode does and that this build refuses
-/// it,
-/// because the mode is `AWAITING` plan step 19's boot unit
+/// The shutdown-unmount row says what the mode does now,
+/// and never that this build refuses it,
+/// because the mode runs the pass plan step 19's gate unit stops with
 /// (`shutdown_unmount_mode.rs`,
-/// `AWAITING`),
-/// and a row promising the unmount would describe a mode no command reaches.
+/// `run`),
+/// and a row still naming a step would send a person to look for code in their binary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const row = usage().split('\n').find((line) => line.trimStart().startsWith('shutdown-unmount '));
-/// expect(row).toContain('refuses in this build');
+/// expect(row).toContain('the mounts this boot verified');
 /// ```
 #[test]
-fn the_shutdown_unmount_row_says_this_build_refuses_it() {
+fn the_shutdown_unmount_row_says_what_the_mode_does() {
     let text: String = usage();
     let row: &str = text
         .lines()
         .find(|line| return line.trim_start().starts_with("shutdown-unmount "))
         .expect("the usage names the shutdown mode");
     assert!(
-        row.contains("refuses in this build"),
-        "the row says the mode refuses: {row}"
+        row.contains("unmounts the mounts this boot verified"),
+        "the row says what the mode does: {row}"
     );
     assert!(
-        row.contains("plan step 19"),
-        "and names the step whose unit runs it: {row}"
+        row.contains("readiness withdrawn first"),
+        "and names the order the design fixes: {row}"
     );
     assert!(
-        !row.contains("unmount the verified clone mounts at shutdown"),
-        "and promises no unmount this build makes: {row}"
+        row.contains("the gate's ExecStopPost"),
+        "and the unit line that runs it: {row}"
+    );
+    assert!(
+        !row.contains("refuses"),
+        "and never that this build refuses the mode: {row}"
+    );
+    assert!(
+        !row.contains("plan step"),
+        "nor a plan step a person would read as work still owed: {row}"
     );
 }
 
