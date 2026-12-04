@@ -22,6 +22,7 @@ import {
 } from 'node:process';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { entryOfARound, } from './entry-of-a-rounds-batch-list.ts';
+import { batchListNameOf, } from './name-of-a-batch-list.ts';
 import { optionIn, } from './option-in.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import {
@@ -370,7 +371,10 @@ const batchFile = optionIn({
   option: BATCH_FILE_OPTION,
 },) || join(
   runsFolder,
-  `batch-of-${writtenOn}-${name}.json`,
+  batchListNameOf({
+    day: writtenOn,
+    batch: name,
+  },),
 );
 
 /**

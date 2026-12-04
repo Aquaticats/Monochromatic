@@ -31,6 +31,10 @@ import {
   startOneBatchInTurn,
 } from './a-batch-started-in-turn.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import {
+  batchListPatternOf,
+  batchListsCarrying,
+} from './name-of-a-batch-list.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -342,6 +346,66 @@ async function entriesOf({ folder, }: { readonly folder: string },): Promise<rea
 }
 
 /**
+ Reads the batch list one batch name names, among the runs folder's entries.
+
+ The day a list was written on is no part of what names its batch, so one list is found by the batch name alone. A name that no list
+ carries, or that more than one list carries, refuses the whole call before anything starts: a round started from the wrong list is
+ worse than one not started, and a name two days carry is a question only a person can answer.
+
+ @param batch - the batch's name
+
+ @param entries - the runs folder's entries
+
+ @returns the list's path
+
+ @throws BatchTurnOptionsError when no list carries the name, or more than one does
+ */
+function batchFileOf({
+  batch,
+  entries,
+}: {
+  readonly batch: string;
+  readonly entries: readonly string[];
+},): string {
+  /**
+   The lists that carry this batch name, whatever day each was written on.
+   */
+  const named = batchListsCarrying({
+    entries,
+    batch,
+  },);
+  /**
+   The one list, when exactly one carries the name.
+   */
+  const [only] = named;
+  if ((named.length === 1) && (only !== undefined)) {
+    return join(
+      runsFolder,
+      only,
+    );
+  }
+  if (named.length === 0) {
+    // The sentence is the one this command answered a list that is not there with before it searched by name: what changed is what it
+    // names, which is now the shape of every name that carries the batch rather than one day's path.
+    throw new BatchTurnOptionsError(
+      `${join(
+        runsFolder,
+        batchListPatternOf({ batch, },),
+      )} cannot be read (no file of that name is in ${runsFolder}), so nothing could be started from it.`,
+    );
+  }
+  throw new BatchTurnOptionsError(
+    `${String(named.length,)} batch lists carry the batch name ${batch}: ${named.map(function pathOf(name,) {
+      return join(
+        runsFolder,
+        name,
+      );
+    },)
+      .join(', ',)}. One batch name names one list, so nothing was started.`,
+  );
+}
+
+/**
  Reads the rounds one batch list names.
 
  @param batchFile - the list's path
@@ -425,16 +489,33 @@ async function failedAtOf({ name, }: { readonly name: string },): Promise<number
 
 
 
+/**
+ The runs folder's entries, among which every batch name is looked for before anything starts.
+ */
+const entries = await entriesOf({ folder: runsFolder, },);
+
+/**
+ The batch lists this call starts, each found by the batch name the caller gave, before the first of them starts.
+
+ Every name is resolved first, so a call whose later name no list carries, or that two lists carry, starts nothing at all rather than
+ a part of itself.
+ */
+const lists = batches.map(function listOf(batch,) {
+  return {
+    batch,
+    batchFile: batchFileOf({
+      batch,
+      entries,
+    },),
+  };
+},);
+
 /* oxlint-disable eslint/no-await-in-loop -- one batch after another, which is what starting batches in turn is. See
    doc/lint/sequential-awaits.md. */
-for (const batch of batches) {
-  /**
-   The batch list's path.
-   */
-  const batchFile = join(
-    runsFolder,
-    `batch-of-2026-11-29-${batch}.json`,
-  );
+for (const {
+  batch,
+  batchFile,
+} of lists) {
   /**
    The rounds the list names.
    */
