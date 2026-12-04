@@ -13,6 +13,20 @@
 //!  one `sendto` per entry,
 //!  and an entry that cannot be sent goes to standard error instead,
 //!  so a commit never waits for the journal.
+//!  A service the wrapper starts has its standard output and its standard error in a file of its own
+//!  (`service_server_log_file_of_an_instance.rs`),
+//!  never on the journal's stream,
+//!  so the sink asks the journal's own socket whether there is a journal at all,
+//!  and a line the journal takes is written to that file too:
+//!  the file is the record a person reads after a start that did not greet,
+//!  and the journal is the copy they read across every worktree of the machine with `journalctl`.
+//!  The copy costs one write that never waits for room,
+//!  and a file that takes nothing costs the journal nothing.
+//!  A wrapper command's own process asks the same socket,
+//!  and what that costs is one state nobody has met:
+//!  the line such a command falls back to this sink with,
+//!  once its own queue of 256 lines is full,
+//!  reaches the journal under the service's identifier.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,7 +67,8 @@ pub const STREAM_VARIABLE: &str = "JOURNAL_STREAM";
 /// Where an entry went.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Delivery {
-    /// As a datagram on the native socket.
+    /// As a datagram on the native socket,
+    /// and in the plain line too when the sink keeps one beside it.
     Native,
     /// As a line on standard error (all of it,
     /// or the start of it with the rest kept to finish before the next line).
@@ -98,6 +113,20 @@ pub struct Sink {
     /// The lock covers one sink's pending bytes,
     /// the smallest unit there is.
     pending: Mutex<Vec<u8>>,
+    /// What:
+    ///  Whether a line the journal takes is also written to standard error,
+    ///  which is the instance's own file when the wrapper started the service.
+    /// Why:
+    ///   A service the wrapper starts has no manager to capture its output,
+    ///  so that file is the record a person reads after a failed start,
+    ///  and the journal is the copy read across the worktrees of the machine;
+    ///  the copy is one write that never waits for room.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sink.alsoPlain // true when the journal and the file both keep each line
+    /// ```
+    also_plain: bool,
     /// How many entries were dropped since one last said so.
     pub(crate) lost: AtomicU64,
 }
@@ -135,6 +164,9 @@ impl Sink {
             stream,
             pending: Mutex::new(Vec::new()),
             lost: AtomicU64::new(0),
+            // A sink made from a device and an inode alone keeps no plain copy: only this process's own sink asks whether
+            //  a journal is there (`from_environment`).
+            also_plain: false,
         };
     }
 
@@ -146,11 +178,58 @@ impl Sink {
         return Some(socket);
     }
 
-    /// The sink of this process:
-    /// the environment's `$JOURNAL_STREAM`,
-    /// the real standard error,
-    /// and the real socket or the
-    /// test-only one.
+    /// What:
+    ///  The sink of one process:
+    ///  `choose` for its standard error and its journal socket,
+    ///  and then the journal's own socket asked for where standard error is not its stream.
+    /// Why:
+    ///   A service the wrapper starts writes its output to a file of its own,
+    ///  so `$JOURNAL_STREAM` names nothing and the stream alone never says whether a journal is there;
+    ///  the look at the socket does,
+    ///  and every line is then written twice,
+    ///  once as a datagram and once as the plain line.
+    ///  The socket opens only where the stream is not the journal:
+    ///  on the stream every entry already reaches the journal,
+    ///  and a second copy would double the service's lines there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const sink = Sink.choose(variable, stderr, socket);
+    /// if (!sink.stream && socket.exists()) { sink.native = open(); sink.alsoPlain = true; }
+    /// ```
+    pub(crate) fn for_a_process(
+        variable: Option<&str>,
+        stderr: Option<(u64, u64)>,
+        socket: &Target,
+    ) -> Self {
+        let mut sink: Self = Self::choose(variable, stderr, socket);
+        if !sink.stream && socket.exists() {
+            sink.native = Self::open();
+            sink.also_plain = sink.native.is_some();
+        }
+        return sink;
+    }
+
+    /// What:
+    ///  The sink of this process:
+    ///  the environment's `$JOURNAL_STREAM`,
+    ///  the real standard error,
+    ///  and the real socket or the
+    ///  test-only one,
+    ///  with the journal asked for by one look at its socket where standard error is not its stream.
+    /// Why:
+    ///   A service the wrapper starts writes its output to a file of its own,
+    ///  so `$JOURNAL_STREAM` names nothing and the stream alone never says whether a journal is there;
+    ///  the look at the socket does,
+    ///  and every line is then written twice,
+    ///  once as a datagram and once as the plain line.
+    ///  What `choose` cannot tell from a stream that is not the journal is whether a journal is there at all,
+    ///  and `for_a_process` is the decision that asks.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Sink.forAProcess(process.env.JOURNAL_STREAM, stderrIdentity(), socket)
+    /// ```
     pub fn from_environment() -> Self {
         let variable: Option<String> = std::env::var(STREAM_VARIABLE).ok();
         // A test-only setting that is not set (or not text) leaves the journal's own socket; no release build reads it.
@@ -158,7 +237,7 @@ impl Sink {
             Some(text) => Target::parse(text.as_str()),
             None => Target::journal(),
         };
-        return Self::choose(variable.as_deref(), stderr_identity(), &socket);
+        return Self::for_a_process(variable.as_deref(), stderr_identity(), &socket);
     }
 
     /// Whether standard error is the journal's stream,
@@ -170,6 +249,22 @@ impl Sink {
     /// Whether this sink sends datagrams.
     pub fn is_native(&self) -> bool {
         return self.native.is_some();
+    }
+
+    /// What:
+    ///  Whether a line the journal takes is also written to standard error.
+    /// Why:
+    ///   The signal handler has no sink to ask,
+    ///  and it writes the service's exit line the way every other line of the service is written;
+    ///  this answer is taken once,
+    ///  before any signal arrives (`service_signal.rs`).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sink.alsoPlain // true when the journal and the plain line both keep each entry
+    /// ```
+    pub(crate) fn also_plain(&self) -> bool {
+        return self.also_plain;
     }
 
     /// The raw descriptor and socket address a signal handler sends its entry with,
@@ -200,10 +295,14 @@ impl Sink {
     /// and a line taken in part is
     ///  finished before another starts,
     /// so two lines never run together.
+    ///  A sink that keeps a plain copy beside its datagram (`also_plain`) writes it only after the journal has the entry,
+    ///  so a file that takes nothing costs the journal nothing;
+    ///  the copy never waits either,
+    ///  and one the file could not take is counted like a line the stream refused.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// try { socket.send(datagram) } catch { stderr.write(prefix + line) ?? count(dropped) }
+    /// try { socket.send(datagram); if (alsoPlain) stderr.write(line) } catch { stderr.write(prefix + line) ?? count(dropped) }
     /// ```
     pub fn deliver(
         &self,
@@ -229,6 +328,11 @@ impl Sink {
                 .is_ok()
             {
                 self.forgive(lost);
+                // The file keeps the line too, after the journal has it; what its write answers is the count of a line the
+                //  file could not take, and the journal already has this entry.
+                if self.also_plain {
+                    let _also = self.fall_back(priority, line, stderr);
+                }
                 return Delivery::Native;
             }
         }

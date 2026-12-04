@@ -47,6 +47,5 @@ Both redirects are counted and required,
 so the served configuration is this block's own adaptation plus those values.
 
 An argument names another Caddyfile for the same assertions;
-that is how this file was shown failing where the dev `Caddyfile` of the day
-stood,
+that is how this file was shown failing where the dev `Caddyfile` of the day stood,
 before it replaced the development server's own block.
