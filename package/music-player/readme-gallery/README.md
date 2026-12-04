@@ -87,6 +87,8 @@ The rules below hold for every image the tasks write.
   and no audio captured.
 - The intended rendered state confirmed before each capture:
   a finished input is not a finished frame.
+- A capture of the notification or the lock screen crops to the application-owned media card,
+  because the surface around it can carry a carrier name.
 - The nested compositor units and every emulator process ended after the captures.
 
 ## How wide each image is

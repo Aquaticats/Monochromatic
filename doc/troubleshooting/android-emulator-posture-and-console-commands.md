@@ -36,6 +36,9 @@ DEVICE STATE MANAGER (dumpsys device_state)
   mBaseState=Optional[DeviceState{identifier=1, name='HALF_OPENED', app_accessible=true, ...}]
 ```
 
+`cmd device_state` lists `CLOSED`,
+`HALF_OPENED`,
+`OPENED` and `REAR_DISPLAY_MODE`.
 `print-state` prints the state's identifier, which names nothing a reader can check; the service's own dump prints
 `name='HALF_OPENED'`. A check that looked for `HALF_OPENED` in `print-state` therefore failed on a guest that had taken
 the posture, which is how this was found.
