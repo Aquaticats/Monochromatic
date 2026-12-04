@@ -1207,6 +1207,10 @@ and the order a run that names no model of its own takes the pools that accept o
   whose words about its speed are why a run moved there gets twice the wall clock it asked for,
   as on flex,
   until this pool's own runs have been timed.
+  No control holds this pool's factor of two in place,
+  so it can change with no test failing:
+  it stands on the owner's words about this pool's speed,
+  and this pool's own timed runs are what would move it.
   `PI_RUNS_POOL_LIMITS=opencode-go=0` closes it when its week is spent again,
   and default runs then go to `neuralwatt-flex`.
 - `neuralwatt`:
@@ -2309,6 +2313,9 @@ and with seven rounds running and seven batches held,
 one a pass kept ready work waiting half an hour for no reason.
 The machine-wide cap is the launcher's question,
 not this pass's.
+The gate it asks bounds what the writer pool admits:
+a pass starts no held batch while the rounds running reach the gate's ceiling,
+which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise.
 
 A start that fails ends its batch with one line naming it as not started and why,
 and the batch's file stays in the waiting folder,
@@ -2416,19 +2423,50 @@ so no path of the session's is written into this command.
 `--resume-unit`,
 `--runs-folder`,
 `--window-seconds`,
-and `--line-age-seconds`.
+`--line-age-seconds`,
+and `--ceiling-rounds`.
 
 It prints `yes` or `no`,
 then one line that says why:
 
 ```text
 no
-the pool cut 2 run(s) in the last 15 minutes; the resume loop's last pass kept 1 of 3 cut round(s); the resume loop is active
+the pool cut 2 run(s) in the last 15 minutes; the resume loop's last pass kept 1 of 3 cut round(s); 20 round(s) are running and the ceiling is 20; the resume loop is active
 ```
 
 A batch may start only when the pool has cut no run in the last quarter of an hour,
 the resume loop left no cut round waiting in its last pass,
 and the resume loop's unit is active.
+It also refuses a held batch while the rounds running reach the ceiling,
+and its one line names the count it read and the ceiling it applied.
+The ceiling is the session's own rather than a count this package measured,
+and two records of the collapse of 2026-12-02 say where 20 comes from.
+`doc/handover/questions-for-the-owner.md`,
+in its entry of 2026-12-02T21:23:30-05:00:
+
+> on 2026-12-02 41 runs ended on that state,
+> 19 of them within three minutes,
+> which left four rounds running of twenty-five
+
+And the session's own change that hour,
+in the record of the virtual writer
+(`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`),
+section "What a day of rounds showed on 2026-12-02":
+
+> its loop that starts cut rounds again now starts none in the five minutes after a cut,
+> then up to six a pass,
+> and never past twenty rounds running,
+> where it had started none for a quarter of an hour and then two a pass
+
+The starter of held batches asks this gate,
+and the ceiling bounds what the writer pool admits,
+while the launcher the pass starts a batch through keeps its own machine-wide question.
+That record also says `neither it nor the starter of held batches goes past twenty rounds running`,
+of its own tools
+(`doc/handover/cli-git-rust-implementation.md`,
+the entry of 2026-12-02T21:23:30-05:00),
+and no record of this repository measures the count:
+a session sets it from the unit's command line rather than this package inventing one.
 The two texts a cut is counted by are the producers' own:
 `no eligible writer-pool member`,
 which is how a virtual writer whose every member is held ends a run (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`),
@@ -2436,13 +2474,18 @@ and `concurrent flex request limit`,
 which is a flex pool's own refusal in the provider's 429 body.
 `--window-seconds` is 900,
 the resume loop's own window,
-and `--line-age-seconds` is 420,
-which is a pass of the resume loop plus the room a loaded host adds.
+`--line-age-seconds` is 420,
+which is a pass of the resume loop plus the room a loaded host adds,
+and `--ceiling-rounds` is 20,
+the count the record of 2026-12-02 states.
 
 A log it cannot read is silence,
 not a refusal and not a permission:
 the answer is then `no` unless the unit and the window say otherwise,
 and the line says the loop wrote no line about a cut round.
+A count of the rounds running it cannot read is no `yes` either:
+the line says what the service manager answered,
+and the manager's silence is never read as no rounds running.
 
 ### `name-held-batches-the-pool-refuses-past-one-pass`
 
