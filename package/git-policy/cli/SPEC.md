@@ -10355,7 +10355,8 @@ and the handler runs it in two modes:
 - no argument,
   which is what ZED's own start hands it,
   reads the handler configuration,
-  this boot's start probe record,
+  runs the checkout's propagation step,
+  reads this boot's start probe record,
   the pool,
   the checkout,
   and the checkout's covered entry,
@@ -10368,8 +10369,12 @@ and the handler runs it in two modes:
   and publishes it again as `finished`,
   or `failed` when the listing stopped or a clone failed.
 
-Both read the start probe's record first,
-because every process that makes a raw request does,
+Both read the checkout's propagation step first,
+because the project made it the gate's first act,
+and it is the one raw request a run makes before this boot's start probe record is
+read.
+Both read that record before every other raw request,
+because every process that makes one does,
 and a record that is absent,
 is no `v1` `probe-result`,
 names another boot,
@@ -10759,15 +10764,24 @@ merged as `0a58781554`,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`;
 the owner chooses the moment of the migration and of any reboot.
 
-#### The private-propagation step, built and reached by no command
+#### The private-propagation step, reached by both sweeps
 
 Plan step 19's step lives in `src/native/checkout_propagation/`,
-and no command and no root mode reaches it:
-its call at the head of `boot-reconcile` and of the default sweep is that step's
-wiring,
-which is not built,
-so `zfs-root boot-reconcile` and the ZED event's own run do exactly what they did
-before.
+and the two modes that decide about attaches run it at their head:
+`boot-reconcile`,
+after it reads the configuration and resolves the checkout,
+and the default sweep,
+after its own configuration read and before its own checks.
+It runs before any clone's intent is read,
+before the first attach and before this boot's readiness is published,
+so a refusal from it publishes nothing and admits nothing,
+and the sentence it refused with is the first line the run reports.
+The other root modes are unchanged:
+`shutdown-unmount`,
+`start-probe` and `adopt-worktree-parent` never call it.
+The propagation service's reload reaches the step as well,
+because that service asks the boot gate to reload,
+and the gate's `ExecReload=` runs `boot-reconcile`.
 
 - One mount's propagation is read as the kernel's three flags,
   by the descriptor's own unique mount number (`statx(2)`) and `statmount(2)`,
