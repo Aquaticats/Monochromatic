@@ -24,8 +24,9 @@
 //!  each sets its watch when it starts waiting
 //!  (`landing/service_index_watch.rs`),
 //!  so no watch of the wrapper's outlives a mount.
-//!  Plan step 21 builds this ahead of its wiring,
-//!  and the wiring step is the one that calls it after the fill.
+//!  Plan step 21 builds this,
+//!  and the add's end calls it once the fill is verified
+//!  (`worktree_clone_add_route/add_route_run_end.rs`).
 //!
 //! Files in this folder,
 //! each using only files listed before it:
