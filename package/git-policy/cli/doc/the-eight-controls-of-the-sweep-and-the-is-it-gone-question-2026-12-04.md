@@ -24,6 +24,12 @@ The round's logs were kept under `keep/red-<count>-<control>.log` in its scratch
 which expires a day after its last change,
 and every panic is quoted in full below so that nothing rests on those files.
 
+Every file and line below is held to the tree by
+`check-the-pages-citations.py` in the evidence folder beside this page,
+which reads each citation and fails on one that has slipped off its line.
+A panic names the line its assertion macro starts on and carries its message inside that macro,
+which is how the cited lines of the test files are read.
+
 ## `the_sweep_ends_a_service_that_takes_connections_and_greets_nothing`
 
 It guards that the sweep ends the process an instance's note names,
