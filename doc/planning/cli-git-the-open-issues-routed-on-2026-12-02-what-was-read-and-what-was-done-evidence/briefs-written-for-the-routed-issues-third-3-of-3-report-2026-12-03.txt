@@ -1,0 +1,243 @@
+# Briefs for the routed issues whose verdict was a round or a part, third 3 of 3: what was read and what is owed
+
+Unapproved and non-final:
+the owner declares completion.
+Written by a read-only survey session (an agent) on 2026-12-03,
+from `main` at `d03aa3428c` (2026-12-03T00:04:27-05:00).
+It changes no file of the repository, closes no issue, starts no round and builds nothing.
+Four briefs are in `keep/briefs.json`;
+eleven of the fifteen issues the list names need no brief,
+and two of those eleven carry one stated sentence;
+none waits on a question for the owner.
+
+## What was done
+
+Each of the twenty lines of the brief was read as its issue (`gh issue view <n> --json body,comments`),
+against the routing ledger and the routing table row it came from,
+and then against what happened since the routing:
+the issue's state now, every merge on `main` that names it
+(`git log origin/main --merges --since=2026-12-02T00:00 --format='%h %cI %s' --grep=<n>`),
+and every round already briefed for it
+(`rg --files-with-matches --fixed-strings 'issue <n>'` over the runs' prompt files under the account's scratch tree,
+the same for `issue-<n>-`, and each prompt's run folder for whether it ever started).
+Each verdict's state was then confirmed on `main` with file and line.
+
+The list's twenty lines name fifteen issues:
+6441, 6445, 6446, 6435 and 6439 each appear twice,
+once from a routing table and once from the session's queue of 2026-12-02T08:03:56-05:00 (`fix round queued at order N, prefix X`).
+Both lines of a pair take the same disposition, and it is stated once per pair below and marked on its twin.
+
+## The twenty lines, in the list's order
+
+1. **issue 6381** (PART): brief
+   `git-policy-cli-mpm-shadow-the-pass-that-removes-old-tool-versions-keeps-and-removes-what-the-owners-cleanup-decisions-name`,
+   sized `fix with a control` (a real run met it on 2026-11-16, and a version a process runs inside is deleted under it),
+   waits for nothing.
+2. **issue 6376** (PART): brief
+   `git-policy-cli-cargo-shadow-a-lean-pass-on-the-installed-release-ends-at-its-deadline-with-the-bound-measured`,
+   sized `fix with a control` (a run of 2026-11-12 met it, unconfirmed, and a pass that does not end fills the build volume),
+   waits for nothing.
+3. **issue 6446** (ROUND): no brief. Covered in part by merge `fec9e4e9de` (2026-12-02T11:12:29-05:00, the issue 6446 round, prefix yc),
+   which put `bin/native-build-fresh.ts` behind `native:build`, `native:build:release`, `build` and the candidate build of the service-manager tasks,
+   and brought `doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md` to `main`.
+   The one clause left is a check nobody has met and nothing is lost by:
+   one stated sentence, in that troubleshooting page's "Verification" section:
+   "The ZFS clone route, where a worktree's build folder arrives by a clone of the source's subvolume, was not examined:
+   nothing here shows that the fresh step is needed there, or that it is not."
+   The other clause, a review by another model vendor, is paused (see the decisions below).
+4. **issue 6445** (ROUND): brief
+   `git-policy-cli-a-drawn-shadow-tree-a-live-command-holds-survives-the-clock-stepping-forward`,
+   sized `fix with a control` (a real service reproduced it on the branches, and a commit fails under it), waits for nothing.
+5. **issue 6441** (ROUND): closed, no brief.
+   Merge `1536588c0d` (2026-12-02T11:38:01-05:00, prefix ya) landed the made-time reading and its closing line;
+   the issue is CLOSED at 2026-12-02T16:38:05Z.
+6. **issue 6439** (ROUND): no brief. Covered by merge `0c133a35f1` (2026-12-02T10:38:26-05:00, prefix yg):
+   `main` ends a degraded run of the crate's test task with 69 (`TESTS_LEFT_OUT_STATUS` in `package/cargo-shadow/cli/mise.toml`).
+   Its one open clause is a review by another model vendor, which the session's own comment of 2026-12-03T04:22:26Z
+   records as waiting on the paused short reviews. Nothing else is left.
+7. **issue 6435** (ROUND): no brief. Covered in part by merge `70cfb45dd6` (2026-12-02T19:06:02-05:00, prefix ye),
+   which made the gate base image and four workflow files build with the lock's nightly.
+   Three clauses remain, and none is a round's:
+   the paused cross-vendor review; issue 1829; and one whole gate run
+   (a round runs no whole container gate, `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:1680` to `:1687`).
+   One clause is a stale sentence in a record, so it is one stated sentence:
+   `doc/planning/rust-nightly-always-latest.md:116`, `:365` and `:539` to `:540` say the container gates do not use the lock's nightly;
+   a note beside them belongs there: "Since `70cfb45dd6` (2026-12-02T19:06:02-05:00) the gate base image and every workflow job that
+   compiles Rust build with the nightly `toolchain.lock.json` names; the sentences above describe the state before that commit."
+8. **issue 6431** (PART): brief
+   `git-policy-cli-mpm-shadow-an-install-leaves-no-launcher-or-record-of-a-tool-its-lock-no-longer-declares`,
+   sized `fix with a control` (a person's `git commit` through a dangling link ends with status 2),
+   waits for the issue 6381 round's branch, because both change `package/mpm-shadow/cli/SPEC.md` and its `README.md`.
+9. **issue 6355** (ROUND): closed, no brief. Merge `8133ffb5a2` (2026-12-02T18:21:50-05:00, prefix xi);
+   CLOSED at 2026-12-02T23:21:53Z.
+10. **issue 6353** (ROUND): closed, no brief. Merge `d4ac995b68` (2026-12-02T11:20:08-05:00, prefix xj);
+    CLOSED at 2026-12-02T16:20:12Z.
+11. **issue 6441** (ROUND, order 104, prefix ya): as line 5.
+12. **issue 6445** (ROUND, order 105, prefix yb): as line 4.
+13. **issue 6446** (ROUND, order 106, prefix yc): as line 3.
+14. **issue 6435** (ROUND, order 107, prefix ye): as line 7.
+15. **issue 6358** (ROUND, order 108, prefix yf): no brief. Covered by merge `7cf834f9a5` (2026-12-02T19:27:18-05:00) for the per-round commit bound
+    and for the correction pass; what its report leaves open, the interleaved ratio of every commit shape, was briefed already by the survey
+    round of 2026-12-02 2 of 3, whose brief stands in the runs' scratch tree, which no longer stands
+    (written 2026-12-02T23:56), and that brief has no run folder, so it never started.
+16. **issue 6439** (ROUND, order 109, prefix yg): as line 6.
+17. **issue 6426** (ROUND, order 110): no brief. A fix round is running now:
+    `systemctl --user list-units` shows `pi-git-policy-cli-issue-6426-a-push-of-a-branch-that-is-not-checked-out-and-the-services-exit-do-what-the-survey-found-main-does-not.service`
+    running, its second run resumed after a member's server errors.
+18. **issue 6428** (ROUND, order 111): no brief. A fix round is running now:
+    `pi-git-policy-cli-issue-6428-a-removal-of-a-busy-worktree-its-log-nested-worktrees-and-a-subvolume-do-what-the-survey-found-main-does-not.service`.
+19. **issue 6385** (ROUND, order 99, prefix xf): no brief. Covered in part by merge `f9b2614c77` (2026-12-02T19:16:35-05:00, a machine of prefix yl),
+    which took the substance of the test-only branches and added the source guard
+    `no_test_service_is_handed_the_runs_streams_tests.rs`.
+    What is left is not a round's: the six test-only branches are neither merged nor closed,
+    and the round's own report says "the list is the session's to correct".
+20. **issue 6370** (PART): no brief. Briefed already by the survey round of 2026-12-02 2 of 3: its `keep/briefs.json` holds
+    `pi-shared-subagent-driver-issue-6370-each-launcher-function-is-a-tested-command-or-dropped-with-its-reason`,
+    and that brief stands in the runs' scratch tree, which no longer stands, with no run folder.
+    The round it waits for, issue 6893's, merged as `45152af77e`; issue 6893 itself stays open.
+
+## Counts
+
+Over the fifteen distinct issues (the twenty lines name each of five of them twice):
+
+- Briefs written: **4** (issues 6381, 6376, 6445, 6431).
+- Closed by a merge, no brief: **3** (issues 6441, 6355, 6353).
+- Merged in part, no brief, the rest named: **4** (issues 6446, 6435, 6439, 6385).
+- A round running now, no brief: **2** (issues 6426, 6428).
+- Already briefed by an earlier survey, no new brief: **2** (issues 6358, 6370).
+- One stated sentence, no brief: **2** of the eleven above (issues 6446 and 6435).
+- Question for the owner: **0**.
+- Could not judge: **0**.
+
+4 + 3 + 4 + 2 + 2 = 15.
+Over the twenty lines, each of the five repeated issues takes the same disposition as its twin:
+line 11 as line 5 (issue 6441), line 12 as line 4 (issue 6445), line 13 as line 3 (issue 6446),
+line 14 as line 7 (issue 6435), and line 16 as line 6 (issue 6439).
+
+## The briefs
+
+Each is in `keep/briefs.json`, in the shape the brief asked for: `kind`, `name`, `branch_type`, `title`, `body`, `report`, `files`, `waits_for`, `sized_as`.
+
+- `git-policy-cli-mpm-shadow-the-pass-that-removes-old-tool-versions-keeps-and-removes-what-the-owners-cleanup-decisions-name`
+  (issue 6381, `fix`, kind `wrapper-rented`, `fix with a control`, waits for nothing).
+  The pass that removes old tool versions applies the owner's cleanup decisions, and stays off `install`'s path.
+- `git-policy-cli-mpm-shadow-an-install-leaves-no-launcher-or-record-of-a-tool-its-lock-no-longer-declares`
+  (issue 6431, `fix`, kind `wrapper-rented`, `fix with a control`, waits for the issue 6381 round).
+- `git-policy-cli-a-drawn-shadow-tree-a-live-command-holds-survives-the-clock-stepping-forward`
+  (issue 6445, `fix`, kind `wrapper-rented`, `fix with a control`, waits for nothing).
+- `git-policy-cli-cargo-shadow-a-lean-pass-on-the-installed-release-ends-at-its-deadline-with-the-bound-measured`
+  (issue 6376, `test`, kind `wrapper-rented`, `fix with a control`, waits for nothing).
+
+No two briefs name one file, except the pair serialized through `waits_for` (both change `package/mpm-shadow/cli/SPEC.md`
+and its `README.md`).
+Every one of the four asks for the lines added and removed outside test files.
+Every one names the file and line the state stands at on `main`, the decisions that bear with their lines,
+the controls to commit before the change, and what it must not touch.
+Every one is checked against the em-dash rule, holds no due time and no word of hurry.
+
+The one judgement in them a reader should weigh:
+issues 6376, 6381 and 6431 are Rust rounds of the two shadow crates, which are neither the Git wrapper nor the Pi driver.
+The brief's two kinds do not name them, so they are `wrapper-rented`, the rent-a-machine kind, because all three build and test Rust.
+If the session's script reads the kind more narrowly, those three are the ones to look at.
+
+## The two stated sentences (not briefed)
+
+- Issue 6446, the ZFS clone route check, in `doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`,
+  section "Verification":
+  "The ZFS clone route, where a worktree's build folder arrives by a clone of the source's subvolume, was not examined:
+  nothing here shows that the fresh step is needed there, or that it is not."
+- Issue 6435, the stale nightly sentences, in `doc/planning/rust-nightly-always-latest.md` beside lines 116, 365 and 539:
+  "Since `70cfb45dd6` (2026-12-02T19:06:02-05:00) the gate base image and every workflow job that compiles Rust build with
+  the nightly `toolchain.lock.json` names; the sentences above describe the state before that commit."
+
+## Recorded decisions quoted, with path and lines
+
+- `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:21` to `:23`,
+  `:27` to `:30`, `:31` to `:35`:
+  "mpm-shadow cleans up after itself, cargo-shadow also cleans up after itself",
+  read as each tool removing, by itself, what it itself made, mpm-shadow the old versions it installed.
+- `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`:
+  `:18` to `:20` (processes that hide what they run, "Age rule, gap accepted");
+  `:21` to `:24` (the removal's three limits, 24 GiB, one hour, two seconds);
+  `:25` to `:29` ("Only keep the newest 2 of any tool.", "Newest two plus pinned");
+  `:30` to `:32` (a damaged row in a lock file, "Whole file, and name it");
+  `:44` to `:45` ("Read again before each deletion");
+  `:46` to `:48` (an install that meets a removal of its archives, "Wait up to ten seconds, then refuse");
+  `:49` to `:50` ("Delete flat downloads");
+  `:53` to `:57` (cargo-shadow's cleanup limits, "Approve as proposed");
+  `:70` to `:77` (the launcher and links lock, "Ten seconds, then refuse", and the sentence that a shape going on without the lock is not what a merge keeps).
+- `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`:
+  `:7167` to `:7214`, section "Issue 6381: `mpm-shadow` gets a user service of its own for its removal pass",
+  with `:7203` to `:7207` (what the answer leaves undecided, service or timer and the interval)
+  and `:7208` to `:7214` (the order: the pass on `main` first, then the unit command, then the interval);
+  `:6095` to `:6180`, section "Two instructions of 2026-12-01T21:22:10-05:00: writers overflow to Sonnet, and no short reviews for now",
+  whose line 6174 states that short reviews are paused.
+- `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1013` to `:1030`,
+  section "The cleanup service is switched on as installed": "a pass then runs every 60 s under the unit's own caps".
+- `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md:216` to `:262` (the 2026-11-29 reading that the hold no longer binds work
+  outside the ZFS route, veto open) and `:263` to `:275` (the owner's answer of 2026-12-02 that the hold is over, for issues 6377, 6386, 6425 and 6440).
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:126` to `:128`:
+  "Drawn trees: **\"A lifetime\"** ..., and for its span **\"Author measures and proposes\"**."
+- `doc/planning/git-policy-cli-shadow-pool-claim-rename-options.md:775` to `:793`, section
+  "The sweep, and how a tree in use is told from an abandoned one": no lock is written, the bound is two hours,
+  and the two ends of the question are a client that renews and one that stopped.
+- `doc/planning/lean-build-dirs.md:705` onwards, section "Owner decision and what was built": the six mechanisms and where each lives.
+- `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:1680` to `:1687`
+  (a round runs no whole container gate; one whole gate runs on `main` for each batch of merges),
+  and its decision, `doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md`,
+  whose sentence the guide quotes at line 1683.
+  The same guide, `:2823` to `:2836`, the size budget, which every brief of the four quotes.
+- `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:1738`,
+  section "One round's check, clippy and tests run on a rented machine", which is why every brief of the four is `wrapper-rented`.
+
+## Decisions older than the code they speak of
+
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:126` to `:128` asks the author to measure and propose
+  the span of a drawn tree's lifetime; the code on `main` since `782d52e4e4` sets that span to the scratch tree's own bound
+  (`package/git-policy/cli/src/native/shadow/shadow_drawn.rs:450`, two hours) and no measurement or proposal of that span
+  is recorded. This is what the issue 6445 brief asks for.
+- `doc/planning/rust-nightly-always-latest.md:116`, `:365` and `:539` to `:540` say the container gates do not use the lock's nightly;
+  that stopped being true at `70cfb45dd6` (2026-12-02T19:06:02-05:00). Nothing in this survey changed it; the sentence is under `not_briefed`.
+- The issue 6381 comment of 2026-11-24T00:47:36Z says "nothing under `package/mpm-shadow` has changed on `main` since 2026-11-15",
+  and reads each of its findings as still standing on that ground:
+  `git log origin/main --since=2026-11-15 --oneline -- package/mpm-shadow | wc -l` counts **653** commits.
+  The brief on issue 6381 therefore makes its first step a confirmation with file and line, not a quotation of that comment.
+- The issue 6445 text cites `draw` at "line 181 of that file"; the function is at `package/git-policy/cli/src/native/shadow/shadow_drawn.rs:222` now,
+  and the round merged as `782d52e4e4` said so.
+- The issue 6446 text cites `package/git-policy/cli/mise.toml` line 97 as the `native:build` run line;
+  the run line now goes through `bin/native-build-fresh.ts` (`mise.toml:110` and `:114`), which is what `fec9e4e9de` landed.
+- The issue 6439 text cites `mise.toml` line 142 and `README.md` line 1582 for the status of a degraded run;
+  `0c133a35f1` moved both, and the status is now `TESTS_LEFT_OUT_STATUS` in `mise.toml`.
+- `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md` is not outdated but unmet:
+  the code it asks for (the tool removing its old versions by itself) is not on `main`, which is brief 1's subject.
+
+## What this survey did not verify, and what would settle it
+
+- Issue 6439's state on `main` is taken from the session's comment of 2026-12-03T04:22:26Z and from the merge commit `0c133a35f1`,
+  not from a run of the test task; one degraded run of `package/cargo-shadow/cli`'s test task, read for its last line, would settle it.
+- Issue 6385's and issue 6370's dispositions rest on the merge report `f9b2614c77` and on the standing brief of the 2 of 3 survey,
+  both read, not on a reading of the six branches themselves; a read of each branch against `main` would settle what of them still holds.
+- Issue 6358's disposition rests on the merge report `7cf834f9a5` and on the brief that already stands; no measurement was made here.
+- No probe of any kind was run: no throwaway repository, no `cargo`, no `mise` task, no container, no guest.
+  The only commands run against a built program were `cargo-shadow --version` and `cargo-shadow lean run --help`.
+- The kind of the three shadow-crate briefs, as said above, is a judgement of this survey.
+
+## The machine
+
+No process, unit, container or guest of this survey is left running: it started none.
+It ran no `systemd-run`, no container, no guest, no build and no test.
+The units and processes of other sessions that were standing while it read are not its:
+among them the fix rounds for issues 6426 and 6428, and one `cargo-shadow lean run --dry-run --why-tree ...`
+that was started by this account's user manager for another session's record folder
+(the record folder of a dry run in that session's scratch tree, which no longer stands) and had been running
+for about 103 minutes when this survey read the process table.
+That is another session's run, not a measurement of this survey, and the brief on issue 6376 asks for its own pair of timed runs.
+
+## What this survey read and where its working files are
+
+- The twenty issues, whole, with comments: `keep/` holds no copy of them; they were read with `gh issue view --json`.
+- The routing record, its ledger and the evidence folder, in the worktree.
+- The nine merge commits of the rounds that name these issues: `keep/merge-commits-of-the-rounds-that-name-my-issues-2026-12-03.txt`.
+- The prompts already written for these issues, in the runs' scratch tree, read, not copied.
+- The four briefs: `keep/briefs.json`. This report: `keep/report.md`.
+Nothing else of this survey outlives the run.
