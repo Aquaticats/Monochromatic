@@ -5,11 +5,12 @@
 //! which keeps it.
 //! Why:
 //! A pass that deletes a version directory unlinks the files a running program is reading,
-//! so a build in progress fails and a working tool is gone:
-//! a real run met that state on 2026-11-13,
-//! 38 processes of this account running programs the store no longer held
-//! (issue 6381),
-//! and the owner read the rule on 2026-11-29 as fact:
+//! so a build in progress fails and a working tool is gone.
+//! Issue 6381 records that loss,
+//! reproduced by script on a disposable home and store,
+//! and beside it a sighting of 2026-11-13:
+//! 38 processes of this account running wrapper programs the store no longer held.
+//! The owner read the rule on 2026-11-29 as fact:
 //! "a version a running process holds stays;
 //! and a process that hides what it runs keeps a version unless that process started before the version existed,
 //! a comparison of two times the machine records and no figure"

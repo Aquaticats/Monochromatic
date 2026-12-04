@@ -2989,6 +2989,10 @@ and this repository's own release archives keep the newest finished version alon
 
 **A version a running process holds stays**,
 and so does a version a process that hides what it runs may be holding.
+Issue 6381 records the loss this ends,
+reproduced by script on a disposable home and store,
+and a sighting of 2026-11-13 beside it:
+38 processes of this account running wrapper programs the store no longer held.
 The pass reads this account's own processes once,
 before it reads any lock and before it deletes anything,
 and asks that one answer at each of its three deletion sites.
