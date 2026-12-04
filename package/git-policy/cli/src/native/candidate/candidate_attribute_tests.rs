@@ -25,6 +25,7 @@ use crate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
+use crate::git_metadata::strip_git_line;
 use crate::test_support::{
     REAL_GIT,
     fixture,
@@ -163,6 +164,49 @@ fn a_path_without_a_listing_tree_fails_the_lookup() {
     );
     let error: CandidateError = attributes.text_unset(&[b"unknown"]).expect_err("no tree");
     assert_eq!(error.failure, CandidateFailure::StaleCandidate);
+    remove(root.as_path());
+}
+
+/// A bare repository names no top of a working tree,
+///  so its candidates are asked for their own pathnames,
+///  which Git resolves from the repository's root:
+///  the lookup answers and never fails.
+#[test]
+fn a_bare_repository_answers_its_candidates_own_pathnames() {
+    let root: PathBuf = fixture("attribute-bare");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join(".gitattributes"), b"*.png -text\n").expect("attributes");
+    std::fs::create_dir(repo.join("seed")).expect("seed folder");
+    std::fs::write(repo.join("seed/case.png"), b"\x89PNG\r\n\x1a\n").expect("picture");
+    std::fs::write(repo.join("plain.txt"), b"plain\n").expect("plain file");
+    git(
+        repo.as_path(),
+        &["add", "--", ".gitattributes", "seed/case.png", "plain.txt"],
+    );
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message", "attributes"],
+    );
+    // A bare clone of the repository holds the same tree and no top of a working tree.
+    git(
+        root.as_path(),
+        &["clone", "--quiet", "--bare", "repo", "bare.git"],
+    );
+    let bare: PathBuf = root.join("bare.git");
+    let head: std::process::Output = git(bare.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    // The tree the commit carries answers for the attributes of everything it holds.
+    let tree: ObjectId =
+        parse_object_id(strip_git_line(head.stdout.as_slice())).expect("a tree name");
+    let attributes: CandidateAttributes = CandidateAttributes::new(
+        Path::new(REAL_GIT),
+        &[OsString::from("-C"), bare.as_os_str().to_os_string()],
+        &[],
+        AttributeSource::Tree(tree),
+    );
+    let unset: HashSet<Vec<u8>> = attributes
+        .text_unset(&[b"seed/case.png", b"plain.txt"])
+        .expect("a bare repository answers its candidates' own pathnames");
+    assert_eq!(unset, HashSet::from([b"seed/case.png".to_vec()]));
     remove(root.as_path());
 }
 
