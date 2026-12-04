@@ -459,7 +459,9 @@ fn end_it(
     // ```ts
     // const pid = named?.pid ?? 0;
     // ```
-    let pid: i32 = named.as_ref().map_or(0, |service| service.pid);
+    let pid: i32 = named.as_ref().map_or(0, |service| {
+        return service.pid;
+    });
     // What: `match` reads the four answers the door gives, and each one ends this command differently.
     // Why:  "the signal was taken", "it was already gone", "nothing could be proven" and "it is not mine to end" are
     //      four different things for the person to be told.
