@@ -304,10 +304,14 @@ fn admin_of(
 /// Why:
 ///  The controls of the record below differ in what stands inside the ignored folder,
 ///  and the state they all start from is the same:
-///  a worktree whose proof holds, so the removal is served by this program and writes the record,
-///  rather than handed to Git, which writes none.
-///  A checkout writes the rule in the index's own second, and Git's racy rule then says its stat fields prove nothing,
-///  so the fixture ages the rule as `clean_worktree` ages the tracked file, and refreshes the index.
+///  a worktree whose proof holds,
+///  so the removal is served by this program and writes the record,
+///  rather than handed to Git,
+///  which writes none.
+///  A checkout writes the rule in the index's own second,
+///  and Git's racy rule then says its stat fields prove nothing,
+///  so the fixture ages the rule as `clean_worktree` ages the tracked file,
+///  and refreshes the index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -335,7 +339,8 @@ fn worktree_ignoring_a_folder(
 /// What:
 ///  The whole record one removal wrote into the common Git directory.
 /// Why:
-///  Every control of the record reads that file, and its absence is a failure of the record itself
+///  Every control of the record reads that file,
+///  and its absence is a failure of the record itself
 ///  rather than of the removal the control is about.
 ///
 /// In TS you'd write (pseudocode):
@@ -2506,13 +2511,15 @@ fn a_removal_names_each_ignored_entry_it_takes() {
 }
 
 /// What:
-///  A removal that takes a nested repository names the tips of its branches, with the object each one names,
+///  A removal that takes a nested repository names the tips of its branches,
+///  with the object each one names,
 ///  before anything is deleted.
 /// Why:
 ///  The owner's answer of 2026-11-12 is that a nested repository goes with the worktree and is logged with its path
 ///  and the tips of its branches (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`),
 ///  and the tips are the one part of such a repository no later command can find again.
-///  The commit here is on a branch of the nested repository alone, and no other repository holds its object,
+///  The commit here is on a branch of the nested repository alone,
+///  and no other repository holds its object,
 ///  which the control proves before the removal runs.
 #[test]
 fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
@@ -2585,12 +2592,14 @@ fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
 }
 
 /// What:
-///  A nested repository whose refs cannot be read is named with that fact, and the removal goes on.
+///  A nested repository whose refs cannot be read is named with that fact,
+///  and the removal goes on.
 /// Why:
-///  A record that stops a removal would be worse than the silence it ends, so a nested repository Git will not answer
+///  A record that stops a removal would be worse than the silence it ends,
+///  so a nested repository Git will not answer
 ///  for is named rather than passed over (`worktree_removal_deletions.rs`).
-///  The fixture's nested repository points at a Git directory that has gone, which is the state a working copy is left in
-///  by deleting the repository it was made from.
+///  The fixture's nested repository points at a Git directory that has gone,
+///  which is the state a working copy is left in by deleting the repository it was made from.
 #[test]
 fn a_removal_says_the_refs_of_a_nested_repository_cannot_be_read_and_goes_on() {
     let root: PathBuf = fixture("remove-guard-nested-repository-refs-unreadable");
@@ -2638,7 +2647,9 @@ fn a_removal_says_the_refs_of_a_nested_repository_cannot_be_read_and_goes_on() {
 
 /// What:
 ///  A worktree that holds no nested repository writes the one line this record wrote before a removal read any refs:
-///  the time, the worktree and the entry, and nothing else.
+///  the time,
+///  the worktree and the entry,
+///  and nothing else.
 /// Why:
 ///  Every line of this record is read by a person and by later commands,
 ///  and a removal of an ordinary worktree must keep writing exactly what it wrote,
