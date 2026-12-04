@@ -400,17 +400,17 @@ fn assert_pill_colours(
     // const theme = app.global("Theme");
     // ```
     let theme = app.global::<Theme>();
-    /** Fill the pill must paint. */
+    // Fill the pill must paint.
     let fill: [u8; 3] = channel_color(theme.get_inverse_surface());
-    /** Colour the message text and the glyphs must paint. */
+    // Colour the message text and the glyphs must paint.
     let content: [u8; 3] = channel_color(theme.get_inverse_on_surface());
-    /** Colour the action label must paint. */
+    // Colour the action label must paint.
     let action: [u8; 3] = channel_color(theme.get_inverse_primary());
-    /** The card's box in the frame. */
+    // The card's box in the frame.
     let card: (f32, f32, f32, f32) = pill_card(app);
-    /** Every pixel inside the card. */
+    // Every pixel inside the card.
     let pixels: Vec<[u8; 3]> = pixels_inside(frame, card);
-    /** The colour covering most of the card, and how many pixels it covers. */
+    // The colour covering most of the card, and how many pixels it covers.
     let (dominant, dominant_count) = most_common(&pixels);
     // What:     `println!` writes the measured colours into the run's output, which is the evidence a reader checks.
     // Why:      the report quotes these numbers.
@@ -452,7 +452,7 @@ fn assert_pill_colours(
         "{scheme_name}: the inverse surface covers only {dominant_count} of {} pixels",
         pixels.len()
     );
-    /** Pixels painted in the content colour. */
+    // Pixels painted in the content colour.
     let content_count: usize = count_of(&pixels, content);
     // What:     `assert!` checks that the text colour is drawn at least `LEAST_TEXT_PIXELS` times.
     // Why:      the message text and the dismiss glyph are the content colour, and zero would mean the mapping is wrong.
@@ -469,7 +469,7 @@ fn assert_pill_colours(
     if !with_action {
         return;
     }
-    /** Pixels painted in the action colour. */
+    // Pixels painted in the action colour.
     let action_count: usize = count_of(&pixels, action);
     // What:     `assert!` checks that the action label's colour is drawn at least `LEAST_TEXT_PIXELS` times.
     // Why:      the Undo label is the only place the inverse primary shows, so its count is that claim.

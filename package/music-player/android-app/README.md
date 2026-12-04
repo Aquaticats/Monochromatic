@@ -565,6 +565,53 @@ and ends before the crease band (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
+### What colour the Undo and notice pill takes
+
+The Undo and notice messages take the theme's **inverse** roles (D8 as amended on 2026-12-04):
+`inverseSurface` as their container,
+`inverseOnSurface` for their text,
+their glyph,
+their dismiss icon and their hover and pressed layers,
+and `inversePrimary` for the `Undo` label.
+Those are the roles Material 3's own snackbar pairs,
+so the pill is a dark pill on the light list and a light pill on the dark one,
+and it stands out against the list in both.
+`PlayerTheme.kt` builds the three roles from the derived ones
+(the scheme's on-surface,
+the scheme's canvas and the other scheme's primary),
+and `feedbackColors` in `FeedbackOverlay.kt` is the one place the drawing and the test ask which roles a message kind takes.
+
+Until that record both apps drew the pill in the raised surface colour,
+which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
+so its edge barely showed.
+The two-line error message keeps its error container and the content on it (D83).
+
+Its text and its `Undo` label hold the AA floor the theme tests already hold every other text pair to,
+at rest and under the hover layer,
+in both appearances and under every accent those tests sweep.
+**One pair does not hold it yet:**
+under the pressed layer the `Undo` label reaches 4.387 to 1 at worst (dark scheme,
+accent `#008758`),
+0.113 below the 4.5 floor,
+in 402 of the swept scheme-and-root pairs,
+because `inversePrimary` is the other scheme's primary and that role is fitted for its own scheme's surfaces,
+not for the pill.
+The floor is not lowered and the failing assertion is kept;
+`ThemeRolesTest` names every failing accent and its ratio,
+and the remedy is open:
+the derivation would have to fit the primary against the other scheme's inverse surface as well.
+The D117 focus ring around the `Undo` and dismiss controls is drawn just inside their edge,
+in the pill's own content colour near and the pill's own fill around it:
+D117's `primary` near ring reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+while the inverse pair is the fitted text pair of that surface and holds 4.5 to 1.
+`FeedbackOverlayModelTest` reads the three colours in both appearances,
+`ThemeRolesTest` holds the pill's text and action pairs to AA,
+and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner or a later round has checked it against the running app.
+
 ## Keyboard and focus
 
 An attached keyboard gets the D106 map.

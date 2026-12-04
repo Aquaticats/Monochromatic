@@ -37,6 +37,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +50,7 @@ import androidx.compose.material3.TextButton
 // import { Composable, key } from "compose/runtime";
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 
 // What:     Imports from `androidx.compose.ui` bring in alignment, modifiers, colors, and semantics.
@@ -482,26 +484,47 @@ private fun feedbackMessageSurface(
             // if (message.actionLabel !== null) renderAction(message.actionLabel);
             // ```
             message.actionLabel?.let { label ->
-                TextButton(
-                    onClick = { onAction(message.id) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
-                    modifier = Modifier.defaultMinSize(
-                        minWidth = FEEDBACK_TOUCH_TARGET,
-                        minHeight = FEEDBACK_TOUCH_TARGET,
-                    ).focusRing(CircleShape, ring.placement, ring.colors),
-                ) {
-                    Text(text = label, fontWeight = FontWeight.Bold)
+                // What:     `CompositionLocalProvider` gives the button's hover and pressed layer the message's content
+                //           color, which is the inverse on-surface, instead of the ambient one Material would use.
+                // Why:      The layer is the pill's own role pair, so a pressed label stays on the fill it was
+                //           measured on (D8 as amended); the label itself keeps the action color from `textButtonColors`.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <ContentColor value={colors.content}><TextButton contentColor={colors.action}>{label}</TextButton></ContentColor>
+                // ```
+                CompositionLocalProvider(LocalContentColor provides colors.content) {
+                    TextButton(
+                        onClick = { onAction(message.id) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
+                        modifier = Modifier.defaultMinSize(
+                            minWidth = FEEDBACK_TOUCH_TARGET,
+                            minHeight = FEEDBACK_TOUCH_TARGET,
+                        ).focusRing(CircleShape, ring.placement, ring.colors),
+                    ) {
+                        Text(text = label, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            IconButton(
-                onClick = { onDismiss(message.id) },
-                modifier = Modifier.size(FEEDBACK_TOUCH_TARGET).focusRing(CircleShape, ring.placement, ring.colors),
-            ) {
-                Icon(
-                    imageVector = FEEDBACK_CLOSE_ICON,
-                    contentDescription = feedbackDismissDescription(message.kind),
-                    tint = content,
-                )
+            // What:     `CompositionLocalProvider` gives the dismiss target's hover and pressed layer the same content
+            //           color, so both controls of one message answer the pointer in one color.
+            // Why:      The icon's tint is set on the `Icon` itself, and only the layer needs this local.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <ContentColor value={colors.content}><IconButton><Icon tint={content} /></IconButton></ContentColor>
+            // ```
+            CompositionLocalProvider(LocalContentColor provides colors.content) {
+                IconButton(
+                    onClick = { onDismiss(message.id) },
+                    modifier = Modifier.size(FEEDBACK_TOUCH_TARGET).focusRing(CircleShape, ring.placement, ring.colors),
+                ) {
+                    Icon(
+                        imageVector = FEEDBACK_CLOSE_ICON,
+                        contentDescription = feedbackDismissDescription(message.kind),
+                        tint = content,
+                    )
+                }
             }
         }
     }

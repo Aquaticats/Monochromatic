@@ -1738,6 +1738,48 @@ expiring or being dismissed moves neither the folder browser,
 the track viewport nor the deck,
 and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
 
+#### What colour the pill takes
+
+The Undo and notice pill takes the theme's inverse roles (D8 as amended on 2026-12-04):
+`Theme.inverse-surface` as its fill,
+`Theme.inverse-on-surface` for its text,
+its glyph,
+its dismiss icon and its hover and pressed layers,
+and `Theme.inverse-primary` for the `Undo` label.
+That is the pair Material 3's own snackbar uses,
+so the pill is dark on the light list and light on the dark one and stands out in both.
+`ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
+(the scheme's on-surface,
+the scheme's canvas and the other scheme's primary,
+which is how the Android theme maps them),
+so no colour is derived for the pill alone and the baseline literals stay the ones
+`the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
+
+Until that record the pill was `Theme.surface-high`,
+which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
+so its edge barely showed.
+The two-line error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
+Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
+at rest and under the hover layer,
+for every accent it sweeps.
+**One pair does not hold it yet:**
+under the pressed layer the `Undo` label reaches 4.387 to 1 at worst (dark scheme,
+accent `#008758`),
+0.113 below the 4.5 floor,
+in 402 of the swept scheme-and-root pairs,
+because `inversePrimary` is the other scheme's primary and that role is fitted for its own scheme's surfaces,
+not for the pill.
+The floor is not lowered and the failing assertion is kept;
+`every_swept_root_keeps_aa_contrast_in_both_schemes` names every failing accent and its ratio,
+and the remedy is open:
+the derivation would have to fit the primary against the other scheme's inverse surface as well.
+The D117 focus ring around the `Undo` and dismiss controls is drawn on the pill,
+in the pill's own content colour near and the pill's own fill around it,
+because `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+while the inverse pair is the fitted text pair of that surface and holds 4.5 to 1.
+`src/ui_overlay_colours_tests.rs` reads the fill,
+the text and the action colour from the drawn pixels in both schemes.
+
 Unapproved and non-final:
 an agent round wrote this section,
 and it stands open until the owner or a later round has checked it against the running app.
