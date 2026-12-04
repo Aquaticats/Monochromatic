@@ -67,3 +67,8 @@ pub(super) fn finish_the_add(
     record.phase = Phase::Filled;
     return write_the_record(steps, record);
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_route_run_end_tests.rs"]
+mod tests;
