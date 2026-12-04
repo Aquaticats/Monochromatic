@@ -136,6 +136,18 @@ so one step set works on every setup: `steps.ts` holds the vocabulary and the pl
 `steps-views.ts` the Settings, template and first-run steps,
 and `session.ts` turns each into a tap or a wait.
 
+## What the Android capture shoots
+
+`capture:android` writes 46 images: the cover display's every view in both colour schemes (the library, the row menu,
+the folder picker, Search with results and with none, Settings, the Licenses page, the template editor, the File details
+notice, the paused deck, the Shuffle mode, and the platform's media card on the notification shade and on the lock
+screen), the Fold's inner display, the 360 dp phone and that phone in landscape with their player and Search, the Fold
+half-opened in tabletop posture, the trash confirmation in both schemes, and the first-run pane of a device whose music
+permission is refused.
+
+Two of those views are the platform's own drawing rather than the app's: the media card is cropped to the node the
+platform reports for it, so the rectangle a reader sees is the card's and not the display's.
+
 ## What it needs from the guest
 
 The captured app is whatever APK it is given: the task refuses a missing one and names the build task, so a stale APK is

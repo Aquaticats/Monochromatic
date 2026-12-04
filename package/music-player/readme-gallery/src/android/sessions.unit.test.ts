@@ -331,7 +331,6 @@ await describe({
               'settings',
               'licenses',
               'details',
-              'mode-shuffle-folder',
               'paused',
               'search-none',
             ],);

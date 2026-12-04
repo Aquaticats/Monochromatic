@@ -370,6 +370,12 @@ export const DECK_PAUSE = 'Pause';
 export const DECK_PLAY = 'Play';
 
 /**
+ The spoken label of the mode control's In order segment, which every image but the Shuffle one shows selected.
+ Producer: `TransportDeck.kt`, `modeAccessibleLabelFor`, where `IN_ORDER` reads "Play in order".
+ */
+export const MODE_IN_ORDER = 'Play in order';
+
+/**
  The spoken label of the mode control's Shuffle segment, which carries the folder's name. Producer:
  `TransportDeck.kt`, `modeAccessibleLabelFor`, where `SHUFFLE_PAGE` reads "Shuffle " and the folder label.
  */
@@ -412,9 +418,10 @@ export type CardSurface = typeof CARD_SURFACES[number];
 export const TRASH_TRACK_SECOND = '03 Last Crossing';
 
 /**
- The Search query that reaches the second colour scheme's trash track, from the same producer.
+ The Search query that reaches the second colour scheme's trash track: one word, because `adb shell input text` splits
+ the words it is given and only the first would reach the field.
  */
-export const TRASH_TRACK_QUERY_SECOND = 'last crossing';
+export const TRASH_TRACK_QUERY_SECOND = 'crossing';
 
 /**
  The positive button of the platform's own trash confirmation, which the capture taps after the row menu's Move to
@@ -459,6 +466,10 @@ export const PICKER_ONLY_FOLDER = 'Brindle Moss';
  The keyboard is closed twice: once after the query, so the results are visible on the two-pane layouts where the Search
  field keeps the focus, and once after the result opens the track, because a layout that keeps the field alive would
  otherwise shoot the system's keyboard over the deck.
+
+ The mode control is set to In order after the track starts: the app saves the playback mode with its settings, so a
+ session would otherwise inherit whichever mode the guest's last run left, and every image but the mode one shows In
+ order.
 
  Search is the one way to a known track that every setup offers: the cover layout keeps its folders behind a picker that
  opens on the folder the app last had, so the gallery's folder is only where the app already was, while the Search
@@ -511,6 +522,14 @@ export function playSteps(
     },
     {
       does: 'ensurePlaying',
+    },
+    {
+      does: 'tap',
+      label: description(MODE_IN_ORDER,),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
     },
     {
       does: 'closeKeyboard',

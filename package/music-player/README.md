@@ -108,6 +108,28 @@ and the rows that have a shortcut show it.
 
 ![The track menu opened with the keyboard in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/d476ac28ef6b750f17026c525ee64722ab69e8edf336c9978555948fa53a5fe8/package/music-player/asset/readme/desktop-menu-two-pane-dark.avif)
 
+Copy filename puts the file name on the clipboard and says so over the track list.
+
+![The copy notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/9d5e868e6a8ecfa09ce0c53297cee1260d73da24eddb5c7735c4b65283a7528b/package/music-player/asset/readme/desktop-copy-two-pane-light.avif)
+
+![The copy notice in dark appearance](asset/readme/desktop-copy-two-pane-dark.avif)
+
+File details reports the file's name,
+its size and the folders above it.
+
+![The file details notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/f7d6412d028ac594c699c31b32418e34080686b1d7c4bfe13736a7a1148fbb97/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
+
+![The file details notice in dark appearance](asset/readme/desktop-details-two-pane-dark.avif)
+
+Move to trash moves the file to the system trash,
+leaves the folder one track short and offers Undo;
+the deck stops,
+because the track it played is gone.
+
+![The trash confirmation in light appearance](asset/readme/desktop-trash-two-pane-light.avif)
+
+![The trash confirmation in dark appearance](asset/readme/desktop-trash-two-pane-dark.avif)
+
 #### Key hint badges
 
 Holding `Ctrl` for 300 ms badges every control that a `Ctrl` chord triggers:
@@ -136,6 +158,13 @@ and the ring on the first result shows keyboard focus.
 
 ![Search results for the query lan in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/6208ef3b905e0337290dada84186c075914f633d95479968795169b62457e2e7/package/music-player/asset/readme/desktop-search-two-pane-dark.avif)
 
+A query that matches nothing says so,
+names the query and tells the reader what to try instead.
+
+![Search with no results in light appearance](asset/readme/desktop-search-none-two-pane-light.avif)
+
+![Search with no results in dark appearance](asset/readme/desktop-search-none-two-pane-dark.avif)
+
 #### Settings and templates
 
 The Track rows template is selected when Settings opens,
@@ -150,6 +179,21 @@ the folder names and the track titles.
 ![Settings with the Track rows template, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/26dd4cded917080f7ebe0a6d41754313e39bf229e63313c5aa7757cd0672b521/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
 
 ![Settings with the Track rows template, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/0086a2534b5a22db5173df56c4abcac58fd4dde6ef250ede1c95c3d7dea93874/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
+
+The Licenses row opens the notices the program carries:
+its own license,
+the Slint license and every library built into it,
+which `music-player --licenses` prints as one text.
+
+![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/ffd96e13484991a870daffc85456b1a5de952efb149c27f3b61eda329807b1df/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+
+![The Licenses page in dark appearance](asset/readme/desktop-licenses-two-pane-dark.avif)
+
+A window too narrow for two panes opens a template as a page of its own,
+with the same preview,
+template field and field list.
+
+<img src="asset/readme/desktop-editor-narrow-light.avif" width="443" alt="The template editor page of the narrow window in light appearance"> <img src="asset/readme/desktop-editor-narrow-dark.avif" width="443" alt="The template editor page of the narrow window in dark appearance">
 
 #### A library with nothing to play
 
@@ -272,6 +316,16 @@ while the deck stays in view.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/49513984fa7a1b9d34bb1fdc0a0aa67329cd3cc8d89fe67be769f9a47354073a/package/music-player/asset/readme/android-folders-fold-cover-light.avif" width="360" alt="The folder list on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/490db2dccdd825131cd11d244e7fdcb091a138623b5dd2700b21c42fe1b5063d/package/music-player/asset/readme/android-folders-fold-cover-dark.avif" width="360" alt="The folder list on the cover display in dark appearance">
 
+Paused,
+the deck's centre control becomes Play and the playing row keeps its fill.
+
+<img src="asset/readme/android-paused-fold-cover-light.avif" width="360" alt="The paused deck on the cover display in light appearance"> <img src="asset/readme/android-paused-fold-cover-dark.avif" width="360" alt="The paused deck on the cover display in dark appearance">
+
+The mode control marks the selected mode with a check mark,
+and the Shuffle segment carries the folder's name.
+
+<img src="asset/readme/android-mode-shuffle-folder-fold-cover-light.avif" width="360" alt="Shuffle the folder selected on the cover display in light appearance"> <img src="asset/readme/android-mode-shuffle-folder-fold-cover-dark.avif" width="360" alt="Shuffle the folder selected on the cover display in dark appearance">
+
 #### The row menu on the cover display
 
 The menu opens on a long press of the playing row,
@@ -285,6 +339,16 @@ and Move to trash in red with its trash icon.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/fca956417fb0c8ef7398f8c9a1868640a1d04f65a3582edc483b98118e754897/package/music-player/asset/readme/android-menu-fold-cover-light.avif" width="360" alt="The row menu on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e7ecb6a0cfc9a971004a01dd6a7edd77e13e85df296b95f9aa4f3146e075064b/package/music-player/asset/readme/android-menu-fold-cover-dark.avif" width="360" alt="The row menu on the cover display in dark appearance">
 
+File details reports the file's name,
+its size and the folders above it.
+
+<img src="asset/readme/android-details-fold-cover-light.avif" width="360" alt="The file details notice on the cover display in light appearance"> <img src="asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The file details notice on the cover display in dark appearance">
+
+Move to trash asks the platform's own confirmation,
+then takes the row out of the folder and offers Undo.
+
+<img src="asset/readme/android-trash-fold-cover-light.avif" width="360" alt="The trash confirmation on the cover display in light appearance"> <img src="asset/readme/android-trash-fold-cover-dark.avif" width="360" alt="The trash confirmation on the cover display in dark appearance">
+
 #### Search on the cover display
 
 Search is its own page:
@@ -296,6 +360,11 @@ so the results fill the display.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/ee112f8b28a8f054f6910240043f7a3ce9db254f2a2ff3abb8685a350dc4845a/package/music-player/asset/readme/android-search-fold-cover-light.avif" width="360" alt="Search results on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/89b1b012ee8d63d52bf6428c42ecc5287f542e46195b290b44c4676b146137e2/package/music-player/asset/readme/android-search-fold-cover-dark.avif" width="360" alt="Search results on the cover display in dark appearance">
 
+A query that matches nothing says so,
+with the query in its headline.
+
+<img src="asset/readme/android-search-none-fold-cover-light.avif" width="360" alt="Search with no results on the cover display in light appearance"> <img src="asset/readme/android-search-none-fold-cover-dark.avif" width="360" alt="Search with no results on the cover display in dark appearance">
+
 #### Settings on the cover display
 
 Settings lists the two templates with a preview line each,
@@ -304,6 +373,10 @@ the Text size group,
 and the Licenses row under the About heading.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/7e0148bdebc21fe389406e7a538e148eb80010bcda7f3edb3c9901d390885c08/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/af1e5becfb8cf558ab41481c9b90cae95797e72d8cd31145e15bae3598451e26/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
+
+The Licenses row opens the notices the app carries.
+
+<img src="asset/readme/android-licenses-fold-cover-light.avif" width="360" alt="The Licenses page on the cover display in light appearance"> <img src="asset/readme/android-licenses-fold-cover-dark.avif" width="360" alt="The Licenses page on the cover display in dark appearance">
 
 #### A track outside every folder on Android
 
@@ -318,6 +391,18 @@ The first launch asks for audio access before the library is read,
 and a device whose music permission is refused says so and offers to open a folder instead.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/d49e7716e7b9cd35b8cbfc85bcb1700771fc7781a2fc1e494b73143421e6253b/package/music-player/asset/readme/android-empty-fold-cover-light.avif" width="360" alt="The first-run pane on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/394fc8dcc55f1c393c0a6928325d08946fa18ea16bc0aaf7bf2d9ed616bf7570/package/music-player/asset/readme/android-empty-fold-cover-dark.avif" width="360" alt="The first-run pane on the cover display in dark appearance">
+
+#### The media card
+
+The playback session is what the platform draws its media card from:
+the notification shade holds the card above the other notifications,
+and the lock screen shows it on its own.
+Both captures keep only the card,
+which the platform reports as one node of its own,
+and the platform draws it in its own container colour,
+so the light and dark files of the card are the same picture.
+
+<img src="asset/readme/android-notification-fold-cover-light.avif" width="334" alt="The media card in the notification shade"> <img src="asset/readme/android-lock-screen-fold-cover-light.avif" width="334" alt="The media card on the lock screen">
 
 #### The inner display
 
@@ -539,6 +624,33 @@ so it shows a folder name whole when it fits and shortens a longer one with an e
 Where it shares a line with the transport buttons it hugs its content.
 Every segment keeps room for the check mark,
 so a label keeps its width whichever mode is selected.
+
+The deck shows a play control while the track is paused,
+and the playing row stays selected.
+
+![The paused deck in light appearance](asset/readme/desktop-paused-two-pane-light.avif)
+
+![The paused deck in dark appearance](asset/readme/desktop-paused-two-pane-dark.avif)
+
+The mode control marks the selected mode with a check mark and a filled segment.
+Repeat:
+
+![Repeat selected in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/9da0c6f8838e3153651c8753189800d4cb2cbacaa540d52965cbedaf7f3de0d5/package/music-player/asset/readme/desktop-mode-repeat-two-pane-light.avif)
+
+![Repeat selected in dark appearance](asset/readme/desktop-mode-repeat-two-pane-dark.avif)
+
+Shuffle the folder,
+whose segment carries the folder's name:
+
+![Shuffle the folder selected in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/13564e8fc9323ac18e01af04183d00de5d5b268bc80b28499b8b0fb261965e9d/package/music-player/asset/readme/desktop-mode-shuffle-folder-two-pane-light.avif)
+
+![Shuffle the folder selected in dark appearance](asset/readme/desktop-mode-shuffle-folder-two-pane-dark.avif)
+
+Shuffle all:
+
+![Shuffle all selected in light appearance](asset/readme/desktop-mode-shuffle-all-two-pane-light.avif)
+
+![Shuffle all selected in dark appearance](asset/readme/desktop-mode-shuffle-all-two-pane-dark.avif)
 
 Android keeps playback resumption always on,
 and it is not a setting:

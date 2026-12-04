@@ -24,6 +24,7 @@ import {
   LABEL_WAIT_MS,
   MENU_DETAILS_ACTION,
   MENU_FIRST_ACTION,
+  MODE_IN_ORDER,
   MODE_SHUFFLE_FOLDER_PREFIX,
   PANEL_SETTLE_MS,
   PLAY_TRACK,
@@ -131,7 +132,10 @@ export function pausedSteps(): readonly AndroidStep[] {
 
 /**
  The steps of the mode control's Shuffle segment: tap the segment that carries the folder's name, wait for the deck to
- redraw, and shoot it.
+ redraw, shoot it, and put the control back on In order.
+
+ The mode is saved with the app's settings, so a session that left Shuffle selected would hand it to every session after
+ it; the last step returns the control to the mode every other image shows.
 
  @returns the steps, in order
 
@@ -153,6 +157,14 @@ export function shuffleFolderModeSteps(): readonly AndroidStep[] {
     {
       does: 'shot',
       view: 'mode-shuffle-folder',
+    },
+    {
+      does: 'tap',
+      label: description('Play in order',),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
     },
   ];
 }

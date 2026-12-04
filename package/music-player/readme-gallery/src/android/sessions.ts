@@ -29,6 +29,8 @@ import {
   type AndroidViewName,
   PLAY_TRACK,
   PLAY_TRACK_QUERY,
+  playSteps,
+  seekSteps,
   TRASH_TRACK_QUERY_SECOND,
   TRASH_TRACK_SECOND,
 } from './steps.ts';
@@ -40,6 +42,7 @@ import {
   templateNoneSteps,
   trashSteps,
 } from './steps-views.ts';
+import { shuffleFolderModeSteps, } from './steps-views-states.ts';
 
 /**
  The libraries an Android session opens: the gallery library, the loose-only library, and no library at all, which is
@@ -159,6 +162,20 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
         },);
       },);
     },),
+  ...SCHEMES_OF_THE_GALLERY.map(function modeOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-mode-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: [
+        ...playSteps(),
+        ...seekSteps(),
+        { does: 'ensurePlaying', },
+        ...shuffleFolderModeSteps(),
+      ],
+    },);
+  },),
   ...SCHEMES_OF_THE_GALLERY.map(function cardsOf(scheme,) {
     return session({
       label: `${MAIN_DEVICE_SETUP}-cards-${scheme}`,

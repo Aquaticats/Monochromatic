@@ -39,7 +39,6 @@ import {
   detailsSteps,
   pausedSteps,
   searchNoneSteps,
-  shuffleFolderModeSteps,
 } from './steps-views-states.ts';
 
 /**
@@ -405,7 +404,6 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     ...settingsSteps(),
     ...licensesSteps(),
     ...detailsSteps(),
-    ...shuffleFolderModeSteps(),
     ...pausedSteps(),
     ...searchNoneSteps(),
   ];
