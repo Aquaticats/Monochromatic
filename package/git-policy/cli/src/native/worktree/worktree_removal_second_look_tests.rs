@@ -1187,8 +1187,8 @@ fn a_commit_an_expired_log_entry_alone_names_keeps_the_worktree() {
         "the reason names the commit: {said}"
     );
     assert!(
-        said.contains("logs/refs/heads/feature"),
-        "the reason names the log the entry is in: {said}"
+        said.contains("reflog"),
+        "the reason names the reflog that holds it: {said}"
     );
     assert!(
         said.contains("git branch"),

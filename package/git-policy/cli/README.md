@@ -1919,8 +1919,23 @@ and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
-and every object a reflog under the repository's `logs` directory names,
-so the commits an amend or a rebase took off a branch stay named by that branch's reflog.
+and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
+so the commits an amend or a rebase took off a branch stay named by that branch's reflog
+for as long as a collection would keep that entry.
+Git's collection expires reflog entries older than the repository's `gc.reflogExpire`,
+and ones older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
+before it works out what to keep,
+and keeps nothing for an entry it expires,
+so an entry its expiry takes is no name a removal may count.
+The two settings,
+the defaults Git gives them and a value a pattern of the repository gives one reference are Git's own:
+they are asked of Git entry by entry with `git reflog expire --dry-run --verbose`,
+which prunes nothing,
+so no expiry is typed into this program.
+Git asks for each reference's own lock as it answers,
+as `git gc` does,
+so a commit that runs in that moment can meet that lock.
+An answer that does not line up with the lines read keeps the worktree.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
 The same holds for an edit to a tracked file that a mark hides from Git:

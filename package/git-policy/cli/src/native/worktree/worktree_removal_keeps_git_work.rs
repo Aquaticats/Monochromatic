@@ -944,14 +944,15 @@ fn objects_no_surviving_name_reaches(
 /// What:
 ///  The names that outlive a removal of the worktree:
 ///  every reference outside the namespaces Git keeps per worktree,
-///  and every object a reflog under the common Git directory names.
+///  and every object a reflog under the common Git directory names in an entry Git's own expiry keeps.
 /// Why:
 ///  Git's collection reads the references and the logs of the repository,
 ///  and a commit any of those reaches is kept however many dying names also hold it.
 ///  A reference is given by its name,
 ///  so Git peels a tag itself,
-///  and the files below `logs` are read only where Git would read them,
-///  because a name the collection does not keep proves nothing.
+///  and an entry below `logs` counts only while Git's own expiry keeps it,
+///  because the collection expires entries before it works out what to keep,
+///  so an entry its expiry takes keeps nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -962,23 +963,41 @@ fn surviving_names(
     common_dir: &Path,
     root: &Path,
 ) -> Result<Vec<String>, String> {
-    let mut names: Vec<String> = surviving_reference_names(context, root)?;
-    names.append(&mut surviving_log_names(common_dir)?);
+    let references: Vec<String> = reference_names(context, root)?;
+    let mut names: Vec<String> = Vec::new();
+    for one in &references {
+        // What:     the references Git keeps per worktree, which die with it.
+        // Why:      they live in the worktree's own Git directory, so they name nothing that outlives the removal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (PER_WORKTREE_PREFIXES.some((prefix) => one.startsWith(prefix))) continue;
+        // ```
+        if PER_WORKTREE_PREFIXES
+            .iter()
+            .any(|prefix| return one.starts_with(prefix))
+        {
+            continue;
+        }
+        names.push(one.clone());
+    }
+    names.append(&mut surviving_log_names(context, common_dir, references.as_slice())?);
     return Ok(names);
 }
 
 /// What:
-///  The names of the references a removal leaves alone.
+///  The names of every reference Git lists for this repository,
+///  the ones it keeps per worktree among them.
 /// Why:
-///  Every reference outside the namespaces Git keeps per worktree lives in the common directory and survives,
-///  while `refs/worktree`,
-///  `refs/bisect` and `refs/rewritten` die with the worktree.
+///  The names that outlive a removal are the references outside the per-worktree namespaces,
+///  and Git's own expiry is asked about one reference at a time,
+///  so a log is asked about only where the reference it belongs to is one Git names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function survivingReferenceNames(context, root): string[]; // throws the reason
+/// function referenceNames(context, root): string[]; // throws the reason
 /// ```
-fn surviving_reference_names(
+fn reference_names(
     context: &GitContext,
     root: &Path,
 ) -> Result<Vec<String>, String> {
@@ -994,22 +1013,18 @@ fn surviving_reference_names(
         ..GitRequest::default()
     };
     let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("nothing proves which references outlive the worktree ({error})");
+        return format!("nothing proves which references this repository names ({error})");
     })?;
     if output.code != Some(0) {
         return Err(format!(
-            "nothing proves which references outlive the worktree ({})",
+            "nothing proves which references this repository names ({})",
             String::from_utf8_lossy(output.stderr.as_slice()).trim()
         ));
     }
     let mut names: Vec<String> = Vec::new();
     for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
         let name: &str = line.trim();
-        if name.is_empty()
-            || PER_WORKTREE_PREFIXES
-                .iter()
-                .any(|prefix| return name.starts_with(prefix))
-        {
+        if name.is_empty() {
             continue;
         }
         names.push(name.to_owned());
@@ -1018,20 +1033,119 @@ fn surviving_reference_names(
 }
 
 /// What:
-///  Every object named by a reflog under the common Git directory,
-///  which a removal leaves alone.
+///  The objects the common Git directory's reflogs name in the entries Git's own expiry keeps.
 /// Why:
-///  Git's own collection keeps what a reflog names,
+///  Git's collection keeps what a reflog names,
 ///  and the reflog of a branch is where the commits an amend or a rebase took off it stay named.
+///  An entry's own time decides that,
+///  not the shape of its line:
+///  the collection takes every entry older than the repository's `gc.reflogExpire`,
+///  and every entry older than its `gc.reflogExpireUnreachable` whose object nothing reaches,
+///  so such an entry is no name a collection keeps however plainly it names an object.
+///  Git answers that question itself,
+///  entry by entry,
+///  so neither of those settings and no default of Git is typed here,
+///  and a value the repository gives one reference by a pattern is Git's to apply.
 ///  The worktree's own logs are not read here:
 ///  they are in its own Git directory and die with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function survivingLogNames(commonDir): string[]; // throws the reason
+/// function survivingLogNames(context, commonDir, references): string[]; // throws the reason
 /// ```
-fn surviving_log_names(common_dir: &Path) -> Result<Vec<String>, String> {
+fn surviving_log_names(
+    context: &GitContext,
+    common_dir: &Path,
+    references: &[String],
+) -> Result<Vec<String>, String> {
+    let logs: Vec<OneLog> = the_logs_of_the_common_directory(common_dir)?;
+    let mut asked: Vec<&str> = Vec::new();
+    let mut messages: Vec<&str> = Vec::new();
+    let mut askable: Vec<bool> = Vec::new();
+    for one in logs.iter() {
+        // What:     whether Git can be asked about this log.
+        // Why:      `reflog expire` is asked by reference name, and a log whose reference is gone is no name to ask.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const askableHere = gitNamesThisReference(one.reference, references);
+        // ```
+        let askable_here: bool = git_names_this_reference(one.reference.as_str(), references);
+        askable.push(askable_here);
+        if !askable_here {
+            continue;
+        }
+        asked.push(one.reference.as_str());
+        for entry in one.entries.iter() {
+            messages.push(entry.message.as_str());
+        }
+    }
+    let answers: Option<Vec<bool>> = if asked.is_empty() {
+        Some(Vec::new())
+    } else {
+        the_entries_git_keeps(context, common_dir, asked.as_slice(), messages.as_slice())?
+    };
+    let Some(kept) = answers else {
+        // What:     no entry of a log counts, because Git answered about other lines than this program read.
+        // Why:      which entry an answer belongs to is then not proven, and counting an entry Git did not read would
+        //           delete the only name of an object, so the worktree stays for anything only a log names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [];
+        // ```
+        return Ok(Vec::new());
+    };
+    let mut decisions: std::vec::IntoIter<bool> = kept.into_iter();
     let mut names: Vec<String> = Vec::new();
+    for (one, askable_here) in logs.iter().zip(askable) {
+        for entry in one.entries.iter() {
+            // What:     whether Git's expiry keeps this entry, which a log Git cannot be asked about answers yes.
+            // Why:      keeping work is what a question that cannot be answered may do, and dropping a name that does
+            //           outlive the removal would delete the only thing that names an object.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let keeps = true;
+            // if (askableHere) keeps = decisions.shift()!;
+            // ```
+            let mut keeps: bool = true;
+            if askable_here {
+                let Some(git_keeps_it) = decisions.next() else {
+                    return Err(String::from(
+                        "nothing proves which of this repository's reflog entries outlive the worktree",
+                    ));
+                };
+                keeps = git_keeps_it;
+            }
+            if !keeps {
+                continue;
+            }
+            for object in [entry.old.as_str(), entry.new.as_str()] {
+                if object.bytes().all(|byte| return byte == b'0') {
+                    continue;
+                }
+                names.push(object.to_owned());
+            }
+        }
+    }
+    return Ok(names);
+}
+
+/// What:
+///  The common Git directory's reflogs,
+///  each with the reference Git knows it by and the entries Git reads in it.
+/// Why:
+///  Git's own expiry answers about one reference at a time and in a log's own order,
+///  and a line says which two objects it named and what message it carries,
+///  so the entries are kept beside their reference and in the order Git prints its answer in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLogsOfTheCommonDirectory(commonDir): OneLog[]; // throws the reason
+/// ```
+fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, String> {
+    let mut logs: Vec<OneLog> = Vec::new();
     for path in files_beneath(common_dir.join("logs").as_path()).map_err(|error| {
         return format!("nothing proves which logs outlive the worktree ({error})");
     })? {
@@ -1042,6 +1156,9 @@ fn surviving_log_names(common_dir: &Path) -> Result<Vec<String>, String> {
         if !is_a_reflog_file_name(name.as_encoded_bytes()) {
             continue;
         }
+        let Some(reference) = the_reference_a_log_belongs_to(common_dir, path.as_path()) else {
+            continue;
+        };
         let Ok(text) = crate::private_storage::read_regular_file(path.as_path(), NAME_RECORD_LIMIT)
         else {
             // A log this cannot read proves nothing, and the caller keeps the worktree: the answer below names none of
@@ -1050,19 +1167,271 @@ fn surviving_log_names(common_dir: &Path) -> Result<Vec<String>, String> {
                 "a log of this repository cannot be read, so nothing proves which objects outlive the worktree",
             ));
         };
+        let mut entries: Vec<OneLogEntry> = Vec::new();
         for line in complete_lines(text.as_slice()) {
             let Some((old, new)) = reflog_line_names(line) else {
                 continue;
             };
-            for object in [old, new] {
-                if object.bytes().all(|byte| return byte == b'0') {
-                    continue;
-                }
-                names.push(object);
-            }
+            entries.push(OneLogEntry {
+                old,
+                new,
+                message: the_message_of_a_reflog_line(line),
+            });
+        }
+        logs.push(OneLog {
+            reference,
+            entries,
+        });
+    }
+    return Ok(logs);
+}
+
+/// What:
+///  The reference whose log the file at `path` is:
+///  `HEAD` for `<common>/logs/HEAD`,
+///  and `refs/heads/topic` for `<common>/logs/refs/heads/topic`.
+/// Why:
+///  Git is asked about a reference by its name,
+///  and the name is the path below `logs` with the separator Git writes in a reference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theReferenceALogBelongsTo(commonDir, '<common>/logs/refs/heads/topic') // 'refs/heads/topic'
+/// ```
+fn the_reference_a_log_belongs_to(
+    common_dir: &Path,
+    path: &Path,
+) -> Option<String> {
+    let Ok(relative) = path.strip_prefix(common_dir.join("logs")) else {
+        return None;
+    };
+    let mut reference: String = String::new();
+    for part in relative.components() {
+        if !reference.is_empty() {
+            reference.push('/');
+        }
+        reference.push_str(part.as_os_str().to_string_lossy().as_ref());
+    }
+    if reference.is_empty() {
+        return None;
+    }
+    return Some(reference);
+}
+
+/// What:
+///  Whether Git names the reference a log belongs to,
+///  which is what lets its own expiry be asked about that log.
+/// Why:
+///  `git reflog expire` is asked by reference name and refuses one it cannot find,
+///  while `HEAD` is no reference `for-each-ref` lists and is always there beside the references.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// gitNamesThisReference('HEAD', references) // true
+/// ```
+fn git_names_this_reference(
+    reference: &str,
+    references: &[String],
+) -> bool {
+    if reference == "HEAD" {
+        return true;
+    }
+    return references
+        .iter()
+        .any(|one| return one.as_str() == reference);
+}
+
+/// What:
+///  For each entry of the references named,
+///  in the order they are named,
+///  whether Git's own expiry keeps it,
+///  or nothing when Git read other lines than this program did.
+/// Why:
+///  `git reflog expire --dry-run` prunes nothing and says of every entry it reads whether it would keep or prune it,
+///  so the repository's own settings answer:
+///  its `gc.reflogExpire` and its `gc.reflogExpireUnreachable`,
+///  the defaults Git gives them,
+///  and a value a pattern of the repository gives one reference,
+///  none of which is a number this file may hold.
+///  The question is asked of the common Git directory,
+///  because the logs read here are the repository's and a worktree's own die with it.
+///  Each answer is read against the message of the entry it is about,
+///  so an answer about other lines than this program read is told apart from one about these,
+///  which Git's own reader makes when it skips a line whose time it cannot read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theEntriesGitKeeps(context, commonDir, asked, messages): boolean[] | undefined; // throws the reason
+/// ```
+fn the_entries_git_keeps(
+    context: &GitContext,
+    common_dir: &Path,
+    asked: &[&str],
+    messages: &[&str],
+) -> Result<Option<Vec<bool>>, String> {
+    let mut arguments: Vec<OsString> = [
+        OsString::from("--git-dir"),
+        common_dir.as_os_str().to_os_string(),
+        OsString::from("reflog"),
+        OsString::from("expire"),
+        OsString::from("--dry-run"),
+        OsString::from("--verbose"),
+    ]
+    .to_vec();
+    for reference in asked {
+        arguments.push(OsString::from(*reference));
+    }
+    let request: GitRequest = GitRequest {
+        cwd: common_dir.to_path_buf(),
+        arguments,
+        without_prefix: true,
+        ..GitRequest::default()
+    };
+    let output: GitOutput = run_git(context, &request).map_err(|error| {
+        return format!("nothing proves which reflog entries outlive the worktree ({error})");
+    })?;
+    if output.code != Some(0) {
+        return Err(format!(
+            "nothing proves which reflog entries outlive the worktree ({})",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ));
+    }
+    let answer: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    return the_answers_git_gave(answer.as_str(), messages);
+}
+
+/// What:
+///  The answers in one dry run's output,
+///  one per entry of `messages`,
+///  or nothing when the output is about other entries than those.
+/// Why:
+///  The reading is the whole of what ties an answer to an entry,
+///  so it is one function a control can hand an answer of its own:
+///  Git 2.56.1 writes `keep` for an entry it keeps,
+///  `would prune` under `--all` and `prune` for a reference named on the command line for one it would prune,
+///  and the message of the entry it judged after each of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAnswersGitGave('keep commit: c1\n', ['commit: c1']): boolean[] | undefined; // throws the reason
+/// ```
+fn the_answers_git_gave(
+    output: &str,
+    messages: &[&str],
+) -> Result<Option<Vec<bool>>, String> {
+    let mut keeps: Vec<bool> = Vec::new();
+    let mut said: Vec<&str> = Vec::new();
+    for line in output.lines() {
+        // What:     the entry a line of the answer is about, after the word that says what becomes of it.
+        // Why:      both of Git's words for a prune are its dry run's own, and neither prunes anything here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const judged = line.startsWith('keep ') ? [true, line.slice(5)] : ...;
+        // ```
+        let judged: Option<(bool, &str)> = if let Some(message) = line.strip_prefix("keep ") {
+            Some((true, message))
+        } else if let Some(message) = line.strip_prefix("would prune ") {
+            Some((false, message))
+        } else if let Some(message) = line.strip_prefix("prune ") {
+            Some((false, message))
+        } else {
+            None
+        };
+        let Some((kept, message)) = judged else {
+            return Err(String::from(
+                "nothing proves which reflog entries outlive the worktree, because one line of Git's answer is neither \
+                 keeping nor pruning an entry",
+            ));
+        };
+        keeps.push(kept);
+        said.push(message);
+    }
+    // What:     whether the answer is about exactly the entries this program read, message for message.
+    // Why:      an answer about a different number of entries, or about other messages, belongs to lines this program
+    //           did not read, so no entry can be paired with it and none of them may count as a name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (said.length !== messages.length) return undefined;
+    // if (said.some((message, index) => message !== messages[index])) return undefined;
+    // ```
+    if said.len() != messages.len() {
+        return Ok(None);
+    }
+    for (index, message) in said.iter().enumerate() {
+        if *message != messages[index] {
+            return Ok(None);
         }
     }
-    return Ok(names);
+    return Ok(Some(keeps));
+}
+
+/// What:
+///  One entry of a reflog below the common Git directory:
+///  the object its line leaves,
+///  the object it moves to,
+///  and the message Git reads in it.
+/// Why:
+///  The two objects are the names an entry holds,
+///  and the message is what says which entry one of Git's answers is about,
+///  because Git prints each answer beside the message of the entry it judged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OneLogEntry = { old: string; new: string; message: string };
+/// ```
+struct OneLogEntry {
+    /// The object the entry's line leaves.
+    old: String,
+    /// The object the entry's line moves to.
+    new: String,
+    /// Every byte after the line's first tab,
+    /// without the line's newline.
+    message: String,
+}
+
+/// What:
+///  One reflog below the common Git directory:
+///  the reference Git knows it by,
+///  and the entries Git reads in it.
+/// Why:
+///  Git's own expiry answers about one reference at a time,
+///  so an entry is kept beside the reference it belongs to and its answer is read against it there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OneLog = { reference: string; entries: OneLogEntry[] };
+/// ```
+struct OneLog {
+    /// The name Git knows the reference by:
+    /// `HEAD`,
+    /// or `refs/heads/topic`.
+    reference: String,
+    /// The entries of its log,
+    /// in the file's own order.
+    entries: Vec<OneLogEntry>,
+}
+
+/// What:
+///  The message Git reads in a reflog line:
+///  every byte after its first tab,
+///  without the line's newline.
+/// Why:
+///  Git prints the message of the entry it judged beside its answer,
+///  so the message is what proves which entry an answer belongs to;
+///  a line of the older shape holds no tab and so no message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theMessageOfAReflogLine('aaa bbb Fixture <f@e> 1 +0000\tcommit: c1\n') // 'commit: c1'
+/// ```
+fn the_message_of_a_reflog_line(line: &[u8]) -> String {
+    let body: &[u8] = line.strip_suffix(b"\n").unwrap_or(line);
+    let Some(tab) = body.iter().position(|byte| return *byte == b'\t') else {
+        return String::new();
+    };
+    return String::from_utf8_lossy(&body[tab + 1..]).into_owned();
 }
 
 /// What:

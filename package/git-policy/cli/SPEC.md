@@ -4139,8 +4139,19 @@ Both routes above delete the worktree's own Git directory,
  `rebase-apply/` and `sequencer/`).
  What outlives the removal is read beside them:
  every reference outside those namespaces,
- and every object a reflog under the common `logs` directory names,
+ and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
  so an object any surviving name reaches is not stranded.
+ Git's collection expires a reflog entry older than the repository's `gc.reflogExpire`,
+ and one older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
+ before it decides what to keep,
+ so an entry its expiry takes keeps nothing.
+ The expiry is Git's to state and is asked of it with `git reflog expire --dry-run --verbose` over every log's
+ reference,
+ entry by entry:
+ neither setting,
+ neither default and no per-pattern value is typed here,
+ the run prunes nothing,
+ and an answer that does not line up with the lines read keeps the worktree.
  One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
  once,
  its walk is bounded by the dying names,

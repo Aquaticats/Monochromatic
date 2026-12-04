@@ -22,6 +22,8 @@ use super::{
     is_a_reflog_file_name,
     reflog_line_names,
     sentence,
+    the_answers_git_gave,
+    the_message_of_a_reflog_line,
     the_same_object_name,
     the_worktrees_it_takes,
 };
@@ -188,4 +190,63 @@ fn the_worktrees_a_removal_takes_begin_with_the_one_it_names() {
 fn two_object_names_are_compared_as_git_compares_them() {
     assert!(the_same_object_name("0f1af2e0f295", "0F1AF2E0F295",));
     assert!(!the_same_object_name("0f1af2e0f295", "0f1af2e0f296",));
+}
+
+/// What:
+///  The message of a reflog line is every byte after its first tab,
+///  and a line of the older shape holds none.
+/// Why:
+///  Git prints the message of the entry it judged beside its answer,
+///  so the message is what proves which entry an answer belongs to,
+///  and a log Git wrote may hold a line of either shape.
+#[test]
+fn a_reflog_lines_message_is_what_follows_its_first_tab() {
+    assert_eq!(
+        the_message_of_a_reflog_line(
+            b"1 2 Fixture <fixture@example.invalid> 1700000000 +0000\tcommit: c1\n"
+        ),
+        "commit: c1"
+    );
+    assert_eq!(
+        the_message_of_a_reflog_line(
+            b"1 2 Fixture <fixture@example.invalid> 1700000000 +0000 commit: c1\n"
+        ),
+        ""
+    );
+}
+
+/// What:
+///  Each word Git 2.56.1 writes in a dry run's answer is read as the decision it is,
+///  and an answer about other entries than the ones read is no answer.
+/// Why:
+///  The reading is the whole of what ties an answer to an entry:
+///  a shape it did not expect must keep the worktree rather than count an entry as a name,
+///  and an answer about a different number of entries or about other messages belongs to lines this program
+///  did not read.
+#[test]
+fn the_answers_a_dry_run_gives_are_read_against_the_entries_it_was_asked_about() {
+    let messages: Vec<&str> = vec!["commit: c1", "commit (amend): c2"];
+    assert_eq!(
+        the_answers_git_gave("keep commit: c1\nwould prune  commit (amend): c2\n", &messages),
+        Ok(Some(vec![true, false]))
+    );
+    assert_eq!(
+        the_answers_git_gave("prune  commit: c1\nprune  commit (amend): c2\n", &messages),
+        Ok(Some(vec![false, false]))
+    );
+    assert_eq!(
+        the_answers_git_gave("keep commit: c1\n", &messages),
+        Ok(None)
+    );
+    assert_eq!(
+        the_answers_git_gave("keep commit: c1\nkeep commit: c3\n", &messages),
+        Ok(None)
+    );
+    let refused: Result<Option<Vec<bool>>, String> =
+        the_answers_git_gave("dropped commit: c1\n", &messages);
+    assert!(
+        refused
+            .expect_err("a word Git does not write keeps the worktree")
+            .contains("neither keeping nor pruning"),
+    );
 }
