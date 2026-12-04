@@ -9354,10 +9354,10 @@ a Zig project cache (`.zig-cache`,
 left out of a copy as a cache) and uv virtual environments (no project of this repository has
 one).
 
-#### The clone route's repair and its watches, built and reached by no command
+#### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end
-(`finish_the_add` in `src/native/worktree_clone_add_route/add_route_run.rs`),
+(`finish_the_add` in `src/native/worktree_clone_add_route/add_route_run_end.rs`),
 through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` where a lock and a `node_modules` are there,
 the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
@@ -9365,17 +9365,21 @@ and the mise launchers'.
 That runs only where the route serves the add,
 which plan step 19's migration makes possible,
 and the repair is the copy route's own.
-What plan step 21 builds is reached by no command:
+The end of that add then asks whether the slot still names the directory object the record holds:
 
 - `src/native/worktree_clone_watch_rebinding/` decides whether the slot's path names another directory object
   than the one the registration recorded,
   because an inotify watch belongs to the directory object it was set on and a mount over the slot covers it,
   and writes the sentence naming the watches a person must reopen.
   It never reopens another process's watch and never stops Git's fsmonitor daemon.
+  The add's end prints that sentence once,
+  after the repair and before it writes the record's last phase.
+  Where the comparison cannot read the record's object or the slot,
+  it prints one line saying so instead.
+  Neither changes the add's status or its records:
+  a line said to a person is the wrapper's whole part of that repair.
 - The skip of the separate ignored-file copy after a successful clone fill is not built:
   every rung still copies the ignored files.
-
-The wiring step is the one that calls the comparison after the fill.
 
 ### The descriptor mount of a ZFS worktree clone
 

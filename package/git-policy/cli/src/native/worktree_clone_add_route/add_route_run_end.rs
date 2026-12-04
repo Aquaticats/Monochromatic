@@ -27,9 +27,17 @@ use super::add_route_steps::{
     Steps,
     write_the_record,
 };
+use crate::fs_beneath::ObjectId;
+use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::worktree_clone_watch_rebinding::{
+    AfterTheMount,
+    after_the_mount,
+    the_object_the_path_shows,
+};
 use std::io::Write as _;
+use std::path::Path;
 
 /// Repair the new worktree and hand its trash over;
 /// neither fails the add.
@@ -64,6 +72,129 @@ pub(super) fn finish_the_add(
         let mut findings = std::io::stderr();
         crate::package_repair::repair_worktree(&request, &mut findings);
     }
+    // What:
+    //  The line `worktree_clone_watch_rebinding/` answers for this add's slot,
+    //  written once,
+    //  and nothing at all when the slot still names the directory the record
+    //  holds.
+    // Why:
+    //  The fill leaves the clone mounted over the slot,
+    //  so a watch an editor or Git's fsmonitor daemon set on the folder Git
+    //  registered there sees none of the clone's writes,
+    //  and naming those watches is the wrapper's whole part of the repair
+    //  (`SPEC.md`,
+    //  "The clone route's repair and its watches, reached by the add's end").
+    //  The answer is a line and never a refusal,
+    //  so the add's status and its records are exactly what they were without
+    //  it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = theLineAboutTheWatches(slot, record.slotIdentity); if (said) writeToStderr(said);
+    // ```
+    let said: Option<String> =
+        the_line_about_the_watches(steps.route.destination.as_path(), record.slot_identity);
+    if let Some(line) = said {
+        let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
+    }
     record.phase = Phase::Filled;
     return write_the_record(steps, record);
 }
+
+/// What:
+///  The line the add's end says about the watches a clone's mount left blind,
+///  or nothing when the slot still names the directory the record holds.
+/// Why:
+///  The two objects are the values the comparison reads,
+///  so nothing here decides what a watch sees:
+///  `worktree_clone_watch_rebinding/` answers that,
+///  with the sentence it owns.
+///  A slot that cannot be read and a record that holds no identity are each
+///  said in one line instead of being passed off as a slot nothing moved,
+///  and neither changes the add.
+pub(super) fn the_line_about_the_watches(
+    slot: &Path,
+    recorded: Option<FolderIdentity>,
+) -> Option<String> {
+    let Some(recorded_identity) = recorded else {
+        return Some(the_unjudged_line(
+            slot,
+            "the add's record holds no directory identity for the slot",
+        ));
+    };
+    // What: the object the slot's path names now, which the comparison reads again for its own answer, ...
+    // Why:  the record holds no device, so the device the recorded object is read beside is the slot's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now = theObjectThePathShows(slot);
+    // ```
+    let now: ObjectId = match the_object_the_path_shows(slot) {
+        Ok(found) => found,
+        Err(error) => return Some(the_slot_could_not_be_read_line(slot, &error)),
+    };
+    // What: the object the record holds, read beside the object the path names now, ...
+    // Why:  `slotIdentity=` carries the inode and the birth time and never the device, because the kernel's device is
+    //       anonymous and belongs to one mount (`binding_encoding.rs`, F16), so the device the comparison reads is the
+    //       slot's own and the two objects are told apart by inode and birth time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = { device: now.device, inode: recorded.inode, birth: recorded.birth };
+    // ```
+    let before: ObjectId = ObjectId {
+        device: now.device,
+        inode: recorded_identity.inode(),
+        birth: recorded_identity.birth(),
+    };
+    // What: the comparison's own answer for the two objects, which carries the sentence only when the slot moved, ...
+    // Why:  the sentence is the comparison's, so nothing here writes or decides one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const compared = afterTheMount(slot, before);
+    // ```
+    let compared: std::io::Result<AfterTheMount> = after_the_mount(slot, before);
+    return match compared {
+        Ok(after) => after.line,
+        Err(error) => Some(the_slot_could_not_be_read_line(slot, &error)),
+    };
+}
+
+/// What:
+///  The one line for a slot whose own path could not be read,
+///  whichever of the two reads refused it.
+/// Why:
+///  A person reads one sentence for one state,
+///  and the second read repeats the first's possibility.
+fn the_slot_could_not_be_read_line(
+    slot: &Path,
+    error: &std::io::Error,
+) -> String {
+    return the_unjudged_line(
+        slot,
+        format!("the slot's own path cannot be read ({error})").as_str(),
+    );
+}
+
+/// What:
+///  The one line that says a comparison of the watches could not be made,
+///  with the slot it is about and the read that failed.
+/// Why:
+///  Silence would read as "the watches still see the tree",
+///  which is the one answer the wrapper cannot give when it compared nothing,
+///  and the line says the add is unaffected so nobody treats it as a failure.
+fn the_unjudged_line(
+    slot: &Path,
+    reason: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: whether the watches on {} still see the clone cannot be said, because {reason}; the add's answer and its records are unchanged, and a file watch an editor or `git fsmonitor--daemon` set on the slot before the mount may see no write in the new tree, so reopen the folder in the editor if one was set there.\n",
+        slot.display()
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_route_run_end_tests.rs"]
+mod tests;
