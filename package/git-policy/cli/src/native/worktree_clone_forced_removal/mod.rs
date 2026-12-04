@@ -271,6 +271,12 @@
 //!   the stop as the act asks it,
 //!   its one release's seat,
 //!   and the sentences a person reads when it cannot go on.
+//! - `the_refusals_the_endings_make.rs`:
+//!   the sentences an ending files when it is not made whole:
+//!   the refusal of a request the signal stage could not serve,
+//!   the two refusals of a holder a half or this command spares,
+//!   the sentence of an act that ended some holders and not others,
+//!   and the points of a holder's mounts they quote.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the `blocker-ended` line for each ending.
@@ -469,6 +475,10 @@ pub(crate) mod the_stop_of_one_locked_unit;
 /// The stop as the act asks it,
 /// its release's seat, and the release's own answers.
 pub(crate) mod the_stops_the_act_makes;
+
+/// The sentences an ending files when it is not made whole,
+/// and the points of a holder's mounts they quote.
+pub mod the_refusals_the_endings_make;
 
 /// The shapes the act and its child share,
 /// and the endings made in this command.
