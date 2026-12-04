@@ -74,10 +74,14 @@ Open:
 - At 2026-12-04T09:06:31-05:00 two files this PC had deleted at 08:07:18 (a rename) came back into the bucket,
   uploaded by neither this PC nor the Mac;
   this PC downloaded them at 09:10:16.
-  The owner named FolderSync on Android as the only other writer and says its "Sync deletions" is on,
-  so the cause is open;
-  the Garage host's request log would name the client,
-  and this PC has no ssh entry for that host.
+  The owner named FolderSync on Android as the only other writer;
+  its log shows a run that started at 09:00 and transferred 17 files,
+  `.typ` files among them,
+  so FolderSync put them back,
+  although its "Sync deletions" is on (owner).
+  Why is unknown:
+  FolderSync is closed source,
+  and the owner chose not to run a probe file through two of its runs (2026-12-04T09:28:04-05:00).
   Both files were deleted from the bucket,
   this PC and the Mac in one command at about 2026-12-04T09:16:59-05:00 (owner:
   delete everywhere).
