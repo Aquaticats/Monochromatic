@@ -142,6 +142,10 @@
 //! - `commit_selection_staging.rs`:
 //!   the worktree paths an explicit-path commit stages,
 //!   and the two `git add` starts that stage them.
+//! - `commit_index_entries_at_named_paths.rs`:
+//!   the entries two index files hold at the paths a named selection spells,
+//!   read in process,
+//!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
 //! - `commit_worktree_records.rs`:
 //!   the worktree completion records of selected corrections and of hook changes,
 //!   read from one listing of the settled entries and with their original blob names computed in process.

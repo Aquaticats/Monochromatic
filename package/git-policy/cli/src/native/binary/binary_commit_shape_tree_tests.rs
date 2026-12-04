@@ -1,6 +1,6 @@
 //! What:
-//!  The tree and the parent every commit shape of issue 6358 lands, held against real Git's own commit of the same
-//!  change set,
+//!  The tree and the parent every commit shape of issue 6358 lands,
+//!  held against real Git's own commit of the same change set,
 //!  and the answer an ignore rule earns from the same command line.
 //! Why:
 //!  A round that takes Git starts and byte reads out of the preparation must not move what lands:
@@ -14,7 +14,8 @@
 //!  one whose files lose their final newline,
 //!  and `git commit -a`.
 //!  Each is measured at the size a control can afford,
-//! and these sizes are this file's own, not the issue's:
+//! and these sizes are this file's own,
+//! not the issue's:
 //! what the issue's page measures at 20,000 paths is the same shape at a size where one control can hold it.
 //!
 //! In TS you'd write (pseudocode):
@@ -105,20 +106,12 @@ struct Shape {
 impl Shape {
     /// The words of the direct arm as borrowed text.
     fn direct_words(&self) -> Vec<&str> {
-        return self
-            .direct
-            .iter()
-            .map(String::as_str)
-            .collect();
+        return self.direct.iter().map(String::as_str).collect();
     }
 
     /// The words of the wrapped arm as borrowed text.
     fn wrapped_words(&self) -> Vec<&str> {
-        return self
-            .wrapped
-            .iter()
-            .map(String::as_str)
-            .collect();
+        return self.wrapped.iter().map(String::as_str).collect();
     }
 
     /// Write this shape's change set into `repo` for one arm.
@@ -304,7 +297,8 @@ fn an_edit_shape() -> Shape {
 ///  The shape of a commit that names every new file of the repository.
 /// Why:
 ///  It is the issue's own second shape;
-/// the new files are staged before the commit, as `native-perf` stages them.
+/// the new files are staged before the commit,
+/// as `native-perf` stages them.
 fn a_new_files_shape() -> Shape {
     let mut words: Vec<String> = vec![
         String::from("commit"),

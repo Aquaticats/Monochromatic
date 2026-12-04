@@ -331,14 +331,10 @@ fn stage_named_files(
     named: &[&OsString],
     pathspecs: &[u8],
 ) -> Result<(), SelectionStagingFailure> {
-    let arguments: Vec<OsString> = [
-        "add",
-        "--pathspec-from-file=-",
-        "--pathspec-file-nul",
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
+    let arguments: Vec<OsString> = ["add", "--pathspec-from-file=-", "--pathspec-file-nul"]
+        .iter()
+        .map(OsString::from)
+        .collect();
     let mut request: GitRequest = caller_pathspec_request(
         context,
         cwd,

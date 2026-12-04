@@ -27,7 +27,8 @@
 
 /// The object name whose bytes a pass has already judged canonical.
 use crate::candidate_object::ObjectId;
-/// `HashSet<T>` answers whether a name was judged before, without keeping an order.
+/// `HashSet<T>` answers whether a name was judged before,
+/// without keeping an order.
 use std::collections::HashSet;
 /// `Mutex<T>` is the lock one pass takes while another runs,
 /// and `PoisonError::into_inner` reads it after a panicking holder left it;

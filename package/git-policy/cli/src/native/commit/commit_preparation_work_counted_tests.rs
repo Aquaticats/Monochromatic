@@ -22,10 +22,10 @@
 
 use crate::candidate_prediction::CandidateRequest;
 use crate::candidate_reader;
-use crate::commit_staged_additions::StagedAddition;
 use crate::commit_index_selection::IndexSelection;
 use crate::commit_named_ignored_files::named_ignored_files;
 use crate::commit_selection_staging::add_selected_paths;
+use crate::commit_staged_additions::StagedAddition;
 use crate::commit_staged_additions::staged_additions_selected;
 use crate::commit_staged_deletions::staged_deletions_present_on_disk;
 use crate::policy_content::{
@@ -109,10 +109,7 @@ fn committed_files(root: &Path) -> (PathBuf, String) {
         std::fs::write(file, format!("base {path}\n")).expect("file");
     }
     git(repo.as_path(), &["add", "--all"]);
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=base"],
-    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     return (repo, base);
 }
@@ -278,10 +275,7 @@ fn the_ignored_path_question_starts_no_git_for_named_paths_the_index_holds() {
     let (recorded, log): (GitContext, PathBuf) = recording_context(root.as_path());
     // The readers stay on, and the environment carries a pathspec mode, which is what a person's shell often does.
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
-    overlay.push((
-        OsString::from("GIT_LITERAL_PATHSPECS"),
-        OsString::from("1"),
-    ));
+    overlay.push((OsString::from("GIT_LITERAL_PATHSPECS"), OsString::from("1")));
     let context: GitContext = GitContext {
         overlay,
         common_dir: Some(repo.join(".git")),

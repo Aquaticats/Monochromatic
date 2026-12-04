@@ -45,13 +45,11 @@ use crate::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-/// The repository layout,
-///  read beside a pathspec mode,
-///  and the object format it names.
-use crate::repo_read_layout::{
-    RepoLayout,
-    read_layout_ignoring_pathspec_modes,
-};
+/// The repository layout and the object format it names.
+use crate::repo_read_layout::RepoLayout;
+/// The same layout read beside an environment that sets a pathspec mode,
+///  which none of the four mode variables can move.
+use crate::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes;
 /// The hexadecimal spelling an object name takes in an index-info record.
 use crate::repo_read_object::to_hex;
 /// The context a question runs in:
@@ -188,7 +186,8 @@ pub(crate) fn every_named_path_is_held(
         return false;
     };
     let literal: bool = pattern_characters_are_literal(context);
-    let Some(spelled) = spelled_named_paths(elements, base.as_path(), layout.prefix.as_slice(), literal)
+    let Some(spelled) =
+        spelled_named_paths(elements, base.as_path(), layout.prefix.as_slice(), literal)
     else {
         return false;
     };

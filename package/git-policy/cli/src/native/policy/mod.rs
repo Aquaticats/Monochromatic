@@ -82,6 +82,9 @@
 //! - `policy_catalog_specifiers.rs`:
 //!   the optional catalog-specifier policy over the shared rule crate:
 //!   every dependency in a tracked `package.json` is a catalog or workspace reference.
+//! - `policy_final_newline_canonical_objects.rs`:
+//!   the object names a final-newline pass has already judged canonical,
+//!   so the gate over a landed commit reads none of those bytes again.
 //! - `policy_final_newline.rs`:
 //!   the built-in final-newline policy:
 //!   canonical final LF,

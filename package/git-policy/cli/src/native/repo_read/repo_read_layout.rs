@@ -332,42 +332,6 @@ pub fn read_layout_in(
 }
 
 /// What:
-///  The layout read beside an environment that sets a pathspec mode.
-/// Why:
-///  A mode moves what a listing or a staging matches and none of the structure this read answers for:
-/// the worktree's root,
-///  the directory prefix inside it,
-///  the object format,
-///  the Git directory or `HEAD`.
-///  A reader that uses the answer to compare an index entry's path with a name the command line spelled
-/// therefore reads the same under a mode,
-/// and declining there starts Git for a question the reader has already answered
-/// (the ignored-path question of an explicit-path commit,
-/// `commit_named_ignored_files.rs`).
-///  Every other variable still declines here: a `GIT_DIR`,
-/// a `GIT_INDEX_FILE` or an environment configuration entry can move an answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const layout = readLayoutIgnoringPathspecModes(directory, overlay); // undefined: ask Git
-/// ```
-pub fn read_layout_ignoring_pathspec_modes(
-    directory: &Path,
-    overlay: &[(OsString, OsString)],
-) -> Option<RepoLayout> {
-    if !enabled(overlay) {
-        return None;
-    }
-    let variables: Vec<(OsString, OsString)> =
-        without_pathspec_modes(effective_environment(overlay).as_slice());
-    return read_layout_with(
-        directory,
-        variables.as_slice(),
-        &scope_of(variables.as_slice()),
-    );
-}
-
-/// What:
 ///  The layout for a caller that follows a Git command that exited with status 0 and needs the structure of the repository
 ///  but not a diagnostic about its configuration values.
 /// Why:
@@ -480,7 +444,7 @@ pub fn read_layout_after_success_for(
 /// ```ts
 /// const scope = scopeOf(variables); // systemDefaultFor(variables) inside
 /// ```
-fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
+pub(crate) fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
     return ScopeEnvironment::from_variables(
         variables,
         crate::git_system_config::system_default_for(variables),
