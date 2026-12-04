@@ -20,6 +20,7 @@ import {
 import {
   makeHost,
   notificationRecorder,
+  recordingEnding,
   recordingLogger,
   TOOL_CGROUP_LEAF,
   writeMeminfo,
@@ -246,32 +247,25 @@ async function writeRun({
     comm: 'sleep',
     parentPid: RUN_CHILD.pid,
     startTicks: RUN_GRANDCHILD.startTicks,
-    residentKb: 1 * KIB_PER_MIB,
+    residentKb: KIB_PER_MIB,
     cgroupLeaf: SESSION_CGROUP_LEAF,
     leadsOwnSession: true,
   },);
 }
 
 /**
- Builds the ending a control hands a pass, recording every signal instead of sending one, so no control signals a process.
+ Builds the ending a control hands a pass: one that records every signal instead of sending one, so no control signals any
+ process on this machine.
 
  @param mode - whether the pass would end a run or reports that it would
 
  @returns the ending, and the signals it recorded in order
  */
 function endingIn(mode: HookRunEndingMode,): HookRunEnding & { sent: string[] } {
-  /**
-   Signals recorded so far, as `<signal> <pid>`.
-   */
-  const sent: string[] = [];
-  return {
+  return recordingEnding({
     mode,
     intervalMs: TEST_INTERVAL_MS,
-    sent,
-    send: function record(request: Readonly<{ pid: number; signal: NodeJS.Signals }>,): void {
-      sent.push(`${request.signal} ${String(request.pid,)}`,);
-    },
-  };
+  },);
 }
 
 /**
@@ -323,18 +317,68 @@ async function runPasses({
   ending: HookRunEnding;
   passes: number;
 }>,): Promise<SessionWatchState> {
-  /**
-   The state after each pass so far.
-   */
-  let current = state;
-  for (let pass = 0; pass < passes; pass += 1) {
-    current = await runPass({
+  return Array.from(
+    { length: passes, },
+    function passNumber(_unused, index,): number {
+      return index;
+    },
+  )
+    .reduce(async function next(previous: Promise<SessionWatchState>,): Promise<SessionWatchState> {
+      return runPass({
+        fixture,
+        state: await previous,
+        ending,
+      },);
+    }, Promise.resolve(state,),);
+}
+
+/**
+ Runs one pass per change of the fixture, each change made just before its pass, and answers the state after the last.
+
+ This is a fold rather than a loop with a reassigned variable, so every reading of the state is the one the pass before it
+ returned.
+
+ @param fixture - the disposable host
+ 
+ @param state - the state the first change's pass starts from
+ 
+ @param ending - the ending each pass hands its hook-run watch
+ 
+ @param changes - what to change in the fixture before each pass; one pass runs per change
+
+ @returns the state after the last pass
+
+ @example
+ ```ts
+ await changedPasses({ fixture, state, ending, changes: [moveOneByte,], },);
+ ```
+ */
+async function changedPasses({
+  fixture,
+  state,
+  ending,
+  changes,
+}: Readonly<{
+  fixture: Fixture;
+  state: SessionWatchState;
+  ending: HookRunEnding;
+  changes: readonly (() => Promise<void>)[];
+}>,): Promise<SessionWatchState> {
+  return changes.reduce(async function next(
+    previous: Promise<SessionWatchState>,
+    change: () => Promise<void>,
+  ): Promise<SessionWatchState> {
+    /**
+     The state the pass before this one left.
+     */
+    const current = await previous;
+    await change();
+    return runPass({
       fixture,
       state: current,
       ending,
     },);
-  }
-  return current;
+  }, Promise.resolve(state,),);
 }
 
 /**
@@ -496,24 +540,29 @@ await describe({
         /**
          The state after the pass that read the baseline.
          */
-        let state = await runPasses({
+        const baseline = await runPasses({
           fixture,
           ending,
           passes: 1,
         },);
-        for (let pass = 0; pass < HOOK_RUN_QUIET_INTERVALS + 2; pass += 1) {
-          await writeProcessProgress({
-            root: fixture.root,
-            pid: RUN.pid,
-            bytes: (pass + 1) * ONE_BYTE,
-            cpuTicks: 0,
-          },);
-          state = await runPass({
-            fixture,
-            state,
-            ending,
-          },);
-        }
+        await changedPasses({
+          fixture,
+          state: baseline,
+          ending,
+          changes: Array.from(
+            { length: HOOK_RUN_QUIET_INTERVALS + 2, },
+            function byteNumber(_unused, pass,): () => Promise<void> {
+              return async function moveOneByte(): Promise<void> {
+                await writeProcessProgress({
+                  root: fixture.root,
+                  pid: RUN.pid,
+                  bytes: (pass + 1) * ONE_BYTE,
+                  cpuTicks: 0,
+                },);
+              };
+            },
+          ),
+        },);
         expect(ending.sent,).toEqual([],);
         expect(endingLines(fixture,),).toEqual([],);
       },
@@ -531,25 +580,30 @@ await describe({
         /**
          The state after the pass that read the baseline.
          */
-        let state = await runPasses({
+        const baseline = await runPasses({
           fixture,
           ending,
           passes: 1,
         },);
-        for (let pass = 0; pass < HOOK_RUN_QUIET_INTERVALS + 2; pass += 1) {
-          // Only the grandchild moves, which is what a hook waiting for the program it named looks like.
-          await writeProcessProgress({
-            root: fixture.root,
-            pid: RUN_GRANDCHILD.pid,
-            bytes: (pass + 1) * WORKING_CHILD_BYTES,
-            cpuTicks: pass + 1,
-          },);
-          state = await runPass({
-            fixture,
-            state,
-            ending,
-          },);
-        }
+        await changedPasses({
+          fixture,
+          state: baseline,
+          ending,
+          changes: Array.from(
+            { length: HOOK_RUN_QUIET_INTERVALS + 2, },
+            function workNumber(_unused, pass,): () => Promise<void> {
+              // Only the grandchild moves, which is what a hook waiting for the program it named looks like.
+              return async function work(): Promise<void> {
+                await writeProcessProgress({
+                  root: fixture.root,
+                  pid: RUN_GRANDCHILD.pid,
+                  bytes: (pass + 1) * WORKING_CHILD_BYTES,
+                  cpuTicks: pass + 1,
+                },);
+              };
+            },
+          ),
+        },);
         expect(ending.sent,).toEqual([],);
         expect(endingLines(fixture,),).toEqual([],);
       },
@@ -567,27 +621,29 @@ await describe({
         /**
          The state after the pass that read the baseline.
          */
-        let state = await runPasses({
+        const baseline = await runPasses({
           fixture,
           ending,
           passes: 1,
         },);
-        // One interval in which nothing moved: one of the two the test needs.
-        state = await runPass({
+        // One interval in which nothing moved, which is one of the two the test needs, then one that moves a byte.
+        await changedPasses({
           fixture,
-          state,
+          state: baseline,
           ending,
-        },);
-        await writeProcessProgress({
-          root: fixture.root,
-          pid: RUN.pid,
-          bytes: WORKING_CHILD_BYTES,
-          cpuTicks: 0,
-        },);
-        state = await runPass({
-          fixture,
-          state,
-          ending,
+          changes: [
+            async function changeNothing(): Promise<void> {
+              await Promise.resolve();
+            },
+            async function work(): Promise<void> {
+              await writeProcessProgress({
+                root: fixture.root,
+                pid: RUN.pid,
+                bytes: WORKING_CHILD_BYTES,
+                cpuTicks: 0,
+              },);
+            },
+          ],
         },);
         expect(ending.sent,).toEqual([],);
         expect(endingLines(fixture,),).toEqual([],);
@@ -705,7 +761,7 @@ await describe({
           comm: 'bash',
           parentPid: 1,
           startTicks: startTicksAgo(0,),
-          residentKb: 1 * KIB_PER_MIB,
+          residentKb: KIB_PER_MIB,
           cgroupLeaf: SESSION_CGROUP_LEAF,
           leadsOwnSession: true,
         },);
@@ -751,9 +807,10 @@ await describe({
           state: ended,
           ending,
         },);
+        // The run is gone, so this pass has nothing to keep of it and nothing more to say about it.
         expect(ending.sent,).toHaveLength(3,);
         expect(fixture.l.messages.warn,).toHaveLength(1,);
-        expect(endingLines(fixture,),).toHaveLength(2,);
+        expect(endingLines(fixture,),).toHaveLength(1,);
       },
     },),
 

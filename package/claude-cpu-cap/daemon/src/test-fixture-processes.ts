@@ -13,7 +13,11 @@ import {
 import { join, } from 'node:path';
 import { NO_CONTROLLING_TERMINAL, } from './constants.ts';
 import { statPartsOf, } from './process-table.ts';
-import type { NotifyDesktop, } from './types.ts';
+import type {
+  HookRunEnding,
+  HookRunEndingMode,
+  NotifyDesktop,
+} from './types.ts';
 
 /**
  Index of `utime` in the fields {@link statPartsOf} returns: `stat` field 14.
@@ -244,10 +248,16 @@ export async function writeProcessProgress({
   /**
    The process's `stat` line as it stands.
    */
-  const { comm, fields, } = statPartsOf(await readFile(join(
-    dir,
-    'stat',
-  ), 'utf8',),);
+  const {
+    comm,
+    fields,
+  } = statPartsOf(await readFile(
+    join(
+      dir,
+      'stat',
+    ),
+    'utf8',
+  ),);
   /**
    The same fields with the processor time replaced.
    */
@@ -330,4 +340,44 @@ export async function writeMeminfo({
     ),
     `MemTotal:       ${String(totalKb,)} kB\nMemAvailable:   ${String(availableKb,)} kB\n`,
   );
+}
+
+/**
+ Builds the ending a test hands a pass: one that records every signal instead of sending one, so no test signals a process at
+ all and the assertions read what would have gone to which process.
+
+ @param mode - whether the pass would end a hook run or only report that it would
+ 
+ @param intervalMs - milliseconds between two passes, injected so that no control waits out the watcher's real interval
+
+ @returns the ending, and the signals it recorded in order, as `<signal> <pid>`
+
+ @example
+ ```ts
+ const ending = recordingEnding({ mode: 'end', intervalMs: 20, },);
+ ending.sent; // ['SIGTERM 4010'] after a pass that ended that run
+ ```
+ */
+export function recordingEnding({
+  mode,
+  intervalMs,
+}: Readonly<{
+  mode: HookRunEndingMode;
+  intervalMs: number;
+}>,): HookRunEnding & { sent: string[] } {
+  /**
+   Signals recorded so far.
+   */
+  const sent: string[] = [];
+  return {
+    mode,
+    intervalMs,
+    sent,
+    send: function record(request: Readonly<{
+      pid: number;
+      signal: NodeJS.Signals
+    }>,): void {
+      sent.push(`${request.signal} ${String(request.pid,)}`,);
+    },
+  };
 }

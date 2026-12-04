@@ -1,3 +1,6 @@
+import type { HookRunMember, } from './hook-run-counters.ts';
+import type { ProcessEntry, } from './process-table.ts';
+
 /**
  Metrics the watcher raises alerts for; each is bad at or above its limit.
  */
@@ -211,7 +214,67 @@ export type SessionWatchState = Readonly<{
    instead of every 2 seconds.
    */
   toldCannotTell: boolean;
+  /**
+   What the hook-run watch keeps of every run it judged, keyed by the run's process id and start time.
+   */
+  hookRuns: HookRunWatch;
 }>;
+
+/**
+ What the hook-run watch keeps of one hook run between two passes: the run still being watched for progress, or one the end
+ signal has already gone to and which waits for the signal that cannot be refused.
+ */
+export type HookRunQuiet =
+  | Readonly<{
+    /**
+     The run is watched for progress: the end signal has not gone to it and is not due.
+     */
+    phase: 'watching';
+    /**
+     The set of processes the run was read as at the last pass: its own process and every descendant of it.
+     */
+    members: readonly HookRunMember[];
+    /**
+     How many of the watcher's intervals in a row, up to the last pass, nothing of the run moved.
+     */
+    quiet: number;
+    /**
+     The reason the run could not be told at all, once it has been reported, so it is reported once and not every interval.
+     */
+    told: string;
+  }>
+    | Readonly<{
+      /**
+       The ordinary end signal has gone to the run, or would have in the report mode, and the next pass is the one that
+       sends the signal which cannot be refused.
+       */
+      phase: 'stopping';
+      /**
+       The set of processes the run was read as at the last pass.
+       */
+      members: readonly HookRunMember[];
+      /**
+       How many of the watcher's intervals in a row nothing moved before the run was judged.
+       */
+      quiet: number;
+      /**
+       The members the ordinary end signal went to, or would have gone to in the report mode.
+       */
+      stopped: readonly HookRunMember[];
+      /**
+       Whether the pass after the end signal has already sent, or said it would send, the signal that cannot be refused.
+       */
+      reinforced: boolean;
+      /**
+       The reason the run could not be told at all, once it has been reported.
+       */
+      told: string;
+    }>;
+
+/**
+ What the hook-run watch keeps of every run it judged, keyed `<process id>:<start ticks>`.
+ */
+export type HookRunWatch = Readonly<Record<string, HookRunQuiet>>;
 
 /**
  Limits of the session watch, each bad at or above its value, so a limit of 0 is the positive control that makes it fire.
@@ -321,6 +384,10 @@ export type SessionReading = Readonly<{
    What this pass saw of the session's hook runs: the oldest run the test judged, or why it judged none.
    */
   hookRun: HookRunReading;
+  /**
+   Every run this pass's test judged, which is the set the hook-run watch compares between two passes and ends.
+   */
+  judgedRuns: readonly ProcessEntry[];
 }>;
 
 /**
@@ -385,5 +452,8 @@ export type HookRunEnding = Readonly<{
   /**
    Sends one signal to one process.
    */
-  send: (request: Readonly<{ pid: number; signal: NodeJS.Signals }>) => void;
+  send: (request: Readonly<{
+    pid: number;
+    signal: NodeJS.Signals
+  }>) => void;
 }>;
