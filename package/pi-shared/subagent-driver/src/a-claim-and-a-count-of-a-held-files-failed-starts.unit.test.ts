@@ -789,6 +789,32 @@ await describe({
             ],);
             expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
           },
+        },),
+        it({
+          name: 'an entry whose start failed and then succeeds is started, and the count of its failed starts leaves with its file',
+          fn: async () => {
+            await using folder = await makeFolder({
+              held: { '98-a-round': 'a-round\n', },
+              modes: { 'a-round': 'fails', },
+              roundsGoing: 25,
+            },);
+            /**
+             What the pass printed, whose launcher failed.
+             */
+            const failed = await runTheStarter({ folder, },);
+            expect(failed.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read)',);
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
+            // The launcher is replaced by one that starts the batch, which is the start that works after one that did not.
+            await writeFile(join(folder.path, 'modes.json',), `${JSON.stringify({ 'a-round': 'succeeds', },)}\n`,);
+            /**
+             What the pass printed, whose launcher started the batch.
+             */
+            const started = await runTheStarter({ folder, },);
+            expect(started.stdout,).toContain('started the held batch a-round; its file 98-a-round moved to the folder of started batches',);
+            // Both the held file and its count left the queue: a started batch leaves no count behind it.
+            expect(await readdir(folder.waiting,),).toEqual([],);
+            expect(await readdir(folder.started,),).toEqual(['98-a-round',],);
+          },
         }),
 
         //endregion A pass whose start of an entry fails
