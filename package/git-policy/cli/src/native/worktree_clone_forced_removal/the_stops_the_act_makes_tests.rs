@@ -681,9 +681,7 @@ struct TheTableThisControlReads {
 /// ```ts
 /// const readOne = (pid) => { const r = readProcessRecord('/proc', pid); return r.kind === 'found' ? [r.record.started, r.record.state] : undefined; };
 /// ```
-fn the_one_process(
-    pid: i32
-) -> Option<(u64, char)> {
+fn the_one_process(pid: i32) -> Option<(u64, char)> {
     return match read_process_record(Path::new("/proc"), pid) {
         ReadOutcome::Found(record) => Some((record.started, record.state)),
         ReadOutcome::Gone
@@ -978,8 +976,10 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
     // endedChild.kill(); waitWithin(endedChild, THE_CONTROLS_DEADLINE_SECONDS);
     // ```
     let _killed: std::io::Result<()> = ended_child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> =
-        wait_within(ended_child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS));
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(
+        ended_child,
+        Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS),
+    );
     let after: TheTableThisControlReads = the_table_this_control_reads();
     let changed: Vec<String> = what_changed_between(&before, &after, &[the_ended.pid]);
     assert!(
@@ -1014,8 +1014,10 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
         "the child this control spared still runs"
     );
     let _spared_killed: std::io::Result<()> = spared_child.kill();
-    let _spared_reaped: std::io::Result<std::process::ExitStatus> =
-        wait_within(spared_child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS));
+    let _spared_reaped: std::io::Result<std::process::ExitStatus> = wait_within(
+        spared_child,
+        Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS),
+    );
 }
 
 /// What:
