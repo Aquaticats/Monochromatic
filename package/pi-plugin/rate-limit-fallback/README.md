@@ -141,8 +141,10 @@ the owner's instruction retires it in one commit:
 remove the `{ provider: 'neuralwatt', id: 'deepseek-v4.1-flash' }` entry from `BOTH_POOLS_MEMBERS`,
 so both pools ask the flex lane
 (or the `flex-10` id the owner names that day) alone,
-and close the driver's `neuralwatt` entry again
-(`package/pi-shared/subagent-driver/src/pool-limits.ts`),
+and close the driver's `neuralwatt` entry again:
+`package/pi-shared/subagent-driver/src/pool-limits.ts`,
+with `limit: CLOSED_POOL_LIMIT`
+and a `closed` reason saying the owner retired it when `flex-10` went live,
 which is the one place that pool's room is carried.
 `src/writer-order.unit.test.ts` fails if the provider named `deepseek` comes back to either pool.
 
@@ -795,8 +797,7 @@ because Pi derives the limit from the same window
 (`@earendil-works/pi-ai` dist/api/simple-options.js, `clampMaxTokensToContext`:
 `room = model.contextWindow - input - margin`,
 then `Math.min(maxTokens, Math.max(1, room))`).
-Measured on 2026-11-30 with the installed release against the sizes the four recorded refusals
-carried,
+Measured on 2026-11-30 with the installed release against the sizes the four recorded refusals carried,
 through a stand-in transcript of each size and the five members' own windows and output limits
 (`~/temp/agent/pi-plugin-rate-limit-fallback-…-scratch/keep/` holds the run and its numbers):
 at an input of 513,994 tokens Pi asks Synthetic's member for 6,198 output tokens, at 519,384 for 808,

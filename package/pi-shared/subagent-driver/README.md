@@ -1252,7 +1252,8 @@ and the order a run that names no model of its own takes the pools that accept o
   which is the owner's order for the pools a run that names no model of its own takes.
   When the owner says `flex-10` is live,
   this pool is retired in one commit:
-  its entry in `src/pool-limits.ts` takes `limit: CLOSED_POOL_LIMIT` and a `closed` reason again,
+  its entry in `src/pool-limits.ts` takes `limit: CLOSED_POOL_LIMIT`,
+  with a `closed` reason saying the owner retired it when `flex-10` went live,
   and `{ provider: 'neuralwatt', id: 'deepseek-v4.1-flash' }` leaves `BOTH_POOLS_MEMBERS`
   in `package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
   beside the same change to each virtual selection's `memberPools` here.
