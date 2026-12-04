@@ -136,18 +136,22 @@ fn the_files_of_an_instance_whose_service_is_there_are_kept() {
 
 /// What:
 ///  A removal acts on the files of the instance it judged,
-///  and touches no other instance's files in the same folder.
+///  and takes no note that names a living process,
+///  nor anything of another instance in the same folder.
 /// Why:
 ///  Every instance's files live in one folder under the runtime directory,
-/// so a removal that took the folder's contents would take a live worktree's service with it.
+/// so a removal that took the folder's contents would take a live worktree's service with it;
+/// and a note that names a living process is the one record of a service that is there,
+/// whatever its address answers at that instant.
 #[test]
 fn a_service_removes_only_the_note_that_names_it() {
     let machine: Machine = machine("forget-one-instance");
-    // The files of the instance this call removes.
+    // The files of the instance this call judged, whose note names a living process.
     machine.a_killed_services_socket_of(INSTANCE);
     let note: PathBuf = note_path(machine.runtime.as_path(), INSTANCE);
-    std::fs::write(note.as_path(), b"gitdirHex=2f7265706f2f2e676974")
-        .expect("the note of the worktree");
+    let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
+    crate::service_server_pid_note_of_an_instance::write(note.as_path(), pid)
+        .expect("the note of a service that is this process");
     // Another instance's files, in the same folder.
     machine.a_killed_services_socket_of(ANOTHER_INSTANCE);
     let other_note: PathBuf = note_path(machine.runtime.as_path(), ANOTHER_INSTANCE);
@@ -155,12 +159,12 @@ fn a_service_removes_only_the_note_that_names_it() {
         .expect("the note of another worktree");
     forget_stopped_instance(machine.runtime.as_path(), INSTANCE);
     assert!(
-        !note.exists(),
-        "the note of the instance this call judged goes"
+        note.exists(),
+        "a note that names a living process stays, whatever the address answers"
     );
     assert!(
-        !socket_path(machine.runtime.as_path(), INSTANCE).exists(),
-        "and its socket file"
+        socket_path(machine.runtime.as_path(), INSTANCE).exists(),
+        "and the address beside it stays"
     );
     assert!(other_note.exists(), "another instance's note stays");
     assert!(
