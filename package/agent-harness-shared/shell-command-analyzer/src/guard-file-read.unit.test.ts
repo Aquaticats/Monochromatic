@@ -60,7 +60,11 @@ function scriptOfExactBytes({ totalBytes, }: { readonly totalBytes: number; },):
    Bytes the comment line between them must fill.
    */
   const commentBytes = totalBytes - firstLine.length - lastLine.length;
-  return firstLine + `#${'x'.repeat(commentBytes - 2,)}\\n` + lastLine;
+  return [
+    firstLine,
+    `#${'x'.repeat(commentBytes - 2,)}\n`,
+    lastLine,
+  ].join('',);
 }
 
 /**
@@ -84,9 +88,9 @@ const PAST_THE_BOUND_PATH = join(fixtureRoot, 'past-the-bound.sh',);
 const SMALL_SCRIPT_PATH = join(fixtureRoot, 'small.sh',);
 
 /**
- Text of that small script, whose deletion is the file's last line.
+ Text of that small script, which writes its one deletion's path out.
  */
-const SMALL_SCRIPT_TEXT = '#!/bin/sh\nrm -rf "$d"\n';
+const SMALL_SCRIPT_TEXT = '#!/bin/sh\nrm --recursive /home/user/temp/agent/scratch\n';
 
 /**
  Path of a file this test never creates.

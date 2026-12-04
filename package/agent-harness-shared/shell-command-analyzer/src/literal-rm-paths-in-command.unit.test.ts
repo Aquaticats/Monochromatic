@@ -97,7 +97,11 @@ function scriptOfExactBytes({ totalBytes, }: { readonly totalBytes: number; },):
    Bytes the comment line between them must fill.
    */
   const commentBytes = totalBytes - firstLine.length - lastLine.length;
-  return firstLine + `#${'x'.repeat(commentBytes - 2,)}\n` + lastLine;
+  return [
+    firstLine,
+    `#${'x'.repeat(commentBytes - 2,)}\n`,
+    lastLine,
+  ].join('',);
 }
 
 /**
