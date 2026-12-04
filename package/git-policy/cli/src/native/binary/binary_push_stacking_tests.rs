@@ -16,6 +16,7 @@ use super::support::{
     remove,
     repository,
     run_wrapped,
+    spawn_owned,
     stderr_of,
 };
 use std::ffi::OsStr;
@@ -560,18 +561,19 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
     let started: PathBuf = fixture.root.join("hook-started.txt");
     std::fs::write(&gate, b"").expect("gate");
     install_holding_hook(origin.as_path(), gate.as_path(), started.as_path());
-    let held: std::process::Child = super::support::bounded_for(
-        &fixture,
-        fixture.root.join("bin/git").as_path(),
-        super::support::wrapper_first_path(&fixture).as_os_str(),
-        "120",
+    let held: std::process::Child = spawn_owned(
+        super::support::bounded_for(
+            &fixture,
+            fixture.root.join("bin/git").as_path(),
+            super::support::wrapper_first_path(&fixture).as_os_str(),
+            "120",
+        )
+        .current_dir(repo.as_path())
+        .args(["push"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped()),
     )
-    .current_dir(repo.as_path())
-    .args(["push"])
-    .stdin(std::process::Stdio::null())
-    .stdout(std::process::Stdio::piped())
-    .stderr(std::process::Stdio::piped())
-    .spawn()
     .expect("the wrapped push starts");
     wait_for(started.as_path());
     // The auto-push of the same commit lands it, so the origin no longer stands where the held push found it.

@@ -35,6 +35,7 @@ use super::support::{
     hermetic,
     observe,
     remove,
+    spawn_owned,
     wrapper_first_path,
 };
 use super::support_resource_limits::LimitKind;
@@ -101,7 +102,7 @@ fn probe_under(
             });
         }
     }
-    let mut child: Child = command.spawn().expect("the probe starts");
+    let mut child: Child = spawn_owned(&mut command).expect("the probe starts");
     let started: Instant = Instant::now();
     loop {
         if child

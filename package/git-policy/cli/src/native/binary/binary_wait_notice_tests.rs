@@ -24,6 +24,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
 };
 use git_policy_cli::wait_ceilings::{
     LANDING_LOCK_CEILING,
@@ -133,12 +134,11 @@ pub(super) fn watch_notices(
     count: usize,
     on_count: impl FnOnce(),
 ) -> Watched {
-    let mut child: Child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the commit starts");
+        .stderr(Stdio::piped());
+    let mut child: Child = spawn_owned(command).expect("the commit starts");
     let reader: BufReader<std::process::ChildStderr> =
         BufReader::new(child.stderr.take().expect("piped"));
     let mut stderr: String = String::new();

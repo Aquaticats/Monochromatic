@@ -17,6 +17,7 @@
 
 use super::support::{
     TIMED_OUT_SIGNAL,
+    spawn_owned,
     without_hint_fields,
 };
 use std::io::{
@@ -50,12 +51,11 @@ pub(super) fn run_acting_on_line(
     needle: &str,
     act: &mut dyn FnMut(),
 ) -> Ended {
-    let mut child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("process starts");
+        .stderr(Stdio::piped());
+    let mut child = spawn_owned(command).expect("process starts");
     let mut standard_output = child.stdout.take().expect("piped stdout");
     // Read concurrently, so a full pipe never blocks the child while this thread waits on its standard error.
     let output_reader = std::thread::spawn(move || {

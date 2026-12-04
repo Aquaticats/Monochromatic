@@ -52,6 +52,7 @@ use super::support::{
     give_service_environment,
     push_unfinished_words,
     repository,
+    spawn_owned,
 };
 use git_policy_cli::bounded_push::{
     PUSH_DEADLINE_VARIABLE,
@@ -69,7 +70,6 @@ use std::net::{
 };
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::{
     Path,
     PathBuf,
@@ -616,9 +616,11 @@ fn serve_connection(
     for (name, value) in &environment {
         cgi.env(name, value);
     }
-    // A group of its own, so a client that goes away ends the backend and the hook it runs.
-    cgi.process_group(0);
-    let Ok(mut child) = cgi.spawn() else { return };
+    // A group of its own, so a client that goes away ends the backend and the hook it runs, and this test thread's
+    //  fixtures end it however this control ends.
+    let Ok(mut child) = spawn_owned(&mut cgi) else {
+        return;
+    };
     let _counted = counts.requests.fetch_add(1, Ordering::SeqCst);
     if let Some(mut input) = child.stdin.take() {
         let _written = input.write_all(body.as_slice());

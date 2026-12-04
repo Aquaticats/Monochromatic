@@ -47,6 +47,7 @@ use super::support::{
     fixture,
     git,
     observe,
+    spawn_owned,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::os::unix::process::ExitStatusExt;
@@ -225,12 +226,11 @@ pub(super) fn paused_at(
     std::fs::create_dir(&markers).expect("marker directory");
     let signal: String = format!("{phase}:pause:{}", markers.display());
     let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
-    let child: Child = command
+    command
         .env(PHASE_SIGNAL_VARIABLE, signal)
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the merge starts");
+        .stderr(Stdio::piped());
+    let child: Child = spawn_owned(&mut command).expect("the merge starts");
     let paused: Paused = Paused {
         child,
         markers,
