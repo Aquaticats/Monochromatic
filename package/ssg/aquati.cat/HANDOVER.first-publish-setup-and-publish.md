@@ -1619,9 +1619,21 @@ so the service holds this build's collection.
     and it is what Restore points the name back at.
 2.  Move `fastly.aquati.cat` from the VCL service to the Compute service of step 10,
     and confirm the certificate covers the name.
+    The name is an account-level domain (Fastly's Domains API),
+    linked to a service and not listed on any service version,
+    so the move is one call with no gap
+    (measured 2026-12-04: the VCL service's active version 4 lists no domains):
+    ```sh
+    fastly domain list --fqdn fastly.aquati.cat --json
+    fastly domain update --domain-id <the id it printed> --service-id <Compute service id>
+    ```
     Expected:
-    the Compute service's **Domains** lists `fastly.aquati.cat`,
-    and the VCL service no longer does.
+    `SUCCESS: Updated domain 'fastly.aquati.cat'`,
+    and a second `fastly domain list` shows the Compute service's id.
+    `fastly domain update` takes no `--json`;
+    a run that passes one fails and leaves the domain where it was.
+    `mirror.fastly.aquati.cat` is a second domain on the VCL service;
+    this step leaves it there.
     Whether the certificate carries over is not checked by anything before this step;
     the first `curl` of item 3 is
     where it is read.
@@ -1889,8 +1901,8 @@ Do them in any order except where an item says otherwise.
   Both AWS names then answer from their old origin again.
   The `--if-match` is what makes this a rollback and not a race against another change.
 - **The Fastly switch.**
-  In the control panel,
-  point `fastly.aquati.cat` back at the VCL service's saved active version from step 18,
+  Point `fastly.aquati.cat` back at the VCL service:
+  `fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
   and confirm the certificate still covers the name.
   Expected:
   `curl --include https://fastly.aquati.cat/en/about` answers the page from the old service,
