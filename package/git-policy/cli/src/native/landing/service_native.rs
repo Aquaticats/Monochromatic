@@ -35,6 +35,8 @@ use crate::commit_args::{
 /// The build phase's stretches,
 /// which the creation and Git's build mark as they go.
 use crate::commit_build_part_durations::BuildPartClock;
+/// The private index this module's child reads, and the question asked before it starts.
+use crate::commit_index::the_private_index_or_refuse;
 use crate::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,
@@ -220,7 +222,8 @@ pub fn private_invocation(
 /// an editor that
 ///  failed,
 /// a signer that failed);
-/// `TransactionStop::Message` when Git could not be started.
+/// `TransactionStop::Message` when Git could not be started;
+/// `TransactionStop::Failed` when the private index went before Git's own read of it.
 pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, TransactionStop> {
     let own_shadow: PathBuf = input.scratch.join("shadow");
     // Named paths while another session's merge, cherry-pick or revert is unfinished: real Git refuses that as a partial commit,
@@ -272,6 +275,11 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
     };
     // A test removes the private index here, between the shadow's creation and Git's own read of that copy.
     reach_service_phase(Phase::ServiceBuildStart)?;
+    // What: The private index this child is about to read, asked where that read starts.
+    //  Why: real `git commit` opens the file `GIT_INDEX_FILE` names itself, and a copy that is gone when it starts reads
+    //  as an index with nothing staged, so the commit would land a tree without the paths the index held
+    //  (`commit_index_listings.rs`, `the_private_index_or_refuse`).
+    the_private_index_or_refuse(input.commit_index)?;
     input.clock.next("client build");
     let status: i32 = match run_native_commit(input.context, input.cwd, &request) {
         Ok(code) => code,
