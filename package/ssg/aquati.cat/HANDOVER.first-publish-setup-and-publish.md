@@ -133,12 +133,9 @@ and tell the session.
 
 ### At the first publish
 
-When the session says the run waits for your approval,
-approve it in GitHub
-(the run's **Review deployments**,
-tick **site-publish**,
-**Approve and deploy**),
-or type the one command the session gives you here with `!` in front.
+Since 2026-12-04 a publish asks for no approval
+(the `site-publish` environment's required reviewer was removed at your request),
+so there is nothing to approve.
 When the session says the release exists,
 turn on the timer,
 install the release at once,
@@ -253,8 +250,9 @@ because GitHub makes fine-grained tokens only there.
   16 and 20,
   and step 21's key copy,
   because no SSH access to the server is shared.
-- **The owner** gives each publish its one approval in step 14:
-  an approval made from the session with the owner's own account would empty that check.
+- **The owner** gave each publish its one approval in step 14 until 2026-12-04,
+  when the owner asked that publishes run without one ("Can you make everything like this auto approve?");
+  the `site-publish` environment now has no required reviewer and accepts runs from `main` only.
 - **The signing key.**
   The first try was stopped by an AppArmor denial,
   not by an agent's confinement:
@@ -1098,18 +1096,20 @@ Nothing live is published in this step.
     and `aws iam get-role-policy` names the five actions.
     The two reads are in the policy because the publish reads objects back after the prune and a rollback
     reads the `builds/` copies.
-7.  Create the environment the publish asks approval in:
+7.  Create the environment that holds the release token:
     open `https://github.com/Aquaticats/Monochromatic/settings/environments`,
     select **New environment**,
     type `site-publish`,
-    then under **Deployment protection rules** enable **Required reviewers**,
-    add your own account,
-    and leave **Prevent self-review** unchecked,
-    because you are the only approver.
-    Select **Save protection rules**.
+    leave **Required reviewers** off
+    (a publish asks no approval since 2026-12-04,
+    at the owner's request),
+    and under **Deployment branches and tags** choose **Selected branches and tags** and add the branch `main`,
+    so a workflow edited on another branch cannot reach the token.
     Expected:
     the environments list names `site-publish`,
-    and its page shows one required reviewer.
+    and its page shows one branch rule,
+    `main`,
+    and no required reviewer.
 
 #### Step 9. CloudFront: the throwaway distribution with the live policies
 
@@ -1398,9 +1398,9 @@ Every publish after the first runs this phase alone.
 
 **Runs in GitHub in the browser.**
 
-One approval prompt appears,
-on the `release` job,
-and it is the only one.
+No approval prompt appears:
+the `site-publish` environment has no required reviewer since 2026-12-04,
+at the owner's request.
 
 1.  Open `https://github.com/Aquaticats/Monochromatic/actions/workflows/site-publish.yml` and select **Run workflow**.
     Expected:
@@ -1420,25 +1420,20 @@ and it is the only one.
     Expected:
     a new run appears at the top of the list,
     and it starts with `version`.
-5.  Watch the run until the `release` job asks for approval.
+5.  Watch the run.
     Expected:
     `version`,
     `build` and `sweep` finish green,
-    the run shows a waiting approval for the `site-publish` environment,
-    and no other job has started.
-6.  Select **Review deployments**,
-    tick **site-publish**,
-    and select **Approve and deploy**.
-    Expected:
-    `release` starts,
-    then `wait-origin`,
+    then `release`,
+    `wait-origin`,
     `aws`,
-    `fastly` and `verify` in that order.
-7.  Read the `version` job's log and write the build id down as `<build id>`.
+    `fastly` and `verify` run in that order,
+    with no approval asked.
+6.  Read the `version` job's log and write the build id down as `<build id>`.
     Expected:
     one line shaped `build 2026.12.03.041500-4f3a1b2c9d0e`,
     and the same id on the `build` job's manifest step.
-8.  Read the `release` job's log.
+7.  Read the `release` job's log.
     Expected:
     a line shaped:
     ```text

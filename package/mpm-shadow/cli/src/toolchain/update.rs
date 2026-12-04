@@ -21,7 +21,7 @@
 //! ```ts
 //! // update.ts
 //! export function runUpdate(scope, env, runner, http, host, check): UpdateReport
-//! export function updateLoaded(loaded, scope, env, runner, http, host, check, only?: Set<string>): UpdateReport
+//! export function updateLoaded(loaded, scope, env, runner, http, host, check, failedLookups, only?: Set<string>): UpdateReport
 //! export function formatUpdateReport(report: UpdateReport, check: boolean): string
 //! export * from './update/what_an_update_did.ts';
 //! export * from './update/resolving_one_tool.ts';
@@ -54,9 +54,11 @@ pub use self::the_update_itself::update_loaded;
 pub use self::the_update_report::format_update_report;
 /// Re-exports what happened to one tool,
 /// one line of the report,
-/// and the report itself.
+/// the report itself,
+/// and what a lookup that fails means to the run that made it.
 pub use self::what_an_update_did::{
     Outcome,
     OutcomeKind,
     UpdateReport,
+    WhatAFailedLookupMeans,
 };

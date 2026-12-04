@@ -76,6 +76,26 @@ pub(crate) fn roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
 }
 
 /// What:
+/// `inverse_roles_of` gives the `inverse-primary` and `inverse-surface` roles of the window's current scheme as
+/// `[red, green, blue]` each.
+/// Why:
+/// the Undo and notice pill is the inverse surface (D8 as amended on 2026-12-04),
+/// and its controls draw the inverse primary near and the pill's own fill around it,
+/// which is the pair D117's amendment of 2026-12-04 gives that pill,
+/// because `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one.
+pub(crate) fn inverse_roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
+    let theme = rendered.app.global::<crate::Theme>();
+    let (near, outer) = (
+        theme.get_inverse_primary(),
+        theme.get_inverse_surface(),
+    );
+    return (
+        [near.red(), near.green(), near.blue()],
+        [outer.red(), outer.green(), outer.blue()],
+    );
+}
+
+/// What:
 /// `color_distance` is the sum of the channel differences of two colors.
 fn color_distance(
     a: [u8; 3],
@@ -411,6 +431,10 @@ pub(crate) struct Case<'a> {
     /// (a text caret blinks in the same frame pair);
     /// None finds it by the ring.
     pub nth: Option<usize>,
+    /// True for an element on the inverse surface,
+    /// whose ring draws the inverse primary near and the pill's own fill around it
+    /// instead of the theme's primary and on-primary pair.
+    pub inverse_ring: bool,
 }
 
 /// What:
@@ -503,7 +527,11 @@ pub(crate) fn check_pair(
         radii: case.radii,
         ..found
     };
-    let colors = roles_of(rendered);
+    let colors = if case.inverse_ring {
+        inverse_roles_of(rendered)
+    } else {
+        roles_of(rendered)
+    };
     return check_ring(on, off, element, colors, case.inside, case)
         .unwrap_or_else(|message| panic!("{} {} ({scheme}): {message}", case.label, case.id));
 }
@@ -529,6 +557,7 @@ pub(crate) fn case<'a>(
         origin: (0.0, 0.0),
         coverage: false,
         nth: None,
+        inverse_ring: false,
     };
 }
 
