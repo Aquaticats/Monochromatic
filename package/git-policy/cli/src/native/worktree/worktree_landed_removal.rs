@@ -130,8 +130,8 @@
 
 use crate::transaction_git::GitContext;
 use crate::worktree_landed_registrations::{
-    Registration,
-    registrations_of,
+    RegisteredWorktree,
+    registered_worktrees,
 };
 use crate::worktree_landed_removal_landed_branches::{
     Landing,
@@ -246,7 +246,7 @@ pub fn sweep_landed_worktrees(
     // path does (`snapshot_before_worktree_removal`): the sweep runs no such command, and without this its removals
     // destroyed those records with no word to anyone (a cross-vendor audit of `574063773d`, finding F3).
     sweep.rescue_problems = snapshot_linked_worktrees(place.common_dir);
-    let registered: Vec<Registration> = match registrations_of(place.common_dir) {
+    let registered: Vec<RegisteredWorktree> = match registered_worktrees(place.common_dir) {
         Ok(found) => found,
         Err(reason) => {
             sweep.failed = Some(reason);
@@ -270,53 +270,59 @@ pub fn sweep_landed_worktrees(
         return answer;
     };
     for one in &registered {
-        if !candidates.contains(one.branch.as_str())
+        // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
+        // It stays in the list the nested-worktree question reads, because a worktree on a detached `HEAD` holds files that
+        // exist nowhere else (issue 6428's finding 3).
+        let Some(branch) = one.branch.clone() else {
+            continue;
+        };
+        if !candidates.contains(branch.as_str())
             || place.current_root == Some(one.worktree.as_path())
         {
             continue;
         }
         // A registration that was not there when the merge started belongs to work that began after it, so this merge is
         // not the event that ended it, and it is not examined at all.
-        if !place.registered_before.holds(one) {
+        if !place.registered_before.holds(one.admin.as_path()) {
             continue;
         }
         match examine_and_remove(place, &told, one, registered.as_slice(), &LinuxOperations) {
             Examined::Removed => sweep.removed.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
             }),
             Examined::RemovedAround(left) => sweep.removed_around.push(RemovedAroundWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
                 left,
             }),
             Examined::EmptiedAround => sweep.removed_emptied.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
             }),
             Examined::Unfinished(report) => sweep.unfinished.push(UnfinishedWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
                 report,
             }),
             Examined::Refused(report) => sweep.refused.push(KeptWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
                 why: report,
             }),
             Examined::Handed(record) => sweep.handed_over.push(HandedOverWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
                 record,
             }),
             Examined::Kept(why) => sweep.kept.push(KeptWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
                 why,
             }),
             Examined::Unproven => sweep.unproven.push(UnprovenWorktree {
                 worktree: one.worktree.clone(),
-                branch: one.branch.clone(),
+                branch: branch.clone(),
             }),
         }
     }

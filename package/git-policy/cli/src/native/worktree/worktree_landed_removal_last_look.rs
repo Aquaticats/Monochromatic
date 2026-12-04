@@ -26,7 +26,6 @@
 
 use crate::worktree_landed_registrations::{
     RegisteredWorktree,
-    Registration,
     registrations_a_removal_takes,
 };
 use crate::worktree_removal_rescue::snapshot_one;
@@ -73,7 +72,7 @@ pub(super) struct NothingNewWouldGoWithIt<'a> {
     /// The common Git directory the removal works in.
     pub(super) common_dir: &'a Path,
     /// The registration the removal takes.
-    pub(super) one: &'a Registration,
+    pub(super) one: &'a RegisteredWorktree,
 }
 
 impl LastLook for NothingNewWouldGoWithIt<'_> {
@@ -106,7 +105,7 @@ impl LastLook for NothingNewWouldGoWithIt<'_> {
 /// ```
 pub(super) fn nothing_new_would_go_with_it(
     common_dir: &Path,
-    one: &Registration,
+    one: &RegisteredWorktree,
 ) -> Result<(), String> {
     let unsaved: Vec<String> = snapshot_one(common_dir, one.admin.as_path());
     if !unsaved.is_empty() {

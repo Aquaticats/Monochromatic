@@ -32,8 +32,10 @@ use super::support::{
     fixture,
     git,
     observe,
+    paths_the_fixture_chose,
     repository,
     start_fixture_service,
+    without_the_paths,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -691,24 +693,31 @@ fn the_words_for_a_commit_a_lock_holds_never_call_it_refused() {
         })
         .collect::<Vec<&str>>()
         .join("\n");
+    // The words alone: every such line names the repository it is about, by design (the control above requires that), and
+    //  that path begins with a folder this run names and this control does not, which may hold any word at all
+    //  (`text_without_the_paths_a_fixture_chose.rs`).
+    let words: String = without_the_paths(
+        about_a_batch.as_str(),
+        paths_the_fixture_chose(&fixture).as_slice(),
+    );
     assert!(
-        about_a_batch.contains("a reference lock stands in the way"),
+        words.contains("a reference lock stands in the way"),
         "the lock the commit waits for is said: {logged}"
     );
     assert!(
-        !about_a_batch.contains("refus"),
+        !words.contains("refus"),
         "a commit that is kept and lands is not one that was refused: {logged}"
     );
     assert!(
-        about_a_batch.contains("the commit ") && about_a_batch.contains("is kept"),
+        words.contains("the commit ") && words.contains("is kept"),
         "the line says the commit is kept: {logged}"
     );
     assert!(
-        about_a_batch.contains("has not moved yet"),
+        words.contains("has not moved yet"),
         "the line says the branch has not moved yet: {logged}"
     );
     assert!(
-        about_a_batch.contains("removing the lock") && about_a_batch.contains("rm -- "),
+        words.contains("removing the lock") && words.contains("rm -- "),
         "the line says what the person may do and gives the command: {logged}"
     );
     drop(service);

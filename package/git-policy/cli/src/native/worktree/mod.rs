@@ -270,6 +270,9 @@
 //! - `worktree_process_mount_namespace.rs`:
 //!   whether a process this account may not look into stands in a mount namespace of its own,
 //!   which the module after it reads.
+//! - `worktree_process_inside_answers.rs`:
+//!   the answers one read of a process gives,
+//!   and the words a person reads about the process that keeps a worktree.
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
@@ -584,6 +587,11 @@
 //! - `worktree_removal_clears_the_ahead_pool.rs`:
 //!   the snapshots this program made ahead of an add,
 //!   taken out of a worktree's administrative directory before that worktree is removed.
+//! - `worktree_removal_deletions.rs`:
+//!   the entries a removal takes from a worktree,
+//!   named in the repository's log before anything of them goes.
+//! - `worktree_remove_process_report.rs`:
+//!   the words of a removal refused because a process is working in the worktree.
 //! - `worktree_remove_reports.rs`:
 //!   the reports a removal can end with,
 //!   one of them for a registration whose `modules` folder a command with no force
@@ -1046,6 +1054,9 @@ pub mod worktree_kept_notices;
 pub mod worktree_removal_second_look;
 
 /// The three reports a removal can end with.
+/// The words of a removal refused because a process is working in the worktree.
+pub(crate) mod worktree_remove_process_report;
+
 pub mod worktree_remove_reports;
 
 /// The record,
@@ -1096,6 +1107,10 @@ pub mod worktree_removal_clears_the_pool;
 /// The snapshots this program made ahead of an add,
 /// taken out of a worktree's administrative directory before that worktree is removed.
 pub mod worktree_removal_clears_the_ahead_pool;
+
+/// The entries a removal takes from a worktree,
+/// named in the repository's log before anything of them goes.
+pub mod worktree_removal_deletions;
 
 /// The words a removal that went around a volume prints,
 /// and the line a later add adds to Git's own refusal.
@@ -1797,4 +1812,8 @@ pub mod worktree_process_mount_namespace;
 
 /// Whether any process is working inside a folder,
 /// which keeps a landed worktree.
+/// The answers one read of a process gives,
+/// and the words a person reads about the process that keeps a worktree.
+pub(crate) mod worktree_process_inside_answers;
+
 pub mod worktree_process_inside;
