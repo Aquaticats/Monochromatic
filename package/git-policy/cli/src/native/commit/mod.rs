@@ -334,6 +334,11 @@ pub mod commit_staged_additions;
 
 pub mod commit_staged_deletions;
 
+/// The entries two index files hold at the paths a named selection spells,
+/// read in process,
+/// so the staged-deletion question and the staged-additions question start no Git over a long list of names.
+pub mod commit_index_entries_at_named_paths;
+
 /// The `git commit` command:
 /// the transaction,
 /// the settled events,
