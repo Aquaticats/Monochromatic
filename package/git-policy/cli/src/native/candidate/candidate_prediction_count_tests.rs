@@ -118,18 +118,19 @@ const ONE_LISTING: usize = 1;
 const ONE_OBJECT_READER: usize = 1;
 
 /// What:
-///  The Git processes asking a fixture for the real index path costs:
-///  none.
+///  The Git processes asking for the real index path costs in a fixture:
+///  one,
+///  the answer `git rev-parse --git-path index` gives.
 /// Why:
-///   `real_index_path` reads a plain layout in this process,
-///  and a fixture repository has one `.git` folder,
-///  so only a question that layout cannot answer would start Git.
+///   `real_index_path` asks Git whenever the in-process layout names no index,
+///  as it does not below a `-C` directory here,
+///  and the commit path pays that question before any listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STARTS_OF_AN_IN_PROCESS_INDEX_PATH = 0;
+/// const ONE_INDEX_PATH_QUERY = 1;
 /// ```
-const STARTS_OF_AN_IN_PROCESS_INDEX_PATH: usize = 0;
+const ONE_INDEX_PATH_QUERY: usize = 1;
 
 /// What:
 ///  The Git processes one `StagedAtBase` prediction may start,
@@ -148,8 +149,7 @@ const STARTS_OF_AN_IN_PROCESS_INDEX_PATH: usize = 0;
 /// ```ts
 /// const STAGED_AT_BASE_PROCESS_BOUND = 2;
 /// ```
-const STAGED_AT_BASE_PROCESS_BOUND: usize =
-    STARTS_OF_AN_IN_PROCESS_INDEX_PATH + ONE_LISTING + ONE_OBJECT_READER;
+const STAGED_AT_BASE_PROCESS_BOUND: usize = ONE_INDEX_PATH_QUERY + ONE_LISTING + ONE_OBJECT_READER;
 
 /// A counting `git` that appends one line per start,
 ///  then becomes real Git.
