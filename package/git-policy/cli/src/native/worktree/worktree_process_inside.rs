@@ -78,6 +78,11 @@
 //!  or when the age of the worktree cannot be read,
 //!  and taken to be outside when it started before the worktree was made,
 //!  and the reason names the process when the answer is that it may be inside.
+//!  A hidden process whose kernel-shown name is on this program's own short list is gone past instead of keeping the
+//!  worktree,
+//!  which is the one narrowing of that rule and what a locked screen needs
+//!  (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE`,
+//!  issue 6321).
 //!  A worktree whose made time no record names is kept as well,
 //!  and its reason says that nothing shows when the worktree was made,
 //!  because that is not the same fact as a process younger than it,
@@ -184,7 +189,45 @@ pub fn process_working_inside(
     proc_root: &Path,
     worktree_age: Option<Duration>,
 ) -> Option<WorkingProcess> {
-    // Every answer keeps the worktree here, which is the rule of a sweep that keeps one.
+    // The programs the read went past are words for a person, which this answer does not carry.
+    return process_working_inside_and_the_programs_it_went_past(
+        root,
+        git_dir,
+        proc_root,
+        worktree_age,
+        &mut Vec::new(),
+    );
+}
+
+/// What:
+///  The first process whose working folder is `root` or below it,
+///  or whose working folder this account cannot read and could lead into it,
+///  and the name the kernel shows for each listed program the read went past on its way.
+/// Why:
+///   The sweep that removes a landed worktree must tell a person it went on past a program whose hidden working
+///  folder it could not read,
+///  so the names of those programs come back with the answer:
+///  one line per name,
+///  in the order the walk met them,
+///  and a name once however many processes run it.
+///  A name is the kernel's own,
+///  cut to the fifteen characters it keeps,
+///  so the line never carries an argument a person typed.
+///  Every other answer keeps the worktree here,
+///  which is the rule of a sweep that keeps one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const past: string[] = [];
+/// processWorkingInsideAndTheProgramsItWentPast(root, procRoot, age, past); // WorkingProcess | undefined
+/// ```
+pub(crate) fn process_working_inside_and_the_programs_it_went_past(
+    root: &Path,
+    git_dir: &Path,
+    proc_root: &Path,
+    worktree_age: Option<Duration>,
+    past: &mut Vec<String>,
+) -> Option<WorkingProcess> {
     return the_first_process(
         root,
         git_dir,
@@ -193,6 +236,7 @@ pub fn process_working_inside(
         |_one: &WorkingProcess| {
             return true;
         },
+        past,
     );
 }
 
@@ -233,160 +277,100 @@ pub(crate) fn process_seen_working_inside(
         |one: &WorkingProcess| {
             return matches!(one.folder, WorkingFolder::Inside | WorkingFolder::OpenFile);
         },
+        // A removal a person typed keeps nothing for a program it could not see into, so no line names one.
+        &mut Vec::new(),
     );
 }
 
 /// What:
-///  The first process the walk of `proc_root` answers about,
-///  among the answers `keeps` reads as one that keeps the worktree.
+///  How many characters of a program's name the kernel keeps,
+///  which is the form a name in this module's list of programs is written in.
 /// Why:
-///   The walk is the same question for every caller,
-///  and only which answers end it differs:
-///  a sweep keeps a worktree for a guess,
-///  and a removal a person typed keeps it for what the kernel showed.
+///  The kernel keeps a process's name in `TASK_COMM_LEN`,
+///  which is 16 bytes including its end
+///  (the kernel's `include/linux/sched.h`,
+///  `TASK_COMM_LEN = 16`),
+///  so `/proc/<pid>/comm` holds fifteen characters of a name and no more:
+///  `kscreenlocker_greet` reads `kscreenlocker_g`.
+///  A list entry is written in that form and a name read from `/proc` is cut to it before it is compared,
+///  so a program's whole name and the kernel's cut of it are one answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theFirstProcess(root, procRoot, age, (one) => one.folder === 'inside')
+/// const THE_KERNEL_KEEPS_OF_A_PROGRAM_NAME = 15;
 /// ```
-fn the_first_process(
-    root: &Path,
-    git_dir: &Path,
-    proc_root: &Path,
-    worktree_age: Option<Duration>,
-    keeps: impl Fn(&WorkingProcess) -> bool,
-) -> Option<WorkingProcess> {
-    let listing = std::fs::read_dir(proc_root).ok()?;
-    let uptime: Option<Duration> = uptime_of(proc_root);
-    // What the words of the two answers about a process this account could not see into rest on, read once.
-    let made_time_known: bool = worktree_age.is_some();
-    for entry in listing.flatten() {
-        let name: String = entry.file_name().to_string_lossy().into_owned();
-        let Ok(pid) = name.parse::<u32>() else {
-            continue;
-        };
-        match std::fs::read_link(entry.path().join("cwd")) {
-            Ok(working) if working.starts_with(root) => {
-                let one: WorkingProcess = working_process(
-                    entry.path().as_path(),
-                    pid,
-                    WorkingFolder::Inside,
-                    made_time_known,
-                );
-                if keeps(&one) {
-                    return Some(one);
-                }
-            }
-            Ok(_elsewhere) => {
-                // A folder outside the worktree can still hold a file open in it, and that process is working there.
-                match open_files_in(entry.path().as_path(), root, git_dir) {
-                    OpenFiles::Inside => {
-                        let one: WorkingProcess = working_process(
-                            entry.path().as_path(),
-                            pid,
-                            WorkingFolder::OpenFile,
-                            made_time_known,
-                        );
-                        if keeps(&one) {
-                            return Some(one);
-                        }
-                    }
-                    OpenFiles::Outside => {}
-                    // A descriptor table this account may not read hides what the process holds, so the age of the
-                    // process decides it as it decides a hidden working folder: one younger than the worktree keeps
-                    // it, as do equal ages and an age that cannot be read, one older is taken to hold nothing there,
-                    // and an older one that opened a file there after the worktree was made is the miss the module
-                    // doc names.
-                    OpenFiles::Unreadable => {
-                        if could_be_working_inside(
-                            entry.path().as_path(),
-                            proc_root,
-                            pid,
-                            uptime,
-                            worktree_age,
-                        ) {
-                            let one: WorkingProcess = working_process(
-                                entry.path().as_path(),
-                                pid,
-                                WorkingFolder::OpenFilesUnreadable,
-                                made_time_known,
-                            );
-                            if keeps(&one) {
-                                return Some(one);
-                            }
-                        }
-                    }
-                }
-            }
-            // The process went while it was being read, so it cannot be working in the worktree any more.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_refused) => {
-                // A program that hides its working folder can still be one of another mount namespace, where this
-                // worktree's path may name a folder that has nothing to do with this worktree. The kernel answers its mount
-                // table, and a table whose covering mount reaches this worktree through another filesystem or another root
-                // puts it there, which is the one fact that places it: the removal goes on past it. A copy of this
-                // command's mount namespace reaches this worktree through the same device and the same root and is not
-                // outside, and nothing else proves it either, so a table the kernel refuses, one it cannot match and one
-                // that shares a mount with this command's leave the age of the process deciding, as before.
-                if could_be_working_inside(
-                    entry.path().as_path(),
-                    proc_root,
-                    pid,
-                    uptime,
-                    worktree_age,
-                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root, root)
-                {
-                    let one: WorkingProcess = working_process(
-                        entry.path().as_path(),
-                        pid,
-                        WorkingFolder::Unreadable,
-                        made_time_known,
-                    );
-                    if keeps(&one) {
-                        return Some(one);
-                    }
-                }
-            }
-        }
-    }
-    return None;
+const THE_KERNEL_KEEPS_OF_A_PROGRAM_NAME: usize = 15;
+
+/// What:
+///  `name` as the kernel keeps it:
+///  its first fifteen characters,
+///  and the whole of it when it is shorter than that.
+/// Why:
+///  A name read from a file another process wrote can be longer than the kernel would keep,
+///  and this program's list holds names as the kernel shows them,
+///  so the cut belongs to the comparison and never to the read:
+///  the read answers what the file holds (issue 6828's bound is the read's own).
+///  A cut is taken at a character's own boundary,
+///  so a name this program prints is never half a character.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asTheKernelShows = (name) => [...name].slice(0, 15).join('');
+/// ```
+fn as_the_kernel_shows(name: &str) -> &str {
+    // Where the sixteenth character begins, which is where the kernel's cut falls; nothing when there are fewer.
+    let Some((end, _sixteenth)) = name.char_indices().nth(THE_KERNEL_KEEPS_OF_A_PROGRAM_NAME)
+    else {
+        return name;
+    };
+    return &name[..end];
 }
 
 /// What:
-///  One process that keeps the worktree,
-///  with the name the kernel shows for the program it runs,
-///  and whether the records named when the worktree was made.
+///  The programs whose hidden processes this program's sweep goes past instead of keeping a landed worktree,
+///  each written as the kernel shows it.
 /// Why:
-///   The words a person reads name the program,
-///  and the kernel's own name for it is one of the few things it still answers about a process that hides the rest
-///  (measured on this host,
-///  2026-11-30:
-///  `/proc/<pid>/comm` and `cmdline` are answered while `cwd`,
-///  `exe` and `fd` are refused).
-///  The name carries no argument,
-///  so a folder a person's command line holds stays out of a line this program prints.
-///  A process that ended between the read and this one shows nothing,
-///  and its words say it has ended.
-///  The made time decides which fact the words report:
-///  a time the records name is the one the process's start is compared with,
-///  and a time nothing names is no comparison at all.
+///  The rule that a process this account cannot see into keeps the worktree is what makes a locked screen stop every
+///  merge that lands a branch:
+///  the KDE screen locker hides its working folder,
+///  starts when the screen locks,
+///  and is therefore younger than every worktree made before that,
+///  so it kept each of them (issue 6321,
+///  twice on 2026-11-20).
+///  The owner's answer of 2026-12-04 is this list:
+///  a hidden process whose kernel-shown name is on it is gone past,
+///  and the notice says the removal went on past a listed program rather than that the program is outside the worktree.
+///  What it gives up:
+///  a listed program that really works in the worktree loses that folder,
+///  nothing measures that the screen locker never does,
+///  and any program whose first fifteen characters match also matches.
+///  Adding a program is a change to this list and never to a setting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// workingProcess('/proc/4242', 4242, 'unreadable', true) // { pid, folder, made_time_known, name }
+/// const PROGRAMS = ['kscreenlocker_g']; // as /proc/<pid>/comm shows each one
 /// ```
-fn working_process(
-    entry: &Path,
-    pid: u32,
-    folder: WorkingFolder,
-    made_time_known: bool,
-) -> WorkingProcess {
-    return WorkingProcess {
-        pid,
-        folder,
-        made_time_known,
-        name: name_of(entry),
-    };
+const PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE: &[&str] = &[
+    // The KDE screen locker (issue 6321, and the owner's answer of 2026-12-04): it hides its working folder and starts
+    // when the screen locks, so it is younger than every worktree made before the lock and kept every one of them.
+    "kscreenlocker_g",
+];
+
+/// What:
+///  Whether the kernel-shown program name `name` is one of the programs this module's list holds.
+/// Why:
+///  The list is held against a name as the kernel shows it,
+///  and a hidden process of a listed program is gone past rather than keeping the worktree,
+///  which is the one narrowing the owner's answer of 2026-12-04 makes to the rule about a process this account
+///  cannot see into (issue 6321).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isAListedProgram('kscreenlocker_greet') // true
+/// ```
+fn is_a_listed_program(name: &str) -> bool {
+    return PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE
+        .contains(&as_the_kernel_shows(name));
 }
 
 /// What:
@@ -441,6 +425,171 @@ fn name_of(entry: &Path) -> String {
 ///  because the kernel's own `TASK_COMM_LEN` makes the file 16 bytes at most,
 ///  so no read of it reaches the bound it sets.
 const PROCESS_NAME_FILE_LIMIT: u64 = 64;
+/// What:
+///  The first process the walk of `proc_root` answers about,
+///  among the answers `keeps` reads as one that keeps the worktree.
+/// Why:
+///   The walk is the same question for every caller,
+///  and only which answers end it differs:
+///  a sweep keeps a worktree for a guess,
+///  and a removal a person typed keeps it for what the kernel showed.
+///  `past` collects the name the kernel shows for each program on this module's list that the walk went past,
+///  which is the one answer a caller says out loud (issue 6321).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theFirstProcess(root, procRoot, age, (one) => one.folder === 'inside', past)
+/// ```
+fn the_first_process(
+    root: &Path,
+    git_dir: &Path,
+    proc_root: &Path,
+    worktree_age: Option<Duration>,
+    keeps: impl Fn(&WorkingProcess) -> bool,
+    past: &mut Vec<String>,
+) -> Option<WorkingProcess> {
+    let listing = std::fs::read_dir(proc_root).ok()?;
+    let uptime: Option<Duration> = uptime_of(proc_root);
+    // What the words of the two answers about a process this account could not see into rest on, read once.
+    let made_time_known: bool = worktree_age.is_some();
+    for entry in listing.flatten() {
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        let Ok(pid) = name.parse::<u32>() else {
+            continue;
+        };
+        match std::fs::read_link(entry.path().join("cwd")) {
+            Ok(working) if working.starts_with(root) => {
+                let one: WorkingProcess = working_process(
+                    pid,
+                    WorkingFolder::Inside,
+                    made_time_known,
+                    name_of(entry.path().as_path()),
+                );
+                if keeps(&one) {
+                    return Some(one);
+                }
+            }
+            Ok(_elsewhere) => {
+                // A folder outside the worktree can still hold a file open in it, and that process is working there.
+                match open_files_in(entry.path().as_path(), root, git_dir) {
+                    OpenFiles::Inside => {
+                        let one: WorkingProcess = working_process(
+                            pid,
+                            WorkingFolder::OpenFile,
+                            made_time_known,
+                            name_of(entry.path().as_path()),
+                        );
+                        if keeps(&one) {
+                            return Some(one);
+                        }
+                    }
+                    OpenFiles::Outside => {}
+                    // A descriptor table this account may not read hides what the process holds, so the age of the
+                    // process decides it as it decides a hidden working folder: one younger than the worktree keeps
+                    // it, as do equal ages and an age that cannot be read, one older is taken to hold nothing there,
+                    // and an older one that opened a file there after the worktree was made is the miss the module
+                    // doc names.
+                    OpenFiles::Unreadable => {
+                        if could_be_working_inside(
+                            entry.path().as_path(),
+                            proc_root,
+                            pid,
+                            uptime,
+                            worktree_age,
+                        ) {
+                            let one: WorkingProcess = working_process(
+                                pid,
+                                WorkingFolder::OpenFilesUnreadable,
+                                made_time_known,
+                                name_of(entry.path().as_path()),
+                            );
+                            if keeps(&one) {
+                                return Some(one);
+                            }
+                        }
+                    }
+                }
+            }
+            // The process went while it was being read, so it cannot be working in the worktree any more.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_refused) => {
+                // A program that hides its working folder can still be one of another mount namespace, where this
+                // worktree's path may name a folder that has nothing to do with this worktree. The kernel answers its mount
+                // table, and a table whose covering mount reaches this worktree through another filesystem or another root
+                // puts it there, which is the one fact that places it: the removal goes on past it. A copy of this
+                // command's mount namespace reaches this worktree through the same device and the same root and is not
+                // outside, and nothing else proves it either, so a table the kernel refuses, one it cannot match and one
+                // that shares a mount with this command's leave the age of the process deciding, as before.
+                if could_be_working_inside(
+                    entry.path().as_path(),
+                    proc_root,
+                    pid,
+                    uptime,
+                    worktree_age,
+                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root, root)
+                {
+                    // What the kernel shows for the program is one of the few things it answers about a process whose
+                    // working folder it hides, and a program on this module's list is gone past rather than keeping the
+                    // worktree: that list is what a locked screen needs (issue 6321).
+                    let program: String = name_of(entry.path().as_path());
+                    if is_a_listed_program(program.as_str()) {
+                        // The name the kernel keeps, which is what the list holds and what a line a person reads says.
+                        let shown: String = String::from(as_the_kernel_shows(program.as_str()));
+                        // One line per program, so two screen lockers are one statement rather than two.
+                        if past.contains(&shown) {
+                            continue;
+                        }
+                        past.push(shown);
+                        continue;
+                    }
+                    let one: WorkingProcess =
+                        working_process(pid, WorkingFolder::Unreadable, made_time_known, program);
+                    if keeps(&one) {
+                        return Some(one);
+                    }
+                }
+            }
+        }
+    }
+    return None;
+}
+
+/// What:
+///  One process that keeps the worktree,
+///  with the name the kernel shows for the program it runs,
+///  and whether the records named when the worktree was made.
+/// Why:
+///   The words a person reads name the program,
+///  and the kernel's own name for it is one of the few things it still answers about a process that hides the rest
+///  (measured on this host,
+///  2026-11-30:
+///  `/proc/<pid>/comm` and `cmdline` are answered while `cwd`,
+///  `exe` and `fd` are refused).
+///  The name carries no argument,
+///  so a folder a person's command line holds stays out of a line this program prints.
+///  A process that ended between the read and this one shows nothing,
+///  and its words say it has ended.
+///  The made time decides which fact the words report:
+///  a time the records name is the one the process's start is compared with,
+///  and a time nothing names is no comparison at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// workingProcess(4242, 'unreadable', true, 'kscreenlocker_g') // { pid, folder, made_time_known, name }
+/// ```
+fn working_process(
+    pid: u32,
+    folder: WorkingFolder,
+    made_time_known: bool,
+    name: String,
+) -> WorkingProcess {
+    return WorkingProcess {
+        pid,
+        folder,
+        made_time_known,
+        name,
+    };
+}
 
 /// What a read of one process's open files showed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
