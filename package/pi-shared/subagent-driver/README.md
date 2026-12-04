@@ -2451,7 +2451,8 @@ in its entry of 2026-12-02T21:23:30-05:00:
 And the session's own change that hour,
 in the record of the virtual writer
 (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`),
-section "What a day of rounds showed on 2026-12-02":
+section "What a day of rounds showed on 2026-12-02,
+measured at 2026-12-02T21:23:30-05:00":
 
 > its loop that starts cut rounds again now starts none in the five minutes after a cut,
 > then up to six a pass,
