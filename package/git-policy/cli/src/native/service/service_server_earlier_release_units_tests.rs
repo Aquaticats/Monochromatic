@@ -259,6 +259,76 @@ fn the_earlier_releases_files_go_and_nothing_else_does() {
     }
 }
 
+/// What:
+///  The two notes a machine can hold for one worktree,
+///  told apart:
+///  this release's note beside its socket,
+///  and an earlier release's note in the folder that release's unit text names.
+/// Why:
+///  The two were one path until round ag moved this release's note,
+///  so a control that writes and reads one note cannot say which of them a removal takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ours = notePath(root, instance); const earlier = join(root, 'systemd/user', EARLIER_RELEASES_NOTES_FOLDER, `${instance}.git-dir`);
+/// ```
+fn the_two_notes_of_one_worktree(
+    root: &Path,
+    instance: &str,
+) -> (PathBuf, PathBuf) {
+    let ours: PathBuf = note_path(root, instance);
+    let earlier: PathBuf = runtime_unit_dir(root)
+        .join(crate::service_instance::EARLIER_RELEASES_NOTES_FOLDER)
+        .join(format!("{instance}{NOTE_ENDING}"));
+    return (ours, earlier);
+}
+
+/// The two notes of one worktree are told apart by a removal.
+/// The earlier release's note goes,
+/// and this release's note stays.
+#[test]
+fn the_earlier_releases_note_goes_and_this_releases_note_stays_byte_for_byte() {
+    let root: PathBuf = folder("both-notes");
+    let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
+    an_earlier_release_left(root.as_path(), instance);
+    let (ours, earlier): (PathBuf, PathBuf) =
+        the_two_notes_of_one_worktree(root.as_path(), instance);
+    a_note_of_this_program(ours.as_path());
+    a_note_of_this_program(earlier.as_path());
+    // What: The bytes of this release's note before the retirement runs.
+    // Why:  A note rewritten with the same text would pass a rewording of it, and a note removed and written again is not left alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = readFileSync(ours);
+    // ```
+    let before: Vec<u8> = std::fs::read(ours.as_path()).expect("this release's note");
+    let removed: Vec<PathBuf> = retire_earlier_units(root.as_path(), instance, None);
+    assert!(
+        !earlier.exists(),
+        "the earlier release's note is {} and it goes",
+        earlier.display()
+    );
+    assert!(
+        removed.contains(&earlier),
+        "the earlier release's note is named as removed"
+    );
+    assert!(
+        ours.exists(),
+        "this release's note is {} and it stays",
+        ours.display()
+    );
+    assert!(
+        !removed.contains(&ours),
+        "this release's note is not named as removed"
+    );
+    assert_eq!(
+        std::fs::read(ours.as_path()).expect("this release's note"),
+        before,
+        "this release's note is left byte for byte"
+    );
+}
+
 /// The notes folder of the earlier release keeps every entry this program did not write.
 #[test]
 fn the_notes_folder_keeps_what_this_program_did_not_write() {
