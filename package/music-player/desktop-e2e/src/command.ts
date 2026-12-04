@@ -45,6 +45,9 @@ export type CommandResult = {
  
  @param env - variables set on top of the current environment
  
+ @param input - text written to the program's standard input, for a program that reads its source there; the
+ program's standard input stays an open pipe when absent
+ 
  @param timeoutMs - milliseconds after which the program is killed; no limit when absent
  
  @returns exit status and the text printed on each stream
@@ -60,12 +63,14 @@ export async function runCommand(
     args,
     cwd,
     env,
+    input,
     timeoutMs,
   }: {
     readonly args: readonly string[];
     readonly command: string;
     readonly cwd?: string;
     readonly env?: Readonly<Record<string, string>>;
+    readonly input?: string;
     readonly timeoutMs?: number;
   },
 ): Promise<CommandResult> {
@@ -90,6 +95,7 @@ export async function runCommand(
       {
         ...cwd === undefined ? {} : { cwd, },
         ...env === undefined ? {} : { env, },
+        ...input === undefined ? {} : { input, },
         ...timeoutMs === undefined ? {} : { timeout: timeoutMs, },
       },
     );
