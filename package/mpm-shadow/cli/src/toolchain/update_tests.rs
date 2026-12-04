@@ -263,28 +263,28 @@ fn check_reports_movement_without_writing_or_starting_anything() {
 }
 
 #[test]
-fn a_failed_lookup_writes_nothing_and_names_the_url() {
+fn a_first_update_holds_the_tool_whose_lookup_failed_and_writes_the_rows_it_resolved() {
     let (_directory, scope, env) = registry_scope();
     let http = FakeHttp::new();
     serve_registries(&http, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
     http.fail(PYPI_URL, "timed out");
     let report =
         run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
-    assert!(report.has_failures());
-    assert!(!report.wrote);
+    assert!(!report.has_failures(), "{:?}", report.outcomes);
+    assert!(report.has_holds(), "{:?}", report.outcomes);
+    assert!(report.wrote, "the three tools that answered are written");
+    let lock = read_lock(&scope);
     assert!(
-        !scope.lock_file.exists(),
-        "no lock is written when any lookup failed"
+        lock.tool("pipx:slopo").is_none(),
+        "a held tool the lock had no row for gets none"
     );
+    assert_eq!(lock.tool("cargo:fd-find").expect("fd").version, "10.5.0");
     let text = format_update_report(&report, false);
     assert!(
-        text.contains(&format!("failed    pipx:slopo  {PYPI_URL}: timed out")),
+        text.contains(&format!("held      pipx:slopo  {PYPI_URL}: timed out")),
         "{text}"
     );
-    assert!(
-        text.contains("toolchain.lock.json was not written"),
-        "{text}"
-    );
+    assert!(text.contains("wrote toolchain.lock.json"), "{text}");
 }
 
 #[test]
@@ -404,8 +404,8 @@ fn a_brand_new_downloaded_tool_is_just_a_new_plan_entry() {
 fn auto_sync_rig() -> (tempfile::TempDir, Scope, EnvMap, FakeHttp, FakeRunner) {
     let (directory, scope, env) = sample_scope_on_disk();
     let plan = "{ \"schemaVersion\": 1, \"tools\": {
-      \"node\": { \"request\": \"node@1.2.3\", \"route\": \"archive\", \"bins\": [\"node\", \"npm\", \"npx\"] },
       \"pnpm\": { \"request\": \"github:pnpm/pnpm@1.2.3\", \"route\": \"archive\", \"bins\": [\"pnpm\"] },
+      \"node\": { \"request\": \"node@1.2.3\", \"route\": \"archive\", \"bins\": [\"node\", \"npm\", \"npx\"] },
       \"npm:wrangler\": { \"request\": \"npm:wrangler@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"wrangler\", \"bins\": [\"wrangler\"] }
     } }";
     fs::write(&scope.plan_file, plan).expect("write the plan");
@@ -524,8 +524,9 @@ fn a_failed_npm_lookup_of_a_missing_locked_tool_syncs_the_missing_tools_then_ret
 fn a_second_failure_is_final_and_says_the_lookup_was_made_twice() {
     let (_directory, scope, env, http, runner) = auto_sync_rig();
     http.fail(NPM_URL, "connection reset");
+    let before = fs::read_to_string(&scope.lock_file).expect("read the lock");
     let report = run_update(&scope, &env, &runner, &http, &linux(), false).expect("a report");
-    assert!(report.has_failures());
+    assert!(report.has_holds(), "{:?}", report.outcomes);
     assert_eq!(
         http.requests()
             .iter()
@@ -534,15 +535,23 @@ fn a_second_failure_is_final_and_says_the_lookup_was_made_twice() {
         2
     );
     match outcome_of(&report, "npm:wrangler") {
-        OutcomeKind::Failed {
+        OutcomeKind::Held {
             reason,
         } => {
             assert!(reason.contains("looked up twice"), "{reason}");
             assert!(reason.contains(NPM_URL), "{reason}");
         }
-        other => panic!("expected a failure, found {other:?}"),
+        other => panic!("expected a hold, found {other:?}"),
     }
-    assert!(!report.wrote);
+    assert!(
+        !report.wrote,
+        "nothing moved, so the lock the row already describes is not written again"
+    );
+    assert_eq!(
+        fs::read_to_string(&scope.lock_file).expect("read the lock"),
+        before
+    );
+    assert_eq!(read_lock(&scope).tool("npm:wrangler").expect("wrangler").version, "4.0.0");
 }
 
 #[test]
@@ -576,7 +585,7 @@ fn an_installed_tool_whose_lookup_fails_is_not_synced() {
         1,
         "no retry for an installed tool"
     );
-    assert!(report.has_failures());
+    assert!(report.has_holds());
 }
 
 #[test]
@@ -659,7 +668,8 @@ fn an_update_does_not_publish_over_a_plan_that_changed_while_it_ran() {
 
 //region a tool whose lookup fails and the row the lock keeps
 
-/// A plan of three tools, one of them a Node.js release read as four Linux archives,
+/// A plan of three tools,
+/// one of them a Node.js release read as four Linux archives,
 /// which is the shape issue 6917's night was held by.
 const NODE_PLAN: &str = r#"{
   "schemaVersion": 1,
@@ -679,14 +689,17 @@ const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str = "SHASUMS256.txt of Node.js 26.14.
 /// One Node.js release as the network answers it:
 /// `https://nodejs.org/dist/index.json` listing `version` as the newest stable release,
 /// and that release's two `SHASUMS256.txt` files,
-/// in the shape `parse_shasums` reads them (a 64-character digest, two spaces and the file name;
-/// `update_rust_node.rs`, `parse_shasums`),
+/// in the shape `parse_shasums` reads them (a 64-character digest,
+/// two spaces and the file name;
+/// `update_rust_node.rs`,
+/// `parse_shasums`),
 /// with the unofficial musl arm64 row left out unless `keep_musl_arm64` is set.
 /// Why:
 /// The withheld row is the state issue 6917 met four nights in a row:
 /// Node.js 26.14.0 published three of the four archives the plan names,
 /// so a plan asking for `node@latest` fails at that row.
-/// A body served first wins, so a test that serves two releases is read as the first one's index.
+/// A body served first wins,
+/// so a test that serves two releases is read as the first one's index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -747,7 +760,8 @@ fn node_scope_with_a_lock() -> (tempfile::TempDir, Scope, EnvMap) {
     return (directory, scope, env);
 }
 
-/// The text of one tool's row, rendered as a lock of its own:
+/// The text of one tool's row,
+/// rendered as a lock of its own:
 /// the lock writer's own bytes for that row.
 fn row_text(
     lock: &Lock,
