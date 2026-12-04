@@ -434,6 +434,10 @@ fn a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound() {
     );
     let took: Duration = began.elapsed();
     assert!(
+        root.join("words.txt").exists(),
+        "the client was started, so the ask is what the bound ended"
+    );
+    assert!(
         !asked,
         "a client that answered nothing is not a stop that happened"
     );
