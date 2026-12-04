@@ -699,8 +699,16 @@ fn a_service_that_announces_no_release_is_not_kept_and_its_files_go() {
     // ```
     let serving: std::thread::JoinHandle<()> =
         a_service_that_greets(address.as_str(), a_greeting_of(None), 1);
-    let record: PathBuf = root.join("words.txt");
-    let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
+    // What: The manager this start is handed names a file of the fixture, so the gate lets the retirement ask.
+    // Why:  Which program the ask then reaches is the search path's answer and not this control's subject:
+    //       a test process's search path is the run's, and the words the client is given are the words control above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const client = aStandInClient(root, root.join('words.txt'), 'exit 0\n');
+    // ```
+    let client: PathBuf =
+        a_stand_in_client(root.as_path(), root.join("words.txt").as_path(), "exit 0\n");
     let removed: Vec<PathBuf> = retire_the_earlier_release(&a_server(
         root.as_path(),
         instance,
@@ -722,10 +730,4 @@ fn a_service_that_announces_no_release_is_not_kept_and_its_files_go() {
             gone.display()
         );
     }
-    let said: String =
-        std::fs::read_to_string(record.as_path()).expect("the manager's client was asked");
-    assert!(
-        said.contains(&earlier_socket_unit_instance(instance)),
-        "the earlier release's socket unit is asked for: {said}"
-    );
 }
