@@ -1,9 +1,25 @@
 /**
  Reads what a transcript gained between a thread's previous tool call and this one,
- and tells whether all of it belongs to that call.
+ and tells whether any of it is an entry between the two.
 
  Only the bytes added since the previous call are read, never more than {@link DELTA_MAX_BYTES},
  so a transcript of any size costs the same, a 3.98 GB one included.
+
+ Where the previous call's own `tool_use` row stands decides what the added bytes are.
+ A live session of Claude Code 2.1.335 was measured on 2026-12-03 to write a call's own message after that call's
+ `PreToolUse` hook read the transcript,
+ so the added bytes begin with that message:
+ its thinking block, its sentence, then the call.
+ Everything before the call's own row therefore belongs to that call's message and is no entry,
+ and only what stands after it can be one.
+ A harness that wrote the message before the hook read leaves that row behind the added bytes,
+ and then every added row is judged by its kind.
+ This call's own row is no entry in either order:
+ it stands in the added bytes exactly when the harness wrote this call's message before this call's hook read.
+
+ Which rows are an entry is {@link rowBetweenCalls}'s question, not this module's:
+ a row kind this check has never seen is no entry, and it is answered as an unseen kind
+ so the caller can have a person classify it.
 
  @module
  */
@@ -12,6 +28,14 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { open, } from 'node:fs/promises';
 
 import { isReadonlyRecord, } from './guardrail-file-change.ts';
+import {
+  kindNameOf,
+  ROW_BETWEEN_CALLS_ENTRY,
+  ROW_BETWEEN_CALLS_UNSEEN,
+  type RowBetweenCalls,
+  rowBetweenCalls,
+  rowHoldsTheCallsToolUse,
+} from './guardrail-poll-row-kinds.ts';
 
 //region Constants
 
@@ -26,338 +50,162 @@ const loggerForDelta = tagged({ tag: 'guardrail-poll-delta', },);
  Set by two measurements of this machine's transcripts on 2026-12-02,
  each of pairs of identical consecutive calls whose only rows between belong to the first call:
  the first writer's five-transcript sample saw a largest gap of 177,291 bytes over 6,049 pairs,
- and this round's 46-transcript sample saw 30,369 bytes over 257 pairs.
+ and the 2026-12-02 round's 46-transcript sample saw 30,369 bytes over 257 pairs.
  262,144 is the next power of two above the larger of the two,
  and a larger gap is read as something besides the call's own rows, so its call goes through.
  */
 const DELTA_MAX_BYTES = 262_144;
 
 /**
- Row types that record the model request itself, which holds no message and no entry.
+ Position `findIndex` answers when the row it looks for stands in none of the rows it reads.
  */
-const REQUEST_ROW_TYPES: ReadonlySet<string> = new Set([
-  'api-request',
-  'api-request-shape',
-],);
-
-/**
- Row type whose content is one message the request carried.
- */
-const REQUEST_MESSAGE_ROW_TYPE = 'api-request-blob';
-
-/**
- Row type carrying a message of the conversation.
- */
-const ASSISTANT_ROW_TYPE = 'assistant';
-
-/**
- Row type carrying a tool's result.
- */
-const USER_ROW_TYPE = 'user';
-
-/**
- Row type carrying a harness record, such as one hook run.
- */
-const ATTACHMENT_ROW_TYPE = 'attachment';
-
-/**
- Hook events whose records belong to the tool call they name.
- */
-const HOOK_EVENTS_FOR_A_CALL: ReadonlySet<string> = new Set([
-  'PreToolUse',
-  'PostToolUse',
-],);
-
-/**
- Field of a transcript row that names its kind.
- */
-const ROW_KIND_FIELD = 'type';
-
-/**
- Content block kind naming the call itself.
- */
-const TOOL_USE_BLOCK_TYPE = 'tool_use';
-
-/**
- Content block kind naming the call's result.
- */
-const TOOL_RESULT_BLOCK_TYPE = 'tool_result';
+const NO_POSITION = -1;
 
 //endregion Constants
+
+//region Types
+
+/**
+ Where the previous call's own `tool_use` row stands when this call's hook reads the transcript.
+ */
+type PreviousCallRowStanding = 'in-the-added-bytes' | 'before-the-added-bytes' | 'in-neither-place';
+
+/**
+ What one row of the added bytes is, and which kind it holds when that kind is new to this check.
+ */
+type RowBetweenCallsLine = {
+  /**
+   Whether the row is one of the two calls' own, an entry, or a kind this check has never seen.
+   */
+  readonly verdict: RowBetweenCalls;
+
+  /**
+   Kind of the row, named for a warning; empty when the line is not a row of a kind to warn about.
+   */
+  readonly kind: string;
+};
+
+/**
+ What one read of the bytes added between two calls found.
+ */
+type RowsBetweenCalls = {
+  /**
+   Whether nothing, or nothing but the two calls' own rows, was added.
+   */
+  readonly everyRowIsTheCallsOwn: boolean;
+
+  /**
+   Kinds of rows this check has never seen, which are no entry and are warned about once each.
+   */
+  readonly unseenKinds: readonly string[];
+
+  /**
+   Where the previous call's own `tool_use` row stands, absent when no byte was added between the two calls,
+   which is a state the question does not arise in.
+   */
+  readonly previousCallRowStanding?: PreviousCallRowStanding;
+};
+
+//endregion Types
 
 //region Rows
 
 /**
- Reads one field of an external object, which is how every field of a transcript row is read.
-
- @param row - a record read from a transcript line
-
- @param field - name of the field to read
-
- @returns the field's value, or `undefined` when the record holds none
-
- @example
- ```ts
- rowFieldOf({ row: { type: 'api-request' }, field: 'type' }); // 'api-request'
- ```
- */
-function rowFieldOf({
-  row,
-  field,
-}: {
-  readonly row: Readonly<Record<string, unknown>>;
-  readonly field: string;
-},): unknown {
-  return Object.hasOwn(
-    row,
-    field,
-  )
-    ? row[field]
-    : undefined;
-}
-
-/**
- Reads a row's content blocks, which its message may carry.
-
- @param row - parsed transcript row
-
- @returns the blocks the row holds, empty when it holds none
-
- @example
- ```ts
- contentBlocksOf({ message: { content: [{ type: 'text' }] } });
- ```
- */
-function contentBlocksOf(row: Readonly<Record<string, unknown>>,): readonly Readonly<Record<string, unknown>>[] {
-  /**
-   The row's message, when it has one.
-   */
-  const {message} = row;
-  if (!isReadonlyRecord(message,))
-    return [];
-  /**
-   The message's content, which may be a string instead of blocks.
-   */
-  const {content} = message;
-  if (!Array.isArray(content,))
-    return [];
-  /**
-   Blocks read from that content.
-   */
-  const blocks: Readonly<Record<string, unknown>>[] = [];
-  for (const value of content) {
-    if (isReadonlyRecord(value,))
-      blocks.push(value,);
-  }
-  return blocks;
-}
-
-/**
- Reports whether one content block is the given call's own.
-
- @param block - content block of a transcript row
-
- @param toolUseId - `tool_use_id` of the call being judged
-
- @returns whether the block is the call or the call's result
-
- @example
- ```ts
- blockIsOwnOf({ block: { type: 'tool_use', id: 'toolu_1' }, toolUseId: 'toolu_1' }); // true
- ```
- */
-function blockIsOwnOf({
-  block,
-  toolUseId,
-}: {
-  readonly block: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
-},): boolean {
-  if (block.type === TOOL_USE_BLOCK_TYPE)
-    return block.id === toolUseId;
-  if (block.type === TOOL_RESULT_BLOCK_TYPE)
-    return block.tool_use_id === toolUseId;
-  return false;
-}
-
-/**
- Reports whether every block a row holds is the given call's own,
- which needs at least one block to be true.
-
- @param row - parsed transcript row
-
- @param toolUseId - `tool_use_id` of the call being judged
-
- @returns whether the row's content is nothing but that call and its result
-
- @example
- ```ts
- blocksAreOwnOf({ row: { message: { content: [{ type: 'tool_result', tool_use_id: 'x' }] } }, toolUseId: 'x' });
- ```
- */
-function blocksAreOwnOf({
-  row,
-  toolUseId,
-}: {
-  readonly row: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
-},): boolean {
-  /**
-   The row's content blocks.
-   */
-  const blocks = contentBlocksOf(row,);
-  if (blocks.length === 0)
-    return false;
-  for (const block of blocks) {
-    if (!blockIsOwnOf({
-      block,
-      toolUseId,
-    },))
-      return false;
-  }
-  return true;
-}
-
-/**
- Reports whether a row is the record of a hook that ran for the given call.
-
- A hook record names the call it ran for,
- and its event says whether it ran around a tool call or somewhere else,
- such as the end of a turn, whose record stands between two calls.
-
- @param row - parsed transcript row
-
- @param toolUseId - `tool_use_id` of the call being judged
-
- @returns whether the row records a hook run for that call
-
- @example
- ```ts
- isHookRecordFor({
-   row: { type: 'attachment', attachment: { hookEvent: 'PreToolUse', toolUseID: 'x' } },
-   toolUseId: 'x',
- });
- ```
- */
-function isHookRecordFor({
-  row,
-  toolUseId,
-}: {
-  readonly row: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
-},): boolean {
-  /**
-   The attachment the row holds.
-   */
-  const {attachment} = row;
-  if (!isReadonlyRecord(attachment,))
-    return false;
-  /**
-   Event that ran the hook.
-   */
-  const {hookEvent} = attachment;
-  if (((typeof hookEvent) !== 'string') || (!HOOK_EVENTS_FOR_A_CALL.has(hookEvent,)))
-    return false;
-  return attachment.toolUseID === toolUseId;
-}
-
-/**
- Reports whether one transcript row belongs to the given tool call rather than standing between calls.
-
- A call's own rows are the three the owner named on 2026-12-02:
- its own call, its own result, and the records of the hooks that ran for it.
- The harness's own record of the request that carried a message holds no entry of its own
- and is read as part of the call as well;
- a request blob is judged by the blocks it holds,
- so one that carries the assistant's text or thinking is an entry.
-
- @param row - parsed transcript row
-
- @param toolUseId - `tool_use_id` of the call being judged
-
- @returns whether the row is part of that call, and no entry
-
- @example
- ```ts
- isOwnRowOf({
-   row: { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'x' }] } },
-   toolUseId: 'x',
- });
- ```
- */
-function isOwnRowOf({
-  row,
-  toolUseId,
-}: {
-  readonly row: unknown;
-  readonly toolUseId: string;
-},): boolean {
-  if (!isReadonlyRecord(row,))
-    return false;
-  /**
-   Row kind, which decides how its content is read.
-   */
-  const type = rowFieldOf({
-    row,
-    field: ROW_KIND_FIELD,
-  },);
-  if ((typeof type) !== 'string')
-    return false;
-  if (REQUEST_ROW_TYPES.has(type,))
-    return true;
-  if (type === REQUEST_MESSAGE_ROW_TYPE)
-    return blocksAreOwnOf({
-      row,
-      toolUseId,
-    },);
-  if ((type === ASSISTANT_ROW_TYPE) || (type === USER_ROW_TYPE))
-    return blocksAreOwnOf({
-      row,
-      toolUseId,
-    },);
-  if (type === ATTACHMENT_ROW_TYPE)
-    return isHookRecordFor({
-      row,
-      toolUseId,
-    },);
-  return false;
-}
-
-/**
- Reports whether one transcript line holds a row that belongs to the given call.
+ Reads one line of the added bytes as a transcript row.
 
  @param line - one line of the bytes added since the previous call
 
- @param toolUseId - `tool_use_id` of the call being judged
+ @returns the line's row
 
- @returns whether the line is part of that call, and no entry
+ @throws when the line does not hold a JSON object
 
  @example
  ```ts
- lineIsOwnRowOf({ line: '{"type":"api-request"}', toolUseId: 'toolu_1' }); // true
+ rowOfLine('{"type":"api-request"}'); // { type: 'api-request' }
  ```
  */
-function lineIsOwnRowOf({
-  line,
-  toolUseId,
+function rowOfLine(line: string,): Readonly<Record<string, unknown>> {
+  /**
+   The line's parsed value, which the check narrows.
+   */
+  const parsed: unknown = JSON.parse(line,);
+  if (!isReadonlyRecord(parsed,))
+    throw new TypeError('a transcript line does not hold a row',);
+  return parsed;
+}
+
+/**
+ Says where the previous call's own `tool_use` row stands, from the two questions the added bytes answer.
+
+ @param previousCallRowIsHere - whether that row stands in the added bytes
+
+ @param ownCallRowIsHere - whether this call's own row stands in them
+
+ @returns where the previous call's own row stands
+
+ @example
+ ```ts
+ standingOf({ previousCallRowIsHere: false, ownCallRowIsHere: false }); // 'in-neither-place'
+ ```
+ */
+function standingOf({
+  previousCallRowIsHere,
+  ownCallRowIsHere,
 }: {
-  readonly line: string;
+  readonly previousCallRowIsHere: boolean;
+  readonly ownCallRowIsHere: boolean;
+},): PreviousCallRowStanding {
+  if (previousCallRowIsHere)
+    return 'in-the-added-bytes';
+  if (ownCallRowIsHere)
+    return 'before-the-added-bytes';
+  return 'in-neither-place';
+}
+
+/**
+ Reports what one row of the added bytes is between the two calls being compared.
+
+ @param row - one row of the bytes added since the previous call
+
+ @param previousToolUseId - `tool_use_id` of the call the thread made before this one
+
+ @param toolUseId - `tool_use_id` of the call being judged
+
+ @param toolName - tool both calls name
+
+ @returns whether the row is one of the two calls' own, an entry, or holds a kind not seen before, and that kind's name
+
+ @example
+ ```ts
+ betweenCallsOf({ row: { type: 'api-request' }, previousToolUseId: 'toolu_0', toolUseId: 'toolu_1', toolName: 'Bash' }).verdict; // 'own'
+ ```
+ */
+function betweenCallsOf({
+  row,
+  previousToolUseId,
+  toolUseId,
+  toolName,
+}: {
+  readonly row: Readonly<Record<string, unknown>>;
+  readonly previousToolUseId: string;
   readonly toolUseId: string;
-},): boolean {
-  try {
-    /**
-     The line's parsed row, which the check narrows.
-     */
-    const parsed: unknown = JSON.parse(line,);
-    return isOwnRowOf({
-      row: parsed,
-      toolUseId,
-    },);
-  } catch (error) {
-    // A line that cannot be parsed is not proven to be the call's own row, so its call goes through.
-    loggerForDelta.debug(`a transcript line is not read as the call's own: ${String(error,)}`,);
-    return false;
-  }
+  readonly toolName: string;
+},): RowBetweenCallsLine {
+  /**
+   What the row is between the two calls.
+   */
+  const verdict = rowBetweenCalls({
+    row,
+    previousToolUseId,
+    toolUseId,
+    toolName,
+  },);
+  return {
+    verdict,
+    kind: (verdict === ROW_BETWEEN_CALLS_UNSEEN)
+      ? kindNameOf(row,)
+      : '',
+  };
 }
 
 //endregion Rows
@@ -365,11 +213,17 @@ function lineIsOwnRowOf({
 //region Delta
 
 /**
- Reports whether every row added to a transcript in a byte range belongs to one call.
+ Reads what was added to a transcript between two calls, and reports whether any of it is an entry.
 
- A line that is not JSON is answered as not belonging to the call,
+ A line that is not JSON is answered as an entry,
  which lets the call through:
- a range that starts inside a row, or a row whose write is half done, is never read as the call's own.
+ a range that starts inside a row, or a row whose write is half done, is never read as a call's own.
+
+ Every row before the previous call's own `tool_use` row belongs to that call's message and is no entry,
+ and so does this call's own row wherever it stands.
+ Both are found by the ids the record and the hook input hold.
+ A row that stands before the previous call's own row is not classified at all,
+ so a kind this check has never seen is warned about only where it could have been an entry.
 
  @param transcript - transcript file path
 
@@ -377,28 +231,45 @@ function lineIsOwnRowOf({
 
  @param toByte - end of the added bytes, at most {@link DELTA_MAX_BYTES} past `fromByte`
 
- @param toolUseId - `tool_use_id` of the call whose rows may stand there
+ @param previousToolUseId - `tool_use_id` of the call the thread made before this one, which the record holds
 
- @returns whether nothing, or nothing but that call's own rows, was added
+ @param toolUseId - `tool_use_id` of the call being judged
+
+ @param toolName - tool both calls name
+
+ @returns whether nothing but the two calls' own rows is there, every kind seen that this check does not know,
+ and where the previous call's own row stands
 
  @example
  ```ts
- await onlyOwnRowsAdded({ transcript: '/s.jsonl', fromByte: 10, toByte: 900, toolUseId: 'toolu_1' });
+ await rowsBetweenCalls({ transcript: '/s.jsonl', fromByte: 10, toByte: 900, previousToolUseId: 'toolu_0', toolUseId: 'toolu_1', toolName: 'Bash' });
  ```
  */
-async function onlyOwnRowsAdded({
+async function rowsBetweenCalls({
   transcript,
   fromByte,
   toByte,
+  previousToolUseId,
   toolUseId,
+  toolName,
 }: {
   readonly transcript: string;
   readonly fromByte: number;
   readonly toByte: number;
+  readonly previousToolUseId: string;
   readonly toolUseId: string;
-},): Promise<boolean> {
-  if (toByte === fromByte)
-    return true;
+  readonly toolName: string;
+},): Promise<RowsBetweenCalls> {
+  /**
+   Kinds this read has never seen, in the order the added bytes name them.
+   */
+  const unseenKinds: string[] = [];
+  if (toByte === fromByte) {
+    return {
+      everyRowIsTheCallsOwn: true,
+      unseenKinds,
+    };
+  }
   /**
    The transcript, held open for the one read this check makes.
    */
@@ -416,23 +287,99 @@ async function onlyOwnRowsAdded({
     buffer.length,
     fromByte,
   );
+  /**
+   Rows the added bytes hold, in the order the file holds them.
+   */
+  const rows: Readonly<Record<string, unknown>>[] = [];
   for (const line of buffer.toString('utf8',)
     .split('\n',)) {
     if (line === '')
       continue;
-    if (!lineIsOwnRowOf({
-      line,
-      toolUseId,
-    },))
-      return false;
+    try {
+      rows.push(rowOfLine(line,),);
+    } catch (error) {
+      // A line that cannot be read as a row is not proven to be a call's own, so its call goes through.
+      loggerForDelta.debug(`a transcript line is not read as a row: ${String(error,)}`,);
+      return {
+        everyRowIsTheCallsOwn: false,
+        unseenKinds,
+      };
+    }
   }
-  return true;
+  /**
+   Position of the previous call's own row among them.
+   */
+  const previousCallRow = rows.findIndex(function isThePreviousCallsRow(row: Readonly<Record<string, unknown>>,): boolean {
+    return rowHoldsTheCallsToolUse({
+      row,
+      toolUseId: previousToolUseId,
+    },);
+  },);
+  /**
+   Whether that row stands in these bytes at all.
+   */
+  const previousCallRowIsHere = previousCallRow !== NO_POSITION;
+  /**
+   Whether this call's own row stands in them,
+   which proves the harness wrote each call's message before its hook read the transcript.
+   */
+  const ownCallRowIsHere = rows.some(function isThisCallsRow(row: Readonly<Record<string, unknown>>,): boolean {
+    return rowHoldsTheCallsToolUse({
+      row,
+      toolUseId,
+    },);
+  },);
+  /**
+   Where the previous call's own row stands.
+   This call's own row in the same bytes proves the harness wrote messages before its hooks,
+   so a previous call's row missing from them stands behind them.
+   */
+  const previousCallRowStanding = standingOf({
+    previousCallRowIsHere,
+    ownCallRowIsHere,
+  },);
+  /**
+   Rows the entry lists judge: those after the previous call's own row,
+   or all of them when that row stands behind the added bytes and none of them can be its message.
+   */
+  const judgedRows = previousCallRowIsHere
+    ? rows.slice(previousCallRow + 1,)
+    : rows;
+  for (const row of judgedRows) {
+    /**
+     What the row is between the two calls.
+     */
+    const {
+      verdict,
+      kind,
+    } = betweenCallsOf({
+      row,
+      previousToolUseId,
+      toolUseId,
+      toolName,
+    },);
+    if (verdict === ROW_BETWEEN_CALLS_ENTRY) {
+      return {
+        everyRowIsTheCallsOwn: false,
+        unseenKinds,
+        previousCallRowStanding,
+      };
+    }
+    if ((verdict === ROW_BETWEEN_CALLS_UNSEEN) && (!unseenKinds.includes(kind,)))
+      unseenKinds.push(kind,);
+  }
+  return {
+    everyRowIsTheCallsOwn: true,
+    unseenKinds,
+    previousCallRowStanding,
+  };
 }
 
 //endregion Delta
 
+export type { PreviousCallRowStanding, };
+
 export {
   DELTA_MAX_BYTES,
-  isOwnRowOf,
-  onlyOwnRowsAdded,
+  rowsBetweenCalls,
 };
