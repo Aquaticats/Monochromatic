@@ -30,7 +30,7 @@ import type { Logger, } from '../lib/types.ts';
  Size every Git LFS pointer stays below: "Pointer files must be less than 1024 bytes in size" (the specification
  named in this module's documentation).
  */
-export const GIT_LFS_POINTER_SIZE_LIMIT_BYTES = 1024;
+export const GIT_LFS_POINTER_SIZE_LIMIT_BYTES = 1_024;
 
 /**
  First lines a Git LFS pointer opens with: the version Git LFS writes, and the pre-release one the
@@ -190,19 +190,19 @@ export async function refuseGitLfsPointerFiles(
     pointerFiles,
     message: [
       `${String(pointerFiles.length,)} of the files the build copies to visitors are Git LFS pointer files, `
-      + 'not the files they stand for:',
+        + 'not the files they stand for:',
       ...pointerFiles.map(function asListItem(filePath,) {
         return `  - ${filePath}`;
       },),
       'A pointer is the short text Git keeps in place of a file stored in Git LFS (the patterns are in '
-      + '.gitattributes at the repository root). A checkout that did not download the LFS objects leaves one at '
-      + 'each such path, and the site would serve that text where the picture should be.',
+        + '.gitattributes at the repository root). A checkout that did not download the LFS objects leaves one at '
+        + 'each such path, and the site would serve that text where the picture should be.',
       'Download the objects into this checkout, then build again:',
       `  ${GIT_LFS_PULL_FOR_THE_SITE}`,
       'If git answers that "lfs" is not a git command, install Git LFS (https://git-lfs.com) and run '
-      + '"git lfs install" first.',
+        + '"git lfs install" first.',
       'In the site-publish workflow, the build job\'s "Fetch the site\'s images from Git LFS" step runs that '
-      + 'command; this error there means the step did not run or did not reach these paths.',
+        + 'command; this error there means the step did not run or did not reach these paths.',
     ]
       .join('\n',),
   },);

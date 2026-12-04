@@ -116,8 +116,7 @@ In the editor,
 delete the whole `aquati.cat { ... }` block
 and type in its place the one line `import /etc/caddy/aquati.cat.caddy`,
 then save (**Ctrl+O**,
-**Enter**)
-and quit (**Ctrl+X**).
+**Enter**) and quit (**Ctrl+X**).
 
 ```sh
 sudo caddy validate --config /etc/caddy/Caddyfile
@@ -169,8 +168,7 @@ then nothing.
 ### In 2028, before 2028-12-02 (issue #6907)
 
 The session makes a new key and updates the two files in `server-files-for-sysupdate/`;
-then repeat the key block under "Before the first publish"
-and tell the session,
+then repeat the key block under "Before the first publish" and tell the session,
 which publishes once at once.
 
 
@@ -221,8 +219,7 @@ these are the facts a visitor's browser and a check can see:
 
 On 2026-12-03 the owner granted the session the runbook's steps
 ("I'm granting you permission to do everything you wrote.",
-recorded in `TODO.site-update-decisions-and-open-questions.md`)
-and handed over access:
+recorded in `TODO.site-update-decisions-and-open-questions.md`) and handed over access:
 an `aws login` console session,
 a stored Fastly CLI token,
 and the publishing token of step 2,
@@ -1193,8 +1190,7 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     this distribution is a mirror and not the origin,
     so the two assertions only the origin can pass
     (its error page's `no-store`,
-    and the `zstd` control)
-    are left out,
+    and the `zstd` control) are left out,
     and every other assertion is still made.
     Without it the first `--base` is taken as the origin and those two lines fail.
     The two overrides are load bearing:
@@ -1536,8 +1532,7 @@ so none of these steps runs again.
       --release-assets <the site-release-assets artifact's folder>
     ```
     and the three options are the three the task refuses to run without.
-    A log holding `UsageError: --bucket is required` or
-    `UsageError: --release-assets is required`
+    A log holding `UsageError: --bucket is required` or `UsageError: --release-assets is required`
     means the workflow and the task have drifted apart again:
     stop here and return to the session,
     because the fix belongs to `.github/workflows/site-publish.yml`
@@ -1707,8 +1702,7 @@ Do this once `current` has served a real build for a week.
     because the block's root is the symlink.
     The seed goes because it holds one of the three `InstancesMax` slots until it is pruned as the oldest version.
 4.  Check what is left:
-    `sudo ls --format=long /srv/aquati.cat/releases` and
-    `sudo <sysupdate path> list`
+    `sudo ls --format=long /srv/aquati.cat/releases` and `sudo <sysupdate path> list`
     (systemd 255 has no `--offline`,
     so this fetches the newest release's manifest).
     Expected:
@@ -1967,8 +1961,7 @@ Do them in any order except where an item says otherwise.
 - **The two secrets of step 8's hand-over** are the first credentials an agent of this project is given.
   The mechanism named there is `aws sts assume-role`,
   and no run has used it for a site publish.
-- **The first publish's `aws` job** passes `publish:aws` the `--bucket` and
-  `--release-assets` the task requires,
+- **The first publish's `aws` job** passes `publish:aws` the `--bucket` and `--release-assets` the task requires,
   and the folder it hands over is the `site-release-assets` artifact the `release` job uploads.
   No run has dispatched that workflow,
   so the call is read from the file and from the tasks' own parsers,
