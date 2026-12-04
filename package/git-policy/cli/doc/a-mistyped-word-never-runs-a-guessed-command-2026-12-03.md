@@ -101,10 +101,14 @@ so this section is the shape the mending commit adds.
 One `-c help.autocorrect=0` is written after the caller's own global options,
 and before the command word,
 for the one route whose word names no command at all.
-`without_autocorrection`,
+`ResolvedCommand::missing_word`,
 in `package/git-policy/cli/src/native/invocation/forwarded_command.rs`,
-writes `-c help.autocorrect=0` between the two halves of the argument list,
-and `ResolvedCommand::missing_word` says whether the route is that one.
+says whether the route is that one,
+and `without_autocorrection`,
+in `package/git-policy/cli/src/native/invocation/forwarded_command_without_autocorrection.rs`,
+writes `-c help.autocorrect=0` between the two halves of the argument list.
+The option lives in a file of its own because `forwarded_command.rs` held 290 code lines
+by `tokei` before this round and the linter's limit is 300.
 
 Why this shape:
 
@@ -156,5 +160,19 @@ that the command exited nonzero,
 that nothing was printed on standard output,
 and that Git's own words name the mistyped word and the command it guessed.
 
-The control was committed before the code it guards,
-and its red run on `main` is named with its result in the round's report.
+The control was committed before the code it guards.
+
+## What the controls showed
+
+Measured on one rented `c3-16-flex` machine on 2026-12-03,
+with `mise run //package/git-policy/cli:native:rented:test:binary`.
+
+On the tree the controls were committed to,
+before any mending code,
+they ran three tests and all three failed:
+each reported `the wrapper ran the guessed command and discarded the edit`,
+with the file's bytes `BASE` where `USER DATA` was wanted.
+
+With the mending code the same three run and all three pass,
+and `mise run //package/git-policy/cli:native:rented:test -- <machine> invocation::forwarded_command`
+ran the 31 controls of the module that resolves a command and passed all 31.
