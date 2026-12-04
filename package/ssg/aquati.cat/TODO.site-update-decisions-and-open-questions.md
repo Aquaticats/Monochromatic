@@ -442,12 +442,19 @@ and anything on AWS, Fastly or the server.
   - Step 19: `publish:verify` on all four names exited 0, with 46 `ok` lines and no `FAILED` line.
   - The run's own `verify` job failed, as the runbook expects for a first publish, on the two AWS names only.
 
+- 2026-12-04T08:22:22-05:00, the owner's server answers, pasted through the question tool:
+  `systemctl is-enabled aquati.cat-sysupdate.timer` printed `enabled`;
+  `list-timers` showed the last run at 13:15:15 UTC and the next five minutes later;
+  `ls -l /srv/aquati.cat/releases` showed the seed, `aquati.cat_2026.12.04.124636-e3b3f06f8575`, and `current -> aquati.cat_2026.12.04.124636-e3b3f06f8575`.
+  The owner chose "Move it to Compute (Recommended)" for `mirror.fastly.aquati.cat`;
+  one `fastly domain update` moved it,
+  it now answers with the Compute hostname's `etag` and `last-modified`,
+  and `publish:verify --mirrors-only` on it exited 0 with 11 `ok` lines.
+
 - Where the work stands, 2026-12-04T08:15:11-05:00: the first publish is live on all four names (build `2026.12.04.124636-e3b3f06f8575`),
   each checked by `publish:verify`.
   Open: the owner retires the seed a week after the first publish (runbook step 20);
-  whether `mirror.fastly.aquati.cat` moves to the Compute service too is the owner's choice;
-  to "What did readlink print?" the owner answered "empty." (verbatim), and step 20's check reads `readlink`,
-  so the timer's state and the releases folder are asked for again.
+  the timer is enabled and `current` names the new build (the owner's pasted output).
 
 ## Found while building
 
