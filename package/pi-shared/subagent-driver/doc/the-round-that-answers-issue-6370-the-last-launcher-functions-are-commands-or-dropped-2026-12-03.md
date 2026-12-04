@@ -208,7 +208,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
 ## What this round changed, in size
 
 Lines added and removed outside test files:
-+2444 -3,
++2445 -3,
 by `git diff --numstat origin/main..HEAD -- package/pi-shared/subagent-driver`,
 this page's 269 lines counted among them,
 and the test files add +1337 lines.
