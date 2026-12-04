@@ -460,3 +460,33 @@ export const piAiQwenTokenPlanIndividualCatalog: Readonly<Record<string, PiAiQwe
 };
 
 //endregion Public API
+
+//region Values pi-ai moved after the extraction
+
+/**
+ Thinking-level values the installed Pi moved after the extraction above,
+ keyed by the fixture's row id and then by level.
+ Every value here is what `@earendil-works/pi-ai` 1.8.0 states
+ (`dist/providers/data/qwen-token-plan-individual.json`), so a projection built
+ from this workspace's facts reproduces it where
+ `piAiQwenTokenPlanIndividualCatalog` still carries the 1.5.2 value.
+
+ These are the only catalog rows whose thinking-level map 1.8.0 changed: each
+ moved `low` from `null` (level unsupported) to `"low"`, which makes `low` a
+ level `getSupportedThinkingLevels` offers
+ (`@earendil-works/pi-ai` 1.8.0 `dist/models.js:717`).
+ A comparison against `piAiQwenTokenPlanIndividualCatalog` applies this overlay
+ and says so.
+ */
+export const PI_AI_1_8_0_THINKING_LEVEL_VALUES: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  'deepseek-v4-flash-0731': {
+    low: 'low',
+  },
+  'deepseek-v4-pro-0813': {
+    low: 'low',
+  },
+};
+
+//endregion Values pi-ai moved after the extraction

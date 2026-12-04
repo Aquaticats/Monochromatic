@@ -10,8 +10,8 @@ start,
 projecting each model through the shared listing core so pi sees the same ids,
 effort wire values,
 and limits the DSH plugin reports.
-The builtin provider's static 10-model list stops serving as soon as this
-extension registers,
+Once this extension registers,
+the builtin provider's static 13-row catalog stops serving,
 and `unregisterProvider` restores it on removal.
 
 Design,
@@ -57,10 +57,13 @@ which would persist model metadata this plugin refuses to write.
  and the efforts dict as pi's `thinkingLevelMap`.
 - Pins the OpenAI-compatible dispatch the builtin rows pin:
  `thinkingFormat: "qwen"`,
- `supportsDeveloperRole: false`,
  `supportsStore: false`,
  `supportsStrictMode: true`,
  and `supportsReasoningEffort` true exactly when the model offers efforts.
+ No `supportsDeveloperRole` pin is among them:
+ the installed 1.8.0 rows carry none,
+ and Pi resolves the role from its own detection
+ (section "The pi-ai 1.8.0 catalog move").
 - Skips the media ids the listing carries (image,
  video,
  TTS,
@@ -92,6 +95,83 @@ There is no encrypted store in this chain (owner decision,
 unlike `package/pi-plugin/neuralwatt`.
 No secret value is ever logged.
 
+## The pi-ai 1.8.0 catalog move
+
+Recorded 2026-12-04T13:24:37-05:00,
+the review this package's tripwire exists to force.
+Every claim here is read from the installed package.
+`@earendil-works/pi-ai` 1.8.0 ships no changelog,
+so the record is its manifest,
+`dist/providers/data/.manifest.json`:
+schema 6,
+generated 2026-12-03T12:16:54.054Z,
+with `qwen-token-plan-individual.json` beside it,
+read together with `dist/providers/qwen-token-plan-individual.js`,
+`dist/models.js`,
+`dist/api/openai-completions.js`,
+and `dist/types.d.ts`.
+
+### New rows
+
+Three rows are new:
+all image-input,
+and all priced at zero on all four rates.
+They are `deepseek-v4.1-flash`,
+`deepseek-v4.1-flash-1017`,
+and `qwen4-max`.
+
+### Rows that changed
+
+All ten rows the pinned table already held changed in two ways.
+Each moved its `baseUrl` between two hosts:
+`token-plan.ap-southeast-1.maas.aliyuncs.com` was the old one,
+and `token-plan.maas.qwencloudapi.com` is the installed one.
+Each also dropped `compat.supportsDeveloperRole`.
+Two of them moved `thinkingLevelMap.low` from `null` to `"low"`:
+`deepseek-v4-flash-0731`,
+and `deepseek-v4-pro-0813`.
+
+### What each difference did at run time
+
+- `baseUrl`:
+  `dist/api/openai-completions.js:500` builds the request client with `model.baseUrl`,
+  so every round on this member streamed to an address Pi itself no longer names;
+  the listing fetch read the same constant through `refreshModels`'s `context.baseUrl`,
+  and `dist/models.js:177` is where Pi hands that value to the refresh.
+- `compat.supportsDeveloperRole`:
+  nothing on the wire.
+  `getCompat` resolves the role from `detectCompat`,
+  which is `dist/api/openai-completions.js:1284` and `:1232`,
+  and which answers false for any host that is not OpenAI's.
+  `:840` reads that resolved value.
+  The withdrawn pin changed the row's shape,
+  not the dispatch.
+- `thinkingLevelMap.low`:
+  `getSupportedThinkingLevels` offers a level unless its entry is `null`,
+  and `dist/models.js:717` is that function.
+  So `low` was unavailable on those two ids,
+  and `clampThinkingLevel` (`dist/models.js:729`) moved a request for it up to `high`.
+  A session asking for `low` sent `reasoning_effort: "high"` where Pi sends `"low"`,
+  which is more thinking than asked for,
+  and a level the builtin offers that this route did not.
+
+### What stays different on purpose
+
+`qwen4-max` is served here and by the DSH plugin neither:
+the facts table names no id for it,
+on the owner's answer that keeps it out.
+The answer's text:
+"`qwen4-max` is not picked up unless the owner says so."
+The record:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The Qwen facts table of thirteen rows".
+The same answer chose the build step that reads twelve rows out of the installed Pi,
+and the option it picked was "Generate twelve rows (Recommended)".
+
+So the golden suite compares the twelve rows this plugin projects,
+and it names `qwen4-max` as the one builtin id it leaves unserved.
+That is what makes a row pi-ai adds still fail here.
+
 ## Parity and settings invariants
 
 - Provider id `qwen-token-plan-individual`,
@@ -116,8 +196,15 @@ No secret value is ever logged.
  baseUrl,
  provider,
  inputLimits).
- The characterization fixture pins those rows so a pi-ai upgrade cannot change
- one silently.
+ Two tests hold that.
+ `src/builtin-catalog.characterization.unit.test.ts` pins the installed catalog's
+ rows in `src/builtin-catalog.fixture.json`,
+ which the `fixture:builtin-catalog` task rewrites;
+ and the golden suite in `src/projection.unit.test.ts` compares each projected
+ row with the installed row of the same id.
+ A builtin id the facts table leaves unserved is named there,
+ in one list beside the owner answer that keeps it out,
+ so a row pi-ai adds fails the suite until a person reviews it.
 - Every limit the route serves is Pi's own.
  It is read at build time (`OLR`):
  the shared listing core's build step writes the twelve catalog rows,
@@ -207,7 +294,8 @@ refuses to touch unrelated settings or packages.
  the credential chain and its trimming rules,
  the provider refresh lifecycle and its listing credential,
  the serialized dispatch payload
- (including a positive control where the role pin is lifted),
+ (including a positive control that pins the developer role on a projected row
+ and sees it travel),
  registration and session lifecycle,
  the never-persist byte-identity guard over `models-store.json`,
  `models.json`,
