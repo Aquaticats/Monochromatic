@@ -500,10 +500,11 @@ pub(crate) fn uncopiable_notice(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: kept ${count} ignored ${noun} in ${quote(destination)} as that worktree holds ${them}, because something wrote ${them} there after the ignored-state copy was claimed: ${first.join(', ')}${more}. Nothing of the source was written over ${them}, and the rest of the copy was installed.\n`
+/// `monochromatic-git-policy-cli: kept ${count} ignored ${noun} in ${quote(destination)} as that worktree holds ${them}, because something wrote ${them} there after the ignored-state copy was claimed: ${first.join(', ')}${more}. Nothing was copied over ${them} from ${quote(source)}, and the rest of the copy was installed.\n`
 /// ```
 pub(crate) fn kept_written_after_the_claim_notice(
     destination: &Path,
+    source_root: &Path,
     kept: &[Vec<u8>],
 ) -> String {
     let mut named: Vec<String> = Vec::new();
@@ -529,11 +530,40 @@ pub(crate) fn kept_written_after_the_claim_notice(
     let holds: &str = if one { "holds it" } else { "holds them" };
     let wrote: &str = if one { "wrote it" } else { "wrote them" };
     return format!(
-        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because something {wrote} there after the ignored-state copy was claimed: {}{more}. Nothing of the source was written over {them}, and the rest of the copy was installed.\n",
+        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because something {wrote} there after the ignored-state copy was claimed: {}{more}. Nothing was copied over {them} from {}, and the rest of the copy was installed.\n",
         kept.len(),
         quote(destination.to_string_lossy().as_ref()),
-        named.join(", ")
+        named.join(", "),
+        quote(source_root.to_string_lossy().as_ref())
     );
+}
+
+/// What:
+///  The lines one finished copy says about the entries it kept because the worktree wrote them after its claim:
+///  the one line naming them when it kept any,
+///  and none when it kept nothing.
+/// Why:
+///   Both the creating command and the command that finishes an interrupted copy say this line,
+/// so one function decides its words and its silence,
+///  the way [`left_out_notices`] does for the entries a copy could not install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = keptNotices({ destination, source, kept }); for (const line of lines) stderr.write(line);
+/// ```
+pub(crate) fn kept_notices(
+    destination: &Path,
+    source_root: &Path,
+    kept: &[Vec<u8>],
+) -> Vec<String> {
+    if kept.is_empty() {
+        return Vec::new();
+    }
+    return vec![kept_written_after_the_claim_notice(
+        destination,
+        source_root,
+        kept,
+    )];
 }
 
 /// What:

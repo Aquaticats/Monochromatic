@@ -325,15 +325,17 @@ pub fn synchronize_created_worktree_noting(
                     mount_table_unreadable: snapshot.mount_table_unreadable.clone(),
                 }
             };
-            // What: the entries the worktree wrote after this copy claimed its stage, which the copy kept as they are.
+            // What: the line naming the entries the worktree wrote after this copy claimed its stage, which it kept.
             // Why: the copy finished, so no record of a missing file names them, and this line is the one place the
             //  person learns that the worktree holds its own version of them.
-            if !installed.kept.is_empty() {
-                let kept: String = crate::worktree_copy_notices::kept_written_after_the_claim_notice(
-                    destination_root,
-                    installed.kept.as_slice(),
-                );
-                let _written = notice.write_all(kept.as_bytes());
+            let kept: Vec<String> = crate::worktree_copy_notices::kept_notices(
+                destination_root,
+                source_root,
+                installed.kept.as_slice(),
+            );
+            for line in kept {
+                // The same writer and the same silence for this line.
+                let _written = notice.write_all(line.as_bytes());
             }
             for line in left_out_notices(source_root, &left) {
                 // The same writer and the same silence for every set.

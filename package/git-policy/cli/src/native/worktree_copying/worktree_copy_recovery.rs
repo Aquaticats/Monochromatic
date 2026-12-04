@@ -270,15 +270,11 @@ fn recover_transaction(
             // What: the line naming the entries the worktree wrote after this copy claimed its stage, kept as they are.
             // Why: this command finished a copy it did not start, so this is the only place the person learns that the
             //  worktree holds its own version of those entries rather than the source's.
-            let mut notices: Vec<String> = Vec::new();
-            if !installed.kept.is_empty() {
-                notices.push(
-                    crate::worktree_copy_notices::kept_written_after_the_claim_notice(
-                        journal_for_snapshot.journal.destination_root.as_path(),
-                        installed.kept.as_slice(),
-                    ),
-                );
-            }
+            let mut notices: Vec<String> = crate::worktree_copy_notices::kept_notices(
+                journal_for_snapshot.journal.destination_root.as_path(),
+                journal_for_snapshot.journal.source_root.as_path(),
+                installed.kept.as_slice(),
+            );
             notices.extend(crate::worktree_copy_notices::left_out_notices(
                 journal_for_snapshot.journal.source_root.as_path(),
                 &left,
