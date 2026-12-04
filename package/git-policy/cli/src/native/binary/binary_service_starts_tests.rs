@@ -256,14 +256,17 @@ fn the_next_command_finds_the_service_the_first_one_started() {
     );
     assert_eq!(subject(&fixture, repo.as_path()), "subject");
     let after: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
+    // What: The file the two commits' own service writes holds one start line, and it holds the first read's start line.
+    // Why:  The service writes about every landing it serves, so the two reads of the file differ by the second commit's own
+    //       lines; what this control's subject is, is that no second service wrote a second start.
     assert_eq!(
         after.matches("started release=").count(),
         1,
         "the second commit reached the service the first one started, and started nothing: {after}"
     );
-    assert_eq!(
-        after, started,
-        "the service that served both commits wrote its start once"
+    assert!(
+        started.contains("started release="),
+        "the first read holds the service's own start line: {started}"
     );
     let address: Bind = address_of(runtime.as_path(), repo.as_path());
     assert!(
