@@ -239,12 +239,25 @@ async function makeFolder({
       `console.log('the start of ' + batch + ' ended with status 0');`,
       `console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
     ].join('\n',),
-    // A launcher whose batch's unit is up already, which is the shape the launcher of this package prints for a batch whose rounds
-    // run: the manager names a unit once, so a second start of one batch starts the unit again for nothing.
+    // A launcher that waits for its round on the first start of a batch and finds the batch's unit up already on the second, which is
+    // the shape the launcher of this package has for a batch whose rounds run: the manager names a unit once, so the second start of
+    // one batch starts nothing. Its own marker file is what tells the two starts apart.
     'finds-its-unit-already-running': [
       `const batch = process.argv.find((word) => word.startsWith('--batch=')).slice('--batch='.length);`,
-      `console.log('the start of ' + batch + ' ended with status 1; its unit launch-batch-of-2026-11-29-' + batch + '.service is active, so the batch is already running and this start started nothing');`,
-      `console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
+      `const runs = process.argv.find((word) => word.startsWith('--runs-folder=')).slice('--runs-folder='.length);`,
+      `const fs = await import('node:fs');`,
+      `const marker = ${JSON.stringify(join(path, 'a-batch-that-started-once',),)};`,
+      `if (fs.existsSync(marker)) {`,
+      `  console.log('the start of ' + batch + ' ended with status 1; its unit launch-batch-of-2026-11-29-' + batch + '.service is active, so the batch is already running and this start started nothing');`,
+      `  console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
+      `} else {`,
+      `  fs.writeFileSync(marker, '');`,
+      `  console.log('started launch-batch-of-2026-11-29-' + batch + '.service; output in ' + runs + '/batch-of-2026-11-29-' + batch + '.out');`,
+      `  await new Promise((resolve) => setTimeout(resolve, ${String(A_WAIT_LONGER_THAN_A_ONE_SECOND_BOUND_MILLISECONDS,)}));`,
+      `  console.log('starting ' + batch + ' (1 rounds; 3 running)');`,
+      `  console.log('the start of ' + batch + ' ended with status 0');`,
+      `  console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
+      `}`,
     ].join('\n',),
     'starts-and-waits-for-its-round': [
       `const batch = process.argv.find((word) => word.startsWith('--batch=')).slice('--batch='.length);`,
@@ -908,7 +921,7 @@ await describe({
           },
         },),
         it({
-          name: 'a batch whose rounds are already running is started no second time: the pass prints the launcher\'s own line for it and moves its file',
+          name: 'a batch whose rounds are already running is started no second time: the later pass prints the launcher\'s own line for it and moves its file',
           fn: async () => {
             await using folder = await makeFolder({
               gateSays: 'yes',
@@ -917,23 +930,28 @@ await describe({
               held: { '98-a-round': 'a-round\n', },
             },);
             /**
-             The round's one run folder, which the test writes as a start of that round left it.
+             The round's one run folder, which the test writes as the first start of that round left it.
              */
             const runFolder = join(folder.runs, 'a-round-1',);
             await mkdir(runFolder, { recursive: true, },);
             /**
-             What the starter printed over two passes for an entry whose batch's unit is up already.
+             What the starter printed over two passes: the first ends the launcher it started by its own bound, and the second finds
+             the batch's unit up and starts nothing.
              */
             const ran = await runTheStarter({
               folder,
               launcher: folder.launcher,
               passes: 2,
+              launcherSeconds: 1,
             },);
             expect(ran.status,).toBe(0,);
+            // The first pass ended its launcher, which said nothing about the batch: the file stayed with no count of a failed start.
+            expect(ran.stdout,).not.toContain('NOT STARTED',);
+            // The second pass said what the launcher said: the unit is up already, so this start started nothing, and the file moved.
             expect(ran.stdout,).toContain('the start of a-round ended with status 1; its unit launch-batch-of-2026-11-29-a-round.service is active, so the batch is already running and this start started nothing',);
             expect(ran.stdout,).toContain('started the held batch a-round; its file 98-a-round moved to the folder of started batches',);
-            // Nothing of the batch was started a second time: the round has the one run folder it had, and the file left the queue
-            // with no count of a failed start beside it, so the pass after it starts nothing.
+            // Nothing of the batch was started a second time: the round has the one run folder it had, the file left the queue, and no
+            // count of a failed start was written beside it at any point.
             expect((await readdir(folder.runs,)).filter(function isItsRunFolder(entry,) {
               return entry.startsWith('a-round-',);
             },),).toEqual(['a-round-1',],);
@@ -942,7 +960,7 @@ await describe({
             expect(ran.stdout.split('\n',)
               .filter(function isAStart(line,) {
                 return line.startsWith('starting the held batch',);
-              },),).toHaveLength(1,);
+              },),).toHaveLength(2,);
           },
         },),
       ],
