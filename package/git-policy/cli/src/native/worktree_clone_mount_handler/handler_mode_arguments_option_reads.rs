@@ -309,12 +309,11 @@ pub(super) fn parse_write_boot_units(
     let mut replace: bool = false;
     let mut index: usize = 0;
     while index < words.len() {
-        let option: &str = words[index];
-        match option {
+        match words[index] {
             PRINT_OPTION => {
                 if print {
                     return Err(ArgumentRefusal::RepeatedOption {
-                        option,
+                        option: PRINT_OPTION,
                     });
                 }
                 print = true;
@@ -323,7 +322,7 @@ pub(super) fn parse_write_boot_units(
             REPLACE_OPTION => {
                 if replace {
                     return Err(ArgumentRefusal::RepeatedOption {
-                        option,
+                        option: REPLACE_OPTION,
                     });
                 }
                 replace = true;
@@ -332,12 +331,12 @@ pub(super) fn parse_write_boot_units(
             CHECKOUT_OPTION => {
                 let Some(value) = words.get(index + 1).copied() else {
                     return Err(ArgumentRefusal::MissingValue {
-                        option,
+                        option: CHECKOUT_OPTION,
                     });
                 };
                 if checkout.is_some() {
                     return Err(ArgumentRefusal::RepeatedOption {
-                        option,
+                        option: CHECKOUT_OPTION,
                     });
                 }
                 checkout = Some(PathBuf::from(value));
