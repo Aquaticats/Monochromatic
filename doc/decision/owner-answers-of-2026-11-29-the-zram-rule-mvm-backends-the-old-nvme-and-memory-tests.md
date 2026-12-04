@@ -8265,11 +8265,10 @@ Nothing is set aside for failing.
 
 Why this and not the count:
 
-- The harm the count bounded is entries waiting behind one whose start fails:
-  on 2026-11-14 one such entry held fifty-seven others for 280 minutes
-  (issue 6425,
-  its first comment).
-  The count cuts that wait to seven passes;
+- The harm the count bounded is entries waiting behind one whose start fails.
+  Issue 6425 records of 2026-11-14 that
+  "the machine ran no agent for two hours and forty minutes with fifty-seven entries standing".
+  The count cuts such a wait to seven passes;
   going on in the same pass cuts it to none.
 - The count was sized so that an outage of the launcher itself sets nothing aside
   (on 2026-12-02 eleven rounds stood unstarted for 32 minutes,
