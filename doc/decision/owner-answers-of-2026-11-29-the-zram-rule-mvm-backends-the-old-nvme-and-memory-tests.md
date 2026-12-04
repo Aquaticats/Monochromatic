@@ -7587,3 +7587,74 @@ What follows:
 the round merges as built;
 the driver's README gains the sentence that uncommitted entries are lost;
 the task description in the driver's `mise.toml` says which worktrees the task removes.
+
+### The `cargo-shadow` cleanup is turned on, and its first pass removes what the dry run listed, read at 2026-12-03T22:21:10-05:00
+
+The question was put through the question tool on 2026-12-03 with the dry run's figures in it:
+4,626,885 units by age,
+14,547 units and 2 incremental directories by older compiler,
+1,208 of 24,221 trees,
+and 50 of 675 Podman images.
+The owner chose the option labelled "`Turn it on now (Recommended)`".
+Its text,
+whole:
+
+> How it works:
+> I enable and start the user service `cargo-shadow-lean.service` (enable without a manager reload,
+> then start);
+> its first pass deletes what the dry run listed,
+> by age,
+> by older compiler,
+> the abandoned trees and the images,
+> and it keeps running passes as its README describes.
+> Changes for good:
+> those units,
+> trees and images are gone,
+> and the README section that says nothing deletes by itself is corrected.
+> Gives up:
+> each build of something not built in the last two days starts cold once.
+> Example:
+> the tree built on the evening of 2026-12-02 stays,
+> and 18 of its units that nothing read for 2.9 days are deleted.
+
+What was done on that answer:
+the user service `cargo-shadow-lean.service` was enabled without a reload of the manager and started at 2026-12-03T22:17:06-05:00,
+on the installed release 0.1.5-alpha.34,
+and its first journal line after the start reads `lean run: 37 checkouts, removing`.
+The question the session wrote on 2026-12-02 gave no figure for the first pass;
+this answer is the one that was given with the figures.
+
+### The block of polls denies a repeated call that follows only a sentence or thought in its own message, read at 2026-12-03T22:21:10-05:00
+
+On 2026-12-02 the owner chose that any entry at all between two identical calls lets the second through,
+and a sentence or a thought of the assistant counted as an entry
+(the section "The block of polls and the wait helper of Code Mode" of this record).
+On 2026-12-03 the session measured in a live session of Claude Code 2.1.335
+that a call's own message is not in the transcript when the hook reads it,
+so the hook cannot see a sentence or thought written in the same message as the repeated call,
+and put that case through the question tool.
+The owner chose the option labelled "`Deny it, state the limit (Recommended)`".
+Its text,
+whole:
+
+> How it works:
+> the round now queued makes the block count only what the hook can see after the previous call;
+> an identical call straight after the previous one is denied even when the assistant wrote a sentence or thought first,
+> and the README states that limit with its measurement.
+> Changes for good:
+> polls dressed with a filler sentence are blocked too.
+> Gives up:
+> your choice of 2026-12-02 for this one case,
+> and a legitimate repeat after reasoning costs one denied call,
+> after which the caller goes on by doing anything else first.
+> Example:
+> `date`,
+> its result,
+> then "checking again" and `date` is denied;
+> `date`,
+> then `ls`,
+> then `date` passes.
+
+This changes the answer of 2026-12-02 for that one case only.
+A person's message,
+a task notification and any other tool call between the two calls still let the second through.

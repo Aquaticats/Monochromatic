@@ -51,7 +51,7 @@ export async function mainCheckoutGuardArguments({ folder, }: { readonly folder:
 
  @param guard - the guard of this run
 
- @returns the description, which names the folders a reader would need
+ @returns the description, which names the folders a reader would need and the three tools whose change of them is refused
 
  @example
  ```ts
@@ -62,7 +62,7 @@ export function guardArmedDescription({ guard, }: { readonly guard: MainCheckout
   if (!guard.armed) {
     return `no main checkout is guarded for this run: ${guard.why}`;
   }
-  return `refuses edit and write calls that name the main checkout ${guard.mainCheckout}; this run changes its worktree ${guard.worktree} instead`;
+  return `refuses a change of the main checkout ${guard.mainCheckout} by an edit, a write or a shell command; this run changes its worktree ${guard.worktree} instead`;
 }
 
 //endregion Pi's command line and command list

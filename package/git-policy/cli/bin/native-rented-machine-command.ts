@@ -469,6 +469,11 @@ export function actionScriptOf({
     `export CLI_GIT_OPENSSH_DIRECTORY=${RENTED_OPENSSH_PREFIX}`,
     // The preparation's own btrfs filesystem, which the subvolume controls ask for by this name.
     `export CLI_GIT_TEST_ROOT=${RENTED_BTRFS_ROOT}`,
+    // That root is btrfs by definition and never a ZFS dataset, so this run states the one thing the ZFS controls
+    // cannot find here, as `native:test:host:btrfs` states it for its own btrfs root: a control that asks for a ZFS
+    // fixture prints one `ZFS CONTROL NOT RUN` line and passes, and a run that stated nothing would fail it with the
+    // filesystem it found. No action here opens `/dev/zfs`; the ZFS guest recipe's arms are where a real dataset answers.
+    `export CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1`,
     // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock
     // image's soft limit of 1024 is below what such a chain takes: measured on 2026-11-30 as EMFILE in
     // `a_path_deeper_than_a_chain_may_keep_is_walked_one_descriptor_at_a_time`. The machine's own hard limit is

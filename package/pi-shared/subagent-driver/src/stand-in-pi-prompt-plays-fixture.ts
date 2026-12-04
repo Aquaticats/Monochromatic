@@ -18,6 +18,10 @@ import {
   editOnePath,
 } from './stand-in-pi-edits-a-path-plays-fixture.ts';
 import {
+  RUNS_A_SHELL_COMMAND_SCENARIO,
+  runOneShellCommand,
+} from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
+import {
   PRINTS_A_VALUE_SCENARIO,
   printOneSecretValue,
 } from './stand-in-pi-masking-fixture.ts';
@@ -189,6 +193,10 @@ export async function playPrompt(command: PiRecord,): Promise<void> {
   }
   if (scenario === EDITS_A_PATH_SCENARIO) {
     await editOnePath({ id, },);
+    return;
+  }
+  if (scenario === RUNS_A_SHELL_COMMAND_SCENARIO) {
+    await runOneShellCommand({ id, },);
     return;
   }
   /**
