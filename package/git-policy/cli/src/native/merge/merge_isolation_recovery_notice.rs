@@ -83,7 +83,7 @@ fn short_ref_name(reference: &str) -> &str {
 /// ```ts
 /// function theSavedMergeMadeAgain(sideRef, typed, target, saved, merged) { return `... the merge saved on ${sideRef} was made again ...`; }
 /// ```
-pub fn the_saved_merge_made_again(
+pub(crate) fn the_saved_merge_made_again(
     side_ref: &str,
     typed: &str,
     target: &str,

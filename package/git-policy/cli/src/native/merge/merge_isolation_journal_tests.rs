@@ -91,7 +91,11 @@ fn a_malformed_intent_is_refused() {
         String::new(),
         String::from("[]"),
         String::from("not json"),
-        good.replace("\"schemaVersion\":2", "\"schemaVersion\":3"),
+        // A version this build does not read: the one after the version it writes.
+        good.replace(
+            format!("\"schemaVersion\":{MERGE_INTENT_SCHEMA_VERSION}").as_str(),
+            format!("\"schemaVersion\":{}", MERGE_INTENT_SCHEMA_VERSION + 1).as_str(),
+        ),
         good.replace("merge-intent", "landing"),
         good.replace("\"ownerPid\":4242", "\"ownerPid\":0"),
         good.replace("\"ownerIdentity\":\"linux:7\"", "\"ownerIdentity\":\"\""),
