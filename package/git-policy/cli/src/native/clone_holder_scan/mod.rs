@@ -44,6 +44,8 @@
 //!   one namespace and the mounts of the dataset it holds.
 //! - `incomplete_reads.rs`:
 //!   every read the scan could not complete and what each cause means.
+//! - `holder_scan_detail_budget.rs`:
+//!   the findings one scan may still list.
 //! - `holder_scan.rs`:
 //!   the scan itself,
 //!   its two bounds and the value it answers.
@@ -79,6 +81,9 @@ pub mod namespace_holder;
 
 /// Every read the scan could not complete.
 pub mod incomplete_reads;
+
+/// The findings one scan may still list.
+pub(crate) mod holder_scan_detail_budget;
 
 /// The scan,
 /// its bounds and the value it answers.
