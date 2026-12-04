@@ -34,7 +34,7 @@
 //! - `watch_rebinding.rs`:
 //!   the comparison,
 //!   the sentence and the one call the
-//!   wiring step makes.
+//!   add's end makes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
