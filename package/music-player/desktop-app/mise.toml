@@ -217,7 +217,10 @@ runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs'
 """
 
 [tasks.test]
-description = "cargo nextest run (macOS/Windows native, else Linux host if dev libs present, else container)"
+description = "cargo nextest run (macOS/Windows native, else Linux host if dev libs present, else container); words after -- go on to cargo nextest run"
+usage = '''
+arg "[args]" var=#true help="Words passed on to cargo nextest run, such as --no-fail-fast or a filter expression after -E"
+'''
 # The native (non-Linux) branch needs cargo-nextest on PATH (`cargo install
 # cargo-nextest`, or `brew install cargo-nextest` on macOS); the tests are pure
 # logic with no audio backend, so they run identically on macOS and Windows.
@@ -228,8 +231,10 @@ description = "cargo nextest run (macOS/Windows native, else Linux host if dev l
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
+{{vars.parse_usage_args}}
 process.env.SLINT_EMIT_DEBUG_INFO = '1'
-runCargo(['nextest', 'run'])
+runCargo(['nextest', 'run', ...parseUsageArgs(usageArgWords())])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.notices]
