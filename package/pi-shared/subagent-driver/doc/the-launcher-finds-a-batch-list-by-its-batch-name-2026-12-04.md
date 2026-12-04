@@ -87,7 +87,8 @@ and a gate that answers `yes`.
   `starts the batch whose list the frame command wrote on a day of its own` and `starts the batch whose list the resume command wrote on a day of its own`.
   Both read `expected 1 to equal +0` on `main`,
   and both pass after the fix.
-- (c) `refuses a batch name two lists carry, names both lists, and starts nothing` read `expected ... to include '2 batch lists carry the batch name c-...'` on `main`,
+- (c) `refuses a batch name two lists carry, names both lists, and starts nothing` failed on its own assertion on `main`,
+  which is `expect(ran.stderr).toContain('2 batch lists carry the batch name c-round')`,
   and it passes after the fix.
   It shows both lists' paths in the refusal,
   an empty standard output,
@@ -98,8 +99,9 @@ and a gate that answers `yes`.
   The two assertions are `cannot be read (` and `so nothing could be started from it.`
 - The whole way,
   `the-whole-way-from-a-file-of-briefs-to-a-start` / `holds the brief that waits on nothing, and starts it through the list the launcher found by its batch name`,
-  read `expected 'starting the held batch a-round (the ...' to include 'starting a-round (1 rounds; 1 running)'` on `main`.
-  It passes after the fix.
+  failed on its own assertion on `main`,
+  which is `expect(started.stdout).toContain('starting a-round (1 rounds; 1 running)')`,
+  and it passes after the fix.
 
 `main`'s launcher suite reported `AggregateError: 5 children failed`,
 and both files exited 1.
