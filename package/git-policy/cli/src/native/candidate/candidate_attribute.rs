@@ -482,7 +482,7 @@ impl CandidateAttributes {
                 let mut asked: Vec<Vec<u8>> = Vec::new();
                 for path in chunk {
                     match &top {
-                        Some(top) => asked.push([top.as_slice(), b"/", *path].concat()),
+                        Some(prefix) => asked.push([prefix.as_slice(), b"/", *path].concat()),
                         None => asked.push(path.to_vec()),
                     }
                 }
