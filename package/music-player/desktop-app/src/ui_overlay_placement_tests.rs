@@ -526,3 +526,29 @@ fn a_message_moves_neither_the_list_nor_the_deck() {
         );
     }
 }
+
+/// What:
+/// a one-line message's text box is centred on the same line as the dismiss control beside it.
+/// Why:
+/// the text box is two lines tall and the controls are 48 px targets,
+/// so a text box placed at the top of the card's row draws a one-line message above the middle of its controls,
+/// which the README's notice screenshots showed about 6.5 px high.
+#[test]
+fn a_message_text_is_centred_beside_its_dismiss_control() {
+    let app = unfolded_window_with_notice();
+    let text: ElementHandle = ElementHandle::find_by_element_id(&app, "FeedbackOverlay::message-text")
+        .next()
+        .expect("the message should draw its text");
+    let dismiss: ElementHandle = ElementHandle::find_by_element_id(&app, "FeedbackOverlay::dismiss-target")
+        .next()
+        .expect("the message should draw its dismiss control");
+    let text_box = box_of(&text);
+    let dismiss_box = box_of(&dismiss);
+    let text_centre = text_box.1 + text_box.3 / 2.0;
+    let dismiss_centre = dismiss_box.1 + dismiss_box.3 / 2.0;
+    assert!(
+        near(text_centre, dismiss_centre),
+        "the message text is centred at {text_centre} px and its dismiss control at {dismiss_centre} px, {} px apart",
+        dismiss_centre - text_centre
+    );
+}
