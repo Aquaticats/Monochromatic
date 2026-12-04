@@ -80,6 +80,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
                 new_oid: new_oid.clone(),
                 side_ref: None,
                 carried: None,
+                typed_ref: None,
             };
             write_merge_intent(git_directory.as_path(), &intent).expect("the new live record");
             let location = repository.join("f.txt");
@@ -160,6 +161,7 @@ fn a_saved_merge_writes_the_mode_git_writes_over_a_permission_set_after_the_capt
         new_oid: world.new_oid.clone(),
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
+        typed_ref: None,
     };
     let _record: PathBuf =
         write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
@@ -283,6 +285,7 @@ fn a_capture_another_record_still_names_keeps_its_ref() {
         new_oid: world.new_oid.clone(),
         side_ref: None,
         carried: Some(capture.clone()),
+        typed_ref: None,
     };
     let first_record: PathBuf =
         write_merge_intent(world.git_dir.as_path(), &first).expect("the first record");
@@ -304,6 +307,7 @@ fn a_capture_another_record_still_names_keeps_its_ref() {
         new_oid: world.new_oid.clone(),
         side_ref: Some(String::from(saved_ref)),
         carried: Some(capture.clone()),
+        typed_ref: None,
     };
     let saved_record: PathBuf =
         write_merge_intent(world.git_dir.as_path(), &saved).expect("the save's record");
@@ -402,6 +406,7 @@ fn two_finished_records_of_one_capture_leave_no_ref_behind() {
             new_oid: world.new_oid.clone(),
             side_ref: None,
             carried: Some(capture.clone()),
+            typed_ref: None,
         };
         records.push(write_merge_intent(world.git_dir.as_path(), &intent).expect("a record"));
     }

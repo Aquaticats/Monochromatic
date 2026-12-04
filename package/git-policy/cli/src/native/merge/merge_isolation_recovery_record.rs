@@ -62,7 +62,7 @@ pub enum MergeRecoveryAction {
     /// in the state the settle read (`IndexHeldAt`).
     IndexHeld(IndexHeldAt),
     /// The branch advanced after the merge was saved on a side ref,
-    /// so that merge cannot land as it was saved;
+    /// so that merge could not be made again on the new head and cannot land as it was saved;
     /// the record went and the
     ///  side ref keeps the merge commit,
     /// which the line names.
@@ -72,6 +72,17 @@ pub enum MergeRecoveryAction {
     /// so the command goes
     ///  on and the line says where the merge is and what blocked it.
     DeferredRefused,
+    /// What:
+    ///  The merge saved beside an open merge was made again on the head that merge concluded at,
+    ///  the branch now names it,
+    ///  and the side ref went with the record.
+    /// Why:
+    ///   The owner decided on 2026-12-04 that this state lands a merge of the branch that was typed
+    ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    ///  "After the open merge is concluded,
+    ///  the next git command merges the typed branch again"),
+    ///  and the commit saved first is named by nothing after it.
+    MergedAgain,
 }
 
 /// What:

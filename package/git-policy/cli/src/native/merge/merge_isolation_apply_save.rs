@@ -83,6 +83,9 @@ use crate::merge_isolation_run_types::{
     TAG,
     refused,
 };
+/// The ref the person typed,
+/// which a save beside an open merge keeps.
+use crate::merge_isolation_save_records_the_ref_that_was_typed::the_ref_the_person_typed;
 /// A transaction identifier of the record that names the save.
 use crate::random_id::random_uuid;
 /// One Git command's output.
@@ -261,7 +264,8 @@ fn refuse_the_moved_branch(
         Ok(
             MergeRecoveryAction::Discarded
             | MergeRecoveryAction::BranchMoved
-            | MergeRecoveryAction::SavedBranchMoved,
+            | MergeRecoveryAction::SavedBranchMoved
+            | MergeRecoveryAction::MergedAgain,
         ) => Err(refused(
             BRANCH_MOVED_EXIT_CODE,
             a_merge_the_branch_moved_before_its_save(reference, branch.as_str()),
@@ -351,12 +355,34 @@ pub(crate) fn save_for_a_later_finish(
         the_paths_were_cleared,
         kept_on: kept,
     };
+    // What: whether the merge is saved because a merge another command left open stood in this checkout.
+    // Why:  that is the one save whose merge the next command may make again on a branch that moved, so the name the
+    //       person typed is kept for it and for no other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const anOpenMergeStood = hold.kind === 'an-open-merge';
+    // ```
+    let an_open_merge_stood: bool = matches!(hold, WhatHeldTheCheckout::AnOpenMerge(_));
     // The branch is read before anything of the save is written: a merge built on a head the branch no longer names can never be
     //  finished by a later command, so saving it would report a merge that never lands (issue 6473).
     if the_branch_moved(session, intent) {
         return refuse_the_moved_branch(session, plan, intent, record, reference, &bytes);
     }
     let mut later: MergeIntent = intent.clone();
+    // What: the ref the person typed is kept only for a merge that is saved beside an open merge.
+    // Why:  the owner's answer of 2026-12-04 gives that state one ending a save behind an index lock does not have,
+    //       and the next command needs the name to make the merge again on the head the open merge concluded at
+    //       (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    //       "After the open merge is concluded, the next git command merges the typed branch again").
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // later.typedRef = anOpenMergeStood ? theRefThePersonTyped(session, reference) : undefined;
+    // ```
+    if an_open_merge_stood {
+        later.typed_ref = the_ref_the_person_typed(session, reference);
+    }
     // The record's own identifier is made before anything is written, so a source that cannot answer leaves nothing behind.
     later.owner.transaction_id = match random_uuid() {
         Ok(id) => id,
