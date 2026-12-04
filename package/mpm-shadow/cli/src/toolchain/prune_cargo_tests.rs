@@ -113,6 +113,93 @@ fn named(entries: &[(&str, &[&str])]) -> BTreeMap<String, BTreeSet<String>> {
     return map;
 }
 
+/// What:
+/// One finished copy of a crate no lock names,
+/// with two newer names whose install never finished,
+/// and the finished copy still there after a pass.
+/// Why:
+/// An unfinished name is not a version of a tool:
+/// it is the leftover of a killed install or one still writing,
+/// and letting it count toward the names that stay would plan the working copy for deletion while nothing
+/// between the rule and the removal rescues it (`the_names_that_stay`'s own doc, and the arm `main` has for a
+/// crate this repository publishes).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = finishInstall(versionDirectory(root, 'fd-find', '1.1.0'), 'fd-find', '1.1.0', ['fd']);
+/// for (const newer of ['1.2.0', '1.3.0']) anUnfinishedVersion(root, 'fd-find', newer);
+/// gitWorktree(fixture); pruneToolchain(scope, runner, [], false);
+/// expect(finished.isDirectory()).toBe(true);
+/// ```
+#[test]
+fn a_finished_copy_of_a_third_party_crate_stays_beneath_two_unfinished_names() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let finished: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&finished, "fd-find", "1.1.0", &["fd"]);
+    for newer in ["1.2.0", "1.3.0"] {
+        an_unfinished_version(&root, "fd-find", newer);
+    }
+    fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        finished.is_dir(),
+        "the only finished copy of the crate went, and the tool is gone until an install finishes: {removed:?}"
+    );
+}
+
+/// What:
+/// The same state for a crate this repository publishes.
+/// Why:
+/// Its rule is stricter still, `main`'s own arm,
+/// and an unfinished name must not take the working copy with it there either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = finishInstall(versionDirectory(root, 'monochromatic-lint', '0.4.4'), 'monochromatic-lint', '0.4.4', ['monochromatic-lint']);
+/// for (const newer of ['0.5.0', '0.6.0']) anUnfinishedVersion(root, 'monochromatic-lint', newer);
+/// writeFileSync(lockFile, THE_LOCK_NAMING_THE_CRATE_AT_0_5_0); pruneToolchain(scope, runner, [], false);
+/// expect(finished.isDirectory()).toBe(true);
+/// ```
+#[test]
+fn a_finished_copy_of_a_repository_crate_stays_beneath_two_unfinished_names() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let finished: PathBuf = version_directory(&root, "monochromatic-lint", "0.4.4");
+    finish_install(&finished, "monochromatic-lint", "0.4.4", &["monochromatic-lint"]);
+    for newer in ["0.5.0", "0.6.0"] {
+        an_unfinished_version(&root, "monochromatic-lint", newer);
+    }
+    // What: the lock names the crate at the version whose install is still writing, which is the row an install
+    //  writes before its version arrives.
+    // Why: that is the state in which an unfinished name can displace the finished copy a person runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(lockFile, JSON.stringify({ tools: { 'cargo:monochromatic-lint': { request: 'cargo:monochromatic-lint@latest', version: '0.5.0', route: 'cargo-binstall' } } }));
+    // ```
+    fs::write(
+        rig.scope.root.join("toolchain.lock.json"),
+        "{\"tools\":{\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"0.5.0\",\"route\":\"cargo-binstall\"}}}",
+    )
+    .expect("write");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        finished.is_dir(),
+        "the newest finished copy of the repository's crate went: {removed:?}"
+    );
+}
+
 #[test]
 fn a_third_party_crate_keeps_its_two_newest_versions_and_every_version_a_lock_names() {
     let found = present(&[("fd-find", &["1.1.0", "1.2.3", "1.3.0"])]);
