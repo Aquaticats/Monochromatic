@@ -96,8 +96,15 @@ pub(super) fn tree_paths(
     let output: MetadataOutput = facts.query(arguments, "the tree of a revision")?;
     // Git answered with no tree: its own line, and whether it answered at all.
     if !output.success {
+        // The first line is the one that names the failure; a whole stream would bury it.
+        let words: String = String::from_utf8_lossy(output.stderr.as_slice())
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
         return Ok(TreeReading::NotListed {
-            words: first_line(output.stderr.as_slice()),
+            words,
             ended_by_a_signal: output.code.is_none(),
         });
     }
@@ -136,44 +143,29 @@ pub(super) fn tree_the_form_writes(
     // `match` unpacks the two answers; `Ok`/`Err` are the success/failure variants.
     return match tree_paths(facts, revision)? {
         TreeReading::Paths(paths) => Ok(paths),
-        // Git reads the word as a path, so the guard keeps the reading it has always had of that form.
+        // Git reads the word as a path, so the guard keeps the reading it has always had of that form:
+        // `HEAD`'s tree, or the refusal that names `HEAD`.
         TreeReading::NotListed {
             ..
         } if names_a_path_of_the_worktree(facts, revision) => {
-            return tree_the_head_writes(facts);
+            // `match` unpacks `HEAD`'s own answer; an unreadable `HEAD` is a failure, never an empty answer.
+            match tree_paths(facts, OsStr::new("HEAD"))? {
+                TreeReading::Paths(paths) => Ok(paths),
+                TreeReading::NotListed {
+                    words,
+                    ended_by_a_signal,
+                } => Err(cannot_read_the_tree(
+                    OsStr::new("HEAD"),
+                    words.as_str(),
+                    ended_by_a_signal,
+                )),
+            }
         }
         TreeReading::NotListed {
             words,
             ended_by_a_signal,
         } => Err(cannot_read_the_tree(
             revision,
-            words.as_str(),
-            ended_by_a_signal,
-        )),
-    };
-}
-
-/// What:
-///  `HEAD`'s tree,
-///  or the refusal that names it.
-/// Why:
-///   A form that names no tree writes `HEAD`'s content,
-///  and a word Git reads as a path has that same tree read for it;
-///  an unreadable `HEAD` is a failure and never an empty answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function tree_the_head_writes(facts): Promise<string[]>; // throws
-/// ```
-fn tree_the_head_writes(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
-    // `match` unpacks the two answers of `HEAD`'s tree.
-    return match tree_paths(facts, OsStr::new("HEAD"))? {
-        TreeReading::Paths(paths) => Ok(paths),
-        TreeReading::NotListed {
-            words,
-            ended_by_a_signal,
-        } => Err(cannot_read_the_tree(
-            OsStr::new("HEAD"),
             words.as_str(),
             ended_by_a_signal,
         )),
@@ -252,25 +244,4 @@ fn cannot_read_the_tree(
          Nothing this command would write over was judged, so it did not run. Name the ref Git would resolve \
          (`origin/{named}`), or pass {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} directly after the subcommand if you mean it.",
     );
-}
-
-/// What:
-///  The first line of a stream Git wrote,
-///  without the whitespace around it.
-///  `&[u8]` borrows the bytes of the stream.
-/// Why:
-///   Git's first line names the failure,
-///  and a message that carried the whole stream would bury the name the person acts on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const firstLine = (stream: Buffer): string => stream.toString().split('\n')[0].trim();
-/// ```
-fn first_line(stream: &[u8]) -> String {
-    return String::from_utf8_lossy(stream)
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_string();
 }
