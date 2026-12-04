@@ -177,7 +177,10 @@ the set-media-item command and the manifest receiver;
 `a517c1c38d` (2026-12-03T08:06-05:00) keeps the resumed track loaded while the scan runs
 and shows it while the queue names no current track;
 `b007c1b257` fixes the ended engine,
-because a resumed track that played to its end left every later Play opening an empty ring silently.
+because a resumed track that played to its end left every later Play opening an empty ring silently:
+the queue names no current track until a scan lists the saved one,
+so `stopAtScopeEnd` readied nothing,
+and the engine keeps its ended state until a load or a seek.
 
 Before the last of them the device read said the play was honoured and the defect was elsewhere:
 `dumpsys media_session` showed `state=PAUSED` and `position=8019`,

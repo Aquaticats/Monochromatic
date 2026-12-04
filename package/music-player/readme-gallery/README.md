@@ -32,6 +32,7 @@ run as the package's tasks:
   drives the app with real keys and clicks,
   waits on the app's own state lines rather than on fixed sleeps,
   and writes one stripped PNG per view.
+  The library's CJK names are drawn by this machine's Noto CJK fonts.
 - `capture:android` starts one emulator per device as its own systemd user unit (headful, host GPU, from a private
   reflink copy of the owned AVD and a 360 dp phone AVD made from the installed system image), pushes the invented
   library into the guest, drives the debug build over adb by the app's own accessibility labels, crops each capture to
