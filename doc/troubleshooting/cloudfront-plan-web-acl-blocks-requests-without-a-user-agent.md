@@ -2,7 +2,8 @@
 
 Recorded 2026-12-04T08:18:05-05:00,
 during the aquati.cat site update's CloudFront switch
-(`package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`, step 17).
+(`package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`,
+step 17).
 Visitors never meet this:
 every browser sends a `User-Agent`.
 Scripts and checks written with `node:https` or `node:http` do.
@@ -28,7 +29,8 @@ so the origin plays no part.
 
 The distribution carries a web ACL created with the CloudFront plan
 (`WebACLId` names `CreatedByCloudFront-…` in `aws cloudfront get-distribution-config`).
-Its rules, from `aws wafv2 get-web-acl --scope CLOUDFRONT --region us-east-1`:
+Its rules,
+from `aws wafv2 get-web-acl --scope CLOUDFRONT --region us-east-1`:
 
 ```text
 AWS-RateBasedRule-IP-300-CreatedByCloudFront
@@ -38,7 +40,9 @@ AWS-AWSManagedRulesKnownBadInputsRuleSet
 ```
 
 The core rule set holds [`NoUserAgent_HEADER`][crs]:
-"Inspects for requests that are missing the HTTP User-Agent header. Rule action: Block".
+"Inspects for requests that are missing the HTTP User-Agent header.
+Rule action:
+Block".
 `node:https` sends no `User-Agent` unless the caller sets one,
 and `package/ssg/aquati.cat/publish/http-get.ts` set none.
 
@@ -46,11 +50,17 @@ and `package/ssg/aquati.cat/publish/http-get.ts` set none.
 
 ## Verification
 
-Measured 2026-12-04 against `https://amazon.aquati.cat/site-build.json`, three rounds each:
+Measured 2026-12-04 against `https://amazon.aquati.cat/site-build.json`,
+three rounds each:
 
-- plain `curl`: `200`;
-- `curl --user-agent '' --header 'Accept:'`: `403`;
-- `node:https` `get` with no headers: `403`, `x-amz-cf-pop: AMS58-P6`, CloudFront's HTML error page.
+- plain `curl`:
+  `200`;
+- `curl --user-agent '' --header 'Accept:'`:
+  `403`;
+- `node:https` `get` with no headers:
+  `403`,
+  `x-amz-cf-pop: AMS58-P6`,
+  CloudFront's HTML error page.
 
 ## Verified workaround
 
