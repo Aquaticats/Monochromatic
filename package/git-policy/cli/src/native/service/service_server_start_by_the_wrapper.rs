@@ -57,13 +57,13 @@ use std::time::{
 };
 
 /// The ending of the marker the one command that starts a worktree's service creates.
-pub const STARTER_MARKER_ENDING: &str = ".starting";
+pub(crate) const STARTER_MARKER_ENDING: &str = ".starting";
 
 /// How often a wait looks for the service's greeting.
-pub const GREETING_POLL: Duration = Duration::from_millis(25);
+pub(crate) const GREETING_POLL: Duration = Duration::from_millis(25);
 
 /// The most one connection waits for a greeting.
-pub const GREETING_READ: Duration = Duration::from_secs(1);
+pub(crate) const GREETING_READ: Duration = Duration::from_secs(1);
 
 /// What one call to `start` came to.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -129,12 +129,12 @@ pub struct ServerToStart {
 
 impl ServerToStart {
     /// The folder the instance's files sit in.
-    pub fn directory(&self) -> PathBuf {
+    pub(crate) fn directory(&self) -> PathBuf {
         return self.directory.clone();
     }
 
     /// The file the service's output is appended to.
-    pub fn log(&self) -> PathBuf {
+    pub(crate) fn log(&self) -> PathBuf {
         return log_file::path(self.directory().as_path(), self.instance.as_str());
     }
 
@@ -156,7 +156,7 @@ impl ServerToStart {
     /// ```ts
     /// server.arguments() // ['monochromatic-git-policy-cli', 'service', 'run', '--path', path, '--journal', journal, '--git', git, '--instance', instance]
     /// ```
-    pub fn arguments(&self) -> Vec<std::ffi::OsString> {
+    pub(crate) fn arguments(&self) -> Vec<std::ffi::OsString> {
         // The three words that select the service mode, then the ones it needs to serve this worktree.
         let mut words: Vec<std::ffi::OsString> = vec![
             text_argument("monochromatic-git-policy-cli"),
@@ -384,7 +384,7 @@ fn waits_for_a_greeting_of(
 /// ```ts
 /// accepts(address) // connect succeeds
 /// ```
-pub fn accepts(address: &Bind) -> bool {
+pub(crate) fn accepts(address: &Bind) -> bool {
     return match connect(address) {
         // The connection was made: a process holds this address.
         Ok(_stream) => true,
@@ -407,7 +407,7 @@ pub fn accepts(address: &Bind) -> bool {
 /// ```ts
 /// answered(address) // connect + read one line in 1 s
 /// ```
-pub fn answered(address: &Bind) -> bool {
+pub(crate) fn answered(address: &Bind) -> bool {
     let Ok(stream) = connect(address) else {
         return false;
     };
@@ -432,7 +432,7 @@ pub fn answered(address: &Bind) -> bool {
 /// ```ts
 /// waitsForAGreeting(address, bound) // a greeting before the bound
 /// ```
-pub fn waits_for_a_greeting(
+pub(crate) fn waits_for_a_greeting(
     address: &Bind,
     bound: Duration,
 ) -> bool {
@@ -632,7 +632,7 @@ impl Drop for StarterMarker {
         // What: The marker goes only while it still holds this command's own text.
         // Why:  Removed by its path alone, a finishing start removed the marker another command had published by then, and a
         //       third command then took that empty place: two starts beside one worktree.
-        if matches!(std::fs::read_to_string(&self.path), Ok(current) if current == self.content) {
+        if matches!(read_plain_text(self.path.as_path()), Ok(current) if current == self.content) {
             let _removed: std::io::Result<()> = std::fs::remove_file(&self.path);
         }
     }

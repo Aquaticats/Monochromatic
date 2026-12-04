@@ -516,6 +516,25 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks at whether the manager dropped this worktree's units, on the synchronous face of provisioning",
     },
     Allowed {
+        file: "service/service_server_start_by_the_wrapper.rs",
+        rule: "blocking-sleep",
+        why: "the pause between two looks for a start's greeting, and the pause between the two starts one command makes, on the \
+              synchronous commit command's own thread: the start runs where `provision` ran, before the submit, and no task \
+              awaits it, so a `tokio::time::sleep` here would pause a worker of a runtime this call never builds. The whole wait \
+              ends at the caller's bound (`START_WAIT`, 10 s, or the hand-over's 2 s) and at nothing later, which the control \
+              `a_start_that_cannot_greet_names_its_log_within_its_bound` shows. The entry goes when the commit's start is a task \
+              that awaits the greeting",
+    },
+    Allowed {
+        file: "service/service_server_start_spawns_a_detached_process.rs",
+        rule: "blocking-sleep",
+        why: "the pause between looks at the middle process, which forks and exits in a few system calls, and the pause of the \
+              bounded read of the number it wrote, both on the synchronous commit command's own thread and both bounded by \
+              `MIDDLE_PROCESS_WAIT` (2 s). `fork` is not a wait the runtime can end: nothing awaits the child, so the pause is \
+              the caller's own and ends at its bound. The entry goes when the start is a task, where the middle process is \
+              awaited",
+    },
+    Allowed {
         file: "landing/service_index_prestage_making_control_window.rs",
         rule: "blocking-sleep",
         why: "the pause between looks for a control's release file while the step a making takes is parked, and only the control \

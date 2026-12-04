@@ -100,7 +100,7 @@ fn start_the_server(server: &ServerToStart) -> Result<(), ClientFailure> {
 /// ```ts
 /// notGreeted('/run/user/1000/monochromatic-git-policy-cli/3f9a.log') // 'the commit service was started and sent no greeting ...'
 /// ```
-pub fn not_greeted(log: &std::path::Path) -> String {
+pub(crate) fn not_greeted(log: &std::path::Path) -> String {
     return format!(
         "the commit service of this worktree was started and sent no greeting within {} seconds, so this commit was not \
          made. Its output is in {}; if it says nothing, remove that file and the address beside it and run the commit \

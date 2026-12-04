@@ -50,17 +50,17 @@ use std::path::{
 /// How long the middle process is waited for before the start is called done anyway.
 /// It forks and exits, which is a few system calls;
 /// a bound keeps a stopped machine from holding a commit at a wait nobody watches.
-pub const MIDDLE_PROCESS_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+pub(crate) const MIDDLE_PROCESS_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// What a detached start needs.
 #[derive(Clone, Debug)]
-pub struct Detached {
+pub(crate) struct Detached {
     /// The program to run.
-    pub program: PathBuf,
+    pub(crate) program: PathBuf,
     /// Its arguments, without the program's own name.
-    pub arguments: Vec<OsString>,
+    pub(crate) arguments: Vec<OsString>,
     /// The file its standard output and standard error are appended to.
-    pub log: PathBuf,
+    pub(crate) log: PathBuf,
 }
 
 /// What:
@@ -78,7 +78,7 @@ pub struct Detached {
 /// ```ts
 /// spawnDetached(detached) // throws only when the descriptors cannot be opened
 /// ```
-pub fn spawn(detached: &Detached) -> std::io::Result<Option<i32>> {
+pub(crate) fn spawn(detached: &Detached) -> std::io::Result<Option<i32>> {
     let nothing: OwnedFd = std::fs::OpenOptions::new()
         .read(true)
         .open("/dev/null")?
@@ -352,7 +352,7 @@ fn wait_for_the_middle_process(middle: libc::pid_t) -> std::io::Result<()> {
 /// Why:
 ///  The character strings the `execv` takes are made from these words before the first fork,
 ///  so a caller that names an address or a folder hands it over as the argument it is.
-pub fn argument(path: &Path) -> OsString {
+pub(crate) fn argument(path: &Path) -> OsString {
     return path.as_os_str().to_os_string();
 }
 
@@ -361,7 +361,7 @@ pub fn argument(path: &Path) -> OsString {
 /// Why:
 ///  The three words that select the service mode and the options it is given are this program's own text,
 ///  and each is one word of the argument list.
-pub fn text_argument(text: &str) -> OsString {
+pub(crate) fn text_argument(text: &str) -> OsString {
     return OsStr::new(text).to_os_string();
 }
 

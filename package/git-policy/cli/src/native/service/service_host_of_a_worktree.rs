@@ -36,7 +36,7 @@ use std::path::{
 ///  `.run` is four characters, which leaves a socket address the room it needs for an instance name
 ///  (`the_fallback_folder_leaves_room_for_a_socket_name`), and it says what it holds without a word of this program's
 ///  own invention.
-pub const FALLBACK_FOLDER: &str = ".run";
+pub(crate) const FALLBACK_FOLDER: &str = ".run";
 
 /// What one command needs to reach or start a worktree's commit service.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -44,21 +44,21 @@ pub struct ServiceHost {
     /// The account's runtime folder (`XDG_RUNTIME_DIR`),
     /// where the sockets live and which is emptied at logout,
     /// or the folder below the home that stands in for it (`runtime_directory`).
-    pub runtime_dir: PathBuf,
+    pub(crate) runtime_dir: PathBuf,
     /// The account's state folder (`XDG_STATE_HOME`,
     /// else `~/.local/state`),
     /// where the services' journals live.
-    pub state_dir: PathBuf,
+    pub(crate) state_dir: PathBuf,
     /// The wrapper's own executable,
     /// which is also the service's program.
-    pub service_binary: PathBuf,
+    pub(crate) service_binary: PathBuf,
     /// The real Git the service runs.
-    pub git: PathBuf,
+    pub(crate) git: PathBuf,
     /// The worktree's instance name (`service_instance::instance_of`).
-    pub instance: String,
+    pub(crate) instance: String,
     /// The worktree's own Git directory,
     /// written beside the socket so the sweep of removed worktrees knows whose service it is.
-    pub git_dir: PathBuf,
+    pub(crate) git_dir: PathBuf,
 }
 
 impl ServiceHost {
@@ -67,17 +67,17 @@ impl ServiceHost {
     /// Why:
     ///  The wrapper makes it private before a server listens in it, and a person told where a service's files are reads
     ///  this folder.
-    pub fn socket_directory(&self) -> PathBuf {
+    pub(crate) fn socket_directory(&self) -> PathBuf {
         return self.runtime_dir.join(SOCKET_DIRECTORY);
     }
 
     /// The address this worktree's service listens at.
-    pub fn socket(&self) -> PathBuf {
+    pub(crate) fn socket(&self) -> PathBuf {
         return socket_path(self.runtime_dir.as_path(), self.instance.as_str());
     }
 
     /// The folder this worktree's service keeps its journal in.
-    pub fn journal(&self) -> PathBuf {
+    pub(crate) fn journal(&self) -> PathBuf {
         return journal_of(
             &self.state_dir.join(SERVICE_UNIT.current),
             self.instance.as_str(),
@@ -88,7 +88,7 @@ impl ServiceHost {
     /// Why:
     ///  The address is decided by `service_address_of_a_worktree.rs`,
     ///  which answers a socket file when the runtime directory's path fits one and the kernel's own name when it does not.
-    pub fn server(&self) -> ServerToStart {
+    pub(crate) fn server(&self) -> ServerToStart {
         let address: crate::service_server::Bind =
             crate::service_address_of_a_worktree::socket_address_of(
                 self.runtime_dir.as_path(),
@@ -119,7 +119,7 @@ impl ServiceHost {
 /// ```ts
 /// stateDirOf(stateHome, home) // stateHome || home && join(home, '.local/state')
 /// ```
-pub fn state_dir_of(
+pub(crate) fn state_dir_of(
     state_home: Option<&Path>,
     home: Option<&Path>,
 ) -> Option<PathBuf> {
@@ -151,7 +151,7 @@ pub fn state_dir_of(
 /// ```ts
 /// runtimeDirectory({ named: process.env.XDG_RUNTIME_DIR, home: process.env.HOME }) // `${home}/.run` or undefined
 /// ```
-pub fn runtime_directory(
+pub(crate) fn runtime_directory(
     named: Option<&Path>,
     home: Option<&Path>,
 ) -> Option<PathBuf> {

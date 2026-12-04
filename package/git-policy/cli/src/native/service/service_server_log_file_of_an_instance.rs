@@ -26,7 +26,7 @@ use std::path::{
 };
 
 /// The ending of the file one instance's output goes to.
-pub const LOG_ENDING: &str = ".log";
+pub(crate) const LOG_ENDING: &str = ".log";
 
 /// What:
 ///  The file the output of one instance's service goes to,
@@ -39,7 +39,7 @@ pub const LOG_ENDING: &str = ".log";
 /// ```ts
 /// pathOfInstance('/run/user/1000/monochromatic-git-policy-cli', '3f9a') // '/run/user/1000/monochromatic-git-policy-cli/3f9a.log'
 /// ```
-pub fn path(
+pub(crate) fn path(
     directory: &Path,
     instance: &str,
 ) -> PathBuf {
