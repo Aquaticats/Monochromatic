@@ -565,6 +565,43 @@ and ends before the crease band (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
+### How long the pill stays
+
+The Undo and notice pill stays for its own visible time (D8):
+four seconds,
+which the two-line error message shares (D83).
+While the user is on the pill that time stops (D8 as amended on 2026-12-04):
+keyboard focus inside its `Undo` control or its dismiss control,
+and the pointer anywhere over the card,
+both hold the message,
+and the whole visible time starts over once focus and the pointer have both left,
+so a keyboard user who tabs to `Undo` near the end still has the whole time to read the pill.
+Until that record both apps hid the pill after a fixed four seconds whatever the user was doing.
+
+When the user has set a longer system accessibility timeout the pill follows it:
+`FeedbackHostState` asks the platform through `AccessibilityManager.getRecommendedTimeoutMillis`
+with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` always,
+and `FLAG_CONTENT_CONTROLS` only when the message carries an action,
+which is the call Material 3's snackbar host makes
+(`SnackbarDuration.toMillis` in `SnackbarHost.kt`),
+so the `Time to take action` setting's ten seconds or two minutes lengthens the pill,
+and the platform's answer for an indefinite timeout keeps it until the user dismisses it.
+The platform is asked on API 29 and later;
+an older device keeps the message's own time.
+
+[`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
+reads both signals in composition,
+`Modifier.hoverable` for the pointer and `Modifier.onFocusChanged` for focus inside the pill,
+and reports each change through `onInUseChange`,
+which `PlayerHost` passes to the host's `hold` and `release`.
+`core/FeedbackQueue.kt` keeps the stop on the entry itself,
+so a message that is dismissed,
+expired or replaced takes its stop with it,
+and a held message asks the expiry effect for no wake-up at all.
+`FeedbackQueueTest`, `FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause,
+the restart and a longer platform timeout,
+and the wiring case focuses the real pill's `Undo` control and reads the queue it left.
+
 ### What colour the Undo and notice pill takes
 
 The Undo and notice messages take the theme's **inverse** roles (D8 as amended on 2026-12-04):

@@ -1738,6 +1738,37 @@ expiring or being dismissed moves neither the folder browser,
 the track viewport nor the deck,
 and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
 
+#### How long the pill stays
+
+The Undo and notice pill stays for its own visible time,
+which `visible_time_ms` in `src/ui_overlays_model.rs` sets:
+the larger of 4 s and 2 s plus 60 ms for each character,
+raised to 8 s for a message with an action or a long detail,
+and never more than 15 s.
+The two-line error message keeps its own timing (D83).
+While the user is on the pill that time stops (D8 as amended on 2026-12-04):
+keyboard focus inside its `Undo` control or its dismiss control,
+and the pointer anywhere over the card,
+both hold the message,
+and the whole visible time starts over once focus and the pointer have both left,
+so a keyboard user who tabs to `Undo` near the end still has the whole time to read the pill.
+Until that record the pill was hidden after its time whatever the user was doing.
+
+`ui/overlays.slint` reports the two signals from the card itself:
+its touch-area shield answers the pointer over the whole card,
+and its two `FocusStop`s report focus through their own gained and lost handlers,
+and an error card reports nothing.
+The report reaches `wire_pill_hold` in `src/ui_overlays.rs`,
+which holds the message with `FeedbackQueue::hold` and times it again with `FeedbackQueue::release`.
+The stop lives on the queue's entry,
+so a message that is dismissed,
+expired or replaced takes its stop with it,
+and a held message asks the expiry timer for no wake-up at all.
+`src/feedback_tests.rs` pins the pause,
+the restart and the untouched error message on exact clock values,
+and `src/ui_interaction_window_tests.rs` moves a real pointer over the drawn card and presses real `Tab` keys onto
+the pill's controls, then reads the expiry the window scheduled.
+
 #### What colour the pill takes
 
 The Undo and notice pill takes the theme's inverse roles (D8 as amended on 2026-12-04):
