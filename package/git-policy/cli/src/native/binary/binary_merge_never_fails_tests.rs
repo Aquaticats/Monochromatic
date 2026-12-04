@@ -1600,7 +1600,9 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
     let fixture: Fixture = fixture("merge-open-waits-and-lands");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
-    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+        .trim()
+        .to_owned();
     let mut command: Command = wrapped_commit(
         &fixture,
         repo.as_path(),
@@ -1689,7 +1691,9 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
     let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
-    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+        .trim()
+        .to_owned();
     let mut command: Command = wrapped_commit(
         &fixture,
         repo.as_path(),
@@ -1744,7 +1748,12 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
         "the open merge is concluded by its owner: {}",
         String::from_utf8_lossy(continued.stderr.as_slice())
     );
-    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let landed: String = git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()])
+        .trim()
+        .to_owned();
     // The next command in the worktree lands the held merge.
     let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(
@@ -1754,8 +1763,8 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
         String::from_utf8_lossy(looked.stderr.as_slice())
     );
     assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
-        side,
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        landed,
         "the held merge is the branch"
     );
     assert_eq!(
@@ -1792,7 +1801,9 @@ fn an_aborted_open_merge_lets_the_held_merge_land() {
     let fixture: Fixture = fixture("merge-open-aborted");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
-    let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
     let mut command: Command = wrapped_commit(
         &fixture,
         repo.as_path(),
@@ -1814,8 +1825,8 @@ fn an_aborted_open_merge_lets_the_held_merge_land() {
     let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(looked.code, Some(0));
     assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
-        side,
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()]).trim(),
         "the held merge is the branch"
     );
     assert_eq!(
@@ -1892,8 +1903,8 @@ fn a_commit_that_concludes_the_open_merge_concludes_it_and_the_held_merge_lands_
     let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(looked.code, Some(0));
     assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
-        side,
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()]).trim(),
         "the held merge is the branch"
     );
     assert_eq!(
