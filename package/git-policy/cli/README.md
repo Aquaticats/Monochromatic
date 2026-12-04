@@ -4539,18 +4539,23 @@ the bytes that clean displaces are kept under the repository's Git directory and
 Times measured on this repository are in `doc/planning/cli-git-main-worktree-ignored-copy.md`,
  section "Package-manager state of a new worktree".
 
-#### The clone route's repair and its watches, built and reached by no command
+#### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end through the same repair a copied worktree gets,
 so where the ZFS route serves an add,
 `pnpm install --offline --frozen-lockfile`,
 the Cargo prewarm and member clean,
 and the mise launchers' repair run there too.
-What plan step 21 adds is reached by no command:
+The end of that add then asks whether the slot still names the directory object the record holds:
 `src/native/worktree_clone_watch_rebinding/` decides whether a watch set before the mount is blind,
 because a mount over the slot covers the directory object Git registered there,
 and writes the sentence naming the watches you must reopen;
 it never reopens another program's watch and never stops Git's fsmonitor daemon.
+The add's end prints that sentence once,
+after the repair and before it writes the record's last phase.
+Where the comparison cannot read the record's object or the slot,
+it prints one line saying so instead.
+Neither changes the add's status or its records.
 The skip of the separate ignored-file copy after a successful clone fill is not built yet,
 so every rung still copies the ignored files.
 
