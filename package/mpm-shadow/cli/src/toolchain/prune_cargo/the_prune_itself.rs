@@ -111,6 +111,12 @@ use super::the_version_directories_under_the_toolchain_root::{
 };
 /// Imports every version directory the scan found.
 use super::the_versions_on_disk::present_versions;
+/// Imports the read of this account's processes,
+/// which keeps a version a running process holds or may hold.
+use super::what_the_running_processes_hold::{
+    WhatTheRunningProcessesHold,
+    what_the_running_processes_hold,
+};
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
@@ -186,16 +192,19 @@ pub(super) fn tool_directories(
 /// whichever route installed them.
 /// Only tools some known lock names are judged:
 /// an archive directory nothing names cannot be told from a third-party tool's.
+/// A version a running process holds stays,
+/// so the files it is reading are not unlinked under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pruneArchives(scope: Scope, named: Map<string, NamedArchive>, dryRun: boolean): string[]
+/// function pruneArchives(scope: Scope, named: Map<string, NamedArchive>, dryRun: boolean, removed: string[], held: WhatTheRunningProcessesHold): void
 /// ```
 fn prune_archives(
     scope: &Scope,
     named: &BTreeMap<String, NamedArchive>,
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
+    running: &WhatTheRunningProcessesHold,
 ) -> Result<(), ToolchainError> {
     let present = present_archive_versions(&scope.toolchain_root, named);
     if !dry_run {
@@ -210,6 +219,17 @@ fn prune_archives(
     for (id, version) in plan_archive_prune(&present) {
         let directory: PathBuf = tool_install_dir(&scope.toolchain_root, &id, &version)
             .map_err(|error| return after_removing(error, removed))?;
+        // What: whether a running process holds this version.
+        // Why: the files a running program reads are unlinked under it by a removal,
+        // so a version a process holds is no version this pass deletes, and the next pass judges it again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (running.keeps(directory)) continue;
+        // ```
+        if running.keeps(&directory) {
+            continue;
+        }
         // What: whether this run unlinked the copy, which is false when another prune took it first.
         // Why: the same rule the cargo versions follow, on the same window between this run's read and its deletions.
         //
@@ -249,6 +269,21 @@ pub fn prune_toolchain(
     // Read after the locks, such a version would look like one no lock names, which is exactly what gets deleted.
     let present = present_versions(&scope.toolchain_root)
         .map_err(|error| return after_removing(error, &[]))?;
+    // What: the one read of this account's own processes that this pass makes,
+    //  taken before any lock is read and before anything is deleted, and handed to every deletion site below.
+    // Why: a kernel answers no question from a version directory to the processes holding it, and reading the table
+    //  again at each site would read the same answer once per candidate;
+    //  a version a running process holds stays, so a tool being used is not pulled out from under it
+    //  (`what_the_running_processes_hold.rs` carries the records this rule is the owner's).
+    //  What the read leaves open is the window between it and the deletions: a process that opens a version after
+    //  it is not seen, which is the same window the listing below leaves for a version that arrives late.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const running = whatTheRunningProcessesHold(scope.toolchainRoot);  // before any lock is read
+    // ```
+    let running: WhatTheRunningProcessesHold =
+        what_the_running_processes_hold(&scope.toolchain_root);
     // What: every tool directory under the toolchain root, and every version directory each of them holds, listed
     //  here, before any lock is read, and handed to the two passes that judge them.
     // Why: those passes delete version directories, and a version that finishes installing after a listing taken
@@ -377,6 +412,20 @@ pub fn prune_toolchain(
         ) {
             continue;
         }
+        // What: whether a running process holds this version.
+        // Why: the files a running program reads are unlinked under it by a removal, so a version a process holds is no
+        //  version this pass deletes.
+        //  It leaves the plan here rather than at the removal, because everything after this point asks the plan which
+        //  versions stay: the `current` link must not be moved from a version that stays, and the crate's directory
+        //  must not be removed while a version of it is still there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (running.keeps(directory)) continue;
+        // ```
+        if running.keeps(&directory) {
+            continue;
+        }
         planned.push((crate_name, version, directory));
     }
     if !dry_run {
@@ -481,8 +530,19 @@ pub fn prune_toolchain(
             }
         }
     }
-    prune_archives(scope, &names.repository_archives, dry_run, &mut removed)?;
-    prune_version_directories(&copies_the_walk_judges, dry_run, &mut removed)?;
+    prune_archives(
+        scope,
+        &names.repository_archives,
+        dry_run,
+        &mut removed,
+        &running,
+    )?;
+    prune_version_directories(
+        &copies_the_walk_judges,
+        dry_run,
+        &mut removed,
+        &running,
+    )?;
     prune_hidden_siblings(&names.every_archive, &listed, dry_run, &mut removed)?;
     return Ok(removed);
 }

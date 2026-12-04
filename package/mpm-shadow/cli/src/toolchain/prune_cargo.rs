@@ -31,6 +31,8 @@
 //! and the copies among them kept for want of a completion marker, with the line about each
 //! (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
+//! the one read of this account's processes that keeps a version a running process holds
+//! (`what_the_running_processes_hold`),
 //! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
@@ -47,6 +49,7 @@
 //! export * from './prune_cargo/the_versions_on_disk.ts';
 //! export * from './prune_cargo/the_version_directories_under_the_toolchain_root.ts';
 //! export * from './prune_cargo/what_a_failed_run_says_it_removed.ts';
+//! export * from './prune_cargo/what_the_running_processes_hold.ts';
 //! export * from './prune_cargo/the_tool_folders_no_known_lock_names.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
@@ -84,6 +87,9 @@ mod the_versions_on_disk;
 pub(crate) mod the_versions_the_pass_keeps;
 /// What a failed run says it has already removed.
 mod what_a_failed_run_says_it_removed;
+/// The one read of this account's own processes a pass makes,
+/// and what it keeps a version for.
+mod what_the_running_processes_hold;
 /// The cargo versions and release-archive tools the known locks name.
 mod what_the_known_locks_name;
 
@@ -113,5 +119,15 @@ pub(crate) use self::what_a_failed_run_says_it_removed::{
 /// which a locked worktree lost to another run is allowed to be missing from.
 #[cfg(test)]
 pub(crate) use self::what_the_known_locks_name::named_by_all;
+/// Re-exports the read of this account's processes,
+/// the answer a control names instead of this machine's table,
+/// and the guard that arms it,
+/// which the controls of a version a running process holds drive a pass through.
+#[cfg(test)]
+pub(in crate::toolchain) use self::what_the_running_processes_hold::{
+    WhatTheRunningProcessesHold,
+    a_scan_a_control_named,
+    read_the_table_as,
+};
 /// Re-exports what one lock's text names.
 pub use self::what_the_known_locks_name::named_versions;

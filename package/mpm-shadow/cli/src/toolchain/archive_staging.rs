@@ -169,6 +169,16 @@ pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
     read_as_a_proc_that_hides_records,
     start_time_of_a_process,
 };
+/// Re-exports the read of one process's start and its three answers,
+/// which the cleanup of the version directories makes for a process it cannot describe
+/// (`prune_cargo/what_the_running_processes_hold.rs`).
+/// Why it is here and not there:
+/// one record is read by one reader,
+/// and that reader already tells a process that ended from a record that could not be read.
+pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
+    StartTime,
+    start_time_of,
+};
 /// Imports the owner of a hidden sibling,
 /// and re-exports it and the reads of a process's record for a caller that builds one of these names itself,
 /// with the check on the boot field of a name.

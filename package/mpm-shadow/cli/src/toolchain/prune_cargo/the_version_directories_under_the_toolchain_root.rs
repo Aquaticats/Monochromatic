@@ -101,6 +101,9 @@ use super::what_a_failed_run_says_it_removed::{
     after_removing,
     what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
+/// Imports the read of this account's processes,
+/// which keeps a version a running process holds or may hold.
+use super::what_the_running_processes_hold::WhatTheRunningProcessesHold;
 /// Imports what the known locks say about one tool's copies,
 /// and everything the passes of this command read them into.
 use super::what_the_known_locks_name::{
@@ -605,21 +608,25 @@ pub(super) fn the_copies_the_walk_judges(
 /// What:
 /// Removes (or,
 /// with `dry_run`,
-/// lists) every copy `the_copies_the_walk_judges` answers with whose finish shows here and showed at the listing.
+/// lists) every copy `the_copies_the_walk_judges` answers with whose finish shows here and showed at the listing,
+/// and that no running process holds.
 /// Why:
 /// This is the cleanup the version-keyed layout needs for those routes as much as for `cargo-binstall`,
 /// and the rule is the one this command already owns:
 /// a version any known lock names stays,
 /// because that lock may be another tree's and that tree may run it.
+/// A version a running process holds stays for the same reason a lock's does:
+/// removing it unlinks the files that program is reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pruneVersionDirectories(copies: ACopyTheWalkJudges[], dryRun: boolean, removed: string[]): void
+/// export function pruneVersionDirectories(copies: ACopyTheWalkJudges[], dryRun: boolean, removed: string[], running: WhatTheRunningProcessesHold): void
 /// ```
 pub(super) fn prune_version_directories(
     copies: &[ACopyTheWalkJudges],
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
+    running: &WhatTheRunningProcessesHold,
 ) -> Result<(), ToolchainError> {
     for copy in copies {
         // What: the version directory itself, which is what the removal takes.
@@ -630,6 +637,19 @@ pub(super) fn prune_version_directories(
         // const path = copy.path;
         // ```
         let path: PathBuf = copy.path.clone();
+        // What: whether a running process holds this copy.
+        // Why: a removal takes the files a running program is reading,
+        //  so a copy a process holds is no copy this walk removes, and the next pass judges it again.
+        //  The question is asked before the finish questions because a copy that is skipped here is never moved
+        //  aside, and moving a copy a process holds aside is the loss this rule prevents.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (running.keeps(path)) continue;
+        // ```
+        if running.keeps(&path) {
+            continue;
+        }
         // What: the programs a known lock declares for this tool, which the finish question reads.
         // Why: a copy that no longer holds one of them is not finished, so it stays.
         //
