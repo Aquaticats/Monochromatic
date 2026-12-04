@@ -34,7 +34,9 @@ The control named this machine's first process,
 Measured on the round's own machine,
 inside the image the gate's own task had just built,
 started with the bounds the rented gate gives the suite
-(`--rm --init --network=none` and the gate's memory, CPU, process and disk bounds):
+(`--rm --init --network=none` and the gate's memory,
+CPU,
+process and disk bounds):
 
 ```text
 $ podman inspect --format '{{.Config.User}}' localhost/git-policy-native-test:development
@@ -48,7 +50,7 @@ podman-init
 2 1 sh
 ```
 
-So, in that container:
+So in that container:
 
 - the image's own `USER 1000:1000` is what the container runs as,
   and the suite is not root;
@@ -56,7 +58,8 @@ So, in that container:
   `/run/podman-init`,
   and the image's command is its direct child;
 - the same container started **without** `--init` has the command itself as the first process
-  (`/proc/1/comm` answered `sh`, and `$$` was `1` with parent `0`),
+  (`/proc/1/comm` answered `sh`,
+  and `$$` was `1` with parent `0`),
   so a signal to the first process then lands on the suite directly.
 
 The first process is therefore a process **of the suite's own account**,
@@ -95,10 +98,13 @@ which in the gate's container is `cargo nextest run`,
 and it does not end itself:
 its own status shows `SigCgt: 0000000000000000` and a blocked mask of `fffffffc3ffbfa07`,
 and a first process of a PID namespace ignores the signals whose disposition is the default
-(`pid_namespaces(7)`, "Only signals for which the init process has established a signal handler can be sent to it by
+(`pid_namespaces(7)`,
+"Only signals for which the init process has established a signal handler can be sent to it by
 other members of the PID namespace").
 That is why the stage's own answer was `survived`:
-it sent `SIGTERM`, then `SIGKILL`, and neither ended the process it had pinned.
+it sent `SIGTERM`,
+then `SIGKILL`,
+and neither ended the process it had pinned.
 
 ## Root cause
 
@@ -116,7 +122,8 @@ In the gate's container it is false twice over:
  the first process belongs to the suite's own account,
 and the container's first process is the program that started the whole suite.
 The stage then did exactly what it is built to do
-(`blocker_end.rs`, `end_the_blockers`):
+(`blocker_end.rs`,
+`end_the_blockers`):
 it pinned the number and its start time through `pidfd_open(2)`,
 sent `SIGTERM` through `pidfd_send_signal(2)`,
 the engine's init forwarded it to `cargo nextest run`,
@@ -135,13 +142,15 @@ What went wrong is that a control named a process **it did not start**.
 - the task the stage is handed is a child of the control's own,
   started with `spawn_owned_quiet` and in a process group of its own,
   so a wrong signal can reach only that child and cannot end the runner;
-- the state the control is about, `unproven`,
+- the state the control is about,
+  `unproven`,
   is stated by the control itself through
   `crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1)`,
   which is the crate's existing control for "no descriptor may be made",
   because a limit that refused `pidfd_open` would refuse the `/proc` reads too;
 - the process table is read before and after the stop:
-  this process and every process below it, this machine's first process,
+  this process and every process below it,
+  this machine's first process,
   and the runner that started this process,
   and the test is green only when nothing changed.
 
@@ -166,7 +175,8 @@ with the three tests that a signal once ended passing beside it.
   and is the cheapest way to see a control in the container.
   `native:rented:gate` has no filter option;
   a round that wants the gate's **own** bounds for a filtered run starts the container from the package's own modules
-  (`gateContainerBounds` and `containerBoundsOf`), as this round's one-off program did.
+  (`gateContainerBounds` and `containerBoundsOf`),
+  as this round's one-off program did.
 - On a rootful engine the rented gate's suite carries `--security-opt apparmor=unconfined`
   (`bin/native-rented-gate-images.ts`),
   and `bin/test-native-container.ts` carries the seccomp profile only.
@@ -175,4 +185,5 @@ with the three tests that a signal once ended passing beside it.
   (`blocker_end::tests::a_request_ends_a_locked_namespaces_tasks` and its sibling answered
   `unshare answered open refused for /proc/<pid>/ns/mnt with errno 2`),
   and a run with the gate's own bounds runs both green.
-  That difference is the engine's profile, not the control's.
+  That difference is the engine's profile,
+  not the control's.

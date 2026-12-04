@@ -639,12 +639,11 @@ fn a_line_that_cannot_be_read_refuses_before_any_stop() {
 }
 
 /// What:
-///  The processes this control started, and the two processes outside them whose
-///  end a signal it never made would show,
+///  The processes this control started,
+///  and the two processes outside them whose end a signal it never made would show,
 ///  as the kernel's own table answered them at one moment.
 /// Why:
-///  A control that hands the stage a task has to say afterwards what the stage did
-///  to the rest of the machine,
+///  A control that hands the stage a task has to say afterwards what the stage did to the rest of the machine,
 ///  and the table is the whole of that record:
 ///  this process and everything below it are the fixture's own,
 ///  and this machine's first process and the runner that started this process are
@@ -662,9 +661,12 @@ fn a_line_that_cannot_be_read_refuses_before_any_stop() {
 struct TheTableThisControlReads {
     /// The number and start time of this process and of every process below it.
     ours: BTreeMap<i32, u64>,
-    /// This machine's first process, as its start time and its state letter.
+    /// This machine's first process,
+    /// as its start time and its state letter.
     first: Option<(u64, char)>,
-    /// The runner that started this process, as its number, its start time and its state letter.
+    /// The runner that started this process,
+    /// as its number,
+    /// its start time and its state letter.
     runner: Option<(i32, u64, char)>,
 }
 
@@ -673,8 +675,8 @@ struct TheTableThisControlReads {
 ///  read from the kernel,
 ///  or nothing where the kernel shows no such process.
 /// Why:
-///  A number and a start time are what say a process is still the one that was
-///  read before,
+///  A number and a start time are what say a process is still the one
+///  that was read before,
 ///  and the state letter is what says it is not a zombie.
 ///
 /// In TS you'd write (pseudocode):
@@ -693,11 +695,11 @@ fn the_one_process(pid: i32) -> Option<(u64, char)> {
 
 /// What:
 ///  The table this control reads now:
-///  its own processes, this machine's first process and the runner above it.
+///  its own processes,
+///  this machine's first process and the runner above it.
 /// Why:
 ///  The stop is about to be asked,
-///  and what the machine answered before it is the half a claim about afterwards
-///  needs.
+///  and what the machine answered before it is the half a claim about afterwards needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -748,10 +750,8 @@ fn the_table_this_control_reads() -> TheTableThisControlReads {
 ///  each as one line a reader understands,
 ///  and no line for a process this control ended itself.
 /// Why:
-///  A control that claims nothing else of the machine was touched has to read the
-///  table either side of the act,
-///  and a list of what changed says which process and how rather than a bare
-///  false.
+///  A control that claims nothing else of the machine was touched has to read the table either side of the act,
+///  and a list of what changed says which process and how rather than a bare false.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -806,19 +806,20 @@ fn what_changed_between(
 /// What:
 ///  A stop that makes no progress inside its own wait stops the removal with the
 ///  stage's own sentence,
-///  and the task it could not pin, and every other process of the machine,
+///  and the task it could not pin,
+///  and every other process of the machine,
 ///  received no signal.
 /// Why:
 ///  A task the stage could not pin is no ending,
 ///  and a person has to read what stands rather than a claim that the tasks went.
-///  The task here is a child this control started, in a process group of its own,
+///  The task here is a child this control started,
+///  in a process group of its own,
 ///  and not this machine's first process:
-///  the control this file merged with named the first process as a task no
-///  unprivileged run may pin,
+///  the control this file merged with named the first process
+///  as a task no unprivileged run may pin,
 ///  and in the gate's container the suite is not unprivileged,
 ///  so the stage pinned that process and signalled it.
-///  The gate's own container gives its first process an init program of the same
-///  account as the tests,
+///  The gate's own container gives its first process an init program of the same account as the tests,
 ///  and that program forwards the `SIGTERM` it takes to the command it started,
 ///  which is the suite itself:
 ///  that is what ended four tests of the gate of 2026-12-04 and left 3,720 unrun
@@ -827,12 +828,11 @@ fn what_changed_between(
 ///  state (`refuse_the_next_descriptors`),
 ///  which is the kernel's own answer for a member no descriptor may be made for,
 ///  so the control asks no privilege of the machine it runs on.
-///  Nothing is signalled, and the process table either side of the stop says so:
+///  Nothing is signalled,
+///  and the process table either side of the stop says so:
 ///  this process and every process below it are read with their start times,
-///  and this machine's first process and the runner that started this process are
-///  read with theirs,
-///  so a signal that left the fixture is a list of changes rather than a silent
-///  pass.
+///  and this machine's first process and the runner that started this process are read with theirs,
+///  so a signal that left the fixture is a list of changes rather than a silent pass.
 #[test]
 fn a_task_the_stage_could_not_pin_stops_the_removal() {
     // What: one child of this control's own, in a process group of its own,
@@ -950,8 +950,7 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
 ///  The table a control reads names a child it ended and no other process,
 ///  which is what makes the empty list of the control above mean something.
 /// Why:
-///  A reader that answered "nothing changed" whatever happened would pass the
-///  control above without watching anything,
+///  A reader that answered "nothing changed" whatever happened would pass the control above without watching anything,
 ///  so this control shows the same reader finding one end it made itself
 ///  and no end beside it.
 #[test]
