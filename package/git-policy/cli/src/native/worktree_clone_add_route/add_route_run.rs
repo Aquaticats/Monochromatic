@@ -89,6 +89,10 @@ use crate::worktree_clone_binding_record::registration_home::{
     home_folder,
     open_or_create_home,
 };
+use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::{
+    end_the_record,
+    the_line_of_a_handed_on_removal,
+};
 use crate::worktree_command_facts::CopyFacts;
 use crate::worktree_copy_forward::ForwardedRun;
 use crate::worktree_identity::WorktreeIdentity;
@@ -210,6 +214,25 @@ fn run_the_route(
         Answered::Served(preflight) => preflight,
         Answered::Declined(decline) => return Ok(Answered::Declined(decline)),
     };
+    // What: the line about a handed-on removal of this slot,
+    // read before this add writes the binding of the clone it fills.
+    // Why: the record names the clone the removal destroyed,
+    // and this add is about to write the binding of the clone that replaces it,
+    // so a read after that write would see a slot whose clone is not the record's and say nothing.
+    // The record is this slot's while the slot still holds no clone of this add's,
+    // which is exactly the state a person runs the add in (`the_record_of_a_handed_on_removal.rs`).
+    // The record itself ends after the last step that can refuse,
+    // so an add that refused or was killed leaves it for the next command of that slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handedOn = theLineOfAHandedOnRemoval(route.commonDir, route.slot);
+    // ```
+    let handed_on: Vec<String> =
+        match the_line_of_a_handed_on_removal(route.common_dir.as_path(), route.slot.as_str()) {
+            Some(line) => vec![line],
+            None => Vec::new(),
+        };
     let home: std::fs::File = open_or_create_home(route.common_dir.as_path()).map_err(|error| {
         return StepRefusal::refused(format!(
             "the wrapper's record folder under {} cannot be opened ({error})",
@@ -320,6 +343,22 @@ fn run_the_route(
     finish_the_add(&steps, trash, &mut record)?;
     claim.release().map_err(|error| return StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)))?;
     let mut lines: Vec<String> = steps.out.borrow().clone();
+    // What: the line about a handed-on removal of this slot,
+    // read while the slot still holds no clone of this add's.
+    // Why: the add of a slot is the command the owner's answer of 2026-12-01 gives the record's end to,
+    // and the record is read here,
+    // after the last step that can refuse,
+    // so a person reads it about the slot they have just filled and the add goes on
+    // (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    // "Whether a later command says that a removal handed on to a new program finished").
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lines.push(...handedOn); endTheHandedOnRecord(route.commonDir, route.slot);
+    // ```
+    lines.extend(handed_on);
+    let _ended: Result<(), String> =
+        end_the_record(route.common_dir.as_path(), route.slot.as_str());
     if !plan.quiet {
         lines.push(String::from(FILLED_NOTE));
     }

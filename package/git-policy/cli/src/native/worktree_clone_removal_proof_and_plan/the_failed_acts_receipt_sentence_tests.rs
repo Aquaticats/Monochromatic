@@ -45,6 +45,7 @@ use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_sentence::{
     AReceiptNobodyCouldRead,
+    TheActsLines,
     TheActsReceiptAsAPersonReadsIt,
     the_failed_acts_receipt_sentence,
     the_receipt_that_could_not_be_read,
@@ -96,7 +97,7 @@ fn the_sentence_names_the_slot_the_step_and_the_two_commands() {
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
-        lines: None,
+        lines: TheActsLines::None,
         lines_path: THE_LINES_PATH.into(),
     });
     assert!(
@@ -141,7 +142,7 @@ fn the_sentence_says_what_the_step_word_means_and_what_the_commands_do_not_resto
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
-        lines: None,
+        lines: TheActsLines::None,
         lines_path: THE_LINES_PATH.into(),
     });
     for expected in [
@@ -164,7 +165,7 @@ fn a_step_that_holds_an_escape_cannot_rewrite_the_line() {
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
-        lines: None,
+        lines: TheActsLines::None,
         lines_path: THE_LINES_PATH.into(),
     });
     assert!(
@@ -184,7 +185,7 @@ fn an_act_that_named_no_step_says_so() {
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
-        lines: None,
+        lines: TheActsLines::None,
         lines_path: THE_LINES_PATH.into(),
     });
     assert!(
@@ -331,7 +332,7 @@ fn every_command_the_two_sentences_print_names_the_slot_as_one_word() {
                 the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
                     slot: slot.as_str(),
                     receipt: &receipt,
-                    lines: None,
+                    lines: TheActsLines::None,
                     lines_path: THE_LINES_PATH.into(),
                 }),
             ),
