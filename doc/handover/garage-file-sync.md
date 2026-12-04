@@ -56,7 +56,10 @@ Open:
   The owner asked for a permanent fix the same day.
   The candidate under test is `--compare size,checksum`,
   measured in the troubleshooting doc's section "Candidate 4 measured on this bucket at 2026-12-04T08:36:33-05:00";
-  the live unit and the Mac's agent are unchanged until a throwaway proof and the owner's pick.
+  The throwaway proof passed with `--conflict-resolve path2` and a `hasher` remote on the local side
+  (troubleshooting doc,
+  section "Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00");
+  the live unit and the Mac's agent are unchanged until the owner's pick.
 - The five `main.kdbx.conflictN` copies were removed from this PC,
   the bucket and the Mac at 2026-11-25T23:19:24-05:00.
 - The other 29 conflict copies were resolved by 2026-11-25T23:53:24-05:00,

@@ -487,6 +487,99 @@ This can speed things up on remotes where reading the MimeType takes an extra" r
 Time listings with `lsf`,
 or pass `--no-mimetype`.
 
+## Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00
+
+Garage v2.3.0 (`docker.io/dxflrs/garage:v2.3.0`) in a podman container,
+and the host's rclone v1.76.0 with its own `--config`,
+`--workdir` and `--cache-dir` under `~/temp/agent`,
+so neither the real bucket nor `~/.cache/rclone` was touched.
+Each arm had its own bucket and its own tree of twenty small files,
+and ran the live unit's flags (`--fast-list --use-server-modtime --resilient --recover -v`)
+plus the arm's own:
+
+- A,
+  the live unit:
+  `--conflict-resolve newer`,
+  default compare;
+- B:
+  `--compare size,checksum --conflict-resolve newer`,
+  the local side behind a `hasher` remote (`hashes = md5`,
+  `max_age = off`);
+- D:
+  `--compare size,modtime,checksum --conflict-resolve newer`,
+  hasher;
+- E:
+  `--compare size,checksum --conflict-resolve path2`,
+  hasher.
+
+The scenarios,
+in order,
+on each arm:
+
+1.  Edit a file,
+    wait two seconds,
+    run (the upload),
+    edit it again,
+    run (the settle pass),
+    run.
+2.  A same-size edit on the local side,
+    then a run.
+3.  A same-size edit written to the bucket with `rclone rcat`,
+    then a run.
+4.  A genuine conflict:
+    a different edit on each side,
+    the local one later,
+    then a run.
+
+Results:
+
+- A:
+  scenario 1 raised the conflict and left `.conflict1` on both sides,
+  so the fixture reproduces the recurrence (the control).
+  Scenarios 2 and 3 propagated.
+  Scenario 4 kept the local edit under the name and the bucket's under `.conflict1`.
+- B:
+  scenario 1 raised no conflict;
+  the settle pass logged only `Path2 File changed:
+  size (larger),
+  hash` and uploaded it.
+  Scenarios 2 and 3 propagated.
+  Scenario 4 lost the name on both sides,
+  because every run printed
+  `WARNING: ignoring --conflict-resolve newer as --compare does not include modtime.`
+  and fell back to renaming both copies.
+- D:
+  scenario 1 raised the conflict again:
+  comparing modtime brings the phantom back whatever else is compared.
+- E:
+  scenario 1 raised no conflict.
+  Scenarios 2 and 3 propagated.
+  Scenario 4 kept `f07.txt` with the local edit and left the bucket's edit as `f07.txt.conflict1` on both sides.
+  Every pass exited 0.
+
+The switch itself,
+on a separate bucket synced first with the live flags (one upload,
+so its baseline carried a phantom):
+moving Path2 to a hasher remote with E's flags and no `--resync` exited 7,
+because the listing names change with the path;
+the same command with `--resync` exited 0,
+and the MD5 lists of the local tree and of the bucket were identical before and after.
+So the switch needs one `--resync` per machine,
+and on settled trees that resync copies nothing.
+
+What E gives up:
+`path2` makes each machine keep its own copy under the name when both sides really changed,
+where `newer` kept the later timestamp.
+With two writers `newer` compared one side's authoring time with the other's upload time anyway
+(`doc/planning/garage-bisync-run-on-file-change.md`,
+"Accepted risks and open items"),
+and under both the loser survives as `.conflict1`.
+
+Logs:
+`~/temp/agent/rclone-bisync-conflict-copies-permanent-fix-2026-12-04/keep/throwaway-garage-logs/`,
+which expire with that folder;
+the results above are the durable record.
+
 ## What this analysis got wrong on the way
 
 `--conflict-resolve newer` was first rejected on the grounds that the phantom would make the
