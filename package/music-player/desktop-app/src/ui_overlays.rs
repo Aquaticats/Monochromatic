@@ -288,11 +288,30 @@ fn take_undo_target(id: &str) -> Option<PathBuf> {
 }
 
 /// What:
+/// `set_pill_in_use` stops or restarts the visible time of the message `id`.
+/// Why:
+/// the overlay reports the pointer over the pill or keyboard focus inside it,
+/// and D8's 2026-12-04 amendment keeps the pill while the user is on it
+/// and gives it the whole visible time again once both have left.
+fn set_pill_in_use(
+    id: &str,
+    in_use: bool,
+) {
+    let mut state = overlays().borrow_mut();
+    state.queue = if in_use {
+        state.queue.hold(id)
+    } else {
+        state.queue.release(id, now_ms())
+    };
+}
+
+/// What:
 /// `expire` drops messages whose time has run out,
 /// and reprojects when any were removed.
 /// Why:
 /// the timer calls this periodically,
-/// so messages leave without a user action.
+/// so messages leave without a user action;
+/// a message the user is on is kept by the queue itself.
 fn expire(window: &AppWindow) {
     let changed = {
         let mut state = overlays().borrow_mut();
@@ -351,6 +370,17 @@ pub(crate) fn project(window: &AppWindow) {
 }
 
 /// What:
+/// `wire_pill_hold` registers the overlay's report that the user is on the pill.
+/// Why:
+/// the report stops and restarts the pill's visible time,
+/// and it is wired on its own so a window test can register it without an engine.
+pub(crate) fn wire_pill_hold(app: &AppWindow) {
+    app.on_feedback_pill_in_use(move |id, in_use| {
+        set_pill_in_use(id.as_str(), in_use);
+    });
+}
+
+/// What:
 /// `wire` registers the feedback,
 /// first-run and expiry behaviour on the window.
 /// Why:
@@ -385,6 +415,7 @@ pub(crate) fn wire(
             crate::ui_settings::open_settings(&window);
         }
     });
+    wire_pill_hold(app);
     start_expiry_timer(app);
 }
 

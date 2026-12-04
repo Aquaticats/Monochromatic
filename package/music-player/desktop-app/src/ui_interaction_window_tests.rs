@@ -1164,3 +1164,113 @@ fn file_details_stays_long_enough_to_read_a_path() {
     assert_eq!(toast_texts(&app).len(), 1);
     stays_about(7_800, 15_000);
 }
+
+// ---- D8 as amended on 2026-12-04: the pill's time stops while the user is on it ----
+
+/// What:
+/// `pill_point` gives the window position inside the drawn pill's card.
+/// Why:
+/// the pointer has to be over the card itself,
+/// not over the place where the card would be if a message were showing.
+fn pill_point(app: &AppWindow) -> LogicalPosition {
+    let card = elements(app, "FeedbackOverlay::card")
+        .pop()
+        .expect("the pill is drawn");
+    let (x, y, width, height) = box_of(&card);
+    return LogicalPosition::new(x + width / 2.0, y + height / 2.0);
+}
+
+/// What:
+/// `move_pointer` moves the pointer to a window position and lets the window handle it.
+/// Why:
+/// a hover is what `TouchArea.has-hover` reports,
+/// and only the window's own event path sets it.
+fn move_pointer(
+    app: &AppWindow,
+    position: LogicalPosition,
+) {
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved {
+            position,
+        });
+    settle();
+}
+
+/// What:
+/// `leave_the_pill` moves the pointer off the pill's card into the top-left corner.
+/// Why:
+/// the corner holds no toast,
+/// so the pointer has left the pill as a user does when they move away.
+fn leave_the_pill(app: &AppWindow) {
+    move_pointer(app, LogicalPosition::new(1.0, 1.0));
+}
+
+#[test]
+fn a_pill_under_the_pointer_keeps_its_time_and_starts_it_over_when_the_pointer_leaves() {
+    let (app, _host) = library_window(443.0, 900.0);
+    crate::ui_overlays::wire_pill_hold(&app);
+    crate::ui_overlays::show_notice(&app, "Copied 01 Waterloo.mp3 to the clipboard");
+    advance(16);
+    move_pointer(&app, pill_point(&app));
+    assert_eq!(
+        crate::ui_overlays::first_message_expires_in_ms(),
+        None,
+        "a pill under the pointer asks for no expiry"
+    );
+    assert_eq!(
+        toast_texts(&app),
+        ["Copied 01 Waterloo.mp3 to the clipboard"],
+        "a pill under the pointer is still drawn"
+    );
+    leave_the_pill(&app);
+    // The notice's own visible time is 2 s plus 60 ms for each of its 39 characters, which is 4340 ms.
+    stays_about(4_000, 4_400);
+}
+
+#[test]
+fn a_pill_whose_undo_control_holds_focus_keeps_its_time_and_starts_it_over_when_focus_leaves() {
+    let (app, _host) = library_window(443.0, 900.0);
+    crate::ui_overlays::wire_pill_hold(&app);
+    crate::ui_overlays::show_undo(
+        &app,
+        "Moved 01 Waterloo.mp3 to the trash",
+        std::path::PathBuf::from("/nonexistent-library/Abba/01 Waterloo.mp3"),
+    );
+    advance(16);
+    let mut reached = false;
+    for _ in 0..40 {
+        tap(&app, "Tab");
+        if focus_label(&app) == "feedback-action" {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "Tab reaches the pill's Undo control");
+    assert_eq!(
+        crate::ui_overlays::first_message_expires_in_ms(),
+        None,
+        "a pill whose Undo control holds focus asks for no expiry"
+    );
+    tap(&app, "Tab");
+    assert_eq!(
+        focus_label(&app),
+        "feedback-dismiss",
+        "the next stop is inside the same pill"
+    );
+    assert_eq!(
+        crate::ui_overlays::first_message_expires_in_ms(),
+        None,
+        "focus anywhere inside the pill keeps its whole time"
+    );
+    tap(&app, "Tab");
+    assert_ne!(
+        focus_label(&app),
+        "feedback-dismiss",
+        "another Tab leaves the pill"
+    );
+    let left = crate::ui_overlays::first_message_expires_in_ms().expect("the pill is timed again");
+    assert!(
+        (7_800..=8_200).contains(&left),
+        "the whole visible time starts again once focus left, but it has {left} ms left"
+    );
+}
