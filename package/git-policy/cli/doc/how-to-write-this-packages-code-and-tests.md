@@ -2637,20 +2637,24 @@ so a round reads one word for one thing on both command lines:
 `checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
 the checks' script lays the pushed tree down itself,
 with the four lines the gate's script uses
-(remove the folder, make it, hand it to the machine's account, and unpack as that account),
+(remove the folder,
+make it,
+hand it to the machine's account,
+and unpack as that account),
 so it needs no `gate` call before it.
 It replaces the tree whole,
 as the gate's script does,
 and the crate's compile output lives beside the tree,
 so a `checks` call costs the machine an unpack and a `pnpm install --frozen-lockfile` its account runs
 and never a rebuild.
-The unpack and the install are the account's, as they are in the gate's script:
+The unpack and the install are the account's,
+as they are in the gate's script:
 root unpacking the tree,
 or installing the workspace's dependencies with the account's home in `HOME`,
 leaves files under that home that the account's own tools cannot write,
-and each of the three checks then answers
-`failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`
-instead of running.
+and each of the three checks then answers,
+rather than running,
+`failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
 The other way the defect could have been answered is a refusal that names the call which prepares the machine,
 which costs a round a whole gate,
 whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
