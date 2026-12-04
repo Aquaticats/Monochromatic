@@ -125,12 +125,13 @@ and `src/writer-order.unit.test.ts` fails if either pool stops asking it.
 
 Standard NeuralWatt's `neuralwatt/deepseek-v4.1-flash` is a member again since 2026-12-04,
 placed just before the flex lane.
-The owner typed
+The owner typed:
 "Re-open the Neuralwatt standard pool,
 placed just before the flex pool.
 Retire it whenever flex-10 goes live."
 (the same record,
-"Neuralwatt's standard pool is open again, just before the flex pool").
+"Neuralwatt's standard pool is open again,
+just before the flex pool").
 The lane had closed on 2026-11-11,
 when the owner replaced it with the qwen plan's DeepSeek pool,
 and left this list on 2026-11-26.

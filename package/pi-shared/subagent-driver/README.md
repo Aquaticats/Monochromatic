@@ -1228,13 +1228,14 @@ and the order a run that names no model of its own takes the pools that accept o
 - `neuralwatt`:
   standard DeepSeek,
   20 runs,
-  open again since 2026-12-04:
-  the owner typed
+  open again since 2026-12-04.
+  The owner typed:
   "Re-open the Neuralwatt standard pool,
   placed just before the flex pool.
   Retire it whenever flex-10 goes live."
   (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
-  "Neuralwatt's standard pool is open again, just before the flex pool").
+  "Neuralwatt's standard pool is open again,
+  just before the flex pool").
   It had closed on 2026-11-11,
   when the owner replaced it with the qwen plan's DeepSeek pool,
   and it stayed closed when that pool was itself taken out on 2026-11-13.
@@ -1257,7 +1258,8 @@ and the order a run that names no model of its own takes the pools that accept o
   beside the same change to each virtual selection's `memberPools` here.
 - `neuralwatt-flex`:
   DeepSeek flex,
-  which a run that names no model of its own takes when `qwen-plan-deepseek`, `opencode-go` and `neuralwatt` are full or closed.
+  which a run that names no model of its own takes when `qwen-plan-deepseek`,
+  `opencode-go` and `neuralwatt` are full or closed.
   A start counts this lane at the account's own `flex_floor`,
   read from Neuralwatt's endpoint before the run starts,
   less the owner's margin of 2
@@ -1474,8 +1476,12 @@ which belongs to no pool of this table and so is not listed:
   (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
   "The writer's members become the reviewer's"),
   and both selections ask Neuralwatt's standard lane just before its flex lane since 2026-12-04,
-  when the owner typed "Re-open the Neuralwatt standard pool, placed just before the flex pool."
-  (the same record, "Neuralwatt's standard pool is open again, just before the flex pool").
+  when the owner typed:
+  "Re-open the Neuralwatt standard pool,
+  placed just before the flex pool."
+  (the same record,
+  "Neuralwatt's standard pool is open again,
+  just before the flex pool").
 - `rate-limit-fallback/reviewer`:
   the same four pools.
 
