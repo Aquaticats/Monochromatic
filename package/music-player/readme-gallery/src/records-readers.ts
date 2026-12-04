@@ -1,6 +1,6 @@
 /**
- The readers of the two capture records: each checks the record's shape before a field is read from it, and names the
- command that writes the record a reader is missing.
+ The readers of the two capture records and of the AVIF record: each checks the record's shape before a field is read
+ from it, and names the command that writes the record a reader is missing.
 
  @example
  ```ts
@@ -23,8 +23,10 @@ import type {
   ListedAndroidImage,
   ListedImage,
 } from './capture-list.ts';
+import type { Measurement, } from './avif-settings.ts';
 import type {
   AndroidCapturesRecord,
+  AvifRecord,
   CapturesRecord,
 } from './records.ts';
 
@@ -188,4 +190,91 @@ export async function readAndroidCapturesRecord(path: string,): Promise<AndroidC
       path,
     },) as readonly ListedAndroidImage[],
   };
+}
+
+/**
+ Tells whether a decoded JSON value has the shape of one kept AVIF measurement: its bytes, its score and the settings it
+ was encoded with.
+
+ @param value - one measurement as `JSON.parse` returned it
+
+ @returns whether it holds those fields with the types the list of captures reads
+
+ @example
+ ```ts
+ isMeasurement({ bytes: 5, score: 100, settings: { kind: 'lossless', }, },); // true
+ ```
+ */
+export function isMeasurement(value: unknown,): value is Measurement {
+  if (((typeof value) !== 'object') || (value === null))
+    return false;
+  if ((!('bytes' in value)) || (!('score' in value))
+    || (!('settings' in value)))
+    return false;
+  if (((typeof value.bytes) !== 'number') || ((typeof value.score) !== 'number'))
+    return false;
+  return ((typeof value.settings) === 'object') && (value.settings !== null)
+    && ('kind' in value.settings);
+}
+
+/**
+ Tells whether a decoded JSON value has the shape of the AVIF record: an images list whose every entry names its image,
+ holds the measurement that was kept and holds the list of every measurement.
+
+ @param value - what `JSON.parse` returned
+
+ @returns whether it is the record the AVIF command writes
+
+ @example
+ ```ts
+ isAvifRecord({ images: [], },); // true
+ ```
+ */
+export function isAvifRecord(value: unknown,): value is AvifRecord {
+  if (((typeof value) !== 'object') || (value === null))
+    return false;
+  if ((!('images' in value)) || (!Array.isArray(value.images,)))
+    return false;
+  return value.images
+    .every(function isEntry(entry: unknown,): boolean {
+      if (((typeof entry) !== 'object') || (entry === null))
+        return false;
+      if ((!('name' in entry)) || (!('chosen' in entry))
+        || (!('measurements' in entry)))
+        return false;
+      return ((typeof entry.name) === 'string') && isMeasurement(entry.chosen,)
+        && Array.isArray(entry.measurements,);
+    },);
+}
+
+/**
+ Reads the record an earlier AVIF run wrote, or a record with no images when no run has written one, so a run narrowed
+ to one image keeps what the earlier run measured for every other image.
+
+ @param path - the record's file
+
+ @returns the record, or one with no images when the file is not there
+
+ @throws CheckFailureError when the file is there but is not an AVIF record
+
+ @example
+ ```ts
+ const previous = await readAvifRecordOrNone('/work/avif-measurements.json',);
+ ```
+ */
+export async function readAvifRecordOrNone(path: string,): Promise<AvifRecord> {
+  if (!await pathExists(path,))
+    return { images: [], };
+  /**
+   The record as parsed JSON, whose shape `isAvifRecord` checks before an entry is kept.
+   */
+  const parsed: unknown = JSON.parse(await readFile(
+    path,
+    'utf8',
+  ),);
+  if (!isAvifRecord(parsed,))
+    throw new CheckFailureError(
+      `${path} is not an AVIF record: an image entry lacks its name, its kept measurement or its measurements`,
+    );
+  return parsed;
 }
