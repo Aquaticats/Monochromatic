@@ -12,9 +12,16 @@ use crate::commit_index::{
     list_changed_index_paths,
     write_private_tree,
 };
+use crate::commit_named_ignored_files::{
+    NAMED_IGNORED_CODE,
+    NAMED_IGNORED_CORE_ID,
+    named_ignored_files,
+    named_ignored_message,
+};
 use crate::commit_selection_staging::SelectionStagingFailure;
 use crate::private_index_request::CaptureIndexes;
 use crate::test_support::{
+    REAL_GIT,
     fixture,
     git,
     git_context,
@@ -23,7 +30,10 @@ use crate::test_support::{
     repository,
 };
 use crate::transaction_journal::TransactionMode;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// A repository whose `*.js` files are ignored,
 /// with `lib/_a.js` and `lib/_b.js` and `other.js` force-staged as
@@ -365,3 +375,485 @@ fn a_long_selection_is_carried_in_chunks() {
     );
     remove(root.as_path());
 }
+
+//region What the carry hashes, what it records, and what it still refuses
+
+/// The lines one counter file holds,
+/// each of which one clean-filter run appended.
+/// `usize` counts them because the count of lines is a count in memory,
+/// never a byte length (`u64` and `u32` are its siblings).
+fn counted_lines(counter: &Path) -> usize {
+    let text: String = std::fs::read_to_string(counter).expect("the clean filter's counter");
+    return text.lines().count();
+}
+
+/// What real Git prints for one reading of one index file,
+/// asked with `GIT_INDEX_FILE` naming that file.
+/// `String` owns the bytes because every caller compares text,
+/// and `&str` would borrow a buffer that is dropped here.
+fn index_text(
+    repo: &Path,
+    index: &Path,
+    arguments: &[&str],
+) -> String {
+    let output: std::process::Output = std::process::Command::new(REAL_GIT)
+        .current_dir(repo)
+        .env("GIT_INDEX_FILE", index)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .args(arguments)
+        .output()
+        .expect("a real Git reading of one index file");
+    assert!(
+        output.status.success(),
+        "git {arguments:?} failed: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    return String::from_utf8(output.stdout).expect("UTF-8 Git output");
+}
+
+/// One counted-cleaning repository:
+/// where its fixture is,
+/// where its repository is,
+/// the private indexes beside its real index,
+/// the base revision its commit starts from,
+/// the counter its clean filter appends to,
+/// and the paths the fixture stages as additions.
+/// A record rather than a tuple because six values read by name are what a failing assertion needs.
+struct Counted {
+    /// The fixture's own folder,
+    /// removed by the control that made it.
+    root: PathBuf,
+    /// The repository the commit prepares in.
+    repo: PathBuf,
+    /// The captured and private indexes,
+    /// and the object store the private Git writes to.
+    indexes: CaptureIndexes,
+    /// The commit the explicit-path commit starts from.
+    base: String,
+    /// The file every clean-filter run appends one line to.
+    counter: PathBuf,
+    /// The repository-relative paths staged as additions before the commit.
+    added: Vec<String>,
+}
+
+/// A repository whose added `*.txt` files are each cleaned through a filter that appends one line to a counter per file
+/// it cleans, with those files staged and an index file's own record of them.
+/// Why a clean filter counts hashing:
+/// Git runs a clean filter only for content it reads, so a line in the counter is one file Git hashed.
+fn counted_repository(name: &str) -> Counted {
+    let root: PathBuf = fixture(name);
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let counter: PathBuf = root.join("cleaned-lines");
+    std::fs::write(counter.as_path(), b"").expect("the counter starts empty");
+    // `*.txt filter=counted` is what makes Git clean every text file through the filter below.
+    std::fs::write(repo.join(".gitattributes"), "*.txt filter=counted\n").expect("attributes");
+    std::fs::create_dir(repo.join("lib")).expect("lib");
+    std::fs::write(repo.join("lib").join("keep.txt"), "kept\n").expect("keep");
+    git(repo.as_path(), &["add", ".gitattributes", "lib/keep.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    // The filter appends one line and then passes the bytes through unchanged, so the cleaned content is the file's
+    // own and the object names the two indexes hold agree.
+    git(
+        repo.as_path(),
+        &[
+            "config",
+            "filter.counted.clean",
+            format!(
+                "printf 'cleaned\\n' >> '{}'; cat",
+                counter.to_string_lossy()
+            )
+            .as_str(),
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["config", "filter.counted.required", "true"],
+    );
+    let added: Vec<String> = [
+        "lib/a1.txt",
+        "lib/a2.txt",
+        "notes/a3.txt",
+        "notes/a4.txt",
+        "top.txt",
+    ]
+    .iter()
+    .map(|path| return String::from(*path))
+    .collect();
+    std::fs::create_dir(repo.join("notes")).expect("notes");
+    for path in &added {
+        std::fs::write(repo.join(path), format!("{path} before the commit\n"))
+            .expect("an added file");
+    }
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    return Counted {
+        root,
+        repo,
+        indexes: CaptureIndexes {
+            captured_index: repo.join(".git").join("captured.index"),
+            commit_index: repo.join(".git").join("commit.index"),
+            object_directory: repo.join(".git").join("objects"),
+        },
+        base,
+        counter,
+        added,
+    };
+}
+
+/// Move one file's modification and access times `seconds` into the past.
+/// Why:
+/// Git calls an entry racy when its record is as new as the index file, and a racy entry is hashed whatever it records,
+/// so a fixture that wants a recorded entry trusted gives its files an age.
+fn aged(
+    repo: &Path,
+    path: &str,
+    seconds: u64,
+) {
+    let file: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(repo.join(path))
+        .expect("the file whose times move");
+    let when: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(seconds);
+    file.set_times(
+        std::fs::FileTimes::new()
+            .set_accessed(when)
+            .set_modified(when),
+    )
+    .expect("times in the past");
+}
+
+/// The paths of one index file as Git's own settled listing,
+/// each line its mode,
+/// object name,
+/// stage and path.
+fn staged_listing(
+    repo: &Path,
+    index: &Path,
+) -> String {
+    return index_text(repo, index, &["ls-files", "--stage"]);
+}
+
+/// The stat rows of `git ls-files --debug`:
+/// the change and modification times,
+/// the device and inode,
+/// the owner and group,
+/// and the size,
+/// without the path and the flags line.
+/// Why:
+/// two index files record a path's own stat data in these rows and nowhere else.
+fn stat_rows(listing: &str) -> Vec<String> {
+    let mut rows: Vec<String> = Vec::new();
+    for line in listing.lines() {
+        let row: &str = line.trim();
+        if row.starts_with("ctime:")
+            || row.starts_with("mtime:")
+            || row.starts_with("dev:")
+            || row.starts_with("uid:")
+            || row.starts_with("size:")
+        {
+            rows.push(String::from(row));
+        }
+    }
+    return rows;
+}
+
+/// Git hashes one carried addition whose bytes changed after it was staged, and none whose bytes did not.
+/// Why:
+/// the carried entry records what the real index hashed, so the staging finds every unchanged file current.
+#[test]
+fn a_clean_filter_counts_only_the_paths_changed_since_they_were_staged() {
+    let counted: Counted = counted_repository("staged-additions-cleaned-count");
+    for path in &counted.added {
+        aged(counted.repo.as_path(), path.as_str(), 60);
+    }
+    let mut add: Vec<String> = vec![String::from("add"), String::from("--")];
+    add.extend(counted.added.iter().cloned());
+    git(counted.repo.as_path(), add.as_slice());
+    // The staging above hashed every file once, and only what the commit hashes from here is this control's subject.
+    std::fs::write(counted.counter.as_path(), b"").expect("the counter starts over");
+    // The bytes of one file change after the real index hashed them, so its record no longer describes it.
+    let rewritten: Vec<&str> = vec!["notes/a3.txt"];
+    for path in &rewritten {
+        std::fs::write(
+            counted.repo.join(path),
+            "these bytes were written after the staging\n",
+        )
+        .expect("a file changed after it was staged");
+    }
+    let names: Vec<&str> = counted.added.iter().map(String::as_str).collect();
+    selected(
+        counted.repo.as_path(),
+        &counted.indexes,
+        counted.base.as_str(),
+        names.as_slice(),
+        None,
+    )
+    .expect("the selection stages");
+    assert_eq!(
+        counted_lines(counted.counter.as_path()),
+        rewritten.len(),
+        "the clean filter must run once for each file whose bytes changed since it was staged, not once per carried \
+path ({})",
+        counted.added.len()
+    );
+    remove(counted.root.as_path());
+}
+
+/// A carried entry records the stat data the real index recorded for it, so the file it describes is found current.
+#[test]
+fn a_carried_entry_records_the_stat_data_the_real_index_recorded() {
+    let counted: Counted = counted_repository("staged-additions-recorded-stat");
+    for path in &counted.added {
+        aged(counted.repo.as_path(), path.as_str(), 60);
+    }
+    let mut add: Vec<String> = vec![String::from("add"), String::from("--")];
+    add.extend(counted.added.iter().cloned());
+    git(counted.repo.as_path(), add.as_slice());
+    let names: Vec<&str> = counted.added.iter().map(String::as_str).collect();
+    selected(
+        counted.repo.as_path(),
+        &counted.indexes,
+        counted.base.as_str(),
+        names.as_slice(),
+        None,
+    )
+    .expect("the selection stages");
+    let real: PathBuf = counted.repo.join(".git").join("index");
+    let private: String = index_text(
+        counted.repo.as_path(),
+        counted.indexes.commit_index.as_path(),
+        &["ls-files", "--debug"],
+    );
+    let recorded: String = index_text(
+        counted.repo.as_path(),
+        real.as_path(),
+        &["ls-files", "--debug"],
+    );
+    assert_eq!(
+        stat_rows(private.as_str()),
+        stat_rows(recorded.as_str()),
+        "the private index must record the stat data the real index recorded"
+    );
+    remove(counted.root.as_path());
+}
+
+/// The carried entries and the tree the private index writes are the ones the real index holds,
+/// so recording stat data changes nothing a commit lands.
+#[test]
+fn the_carried_entries_and_the_landed_tree_are_the_ones_the_real_index_holds() {
+    let counted: Counted = counted_repository("staged-additions-entries-unchanged");
+    for path in &counted.added {
+        aged(counted.repo.as_path(), path.as_str(), 60);
+    }
+    let mut add: Vec<String> = vec![String::from("add"), String::from("--")];
+    add.extend(counted.added.iter().cloned());
+    git(counted.repo.as_path(), add.as_slice());
+    let names: Vec<&str> = counted.added.iter().map(String::as_str).collect();
+    selected(
+        counted.repo.as_path(),
+        &counted.indexes,
+        counted.base.as_str(),
+        names.as_slice(),
+        None,
+    )
+    .expect("the selection stages");
+    let real: PathBuf = counted.repo.join(".git").join("index");
+    assert_eq!(
+        staged_listing(
+            counted.repo.as_path(),
+            counted.indexes.commit_index.as_path()
+        ),
+        staged_listing(counted.repo.as_path(), real.as_path()),
+        "the private index must hold the entries the real index holds"
+    );
+    let ours: String = write_private_tree(
+        &git_context(),
+        counted.repo.as_path(),
+        counted.indexes.commit_index.as_path(),
+        counted.indexes.object_directory.as_path(),
+    )
+    .expect("the private tree");
+    assert_eq!(
+        ours,
+        index_text(counted.repo.as_path(), real.as_path(), &["write-tree"]).trim(),
+        "the private index must write the tree the real index writes"
+    );
+    remove(counted.root.as_path());
+}
+
+/// An addition staged under an ignore rule commits, and a named ignored file no index entry holds is the refusal's own
+/// input, with its code and both ways forward.
+#[test]
+fn an_ignored_addition_commits_and_an_unstaged_one_is_refused_with_its_code() {
+    let (root, repo, indexes, base) = scenario("staged-additions-ignored-both-ways");
+    let staged: Vec<OsString> = vec![OsString::from("lib/_a.js")];
+    let choice: IndexSelection = IndexSelection {
+        mode: TransactionMode::ExplicitPath,
+        pathspecs: staged.as_slice(),
+        pathspec_file: None,
+        pathspec_file_nul: false,
+        stage_into_index: false,
+        stage_tracked_changes: false,
+        base_revision: base.as_str(),
+    };
+    // The staged addition is what native Git tracks, so the commit takes the worktree's bytes of it.
+    selected(&repo, &indexes, &base, &["lib/_a.js"], None).expect("the addition stages");
+    let object: String = git_text(repo.as_path(), &["hash-object", "--", "lib/_a.js"]);
+    assert!(
+        staged_listing(repo.as_path(), indexes.commit_index.as_path()).contains(object.as_str()),
+        "the private index must hold the worktree bytes of a staged addition"
+    );
+    // A file no index entry holds that an ignore rule matches is the refusal's own input, decided before any `git add`.
+    std::fs::write(repo.join("lib").join("_c.js"), "c1\n").expect("_c");
+    let untracked: Vec<OsString> = vec![OsString::from("lib/_c.js")];
+    let named: IndexSelection = IndexSelection {
+        pathspecs: untracked.as_slice(),
+        ..choice
+    };
+    let refused: Vec<Vec<u8>> = named_ignored_files(
+        &git_context(),
+        repo.as_path(),
+        repo.as_path(),
+        repo.join(".git").join("index").as_path(),
+        &named,
+    )
+    .expect("the ignore question is answered");
+    assert_eq!(refused, vec![b"lib/_c.js".to_vec()]);
+    assert_eq!(
+        format!("{NAMED_IGNORED_CORE_ID}/{NAMED_IGNORED_CODE}"),
+        "explicit-path-commit/named-path-ignored"
+    );
+    let message: String = named_ignored_message(refused.as_slice());
+    assert!(
+        message.contains("leave the ignored file out of the commit's paths"),
+        "{message}"
+    );
+    assert!(message.contains("git add --force -- <path>"), "{message}");
+    remove(root.as_path());
+}
+
+/// A repository with one committed file,
+/// which a mark is put on,
+/// and the private indexes beside the real index.
+fn marked_repository(name: &str) -> (PathBuf, PathBuf, CaptureIndexes, String) {
+    let root: PathBuf = fixture(name);
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "a\n").expect("a");
+    git(repo.as_path(), &["add", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("commit.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    return (root, repo, indexes, base);
+}
+
+/// The worktree's own object name of one file,
+/// which an index entry must record when the file's bytes were staged.
+fn worktree_object(
+    repo: &Path,
+    path: &str,
+) -> String {
+    return git_text(repo, &["hash-object", "--", path]);
+}
+
+/// An intent-to-add entry leaves the private index holding the worktree's bytes of the path it marks.
+/// Why:
+/// the mark carries no stat data and a reset alone would keep it, so the copy clears it before the reset writes the
+/// base's own entry there.
+#[test]
+fn an_intent_to_add_entry_still_stages_the_named_file_from_the_worktree() {
+    let (root, repo, indexes, base) = marked_repository("staged-additions-marked-intent-to-add");
+    std::fs::write(repo.join("extra.txt"), "extra\n").expect("extra");
+    git(repo.as_path(), &["add", "--intent-to-add", "extra.txt"]);
+    selected(&repo, &indexes, &base, &["extra.txt"], None).expect("the addition stages");
+    assert!(
+        staged_listing(repo.as_path(), indexes.commit_index.as_path())
+            .contains(worktree_object(repo.as_path(), "extra.txt").as_str()),
+        "an intent-to-add entry must not keep the empty object it records"
+    );
+    remove(root.as_path());
+}
+
+/// An assume-unchanged entry leaves the private index staging the worktree's bytes of the path it marks,
+/// because the private index is built from the base alone.
+#[test]
+fn an_assume_unchanged_entry_still_stages_the_named_file_from_the_worktree() {
+    let (root, repo, indexes, base) = marked_repository("staged-additions-marked-assume-unchanged");
+    git(
+        repo.as_path(),
+        &["update-index", "--assume-unchanged", "a.txt"],
+    );
+    std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
+    selected(&repo, &indexes, &base, &["a.txt"], None).expect("the path stages");
+    assert!(
+        staged_listing(repo.as_path(), indexes.commit_index.as_path())
+            .contains(worktree_object(repo.as_path(), "a.txt").as_str()),
+        "an assume-unchanged entry must not keep the worktree's bytes out of the commit"
+    );
+    remove(root.as_path());
+}
+
+/// A skip-worktree entry leaves the private index staging the worktree's bytes of the path it marks,
+/// because the private index is built from the base alone.
+#[test]
+fn a_skip_worktree_entry_still_stages_the_named_file_from_the_worktree() {
+    let (root, repo, indexes, base) = marked_repository("staged-additions-marked-skip-worktree");
+    git(
+        repo.as_path(),
+        &["update-index", "--skip-worktree", "a.txt"],
+    );
+    std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
+    selected(&repo, &indexes, &base, &["a.txt"], None).expect("the path stages");
+    assert!(
+        staged_listing(repo.as_path(), indexes.commit_index.as_path())
+            .contains(worktree_object(repo.as_path(), "a.txt").as_str()),
+        "a skip-worktree entry must not keep the worktree's bytes out of the commit"
+    );
+    remove(root.as_path());
+}
+
+/// A carried addition whose name holds a glob character stages under the caller's own literal pathspec mode.
+/// Why:
+/// the staging start carries the caller's pathspec words, and literal mode is the one that reads `*` as itself.
+#[test]
+fn a_carried_addition_whose_name_holds_a_glob_character_stages_under_literal_pathspecs() {
+    let (root, repo, indexes, base) = scenario("staged-additions-literal-mode");
+    std::fs::write(repo.join("star*.js"), "s1\n").expect("star");
+    git(repo.as_path(), &["add", "--force", "star*.js"]);
+    // The overlay reaches every Git child of this preparation, which is how a test names a pathspec mode.
+    let mut context: GitContext = git_context();
+    context
+        .overlay
+        .push((OsString::from("GIT_LITERAL_PATHSPECS"), OsString::from("1")));
+    let specs: Vec<OsString> = vec![OsString::from("star*.js")];
+    let choice: IndexSelection = IndexSelection {
+        mode: TransactionMode::ExplicitPath,
+        pathspecs: specs.as_slice(),
+        pathspec_file: None,
+        pathspec_file_nul: false,
+        stage_into_index: false,
+        stage_tracked_changes: false,
+        base_revision: base.as_str(),
+    };
+    initialize_commit_index(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        repo.join(".git").join("index").as_path(),
+        &indexes,
+        &choice,
+    )
+    .expect("the literal path stages");
+    assert!(
+        staged_listing(repo.as_path(), indexes.commit_index.as_path())
+            .contains(worktree_object(repo.as_path(), "star*.js").as_str()),
+        "a name holding a glob character must stage as that name"
+    );
+    remove(root.as_path());
+}
+
+//endregion
