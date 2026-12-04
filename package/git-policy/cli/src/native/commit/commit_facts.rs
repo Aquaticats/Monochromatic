@@ -37,10 +37,10 @@ use crate::rule_linked_worktree::GuardedCommand;
 use crate::rule_worktree_dirty::DirtyScope;
 /// Which index marks one form writes over.
 use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
-/// The two shapes the hidden-work questions answer with.
+/// The shapes the hidden-work questions answer with.
 use crate::the_facts_a_repository_reads::{
-    HiddenChanges,
     SubmoduleWork,
+    WorkNoStatusNames,
 };
 use crate::transaction_git::GitContext;
 use std::ffi::{
@@ -191,15 +191,18 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         return self.inner.entries_those_forms_write_over(command, region);
     }
 
-    fn changes_the_index_marks_hide(
+    fn index_work_no_status_names(
         &mut self,
         marks: MarksTheFormWritesOver,
-    ) -> Result<HiddenChanges, String> {
-        return self.inner.changes_the_index_marks_hide(marks);
+    ) -> Result<WorkNoStatusNames, String> {
+        return self.inner.index_work_no_status_names(marks);
     }
 
-    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String> {
-        return self.inner.submodules_holding_changes();
+    fn submodules_holding_changes(
+        &mut self,
+        recorded: &[String],
+    ) -> Result<Vec<SubmoduleWork>, String> {
+        return self.inner.submodules_holding_changes(recorded);
     }
 
     fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
@@ -316,15 +319,18 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         return (**self).entries_those_forms_write_over(command, region);
     }
 
-    fn changes_the_index_marks_hide(
+    fn index_work_no_status_names(
         &mut self,
         marks: MarksTheFormWritesOver,
-    ) -> Result<HiddenChanges, String> {
-        return (**self).changes_the_index_marks_hide(marks);
+    ) -> Result<WorkNoStatusNames, String> {
+        return (**self).index_work_no_status_names(marks);
     }
 
-    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String> {
-        return (**self).submodules_holding_changes();
+    fn submodules_holding_changes(
+        &mut self,
+        recorded: &[String],
+    ) -> Result<Vec<SubmoduleWork>, String> {
+        return (**self).submodules_holding_changes(recorded);
     }
 
     fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {

@@ -148,7 +148,8 @@ fn a_submodules_tracked_edit_is_named_and_its_untracked_files_are_not() {
     );
     let mut facts: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        submodules_holding_changes(&mut facts).expect("the submodules read"),
+        submodules_holding_changes(&mut facts, &[String::from("sub")])
+            .expect("the submodules read"),
         vec![SubmoduleWork {
             path: String::from("sub"),
             changes: vec![String::from("s.txt")],
@@ -158,14 +159,15 @@ fn a_submodules_tracked_edit_is_named_and_its_untracked_files_are_not() {
     std::fs::write(repo.join("sub/s.txt"), b"two\n").expect("the recorded content");
     let mut settled: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        submodules_holding_changes(&mut settled).expect("the submodules read"),
+        submodules_holding_changes(&mut settled, &[String::from("sub")])
+            .expect("the submodules read"),
         Vec::<SubmoduleWork>::new()
     );
     remove(root.as_path());
 }
 
 /// What:
-///  A submodule the index records but nobody checked out is asked nothing,
+///  A recorded submodule nobody checked out is asked nothing,
 ///  and a repository that records none answers at once.
 /// Why:
 ///  A recursive form moves only a submodule that is checked out,
@@ -184,13 +186,14 @@ fn a_recorded_submodule_that_is_not_checked_out_is_asked_nothing() {
     );
     let mut facts: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        submodules_holding_changes(&mut facts).expect("the submodules read"),
+        submodules_holding_changes(&mut facts, &[String::from("sub")])
+            .expect("the submodules read"),
         Vec::<SubmoduleWork>::new()
     );
     let plain: PathBuf = repository(root.as_path(), "plain");
     let mut empty: GitFacts = facts_for(plain.as_path());
     assert_eq!(
-        submodules_holding_changes(&mut empty).expect("the submodules read"),
+        submodules_holding_changes(&mut empty, &[]).expect("the submodules read"),
         Vec::<SubmoduleWork>::new()
     );
     remove(root.as_path());

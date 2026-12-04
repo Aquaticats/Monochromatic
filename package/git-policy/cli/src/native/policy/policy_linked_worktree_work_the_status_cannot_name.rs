@@ -51,8 +51,8 @@ use crate::rule_worktree_the_marks_the_index_hides::{
 use crate::the_answers_a_policy_gives;
 /// The shape of one submodule's own changes.
 use crate::the_facts_a_repository_reads::{
-    HiddenChanges,
     SubmoduleWork,
+    WorkNoStatusNames,
 };
 use std::ffi::OsString;
 
@@ -116,37 +116,48 @@ pub(crate) fn refuse_work_the_status_cannot_name(
 /// ```
 fn refuse(request: WorkTheStatusCannotName<'_>) -> Result<Option<PolicyOutcome>, String> {
     let marks: MarksTheFormWritesOver = marks_the_form_writes_over(request.command, request.region);
-    if marks.assume_unchanged || marks.skip_worktree {
-        let hidden: HiddenChanges = request.facts.changes_the_index_marks_hide(marks)?;
-        let named: Vec<String> = hidden
-            .assume_unchanged
-            .iter()
-            .chain(hidden.skip_worktree.iter())
-            .cloned()
-            .collect();
-        if !named.is_empty() {
-            let message: String =
-                changes_behind_a_mark_message(request.command, marks, named.as_slice());
-            return Ok(Some(reject(
-                request.location,
-                request.command,
-                request.seen,
-                "hiddenByAMark",
-                named.as_slice(),
-                message,
-            )));
-        }
-    }
+    let writes_a_mark: bool = marks.assume_unchanged || marks.skip_worktree;
     let asked: RecursionIntoSubmodules = recursion_into_submodules(request.command, request.region);
-    let recurses: bool = match asked {
-        RecursionIntoSubmodules::NotThisForm | RecursionIntoSubmodules::Offered => false,
-        RecursionIntoSubmodules::Asked => true,
-        RecursionIntoSubmodules::Silent => request.facts.submodule_recursion_is_on()?,
-    };
-    if !recurses {
+    let may_recurse: bool = !matches!(
+        asked,
+        RecursionIntoSubmodules::NotThisForm | RecursionIntoSubmodules::Offered
+    );
+    // A form that writes no marked entry and reaches no submodule asks Git nothing at all.
+    if !writes_a_mark && !may_recurse {
         return Ok(None);
     }
-    let holding: Vec<SubmoduleWork> = request.facts.submodules_holding_changes()?;
+    let work: WorkNoStatusNames = request.facts.index_work_no_status_names(marks)?;
+    let named: Vec<String> = work
+        .hidden
+        .assume_unchanged
+        .iter()
+        .chain(work.hidden.skip_worktree.iter())
+        .cloned()
+        .collect();
+    if !named.is_empty() {
+        let message: String =
+            changes_behind_a_mark_message(request.command, marks, named.as_slice());
+        return Ok(Some(reject(
+            request.location,
+            request.command,
+            request.seen,
+            "hiddenByAMark",
+            named.as_slice(),
+            message,
+        )));
+    }
+    if !may_recurse || work.submodules.is_empty() {
+        return Ok(None);
+    }
+    // A region that named no option leaves the recursion to the configuration, which Git honours.
+    if matches!(asked, RecursionIntoSubmodules::Silent)
+        && !request.facts.submodule_recursion_is_on()?
+    {
+        return Ok(None);
+    }
+    let holding: Vec<SubmoduleWork> = request
+        .facts
+        .submodules_holding_changes(work.submodules.as_slice())?;
     if holding.is_empty() {
         return Ok(None);
     }

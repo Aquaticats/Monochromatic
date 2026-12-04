@@ -34,12 +34,10 @@ use crate::repository_facts_git_provider::GitFacts;
 ///  and one path as a text prints it.
 use crate::repository_facts_the_marks_the_index_hides::{
     failed,
-    is_space,
-    is_tab,
     native_path,
     text,
 };
-/// The exact bytes of a path in a text and the split of a `-z` answer.
+/// The split of a `-z` answer.
 use crate::rule_worktree_dirty::nul_separated_paths;
 /// The shapes one answer takes.
 use crate::the_facts_a_repository_reads::SubmoduleWork;
@@ -51,70 +49,14 @@ use std::path::{
     PathBuf,
 };
 
-/// The mode `git ls-files --stage` prints for a submodule.
-const GITLINK_MODE: &[u8] = b"160000";
-
 /// The configuration key whose true value makes every command that supports the option recurse.
 const RECURSE_KEY: &str = "submodule.recurse";
 
 /// What:
-///  The paths this repository records as submodules,
-///  each from the top of the worktree.
-///  `&[OsString]` borrows the command's global options.
-/// Why:
-///   Only the index says which paths a recursive form moves,
-///  `-z` keeps every path's bytes exactly as they are,
-///  and `--full-name` answers paths from the top of the worktree whatever the caller's directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gitlinks = git(['ls-files', '--cached', '--stage', '-z', '--full-name']) |> filter((one) => one.mode === '160000');
-/// ```
-fn recorded_submodules(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
-    let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
-    for token in [
-        "--no-optional-locks",
-        "ls-files",
-        "--cached",
-        "--stage",
-        "-z",
-        "--full-name",
-    ] {
-        arguments.push(OsString::from(token));
-    }
-    let answer: crate::git_metadata::MetadataOutput =
-        facts.query(arguments, "the submodules of the index")?;
-    if !answer.success {
-        return Err(failed(&answer, "the submodules of the index"));
-    }
-    let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for record in nul_separated_paths(answer.stdout.as_slice()) {
-        let Some(tab) = record.iter().position(is_tab) else {
-            return Err(String::from(
-                "monochromatic-git-policy-cli could not read the listing of the index entries: an entry holds no path",
-            ));
-        };
-        let header: &[u8] = &record[..tab];
-        let mut fields = header.split(is_space);
-        let (Some(mode), Some(_object), Some(stage), None) =
-            (fields.next(), fields.next(), fields.next(), fields.next())
-        else {
-            return Err(String::from(
-                "monochromatic-git-policy-cli could not read the listing of the index entries: an entry holds no mode and object",
-            ));
-        };
-        // An unmerged path is a conflict's own state, which another question reads before any of this.
-        if mode == GITLINK_MODE && stage == b"0" {
-            paths.push(record[tab + 1..].to_vec());
-        }
-    }
-    return Ok(paths);
-}
-
-/// What:
-///  The submodules this repository records whose own worktree holds tracked changes,
+///  Which of the recorded submodules hold tracked changes in their own worktree,
 ///  each with the paths its own status lists.
-///  `&mut GitFacts` borrows the provider,
+///  `&[String]` borrows the paths the index listing named,
+///  and `&mut GitFacts` lends the provider,
 ///  which also answers whether the top of the worktree is known.
 /// Why:
 ///  The refusal names each submodule and the work inside it,
@@ -125,17 +67,20 @@ fn recorded_submodules(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function submodulesHoldingChanges(facts: GitFacts): Promise<SubmoduleWork[]>;
+/// function submodulesHoldingChanges(facts: GitFacts, recorded: string[]): Promise<SubmoduleWork[]>;
 /// ```
 pub(super) fn submodules_holding_changes(
-    facts: &mut GitFacts
+    facts: &mut GitFacts,
+    recorded: &[String],
 ) -> Result<Vec<SubmoduleWork>, String> {
     let Some(top) = worktree_top(facts) else {
         // No worktree of this command's own can hold a submodule's worktree, so nothing is written here.
         return Ok(Vec::<SubmoduleWork>::new());
     };
     let mut holding: Vec<SubmoduleWork> = Vec::<SubmoduleWork>::new();
-    for path in recorded_submodules(facts)? {
+    for name in recorded {
+        // The index printed each path as bytes, and the listing kept every byte of it.
+        let path: Vec<u8> = name.as_bytes().to_vec();
         let inside: PathBuf = top.join(native_path(path.as_slice()));
         // A submodule is checked out when its folder holds a Git directory, which is a folder or a file that names one.
         match std::fs::symlink_metadata(inside.join(".git")) {

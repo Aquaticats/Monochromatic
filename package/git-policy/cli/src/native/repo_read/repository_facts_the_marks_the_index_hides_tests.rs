@@ -21,7 +21,7 @@
 ///  and the two marks a form writes over.
 use super::{
     MarksTheFormWritesOver,
-    changes_the_index_marks_hide,
+    index_work_no_status_names,
 };
 /// A disposable repository,
 /// its real Git and its removal.
@@ -39,7 +39,10 @@ use crate::repository_facts::{
     git_facts,
 };
 /// The answer's shape.
-use crate::the_facts_a_repository_reads::HiddenChanges;
+use crate::the_facts_a_repository_reads::{
+    HiddenChanges,
+    WorkNoStatusNames,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -58,20 +61,38 @@ const BOTH: MarksTheFormWritesOver = MarksTheFormWritesOver {
     skip_worktree: true,
 };
 
-/// An answer that names no change at all.
-fn nothing() -> HiddenChanges {
-    return HiddenChanges {
-        assume_unchanged: Vec::<String>::new(),
-        skip_worktree: Vec::<String>::new(),
+/// An answer that names no change and no submodule at all.
+fn nothing() -> WorkNoStatusNames {
+    return WorkNoStatusNames {
+        hidden: HiddenChanges {
+            assume_unchanged: Vec::<String>::new(),
+            skip_worktree: Vec::<String>::new(),
+        },
+        submodules: Vec::<String>::new(),
     };
 }
 
-/// One path named by a mark.
-fn one(path: &str) -> HiddenChanges {
-    return HiddenChanges {
-        assume_unchanged: vec![String::from(path)],
-        skip_worktree: Vec::<String>::new(),
-    };
+/// An answer that names one path behind an assume-unchanged mark and no submodule.
+fn one(path: &str) -> WorkNoStatusNames {
+    let mut answer: WorkNoStatusNames = nothing();
+    answer.hidden.assume_unchanged.push(String::from(path));
+    return answer;
+}
+
+/// An answer that names one path behind a skip-worktree mark and no submodule.
+fn one_skip_worktree(path: &str) -> WorkNoStatusNames {
+    let mut answer: WorkNoStatusNames = nothing();
+    answer.hidden.skip_worktree.push(String::from(path));
+    return answer;
+}
+
+/// An answer that names the submodule paths of a repository and no change.
+fn submodules(paths: &[&str]) -> WorkNoStatusNames {
+    let mut answer: WorkNoStatusNames = nothing();
+    for path in paths {
+        answer.submodules.push(String::from(*path));
+    }
+    return answer;
 }
 
 /// The provider whose one global option names `repo`,
@@ -157,14 +178,14 @@ fn an_edit_behind_a_mark_is_named_and_the_same_edit_unmarked_is_not() {
     );
     let mut marked: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut marked, ASSUME_ONLY).expect("the marks read"),
+        index_work_no_status_names(&mut marked, ASSUME_ONLY).expect("the marks read"),
         one("f.txt")
     );
     // A mark whose entry still holds the index's bytes is no change at all.
     std::fs::write(repo.join("f.txt"), b"base\n").expect("the entry's own bytes");
     let mut unmodified: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut unmodified, ASSUME_ONLY).expect("the marks read"),
+        index_work_no_status_names(&mut unmodified, ASSUME_ONLY).expect("the marks read"),
         nothing()
     );
     // The same bytes with no mark are what `git status` lists, so no reading of the marks names them.
@@ -175,7 +196,7 @@ fn an_edit_behind_a_mark_is_named_and_the_same_edit_unmarked_is_not() {
     an_edit_of_the_same_length_with_its_time_put_back(repo.as_path());
     let mut unmarked: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut unmarked, ASSUME_ONLY).expect("the marks read"),
+        index_work_no_status_names(&mut unmarked, ASSUME_ONLY).expect("the marks read"),
         nothing()
     );
     remove(root.as_path());
@@ -205,22 +226,19 @@ fn a_skip_worktree_entry_is_named_only_for_a_form_that_writes_it_and_only_while_
     // A form that writes no skip-worktree entry is not told about this one.
     let mut other: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut other, ASSUME_ONLY).expect("the marks read"),
+        index_work_no_status_names(&mut other, ASSUME_ONLY).expect("the marks read"),
         nothing()
     );
     let mut naming: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut naming, BOTH).expect("the marks read"),
-        HiddenChanges {
-            assume_unchanged: Vec::<String>::new(),
-            skip_worktree: vec![String::from("f.txt")],
-        }
+        index_work_no_status_names(&mut naming, BOTH).expect("the marks read"),
+        one_skip_worktree("f.txt")
     );
     // The file a sparse checkout leaves outside its cone holds nothing.
     std::fs::remove_file(repo.join("f.txt")).expect("the file goes");
     let mut sparse: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut sparse, BOTH).expect("the marks read"),
+        index_work_no_status_names(&mut sparse, BOTH).expect("the marks read"),
         nothing()
     );
     remove(root.as_path());
@@ -267,7 +285,7 @@ fn a_link_is_compared_by_its_target_and_a_converted_file_is_left_equal() {
     std::fs::write(repo.join("crlf.txt"), b"one\r\ntwo\r\n").expect("the smudged copy");
     let mut converted: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut converted, ASSUME_ONLY).expect("the marks read"),
+        index_work_no_status_names(&mut converted, ASSUME_ONLY).expect("the marks read"),
         nothing(),
         "the conversion leaves the file equal to its entry"
     );
@@ -276,8 +294,50 @@ fn a_link_is_compared_by_its_target_and_a_converted_file_is_left_equal() {
     std::os::unix::fs::symlink("crlf.txt", repo.join("target-link")).expect("the new link");
     let mut relinked: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        changes_the_index_marks_hide(&mut relinked, ASSUME_ONLY).expect("the marks read"),
+        index_work_no_status_names(&mut relinked, ASSUME_ONLY).expect("the marks read"),
         one("target-link")
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The same listing names the paths the repository records as submodules,
+///  so the recursive form's question has them without a second Git start.
+/// Why:
+///  One listing of the index answers both questions,
+///  and a submodule's path is what the next question asks about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(indexWorkNoStatusNames(git, ASSUME_ONLY).submodules).toEqual(['sub']);
+/// ```
+#[test]
+fn the_same_listing_names_the_submodules_the_repository_records() {
+    let (root, repo): (PathBuf, PathBuf) = a_repository_with_one_file("behind-a-mark-submodule");
+    let library: PathBuf = repository(root.as_path(), "library");
+    std::fs::write(library.join("s.txt"), b"one\n").expect("the library's file");
+    git(library.as_path(), &["add", "--", "s.txt"]);
+    git(library.as_path(), &["commit", "--quiet", "--message=one"]);
+    git(
+        repo.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("a text path"),
+            "sub",
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    let mut facts: GitFacts = facts_for(repo.as_path());
+    assert_eq!(
+        index_work_no_status_names(&mut facts, ASSUME_ONLY).expect("the listing reads"),
+        submodules(&["sub"])
     );
     remove(root.as_path());
 }
@@ -300,7 +360,7 @@ fn a_listing_git_never_answered_is_a_failure() {
     std::fs::create_dir(directory.as_path()).expect("a plain folder");
     let mut facts: GitFacts = facts_for(directory.as_path());
     assert!(
-        changes_the_index_marks_hide(&mut facts, ASSUME_ONLY).is_err(),
+        index_work_no_status_names(&mut facts, ASSUME_ONLY).is_err(),
         "a folder that is no repository answers with a failure"
     );
     remove(root.as_path());

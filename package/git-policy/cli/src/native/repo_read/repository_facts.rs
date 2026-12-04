@@ -255,20 +255,24 @@ impl RepositoryFacts for GitFacts {
         );
     }
 
-    fn changes_the_index_marks_hide(
+    fn index_work_no_status_names(
         &mut self,
         marks: crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,
-    ) -> Result<crate::the_facts_a_repository_reads::HiddenChanges, String> {
+    ) -> Result<crate::the_facts_a_repository_reads::WorkNoStatusNames, String> {
         // The reading lives beside this provider, as the entries-in-the-way question does.
-        return crate::repository_facts_the_marks_the_index_hides::changes_the_index_marks_hide(
+        return crate::repository_facts_the_marks_the_index_hides::index_work_no_status_names(
             self, marks,
         );
     }
 
     fn submodules_holding_changes(
-        &mut self
+        &mut self,
+        recorded: &[String],
     ) -> Result<Vec<crate::the_facts_a_repository_reads::SubmoduleWork>, String> {
-        return crate::repository_facts_submodules_with_changes::submodules_holding_changes(self);
+        // The reading sits beside this provider for the same reason, and it asks each submodule in its own repository.
+        return crate::repository_facts_submodules_with_changes::submodules_holding_changes(
+            self, recorded,
+        );
     }
 
     fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {

@@ -43,6 +43,7 @@ use crate::rule_linked_worktree::{
 use crate::the_facts_a_repository_reads::{
     HiddenChanges,
     SubmoduleWork,
+    WorkNoStatusNames,
 };
 use std::ffi::OsString;
 
@@ -161,9 +162,12 @@ fn asked(
 fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
     let region: Vec<OsString> = a_hard_reset();
     let mut marked: ScriptedFacts = scripted_facts();
-    marked.behind_a_mark = Ok(HiddenChanges {
-        assume_unchanged: vec![String::from("f.txt")],
-        skip_worktree: Vec::<String>::new(),
+    marked.no_status_names = Ok(WorkNoStatusNames {
+        hidden: HiddenChanges {
+            assume_unchanged: vec![String::from("f.txt")],
+            skip_worktree: Vec::<String>::new(),
+        },
+        submodules: Vec::<String>::new(),
     });
     let behind_a_mark: Option<PolicyOutcome> =
         refused_by_scripted_facts(&mut marked, GuardedCommand::ResetHard, region.as_slice());
@@ -175,7 +179,7 @@ fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
         "the policy's own code: {hidden_outcome:?}"
     );
     assert!(
-        asked(&marked, "behind-a-mark:"),
+        asked(&marked, "no-status-names:"),
         "the question was asked: {:?}",
         marked.asked
     );
@@ -190,7 +194,7 @@ fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
         refused_by_scripted_facts(&mut clean, GuardedCommand::Clean, region.as_slice());
     assert!(clean_outcome.is_none());
     assert!(
-        !asked(&clean, "behind-a-mark:"),
+        !asked(&clean, "no-status-names:"),
         "a form that writes no marked entry asks nothing: {:?}",
         clean.asked
     );
@@ -214,6 +218,7 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
         path: String::from("sub"),
         changes: vec![String::from("s.txt")],
     }];
+    let recorded: Vec<String> = vec![String::from("sub")];
     for (words, configured, refused) in [
         (vec!["--hard", "--recurse-submodules", "topic"], false, true),
         (vec!["--hard", "topic"], true, true),
@@ -225,6 +230,13 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
         ),
     ] {
         let mut facts: ScriptedFacts = scripted_facts();
+        facts.no_status_names = Ok(WorkNoStatusNames {
+            hidden: HiddenChanges {
+                assume_unchanged: Vec::<String>::new(),
+                skip_worktree: Vec::<String>::new(),
+            },
+            submodules: recorded.clone(),
+        });
         facts.submodule_work = Ok(holding.clone());
         facts.submodule_recursion = Ok(configured);
         let region: Vec<OsString> = words.iter().map(OsString::from).collect();
@@ -238,7 +250,7 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
         if let Some(given) = outcome {
             assert!(is_a_rejection(&given), "{given:?}");
             assert!(
-                asked(&facts, "submodule-work"),
+                asked(&facts, "submodule-work:"),
                 "the submodules were asked: {:?}",
                 facts.asked
             );
@@ -246,13 +258,20 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
     }
     // A form that reaches no submodule asks nothing about one, whatever its region says.
     let mut detached: ScriptedFacts = scripted_facts();
+    detached.no_status_names = Ok(WorkNoStatusNames {
+        hidden: HiddenChanges {
+            assume_unchanged: Vec::<String>::new(),
+            skip_worktree: Vec::<String>::new(),
+        },
+        submodules: recorded,
+    });
     detached.submodule_work = Ok(holding);
     let region: Vec<OsString> = vec![OsString::from("--force"), OsString::from("--all")];
     let detached_outcome: Option<PolicyOutcome> =
         refused_by_scripted_facts(&mut detached, GuardedCommand::Remove, region.as_slice());
     assert!(detached_outcome.is_none());
     assert!(
-        !asked(&detached, "submodule-work"),
+        !asked(&detached, "submodule-work:"),
         "a form that reaches no submodule asks nothing: {:?}",
         detached.asked
     );
@@ -273,7 +292,7 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
 fn a_question_git_did_not_answer_is_the_policys_own_failure() {
     let region: Vec<OsString> = a_hard_reset();
     let mut unread: ScriptedFacts = scripted_facts();
-    unread.behind_a_mark = Err(String::from(
+    unread.no_status_names = Err(String::from(
         "Git could not read the entries the index marks hide",
     ));
     let unread_outcome: Option<PolicyOutcome> =

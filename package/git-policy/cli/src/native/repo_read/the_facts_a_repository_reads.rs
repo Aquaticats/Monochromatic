@@ -139,20 +139,25 @@ pub trait RepositoryFacts {
         command: GuardedCommand,
         region: &[OsString],
     ) -> Result<Vec<String>, String>;
-    /// The tracked entries an index mark hides a change behind:
-    ///  those the worktree holds with bytes the index's own object does not match,
-    ///  and that `git status` therefore lists nowhere.
-    /// Asked before a form writes worktree files over such an entry.
-    fn changes_the_index_marks_hide(
+    /// The work this worktree holds that no `git status` names:
+    ///  the tracked entries an index mark hides a change behind,
+    ///  and the paths this repository records as submodules.
+    /// Asked before a form writes worktree files over such an entry,
+    ///  and before a recursive form writes each submodule's worktree.
+    /// One listing of the index answers both, so the question costs one Git start.
+    fn index_work_no_status_names(
         &mut self,
         marks: MarksTheFormWritesOver,
-    ) -> Result<HiddenChanges, String>;
-    /// The submodules this repository records whose own worktree holds tracked changes,
+    ) -> Result<WorkNoStatusNames, String>;
+    /// Which of the submodules `recorded` names hold tracked changes in their own worktree,
     ///  each with the paths its own status lists.
-    /// Asked before a recursive form writes each submodule's worktree.
-    /// Untracked and ignored files inside a submodule are left where they are by such a form,
-    ///  so they are not part of the answer.
-    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String>;
+    /// Untracked and ignored files inside a submodule are left where they are by a recursive form,
+    ///  so they are not part of the answer,
+    ///  and a submodule that is not checked out holds no worktree to write.
+    fn submodules_holding_changes(
+        &mut self,
+        recorded: &[String],
+    ) -> Result<Vec<SubmoduleWork>, String>;
     /// Whether this repository's own configuration turns the recursion into submodules on,
     ///  as `submodule.recurse` does,
     ///  for a form whose region never spelled `--recurse-submodules`.
@@ -260,6 +265,29 @@ pub struct HiddenChanges {
     pub assume_unchanged: Vec<String>,
     /// The paths whose entry is marked skip-worktree and whose worktree bytes the entry's object does not match.
     pub skip_worktree: Vec<String>,
+}
+
+/// What:
+///  The two things one listing of the index answers:
+///  the tracked entries an index mark hides a change behind,
+///  and the paths the repository records as submodules.
+///  A `struct` is a record with named fields.
+/// Why:
+///  A `git ls-files --stage -v -z` answer holds both,
+///  so one question and one Git start serve both the entry a form writes over and the submodule it moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WorkNoStatusNames = { hidden: HiddenChanges; submodules: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkNoStatusNames {
+    /// The tracked entries an index mark hides a change behind,
+    ///  whose worktree bytes the entry's own object does not match.
+    pub hidden: HiddenChanges,
+    /// The paths this repository records as submodules,
+    ///  from the top of the worktree.
+    pub submodules: Vec<String>,
 }
 
 /// What:

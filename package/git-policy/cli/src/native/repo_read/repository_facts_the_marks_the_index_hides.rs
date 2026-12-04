@@ -39,7 +39,10 @@ use crate::rule_worktree_dirty::{
 /// The marks one form writes over.
 use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The one entry of a `git ls-files --stage -v -z` answer this reading keeps.
-use crate::the_facts_a_repository_reads::HiddenChanges;
+use crate::the_facts_a_repository_reads::{
+    HiddenChanges,
+    WorkNoStatusNames,
+};
 /// `OsString` is owned operating-system text of raw bytes (sibling `OsStr` is the borrowed one).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes.
@@ -124,8 +127,9 @@ fn marked_entries_arguments(global_prefix: &[OsString]) -> Vec<OsString> {
 /// ```ts
 /// function markedEntries(listing: Buffer): MarkedEntry[]; // throws
 /// ```
-fn marked_entries(listing: &[u8]) -> Result<Vec<MarkedEntry>, String> {
+fn marked_entries(listing: &[u8]) -> Result<(Vec<MarkedEntry>, Vec<Vec<u8>>), String> {
     let mut entries: Vec<MarkedEntry> = Vec::<MarkedEntry>::new();
+    let mut submodules: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     for path in nul_separated_paths(listing) {
         // The header is every byte before the first tab, so a path may hold any byte at all.
         let Some(tab) = path.iter().position(is_tab) else {
@@ -155,6 +159,12 @@ fn marked_entries(listing: &[u8]) -> Result<Vec<MarkedEntry>, String> {
         if stage != b"0" {
             continue;
         }
+        // A submodule's own worktree is another question's,
+        //  and this listing names the paths that question asks about.
+        if mode == GITLINK_MODE {
+            submodules.push(path[tab + 1..].to_vec());
+            continue;
+        }
         let assume_unchanged: bool = letter.is_ascii_lowercase();
         let skip_worktree: bool = matches!(letter, b's' | b'S');
         if !assume_unchanged && !skip_worktree {
@@ -168,31 +178,38 @@ fn marked_entries(listing: &[u8]) -> Result<Vec<MarkedEntry>, String> {
             skip_worktree,
         });
     }
-    return Ok(entries);
+    return Ok((entries, submodules));
 }
 
 /// What:
-///  The tracked entries one form would write over whose bytes the index's object does not match,
-///  under the two marks the form writes over.
+///  The work this worktree holds that no `git status` names:
+///  the tracked entries one form would write over whose bytes the index's object does not match,
+///  and the paths this repository records as submodules,
+///  whose own worktrees another question asks about.
 ///  `MarksTheFormWritesOver` is that form's answer,
-///  so a mark it does not write is never read.
+///  so a mark it does not write is never compared.
 /// Why:
-///  The guard asks Git only about the work the form can actually lose,
+///  One listing of the index answers both,
+///  so a form that asks either question costs one Git start and not two,
+///  and yet each question still reads only what its own form can lose:
 ///  a large sparse checkout marks thousands of entries the form leaves alone,
 ///  and an entry whose file is not in the worktree holds nothing to lose
 ///  (a skip-worktree entry outside a sparse checkout's cone is exactly that).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function changesTheIndexMarksHide(facts: GitFacts, marks: MarksTheFormWritesOver): Promise<HiddenChanges>;
+/// function indexWorkNoStatusNames(facts, marks): Promise<{ hidden: HiddenChanges; submodules: string[] }>;
 /// ```
-pub(super) fn changes_the_index_marks_hide(
+pub(super) fn index_work_no_status_names(
     facts: &mut GitFacts,
     marks: MarksTheFormWritesOver,
-) -> Result<HiddenChanges, String> {
-    let mut found: HiddenChanges = HiddenChanges {
-        assume_unchanged: Vec::<String>::new(),
-        skip_worktree: Vec::<String>::new(),
+) -> Result<WorkNoStatusNames, String> {
+    let mut found: WorkNoStatusNames = WorkNoStatusNames {
+        hidden: HiddenChanges {
+            assume_unchanged: Vec::<String>::new(),
+            skip_worktree: Vec::<String>::new(),
+        },
+        submodules: Vec::<String>::new(),
     };
     if !marks.assume_unchanged && !marks.skip_worktree {
         return Ok(found);
@@ -203,7 +220,11 @@ pub(super) fn changes_the_index_marks_hide(
     if !listing.success {
         return Err(failed(&listing, "the entries the index marks hide"));
     }
-    let entries: Vec<MarkedEntry> = marked_entries(listing.stdout.as_slice())?;
+    let (entries, submodules): (Vec<MarkedEntry>, Vec<Vec<u8>>) =
+        marked_entries(listing.stdout.as_slice())?;
+    for path in submodules {
+        found.submodules.push(text(path.as_slice()));
+    }
     let Some(top) = worktree_top(facts) else {
         return Err(String::from(
             "monochromatic-git-policy-cli cannot name the top of this worktree, so it cannot tell whether an \
@@ -216,20 +237,20 @@ pub(super) fn changes_the_index_marks_hide(
     for entry in entries {
         let wanted: bool = (entry.assume_unchanged && marks.assume_unchanged)
             || (entry.skip_worktree && marks.skip_worktree);
-        if !wanted || entry.mode == GITLINK_MODE {
+        if !wanted {
             continue;
         }
         let changed: Option<bool> =
             entry_holds_a_different_object(facts, top.as_path(), &entry, &mut to_hash)?;
         if changed == Some(true) {
-            record(&mut found, &entry);
+            record(&mut found.hidden, &entry);
         }
     }
     for chunk in chunks_of(to_hash.as_slice()) {
         let compared: Vec<bool> = hashed(facts, top.as_path(), chunk)?;
         for (entry, differs) in chunk.iter().zip(compared) {
             if differs {
-                record(&mut found, entry);
+                record(&mut found.hidden, entry);
             }
         }
     }
