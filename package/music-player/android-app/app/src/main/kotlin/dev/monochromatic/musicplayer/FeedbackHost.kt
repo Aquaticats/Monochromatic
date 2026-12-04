@@ -275,7 +275,7 @@ internal fun accessibilityRecommendedTimeoutMs(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (manager === null || Build.VERSION.SDK_INT < 29 || originalMs >= Number.MAX_SAFE_INTEGER) return originalMs;
+    // if (manager === null || platformVersion < 29 || originalMs >= Number.MAX_SAFE_INTEGER) return originalMs;
     // ```
     if (manager == null || originalMs >= Int.MAX_VALUE || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
         return originalMs
