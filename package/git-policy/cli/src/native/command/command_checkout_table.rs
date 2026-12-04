@@ -75,10 +75,10 @@ pub const DISCARD_CHANGES: u16 = 11;
 pub const PATHSPEC_FROM_FILE: u16 = 12;
 /// `--recurse-submodules[=<yes|no>]`:
 /// whether the form also moves each submodule's worktree.
-pub const RECURSE_SUBMODULES: u16 = 13;
+pub(crate) const RECURSE_SUBMODULES: u16 = 13;
 /// `--ignore-skip-worktree-bits`:
 /// whether the path form also writes the entries the index marks skip-worktree.
-pub const IGNORE_SKIP_WORKTREE_BITS: u16 = 14;
+pub(crate) const IGNORE_SKIP_WORKTREE_BITS: u16 = 14;
 
 /// What:
 ///  `git checkout`:

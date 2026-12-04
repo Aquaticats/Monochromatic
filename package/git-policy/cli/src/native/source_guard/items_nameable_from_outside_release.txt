@@ -13599,3 +13599,14 @@ worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan struct A
 worktree_copying::worktree_copy_install struct DestinationClaim
 worktree_copying::worktree_copy_install struct Installed
 worktree_copying::worktree_copy_install struct Preflight
+
+# What changed on 2026-12-04, in the round that made the discarding guard read the work a status cannot name: three
+#       names joined the list and none left it. The facts interface is published, and its one question about the work
+#       no status names answers with these three shapes, so no narrower visibility fits: an entry a mark hides, the
+#       two things one listing of the index answers, and a submodule whose own worktree holds tracked changes (all
+#       three added by the round's own branch). Every field of the three is read inside this crate alone and takes
+#       `pub(crate)`, as does every option identifier the round gave a row (`RECURSE_SUBMODULES` and
+#       `IGNORE_SKIP_WORKTREE_BITS` in two tables each) and the one question over a tokenized region.
+repo_read::the_facts_a_repository_reads struct HiddenChanges
+repo_read::the_facts_a_repository_reads struct WorkNoStatusNames
+repo_read::the_facts_a_repository_reads struct SubmoduleWork

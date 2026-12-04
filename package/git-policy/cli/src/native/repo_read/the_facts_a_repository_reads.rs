@@ -262,9 +262,9 @@ pub trait RepositoryFacts {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HiddenChanges {
     /// The paths whose entry is marked assume-unchanged and whose worktree bytes the entry's object does not match.
-    pub assume_unchanged: Vec<String>,
+    pub(crate) assume_unchanged: Vec<String>,
     /// The paths whose entry is marked skip-worktree and whose worktree bytes the entry's object does not match.
-    pub skip_worktree: Vec<String>,
+    pub(crate) skip_worktree: Vec<String>,
 }
 
 /// What:
@@ -284,10 +284,10 @@ pub struct HiddenChanges {
 pub struct WorkNoStatusNames {
     /// The tracked entries an index mark hides a change behind,
     ///  whose worktree bytes the entry's own object does not match.
-    pub hidden: HiddenChanges,
+    pub(crate) hidden: HiddenChanges,
     /// The paths this repository records as submodules,
     ///  from the top of the worktree.
-    pub submodules: Vec<String>,
+    pub(crate) submodules: Vec<String>,
 }
 
 /// What:
@@ -305,9 +305,9 @@ pub struct WorkNoStatusNames {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SubmoduleWork {
     /// The submodule's path, from the top of the worktree the command runs in.
-    pub path: String,
+    pub(crate) path: String,
     /// The tracked paths the submodule's own status lists as changed or deleted.
-    pub changes: Vec<String>,
+    pub(crate) changes: Vec<String>,
 }
 
 /// What:

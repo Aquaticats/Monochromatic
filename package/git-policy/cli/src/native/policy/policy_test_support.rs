@@ -249,9 +249,9 @@ impl RepositoryFacts for ScriptedFacts {
 
     fn index_work_no_status_names(
         &mut self,
-        marks: MarksTheFormWritesOver,
+        _marks: MarksTheFormWritesOver,
     ) -> Result<WorkNoStatusNames, String> {
-        self.asked.push(format!("no-status-names:{marks:?}"));
+        self.asked.push(String::from("no-status-names"));
         return self.no_status_names.clone();
     }
 

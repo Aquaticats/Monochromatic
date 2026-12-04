@@ -94,7 +94,7 @@ pub fn is_stated(
 /// ```ts
 /// const recursion: boolean | undefined = recurseSubmodules(parsed, region, RECURSE_SUBMODULES);
 /// ```
-pub fn recurse_submodules(
+pub(crate) fn recurse_submodules(
     parsed: &ParsedOptions,
     region: &[OsString],
     id: u16,

@@ -57,7 +57,7 @@ pub const MERGE: u16 = 4;
 pub const KEEP: u16 = 5;
 /// `--recurse-submodules[=<yes|no>]`:
 /// whether the reset also moves each submodule's worktree.
-pub const RECURSE_SUBMODULES: u16 = 6;
+pub(crate) const RECURSE_SUBMODULES: u16 = 6;
 
 /// What:
 ///  Rows of `options[]` in `cmd_reset` (builtin/reset.c:350-382),

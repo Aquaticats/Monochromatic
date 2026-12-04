@@ -179,7 +179,7 @@ fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
         "the policy's own code: {hidden_outcome:?}"
     );
     assert!(
-        asked(&marked, "no-status-names:"),
+        asked(&marked, "no-status-names"),
         "the question was asked: {:?}",
         marked.asked
     );
@@ -194,7 +194,7 @@ fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
         refused_by_scripted_facts(&mut clean, GuardedCommand::Clean, region.as_slice());
     assert!(clean_outcome.is_none());
     assert!(
-        !asked(&clean, "no-status-names:"),
+        !asked(&clean, "no-status-names"),
         "a form that writes no marked entry asks nothing: {:?}",
         clean.asked
     );
@@ -304,8 +304,16 @@ fn a_question_git_did_not_answer_is_the_policys_own_failure() {
         is_a_failure(&unread_answer),
         "a failed question is its own answer: {unread_answer:?}"
     );
-    // A configuration Git did not answer stops the form the same way.
+    // A configuration Git did not answer stops the form the same way,
+    //  once the repository records a submodule the form could move.
     let mut unanswered: ScriptedFacts = scripted_facts();
+    unanswered.no_status_names = Ok(WorkNoStatusNames {
+        hidden: HiddenChanges {
+            assume_unchanged: Vec::<String>::new(),
+            skip_worktree: Vec::<String>::new(),
+        },
+        submodules: vec![String::from("sub")],
+    });
     unanswered.submodule_recursion = Err(String::from(
         "Git could not read the submodule recursion of the configuration",
     ));

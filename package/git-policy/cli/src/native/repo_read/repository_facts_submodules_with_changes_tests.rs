@@ -109,12 +109,10 @@ fn a_repository_with_a_dirty_submodule(name: &str) -> (PathBuf, PathBuf) {
 }
 
 /// The file the submodule's own repository reads its exclude rules from.
+///  `&Path` is a directory of that submodule,
+///  and the question is one bounded run of the fixture's own Git.
 fn git_exclude_file(inside: &Path) -> PathBuf {
-    let answer: std::process::Output = std::process::Command::new(REAL_GIT)
-        .current_dir(inside)
-        .args(["rev-parse", "--absolute-git-dir"])
-        .output()
-        .expect("the submodule's Git directory");
+    let answer: std::process::Output = git(inside, &["rev-parse", "--absolute-git-dir"]);
     let directory: String = String::from_utf8_lossy(answer.stdout.as_slice())
         .trim()
         .to_string();
