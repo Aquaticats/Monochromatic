@@ -30,8 +30,13 @@ use crate::candidate_object::ObjectId;
 /// `HashSet<T>` answers whether a name was judged before, without keeping an order.
 use std::collections::HashSet;
 /// `Mutex<T>` is the lock one pass takes while another runs,
-/// and `PoisonError::into_inner` reads it after a panicking holder left it.
-use std::sync::Mutex;
+/// and `PoisonError::into_inner` reads it after a panicking holder left it;
+/// `LazyLock<T>` builds the set on the first pass that asks,
+/// which a set of names cannot do in a static's own expression.
+use std::sync::{
+    LazyLock,
+    Mutex,
+};
 
 /// The most object names this remembers.
 ///  It is the count of files the issue's own shape names at twice its size,
@@ -41,7 +46,8 @@ use std::sync::Mutex;
 const MAX_REMEMBERED_OBJECTS: usize = 40_000;
 
 /// The names this process has judged canonical since the set was last emptied.
-static JUDGED_CANONICAL: Mutex<HashSet<String>> = Mutex::new(HashSet::new());
+static JUDGED_CANONICAL: LazyLock<Mutex<HashSet<String>>> =
+    LazyLock::new(|| Mutex::new(HashSet::new()));
 
 /// What:
 ///  Whether a pass has already judged this object's bytes canonical.

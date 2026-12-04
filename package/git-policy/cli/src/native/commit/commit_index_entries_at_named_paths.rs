@@ -100,7 +100,9 @@ fn entries_by_path(
     };
     let mut held: BTreeMap<Vec<u8>, IndexEntry> = BTreeMap::new();
     for entry in entries {
-        held.insert(entry.path, entry);
+        // The path is the key and the entry keeps its own copy, so the map answers a lookup and a caller reads the mode.
+        let path: Vec<u8> = entry.path.clone();
+        held.insert(path, entry);
     }
     return Some(held);
 }
