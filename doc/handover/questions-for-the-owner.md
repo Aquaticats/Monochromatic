@@ -23,7 +23,7 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
-## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps, read from three records together (recorded 2026-12-04T07:48:43-05:00)
+## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 
 A round on issue 6381 built the owner's words of 2026-11-15,
 "Limits:
