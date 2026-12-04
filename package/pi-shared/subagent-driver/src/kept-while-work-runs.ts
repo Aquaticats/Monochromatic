@@ -112,7 +112,8 @@ export function answeredItsWake({
  */
 export type WorkAsked =
   /**
-   Work still runs, so the run is not over and the driver keeps it.
+   Work still runs, or the read of it failed and the span it may fail for has not passed, so the run is not over and the driver
+   keeps it.
    */
   | 'kept'
   /**
