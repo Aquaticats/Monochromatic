@@ -80,7 +80,6 @@ const CHARACTERIZED_FACTS: QwenTokenPlanModelFacts = {
   efforts: OFFERED_EFFORTS,
   compat: {
     thinkingFormat: 'qwen',
-    supportsDeveloperRole: false,
     supportsStore: false,
     supportsStrictMode: true,
     supportsReasoningEffort: true,

@@ -61,7 +61,6 @@ const NON_REASONING_FACTS: QwenTokenPlanModelFacts = {
   reasoning: false,
   compat: {
     thinkingFormat: 'qwen',
-    supportsDeveloperRole: false,
     supportsStore: false,
     supportsStrictMode: true,
     supportsReasoningEffort: false,

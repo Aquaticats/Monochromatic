@@ -17,7 +17,6 @@ import {
  */
 const COMPAT_PINS = {
   thinkingFormat: 'qwen',
-  supportsDeveloperRole: false,
   supportsStore: false,
   supportsStrictMode: true,
   supportsReasoningEffort: true,
