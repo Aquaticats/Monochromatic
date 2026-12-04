@@ -101,40 +101,28 @@ async function fixtureFolderForOneCase() {
  
  Nothing about the runs' timing is left to luck: each run writes its partial file and then waits
  here, so every partial write is on disk before the first rename is issued.
+ 
+ The list is the count: a run adds its own release to it and waits, and the run that finds every run
+ there releases them all.
+ 
+ @returns the hook one run awaits at the seam, for one case's runs
  */
-class MeetingPoint {
+function meetingPoint(): () => Promise<void> {
   /**
-   How many runs have arrived.
+   One release per run that has arrived, which is how many runs have.
    */
-  #arrived = 0;
-
-  /**
-   Ends the wait every run is held at, set as the wait below is made.
-   */
-  #releaseTheRuns: () => void = (): void => {};
-
-  /**
-   The wait itself, ended by the last arrival.
-   */
-  readonly #everyRunIsHere: Promise<void>;
-
-  /**
-   Make one meeting point for one case's runs.
-   */
-  constructor() {
-    this.#everyRunIsHere = new Promise<void>((resolve,) => {
-      this.#releaseTheRuns = resolve;
-    },);
-  }
-
-  /**
-   Waits here until every run has arrived, then releases all of them.
-   */
-  readonly arrive = async (): Promise<void> => {
-    this.#arrived += 1;
-    if (this.#arrived === RUNS_AT_ONCE)
-      this.#releaseTheRuns();
-    await this.#everyRunIsHere;
+  const releases: (() => void)[] = [];
+  return async function arriveAtTheMeetingPoint(): Promise<void> {
+    /**
+     This run's own wait.
+     */
+    const held = Promise.withResolvers<void>();
+    releases.push(held.resolve,);
+    if (releases.length === RUNS_AT_ONCE) {
+      for (const release of releases)
+        release();
+    }
+    await held.promise;
   };
 }
 
@@ -195,7 +183,7 @@ await describe({
         /**
          The seam both runs are held at before either renames.
          */
-        const meetingPoint = new MeetingPoint();
+        const arriveAtTheMeetingPoint = meetingPoint();
         /**
          What the two runs ended as, waited for together so a rejection in one keeps the other's.
          */
@@ -203,12 +191,12 @@ await describe({
           writeGeneratedModule({
             text: firstText,
             outputPath,
-            beforeTheRename: meetingPoint.arrive,
+            beforeTheRename: arriveAtTheMeetingPoint,
           },),
           writeGeneratedModule({
             text: secondText,
             outputPath,
-            beforeTheRename: meetingPoint.arrive,
+            beforeTheRename: arriveAtTheMeetingPoint,
           },),
         ],);
         expect(runOutcomes(settled,),).toStrictEqual(Array.from(
