@@ -216,6 +216,10 @@
 //!   installation of a validated stage into a new worktree,
 //!   with preflight,
 //!   batches and rollback on failure.
+//! - `worktree_copy_lines_of_a_finished_copy.rs`:
+//!   the lines one finished ignored-state copy says:
+//!   the one naming the entries the worktree wrote after its claim and the copy kept,
+//!   and the left-out lines beside it.
 //! - `worktree_copy_journal_removal.rs`:
 //!   the removal of a finished or abandoned copy transaction's stage and journal.
 //! - `worktree_copy_settling.rs`:
@@ -578,6 +582,12 @@ pub mod worktree_copy_journal_names_and_shapes;
 /// The exact JSON encoding of a copy journal and the strict validation of every field recovery will act on.
 #[cfg(unix)]
 pub mod worktree_copy_journal_encoding_and_validation;
+
+/// The lines one finished ignored-state copy says:
+/// the one naming the entries the worktree wrote after its claim and the copy kept,
+/// and the left-out lines beside it.
+#[cfg(unix)]
+pub(crate) mod worktree_copy_lines_of_a_finished_copy;
 
 /// The removal of a finished or abandoned copy transaction's stage and journal.
 #[cfg(unix)]

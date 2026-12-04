@@ -205,6 +205,64 @@ which reads the programs each called task starts from the task's own module,
 holds each to an earlier install step of the same job, and reddens on the workflow as it stood before this round.
 No workflow was dispatched and no live call was made.
 
+## Corrections from the first publish's `aws` job
+
+Recorded at 2026-12-04T07:59:37-05:00.
+The first publish (run 47337251580, commit `e3b3f06f85`) passed `version`, `build`, `sweep`, `release` and `wait-origin`,
+and the origin served build `2026.12.04.124636-e3b3f06f8575`.
+Its `aws` job then failed at "Assume the site role through GitHub OIDC", twelve times:
+`Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+The repository has GitHub's immutable subject on
+(`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers
+`{"use_default":true,"use_immutable_subject":true,"sub_claim_prefix":"repo:Aquaticats@343218767/Monochromatic@710240121"}`),
+so the token's subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+and the role's trust named `repo:Aquaticats/Monochromatic:ref:refs/heads/main`.
+This repository met the same rewrite on 2026-10-21 for pnpr
+(`doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
+The trust policy now names the minted subject, with `job_workflow_ref` and `aud` unchanged
+(AWS lists `token.actions.githubusercontent.com:job_workflow_ref` among its GitHub condition keys),
+and the failed jobs were re-run on the same run.
+No run proved the assume from a GitHub runner before this one:
+runbook step 8's throwaway role was never made
+(decisions file: "the session held the owner's sessions instead"),
+so the throwaway publishes ran on the owner's own session and never presented the token.
+
+## Corrections from the owner's Ubuntu 24.04 server
+
+Folded into the runbook and the server files at 2026-12-04T07:18:55-05:00,
+after the owner reported that the server runs Ubuntu 24.04
+and that `command -v systemd-sysupdate` prints nothing.
+Measured the same morning in `ubuntu:24.04` containers holding Ubuntu's `systemd 255 (255.4-1ubuntu8.19)`,
+against this repository's own transfer file, signing key and `signature-check/` files
+(record: `doc/troubleshooting/systemd-sysupdate-255-on-ubuntu-24-04-reads-only-conf-files.md`):
+
+- The binary is `/usr/lib/systemd/systemd-sysupdate`, from the `systemd` package, and not on `PATH`,
+  so an empty `command -v` is expected there.
+- `systemd-pull`, which `systemd-sysupdate` runs for every download, comes in the separate package `systemd-container`,
+  so the runbook installs that package.
+- systemd 255 reads only `.conf` files from `sysupdate.d`;
+  as `70-aquati.cat.transfer` the file answers `No transfer definitions found.`
+  Later releases read `.transfer` files first and fall back to `.conf` when there are none,
+  so the file is now `70-aquati.cat.conf`.
+  The section "The server's `.transfer` file, in full" keeps its old name with a note.
+- systemd 255 has no `--offline` (`unrecognized option '--offline'`) and its `list` always fetches,
+  so the check before the first release is `list`, and it expects the 404 for `SHA256SUMS`.
+- At the first publish the owner starts the service once by hand after enabling the timer,
+  so the release installs at once instead of at the timer's first tick.
+
+What passed on systemd 255, each with a control that failed:
+
+- the real transfer file, as `.conf`, was read and reached GitHub,
+  answering the 404 for `SHA256SUMS` because no release exists
+  (as `.transfer`: `No transfer definitions found.`);
+- the real key, as a binary keyring at `/etc/systemd/import-pubring.gpg`,
+  verified this repository's `signature-check/` files through `systemd-sysupdate`
+  (an armored keyring: `DOWNLOAD INVALID: Signature verification failed.`);
+- a full `update` of a tar built the way the release job builds it and signed by a throwaway key
+  installed `aquati.cat_<version>` with modes 755 and 644, moved `current` off the seed,
+  and read back as `nobody`
+  (a newer build signed by another key: refused, and `current` did not move).
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
@@ -1036,6 +1094,11 @@ question about it), so this environment leaves that rule off and the owner appro
 Because `aws` carries no environment, the OIDC token it presents names the branch and not the environment:
 its subject is `repo:Aquaticats/Monochromatic:ref:refs/heads/main` (second gate read, B1, from GitHub's OIDC
 reference).
+Corrected 2026-12-04:
+this repository has GitHub's immutable subject on,
+so the subject the `aws` job presents is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+and the name-only subject failed the first publish's `aws` job
+(section "Corrections from the first publish's `aws` job").
 The role's trust policy names that subject, with `job_workflow_ref` pinned to
 `.github/workflows/site-publish.yml@refs/heads/main`, so only this workflow on `main` can assume it (runbook step 7).
 An agent proves the whole assume on the throwaway role before the owner creates the live one (runbook step 8),
@@ -1278,6 +1341,10 @@ far inside GitHub's 2 GiB asset limit
 (`https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases`).
 
 ### The server's `.transfer` file, in full
+
+Renamed `70-aquati.cat.conf` on 2026-12-04,
+because systemd 255 reads only `.conf` files
+(section "Corrections from the owner's Ubuntu 24.04 server").
 
 ```ini
 # /etc/sysupdate.d/70-aquati.cat.transfer
@@ -1832,6 +1899,8 @@ first publish, so neither mirror name answers an empty bucket (second gate read,
     `"token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main"` together with
     `"token.actions.githubusercontent.com:job_workflow_ref":
     "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"`.
+    Corrected 2026-12-04: the subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`
+    (section "Corrections from the first publish's `aws` job").
     The live role itself is created in step 8, after an agent has proven the same trust shape on a throwaway role, so
     the ordering is the second gate read's B1 as written: proven on a throwaway role before the live one exists.
     Check: `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` answers with no error, and
@@ -2089,6 +2158,9 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     Exit if the version is older: the distro's systemd is upgraded, and if it cannot be,
     the design stops and returns to the owner, because the alternative is a program of ours on the server,
     which `D8` rules out.
+    Answered 2026-12-04: Ubuntu 24.04, whose systemd is 255, with the binary at `/usr/lib/systemd/systemd-sysupdate`;
+    the file parses there only under a `.conf` name
+    (section "Corrections from the owner's Ubuntu 24.04 server").
 
 2.  **Does the server reach GitHub's release downloads, redirect included?**
     Owner, runbook step 4. Check: the `curl --location` line and its `remote_ip`.

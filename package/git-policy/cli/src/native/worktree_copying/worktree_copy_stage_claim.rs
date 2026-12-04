@@ -318,6 +318,82 @@ pub fn claim_naming_stage(
 pub(crate) const DESTINATION_SUFFIX: &str = ".add";
 
 /// What:
+///  The instant the claim on a stage was written,
+/// read from the claim file's own modification time,
+/// or nothing when the filesystem reports none.
+/// Why:
+///   The installation keeps a destination entry something wrote after this instant and leaves it as the worktree holds it,
+///  so the instant must be the earliest moment of the copy's own history.
+/// It is this record's own time:
+/// the claim is written before the stage container exists,
+/// so a program's write while the stage is filled is later than it.
+/// The stage's `.made` record is written once the container exists and its `written` line after the wrapper's last
+///  write into the stage,
+/// and the journal is written after staging,
+/// so either of those would take a write that landed during staging for one that came before the copy.
+/// A claim file a command already released answers nothing,
+/// which keeps the older rule for a copy whose claim a command already released.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimMoment = (claim: string) => statSync(claim, { throwIfNoEntry: false })?.mtime;
+/// ```
+pub(crate) fn claim_moment(claim: &Path) -> Option<std::time::SystemTime> {
+    return std::fs::metadata(claim).ok()?.modified().ok();
+}
+
+/// What:
+///  The claim that names one stage container,
+///  settled as the copy that ran under it ended:
+///  marked complete when the copy installed,
+///  and released when it ended.
+/// Why:
+///   The copy's own end is the fact the claim's two settle steps rest on,
+/// so one function answers both and the recovery reads one line per outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await settledByTheCopy(claim, installed); // complete when installed, released when not
+/// ```
+pub(crate) fn settled_by_the_copy(
+    claim: Option<StageClaim>,
+    installed: bool,
+) -> Result<(), WorktreeCopyError> {
+    let Some(named) = claim else {
+        return Ok(());
+    };
+    if installed {
+        return named.settle();
+    }
+    return named.release();
+}
+
+/// What:
+///  The claim that names one stage container,
+///  with the instant its file was written.
+/// Why:
+///   A command that finishes a copy needs both before it installs:
+/// the claim is settled by the copy's own end,
+/// and the installation reads the moment the claim holds to keep what the worktree wrote after it,
+/// so one lookup answers both and no caller reads the claim file twice or forgets one of the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [claim, moment] = claimMomentNaming(commonDir, container);
+/// ```
+pub(crate) fn claim_moment_naming(
+    common_dir: &Path,
+    container: &Path,
+) -> (Option<StageClaim>, Option<std::time::SystemTime>) {
+    let claim: Option<StageClaim> = claim_naming_stage(common_dir, container);
+    let moment: Option<std::time::SystemTime> = match claim.as_ref() {
+        Some(named) => claim_moment(named.path.as_path()),
+        None => None,
+    };
+    return (claim, moment);
+}
+
+/// What:
 ///  Claims the stage name of a creating command and records the destination it is about to make,
 /// or claims nothing when that command will not copy into it.
 /// Why:

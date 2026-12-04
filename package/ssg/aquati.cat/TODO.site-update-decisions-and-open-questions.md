@@ -393,11 +393,44 @@ and anything on AWS, Fastly or the server.
   Dry run 4 (run 47179933682, commit `fbbbcb53ec`) passed `version`, `build` and `sweep` on a GitHub runner.
 - Runbook step 17 now names the two managed policies and the clean-URL function the throwaway distribution passed with.
 
-- Where the work stands, 2026-12-03T18:20-05:00: everything but the server is set up and tested,
+- 2026-12-04T07:18:55-05:00, the owner's server is Ubuntu 24.04, and `command -v systemd-sysupdate` printed nothing there.
+  Measured in `ubuntu:24.04` containers (systemd 255.4-1ubuntu8.19):
+  the binary is `/usr/lib/systemd/systemd-sysupdate`, off `PATH`;
+  `systemd-pull` comes in `systemd-container`;
+  systemd 255 reads only `.conf` files from `sysupdate.d` and has no `--offline`.
+  So the transfer file is now `70-aquati.cat.conf`, the runbook installs `systemd-container`,
+  the parse check is `list` (expecting the 404 for `SHA256SUMS` before any release),
+  and the first publish starts the service once by hand.
+  On systemd 255 the real file read and reached GitHub, the real key verified the `signature-check/` files,
+  and a full update of a throwaway-signed tar installed and moved `current`, each with a failing control.
+  Design section "Corrections from the owner's Ubuntu 24.04 server";
+  record `doc/troubleshooting/systemd-sysupdate-255-on-ubuntu-24-04-reads-only-conf-files.md`.
+
+- 2026-12-04T07:46:08-05:00, answered by the owner through the question tool:
+  "Everything matched. I'm just before "At the first publish"."
+  So the key check printed `Good signature`,
+  and the corrected updater, transfer, seed and Caddy blocks all matched their Expect lines on the server.
+  The session dispatched the first publish at that commit:
+  run 47337251580, commit `e3b3f06f85750093fdb2b9d63f7d6489252dc118`, `dry-run=false`.
+
+- 2026-12-04T07:59:37-05:00, the first publish's `aws` job failed to assume the site role:
+  `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+  The repository has GitHub's immutable subject on,
+  so the token's subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+  and the trust named the name-only form.
+  The trust now names the minted subject (the old document is kept outside the repository),
+  and the failed jobs were re-run on run 47337251580.
+  Design section "Corrections from the first publish's `aws` job".
+  The origin already served build `2026.12.04.124636-e3b3f06f8575` before the failure,
+  and the owner reported `readlink` printing nothing,
+  which the origin's answer shows did not stop `current` from naming the new build.
+
+- Where the work stands, 2026-12-04T07:18:55-05:00: everything but the server is set up and tested,
   the publish workflow passed a dry run on a GitHub runner, and the release-age exemption for `@fastly/js-compute` 4.4.2 is gone (lock unchanged).
-  Open, in order: the owner runs "Before the first publish" from the runbook on the server and says so
-  (four questions asking for it, from 11:17 to 16:20, each reached the question tool's two-hour limit unanswered);
-  then the session dispatches the first publish (`dry-run=false`), the owner approves the `release` job and enables the timer,
+  Open, in order: the owner runs the corrected "Before the first publish" from the runbook on the server and says so
+  (the key block may already be done; the updater block onward is new);
+  then the session dispatches the first publish (`dry-run=false`), the owner approves the `release` job,
+  enables the timer and starts the service once,
   and the session runs steps 17 to 19 (CloudFront switch with the two managed policies, the Fastly domain move, the four-name check).
 
 ## Found while building
