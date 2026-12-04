@@ -574,14 +574,19 @@ fn an_unresolvable_git_directory_stops_nothing() {
 /// Why:
 ///  A socket lives in one of those two places;
 ///  with neither there is nothing this command could have stopped.
+///  A build made for tests answers this session's runtime directory only from what a control handed in (issue 6586),
+///  so this control hands none,
+///  and its environment names no home,
+///  which is the state of an account with no session and no home at all.
 #[test]
 fn an_account_with_nowhere_to_listen_stops_nothing() {
     let root: PathBuf = fixture("stop-no-home");
     // `join` spells the Git directory of a repository this control makes, so the instance resolves.
     let git_dir: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
-    // What: `Vec::new().as_slice()` is an empty environment, which names neither a runtime directory nor a home.
-    // Why:  The command reads the folders of the invocation's environment and never this process's own.
+    // What: `Vec::new().as_slice()` is an empty environment, which names no home.
+    // Why:  A build made for tests answers the runtime directory from its own switch alone, which this control leaves
+    //      unset, so the home is the only place left and the empty environment names none.
     //
     // In TS you'd write (pseudocode):
     // ```ts

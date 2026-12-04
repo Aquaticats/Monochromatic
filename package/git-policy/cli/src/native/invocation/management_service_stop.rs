@@ -759,18 +759,18 @@ pub(crate) fn stop_the_worktrees_service(
             );
         }
     };
-    // What: `environment_value` reads one variable of the environment the invocation was given, as `OsString`.
-    // Why:  The command must read the folders of the session it runs in and never this process's own environment.
+    // What: `runtime_directory()` is this session's runtime folder, read in the one place this crate reads it
+    //      (`foundation/session_runtime_directory_and_bus_address.rs`).
+    // Why:  A build the release ships answers this session's own place, and a build made for tests answers only what
+    //      the control that started it handed in, so a test process never reaches this account's place by accident
+    //      (issue 6586). It is the place a commit gives its own service too, so both name one address.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const named = environmentValue(environment, 'XDG_RUNTIME_DIR');
+    // const named = sessionRuntimeDirectory();
     // ```
-    let named: Option<PathBuf> = environment_value(environment, "XDG_RUNTIME_DIR")
-        .filter(|value| {
-            return !value.is_empty();
-        })
-        .map(PathBuf::from);
+    let named: Option<PathBuf> =
+        crate::session_runtime_directory_and_bus_address::runtime_directory();
     // What: `environment_value(environment, "HOME")` is the place an account has of its own when a session names no
     //      runtime directory.
     // Why:  A container, a service's own child and a cron job set no `XDG_RUNTIME_DIR`, and a commit lands there.
