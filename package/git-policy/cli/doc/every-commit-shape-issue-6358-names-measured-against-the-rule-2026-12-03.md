@@ -1087,6 +1087,10 @@ This section reports one visit to the harness section 4 describes,
 on a wrapper built from commit `ddbf21046a` of this branch,
 whose own committer time is the heading's,
 and every earlier section of this page is left exactly as it stood.
+Every commit of this round after the measurement changes documentation only;
+the newest of them before this text,
+`05fb0caa07`,
+was made 2026-12-04T10:33:25-05:00.
 
 ### What the seam holds, and what the pass costs
 
