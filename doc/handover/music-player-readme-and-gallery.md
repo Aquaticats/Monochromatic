@@ -75,8 +75,17 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
     unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
     in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
-4.  `markdown/autofix` for HTML images needs a `monochromatic-lint` release newer than 0.5.2-alpha.31;
-    until then the session runs the linter built from main for that step.
+4.  `markdown/autofix` for HTML images,
+    and for refreshing the oid of an object URL whose file changed,
+    needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
+    on 2026-12-04 the installed 0.5.2-alpha.31 reported neither on the music player README,
+    while a build from main found 47 stale oids and 16 relative HTML images there.
+    Until then the session runs that build over standard input,
+    `monochromatic-lint --config=<file> --stdin --stdin-filename=<path> --fix-content < <path>`,
+    with a configuration of one block that selects `**/*.md` and `**/*.mdx`
+    and sets `markdown/lfs-image-url` to `{ "severity": "warn", "exclude": ["package/ssg/"] }`;
+    `--fix` alone applies only whitespace fixes,
+    and a path argument instead of standard input writes nothing back.
 5.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
     a media Play key with nothing saved stays untested in the published 0.1.14,
