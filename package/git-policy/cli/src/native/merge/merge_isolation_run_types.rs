@@ -20,6 +20,8 @@
 use crate::diagnostic_log::debug;
 /// The resolved command.
 use crate::forwarded_command::ResolvedCommand;
+/// The merge another command left open in this checkout.
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The person's own work in the paths the merge changes.
 use crate::merge_isolation_carry_parts::Capture;
 /// The command-line reading.
@@ -177,6 +179,11 @@ pub struct Plan<'a> {
     /// kept outside the checkout before the first of them is written,
     /// or nothing when those paths held none of it.
     pub carried: Option<&'a Capture>,
+    /// The merge another command left open in this checkout,
+    /// when its wait ended with that merge still open:
+    /// this merge's result is saved beside the checkout for a later command instead of being applied here.
+    /// Crate-visible because that merge's own record is not part of this library's published surface.
+    pub(crate) an_open_merge: Option<&'a AnOpenMerge>,
 }
 
 /// The text a finding or failure puts on standard error,

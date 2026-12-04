@@ -43,6 +43,8 @@ use crate::diagnostics::{
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
+/// The merge another command left open in this checkout.
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The words a saved merge prints,
 /// and the lines for a save that could not be made or recorded,
 /// built from the bytes the settle left where they are,
@@ -55,6 +57,7 @@ use crate::merge_isolation_apply_findings::{
     a_merge_the_branch_moved_before_its_save,
     a_merge_the_branch_moved_before_its_save_behind_the_lock,
     a_merge_whose_save_could_not_be_recorded,
+    a_save_behind_an_open_merge,
 };
 /// Real Git,
 /// which keeps the commit on the side ref.
@@ -92,6 +95,28 @@ use std::path::{
 };
 /// The clock a side ref's number starts from.
 use std::time::SystemTime;
+
+/// What held the checkout against this merge's own apply,
+/// so its result is kept beside the checkout for a later command instead.
+/// Why:
+///  Two things stop a merge that has nothing of itself in the checkout from applying:
+///  another program's hold on `index.lock`,
+///  and another merge this checkout has not concluded.
+///  Each ends in its own line,
+///  and one record names both here so no caller words either,
+///  and a third such thing is a variant rather than a second save path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatHeldTheCheckout = { kind: 'the-index-lock'; why: WhyTheMergeIsSaved } | { kind: 'an-open-merge'; open: AnOpenMerge };
+/// ```
+pub(crate) enum WhatHeldTheCheckout<'a> {
+    /// Another program holds this repository's index,
+    /// as the wait that reads it words the hold.
+    TheIndexLock(&'a WhyTheMergeIsSaved),
+    /// A merge another command left open in this checkout has not concluded.
+    AnOpenMerge(&'a AnOpenMerge),
+}
 
 /// What:
 ///  How many names are tried when the merge is kept on a side ref.
@@ -186,7 +211,7 @@ fn branch_word(intent: &MergeIntent) -> String {
 /// ```ts
 /// const moved = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).trim() !== intent.oldOid;
 /// ```
-fn the_branch_moved(
+pub(crate) fn the_branch_moved(
     session: &Session,
     intent: &MergeIntent,
 ) -> bool {
@@ -312,7 +337,7 @@ pub(crate) fn save_for_a_later_finish(
     intent: &MergeIntent,
     record: &Path,
     reference: &str,
-    why: WhyTheMergeIsSaved,
+    hold: WhatHeldTheCheckout<'_>,
     the_paths_were_cleared: bool,
 ) -> Result<IsolatedMerge, Bail> {
     let lock: PathBuf = plan.git_dir.join("index.lock");
@@ -378,11 +403,64 @@ pub(crate) fn save_for_a_later_finish(
         )
         .as_str(),
     );
+    let said: String = match hold {
+        WhatHeldTheCheckout::TheIndexLock(why) => {
+            a_deferred_save_finding(reference, lock.as_path(), side_ref.as_str(), why, &bytes)
+        }
+        WhatHeldTheCheckout::AnOpenMerge(open) => {
+            a_save_behind_an_open_merge(reference, side_ref.as_str(), open, &bytes)
+        }
+    };
     return Ok(IsolatedMerge::Finished {
         code: 0,
         stdout: String::new(),
-        stderr: a_deferred_save_finding(reference, lock.as_path(), side_ref.as_str(), &why, &bytes),
+        stderr: said,
     });
+}
+
+/// What:
+///  Save a merge whose wait for another merge in this checkout ended with that merge still open,
+///  or make the round again when that merge concluded while this merge was computed.
+/// Why:
+///   One ending is the state the wait left:
+///  the branch has not moved and nothing of this merge is in the checkout,
+///  so the merge is kept beside the checkout exactly as a merge behind a live lock is
+///  (`SPEC.md`,
+///  "Merges and commits never fail").
+///  The other is the instant between the wait and here:
+///  the open merge may have concluded,
+///  and a merge built on a head the branch no longer names can neither apply nor be saved,
+///  so its own record is settled first and the round is made again on the head that merge left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function saveBehindAnOpenMerge({ session, plan, intent, record, reference, open }): Promise<IsolatedMerge>;
+/// ```
+pub(crate) fn save_behind_an_open_merge(
+    session: &Session,
+    plan: &Plan<'_>,
+    intent: &MergeIntent,
+    record: &Path,
+    reference: &str,
+    open: &AnOpenMerge,
+) -> Result<IsolatedMerge, Bail> {
+    if the_branch_moved(session, intent) {
+        let place: RecoveryPlace =
+            RecoveryPlace::settling(&session.context, plan.git_dir, plan.root);
+        let _settled = settle_failed_merge(&place, record, intent, &mut std::io::stderr());
+        return Err(Bail::Again(String::from(
+            "the merge that was open in this checkout concluded while this merge was computed",
+        )));
+    }
+    return save_for_a_later_finish(
+        session,
+        plan,
+        intent,
+        record,
+        reference,
+        WhatHeldTheCheckout::AnOpenMerge(open),
+        false,
+    );
 }
 
 /// What:
