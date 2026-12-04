@@ -21,10 +21,6 @@
 //! expect(run(['--help'])).toBe(0); expect(runBehindAt(gate, fixtures, [])).toBe(2);
 //! ```
 
-use super::handler_mode_arguments::{
-    self,
-    HandlerMode,
-};
 use super::{
     DispatchPlaces,
     EXIT_DONE,
