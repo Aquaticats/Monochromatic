@@ -936,14 +936,16 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
     );
     // What: the child this control started is ended here, so no `sleep` outlives the test.
     // Why:  the process group the child leads dies with the thread, and a control that failed before
-    //       its own end would leave it to that guard alone.
+    //       its own end would leave it to that guard alone; the wait carries the control's own bound,
+    //       because no wait of a control is unbounded here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // child.kill(); child.wait();
+    // child.kill(); waitWithin(child, THE_CONTROLS_DEADLINE_SECONDS);
     // ```
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        wait_within(child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS));
 }
 
 /// What:
@@ -968,14 +970,16 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
     let before: TheTableThisControlReads = the_table_this_control_reads();
     // What: the first child ends, and the control waits for the kernel to reap it.
     // Why:  a task the control has not reaped is a zombie the table still lists,
-    //       and the change this control is about is the end of a live process.
+    //       and the change this control is about is the end of a live process;
+    //       the wait carries the control's own bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // endedChild.kill(); endedChild.wait();
+    // endedChild.kill(); waitWithin(endedChild, THE_CONTROLS_DEADLINE_SECONDS);
     // ```
     let _killed: std::io::Result<()> = ended_child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = ended_child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        wait_within(ended_child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS));
     let after: TheTableThisControlReads = the_table_this_control_reads();
     let changed: Vec<String> = what_changed_between(&before, &after, &[the_ended.pid]);
     assert!(
@@ -1010,7 +1014,8 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
         "the child this control spared still runs"
     );
     let _spared_killed: std::io::Result<()> = spared_child.kill();
-    let _spared_reaped: std::io::Result<std::process::ExitStatus> = spared_child.wait();
+    let _spared_reaped: std::io::Result<std::process::ExitStatus> =
+        wait_within(spared_child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS));
 }
 
 /// What:
