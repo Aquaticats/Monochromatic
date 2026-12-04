@@ -42,6 +42,11 @@ export {
   startingLineOf,
 } from './a-batch-started-in-turn.ts';
 export {
+  type PlanOfABriefsFile,
+  type PlannedBrief,
+  planOfABriefsFile,
+} from './a-briefs-file-becomes-prompts-and-batches.ts';
+export {
   type PassPace,
   holdingLineOf,
   millisecondsBeforeTheNextPass,
@@ -59,6 +64,9 @@ export {
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
 export {
+  problemsOfTwoBriefsOnOneFile,
+} from './two-briefs-that-name-one-file.ts';
+export {
   CEILING_ROUNDS,
   CUT_LINE_AGE_SECONDS,
   CUT_TEXTS,
@@ -75,6 +83,32 @@ export {
   waitingRoundsOf,
   whyLineOf,
 } from './whether-a-held-batch-may-start-this-pass.ts';
+export {
+  BRIEF_BRANCH_TYPES,
+  BRIEF_KINDS,
+  BRIEF_KEYS,
+  BRIEF_SIZED_AS_TEXTS,
+  type Brief,
+  type BriefBranchType,
+  type BriefKind,
+  branchTypeIn,
+  kindIn,
+  listOfNamesIn,
+  sizedAsIn,
+  textIn,
+} from './values-a-brief-carries.ts';
+export {
+  type BriefRead,
+  type BriefsFileRead,
+  briefIn,
+  briefsOfAFile,
+} from './checks-of-a-file-of-briefs.ts';
+export {
+  bodyProblemsOf,
+  briefNamedInALine,
+  keysLineOf,
+  valueLineOf,
+} from './lines-a-refused-brief-gets.ts';
 export {
   EMPTY_ANSWER_SENTENCE,
   type EndingOfARound,
@@ -111,6 +145,10 @@ export {
   resumePromptOf,
   roundStandingNow,
 } from './a-resume-of-one-ended-round.ts';
+export {
+  type RoundEntryRequest,
+  entryOfARound,
+} from './entry-of-a-rounds-batch-list.ts';
 export {
   PLAIN_GIT_SENTENCE,
   ROUND_FRAME_NAMES,
