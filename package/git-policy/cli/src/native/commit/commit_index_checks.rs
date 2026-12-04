@@ -152,6 +152,30 @@ pub(crate) fn carry_selected_staged_additions(
         };
         pathspecs.extend(listed);
     }
+    // What: an addition is a path the real index holds while the base index this commit just reset to does not, and
+    //  both are files this command already holds.
+    // Why:  the page measured the additions question at 6,601 ms over 20,000 new paths, and a start per chunk of the
+    //  same names is what the staged-deletion question already pays; a selection that names anything but single files
+    //  is Git's to match, and then the start below answers exactly as before.
+    let named: Vec<&OsString> = pathspecs.iter().collect();
+    if !named.is_empty()
+        && let Some(additions) =
+            crate::commit_index_entries_at_named_paths::additions_at_named_paths(
+                context,
+                cwd,
+                indexes.captured_index.as_path(),
+                indexes.commit_index.as_path(),
+                named.as_slice(),
+            )
+    {
+        return carry_additions(
+            context,
+            cwd,
+            indexes.commit_index.as_path(),
+            indexes.object_directory.as_path(),
+            additions.as_slice(),
+        );
+    }
     let additions: Vec<StagedAddition> = staged_additions_selected(
         context,
         cwd,

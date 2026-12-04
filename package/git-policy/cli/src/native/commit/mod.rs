@@ -142,6 +142,10 @@
 //! - `commit_selection_staging.rs`:
 //!   the worktree paths an explicit-path commit stages,
 //!   and the two `git add` starts that stage them.
+//! - `commit_index_entries_at_named_paths.rs`:
+//!   the entries two index files hold at the paths a named selection spells,
+//!   read in process,
+//!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
 //! - `commit_worktree_records.rs`:
 //!   the worktree completion records of selected corrections and of hook changes,
 //!   read from one listing of the settled entries and with their original blob names computed in process.
@@ -333,6 +337,11 @@ pub mod commit_no_change;
 pub mod commit_staged_additions;
 
 pub mod commit_staged_deletions;
+
+/// The entries two index files hold at the paths a named selection spells,
+/// read in process,
+/// so the staged-deletion question and the staged-additions question start no Git over a long list of names.
+pub mod commit_index_entries_at_named_paths;
 
 /// The `git commit` command:
 /// the transaction,
@@ -637,3 +646,13 @@ pub mod native_commit_waiting_notice;
 /// its events,
 /// its blocking and the backup it allows.
 pub mod post_commit;
+
+/// The work the preparation's whole-pathset questions do,
+/// counted before a mend and after it:
+/// the Git starts the two questions about the real index make over named paths,
+/// the words the staging of a named selection carries,
+/// the Git start the ignored-path question makes,
+/// and the bytes a second policy pass reads again.
+#[cfg(test)]
+#[path = "commit_preparation_work_counted_tests.rs"]
+mod preparation_work_counted_tests;
