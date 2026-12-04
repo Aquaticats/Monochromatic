@@ -248,7 +248,6 @@ fn replacement_needs_the_exact_original() {
 fn completion_rewrites_only_originals() {
     let root: PathBuf = fixture("worktree-completion-install");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let context: crate::transaction_git::GitContext = git_context();
     std::fs::write(repo.join("fix.txt"), b"no newline").expect("original copy");
     std::fs::write(repo.join("done.txt"), b"done\n").expect("completed copy");
     std::fs::write(repo.join("edited.txt"), b"user edit").expect("edited copy");

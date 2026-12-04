@@ -24,6 +24,7 @@ use crate::commit_no_change::{
     no_change_message,
 };
 use crate::commit_transaction::{
+    CommitInvocation,
     TransactionResult,
     TransactionStop,
     failed,
@@ -301,6 +302,7 @@ pub(crate) fn the_pathspec_file(
 ///  corrected files are reconciled with the base,
 /// and the command says so and exits 1.
 pub(crate) fn normalized(
+    invocation: &CommitInvocation<'_>,
     capture: &InvocationCapture,
     base: &str,
     committed: &[Vec<u8>],
