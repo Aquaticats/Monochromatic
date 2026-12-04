@@ -98,6 +98,7 @@ fn unlisted_policies_run_only_when_built_in() {
             PolicyId::DependentVersionBump,
             PolicyId::CatalogSpecifiers,
             PolicyId::ForbiddenStrings,
+            PolicyId::NameDescription,
         ]
     );
 }
