@@ -26,6 +26,8 @@ use crate::real_git_candidate::{
     classify_candidate,
 };
 use crate::real_git_record::service_unit_file;
+/// `SOCKET_DIRECTORY` names the folder an instance's own files sit in.
+use crate::service_instance::SOCKET_DIRECTORY;
 /// `pub use` re-exports names so callers keep importing the resolution from this module.
 pub use crate::real_git_resolution::{
     RecordedGit,
@@ -121,8 +123,16 @@ pub struct ResolutionInputs {
     /// The unit file of the commit service,
     ///  whose `--git` option records the real Git the wrapper last set the service up with;
     ///  nothing when the runtime directory is unknown.
-    ///  It is read only when `PATH` offers no real Git.
+    ///  It is read only when `PATH` offers no real Git and no record is beside the worktree's socket.
     pub service_unit: Option<PathBuf>,
+    /// What:
+    ///  The folder a worktree's commit service keeps its own files in,
+    ///  `<runtime directory>/monochromatic-git-policy-cli`;
+    ///  nothing when neither the runtime directory nor the home names one.
+    /// Why:
+    ///  The record of the real Git that worktree's service runs sits there, named after the worktree's instance,
+    ///  and it is read only when `PATH` offers no real Git.
+    pub record_folder: Option<PathBuf>,
 }
 
 /// What:
@@ -178,8 +188,8 @@ pub struct RealGitNotFound {
     /// The `PATH` value the search read;
     /// empty when unset.
     pub path: OsString,
-    /// The Git the commit service's unit records and the verdict on it,
-    ///  when the unit names one that was refused;
+    /// The Git a record names and the verdict on it,
+    ///  when the record names one that was refused;
     ///  nothing when there is no record or it is not readable.
     pub recorded: Option<RecordedGit>,
 }
@@ -248,14 +258,14 @@ impl std::fmt::Display for RealGitNotFound {
                 verdict_words(candidate.kind)
             )?;
         }
-        // `if let Some(x) = &field` runs only when a unit named a Git;
+        // `if let Some(x) = &field` runs only when a file recorded a Git;
         //  the line says where the name was read and why it was not used.
         if let Some(recorded) = &self.recorded {
             write!(
                 formatter,
-                "\n  {}: recorded by the commit service unit {} as the Git it starts, {}",
+                "\n  {}: recorded in {} as the Git the commit service starts, {}",
                 recorded.candidate.path.display(),
-                recorded.unit_file.display(),
+                recorded.record_file.display(),
                 verdict_words(recorded.candidate.kind)
             )?;
         }
@@ -652,6 +662,28 @@ pub fn process_resolution_inputs(
     // ```
     let service_unit: Option<PathBuf> =
         environment_value(environment, "XDG_RUNTIME_DIR").and_then(service_unit_below);
+    // What: The folder a worktree's service keeps its own files in, which is where the record of its real Git sits.
+    // Why:  It is read from the same two variables the service's own start reads (`service_host_of_a_worktree.rs`),
+    //       so a session with no `XDG_RUNTIME_DIR` looks in the folder its service was started in rather than nowhere;
+    //       a relative one names a different folder for each directory the wrapper runs in, so no record is looked for
+    //       below one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtime = runtimeDirectory(env.XDG_RUNTIME_DIR, env.HOME); const recordFolder = runtime && isAbsolute(runtime) ? join(runtime, SOCKET_DIRECTORY) : undefined;
+    // ```
+    let record_folder: Option<PathBuf> = crate::service_host_of_a_worktree::runtime_directory(
+        environment_value(environment, "XDG_RUNTIME_DIR")
+            .as_deref()
+            .map(Path::new),
+        environment_value(environment, "HOME").as_deref().map(Path::new),
+    )
+    .filter(|directory| {
+        return directory.is_absolute();
+    })
+    .map(|directory| {
+        return directory.join(SOCKET_DIRECTORY);
+    });
     return Ok(ResolutionInputs {
         platform,
         path,
@@ -660,6 +692,7 @@ pub fn process_resolution_inputs(
         common_paths: common_git_paths(platform, environment),
         own_executable,
         service_unit,
+        record_folder,
     });
 }
 
@@ -668,7 +701,7 @@ pub fn process_resolution_inputs(
 #[path = "real_git_tests.rs"]
 mod tests;
 
-/// Controls for the fallback to the Git the commit service's unit records.
+/// Controls for the fallback to the Git a record names.
 #[cfg(test)]
 #[path = "real_git_fallback_tests.rs"]
 mod fallback_tests;

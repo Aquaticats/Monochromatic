@@ -213,7 +213,7 @@ fn an_unusable_record_leaves_the_stop() {
     let plan: Action = plan_invocation(text(&["--version"]).as_slice(), &[], &resolution);
     let said: String = stopped(plan);
     assert!(
-        said.contains("recorded by the commit service unit"),
+        said.contains("recorded in"),
         "{said}"
     );
     assert!(!said.contains(NOTICE_LEAD), "{said}");
