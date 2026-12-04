@@ -93,8 +93,7 @@ fn unit_directory(root: &Path) -> PathBuf {
 ///  with the marker its units carried.
 /// Why:
 ///  A control needs the earlier release's file to be one this program wrote,
-/// and a file without a marker is the arm that
-///  proves nothing else is removed.
+///  and a file without a marker is the arm that proves nothing else is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
