@@ -10,8 +10,8 @@
 
  - `avifenc` writes a file whose size is the quality times ten, or a million bytes for the lossless setting,
  - `avifdec` writes a one-byte file, since the score never comes from the pixels,
- - `ssimulacra2_rs` prints the quality as the score, so a threshold of 90 is reached at quality 90 and above, and prints
-   100 for any candidate decoded from a file the lossless setting wrote.
+ - `ssimulacra2_rs` prints the quality as the score, so a threshold is reached at the quality of the same number and
+   above, and prints 100 for any candidate decoded from a file the lossless setting wrote.
 
  @module
  */
