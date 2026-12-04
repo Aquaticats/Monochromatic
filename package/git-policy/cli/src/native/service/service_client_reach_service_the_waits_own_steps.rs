@@ -90,7 +90,7 @@ pub(crate) fn reach(
     trace: &mut ReachTrace,
     service_seen: bool,
 ) -> Result<(BufReader<UnixStream>, u32, Option<String>), ClientFailure> {
-    let mut started: Instant = Instant::now();
+    let started: Instant = Instant::now();
     let mut refused_here: bool = false;
     // Nothing has been asked of the manager yet: the first connection that finds nothing listening asks at once, because a unit
     //  that stopped is unloaded and only a start loads it again (`ManagerAnswer`).
