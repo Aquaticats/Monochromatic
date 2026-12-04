@@ -231,6 +231,16 @@ fn recover_transaction(
         ));
     }
     let stage_container: PathBuf = journal_for_snapshot.journal.stage_container.clone();
+    // What: the claim that names this copy's stage, looked up before the installation releases it, with the instant it
+    //       was written.
+    // Why: the installation keeps a destination entry something wrote after that instant, and nothing else records it
+    //       once the copy's own end settles the claim.
+    let claim: Option<crate::worktree_copy_stage_claim::StageClaim> =
+        crate::worktree_copy_stage_claim::claim_naming_stage(common_dir, stage_container.as_path());
+    let claim_moment: Option<std::time::SystemTime> = match claim.as_ref() {
+        Some(named) => crate::worktree_copy_stage_claim::claim_moment(named.path.as_path()),
+        None => None,
+    };
     // What: what the stage says this copy left out, read before the copy's end removes the stage that holds the record.
     // Why: the command that staged is not the one that finishes the copy after a kill, and a copy that installed without
     // a word about an entry it could not read or could not hold tells the person less than the interrupted one would.
@@ -241,13 +251,12 @@ fn recover_transaction(
         pending,
         &SnapshotSource::FromJournal(&journal_for_snapshot),
         ceiling,
+        claim_moment,
     )?;
     // The add's claim names the stage this journal filled, and a kill between the journal's creation and the claim's
     // release leaves both; the journal's own end settles the claim, so no copy finished here leaves a claim naming a
     // stage that is gone.
-    if let Some(claim) =
-        crate::worktree_copy_stage_claim::claim_naming_stage(common_dir, stage_container.as_path())
-    {
+    if let Some(claim) = claim {
         match outcome {
             // The copy is made, so the add is complete and its records go.
             Outcome::Installed(_) => claim.settle()?,
@@ -257,14 +266,24 @@ fn recover_transaction(
         }
     }
     match outcome {
-        Outcome::Installed(_) => {
-            return Ok((
-                true,
-                crate::worktree_copy_notices::left_out_notices(
-                    journal_for_snapshot.journal.source_root.as_path(),
-                    &left,
-                ),
+        Outcome::Installed(installed) => {
+            // What: the line naming the entries the worktree wrote after this copy claimed its stage, kept as they are.
+            // Why: this command finished a copy it did not start, so this is the only place the person learns that the
+            //  worktree holds its own version of those entries rather than the source's.
+            let mut notices: Vec<String> = Vec::new();
+            if !installed.kept.is_empty() {
+                notices.push(
+                    crate::worktree_copy_notices::kept_written_after_the_claim_notice(
+                        journal_for_snapshot.journal.destination_root.as_path(),
+                        installed.kept.as_slice(),
+                    ),
+                );
+            }
+            notices.extend(crate::worktree_copy_notices::left_out_notices(
+                journal_for_snapshot.journal.source_root.as_path(),
+                &left,
             ));
+            return Ok((true, notices));
         }
         Outcome::Ended(failure) => {
             let mut notices: Vec<String> = vec![format!(

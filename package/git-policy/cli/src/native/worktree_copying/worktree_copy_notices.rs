@@ -485,6 +485,58 @@ pub(crate) fn uncopiable_notice(
 }
 
 /// What:
+///  The one notice line for ignored entries the worktree itself wrote after this copy claimed its stage,
+///  and the copy therefore kept as the worktree holds them.
+/// Why:
+///   A copy that keeps an entry must say which,
+/// because the worktree does not hold the source's version of it and no later command names it:
+/// the copy finished,
+///  so no record of a missing file stands,
+///  and the person needs the entry named to know what differs from the source.
+/// Gotcha:
+///   The entry kept is the worktree's own file,
+/// so its bytes are not the source's,
+///  and this line is where that shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: kept ${count} ignored ${noun} in ${quote(destination)} as that worktree holds ${them}, because something wrote ${them} there after this copy claimed its stage: ${first.join(', ')}${more}. Nothing of the source was written over ${them}, and the rest of the copy was installed.\n`
+/// ```
+pub(crate) fn kept_written_after_the_claim_notice(
+    destination: &Path,
+    kept: &[Vec<u8>],
+) -> String {
+    let mut named: Vec<String> = Vec::new();
+    for path in kept.iter().take(NOTICE_PATHS) {
+        named.push(quote(shown_repository_path(path.as_slice()).as_str()));
+    }
+    let rest: usize = kept.len().saturating_sub(NOTICE_PATHS);
+    let more: String = if rest == 0 {
+        String::new()
+    } else {
+        format!(" and {rest} more")
+    };
+    let one: bool = kept.len() == 1;
+    let noun: &str = if one { "entry" } else { "entries" };
+    // What: the pronoun, the verb and the object of the two clauses that follow the list, as one entry or many inflect them.
+    // Why:  `kept 1 ignored entry ... as that worktree holds them` would read as a fault of the two sentences after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const them = one ? 'it' : 'them'; const holds = one ? 'holds it' : 'holds them'; const wrote = one ? 'wrote it' : 'wrote them';
+    // ```
+    let them: &str = if one { "it" } else { "them" };
+    let holds: &str = if one { "holds it" } else { "holds them" };
+    let wrote: &str = if one { "wrote it" } else { "wrote them" };
+    return format!(
+        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because something {wrote} there after this copy claimed its stage: {}{more}. Nothing of the source was written over {them}, and the rest of the copy was installed.\n",
+        kept.len(),
+        quote(destination.to_string_lossy().as_ref()),
+        named.join(", ")
+    );
+}
+
+/// What:
 ///  Every line one copy's left-out sets are said with,
 ///  in the order the person reads them.
 /// Why:

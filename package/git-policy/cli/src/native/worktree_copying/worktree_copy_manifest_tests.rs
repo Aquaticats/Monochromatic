@@ -194,7 +194,7 @@ fn applied_modes_match_the_manifest() {
         entry(EntryKind::Directory, 0o500, b"dir/inner"),
         entry(EntryKind::File, 0o640, b"dir/inner/file"),
     ];
-    apply_entry_modes(root.as_path(), entries.as_slice()).expect("apply");
+    apply_entry_modes(root.as_path(), entries.as_slice(), &[]).expect("apply");
     assert_eq!(
         retained_mode_of(root.join("dir/inner/file").as_path()),
         0o640
