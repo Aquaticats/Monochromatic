@@ -1151,8 +1151,11 @@ its findings that change the design are recorded here and in D135 to D139).
     and failed only two desktop deck tests on Windows,
     whose fixed window widths assume Linux font metrics;
     round `music-player-desktop-deck-tests-measure-their-arrangement-widths-2026-12-03` makes them measure.
-    Then a fourth dry run,
-    and the merge that publishes.
+    The fourth dry run (47232704031) passed all 18 jobs,
+    its release job naming tag `music-player-v0.1.14` with all twelve files and `SHA256SUMS`;
+    the deck tests now measure each arrangement's width (`817bddc8d6`).
+    The release branch merged to `main` as `9d1394b62e` (2026-12-03T19:36-05:00),
+    which starts the real release run.
 5d. State at 2026-12-03T14:24-05:00:
     the gallery package (desktop and Android capture tasks,
     root folder `Music`) merged as `a065c5a1c7`,
