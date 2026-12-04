@@ -41,7 +41,7 @@ const execFileAsync = promisifyExecFile(execFile,);
 /**
  The command file this test runs as a program, relative to this test's own folder.
  */
-const COMMAND_FILE = 'count-machines-standing-by-prefix-against-running-rounds.ts';
+const COMMAND_FILE = 'list-rented-machines-by-prefix-against-running-rounds.ts';
 
 /**
  The column the listing's own program pads a machine's name to, which is `NAME_COL_WIDTH` in
@@ -379,8 +379,9 @@ await describe({
           runsFolder: folder.path,
         },);
         expect(ran.status,).not.toBe(0,);
-        expect(ran.stdout,).toContain('LISTING FAILED, NO COUNT',);
-        expect(ran.stdout,).not.toContain('machines standing',);
+        // The whole of what it printed is the one line that says the listing failed: no count of machines, no `0`, and the
+        // program's own words beside it.
+        expect(ran.stdout,).toBe(`LISTING FAILED, NO COUNT | listing exit 1 | mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n`,);
       },
     },),
     it({
@@ -417,8 +418,10 @@ await describe({
           runsFolder: folder.path,
         },);
         expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('machines standing: 3',);
         expect(ran.stdout,).toContain(`${STAND_IN_PREFIX}:2`,);
         expect(ran.stdout,).toContain(`${OTHER_STAND_IN_PREFIX}:1`,);
+        expect(ran.stdout,).toContain('lines of another shape: 0',);
         expect(ran.stdout,).not.toContain(`${STAND_IN_PREFIX}-alpha`,);
         expect(ran.stdout,).not.toContain(`${OTHER_STAND_IN_PREFIX}-gamma`,);
       },
@@ -428,36 +431,38 @@ await describe({
       fn: async () => {
         await using folder = await makeFolderWithPrograms();
         /**
-         The listing program, whose rows name two machines of two prefixes.
+         The listing program, whose one row names a machine of a prefix no running round claims.
          */
         const mvm = await writeProgram({
           folder: folder.bins,
           name: 'mvm',
-          body: printsRowsOf({ rows: [
-            aRowOf({ name: `mvm-${STAND_IN_PREFIX}-alpha`, },),
-            aRowOf({ name: `mvm-${OTHER_STAND_IN_PREFIX}-gamma`, },),
-          ], },),
+          body: printsRowsOf({ rows: [aRowOf({ name: `mvm-${STAND_IN_PREFIX}-alpha`, },),], },),
         },);
         /**
-         A manager that answers with no running round, so neither prefix is claimed by one.
+         The round that is running, whose prompt names the other prefix, so that prefix is claimed.
          */
+        const runningRound = `${OTHER_STAND_IN_PREFIX}-round`;
         await writeProgram({
           folder: folder.bins,
           name: 'systemctl',
-          body: `${PRINTF_ONE_LINE}''`,
+          body: showsOneRound({ runName: runningRound, },),
         },);
         /**
-         The round whose prompt names the other prefix, and which is not running.
+         The round whose prompt names the prefix that stands, and which is not running.
          */
         const endedRound = 'an-ended-round';
         /**
-         The folder its prompt lies in.
+         The folder both prompts lie in.
          */
         const runsFolder = join(folder.path, 'runs',);
         await mkdir(runsFolder,);
         await writeFile(
           join(runsFolder, `${endedRound}-prompt.md`,),
-          `Give your machine a name that begins \`${OTHER_STAND_IN_PREFIX}-\` and that no machine of yours has had before.\n`,
+          `Give your machine a name that begins \`${STAND_IN_PREFIX}-\` and that no machine of yours has had before.\n`,
+        );
+        await writeFile(
+          join(runsFolder, `${runningRound}-prompt.md`,),
+          `Give your machine a name that begins \`${OTHER_STAND_IN_PREFIX}-\`.\n`,
         );
         /**
          What the command printed.
@@ -468,8 +473,11 @@ await describe({
           runsFolder,
         },);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout,).toContain(`${OTHER_STAND_IN_PREFIX} belongs to: ${endedRound}`,);
-        expect(ran.stdout,).toContain(`${STAND_IN_PREFIX} belongs to: no prompt names it`,);
+        expect(ran.stdout,).toContain('rounds running: 1',);
+        expect(ran.stdout,).toContain(`prefixes of running rounds: ${OTHER_STAND_IN_PREFIX}`,);
+        expect(ran.stdout,).toContain(`machines whose prefix no running round names: ${STAND_IN_PREFIX}`,);
+        expect(ran.stdout,).toContain(`${STAND_IN_PREFIX} belongs to: ${endedRound}`,);
+        // The prefix that stands is named, and no machine of it is.
         expect(ran.stdout,).not.toContain(`${STAND_IN_PREFIX}-alpha`,);
         expect(ran.stdout,).not.toContain(`${OTHER_STAND_IN_PREFIX}-gamma`,);
       },
@@ -534,6 +542,47 @@ await describe({
         expect(ran.status,).not.toBe(0,);
         expect(ran.stdout,).toContain('ROUNDS FAILED, NO COUNT',);
         expect(ran.stdout,).not.toContain('rounds running:',);
+        expect(ran.stdout,).not.toContain('belongs to:',);
+      },
+    },),
+    it({
+      name: 'counts no prefix as claimed or unclaimed when a prompt cannot be read, and says so',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The listing program, whose one row names a machine of a round's prefix.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: `mvm-${STAND_IN_PREFIX}-alpha`, },),], },),
+        },);
+        await writeProgram({
+          folder: folder.bins,
+          name: 'systemctl',
+          body: `${PRINTF_ONE_LINE}''`,
+        },);
+        /**
+         The round whose prompt is a folder rather than a file, which reading refuses instead of reading it as silence.
+         */
+        const round = `${STAND_IN_PREFIX}-round`;
+        /**
+         The folder its prompt lies in, holding a folder named as its prompt.
+         */
+        const runsFolder = join(folder.path, 'runs',);
+        await mkdir(join(runsFolder, `${round}-prompt.md`,), { recursive: true, },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh',],
+          folder,
+          runsFolder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('PROMPTS FAILED, NO COUNT',);
+        expect(ran.stdout,).not.toContain('belongs to:',);
+        expect(ran.stdout,).not.toContain('no prompt names it',);
       },
     },),
   ],
