@@ -40,11 +40,13 @@ use crate::service_client_settings_and_watches::{
     ManagerAnswer,
     ManagerWatch,
 };
-/// The line a service greets with.
+/// The line a service greets with, and the reading of a line a service's client sent.
 use crate::service_protocol::{
+    ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
+    decode_client,
     encode_service,
 };
 use crate::service_server::Bind;
@@ -1854,6 +1856,26 @@ fn serve_one_connection(
 }
 
 /// What:
+/// How many of the lines a stand-in service read are the client's ask to leave.
+/// Why:
+/// The ask is a line of this crate's own protocol,
+/// so a control reads it through the decoder the service itself reads,
+/// and no control spells the wire text a producer writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asksToLeave = (heard) => heard.filter((line) => decodeClient(line)?.type === 'retire').length;
+/// ```
+fn asks_to_leave(heard: &[String]) -> usize {
+    return heard
+        .iter()
+        .filter(|line| {
+            return decode_client(line).as_ref() == Ok(&ClientMessage::Retire);
+        })
+        .count();
+}
+
+/// What:
 /// A client keeps a commit service of a release at least as new as its own,
 /// and asks it to leave not once.
 /// Why:
@@ -1915,9 +1937,10 @@ fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
                 "one greeting was read, and it named the newer release: {trace:?}"
             );
             let sent: Vec<String> = heard.lock().expect("heard").clone();
-            assert!(
-                sent.is_empty(),
-                "the newer service read no line at all: {sent:?}"
+            assert_eq!(
+                asks_to_leave(sent.as_slice()),
+                0,
+                "the newer service read no ask to leave: {sent:?}"
             );
             assert!(
                 !said.contains("Updating the commit service"),
@@ -1970,11 +1993,9 @@ fn a_client_replaces_a_service_of_an_older_release() {
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // return so_far.includes('retire') ? RELEASE : olderGreeting;
+                    // return asksToLeave(so_far) > 0 ? RELEASE : olderGreeting;
                     // ```
-                    if so_far.iter().any(|line| {
-                        return line == "retire";
-                    }) {
+                    if asks_to_leave(so_far) > 0 {
                         return String::from(RELEASE);
                     }
                     return older_greeting.clone();
@@ -1992,8 +2013,8 @@ fn a_client_replaces_a_service_of_an_older_release() {
             drop(reader);
             let sent: Vec<String> = heard.lock().expect("heard").clone();
             assert_eq!(
-                sent,
-                vec![String::from("retire")],
+                asks_to_leave(sent.as_slice()),
+                1,
                 "the older service read the ask, and one ask reached it: {sent:?}"
             );
             assert_eq!(
@@ -2066,9 +2087,7 @@ fn a_service_of_another_release_is_asked_to_retire() {
             assert_eq!(failure, ClientFailure::OtherRelease);
             let sent: Vec<String> = heard.lock().expect("heard").clone();
             assert!(
-                sent.iter().all(|line| {
-                    return line == "retire";
-                }) && !sent.is_empty(),
+                asks_to_leave(sent.as_slice()) == sent.len() && !sent.is_empty(),
                 "every line this service read was the ask to leave: {sent:?}"
             );
             assert!(
