@@ -874,7 +874,9 @@ Fastly or the server.
   in Catalan.
   They were asked at 2026-12-04T12:36-05:00 and again at 2026-12-04T14:37:40-05:00,
   and each prompt reached the question tool's two-hour limit unanswered;
-  the session asked them a third time at 2026-12-04T16:38:33-05:00.
+  the session asked them a third time at 2026-12-04T16:38:33-05:00,
+  and that prompt also closed at the limit unanswered,
+  so they wait for the owner's reply in plain text.
   On the branch at `cda86b713f`,
   `monochromatic-lint --max-warnings 0` finds nothing in the English portfolio pages or the English about page,
   which already carries the diploma as a heading;

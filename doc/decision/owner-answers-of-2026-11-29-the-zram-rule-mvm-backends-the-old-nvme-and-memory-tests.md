@@ -8362,3 +8362,78 @@ since the pass left `install` for what it cost there.
 [systemd-path-exists]: https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html#:~:text=If%20the%20file%20specified,is%20activated
 [systemd-path-checked-again]: https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html#:~:text=monitored%20paths%20are%20checked%20immediately%20again
 [systemd-path-start-limit]: https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html#:~:text=causes%20the%20path%20unit%20to%20fail%20as%20well
+
+## The owner's word of 2026-12-04T17:10:10-05:00: the session runs the daily update sooner when it needs its result
+
+The session had said it would read the first night's run after the merge `1fc710612a`
+(the daily update reads `mpm-shadow update`'s status 3 as a hold),
+which the timer would have started at 2026-12-05T00:23:29-05:00.
+The owner wrote:
+
+"If you need the update sooner,
+just run it sooner."
+
+What the session takes from it:
+when it needs the update's result before the timer's next firing,
+it starts the user unit `toolchain-daily-update.service` itself and asks nobody first.
+The run is the one the timer starts,
+with the same unit and the same commits.
+
+### The run started on that word, 2026-12-04T17:10:42-05:00
+
+Written by the coordinating session,
+an agent;
+unapproved and non-final.
+The run was seen ended at 2026-12-04T18:33:33-05:00 with result `success` and exit status 0.
+The figures are the run's own lines in its journal,
+except where a sentence says who looked.
+
+- Repository toolchain:
+  `wrote toolchain.lock.json (26 tools moved, 1 tools held)`,
+  landed as `59ee801932` (2026-12-04T17:31:30-05:00).
+  Before the merge one failed lookup kept every tool where it was,
+  each night from 2026-12-01 on.
+- Held:
+  `node`,
+  which the lock keeps at 26.13.1;
+  the run opened issue 6919 for it.
+  Its reason:
+  "SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz".
+  The session looked at 2026-12-04T18:35:05-05:00:
+  the index of the unofficial Node.js builds lists `linux-x64-musl` alone among the musl files of v26.14.0,
+  and both `linux-arm64-musl` and `linux-x64-musl` for v26.13.1 and v26.13.0.
+  So the hold lasts until that project publishes the archive or a later release has it.
+  Nothing was filed with that project.
+- Dependency locks:
+  landed as `7ebbcd4efe` (2026-12-04T17:46:00-05:00).
+  The pnpm catalog moved `@anthropic-ai/sdk` to `>=1.17.0` and `electron` to `>=45.6.1`;
+  the Rust catalog moved `rustls` to `>=0.23.48`.
+  `@luma.gl/engine` went back to 9.4.2 for a peer conflict with packages of deck.gl 9.4.2.
+- Checks after the update:
+  497 passed and 45 failed.
+  By the run's own comparison with the state before the update one package broke in it:
+  `package/git-policy/cli`,
+  task `lint:clippy`,
+  for which the run opened issue 6920.
+  `rustls` 0.23.48 deprecates `rustls::crypto::ring::default_provider`,
+  which the crate calls in two places.
+
+### What that run showed about the daily update itself
+
+Both were met by this run,
+and each has a round of its own,
+queued at 2026-12-04T18:38:57-05:00.
+
+- The reader of a toolchain step's report counted two of `mise`'s own lines as lines it could not read
+  (its echo of the task's command,
+  and "ERROR task failed"),
+  so both toolchain groups were reported as "not counted clean" for those lines.
+- The other 44 failed checks were red before the update too,
+  so a break in those packages would not have been reported.
+  The session measured one at 2026-12-04T18:36:02-05:00:
+  `mise run //package/monorepo-task/core-exec:lint:types` ends 1 in the main checkout,
+  because the package's unit tests import its built file `dist/final/node/testing.mjs`,
+  last built there on 2026-11-28,
+  and its source changed on 2026-12-04.
+  Whether the other red type checks share that cause is not measured;
+  a survey round runs each once before and once after a build.

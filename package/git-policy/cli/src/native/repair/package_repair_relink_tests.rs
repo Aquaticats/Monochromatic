@@ -10,6 +10,7 @@ use super::{
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
+    WrittenRecord,
     decode,
     encode,
     hand_over_with,
@@ -18,6 +19,13 @@ use super::{
 };
 use crate::claim_time::ClaimTime;
 use crate::iso_time::now_iso;
+use crate::package_repair_relink_hand_over::handed_over;
+use crate::package_repair_report::{
+    Finding,
+    Outcome,
+    Tool,
+    render,
+};
 use crate::service_route::Route;
 use crate::service_server::Bind;
 use crate::service_work::work_directory;
@@ -358,6 +366,112 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
 }
 
 /// What:
+///  The detail the add words for a relink it handed over names the record it wrote,
+///  and the queue whose states say what became of it.
+/// Why:
+///   The add does not wait for the relinking,
+/// so a person who reads its line has nothing else until the service runs the record:
+/// a line naming neither the record nor the queue leaves them unable to tell whether the relink has finished.
+#[test]
+fn a_handed_over_relinks_line_names_the_queue_and_the_record() {
+    let destination: PathBuf = PathBuf::from("/w/topic");
+    let common: PathBuf = PathBuf::from("/w/repository/.git");
+    // The record the hand-over writes, as the queue files it: the id the producer builds, and the directory its states sit in.
+    let held: WrittenRecord = WrittenRecord {
+        work_dir: work_directory(common.as_path()),
+        id: object_name_of(destination.as_path(), "2026-12-04T00:00:00.000Z"),
+    };
+    // The directory the record's four states live in.
+    let queue: String = format!(
+        "{}/{{pending,claimed,done,failed}}",
+        held.work_dir.display()
+    );
+    let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
+    let Outcome::Repaired {
+        detail,
+        ..
+    } = &finding.outcome
+    else {
+        panic!("a handed-over relink is the service's work: {finding:?}")
+    };
+    assert!(
+        detail.contains(held.id.as_str()),
+        "the line names no record, so nothing tells a person what became of it: {detail}"
+    );
+    assert!(
+        detail.contains(queue.as_str()),
+        "the line names no place the record's states are read: {detail}"
+    );
+    let printed: String = render(destination.as_path(), &[finding], false);
+    assert!(
+        printed.contains(held.id.as_str()) && printed.contains(queue.as_str()),
+        "the line the person reads names neither the record nor the queue: {printed}"
+    );
+}
+
+/// What:
+///  The record the line of a handed-over relink names is the one the queue holds.
+/// Why:
+///   A line naming an id the queue never held sends a person looking for a record that is not there,
+/// and the id must be the one the hand-over wrote rather than one spelled again where the line is built.
+#[test]
+fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
+    let root: PathBuf = fixture("relink-line-names-the-queued-record");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let address: String = format!("relink-line-names-the-queue-{}", std::process::id());
+    let service: FixtureService = serve_this_release(address.as_str());
+    let route: Route = Route {
+        address: Bind::Abstract(address),
+        provision: None,
+        host: None,
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let written: RelinkEntry = entry(destination.as_path());
+    let held: WrittenRecord = hand_over_with(
+        &git_context(),
+        common.as_path(),
+        destination.as_path(),
+        &written,
+        &reach(&router, &nothing_to_set_up),
+        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+    )
+    .expect("a service took the record");
+    let _heard: Vec<String> = service.finish();
+    let pending: PathBuf = state_directory(held.work_dir.as_path(), PENDING);
+    let queued: Vec<String> = pending_names(pending.as_path());
+    assert_eq!(
+        queued,
+        vec![held.id.clone()],
+        "the queue holds this add's own record: {queued:?}"
+    );
+    let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
+    let Outcome::Repaired {
+        detail,
+        ..
+    } = &finding.outcome
+    else {
+        panic!("a handed-over relink is the service's work: {finding:?}")
+    };
+    assert!(
+        detail.contains(held.id.as_str()),
+        "the line names a record the queue does not hold: {detail}"
+    );
+    let queue: String = format!(
+        "{}/{{pending,claimed,done,failed}}",
+        held.work_dir.display()
+    );
+    assert!(
+        detail.contains(queue.as_str()),
+        "the line does not name the queue the record sits in: {detail}"
+    );
+    assert_eq!(finding.tool, Tool::Pnpm);
+    remove(root.as_path());
+}
+
+/// What:
 ///  A hand-over whose record another party took still reports the failure,
 ///  so the add relinks the worktree itself,
 ///  and nothing is left queued.
@@ -569,7 +683,7 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
     std::fs::create_dir_all(&common).expect("the common directory");
     std::fs::create_dir_all(&destination).expect("the worktree");
     let written: RelinkEntry = entry(destination.as_path());
-    let told: Result<(), NotTaken> = hand_over_with(
+    let told: Result<WrittenRecord, NotTaken> = hand_over_with(
         &git_context(),
         common.as_path(),
         destination.as_path(),
