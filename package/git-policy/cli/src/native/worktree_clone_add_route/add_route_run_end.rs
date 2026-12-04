@@ -27,9 +27,11 @@ use super::add_route_steps::{
     Steps,
     write_the_record,
 };
+use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use std::io::Write as _;
+use std::path::Path;
 
 /// Repair the new worktree and hand its trash over;
 /// neither fails the add.
@@ -66,6 +68,25 @@ pub(super) fn finish_the_add(
     }
     record.phase = Phase::Filled;
     return write_the_record(steps, record);
+}
+
+/// What:
+///  The seam the add's end asks for the watches' line,
+///  and the two values the comparison reads.
+/// Why:
+///  The controls name this call before its answer exists,
+///  so the red run of this branch shows every one of them failing on the
+///  behaviour that is still missing rather than on a name the build cannot
+///  find.
+///  The commit after this one gives it the comparison and the finish its call.
+pub(super) fn the_line_about_the_watches(
+    slot: &Path,
+    recorded: Option<FolderIdentity>,
+) -> Option<String> {
+    // What: the two values this step reads nothing of, kept so the signature is the one the controls name, ...
+    // Why:  the seam exists before the behaviour it will carry.
+    let _unread: (&Path, Option<FolderIdentity>) = (slot, recorded);
+    return None;
 }
 
 /// Controls stay out of the release executable.
