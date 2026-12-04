@@ -87,10 +87,27 @@ async fn accept_connections(
             std::process::exit(EXIT_NO_WORKER);
         }
     };
+    // What: The one retirement this service run holds, made here because the acceptor's life is the run's life.
+    // Why:  A client of an older release asks at every pass until the address is free,
+    //       so a service that queued a retirement per ask held a job per ask from one client;
+    //       the value is made once for the run and handed to every connection it accepts, so exactly one ask queues one
+    //       retirement (`service_server_connection_handling_one_message.rs`).
+    //       It belongs beside the queues in `ConnectionShared`, whose value is built by the serving loop's own file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aClientAskedToRetire = { value: false };
+    // ```
+    let a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     loop {
         match listener.accept().await {
             Ok((connection, _address)) => {
-                tokio::spawn(handle_connection(connection, shared.clone()));
+                tokio::spawn(handle_connection(
+                    connection,
+                    shared.clone(),
+                    std::sync::Arc::clone(&a_client_asked_to_retire),
+                ));
             }
             Err(error) => {
                 crate::service_error!(

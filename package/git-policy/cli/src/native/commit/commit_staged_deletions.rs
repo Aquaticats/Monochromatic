@@ -74,6 +74,21 @@ pub fn staged_deletions_present_on_disk(
     base_revision: &str,
     elements: &[OsString],
 ) -> Result<Vec<Vec<u8>>, GitFailure> {
+    // What: every named path the real index holds an entry at is a path with no staged deletion, and that is the
+    //  whole question over a list of exact names.
+    // Why:  the answer is in the index bytes this command already holds, and a start over 20,000 names is the cost the
+    //  page measured; a list that names anything but single files is Git's to match, and each such element falls back.
+    let named: Vec<&OsString> = elements.iter().collect();
+    if !named.is_empty()
+        && crate::commit_index_entries_at_named_paths::every_named_path_is_held(
+            context,
+            cwd,
+            real_index,
+            named.as_slice(),
+        )
+    {
+        return Ok(Vec::new());
+    }
     let mut remaining: Vec<Vec<u8>> = Vec::new();
     for chunk in element_chunks(elements) {
         let mut arguments: Vec<OsString> = [

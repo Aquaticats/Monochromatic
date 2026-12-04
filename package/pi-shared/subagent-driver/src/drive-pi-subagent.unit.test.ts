@@ -302,6 +302,11 @@ const WAIT_PAST_THE_RUN_SECONDS = 600;
  should not go has had its chance.
  */
 const LOOKS_THAT_WOULD_SEND_A_RETRY = 3;
+/**
+ How many looks a test waits out while a read of the run's work keeps failing, which a driver that ended the run on its first failed
+ read would not reach.
+ */
+const LOOKS_THAT_READ_A_FAILING_SCAN = 3;
 /** Status of a run that ended on its own terms. */
 const CLEAN_STATUS = 0;
 /** Status of a run that did not. */
@@ -1525,24 +1530,33 @@ await describe({
       },
     },),
     it({
-      name: 'a run that settled and whose Pi exited 0 ends idle when the read of its work fails, and the failure sits beside that ending',
+      name: 'a run that settled and whose Pi exited 0 is kept when the read of its work fails, and the failure sits beside its ending',
       fn: async () => {
         // The process folder is a file, so the driver's read of it fails as a damaged process table would. That read is the last
-        // thing between a settled run and its end, and it fails after the agent did its work and Pi exited 0: the run must still
-        // end as the run it was, and the failure is what a reader finds beside that ending.
+        // thing between a settled run and its end, and it fails after the agent did its work and Pi exited 0: nothing says whether
+        // the work the run left running ended, so the run must not read as one that finished, and a single failed read must not end
+        // it either. The stop file ends the run here, because a read that never answers is answered by the span in
+        // `watch-pi-run.unit.test.ts`, where a clock a control moves reaches it without waiting.
         const run = await runDriver({
           scenario: 'normal',
           environment: { PI_RUNS_PROCESS_FOLDER: '/dev/null', },
+          whileRunning: async (running,) => {
+            await waitForFeed({ ...running, text: '"kind":"work-unreadable"', },);
+            // The read is asked again on every look, so a driver that ended a settled run on its first failed read would be gone
+            // before these looks are spent.
+            await wait(POLL_MILLISECONDS * LOOKS_THAT_READ_A_FAILING_SCAN,);
+            await writeFile(join(running.runFolder, 'stop',), '',);
+          },
         },);
-        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.endReason,).toBe('stop-file',);
         expect(run.status,).toBe(CLEAN_STATUS,);
         expect(run.summary.piExit?.code,).toBe(0,);
         expect(run.summary.settled,).toBe(1,);
-        // The summary says what could not be read, and never that the driver failed.
+        // The summary says what could not be read, and never that the driver failed: one failed read is no driver failure.
         expect(String(run.summary.workProblem,),).toContain('ENOTDIR',);
         expect(run.summary.driverError,).toBeUndefined();
         /**
-         The feed's own line for that failure, under a name of its own.
+         The feed's own line for that failure, written once although the read is asked on every look.
          */
         const unreadable = run.feed.filter((entry,) => entry.kind === 'work-unreadable',);
         expect(unreadable.length,).toBe(1,);

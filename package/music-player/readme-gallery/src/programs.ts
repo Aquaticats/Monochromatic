@@ -1,9 +1,10 @@
 /**
  The external programs this package runs, and the probe that says which of them a machine has.
 
- Three of them are the system packages the owner named (`ffmpeg` for the tones, ImageMagick for stripping and the
- page's own checks, and `avifenc` with `avifdec` from the system `libavif`), and one is the repository's toolchain
- (`ssimulacra2_rs`, added to `toolchain.plan.jsonc` as a cargo tool).
+ Some are the system packages the owner named (`ffmpeg` for the tones, ImageMagick for stripping and the page's own
+ checks, and `avifenc` with `avifdec` from the system `libavif`), and the rest come from the repository's toolchain
+ (`ssimulacra2_rs`, added to `toolchain.plan.jsonc` as a cargo tool, and `monochromatic-lint`, which wraps the written
+ list of captures at its semantic line breaks).
 
  @example
  ```ts
@@ -51,6 +52,10 @@ export const PROGRAMS = {
    Sends every Android capture command to the emulator the run started.
    */
   adb: 'adb',
+  /**
+   Wraps the written list of captures at its semantic line breaks, from the repository's toolchain.
+   */
+  monochromaticLint: 'monochromatic-lint',
 } as const;
 
 /**

@@ -215,9 +215,6 @@
 //! - `service_messages_of_a_platform.rs`:
 //!   the sentence a platform without a user service manager leaves the person,
 //!   used by every failure that needed one.
-//! - `service_messages_of_no_service_and_no_manager.rs`:
-//!   the words for a session that names a place and a program and still started nothing,
-//!   where the program can be one that cannot load under the limit on open files it is given.
 //! - `service_messages_of_a_service_that_stopped.rs`:
 //!   the words for a commit whose service said nothing,
 //!   stopped reading its request,
@@ -965,8 +962,6 @@ pub mod service_messages_of_a_work_that_was_not_handed_over;
 /// The sentence a platform without a user service manager leaves the person,
 /// used by every failure that needed one.
 pub mod service_messages_of_a_platform;
-/// The words for a session that names a place and a program and started nothing.
-pub mod service_messages_of_no_service_and_no_manager;
 
 /// The words for a commit the person interrupted,
 /// which the service either gave up or left unsettled.

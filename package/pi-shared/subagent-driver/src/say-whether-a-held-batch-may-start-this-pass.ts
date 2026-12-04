@@ -27,11 +27,13 @@ import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import {
+  CEILING_ROUNDS,
   CUT_LINE_AGE_SECONDS,
   CUT_WINDOW_SECONDS,
   cutsInWindow,
   mayStartThisPass,
   resumeLoopIsActive,
+  roundsRunningNow,
   summariesInWindow,
   waitingRoundsOf,
   whyLineOf,
@@ -41,7 +43,7 @@ import {
  The command's command line, for the error message.
  */
 const USAGE =
-  'say-whether-a-held-batch-may-start-this-pass --resume-log=<file> --resume-unit=<unit> [--runs-folder=<folder>] [--window-seconds=<n>] [--line-age-seconds=<n>]';
+  'say-whether-a-held-batch-may-start-this-pass --resume-log=<file> --resume-unit=<unit> [--runs-folder=<folder>] [--window-seconds=<n>] [--line-age-seconds=<n>] [--ceiling-rounds=<n>]';
 
 /**
  The option that names the resume loop's log.
@@ -67,6 +69,11 @@ const WINDOW_OPTION = '--window-seconds=';
  The option that names how old the resume loop's line may be and still speak for its last pass.
  */
 const LINE_AGE_OPTION = '--line-age-seconds=';
+
+/**
+ The option that names the count of rounds running at which no held batch may start.
+ */
+const CEILING_OPTION = '--ceiling-rounds=';
 
 /**
  A command line this command cannot use.
@@ -164,6 +171,14 @@ const lineAgeGiven = optionIn({
 },);
 
 /**
+ The count of rounds running at which no held batch may start, as the caller wrote it.
+ */
+const ceilingGiven = optionIn({
+  commandLine: words,
+  option: CEILING_OPTION,
+},);
+
+/**
  Reads the resume loop's log, and answers empty text for a log that is not there: a log the loop has not written yet is silence,
  which is what the gate reads it as.
 
@@ -218,6 +233,18 @@ const lineAgeSeconds = (lineAgeGiven === '')
   },);
 
 /**
+ The count of rounds running at which no held batch may start.
+ */
+const ceilingRounds = (ceilingGiven === '')
+  ? CEILING_ROUNDS
+  : requiredPositiveNumber({
+    value: ceilingGiven,
+    name: 'ceiling-rounds',
+    usage: USAGE,
+    errorOf: heldBatchGateOptionsErrorOf,
+  },);
+
+/**
  How many runs the pool cut inside the window.
  */
 const cuts = cutsInWindow({
@@ -247,10 +274,17 @@ const resumeLoopActive = await resumeLoopIsActive({
   resumeUnit,
 },);
 
+/**
+ How many rounds are running now, or what the service manager answered instead of a count.
+ */
+const rounds = await roundsRunningNow({ run: runCommandWithChildProcess, },);
+
 process.stdout
   .write(`${mayStartThisPass({
     cuts,
     waiting: resumeLoop.waiting,
+    rounds,
+    ceiling: ceilingRounds,
     resumeLoopActive,
   },)
     ? 'yes'
@@ -260,5 +294,7 @@ process.stdout
     cuts,
     windowSeconds,
     said: resumeLoop.said,
+    rounds,
+    ceiling: ceilingRounds,
     resumeLoopActive,
   },)}\n`,);

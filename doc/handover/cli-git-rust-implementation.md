@@ -7031,245 +7031,134 @@ The design is decided in `doc/decision/cli-git-zfs-worktree-design.md`
 and built step by step from `doc/planning/cli-git-zfs-worktree-implementation-plan.md`.
 
 State,
-at 2026-11-26T18:55-05:00,
-by the plan's 23 steps.
-Steps 1 to 16 are on `main`,
-with 12 to 16 wired;
-and the removal command path is still cut:
-`SPEC.md` gives the switch two conditions,
-the cancel command,
-which step 17 built and no grammar admits,
-and a release whose printed sentences name only commands,
-records and states it has;
-and the snapshot batch's request budget has no value in release code.
-So nothing calls `enter_the_removal` yet and `source_guard`'s
-`removal_command_path_writes_nothing_tests.rs` holds the cut.
-`doctor` still answers the cancel command's check as unknown
-(`health/doctor_zfs_route/later_step_checks.rs` says step 17 builds it).
-Nothing merged between that time and 2026-11-27T21:11-05:00 did any part of that wiring,
-by a read-only digest of the route against `git log`;
-the rounds that do started then ("Rounds running").
+at 2026-12-04T08:08:14-05:00,
+by the plan's 23 steps,
+read from `main` at `ba698c8bf6` with file and line for every claim
+(the survey is
+`doc/planning/cli-git-zfs-worktree-route-what-is-left-between-main-and-a-persons-add-2026-12-04.md`).
 
-- Step 9's unmount,
-  staging and reattach is done (`5d93d9cfd7`),
-  behind the pin plan step 19 writes,
-  and nothing calls it yet.
-- Step 10's add route serves an add whose source is the main checkout on a checkout dataset only step 19
-  makes (`SPEC.md`,
-  "The add that registers a ZFS clone before it fills the slot").
-  Its build matches its accepted designs and its guest arms pass.
-  The three points that kept a person's add off it are closed:
-  6462 as `d169557d37`,
-  2C as `98cc2c9420`,
-  and the attach path's A5 as `d647717f85`.
-- Steps 11 to 16 are each merged with their guest arms,
-  and their limits are `SPEC.md`'s "What this release does not yet do".
-- Step 17's cancel command merged as `df15f27a7a`,
-  and the forced arm's decision half as `64a71a4c9b`;
-  and its kernel calls are proven in a guest (`3ebc78c3dc`).
-  The forced removal is measured for the holder kinds the guest showed and refuses the rest
-  (`doc/decision/cli-git-zfs-worktree-design.md`,
-  "What still gates shipping").
-- Step 18's `doctor` checks merged unwired (`838b7f5e71` and `d463965dcd`),
-  as did the store and `snapdir` delegation check (`2bf72fb230`).
-  No release code gathers the facts those checks read;
-  the add route calls the delegation check itself
-  (`worktree_clone_add_route/add_grants.rs`),
-  so that one is reached.
-- Step 19's unit texts and its immutable entry's verdict are built ahead (`72a0be07ef`).
-  The migration is no program:
-  it is `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
-  marked not run,
-  not approved and not final,
-  and it has not run on this host.
-  The owner answered every choice
-  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`),
-  and the chosen design merged as `1ef4afefa8`.
-- Step 20 merged unwired (`a7502138a4`);
-  writing `sanoid.conf` is the owner's act.
-  Step 21's watch comparison merged and nothing calls it
-  (`worktree_clone_watch_rebinding/`);
-  the skip of the separate ignored-file copy after a clone fill is not built.
-- Step 22's guest half is measured (`2ddf2853ad`);
-  its storage half is the agent's act,
-  logged,
-  by the owner's answers of 2026-11-26.
-- Step 23's host-kernel qualification run merged as `0c4064831d`
-  (`doc/planning/cli-git-zfs-step-23-host-kernel-qualification-run.md`);
-  the owner declares the release qualified or not.
+The route is reachable by a person's command in a release,
+for removal.
+`git worktree remove` of a slot the route bound runs the whole order
+(`worktree_clone_removal_proof_and_plan/removal_command_path.rs:163`,
+called at `worktree_copying/worktree_removal_of_a_bound_clone.rs:430`),
+first carried by `monochromatic-git-policy-cli-v0.6.1-alpha.53`;
+`-f` and `-f -f` reach the forced arm from alpha.54, alpha.56 and alpha.58.
+The cut that held it,
+`source_guard/removal_command_path_writes_nothing_tests.rs`,
+is gone with `0bb79636df` (2026-11-27T22:25:06-05:00),
+and the three forced waits hold values
+(`worktree_clone_forced_removal/forced_arm_numbers.rs:66`, `:89`, `:163`, `:195`),
+as the session's picks with the owner's veto open.
+So two lines that stood here are spent:
+the removal path is no longer cut,
+and the request budget is `65_536` bytes by the owner's answer
+(`doc/decision/cli-git-zfs-removal-batch-request-budget-is-65536-bytes.md`).
 
-Before a person's add takes the route:
-wiring steps 17 and 18 with step 22's request budget and lifting the removal path's cut;
-step 19's migration on this host;
-steps 19,
-22 and 23;
-and a release carrying them,
-installed.
-Nothing of the route is installed on this machine.
-The checkout migration of plan steps 12,
-18 and 19 is the agent's act,
-run with sudo when no process has the checkout open,
-by the owner's answer of 2026-11-24 ("You run it whenever you feel convenient.",
-`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
-"Who runs the checkout migration").
-The other host changes the plan keeps for the owner
-(`zfs allow`,
-the units,
-the zedlet,
-the immutable entry,
-`sanoid.conf`,
-other datasets' properties,
-step 22's storage half,
-step 23's image build and any reboot)
-are the agent's act too,
-logged,
-by the owner's answers of 2026-11-26
-(`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`);
-the owner chooses the moment of the migration and of any reboot,
-which the agent prepares.
+The add route is built and wired
+(`worktree_copying/worktree_copy_forward.rs:330`,
+gate at `worktree_clone_add_route/add_route_gate.rs:196`),
+and its one gate is the checkout's own dataset:
+an add on a checkout that is not mounted from a dataset whose leaf name is
+`monochromatic-git-checkout` takes Git's own checkout
+(`add_route_gate.rs:209` to `:214`, `:284`).
+So nothing in code keeps a person's add off the route on a migrated machine,
+and this machine is not migrated:
+`/home/user/Monochromatic` is a folder of `zpcachyos/ROOT/cos/home`
+and no mount has it as its mount point,
+while `git worktree list --porcelain` counted 59 registrations and
+`ls -A .claude/worktrees` counted 61 folders at 2026-12-04T07:31:32-05:00.
 
-Next:
-the rounds of the list of 2026-11-27T21:11-05:00 ("Rounds running"),
-each read and merged as it ends.
-They were briefed from a read-only digest of what is left of the route,
-scratch,
-`~/temp/agent/zfs-route-remaining-pieces-digest-2026-11-27/keep/digest.md`;
-what of it must last is written here.
+What is left in code is six pieces, each briefed by that round:
 
-The switch itself is one of those rounds,
-`zfs-removal-command-path-runs-the-whole-removal-with-force-still-refused`.
-It merges after the management grammar's round.
-Its brief takes 65,536 bytes of packed request input from the measurement in
-`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`,
-an agent's draft that left each of its values to the owner.
-The owner accepted that one on 2026-11-27,
-through the question tool
-(`doc/decision/cli-git-zfs-removal-batch-request-budget-is-65536-bytes.md`),
-so the round's branch merges with it;
-the draft's other values stay unset.
-`--force` stays refused in that round:
-the forced arm's waits are unset,
-and the owner's decision is that it does not ship before they are measured.
-The rounds on the private propagation step,
-on the body of `shutdown-unmount` and on the lost-event merge device each build the piece with its guest arm and add no call from a root mode,
-because those calls are step 19's wiring,
-where the step's "Depends on" still holds
-(`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
+- `zfs-root`'s setup mode prints or writes the boot unit files:
+  `checkout_boot_units::install_plan`
+  (`checkout_boot_units/boot_unit_install_plan.rs:74`) has no caller in release code,
+  so a person following the runbook has six file names and no text to write into them.
+- `zfs-root shutdown-unmount` runs its built pass:
+  the mode refuses (`worktree_clone_mount_handler/shutdown_unmount_mode.rs:40`)
+  and the pass is `worktree_clone_shutdown_unmount_pass/`.
+- The sweep checks the checkout's immutable covered entry before it attaches:
+  the verdict is built (`checkout_underlay_entry/`) and no attach names it,
+  though `SPEC.md:10528` to `:10530` says one does.
+- The sweep sets the checkout's private propagation at the head of `boot-reconcile` and of the
+  default sweep: `checkout_propagation/` is built and called by nothing
+  (`SPEC.md:10608`), so the gate's `ExecReload=` and the propagation service's request
+  (`checkout_boot_units/propagation_unit_text.rs:74` to `:76`) reach a sweep that leaves it as it found it.
+- `doctor` prints the route's report from one gather:
+  `health/doctor_zfs_route/route_checks.rs:276` and `machine_route_facts/` are reached by no command,
+  and `health/doctor.rs` names neither.
+- A clone-filled worktree has its watches compared before the fill ends:
+  `worktree_clone_watch_rebinding/` is reached by no command,
+  and the skip of the separate ignored-file copy is not built.
 
-Held,
-each with what it waits for.
-The orders are the coordinator's own unless a record is named:
+Three pieces nobody has met and nothing is lost by are not briefed:
+the wrapper reading the handler's progress file to give up early
+(`the_progress_file_reads.rs:176` has no release caller),
+the nudge's gaps (`unanswered_requests_nudge.rs:90` answers `None`,
+behind the off feature `zfs-lost-event-nudge`),
+and the add's failure path destroying what it made, which SPEC names at
+`SPEC.md:5923` to `:5939`.
 
-- printing the ZFS report from `doctor`:
-  the three `doctor` rounds,
-  whose gatherers and checks it composes;
-- the origin cleanup look's calls from `git worktree add`,
-  `list`,
-  `prune` and `repair`:
-  the removal's switch,
-  because a blocked-cleanup record exists only after a removal,
-  and to keep that round's files apart;
-- offering `--force`:
-  the switch,
-  the two forced-arm rounds,
-  and the waits' values,
-  by the owner's decision on step 17;
-- step 21's wiring,
-  the watch comparison after a fill and the skip of the separate ignored-file copy:
-  step 19,
-  which step 21 depends on;
-- the values of step 22 in code,
-  the mount and unmount deadlines and the forced waits:
-  the owner's acceptance,
-  by the step 22 record's own sentence;
-- the lost-event numbers and the nudge's switch:
-  both lost-event rounds and a guest run of the design's measurements,
-  by the lost-event decision's choice 17;
-- Sanoid 2.3.0's coverage arm in a guest:
-  a way to put Sanoid 2.3.0 into a guest,
-  which plan step 23's template does not hold.
+The host is the rest, and it is the whole of
+`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
+which says of itself that nothing in it has been applied to this machine.
+Its five corrections of 2026-11-27 still match the code,
+and the fourth is the code's own:
+until the propagation wiring lands,
+a hand-typed `mount --make-rprivate` is the only thing that makes the checkout private,
+which is what the page says.
+The page's units cannot be written from the page alone until the first piece lands.
 
-The host's own acts wait for more than the switch.
-The checkout migration waits for removal to exist
-(`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
-"After removal exists (Recommended)"),
-which the coordinator reads as the switch and the grammar released and installed;
-the units,
-the immutable entry,
-`snapdir=disabled` and the zedlet wait for step 19's wiring and its guest proof;
-`sanoid.conf` waits for step 20's wiring and the Sanoid arm;
-and step 22's storage half runs after the migration.
+Before anything of the migration runs,
+no process holds the checkout open and every session on this machine is stopped:
+the page tests the first with `sudo lsof +D /home/user/Monochromatic` expecting no output,
+and the acceptance of 2026-11-26 states the second
+(`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+"The moments everything stops").
+The migration itself is the agent's act with sudo, logged
+(same record, "The host setup"):
+"the agent runs each with sudo once its step is wired and proven in a guest".
 
-Outside steps 17 to 23,
-by `SPEC.md`'s list under "What this release does not yet do" for the add route,
-and needed by none of the rounds:
-the `.gitattributes` fence's own write;
-the check after a restore;
-finishing an add with Git's own checkout when its proof or its restore fails;
-and the warning above the measured count of changed paths.
+The owner still decides,
+each left open by a record:
 
-The lines of other records that `main` had passed are corrected,
-by a records-only round merged as `24de7bc3e6`;
-what it left for a decision waits in `doc/handover/questions-for-the-owner.md`.
+- that the release is qualified, after step 23's run (`0c4064831d`);
+- the moment of the migration, and whether and when this machine reboots
+  (`cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+  "The moments everything stops");
+- the mount and unmount waits, and step 22's other values
+  (`PROVISIONAL_MOUNT_REQUEST_DEADLINE` is 30,000 ms at `mount_request_wait.rs:66`
+  and step 9's unmount has no constant of its own);
+- whether the three forced waits, set as the session's picks, stand;
+- whether the propagation service and its drop-in stay, which its decision takes
+  "provisionally: it is dropped if the guest measurement shows that it misses a replacement typed by hand
+  or that it loops"
+  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+  "Which triggers the route adds").
 
-Rounds keep their files under `~/temp/agent/<round name>-<date>/`,
-which expires a day after its last change ("Scratch expires after a day");
-a round's durable findings land in its branch's records.
+The shortest order to a person's add taking the route here:
+the six code pieces, merged and carried by a release and installed;
+step 22's storage half;
+then the migration with every session stopped, then the units and the record;
+then a reboot the owner chooses;
+then step 23's qualification and the owner's sentence;
+then the add.
 
-#### Accepted designs that wait for their build steps
+Held behind the route,
+each by the record named:
+`gh issue list --label 'blockedBy:zfs-route' --state open` answered 20 issues at
+2026-12-04T07:44-05:00,
+and the label's own description is
+"Waits for the Git wrapper ZFS worktree route (owner hold on heavy worktree use, 2026-11-18)".
+6377 carries no label and its body still reads as held,
+although the owner's answer of 2026-12-02 took the hold off it and three others
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The hold of 2026-11-18 on heavy worktree use is over").
+6370's work is merged as `1be5690f05` and its label stands.
 
-- Private propagation after a replacement mount,
-  for step 19:
-  `doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`.
-- The triggers a lost last event waits for:
-  `doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`.
-  The design and its decision give parts to plan steps 10,
-  14,
-  18,
-  19 and 22
-  (`doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
-  choice 17),
-  where the plan's own text names steps 7 and 22;
-  none of the parts given to steps 10 and 14 was built with those steps.
-  Two rounds build the wrapper's side and the handler's side ("Rounds running").
-  That design's own worktree is gone,
-  by `git worktree list` at 2026-11-27T21:46:38-05:00.
-- The forced removal's two kept refusals,
-  of a locked holder and of a taskless namespace:
-  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`.
-  The owner answered "Keep the refusal (Recommended)" to each on 2026-11-26T00:05-05:00
-  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
-  "The two refusals the built arm keeps"),
-  so each waits for a guest arm and not for the owner.
-  Two rounds measure them ("Rounds running"):
-  the stop of a locked holder's own user unit,
-  and the walk that finds a taskless namespace on a kernel that has `listns`.
-
-Each one's acceptance is the section "The design is accepted" of its decision record.
-
-#### Later steps' pieces built ahead, unwired
-
-Pieces that need only work on `main` are merged as code no person's command reaches,
-so their steps wait only for their wiring.
-What is still built ahead:
-step 17's cancel command (`df15f27a7a`) and forced arm (`64a71a4c9b`,
-`3ebc78c3dc`),
-the settling command,
-the removal's finish pass,
-the origin cleanup look and the snapshot batch's callers,
-each reached by no command;
-step 18's `doctor` lines (`838b7f5e71`,
-`d463965dcd`,
-`2bf72fb230`);
-step 19's unit texts and immutable entry (`72a0be07ef`);
-step 20's `sanoid.conf` writing (`a7502138a4`);
-and step 21's watch comparison.
-Step 16's deferred-destroy checks,
-step 15's deferred-origin check and step 13's managed lock are wired,
-though no command reaches them while the cut stands.
-Step 12's move refusal and unmounted report are wired and in use
-(`7cf926dc56`;
-`3ea4fa16c3` is the merge that built them ahead).
+Nothing of the route is installed on this machine,
+and no pool, dataset, unit, flag or property was changed by the survey.
 
 ### The crate split, and the layout rules that land before it
 
@@ -10352,77 +10241,163 @@ and a copy that ended always leaves its record.
       and the watcher's alert words as `fce2e6f675`.
       The `cargo-shadow` cleanup service is on since 2026-12-03T22:17:06-05:00 by the owner's answer;
       its first pass has not been read against the dry run's list.
-      The owner's ask of 2026-12-03 is issue 6908,
-      a `git merge` that Git refused beside another session's open merge in the main checkout.
-      The round's first run was held by the merge lane,
-      and its second run merged as `12ec8b3ece`;
-      the issue stays open.
-      Such a merge now waits up to `MERGE_LOCK_CEILING`,
+    - State at 2026-12-04T05:56:05-05:00.
+      The owner answered the session's questions on the morning of 2026-12-04;
+      each answer is in the decision record of the owner's answers,
+      `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+      with the chosen option's text whole,
+      under the headings that carry that date.
+      Issue 6908,
+      the owner's ask of 2026-12-03,
+      a `git merge` that Git refused beside another session's open merge in the main checkout:
+      merged as `12ec8b3ece`,
+      its printed sentences corrected as `be9e099352`,
+      and the issue stays open.
+      Such a merge waits up to `MERGE_LOCK_CEILING`,
       then is saved on a side ref with exit 0,
       and the next git command lands it once the open merge is aborted.
-      Three endings still leave it out of the branch:
-      the open merge is concluded instead,
-      the second merge changes paths the open merge holds unmerged,
-      or it is a fast-forward;
-      a draft of the questions on them is with a gate reader before it goes to the owner.
-      A round queued first in line corrects two printed sentences of this work
-      (one says the saved merge lands after a conclusion,
-      which is true after an abort only).
+      By the owner's answers a saved merge is merged again once the open merge is concluded
+      (its round is queued),
+      a merge typed with other options waits first and is then passed on
+      (its round runs),
+      and the refusal for the same paths and Git's refusal of a fast-forward stay.
       The wrapper's `0.6.1-alpha.61` is published
-      (written at 2026-12-04T01:23:56-05:00):
-      dry run 47279621299,
+      (dry run 47279621299,
       release run 47279825447,
-      tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` at `7ef41e4e31`,
-      with an archive for each of the two Linux targets and a checksum file;
-      an alpha is not sent to crates.io.
-      The daily update installs it on this machine,
-      and the gate runs after the release.
-      The commit service rebuild of issue 6386 is cut again from a table of what each round truly waits for:
-      the first round merged as `9594600752`,
-      the second is running,
-      the rounds that wait for nothing run beside it,
-      and the session's task on the rebuild holds each round's waits
-      and what a clean dry merge does not catch.
-      Briefs for the round tools of issue 6893 are written:
-      those that wait for nothing are queued,
-      and the others wait for one merge each.
-      A docs round moves from scratch into the repository the surveys,
-      gate reads and reports that the decisions of 2026-12-02 and 2026-12-03 rest on.
-      A read-only round checks the open issues that a merge is said to have met,
-      line by line,
-      and drafts each closing comment;
-      the session closes none without that evidence.
-      Neither merge lane has an owner at this moment;
-      each gets one when a round of its kind finishes,
-      and a recurring job of the session's scheduler starts a turn every fifteen minutes while it is idle
-      (`doc/troubleshooting/claude-code-opus-5-premature-turn-end.md`,
-      the sighting of 2026-12-03,
-      says why).
+      tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` at `7ef41e4e31`)
+      and installed on this machine by moving its lock row alone,
+      commit `942e25663f`;
+      the gate after the release is queued as a round.
+      The nightly toolchain update has landed nothing since 2026-12-01:
+      one tool's lookup fails,
+      and `mpm-shadow update` writes no lock when any lookup fails.
+      Issue 6917 holds it,
+      with the session's choice and the owner's veto open:
+      hold the failed tool,
+      move the rest,
+      and give that outcome a status of its own;
+      its round is queued,
+      and a round for the daily update's reading of that status follows it.
+      The commit service rebuild of issue 6386:
+      merged are `9594600752`,
+      the process note as `d6c43b2950`,
+      a newer release kept as `3e3b80e4af`,
+      and the first commit that starts its service with no service manager as `1e5bf31a0a`;
+      the rounds that waited for that last merge are queued,
+      and the session's task on the rebuild holds each round's waits.
+      The round tools of issue 6893:
+      merged are the start gate that counts running rounds against a ceiling as `1696dfa3ea`
+      and the next free machine prefix as `1f6d073492`;
+      the brief that waited for the prefix is queued.
+      The driver's round on issue 6425 merged as `fb10e5fa23`.
+      Nobody has run the whole `source_guard` module or the layout lint on `main` since `6a2ecdda93`:
+      every wrapper merge after it ran them on its own branch,
+      and several landed on trees nobody built.
+      A round runs them on `main`'s tip and mends what a list or a placement mends,
+      and a green run of both on the release's tip is a condition of the wrapper's next alpha.
+      Issue 6358,
+      the cost of a commit of thousands of files:
+      a round's four mends merged as `4530203451`,
+      and three of the four shapes are still outside the rule.
+      One item is large in all three,
+      the pass that reads every candidate's bytes before the commit lands;
+      its round is queued.
+      By the page's own figures no single item brings the shape with a correction pass inside,
+      so whether that shape gets more mends or the rule changes for it goes to the owner after that round.
+      Issue 574,
+      the name policy:
+      the owner pointed at the lint rule `no-low-information-symbol-description`,
+      and chose its classifier without the repetition test,
+      with no word list;
+      the build round runs,
+      and it reports which names that programs make the policy would refuse before it merges.
+      Issue 6321:
+      a short list of programs whose hidden processes do not keep a landed worktree,
+      beginning with the screen locker;
+      the build round runs.
+      Hooks of this repository's Claude Code plugins:
+      a hook that makes no progress is ended,
+      by the watcher of `package/claude-cpu-cap/daemon`;
+      the first round makes the watcher's test for a hook run exact and measures real hook runs,
+      it ends nothing,
+      and the window and the number of bytes go to the owner with its figures;
+      a second round then builds the ending.
+      Pi moved to 1.8.0 in the daily update of 2026-12-04,
+      and the type checks of several packages fail on it
+      (issues 6909 to 6916);
+      the round that mends them was ended by a provider's answer and is started again.
+      That answer,
+      `The model did not begin responding in time. Please retry.`,
+      ended two runs within a second of each other;
+      `doc/troubleshooting/pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md` holds it,
+      and a plugin round is queued so that it ends no run.
+      Of the open issues a merge was said to have met,
+      a line-by-line check found two met,
+      6298 and 6438,
+      both closed;
+      the others stay open with a comment each.
+      Both merge lanes have an owner,
+      and the shadow tools have theirs.
+      The owner's instruction for this session,
+      of 2026-12-04:
+      "From here on this session:
+      Determine magic numbers yourself,
+      and prefer none."
+      So no value goes to the owner as a question:
+      the session determines it from a measurement or from the program that owns the limit,
+      and a design with no typed number comes first;
+      the decision record's newest section says which pending questions that withdraws.
+      The writer pool cut two runs on 2026-12-04,
+      at 08:16:40 and at 08:40:41,
+      each naming every member as held for hours,
+      while the other rounds received about a hundred model answers in every five minutes through the same pool;
+      a plugin round on that is queued first,
+      and both cut rounds start again when fewer than 22 rounds run.
+      The pace ceiling for Pi rounds is 22.
+      It stood at 26 from 2026-12-04T07:14:38-05:00 to 2026-12-04T08:31:09-05:00,
+      raised on a morning's readings with no cut at 21 to 22 rounds.
+      A watch of one hour saw no cut;
+      two minutes after it ended,
+      at 08:16:40,
+      the pool cut one run with 25 to 26 rounds running
+      (every member held,
+      the window that ended first 2.4 hours away).
+      By the kept summaries,
+      of 111 runs that ended at a ceiling of 22 since 2026-12-02T23:38-05:00 none ended on a pool cut,
+      and of 4 that ended at 26 one did,
+      so the ceiling went back.
+      Why that run met every member held while the other rounds went on is not established;
+      the cut round waits for room under the ceiling,
+      because the resume loop's pace helper holds the same 22.
+      The loop that starts ended rounds again starts only rounds a provider's answer ended:
+      its helper for a round whose branch conflicts with `main` was deleted by the scratch sweep,
+      the loop logged nothing about it,
+      and a placeholder stands in its place since 2026-12-04.
+      Such a round is started again by the session by hand when a merge lane holds it,
+      until the driver package has a command for it with a stated rule for which rounds it may start.
+      The two units that start queued rounds and start ended ones again were renewed on 2026-12-04,
+      each under its own name;
+      each ends by its bound three days after its start,
+      and the session's task on them holds the command.
+      The `cargo-shadow` cleanup's first pass is still not read against the dry run's list.
     - Owed next,
       in this order:
-      confirm that the daily update installed the wrapper's `0.6.1-alpha.61` and run one real command through it;
-      put to the owner what the round on issue 6908 leaves a choice,
-      once the gate read of the draft is in;
-      read the first pass of the `cargo-shadow` cleanup against the dry run's list;
-      queue each round of the commit service rebuild and of the round tools as its waits merge;
-      read the read-only rounds still running
-      (the cost-dismissal hook;
-      the issues said to be met) and act on each;
-      and the dialog the routing of open issues of 2026-12-04 says is owed
-      (issues 574,
-      6313,
-      6321,
-      6377,
-      6805,
-      6839,
-      6276,
-      6401,
-      6357,
-      6359,
-      6360,
-      the leftovers of issues 6286,
-      6383 and 6428,
-      and the decisions the survey of issue 6381 names).
+      act on each merge owner's report and queue what a merge makes ready;
+      when the two rounds on issue 6908 have merged,
+      release the wrapper's next alpha,
+      install it by moving its lock row alone,
+      and close the issue with the evidence;
+      when the watcher's round has merged,
+      have its drafted question read by a gate reader and put the two values to the owner;
+      when the round on issue 6917 has merged,
+      brief the daily update's reading of the new status;
+      read the first pass of the `cargo-shadow` cleanup;
+      brief one small `mvm` round for the sentence `run_in_vm` owes when its machine is gone;
+      draft the questions still owed
+      (where the wrapper's gate runs,
+      the parked proposals,
+      the turn-on of the cost-dismissal hook);
+      and have the release of `0.6.1-alpha.61` read once the lanes' backlog is down.
     The gate's verdict,
     recorded at 2026-12-02T09:33:39-05:00:
     green.

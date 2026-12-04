@@ -2,8 +2,7 @@
 //!  Reaches the commit service:
 //! connects to its address,
 //! starts it through its unit when nothing answers,
-//! and waits for a
-//!  service of the current release.
+//! and waits for a service of a release this build keeps.
 //! Why:
 //!  Submitting a request or a withdrawal begins by reaching a service that speaks this release;
 //! the steps have their own file
@@ -102,18 +101,20 @@ use std::os::unix::net::UnixStream;
 use std::time::Instant;
 
 /// What:
-///  Reaches a service that speaks this wrapper's protocol and was started from this wrapper's release,
-/// asking any other to
-///  retire first.
+///  Reaches a service that speaks this wrapper's protocol and announces a release at least as new as this build's,
+///  asking any older one to retire first.
 /// Why:
 ///   The manager keeps its socket across an upgrade or a downgrade,
-/// so a service from the other release may answer:
+/// so a service of another release may answer:
 /// one
 ///  whose program was since removed,
 /// or one that behaves as the other release did.
-/// It is asked to finish its batch and
-///  exit,
-/// and the next connection makes the manager start the program the rewritten unit names.
+/// A service of an older release is asked to finish its batch and exit,
+/// and the next connection makes the manager start the program the rewritten unit names;
+/// a service of a newer release is kept,
+///  because it is the better program and it is running (`service_release_order.rs`).
+/// A release text this build cannot order is not proven newer,
+/// so its service is asked to leave and the person is told which two texts could not be read against each other.
 /// The asking is bounded by
 ///  the start wait from the first ask (the same wait the manager's start gets),
 /// because the retiring service still accepts connections until it has exited,
@@ -157,7 +158,25 @@ pub(crate) fn reach_current_untimed(
     loop {
         let (mut reader, version, release) =
             reach(config, notices, announced, trace, service_seen)?;
-        if version == PROTOCOL_VERSION && release.as_deref() == Some(RELEASE) {
+        // What: Whether this build keeps the service that greeted:
+        //       a release at least as new as this one.
+        // Why:  A service of a newer release is the better program and it is running,
+        //       so asking it to leave exits it,
+        //       the manager starts the newer program again,
+        //       and this client asks again;
+        //       a service of an older release is the one whose faults this release was installed to remove
+        //       (`service_release_order.rs`).
+        //       A text this build cannot order is not proven newer, so the old answer stands.
+        let kept: bool = match release.as_deref() {
+            Some(theirs) => matches!(
+                crate::service_release_order::compare(theirs, RELEASE),
+                Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+            ),
+            // A service that announces no release at all is not proven newer either, and a text nobody wrote cannot be
+            //  named in the sentence the arm below says.
+            None => false,
+        };
+        if version == PROTOCOL_VERSION && kept {
             trace.answered_by = release;
             return Ok(reader);
         }
@@ -169,6 +188,29 @@ pub(crate) fn reach_current_untimed(
             Some(fixed) => fixed,
             None => {
                 let _written = writeln!(notices, "{UPDATING_NOTICE}");
+                // What: A service whose release text this build cannot order is asked to leave, and the person is told why
+                //       rather than that an update is under way.
+                // Why:  The service answered and named a release,
+                //       so the two texts are the whole reason the command is not served:
+                //       a reader who is not told which text could not be read cannot tell a downgrade from a broken
+                //       announcement.
+                if let Some(theirs) = release.as_deref()
+                    && crate::service_release_order::compare(theirs, RELEASE).is_none()
+                {
+                    // What: The sentence about the two texts that cannot be read against each other, said once beside the
+                    //       line that an update is under way.
+                    // Why:  The person reads the reason the service is not kept, and the two texts are the whole of it.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // notices.write(notOrderableNotice(theirs, ours) + '\n');
+                    // ```
+                    let _told = writeln!(
+                        notices,
+                        "{}",
+                        crate::service_release_order::not_orderable_notice(theirs, RELEASE)
+                    );
+                }
                 // What: Nothing is done to the manager here but the ending at the bound below.
                 // Why:  Another release's answer is repaired by that service's own retirement: it finishes its batch and
                 //       exits, the manager unloads the unit once nothing runs in it, and the next start reads the unit file as

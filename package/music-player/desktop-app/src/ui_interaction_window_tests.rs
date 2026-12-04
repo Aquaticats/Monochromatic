@@ -241,32 +241,89 @@ fn toast_card(app: &AppWindow) -> ElementHandle {
         .expect("a toast is showing");
 }
 
+/// What:
+/// `LONG_FOLDER_TRACKS` is how many tracks `load_long_library` puts in the one folder it opens:
+/// more than the ten rows a track pane of the wide window shows,
+/// so a message at the pane's bottom edge sits over a row.
+/// Why:
+/// a message placed 16 px above the pane's bottom now covers the list's own rows rather than the deck,
+/// so the row under it is what a click on the message must not reach.
+const LONG_FOLDER_TRACKS: usize = 20;
+
+/// What:
+/// `load_long_library` gives the window a folder of `LONG_FOLDER_TRACKS` tracks and a selected one,
+/// through the same engine updates the app sends.
+/// Why:
+/// the shared test library's folder holds three tracks,
+/// which end well above the bottom of a wide window,
+/// so no row would sit under a message there.
+fn load_long_library(app: &AppWindow) {
+    /// Imports the update type that tests send into the window.
+    use music_player::command::Update;
+    let mut names: Vec<String> = Vec::with_capacity(LONG_FOLDER_TRACKS);
+    let mut paths: Vec<std::path::PathBuf> = Vec::with_capacity(LONG_FOLDER_TRACKS);
+    for number in 1..=LONG_FOLDER_TRACKS {
+        let name = format!("{number:02} Tone");
+        names.push(name.clone());
+        paths.push(
+            std::path::PathBuf::from("/nonexistent-library")
+                .join("Many Tones")
+                .join(format!("{name}.wav")),
+        );
+    }
+    crate::ui_screen::apply_update(app, &Update::Library(paths));
+    crate::ui_screen::apply_update(app, &Update::Queue(names));
+    crate::ui_screen::apply_update(
+        app,
+        &Update::NowPlaying {
+            index: Some(1),
+            name: "02 Tone".to_owned(),
+            duration: 200.0,
+        },
+    );
+    settle();
+}
+
 #[test]
-fn a_toast_body_swallows_the_click_that_would_reach_the_transport_under_it() {
-    let (app, host) = library_window(443.0, 900.0);
+fn a_toast_body_swallows_the_click_that_would_reach_the_track_row_under_it() {
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    load_long_library(&app);
     crate::ui_overlays::show_long_notice(
         &app,
         "04 Quo Vadis.wav \u{b7} 1.3 MB \u{b7} \u{2026}/lib-main/Camellia",
     );
     advance(300);
     let (card_x, card_y, card_width, card_height) = box_of(&toast_card(&app));
-    // The point must sit on the message text, left of the dismiss button, over one of the deck's buttons.
-    let covered = ["Previous track", "Next track"]
+    // The point sits on the message text, left of the dismiss button, over a track row of the pane.
+    let point = (
+        card_x + card_width / 4.0,
+        card_y + card_height / 2.0,
+    );
+    let row_under = elements(&app, "TrackListPane::row-touch")
         .into_iter()
-        .filter_map(|label| return ElementHandle::find_by_accessible_label(&app, label).next())
-        .map(|button| return box_of(&button))
-        .find(|(bx, by, bw, bh)| {
-            let x = bx + bw / 2.0;
-            let y = card_y + card_height / 2.0;
-            return x > card_x && x < card_x + card_width - 60.0 && y > *by && y < by + bh;
+        .map(|row| return box_of(&row))
+        .find(|(x, y, width, height)| {
+            return point.0 > *x && point.0 < x + width && point.1 > *y && point.1 < y + height;
         });
-    let (bx, _by, bw, _bh) = covered.expect("the toast covers a transport button in this window");
+    row_under.expect("a track row sits under the message in this window");
     host.clear();
-    left_click(&app, bx + bw / 2.0, card_y + card_height / 2.0);
+    left_click(&app, point.0, point.1);
     assert_eq!(
         host.sent_texts(),
         Vec::<String>::new(),
-        "the click on the toast did not press the button under it"
+        "the click on the message did not reach the row under it"
+    );
+    // The control for the click above: the same point answers once the message has gone, which is the state the expiry
+    // and the dismiss control both project.
+    app.set_feedback_items(Default::default());
+    advance(300);
+    host.clear();
+    left_click(&app, point.0, point.1);
+    let sent = host.sent_texts();
+    assert_eq!(
+        sent.len(),
+        1,
+        "the same click reached the row under the message once it left, and sent {sent:?}"
     );
 }
 

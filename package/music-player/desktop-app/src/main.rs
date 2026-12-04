@@ -188,117 +188,44 @@ mod ui_hints;
 /// for the end-to-end run.
 mod ui_state_log;
 
-/// Shared helpers of the window tests that press real key events.
+/// What:
+///      `mod test_modules;` declares the binary's test modules,
+///           each in its own `src/<name>_tests.rs` file,
+///           from one sibling list.
+/// Why:
+///       `main.rs` wires the window and the engine,
+///           and the test list belongs in one place of its own,
+///           which also keeps this file inside the code-line budget of `AGENTS.md` rule `MXL`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testModules from "./test_modules";
+/// ```
 #[cfg(test)]
-mod ui_test_support;
+mod test_modules;
 
-/// Window tests of the focus model:
-/// Tab order,
-/// rings and the lists' focus keys.
+/// What:
+///      `pub(crate) use test_modules::{...};` re-exports five test helpers under the crate root's own names:
+///           the shared window-test helpers,
+///           the pixel-rendering helpers,
+///           the focus-ring helper,
+///           the synthetic library and the scratch root.
+/// Why:
+///       the other test files reach them as `crate::ui_test_support` and the like,
+///           and those paths must keep answering now that the declarations live in `test_modules.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { uiTestSupport, uiRenderSupport, uiFocusRingTests, scaleLibraryTests, testScratch } from "./test_modules";
+/// ```
 #[cfg(test)]
-mod ui_keys_focus_tests;
-
-/// Window tests of every D106 shortcut,
-/// pressed as real key events on the testing backend.
-#[cfg(test)]
-mod ui_keys_window_tests;
-
-/// Window tests of Auto-play on select (D129):
-/// the Settings switch row and what a click,
-/// Enter and a Search result do.
-#[cfg(test)]
-mod ui_auto_play_window_tests;
-
-/// Window tests of the Text size setting:
-/// the steppers,
-/// the reset row,
-/// the live window,
-/// the saves and the layout at the
-/// ends of the range.
-#[cfg(test)]
-mod ui_text_size_window_tests;
-
-/// Window tests of the Licenses row of Settings and the Licenses page:
-/// the row,
-/// the AboutSlint widget,
-/// the keys and the ring.
-#[cfg(test)]
-mod ui_licenses_window_tests;
-
-/// Window tests of the empty,
-/// reading and failure states.
-#[cfg(test)]
-mod ui_states_window_tests;
-
-/// Window tests of the second polish review's interaction defects:
-/// click-through,
-/// menu position,
-/// rings,
-/// headers,
-/// fades.
-#[cfg(test)]
-mod ui_interaction_window_tests;
-
-/// Window tests of the list defects of the second polish review:
-/// long names,
-/// picker reveal,
-/// breakpoint scroll,
-/// scrollbars.
-#[cfg(test)]
-mod ui_lists_window_tests;
-
-/// Window tests of the folded folder picker:
-/// it never opens blank,
-/// whatever the library,
-/// the saved selection or the size.
-#[cfg(test)]
-mod ui_picker_window_tests;
-
-/// Rendered tests of the list defects:
-/// the ellipsis,
-/// the playing-row marker and the scrollbar,
-/// read from pixels.
-#[cfg(test)]
-mod ui_lists_render_tests;
-
-/// Shared helpers of the rendered window tests:
-/// the software-rendered window,
-/// its pixels and rounded-box geometry.
-#[cfg(test)]
-mod ui_render_support;
-
-/// Tests of the shared render support:
-/// its clock step against the animation times written in the markup.
-#[cfg(test)]
-mod ui_render_support_tests;
-
-/// Rendered tests of the focus ring on the player page (D117):
-/// its band,
-/// its shape and what focus leaves unchanged.
-#[cfg(test)]
-mod ui_focus_ring_tests;
-
-/// Rendered tests of the focus ring on the other pages (D117) and of the menu card's color (D119).
-#[cfg(test)]
-mod ui_focus_ring_pages_tests;
-
-/// Rendered tests of the Search page restyle (D126):
-/// the canvas header,
-/// the divider,
-/// the rounded rows and the status block.
-#[cfg(test)]
-mod ui_search_restyle_tests;
-
-/// Rendered tests of the track menu:
-/// the ring on a row (D117) and the card's color and outline (D119).
-#[cfg(test)]
-mod ui_focus_ring_menu_tests;
-
-/// Rendered tests of the focus ring component alone:
-/// its shapes,
-/// and a ring above a clipping parent.
-#[cfg(test)]
-mod ui_focus_ring_fixture_tests;
+pub(crate) use test_modules::{
+    scale_library_tests,
+    test_scratch,
+    ui_focus_ring_tests,
+    ui_render_support,
+    ui_test_support,
+};
 
 /// Window binding for the track menu:
 /// opens it for a row,
@@ -315,44 +242,6 @@ mod ui_overlays;
 
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
-
-/// Headless layout tests for the composed window at the cover and unfolded widths.
-#[cfg(test)]
-#[path = "ui_layout_tests.rs"]
-mod ui_layout_tests;
-
-/// Window tests of the transport deck's decided geometry: the mode control's edges, the Shuffle segment's width and the
-/// folder name's middle ellipsis (D135, D136, D18).
-#[cfg(test)]
-#[path = "ui_deck_mode_tests.rs"]
-mod ui_deck_mode_tests;
-
-/// Window test of the template editor's wording for a field with no value (D137).
-#[cfg(test)]
-#[path = "ui_settings_empty_field_tests.rs"]
-mod ui_settings_empty_field_tests;
-
-/// Window tests of the narrow header's Open folder button: its label goes only when the folder title then shows whole
-/// (D139).
-#[cfg(test)]
-#[path = "ui_header_open_pill_tests.rs"]
-mod ui_header_open_pill_tests;
-
-/// Synthetic libraries for the scale tests;
-/// the library crate compiles the same file.
-#[cfg(test)]
-#[path = "scale_library_tests.rs"]
-mod scale_library_tests;
-
-/// Scale tests of the window projection and the Search service at 1k to 1M tracks (`src/scale_tests.rs`).
-#[cfg(test)]
-mod scale_tests;
-
-/// Search page tests with the testing backend:
-/// refresh in place while a slow scan adds tracks (D111).
-#[cfg(test)]
-#[path = "ui_search_ingest_tests.rs"]
-mod ui_search_ingest_tests;
 
 /// What:
 ///      `mod ui_theme;` loads the sibling `ui_theme.rs` module.
@@ -1395,8 +1284,3 @@ fn main() -> Result<()> {
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());
 }
-
-/// Registers the unit-test scratch root,
-/// placed in the build directory instead of `/tmp`.
-#[cfg(test)]
-mod test_scratch;

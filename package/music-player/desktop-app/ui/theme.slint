@@ -19,7 +19,7 @@ export struct RoleSet {
     deck: color,
     // Background of the playing row.
     current-row: color,
-    // Menus, search header and snackbar surface.
+    // Menus and search header surface.
     surface-high: color,
     // Primary text and icons.
     on-surface: color,
@@ -137,6 +137,16 @@ export global Theme {
     out property <color> error-container: root.roles.error-container;
     out property <color> on-error-container: root.roles.on-error-container;
 
+    // Inverse roles, which the Undo and notice pill takes (D8 as amended on 2026-12-04): the pill's surface is the
+    // scheme's on-surface, its content is the scheme's canvas, and its action is the other scheme's primary. These are
+    // roles `src/theme_roles.rs` already derives, read out of the scheme each belongs to, which is how the Android theme
+    // builds Material 3's inverse roles (`PlayerTheme.kt`); no color is derived for them and no literal is added here.
+    out property <color> inverse-surface: root.roles.on-surface;
+    out property <color> inverse-on-surface: root.roles.canvas;
+    // The other scheme's primary, so the action reads on the inverse surface: the pill is dark in light mode and takes
+    // the dark scheme's accent, and light in dark mode and takes the light scheme's accent.
+    out property <color> inverse-primary: root.dark ? root.light-roles.primary : root.dark-roles.primary;
+
 
     // Type scale in logical pixels (Material 3 roles used by the design).
     out property <length> body-large: 16px;
@@ -148,6 +158,11 @@ export global Theme {
 
     // The 48 logical pixel minimum for every interactive target (C1).
     out property <length> touch-target: 48px;
+
+    // The distance between a transient feedback message and whatever owns the bottom edge of the pane it floats over:
+    // the transport deck on the folded layout, the track pane itself on the unfolded one. D29 asks for 16dp there, and
+    // the gap is what keeps a notice off the mode control (D29, D83).
+    out property <length> feedback-owner-separation: 16px;
 
     // Duration of the fade that a page, the picker overlay, the track menu and a toast play when it appears. It stays
     // under the 150 ms of the Settings pane cross-fade (D109), it only answers a user action (never autonomous or

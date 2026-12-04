@@ -89,6 +89,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 // import { useDensity } from "compose/ui/platform";
 // ```
 import androidx.compose.ui.platform.LocalDensity
+
+// What:     `import androidx.compose.ui.platform.testTag` puts a name on a composable's node that a test can search
+//           for.
+// Why:      The test harness finds the overlay's container by its name rather than by its position or its text, so the
+//           wiring cases can measure the width and the bottom edge the placement gave it (D29, D83, E2, D110).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { testTag } from "compose/ui/platform";
+// ```
 import androidx.compose.ui.platform.testTag
 
 // What:     `import androidx.compose.ui.unit.Density` is the type that converts between physical pixels and dp.

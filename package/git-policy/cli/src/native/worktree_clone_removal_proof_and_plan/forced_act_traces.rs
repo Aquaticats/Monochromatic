@@ -66,10 +66,10 @@ const RECEIPT_LIMIT: u64 = 64 * 1024;
 ///  and the file the act itself files is three things:
 ///  two lines for every holder it ended,
 ///  the sentence a person reads and the `blocker-ended` line,
-///  which `the_acts_shapes_and_endings.rs:207-208` pushes one after the other;
-///  one more for the step that stopped the rest (`the_childs_act.rs:504`);
+///  which `the_acts_shapes_and_endings.rs:340` and `:368` push one after the other;
+///  one more for the step that stopped the rest (`the_childs_act.rs:452`);
 ///  and the report of what a removal that finished destroyed,
-///  which `the_childs_act.rs:545` appends to the same file,
+///  which `the_childs_act.rs:493` appends to the same file,
 ///  one line per thing the plan records,
 ///  and which nothing measured.
 ///  Measured on this workstation on 2026-12-01:

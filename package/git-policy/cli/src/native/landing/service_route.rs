@@ -49,6 +49,10 @@ use crate::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
+use crate::service_host_of_a_worktree::{
+    ServiceHost,
+    state_dir_of,
+};
 use crate::service_instance::try_instance_of;
 use crate::service_provision::{
     ProvisionHost,
@@ -183,6 +187,9 @@ pub struct RouteInputs<'a> {
     pub bus_address: Option<&'a str>,
     /// `XDG_CONFIG_HOME`.
     pub config_home: Option<&'a Path>,
+    /// `XDG_STATE_HOME`,
+    /// where the services' journals live.
+    pub state_home: Option<&'a Path>,
     /// `HOME`.
     pub home: Option<&'a Path>,
     /// The running wrapper's own executable.
@@ -194,9 +201,22 @@ pub struct RouteInputs<'a> {
     pub git_dir: &'a Path,
 }
 
-/// How a commit reaches the service:
-/// through the service at `address`,
-/// after provisioning when `provision` is present.
+/// What:
+///  How a commit reaches the service:
+///  the address it looks at,
+///  the steps that make a service exist there,
+///  and what starting the server itself needs.
+/// Why:
+///  Exactly one way of making the service exist is named for a session that has one:
+///  a manager that may be asked (`provision`) where a bus of this session answers,
+///  and the wrapper's own start (`host`) everywhere else.
+///  Both are absent where the address is already there and the wrapper has no program of its own to start,
+///  which is a service another program made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Route = { address: Bind } & ({ provision: ProvisionHost } | { host: ServiceHost } | {});
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Route {
     /// Where the service listens.
@@ -204,10 +224,12 @@ pub struct Route {
     /// What to set up,
     /// or to check is set up,
     /// first;
-    /// absent only when a socket exists and the wrapper cannot set up
-    ///  a service itself (no session bus,
-    /// or no executable of its own to name).
+    /// absent when no session bus of this one answers or there is no executable of its own to name.
     pub provision: Option<ProvisionHost>,
+    /// What starting the server itself needs,
+    /// which is what a command does where no service manager may be asked;
+    /// absent where a manager provisions or where a socket another program made is used as it is.
+    pub host: Option<ServiceHost>,
 }
 
 /// The directory a user's own unit files live in.
@@ -251,42 +273,30 @@ pub fn choose_route(inputs: &RouteInputs<'_>) -> Option<Route> {
 /// What:
 ///  Why this command has no route to the commit service of a worktree.
 /// Why:
-///   The route's absence has causes with different next steps,
-///  and only one of them is a session that cannot start a service at all:
-/// nothing listened where this worktree's service listens and no manager could be asked,
-///  which leaves the account's manager unestablished rather than absent,
-///  so that cause is answered with its own words rather than the platform's
-///  (`service_messages_of_no_service_and_no_manager.rs`).
-///  The other causes keep the platform's sentence,
-///  which is true of them:
-///  no runtime directory,
-///  no program of this command's own to name in a unit,
-///  and a Git directory that cannot be resolved.
+///   The route's absence has two causes with different next steps,
+///  and both keep the platform's sentence,
+///  because both leave this account no place or no program of its own:
+///  a session that names neither a runtime directory nor a home has nowhere to put an address,
+///  and a Git directory that cannot be resolved names no service instance.
+///  A session that has one of them always has a route:
+///  the wrapper starts the server itself where no manager may be asked (`Route::host`),
+///  so "nothing listened and no manager could be asked" is no absence at all and has no sentence of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NoRoute = { kind: 'no-runtime-directory' } | { kind: 'git-directory-unresolvable' }
-///   | { kind: 'no-service-and-no-manager', program: string } | { kind: 'program-is-no-file' };
+/// type NoRoute = { kind: 'no-runtime-directory' } | { kind: 'git-directory-unresolvable' } | { kind: 'program-is-no-file' };
 /// ```
 #[derive(Debug)]
 pub(crate) enum NoRoute {
-    /// The session names no runtime directory,
-    /// so a service has no place to listen in and no unit has a place to live.
+    /// The session names neither a runtime directory nor a home,
+    /// so a service has no place to listen in.
     NoRuntimeDirectory,
     /// The worktree's Git directory cannot be resolved,
     /// so no service instance can be named for the worktree.
     GitDirectoryUnresolvable,
-    /// Nothing listened at the address a service of this worktree would listen at,
-    /// and no service manager could be asked to start one,
-    /// while a program a manager could start is there.
-    NoServiceAndNoManager {
-        /// The program a service manager would start,
-        /// which the person can run themselves to see whether it loads.
-        program: PathBuf,
-    },
-    /// The program a unit would start is not a file this command can name,
-    /// so no unit can be written,
-    /// and the socket is not there either.
+    /// The program a service runs is not a file this command can name,
+    /// so nothing can be started,
+    /// and the address is not there either.
     ProgramIsNoFile,
 }
 
@@ -311,8 +321,8 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
     })?;
     let socket: Bind = socket_address_of(runtime_dir, instance.as_str());
     let socket_exists: bool = the_address_is_there(&socket);
-    // The service is a mode of the wrapper's own executable (`service_main.rs`), so a unit names that file; a path that is
-    //  not a file (a deleted executable) is no program for a unit to name.
+    // The service is a mode of the wrapper's own executable (`service_main.rs`), so a unit names that file and a start runs
+    //  it; a path that is not a file (a deleted executable) is no program to name or start.
     let namable: Option<PathBuf> = inputs
         .own_executable
         .filter(|executable| {
@@ -323,26 +333,37 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
     let bus: PathBuf = match session_bus_path(inputs.bus_address, Some(runtime_dir)) {
         Some(path) if path.exists() => path,
         _ => {
-            let Some(program) = namable else {
-                return if socket_exists {
-                    Ok(Route {
-                        address: socket,
-                        provision: None,
-                    })
-                } else {
-                    Err(NoRoute::ProgramIsNoFile)
-                };
-            };
-            return if socket_exists {
-                Ok(Route {
+            // What: Where no manager may be asked, the wrapper starts the server itself, so a session that has a runtime
+            //       directory and a program always has a route.
+            // Why:  This is the base the whole design rests on (the owner's "Remove systemd as a hard dependency. Bazel doesn't
+            //       need it."): a machine with no service manager is a machine where a commit still lands, and a manager is an
+            //       enhancement where one is there. The route names the program and the folder the start needs, and a command
+            //       that never needs the service starts nothing.
+            if socket_exists {
+                return Ok(Route {
                     address: socket,
                     provision: None,
-                })
-            } else {
-                Err(NoRoute::NoServiceAndNoManager {
-                    program,
-                })
+                    host: None,
+                });
+            }
+            let Some(program) = namable else {
+                return Err(NoRoute::ProgramIsNoFile);
             };
+            let host: ServiceHost = ServiceHost {
+                runtime_dir: runtime_dir.to_path_buf(),
+                state_dir: state_dir_of(inputs.state_home, inputs.home).unwrap_or_else(|| {
+                    return runtime_dir.to_path_buf();
+                }),
+                service_binary: program,
+                git: inputs.real_git.to_path_buf(),
+                instance,
+                git_dir: inputs.git_dir.to_path_buf(),
+            };
+            return Ok(Route {
+                address: socket,
+                provision: None,
+                host: Some(host),
+            });
         }
     };
     let Some(service_binary) = namable else {
@@ -350,6 +371,7 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
             Ok(Route {
                 address: socket,
                 provision: None,
+                host: None,
             })
         } else {
             Err(NoRoute::ProgramIsNoFile)
@@ -368,6 +390,7 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
     return Ok(Route {
         address: socket,
         provision: Some(host),
+        host: None,
     });
 }
 
@@ -620,16 +643,23 @@ pub fn route_from_environment(
     // ```ts
     // const runtime = session.runtimeDirectory(); const bus = session.busAddress();
     // ```
-    let runtime: Option<PathBuf> =
+    let named: Option<PathBuf> =
         crate::session_runtime_directory_and_bus_address::runtime_directory();
     let config_home: Option<PathBuf> = non_empty_path_variable("XDG_CONFIG_HOME");
+    let state_home: Option<PathBuf> = non_empty_path_variable("XDG_STATE_HOME");
     let home: Option<PathBuf> = non_empty_path_variable("HOME");
+    // What: An account with no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job) keeps its sockets in a folder
+    //       of its own under its home, so a commit lands there as real Git's does.
+    // Why:  Real Git commits on such a machine, so this wrapper must; a command that refused would fail where Git succeeds.
+    let runtime: Option<PathBuf> =
+        crate::service_host_of_a_worktree::runtime_directory(named.as_deref(), home.as_deref());
     let bus_address: Option<String> =
         crate::session_runtime_directory_and_bus_address::bus_address();
     return choose_route(&RouteInputs {
         runtime_dir: runtime.as_deref(),
         bus_address: bus_address.as_deref(),
         config_home: config_home.as_deref(),
+        state_home: state_home.as_deref(),
         home: home.as_deref(),
         own_executable: remembered_own_executable(),
         real_git,

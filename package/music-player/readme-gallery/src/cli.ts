@@ -112,16 +112,21 @@ async function runCommandByName(
    */
   const needed = {
     library: [PROGRAMS.ffmpeg,],
-    capture: [PROGRAMS.magick,],
+    capture: [
+      PROGRAMS.magick,
+      PROGRAMS.monochromaticLint,
+    ],
     'capture-android': [
       PROGRAMS.magick,
       PROGRAMS.adb,
+      PROGRAMS.monochromaticLint,
     ],
     avif: [
       PROGRAMS.avifenc,
       PROGRAMS.avifdec,
       PROGRAMS.ssimulacra2,
       PROGRAMS.magick,
+      PROGRAMS.monochromaticLint,
     ],
   }[command];
   /**
@@ -131,11 +136,13 @@ async function runCommandByName(
   if (missing.length > 0)
     throw new CheckFailureError(
       `this machine cannot start ${missing.join(', ',)}. ${  {
-        avif: `Install ${PROGRAMS.ssimulacra2} with "mise run toolchain:install" (it is the lock's `
-          + '"cargo:ssimulacra2_rs" row) and the encoder and decoder with the system libavif package.',
-        capture: 'Install ImageMagick with the system package manager.',
-        'capture-android': 'Install ImageMagick with the system package manager, and the Android SDK with '
-          + '"mise run prepare:android".',
+        avif: `Install ${PROGRAMS.ssimulacra2} and ${PROGRAMS.monochromaticLint} with "mise run toolchain:install" `
+          + '(the lock\'s "cargo:ssimulacra2_rs" row and the linter\'s own row) and the encoder and decoder with the '
+          + 'system libavif package.',
+        capture: `Install ImageMagick with the system package manager, and ${PROGRAMS.monochromaticLint} with `
+          + '"mise run toolchain:install".',
+        'capture-android': 'Install ImageMagick with the system package manager, the Android SDK with '
+          + `"mise run prepare:android", and ${PROGRAMS.monochromaticLint} with "mise run toolchain:install".`,
         library: 'Install ffmpeg with the system package manager.',
       }[command]}`,
     );

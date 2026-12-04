@@ -1,5 +1,6 @@
 // Placement cases of the feedback overlay, rendered for real under Robolectric over the player host: the messages
-// float 16dp above the transport deck's top edge, and the deck and the list keep their bounds while one shows.
+// float 16dp above the transport deck's top edge at two deck heights and keep the page's bottom edge where no deck is
+// drawn, and the deck, the track list and the folder browser keep their bounds while one shows.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
 // Why:      The cases reach `playerHost`, `PlayerController` and the feedback queue of the app module.
@@ -54,6 +55,47 @@ import androidx.compose.ui.Modifier
 // import { MaterialTheme } from "material3";
 // ```
 import androidx.compose.material3.MaterialTheme
+
+// What:     `import androidx.compose.runtime.Composable` marks a function or a lambda type as one that emits UI.
+// Why:      The first-run case holds the pane it hands the host in a value, and that value's type has to say it is
+//           composable content rather than an ordinary lambda.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ComponentType } from "react";
+// ```
+import androidx.compose.runtime.Composable
+
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` overrides a value for every composable inside
+//           it, such as the display's text scale.
+// Why:      The deck takes its height from the text size, so a case that needs a taller deck hands the host a larger
+//           text scale here instead of rendering the whole class at another device qualifier.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Provider } from "compose/runtime";
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+
+// What:     `import androidx.compose.runtime.MutableState` is the type of a value whose change redraws the composables
+//           that read it.
+// Why:      The first-run case switches the host from the player to the pane after the deck has been measured, and that
+//           switch has to reach composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { MutableState } from "compose/runtime";
+// ```
+import androidx.compose.runtime.MutableState
+
+// What:     `import androidx.compose.runtime.mutableStateOf` builds such a value from its first state.
+// Why:      The first-run case starts on the player, so the switch starts at false and nothing about the host is faked.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { observable } from "mobx";
+// ```
+import androidx.compose.runtime.mutableStateOf
 
 // What:     `import androidx.compose.ui.test.hasTestTag` finds the node a test tag names.
 // Why:      The deck, the list and the message are located by their tags rather than by their text, so no wording
@@ -111,6 +153,27 @@ import androidx.compose.ui.test.onRoot
 // ```
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 
+// What:     `import androidx.compose.ui.platform.LocalDensity` reads the display's pixel density and text scale from
+//           inside composition.
+// Why:      The taller-deck case raises only the text scale, and it keeps the display's own pixel density so the dp it
+//           measures are the dp the other cases measure.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useDensity } from "compose/ui/platform";
+// ```
+import androidx.compose.ui.platform.LocalDensity
+
+// What:     `import androidx.compose.ui.unit.Density` is the pair of numbers that converts physical pixels to dp and
+//           that scales text.
+// Why:      A taller deck comes from a larger text scale at the same pixel density, which one Density value states.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Density } from "compose/ui/unit";
+// ```
+import androidx.compose.ui.unit.Density
+
 // What:     `import androidx.compose.ui.unit.Dp` is the type of the bounds the cases compare.
 // Why:      Compose reports bounds in dp, so the assertions work in the same unit as the design sizes.
 //
@@ -155,9 +218,12 @@ import androidx.test.core.app.ApplicationProvider
 // import { playerHost, FeedbackHostState, PlayerController, SessionStore, Track } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_DECK_GAP
+import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FEEDBACK_OVERLAY_TAG
+import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.FirstRunActions
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -166,6 +232,7 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.FeedbackKind
+import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
@@ -176,6 +243,8 @@ import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.feedbackOverlay
 import dev.monochromatic.musicplayer.feedbackOverlayPlacement
+import dev.monochromatic.musicplayer.firstRunPane
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 
 // What:     `import org.junit.*` brings in the assertions, the per-case setup and the test annotations.
@@ -213,6 +282,17 @@ private const val COVER_BOUND_SLACK_DP: Float = 0.5f
 // const EXTENSION_TEMPLATE = "$mi(ext)$";
 // ```
 private const val EXTENSION_TEMPLATE: String = "\$mi(ext)\$"
+
+// What:     `private const val LARGE_TEXT_SCALE: Float = 1.5f` is the text scale the phone's deck is drawn at in
+//           `PhoneBarsWiringTest`, which is where the deck stacks its transport row and its mode control.
+// Why:      The deck takes its height from the text it draws, so this is the scale that makes the deck taller than the
+//           cover case's deck without changing the window's width or its pixel density.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LARGE_TEXT_SCALE = 1.5;
+// ```
+private const val LARGE_TEXT_SCALE: Float = 1.5f
 
 // What:     `class FeedbackOverlayPlacementWiringTest` groups the cases of where the feedback overlay is drawn.
 // Why:      The overlay's distance above the deck comes from the deck's measured layout, which no pure function can
@@ -263,11 +343,31 @@ class FeedbackOverlayPlacementWiringTest {
         Track(uri = "content://invented/alpha/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
     }
 
-    /** Shows the real host over [controller] on the folded cover and waits until its first frames are composed. */
-    private fun showHost() {
+    /**
+     * Shows the real host over [controller] on the folded cover and waits until its first frames are composed.
+     *
+     * @param fontScale text scale the host draws with, or null to keep the scale the test display reports
+     */
+    private fun showHost(fontScale: Float? = null) {
         composeTestRule.setContent {
             MaterialTheme {
-                playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
+                // What:     `LocalDensity provides Density(...)` hands every composable below the display's pixel density
+                //           at the text scale the case asked for, which is the display's own unless a case passes one.
+                // Why:      The deck's height follows the text scale, so this is how a case renders a taller deck while
+                //           the width and the density stay those of the class qualifier (D29).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <Density.Provider value={{ density, fontScale: fontScale ?? inherited.fontScale }}>{host}</Density.Provider>
+                // ```
+                CompositionLocalProvider(
+                    LocalDensity provides Density(
+                        density = LocalDensity.current.density,
+                        fontScale = fontScale ?: LocalDensity.current.fontScale,
+                    ),
+                ) {
+                    playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -347,6 +447,43 @@ class FeedbackOverlayPlacementWiringTest {
         )
     }
 
+    // What:     `@Test fun theUndoMessageKeepsItsGapOnATallerDeck()` checks the same gap at a second deck height.
+    // Why:      The cover case renders the deck at exactly one height, so a placement that typed the height it measured
+    //           there instead of reading the deck's layout would pass it. The deck grows with the text size (D29), so
+    //           this case draws the same host at the large text of `PhoneBarsWiringTest` and asks for the same gap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the gap holds on a taller deck", () => {
+    //   render(host, { fontScale: 1.5 }); showTrashUndo();
+    //   expect(deckBounds().top - messageBounds().bottom).toBeCloseTo(16, 0.5);
+    // });
+    // ```
+    /** At the large text size, where the deck is taller, the message's bottom edge still sits the gap above it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theUndoMessageKeepsItsGapOnATallerDeck() {
+        controller.openLibrary(alpha(count = 8))
+        showHost(fontScale = LARGE_TEXT_SCALE)
+        showTrashUndo()
+        /** The deck's placed box at the large text size, which the message must clear. */
+        val deck: DpRect = boundsOf(TRANSPORT_DECK_TAG)
+        /** Height of that deck, from its two vertical edges, which a zero-height page could not give. */
+        val deckHeight: Dp = deck.bottom - deck.top
+        /** Distance between the deck's top edge and the message's bottom edge, in dp. */
+        val gap: Dp = deck.top - boundsOf(FEEDBACK_MESSAGE_TAG).bottom
+        assertTrue(
+            "control: the large text size must draw a deck taller than the ${FEEDBACK_DECK_GAP.value} dp gap, " +
+                "measured ${deckHeight.value} dp",
+            deckHeight > FEEDBACK_DECK_GAP,
+        )
+        assertEquals(
+            "distance between the message's bottom edge and the taller deck's top edge",
+            FEEDBACK_DECK_GAP.value,
+            gap.value,
+            COVER_BOUND_SLACK_DP,
+        )
+    }
+
     // What:     `@Test fun theDeckAndTheListKeepTheirBoundsWhileAMessageShows()` checks the no-resize rule of D83.
     // Why:      A placement that reserves the message's height in the page would shrink the track list and move the
     //           deck, and this case fails as soon as that happens on the cover.
@@ -378,6 +515,128 @@ class FeedbackOverlayPlacementWiringTest {
         composeTestRule.waitForIdle()
         assertBoundsEqual("deck after the message left", deckBefore, boundsOf(TRANSPORT_DECK_TAG))
         assertBoundsEqual("track list after the message left", listBefore, boundsOf(TRACK_LIST_TAG))
+    }
+
+    // What:     `@Test fun theFolderPickerKeepsItsBoundsWhileAMessageShows()` checks the no-resize rule for the folder
+    //           browser, which D83 names beside the track list.
+    // Why:      With the folder picker open the page draws the picker where the track list was, so a placement that
+    //           reserved the message's height would shrink the picker's own row instead; the case holds that row's
+    //           bounds while the message shows and after it is dismissed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the folder browser keeps its bounds", () => {
+    //   render(host); tap(folderTrigger); const picker = pickerBounds();
+    //   showTrashUndo(); expectUnchanged(picker, pickerBounds());
+    //   dismiss(); expectUnchanged(picker, pickerBounds());
+    // });
+    // ```
+    /** The folder browser's bounds are the same with no message, with one shown, and after it is dismissed. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theFolderPickerKeepsItsBoundsWhileAMessageShows() {
+        controller.openLibrary(alpha(count = 8))
+        showHost()
+        /** Label of the page the host shows, which the folder trigger's spoken name carries. */
+        val pageLabel: String = controller.uiState.pageLabels.getOrNull(controller.uiState.selectedPage).orEmpty()
+        // What:     `onNodeWithContentDescription(folderTriggerContentDescription(pageLabel)).performClick()` opens the
+        //           picker through the control the user presses.
+        // Why:      The host owns the picker's open state, so the case reaches it the way the user does rather than
+        //           through a host parameter the screen does not have.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // getByLabelText(`Folder: ${pageLabel}`).click();
+        // ```
+        composeTestRule.onNodeWithContentDescription(
+            folderTriggerContentDescription(pageLabel),
+            useUnmergedTree = true,
+        ).performClick()
+        composeTestRule.waitForIdle()
+        /** The folder browser's bounds before any message is shown. */
+        val pickerBefore: DpRect = boundsOf(FOLDER_PICKER_TAG)
+        showTrashUndo()
+        assertBoundsEqual("folder browser while a message shows", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.UNDO),
+            useUnmergedTree = true,
+        ).performClick()
+        composeTestRule.waitForIdle()
+        assertBoundsEqual("folder browser after the message left", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
+    }
+
+    // What:     `@Test fun theMessageKeepsTheBottomEdgeOnTheFirstRunPane()` checks the branch where no deck owns the
+    //           page's bottom edge.
+    // Why:      The host passes no deck height while the first-run pane shows, and the pane draws no deck, so the
+    //           message keeps [FEEDBACK_EDGE_INSET] from the page's bottom edge (D29). The case renders the player
+    //           first, so the deck really has been measured and a placement that kept the stale height would lift the
+    //           message by that height plus the gap instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the deckless page keeps the bottom edge", () => {
+    //   render(host); switchToFirstRun(); showTrashUndo();
+    //   expect(rootBounds().bottom - messageBounds().bottom).toBeCloseTo(16, 0.5);
+    //   expect(deckQuery()).toBeNull();
+    // });
+    // ```
+    /** On the first-run pane the message's bottom edge sits [FEEDBACK_EDGE_INSET] above the page's bottom edge. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theMessageKeepsTheBottomEdgeOnTheFirstRunPane() {
+        controller.openLibrary(alpha(count = 8))
+        /** Whether the host draws the first-run pane, which the case turns on after the deck has been measured. */
+        val firstRun: MutableState<Boolean> = mutableStateOf(false)
+        // What:     `val firstRunContent` is the first-run pane the host draws once the case switches to it.
+        // Why:      It is the production pane, so the page the message floats over is the one the app draws when no
+        //           folder is open; its two folder actions open the same nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const firstRunContent = (onSettings) => <FirstRunPane state="DECLINED" actions={{ onOpenFolder: onSettings }} />;
+        // ```
+        val firstRunContent: @Composable (onSettings: () -> Unit) -> Unit = { onSettings ->
+            firstRunPane(
+                state = FirstRunState.DECLINED,
+                folderName = null,
+                actions = FirstRunActions(
+                    onAllowAccess = { },
+                    onOpenFolder = { onSettings() },
+                    onSettings = { onSettings() },
+                ),
+            )
+        }
+        composeTestRule.setContent {
+            MaterialTheme {
+                playerHost(
+                    controller = controller,
+                    feedback = feedback,
+                    onChooseFolder = { },
+                    firstRunContent = if (firstRun.value) firstRunContent else null,
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        // What:     `firstRun.value = true` swaps the player for the first-run pane inside the same composition.
+        // Why:      The deck's height was measured while the player showed, so the remembered height is what a
+        //           placement that never dropped it would keep using here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // firstRun.value = true;
+        // ```
+        composeTestRule.runOnIdle { firstRun.value = true }
+        composeTestRule.waitForIdle()
+        showTrashUndo()
+        /** Bounds of the whole page the message floats over, in dp. */
+        val page: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        /** Distance between the message's bottom edge and the page's bottom edge, in dp. */
+        val fromBottom: Dp = page.bottom - boundsOf(FEEDBACK_MESSAGE_TAG).bottom
+        assertEquals(
+            "distance between the message's bottom edge and the first-run page's bottom edge",
+            FEEDBACK_EDGE_INSET.value,
+            fromBottom.value,
+            COVER_BOUND_SLACK_DP,
+        )
+        composeTestRule.onNode(hasTestTag(TRANSPORT_DECK_TAG), useUnmergedTree = true).assertDoesNotExist()
     }
 
     // What:     `@Test fun theMessageEndsBeforeTheCrease()` checks that the overlay's container keeps the crease rule.

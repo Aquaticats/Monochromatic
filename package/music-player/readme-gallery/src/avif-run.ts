@@ -16,10 +16,7 @@ import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 
 import {
   logger,
@@ -41,6 +38,7 @@ import {
   settingsName,
 } from './avif-settings.ts';
 import { renderCaptureList, } from './capture-list.ts';
+import { writeCapturesDocument, } from './captures-document.ts';
 import { PNG_DIRECTORY, } from './capture-run.ts';
 import { galleryPaths, } from './gallery-paths.ts';
 import {
@@ -303,13 +301,9 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
       ...listed.get(image.name,),
     };
   },);
-  await mkdir(
-    dirname(paths.capturesDocument,),
-    { recursive: true, },
-  );
-  await writeFile(
-    paths.capturesDocument,
-    renderCaptureList({
+  await writeCapturesDocument({
+    path: paths.capturesDocument,
+    markdown: renderCaptureList({
       ...desktop === undefined ? {} : {
         desktop: {
           images: desktopImages,
@@ -331,7 +325,7 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
         },
       },
     },),
-  );
+  },);
   rl.info(`searched ${String(searched.length,)} images and wrote ${paths.capturesDocument}`,);
 }
 
@@ -383,13 +377,9 @@ export async function writeCaptureList(): Promise<void> {
     throw new CheckFailureError(
       `${paths.capturesRecord} and ${paths.androidCapturesRecord} are both missing; run a capture first`,
     );
-  await mkdir(
-    dirname(paths.capturesDocument,),
-    { recursive: true, },
-  );
-  await writeFile(
-    paths.capturesDocument,
-    renderCaptureList({
+  await writeCapturesDocument({
+    path: paths.capturesDocument,
+    markdown: renderCaptureList({
       ...desktop === undefined ? {} : {
         desktop: {
           images: desktop.images,
@@ -417,7 +407,7 @@ export async function writeCaptureList(): Promise<void> {
         },
       },
     },),
-  );
+  },);
 }
 
 /**

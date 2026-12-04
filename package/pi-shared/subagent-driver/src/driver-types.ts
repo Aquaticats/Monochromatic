@@ -333,8 +333,9 @@ export type RunSummary = {
 
   /**
    What the driver failed to read when it asked what the run left running, which is why it cannot say whether anything of the
-   run's still runs. It sits beside the end reason rather than in its place: the agent had ended its turn and Pi had exited by the
-   time it was asked, so the run did its work whether or not the answer could be read.
+   run's still runs. A failure one look brings does not decide the end: the read is asked again on every look, and the run ends as
+   the run it was once a read answers. It is this end that a failure lasting `UNREADABLE_WORK_MILLISECONDS` has instead, where the
+   summary names the work the driver knew of in `driverError` and the run ends `driver-failed`.
    */
   readonly workProblem?: string;
 
@@ -562,7 +563,7 @@ export type RecordOfPiRun = {
 
   /**
    Keeps what the driver failed to read when it asked what the run left running, which the feed notes under its own name and the
-   summary carries beside the end reason.
+   summary carries beside the end reason, or in place of one once those reads have failed for the span the driver allows them.
    */
   readonly noteWorkProblem: (failure: string,) => void;
 

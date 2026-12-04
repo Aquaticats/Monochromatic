@@ -443,7 +443,7 @@ pub fn read_layout_after_success_for(
 /// ```ts
 /// const scope = scopeOf(variables); // systemDefaultFor(variables) inside
 /// ```
-fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
+pub(crate) fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
     return ScopeEnvironment::from_variables(
         variables,
         crate::git_system_config::system_default_for(variables),
