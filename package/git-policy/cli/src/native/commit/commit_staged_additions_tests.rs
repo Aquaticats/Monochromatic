@@ -456,8 +456,10 @@ fn counted_repository(name: &str) -> Counted {
     // `*.txt filter=counted` is what makes Git clean every text file through the filter below.
     std::fs::write(repo.join(".gitattributes"), "*.txt filter=counted\n").expect("attributes");
     std::fs::create_dir(repo.join("lib")).expect("lib");
-    std::fs::write(repo.join("lib").join("keep.txt"), "kept\n").expect("keep");
-    git(repo.as_path(), &["add", ".gitattributes", "lib/keep.txt"]);
+    // The base file's name ends in `.md`, so the filter above never cleans it: an entry as new as this fixture's own
+    // index is racy, and Git hashes a racy file whatever it records.
+    std::fs::write(repo.join("lib").join("keep.md"), "kept\n").expect("keep");
+    git(repo.as_path(), &["add", ".gitattributes", "lib/keep.md"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     // The filter appends the first line of the content it was handed and then passes that content through unchanged, so
     // the cleaned content is the file's own and the object names the two indexes hold agree.
