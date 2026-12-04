@@ -5341,9 +5341,20 @@ and the README never repeats what a component README holds.
 The gallery covers every user-visible state at least once,
 with the strongest views first and no separate gallery page
 (same time,
-"No length limits."),
+"No length limits."):
+every state once on its main device
+(desktop standard or narrow window;
+Android cover or inner display),
+plus the player and Search on each other shape and setup
+(ultrawide,
+portrait,
+smallest window;
+tabletop,
+360 dp phone,
+landscape),
 about 45 images per colour scheme
-(answered 2026-12-02T21:13:15-05:00).
+(the option "Main + two views",
+answered 2026-12-02T21:13:15-05:00).
 No staleness check is added:
 the capture tasks are run again when someone notices the gallery is out of date
 (answered 2026-12-02T20:28:53-05:00).

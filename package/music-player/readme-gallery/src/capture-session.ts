@@ -49,6 +49,7 @@ import {
   type CaptureSession,
   expectedImages,
   type ExpectedImage,
+  type LibraryName,
 } from './capture-sessions.ts';
 
 import {
@@ -74,7 +75,7 @@ type SessionContext = {
   readonly base: string;
   readonly config: RunConfig;
   readonly display: DisplayMode;
-  readonly libraries: Readonly<Record<'empty' | 'gallery' | 'loose', string>>;
+  readonly libraries: Readonly<Record<LibraryName, string>>;
   readonly pngDirectory: string;
   /**
    Whether the routing proof has run, which the first session sets.
