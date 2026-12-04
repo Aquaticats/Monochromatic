@@ -19,18 +19,21 @@ import {
   stderr,
   stdout,
 } from 'node:process';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { optionIn, } from './option-in.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
+import {
+  prefixesInTheRunsFolder,
+  prefixesInTheTreeOfMain,
+} from './the-reads-of-a-machine-prefix.ts';
 import {
   answerLineOf,
   firstFreePrefix,
   isAPrefix,
   isASeries,
   PREFIX_FIRST_LETTERS_IN_HABIT_ORDER,
-  prefixesInTheRunsFolder,
-  prefixesInTheTreeOfMain,
 } from './the-next-free-machine-prefix.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
@@ -60,6 +63,11 @@ const CHECKOUT_FOLDER_OPTION = '--checkout-folder=';
  machine whose prompt is gone is kept out of the walk.
  */
 const ALSO_USED_OPTION = '--also-used=';
+
+/**
+ The line ending a message is cut at, so a stop reaches a log as one line.
+ */
+const NEWLINE = '\n';
 
 /**
  A command line this command cannot use, and a series with no free prefix in it.
@@ -100,7 +108,14 @@ function machinePrefixOptionsErrorOf(reason: string,): Error {
  ```
  */
 function stopLineOf(caught: unknown,): string {
-  return (caught instanceof Error ? caught.message : String(caught,)).replaceAll('\n', ' ',);
+  /**
+   What was thrown, as its own message when it has one.
+   */
+  const said = caughtValueText(caught,);
+  return said.replaceAll(
+    NEWLINE,
+    ' ',
+  );
 }
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
@@ -121,6 +136,8 @@ const words = argv.slice(2,);
 
 /**
  Reads the series the caller named, or the series the session's own helper walks.
+
+ @param given - the words the command was given
 
  @returns the first letters this walk runs, in order
 
@@ -295,12 +312,20 @@ async function answerOf(given: readonly string[],): Promise<{
       `every prefix of the series ${series} is named by a prompt under ${runsFolder}, by a label of main's tree or by the caller, and this command hands out none of them. Name another series with --series.`,
     );
   }
+  /**
+   Every prefix a label of main's tree holds.
+   */
+  const treePrefixes = tree.prefixes;
+  /**
+   How many of them there are, which the line that follows the prefix names.
+   */
+  const labels = treePrefixes.size;
   return {
     prefix: walk.prefix,
     line: answerLineOf({
       prompts: prompts.prompts,
       skipped: walk.skipped,
-      labels: tree.prefixes.size,
+      labels,
     },),
   };
 }

@@ -13,18 +13,11 @@
  A prefix is therefore read from three places before it is handed out: a prompt under the runs folder that names it, a label the
  tree of `origin/main` holds, and the caller's own `--also-used`, which is how a machine whose prompt is gone is kept out of the
  walk. The tree is read whole, because a label stands in `AGENTS.md` or under `.agents/` as easily as under `package/`. Nothing
- here assumes a prefix a round used is free: a prefix no place names may still stand, and a caller names it.
+ here assumes a prefix a round used is free: a prefix no place names may still stand, and a caller names it. The two reads of those
+ places are `the-reads-of-a-machine-prefix.ts`, which this file's walk is handed the answer of.
 
  @module
  */
-
-import { readdir, } from 'node:fs/promises';
-import { join, } from 'node:path';
-import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
-import { errorCodeOf, } from './error-code-of.ts';
-import { GIT_ENVIRONMENT, GIT_TIMEOUT_SECONDS, } from './git-command.ts';
-import { readOrdinaryFile, } from './read-ordinary-file.ts';
-import type { RunCommand, } from './run-command.ts';
 
 //region The series a walk runs
 
@@ -44,11 +37,6 @@ const PREFIX_SECOND_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
  */
 const LETTERS_IN_A_PREFIX = 2;
 
-/**
- The letter a prefix's halves are read from, so a value the walk cannot use is refused rather than walked over.
- */
-const A_LETTER = /^[a-z]$/u;
-
 //endregion The series a walk runs
 
 //region The shapes a prefix is read by
@@ -65,23 +53,48 @@ export const PROMPT_FILE_ENDING: string = '-prompt.md';
 export const LABEL_REGEXP_TEXT: string = String.raw`\b[a-z]{2}-r[0-9]+\b|--prefix [a-z]{2}-`;
 
 /**
- What a prompt says when it names a prefix: "begins `up-`", "begin `up-`" or "prefix `up-`", which are the forms the session's
- helper reads and the forms every prompt the session writes carries.
+ The words a prompt puts before a prefix it names, which are the three forms every prompt the session writes carries.
  */
-const PREFIX_A_PROMPT_NAMES = /(?:begins|begin|prefix) `([a-z]{2})-/gu;
-
-/**
- The prefix inside one label of a tree, which is the first word of a label line or the value after `--prefix`.
- */
-const PREFIX_OF_A_LABEL = /\b([a-z]{2})-r[0-9]+\b|--prefix ([a-z]{2})-/gu;
-
-/**
- How many groups {@link PREFIX_OF_A_LABEL} holds, one per way a label names a prefix.
- */
-const PREFIX_GROUPS: readonly number[] = [
-  1,
-  2,
+const PROMPT_WORDS: readonly string[] = [
+  'begins',
+  'begin',
+  'prefix',
 ];
+
+/**
+ The text a label line writes before the prefix an option names.
+ */
+const LABEL_OPTION_LEAD = '--prefix ';
+
+/**
+ The two characters a machine's label writes after its prefix.
+ */
+const LABEL_MACHINE_LEAD = '-r';
+
+/**
+ The space a prompt writes between one of its words and the code span a prefix stands in.
+ */
+const SPACE = ' ';
+
+/**
+ The backtick a prompt writes around a prefix.
+ */
+const CODE_SPAN = '`';
+
+/**
+ The hyphen a prefix is followed by, in a prompt and in a label.
+ */
+const HYPHEN = '-';
+
+/**
+ The characters a word of a label is made of, which is what a word boundary stands next to.
+ */
+const WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+
+/**
+ The characters a number after a machine's label is made of.
+ */
+const DIGITS = '0123456789';
 
 //endregion The shapes a prefix is read by
 
@@ -138,49 +151,287 @@ export type LabelsRead = {
   readonly prefixes: ReadonlySet<string>;
 };
 
+//region The scanners, one pass each and nothing backtracking
+
 /**
- Collects the prefixes one regular expression names in a text.
+ Says whether a character is one of the letters a prefix is made of.
 
- @param text - the text to read
+ @param character - the character to read
 
- @param pattern - the expression, which names a prefix in one of its groups
-
- @returns every prefix the text names, each once
+ @returns whether it is a letter `a` to `z`
 
  @example
  ```ts
- const prefixes = prefixesNamedIn({ text: 'prefix `yc-` and `xb-r1`', pattern: PREFIX_OF_A_LABEL },);
+ const isALetter = isAOneLetter('u',);
  ```
  */
-function prefixesNamedIn({
-  text,
-  pattern,
-}: {
-  readonly text: string;
-  readonly pattern: RegExp;
-},): ReadonlySet<string> {
-  /**
-   Every prefix the text names.
-   */
-  const named = new Set<string>();
-  // The expression is reused across calls, so its own cursor is put back before a text is read with it.
-  pattern.lastIndex = 0;
-  for (const match of text.matchAll(pattern,)) {
-    for (const group of PREFIX_GROUPS) {
-      /**
-       What this group matched, which is empty for the way a label does not write a prefix.
-       */
-      const prefix = match[group];
-      if (prefix !== undefined) {
-        named.add(prefix,);
-      }
-    }
+function isAOneLetter(character: string,): boolean {
+  if (character.length !== SPACE.length) {
+    return false;
   }
-  return named;
+  return PREFIX_SECOND_LETTERS.includes(character,);
 }
 
 /**
- Reads the prefixes a prompt names, in the words a prompt writes them.
+ Says whether a character is one a word of a label is made of, which is what a word boundary stands next to.
+
+ @param character - the character to read
+
+ @returns whether it is a letter, a digit or an underscore
+
+ @example
+ ```ts
+ const isAWord = isAWordCharacter('_',);
+ ```
+ */
+function isAWordCharacter(character: string,): boolean {
+  if (character.length !== SPACE.length) {
+    return false;
+  }
+  return WORD_CHARACTERS.includes(character,);
+}
+
+/**
+ Reads the prefix a prompt writes after one of its three words, when it writes one there.
+
+ @param text - the prompt's text
+
+ @param at - where the word ends
+
+ @returns the prefix, or nothing when no prefix is written there
+
+ @example
+ ```ts
+ const read = prefixAfterAPromptWord({ text: 'begins `up-`', at: 6 },); // { prefix: 'up' }
+ ```
+ */
+function prefixAfterAPromptWord({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+}): { readonly prefix?: string } {
+  // A prompt writes the prefix as a code span of its two letters and the hyphen after them, so the space and the backtick tell a
+  // word that merely starts the same way apart from one that names a prefix.
+  if (text[at] !== SPACE) {
+    return {};
+  }
+  /**
+   Where the code span a prefix stands in begins.
+   */
+  const from = at + SPACE.length;
+  if (text[from] !== CODE_SPAN) {
+    return {};
+  }
+  /**
+   Where the two letters of a prefix begin.
+   */
+  const lettersAt = from + CODE_SPAN.length;
+  /**
+   What stands where a prefix's letters stand, which is a prefix only when it is two letters.
+   */
+  const letters = text.slice(
+    lettersAt,
+    lettersAt + LETTERS_IN_A_PREFIX,
+  );
+  if (!isAPrefix(letters,)) {
+    return {};
+  }
+  if (text[lettersAt + LETTERS_IN_A_PREFIX] !== HYPHEN) {
+    return {};
+  }
+  return { prefix: letters, };
+}
+
+/**
+ Reads the prefix an option of a label line names.
+
+ @param text - what `git grep` printed for the tree
+
+ @param at - where the option's own text begins
+
+ @returns the prefix, or nothing when the option names none
+
+ @example
+ ```ts
+ const read = prefixOfAnOptionLabel({ text: '--prefix yc-', at: 0 },); // { prefix: 'yc' }
+ ```
+ */
+function prefixOfAnOptionLabel({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+}): { readonly prefix?: string } {
+  /**
+   Where the two letters of a prefix begin.
+   */
+  const from = at + LABEL_OPTION_LEAD.length;
+  /**
+   What stands where a prefix's letters stand, which is a prefix only when it is two letters.
+   */
+  const letters = text.slice(
+    from,
+    from + LETTERS_IN_A_PREFIX,
+  );
+  if (!isAPrefix(letters,)) {
+    return {};
+  }
+  if (text[from + LETTERS_IN_A_PREFIX] !== HYPHEN) {
+    return {};
+  }
+  return { prefix: letters, };
+}
+
+/**
+ Says where a number written after a label ends.
+
+ @param text - what `git grep` printed for the tree
+
+ @param at - where the number begins
+
+ @returns where the first character that is no digit stands
+
+ @example
+ ```ts
+ const end = endOfDigitsIn({ text: 'xb-r12 ', at: 4 },); // 6
+ ```
+ */
+function endOfDigitsIn({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+},): number {
+  // A cursor is what a number's end is found by, and the lint rule that keeps a `let` out of a function's own scope asks for the
+  // mutation to sit in a function of its own returning that value.
+  return (function endOfTheNumber(): number {
+    /**
+     Where the first character that is no digit stands, from the number's own beginning.
+     */
+    let end = at;
+    while (DIGITS.includes(text[end] ?? SPACE,)) {
+      end += 1;
+    }
+    return end;
+  })();
+}
+
+/**
+ Reads the prefix a machine's label names.
+
+ @param text - what `git grep` printed for the tree
+
+ @param at - where the `-r` of a machine's label begins
+
+ @returns the prefix, or nothing when no label stands there
+
+ @example
+ ```ts
+ const read = prefixOfAMachineLabel({ text: 'the machine xb-r1', at: 12 },); // { prefix: 'xb' }
+ ```
+ */
+function prefixOfAMachineLabel({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+}): { readonly prefix?: string } {
+  /**
+   Where the two letters of a prefix begin.
+   */
+  const from = at - LETTERS_IN_A_PREFIX;
+  /**
+   What stands where a prefix's letters stand, which is a prefix only when it is two letters.
+   */
+  const letters = text.slice(
+    from,
+    at,
+  );
+  if (!isAPrefix(letters,)) {
+    return {};
+  }
+  // A word boundary stands before the prefix's first letter, so a longer word that ends the same way names no label.
+  if (isAWordCharacter(text[from - SPACE.length] ?? '',)) {
+    return {};
+  }
+  /**
+   Where the number after a machine's label begins.
+   */
+  const numberAt = at + LABEL_MACHINE_LEAD.length;
+  /**
+   Where that number ends.
+   */
+  const end = endOfDigitsIn({
+    text,
+    at: numberAt,
+  },);
+  if (end === numberAt) {
+    return {};
+  }
+  // A word boundary stands after the number too, so a letter right after it names no label.
+  if (isAWordCharacter(text[end] ?? '',)) {
+    return {};
+  }
+  return { prefix: letters, };
+}
+
+/**
+ Adds into a set every prefix one scanner reads at each place another text stands in a text.
+
+ @param into - the set the prefixes are added to
+
+ @param text - the text to read
+
+ @param lead - the text each place begins with
+
+ @param readAt - the scanner of one place
+
+ @example
+ ```ts
+ const named = new Set<string>();
+ addEveryPrefixOf({ into: named, text, lead: LABEL_OPTION_LEAD, readAt: prefixOfAnOptionLabel });
+ ```
+ */
+function addEveryPrefixOf({
+  into,
+  text,
+  lead,
+  readAt,
+}: {
+  readonly into: Set<string>;
+  readonly text: string;
+  readonly lead: string;
+  readonly readAt: (place: {
+    readonly text: string;
+    readonly at: number;
+  }) => { readonly prefix?: string };
+},): void {
+  for (let at = text.indexOf(lead,); at !== (-1); at = text.indexOf(
+    lead,
+    at + lead.length,
+  )) {
+    /**
+     What the scanner read at that place.
+     */
+    const read = readAt({
+      text,
+      at,
+    },);
+    if (read.prefix !== undefined) {
+      into.add(read.prefix,);
+    }
+  }
+}
+
+/**
+ Reads the prefixes a prompt names, in the words a prompt writes them: "begins `up-`", "begin `up-`" or "prefix `up-`".
+
+ The text is scanned once per word, so a prompt of any length costs a pass per word and nothing backtracks.
 
  @param text - the prompt's text
 
@@ -192,14 +443,34 @@ function prefixesNamedIn({
  ```
  */
 export function prefixesOfAPrompt(text: string,): ReadonlySet<string> {
-  return prefixesNamedIn({
-    text,
-    pattern: PREFIX_A_PROMPT_NAMES,
-  },);
+  /**
+   Every prefix the prompt names.
+   */
+  const named = new Set<string>();
+  for (const word of PROMPT_WORDS) {
+    addEveryPrefixOf({
+      into: named,
+      text,
+      lead: word,
+      readAt: function afterTheWord({
+        text: read,
+        at,
+      },) {
+        return prefixAfterAPromptWord({
+          text: read,
+          at: at + word.length,
+        },);
+      },
+    },);
+  }
+  return named;
 }
 
 /**
- Reads the prefixes the label lines of a tree grep name.
+ Reads the prefixes the label lines of a tree grep name: a machine's label (`xb-r1`) and an option that names a prefix
+ (`--prefix yc-`).
+
+ The text is scanned once per shape, so a line of any length costs one pass and nothing backtracks.
 
  @param text - what `git grep` printed for the tree
 
@@ -211,10 +482,23 @@ export function prefixesOfAPrompt(text: string,): ReadonlySet<string> {
  ```
  */
 export function prefixesOfTreeLabels(text: string,): ReadonlySet<string> {
-  return prefixesNamedIn({
+  /**
+   Every prefix a label of the text holds.
+   */
+  const named = new Set<string>();
+  addEveryPrefixOf({
+    into: named,
     text,
-    pattern: PREFIX_OF_A_LABEL,
+    lead: LABEL_OPTION_LEAD,
+    readAt: prefixOfAnOptionLabel,
   },);
+  addEveryPrefixOf({
+    into: named,
+    text,
+    lead: LABEL_MACHINE_LEAD,
+    readAt: prefixOfAMachineLabel,
+  },);
+  return named;
 }
 
 /**
@@ -234,7 +518,7 @@ export function isAPrefix(value: string,): boolean {
     return false;
   }
   for (const letter of value) {
-    if (!A_LETTER.test(letter,)) {
+    if (!isAOneLetter(letter,)) {
       return false;
     }
   }
@@ -254,10 +538,20 @@ export function isAPrefix(value: string,): boolean {
  ```
  */
 export function isASeries(series: string,): boolean {
-  return (series.length > 0) && [...series,].every(function isALetter(letter,) {
-    return A_LETTER.test(letter,);
-  },);
+  if (series.length === 0) {
+    return false;
+  }
+  for (const letter of series) {
+    if (!isAOneLetter(letter,)) {
+      return false;
+    }
+  }
+  return true;
 }
+
+//endregion The scanners, one pass each and nothing backtracking
+
+//region The walk
 
 /**
  Walks the prefixes a series names, first letter by first letter, each with the second half `a` to `z`.
@@ -306,250 +600,35 @@ export function firstFreePrefix({
   readonly used: ReadonlySet<string>;
 },): PrefixWalk {
   /**
-   How many prefixes the walk skipped.
+   Every prefix the walk reaches.
    */
-  let skipped = 0;
-  for (const prefix of prefixesOfTheWalk(series,)) {
-    if (!used.has(prefix,)) {
-      return {
-        prefix,
-        skipped,
-      };
-    }
-    skipped += 1;
-  }
-  return { skipped, };
-}
-
-/**
- Reads every prompt of a runs folder, and every prefix one of them names.
-
- A prompt that is gone by the time it is opened names no prefix and is no stop: it is not there, which is not the same as a runs
- folder that could not be read. A prompt that is there and cannot be read is a stop, because it may name the prefix the walk must
- skip.
-
- @param folder - the folder the driver writes its prompts and its run folders into
-
- @returns how many prompts were read, and every prefix one named
-
- @throws MachinePrefixUnreadableError when no prompt of the folder could be read
-
- @example
- ```ts
- const read = await prefixesInTheRunsFolder('/home/a/temp/agent/pi-runs',);
- ```
- */
-export async function prefixesInTheRunsFolder(folder: string,): Promise<PromptsRead> {
+  const walk = prefixesOfTheWalk(series,);
   /**
-   The entries the runs folder holds.
+   The first prefix of the walk that no place names, absent when every one of them is named.
    */
-  const entries = await readdir(
-    folder,
-    { withFileTypes: true, },
-  )
-    .catch(function unreadable(caught: unknown,) {
-      throw new MachinePrefixUnreadableError(
-        `the prompts under the runs folder ${folder} could not be read: ${String(caught,)}. Name the folder a run's prompts are in with --runs-folder, and check that it is the runs folder this machine writes them into.`,
-        { cause: caught, },
-      );
-    },);
-  /**
-   The prompt files, which are the entries a prompt's name and an ordinary file both mark.
-   */
-  const promptFiles = entries
-    .filter(function isAPrompt(entry,) {
-      return entry.name.endsWith(PROMPT_FILE_ENDING,) && (!entry.isDirectory());
-    },)
-    .map(function fileOf(entry,) {
-      return join(
-        folder,
-        entry.name,
-      );
-    },);
-  /**
-   What each prompt file answered: the prefixes it named, or nothing when it was gone by the time it was opened.
-   */
-  const reads = await Promise.all(promptFiles.map(async function readOne(file,) {
-    try {
-      /**
-       The prompt's text.
-       */
-      const text = await readOrdinaryFile(file,);
-      return prefixesOfAPrompt(text,);
-    }
-    catch (caught) {
-      if (errorCodeOf(caught,) === 'ENOENT') {
-        // The file is not there any more, so it names nothing: a prompt that is gone is not a prompt that could not be read.
-        return undefined;
-      }
-      throw new MachinePrefixUnreadableError(
-        `the prompt ${file} could not be read, so the prefix it may name is unknown: ${String(caught,)}. Mend that file's permissions, or move it out of the runs folder.`,
-        { cause: caught, },
-      );
-    }
-  },),);
-  /**
-   Every prefix any prompt named.
-   */
-  const prefixes = new Set<string>();
-  /**
-   How many prompts were read, which is one per file that was opened and held text.
-   */
-  let prompts = 0;
-  for (const read of reads) {
-    if (read === undefined) {
-      continue;
-    }
-    prompts += 1;
-    for (const prefix of read) {
-      prefixes.add(prefix,);
-    }
+  const prefix = walk.find(function isFree(one,) {
+    return !used.has(one,);
+  },);
+  if (prefix === undefined) {
+    return { skipped: walk.length, };
   }
   return {
-    prompts,
-    prefixes,
+    prefix,
+    skipped: walk.indexOf(prefix,),
   };
 }
 
-/**
- Asks git one question in the checkout folder and refuses every answer that is not the one read.
-
- @param request - what to ask, the folder to ask it in, and what a failure means
-
- @returns what the question printed
-
- @throws MachinePrefixUnreadableError when the question ended with any other status, printed anything on its error stream, or
- could not run at all
-
- @example
- ```ts
- const printed = await askedOfGit({ run, checkoutFolder: '/repo', words: ['rev-parse', '--verify', '--quiet', 'origin/main'], whatFailed: 'origin/main' },);
- ```
- */
-async function askedOfGit({
-  run,
-  checkoutFolder,
-  words,
-  whatFailed,
-}: {
-  readonly run: RunCommand;
-  readonly checkoutFolder: string;
-  readonly words: readonly string[];
-  readonly whatFailed: string;
-},): Promise<{
-  readonly status: number;
-  readonly stdout: string;
-}> {
-  /**
-   What git answered.
-   */
-  const answered = await run({
-    command: 'git',
-    words,
-    folder: checkoutFolder,
-    environment: GIT_ENVIRONMENT,
-    timeoutMilliseconds: GIT_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND,
-  },);
-  /**
-   What git said on its error stream, trimmed, so a line that says what failed is quoted in this command's own stop.
-   */
-  const complained = answered.stderr.trim();
-  /**
-   Where the question was asked, for the stop that names it.
-   */
-  const where = `git ${words.join(' ',)} in ${checkoutFolder}`;
-  if (answered.problem !== undefined) {
-    throw new MachinePrefixUnreadableError(
-      `${whatFailed} could not be read: ${where} never ran to an exit (${answered.problem}). Check that git is on this PATH and that ${checkoutFolder} is a checkout.`,
-    );
-  }
-  if (complained !== '') {
-    throw new MachinePrefixUnreadableError(
-      `${whatFailed} could not be read: ${where} said "${complained}" and ended with status ${String(answered.status,)}. Mend what that line names, then run this command again.`,
-    );
-  }
-  return {
-    status: answered.status,
-    stdout: answered.stdout,
-  };
-}
-
-/**
- Reads every prefix a label of `origin/main`'s tree holds.
-
- The tree is read whole and with no pathspec: a label stands in `AGENTS.md` or under `.agents/` as easily as under `package/`, and
- the session's own helper read only `package` and `doc`, which is narrower than the rule it serves. `git grep` answers `1` both for
- a tree with no label and for a pathspec it cannot use, so this gives no pathspec, checks `origin/main` first, and reads anything on
- the error stream as a stop.
-
- @param run - how a command is run, which a test replaces with a stand-in git
-
- @param checkoutFolder - the checkout git is asked in, which must be its root
-
- @returns every prefix a label of the tree holds
-
- @throws MachinePrefixUnreadableError when `origin/main` is not there, or the read ended with any other status or complained
-
- @example
- ```ts
- const read = await prefixesInTheTreeOfMain({ run: runCommandWithChildProcess, checkoutFolder: '/repo', },);
- ```
- */
-export async function prefixesInTheTreeOfMain({
-  run,
-  checkoutFolder,
-}: {
-  readonly run: RunCommand;
-  readonly checkoutFolder: string;
-},): Promise<LabelsRead> {
-  /**
-   What git answered when asked whether the branch is there.
-   */
-  const verified = await askedOfGit({
-    run,
-    checkoutFolder,
-    words: [
-      'rev-parse',
-      '--verify',
-      '--quiet',
-      'origin/main',
-    ],
-    whatFailed: "the branch origin/main of this checkout's tree",
-  },);
-  if (verified.status !== 0) {
-    throw new MachinePrefixUnreadableError(
-      `the branch origin/main of this checkout's tree could not be read: git rev-parse --verify --quiet origin/main in ${checkoutFolder} ended with status ${String(verified.status,)}. Fetch it with plain git (git fetch origin), then run this command again.`,
-    );
-  }
-  /**
-   What git answered when asked for the labels of the tree.
-   */
-  const grepped = await askedOfGit({
-    run,
-    checkoutFolder,
-    words: [
-      'grep',
-      '--extended-regexp',
-      LABEL_REGEXP_TEXT,
-      'origin/main',
-    ],
-    whatFailed: "the labels of origin/main's tree",
-  },);
-  if ((grepped.status !== 0) && (grepped.status !== 1)) {
-    throw new MachinePrefixUnreadableError(
-      `the labels of origin/main's tree could not be read: git grep --extended-regexp ${LABEL_REGEXP_TEXT} origin/main in ${checkoutFolder} ended with status ${String(grepped.status,)}. That status is neither a tree with labels (0) nor a tree without one (1), so no prefix is handed out.`,
-    );
-  }
-  // Status 1 is the good case as much as 0 is: git answers it for a tree with no label at all, and the stop for a read that could
-  // not be made is the one above, which a complaining git has already taken.
-  return { prefixes: prefixesOfTreeLabels(grepped.stdout,), };
-}
+//endregion The walk
 
 /**
  The line that follows the prefix: how many prompts were read, how many prefixes the walk skipped, and how many labels of the
  tree held one.
 
- @param counts - the three counts, each read from a place this command went to
+ @param prompts - how many prompts under the runs folder were read
+
+ @param skipped - how many prefixes the walk refused before the one it hands out
+
+ @param labels - how many distinct prefixes a label of `main`'s tree holds
 
  @returns the line, without its line ending
 

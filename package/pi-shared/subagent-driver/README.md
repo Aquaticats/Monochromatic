@@ -2521,8 +2521,8 @@ and the shape each one is read by:
   every file whose name ends `-prompt.md`,
   read for the three ways a prompt names a prefix,
   "begins `<two letters>-`",
-  "begin `<two letters>-`" and
-  "prefix `<two letters>-`".
+  "begin `<two letters>-`",
+  and "prefix `<two letters>-`".
   A run folder of that name holds no prompt and is not read,
   and a prompt that is gone by the time it is opened names nothing.
 - A label of `main`'s tree:
@@ -2535,7 +2535,8 @@ and the shape each one is read by:
   which is how a machine whose prompt is gone is kept out of the walk,
   and how a caller names a machine that still stands.
   The three prefixes the session's helper carried by hand,
-  `uq`, `uy` and `yi`,
+  `uq`,
+  `uy` and `yi`,
   were machines standing on 2026-12-02:
   no prefix is written into this command as a list,
   and a caller names each such machine instead.
@@ -2545,13 +2546,15 @@ and a nonzero status:
 a tree nobody read is never "no label of that prefix".
 `git grep` answers `0` for a tree with labels and `1` for a tree without one,
 and `1` is also what it answers for a pathspec it cannot use,
-so the read gives no pathspec and checks `origin/main` first with
-`git rev-parse --verify --quiet origin/main`;
-any other status,
+so the read gives no pathspec,
+and checks that the branch is there first:
+`git rev-parse --verify --quiet origin/main`.
+Any other status,
 and anything on either stream,
 is a stop.
 The checkout the read runs in is the seam this package already reads
-(`checkoutFolderOf`, `src/checkout-of-a-command.ts`),
+(`checkoutFolderOf`,
+`src/checkout-of-a-command.ts`),
 and the prompts folder is the runs folder the other commands of this package take.
 
 The order of the walk is the caller's,
@@ -2565,7 +2568,8 @@ it is the order the helper the session hands its prefixes out from walked on 202
 `u` to `z` and then `a` to `t`,
 and the handover's line that the next free machine prefix is `up`
 is that walk's answer for the prefixes it had handed out by then
-(`doc/handover/cli-git-rust-implementation.md`, line 10504).
+(`doc/handover/cli-git-rust-implementation.md`,
+line 10504).
 A caller that wants another series names it,
 and a walk with no free prefix left is a refusal naming the series and the places that took every prefix,
 never a guess.

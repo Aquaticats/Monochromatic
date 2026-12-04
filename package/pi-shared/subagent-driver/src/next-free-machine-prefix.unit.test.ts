@@ -57,47 +57,83 @@ const COMMAND_MILLISECONDS = 60_000;
  The text a stand-in git prints for a grep it refuses an option of, copied from a real run on this machine
  (`keep/main-tree-labels-read-2026-12-04-r2.stderr.txt` beside this round's report holds the whole capture).
  */
-const REAL_UNKNOWN_OPTION_LINE = `error: unknown option \`no-filename'`;
+const REAL_UNKNOWN_OPTION_LINE = "error: unknown option `no-filename'";
 
 /**
- Quotes one text for a bash word, so a line holding a backtick or a quote arrives as itself.
-
- @param text - the text to quote
-
- @returns the text as one single-quoted bash word
-
- @example
- ```ts
- const word = bashQuoted("error: unknown option `no-filename'",);
- ```
- */
-function bashQuoted(text: string,): string {
-  return `'${text.replaceAll('\'', '\'\\\'\'',)}'`;
-}
-
-/**
- A folder a test throws away, holding the stand-in programs and the runs folder.
+ A folder a test throws away, holding the stand-in programs, the runs folder and the answers the stand-in git gives.
  */
 type Folder = {
   readonly path: string;
   readonly bins: string;
   readonly runs: string;
+  readonly answers: {
+    /**
+     The status the stand-in's branch check ends with.
+     */
+    readonly verifyStatus: number;
+
+    /**
+     The status the stand-in's tree read ends with.
+     */
+    readonly grepStatus: number;
+
+    /**
+     What the stand-in's tree read prints on standard output, one answer a line, which is nothing unless the test says otherwise.
+     */
+    readonly grepLines?: readonly string[];
+
+    /**
+     What the stand-in's tree read complains about, which is nothing unless the test says otherwise.
+     */
+    readonly grepError?: string;
+  };
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
 /**
- Makes a folder with a program folder and a runs folder.
+ Gives a folder a test refused the way of its owner bits back, so removing the folder can list what is inside it.
+
+ @param path - the folder to give the owner bits back to
+
+ @example
+ ```ts
+ await giveBackTheOwnerBits(folder.runs,);
+ ```
+ */
+async function giveBackTheOwnerBits(path: string,): Promise<void> {
+  try {
+    await chmod(path, 0o700,);
+  }
+  catch (error) {
+    // A folder that is gone or already listable needs nothing given back, and a test's own folder is thrown away next either way.
+    console.debug(`the owner bits of ${path} were not given back: ${String(error,)}`,);
+  }
+}
+
+/**
+ Makes a folder with a program folder, a runs folder and the answers its stand-in git gives.
 
  @param name - what the folder holds, so a reader of the scratch root knows which test left it
+
+ @param answers - the statuses and lines the stand-in git answers with, which are a tree with labels and a branch that is there
+ unless the test says otherwise
 
  @returns the folder
 
  @example
  ```ts
- await using folder = await makeFolder('a-prompt-names-up');
+ await using folder = await makeFolder('a-prompt-names-up', { verifyStatus: 0, grepStatus: 1, grepLines: [], grepError: '' },);
  ```
  */
-async function makeFolder(name: string,): Promise<Folder> {
+async function makeFolder(
+  name: string,
+  answers: Folder['answers'] = {
+    verifyStatus: 0,
+    grepStatus: 1,
+    grepLines: [],
+    grepError: '',
+  },
+): Promise<Folder> {
   /**
    The folder.
    */
@@ -118,14 +154,18 @@ async function makeFolder(name: string,): Promise<Folder> {
   // The folder marks itself as a checkout, so the command reads its checkout folder from the marker rather than walking up to this
   // machine's own checkout: the tree it asks about is the one the stand-in git answers for.
   await mkdir(join(path, '.git',),);
+  await writeStandInGit({
+    folder: bins,
+    answers,
+  },);
   return {
     path,
     bins,
     runs,
+    answers,
     async [Symbol.asyncDispose]() {
-      await chmod(runs, 0o700,).catch(function alreadyListable() {
-        return undefined;
-      },);
+      await giveBackTheOwnerBits(runs,);
+      await giveBackTheOwnerBits(path,);
       await rm(path, { recursive: true, force: true, },);
     },
   };
@@ -134,36 +174,25 @@ async function makeFolder(name: string,): Promise<Folder> {
 /**
  Writes the stand-in `git` the command asks, which answers the two questions the command puts to it and refuses anything else.
 
- The stand-in is a stand-in: no claim about real git rests on it, and each of its answers is the shape this test needs told apart
- (a branch that is there, a tree with labels, a tree with none, and a read that failed).
+ The stand-in is a stand-in: no claim about real git rests on it. Its answers arrive in files and variables this test sets, so no
+ text of an answer is ever quoted into a shell word, and each of its statuses is the shape this test needs told apart (a branch
+ that is there, a tree with labels, a tree with none, and a read that failed).
 
  @param folder - the folder the program lives in
 
- @param verifyStatus - the status the branch check ends with
-
- @param grepStatus - the status the tree read ends with
-
- @param grepLines - what the tree read prints on standard output
-
- @param grepError - what the tree read complains about, when it complains
+ @param answers - the statuses and lines the stand-in answers with
 
  @example
  ```ts
- await writeStandInGit({ folder: bins, verifyStatus: 0, grepStatus: 0, grepLines: ['xb-r1'], });
+ await writeStandInGit({ folder: bins, answers: { verifyStatus: 0, grepStatus: 0, grepLines: ['xb-r1'], grepError: '' }, });
  ```
  */
 async function writeStandInGit({
   folder,
-  verifyStatus,
-  grepStatus,
-  grepLines = [],
-  grepError = '',
+  answers,
 }: {
   readonly folder: string;
-  readonly verifyStatus: number;
-  readonly grepStatus: number;
-  readonly grepLines?: readonly string[];
-  readonly grepError?: string;
+  readonly answers: Folder['answers'];
 }): Promise<void> {
   /**
    The program's file.
@@ -172,19 +201,25 @@ async function writeStandInGit({
   await writeFile(file, [
     '#!/usr/bin/env bash',
     'case "$*" in',
-    `  rev-parse*) exit ${String(verifyStatus,)} ;;`,
-    `  grep*) ${
-      grepError === ''
-        ? ''
-        : `printf '%s\\n' ${bashQuoted(grepError,)} >&2; `
-    }${grepLines.length === 0 ? '' : `printf '%s\\n' ${grepLines.map(bashQuoted,).join(' ',)}; `}exit ${
-      String(grepStatus,)
-    } ;;`,
-    '  *) printf \'%s\\n\' "the stand-in git was asked something else: $*" >&2; exit 96 ;;',
+    '  rev-parse*) exit "$STAND_IN_VERIFY_STATUS" ;;',
+    '  grep*) cat "$STAND_IN_GREP_ERROR" >&2; cat "$STAND_IN_GREP_LINES"; exit "$STAND_IN_GREP_STATUS" ;;',
+    '  *) echo "the stand-in git was asked something else: $*" >&2; exit 96 ;;',
     'esac',
     '',
   ].join('\n',),);
   await chmod(file, 0o700,);
+  await writeFile(join(folder, '..', 'grep-lines.txt',), (answers.grepLines ?? [])
+    .map(function lineOf(line,) {
+      return `${line}\n`;
+    },)
+    .join('',),);
+  /**
+   What the stand-in complains about, which is nothing at all unless the test says otherwise.
+   */
+  const grepError = answers.grepError ?? '';
+  await writeFile(join(folder, '..', 'grep-error.txt',), grepError === ''
+    ? ''
+    : `${grepError}\n`,);
 }
 
 /**
@@ -263,8 +298,18 @@ async function runTheCommand({
           ...process.env,
           PATH: [
             folder.bins,
-            process.env['PATH'] ?? '',
+            process.env.PATH ?? '',
           ].join(delimiter,),
+          STAND_IN_VERIFY_STATUS: String(folder.answers.verifyStatus,),
+          STAND_IN_GREP_STATUS: String(folder.answers.grepStatus,),
+          STAND_IN_GREP_LINES: join(
+            folder.path,
+            'grep-lines.txt',
+          ),
+          STAND_IN_GREP_ERROR: join(
+            folder.path,
+            'grep-error.txt',
+          ),
         },
       },
     );
@@ -308,16 +353,17 @@ await describe({
     it({
       name: 'prints the prefix alone on its first line, and one line naming what each place held out of the walk',
       fn: async () => {
-        await using folder = await makeFolder('the-two-lines',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 0,
-          grepLines: [
-            'xb-r1',
-            '--prefix yc-',
-          ],
-        },);
+        await using folder = await makeFolder(
+          'the-two-lines',
+          {
+            verifyStatus: 0,
+            grepStatus: 0,
+            grepLines: [
+              'xb-r1',
+              '--prefix yc-',
+            ],
+          },
+        );
         await writePrompt({
           folder,
           name: 'a-round',
@@ -356,12 +402,13 @@ await describe({
     it({
       name: 'does not hand out a prefix a prompt under the runs folder names',
       fn: async () => {
-        await using folder = await makeFolder('a-prompt-names-two',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 1,
-        },);
+        await using folder = await makeFolder(
+          'a-prompt-names-two',
+          {
+            verifyStatus: 0,
+            grepStatus: 1,
+          },
+        );
         await writePrompt({
           folder,
           name: 'a-round',
@@ -388,7 +435,7 @@ await describe({
         /**
          What the command answered, as its own first line.
          */
-        const prefix = ran.stdout.split('\n',)[0];
+        const [prefix,] = ran.stdout.split('\n',);
         expect(prefix,).toBe('uf',);
         expect(prefix,).not.toBe('ue',);
         expect(prefix,).not.toBe('up',);
@@ -399,16 +446,17 @@ await describe({
     it({
       name: 'does not hand out a prefix a label of the checkout\'s tree holds',
       fn: async () => {
-        await using folder = await makeFolder('a-label-of-the-tree',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 0,
-          grepLines: [
-            'xb-r1',
-            '--prefix yc-',
-          ],
-        },);
+        await using folder = await makeFolder(
+          'a-label-of-the-tree',
+          {
+            verifyStatus: 0,
+            grepStatus: 0,
+            grepLines: [
+              'xb-r1',
+              '--prefix yc-',
+            ],
+          },
+        );
         // The walk starts at `xa`, which stands, so without the read the answer would be `xb`, a label this tree holds.
         const ran = await runTheCommand({
           folder,
@@ -422,7 +470,7 @@ await describe({
         /**
          What the command answered, as its own first line.
          */
-        const prefix = ran.stdout.split('\n',)[0];
+        const [prefix,] = ran.stdout.split('\n',);
         expect(prefix,).toBe('xc',);
         expect(prefix,).not.toBe('xb',);
         expect(prefix,).not.toBe('yc',);
@@ -432,12 +480,13 @@ await describe({
     it({
       name: 'does not hand out a prefix the caller names as standing',
       fn: async () => {
-        await using folder = await makeFolder('the-caller-names-one',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 1,
-        },);
+        await using folder = await makeFolder(
+          'the-caller-names-one',
+          {
+            verifyStatus: 0,
+            grepStatus: 1,
+          },
+        );
         /**
          What the command answered with `ua` named as standing and no place holding another prefix.
          */
@@ -449,20 +498,21 @@ await describe({
           ],
         },);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout.split('\n',)[0],).toBe('ub',);
+        expect(ran.stdout.startsWith('ub\n',),).toBe(true,);
         expect(ran.stdout,).toContain('1 prefix(es) skipped',);
       },
     },),
     it({
       name: 'refuses when the checkout\'s grep fails, and hands out no prefix',
       fn: async () => {
-        await using folder = await makeFolder('a-grep-that-failed',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 128,
-          grepError: REAL_UNKNOWN_OPTION_LINE,
-        },);
+        await using folder = await makeFolder(
+          'a-grep-that-failed',
+          {
+            verifyStatus: 0,
+            grepStatus: 128,
+            grepError: REAL_UNKNOWN_OPTION_LINE,
+          },
+        );
         /**
          What the command answered about a tree whose read ended 128.
          */
@@ -485,12 +535,13 @@ await describe({
     it({
       name: 'hands out a prefix when the grep found no label at all',
       fn: async () => {
-        await using folder = await makeFolder('a-tree-with-no-label',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 1,
-        },);
+        await using folder = await makeFolder(
+          'a-tree-with-no-label',
+          {
+            verifyStatus: 0,
+            grepStatus: 1,
+          },
+        );
         /**
          What the command answered for a tree git answered `1` about, which is a tree with no label rather than a read that failed.
          */
@@ -502,19 +553,20 @@ await describe({
           ],
         },);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout.split('\n',)[0],).toBe('ua',);
+        expect(ran.stdout.startsWith('ua\n',),).toBe(true,);
         expect(ran.stdout,).toContain('0 label(s) of main\'s tree',);
       },
     },),
     it({
       name: 'refuses when origin/main is not there, and hands out no prefix',
       fn: async () => {
-        await using folder = await makeFolder('no-origin-main',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 1,
-          grepStatus: 0,
-        },);
+        await using folder = await makeFolder(
+          'no-origin-main',
+          {
+            verifyStatus: 1,
+            grepStatus: 0,
+          },
+        );
         /**
          What the command answered about a checkout whose branch it could not verify.
          */
@@ -534,14 +586,15 @@ await describe({
     it({
       name: 'refuses a read git complained about although it exited zero',
       fn: async () => {
-        await using folder = await makeFolder('a-complaining-grep',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 0,
-          grepLines: ['xb-r1',],
-          grepError: 'warning: something about the tree',
-        },);
+        await using folder = await makeFolder(
+          'a-complaining-grep',
+          {
+            verifyStatus: 0,
+            grepStatus: 0,
+            grepLines: ['xb-r1',],
+            grepError: 'warning: something about the tree',
+          },
+        );
         /**
          What the command answered about a read that printed a label but complained too.
          */
@@ -560,12 +613,13 @@ await describe({
     it({
       name: 'walks the series the caller named',
       fn: async () => {
-        await using folder = await makeFolder('a-named-series',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 1,
-        },);
+        await using folder = await makeFolder(
+          'a-named-series',
+          {
+            verifyStatus: 0,
+            grepStatus: 1,
+          },
+        );
         /**
          What the command answered for the series `qa`, which no habit-order walk reaches first.
          */
@@ -577,18 +631,19 @@ await describe({
           ],
         },);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout.split('\n',)[0],).toBe('qa',);
+        expect(ran.stdout.startsWith('qa\n',),).toBe(true,);
       },
     },),
     it({
       name: 'refuses a series that is no series',
       fn: async () => {
-        await using folder = await makeFolder('a-refused-series',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 1,
-        },);
+        await using folder = await makeFolder(
+          'a-refused-series',
+          {
+            verifyStatus: 0,
+            grepStatus: 1,
+          },
+        );
         /**
          What the command answered about a series holding a hyphen.
          */
@@ -606,14 +661,54 @@ await describe({
       },
     },),
     it({
+      name: 'refuses an --also-used that is no prefix, and names the option and the usage',
+      fn: async () => {
+        await using folder = await makeFolder('a-refused-also-used',);
+        /**
+         What the command answered about a value that is three letters.
+         */
+        const ran = await runTheCommand({
+          folder,
+          words: [
+            `--runs-folder=${folder.runs}`,
+            '--also-used=xbr',
+          ],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toBe('',);
+        expect(ran.stderr,).toContain('--also-used must be one prefix of two letters a to z',);
+        expect(ran.stderr,).toContain('it was "xbr"',);
+      },
+    },),
+    it({
+      name: 'refuses a checkout folder that is not an absolute path',
+      fn: async () => {
+        await using folder = await makeFolder('a-checkout-folder-from-nowhere',);
+        /**
+         What the command answered about a relative checkout folder.
+         */
+        const ran = await runTheCommand({
+          folder,
+          words: [
+            `--runs-folder=${folder.runs}`,
+            '--checkout-folder=package',
+          ],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toBe('',);
+        expect(ran.stderr,).toContain('--checkout-folder must be an absolute path',);
+      },
+    },),
+    it({
       name: 'refuses when every prefix of the series is named, and hands out none of them',
       fn: async () => {
-        await using folder = await makeFolder('every-prefix-named',);
-        await writeStandInGit({
-          folder: folder.bins,
-          verifyStatus: 0,
-          grepStatus: 1,
-        },);
+        await using folder = await makeFolder(
+          'every-prefix-named',
+          {
+            verifyStatus: 0,
+            grepStatus: 1,
+          },
+        );
         /**
          What the command answered when every prefix of the `u` walk stood.
          */

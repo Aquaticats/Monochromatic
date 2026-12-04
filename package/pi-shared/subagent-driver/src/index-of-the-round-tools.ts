@@ -123,12 +123,14 @@ export {
   firstFreePrefix,
   isAPrefix,
   isASeries,
-  prefixesInTheRunsFolder,
-  prefixesInTheTreeOfMain,
   prefixesOfAPrompt,
   prefixesOfTheWalk,
   prefixesOfTreeLabels,
 } from './the-next-free-machine-prefix.ts';
+export {
+  prefixesInTheRunsFolder,
+  prefixesInTheTreeOfMain,
+} from './the-reads-of-a-machine-prefix.ts';
 export {
   wordCountOf,
   wordsInProse,

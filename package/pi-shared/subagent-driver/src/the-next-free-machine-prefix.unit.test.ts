@@ -24,6 +24,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  LABEL_REGEXP_TEXT,
   MachinePrefixUnreadableError,
   PREFIX_FIRST_LETTERS_IN_HABIT_ORDER,
   PROMPT_FILE_ENDING,
@@ -31,6 +32,7 @@ import {
   isAPrefix,
   isASeries,
   prefixesInTheRunsFolder,
+  prefixesInTheTreeOfMain,
   prefixesOfAPrompt,
   prefixesOfTheWalk,
   prefixesOfTreeLabels,
@@ -50,6 +52,12 @@ const PREFIXES_IN_THE_HABIT_SERIES = PREFIXES_PER_FIRST_LETTER * 26;
  The first prefix the session's helper hands out, which is the first letter of its own series with `a`.
  */
 const FIRST_PREFIX_IN_HABIT_ORDER = 'ua';
+
+/**
+ The text a stand-in git prints for a grep it refuses an option of, copied from a real run on this machine
+ (`keep/main-tree-labels-read-2026-12-04-r2.stderr.txt` beside this round's report holds the whole capture).
+ */
+const REAL_UNKNOWN_OPTION_LINE = "error: unknown option `no-filename'";
 
 /**
  The prefix the habit series reaches after its last `z` block begins, and the one after it: on 2026-12-03 the session recorded
@@ -102,15 +110,31 @@ async function makeRunsFolder(name: string,): Promise<{
     runs,
     async [Symbol.asyncDispose]() {
       // A folder a test refused the way of is given its owner bits back first, or the removal cannot list what is inside.
-      await chmod(folder, 0o700,).catch(function alreadyListable() {
-        return undefined;
-      },);
-      await chmod(runs, 0o700,).catch(function alreadyListable() {
-        return undefined;
-      },);
+      await giveBackTheOwnerBits(folder,);
+      await giveBackTheOwnerBits(runs,);
       await rm(folder, { recursive: true, force: true, },);
     },
   };
+}
+
+/**
+ Gives a folder a test refused the way of its owner bits back, so removing the folder can list what is inside it.
+
+ @param path - the folder to give the owner bits back to
+
+ @example
+ ```ts
+ await giveBackTheOwnerBits(fixture.runs,);
+ ```
+ */
+async function giveBackTheOwnerBits(path: string,): Promise<void> {
+  try {
+    await chmod(path, 0o700,);
+  }
+  catch (error) {
+    // A folder that is gone or already listable needs nothing given back, and a test's own folder is thrown away next either way.
+    console.debug(`the owner bits of ${path} were not given back: ${String(error,)}`,);
+  }
 }
 
 await describe({
@@ -163,7 +187,9 @@ await describe({
         it({
           name: 'reads a label of a round\'s shape and an option that names a prefix',
           fn: async () => {
-            expect([...prefixesOfTreeLabels('xb-r1\n--prefix yc-\n',),],).toStrictEqual([
+            // The two shapes are scanned one after the other, so the prefixes are compared in a fixed order rather than in the
+            // order the shapes are read in.
+            expect([...prefixesOfTreeLabels('xb-r1\n--prefix yc-\n',),].toSorted(),).toStrictEqual([
               'xb',
               'yc',
             ],);
@@ -340,7 +366,7 @@ await describe({
              */
             const read = await prefixesInTheRunsFolder(fixture.runs,);
             expect(read.prompts,).toBe(2,);
-            expect([...read.prefixes,].sort(),).toStrictEqual([
+            expect([...read.prefixes,].toSorted(),).toStrictEqual([
               'ue',
               'up',
             ],);
@@ -436,6 +462,208 @@ await describe({
               prompts: 0,
               prefixes: new Set<string>(),
             },);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: prefixesInTheTreeOfMain.name,
+      children: [
+        it({
+          name: 'asks git in the checkout folder for the whole tree of origin/main, with no pathspec',
+          fn: async () => {
+            /**
+             Every question the stand-in git was asked, as its words and the folder it was asked in.
+             */
+            const asked: { readonly words: readonly string[]; readonly folder?: string }[] = [];
+            /**
+             What the tree read answered.
+             */
+            const read = await prefixesInTheTreeOfMain({
+              run: async function standIn(request,) {
+                asked.push({
+                  words: request.words,
+                  ...(request.folder === undefined ? {} : { folder: request.folder, }),
+                },);
+                return {
+                  status: 0,
+                  stdout: 'origin/main:README.md:the machine xb-r1 and --prefix yc-\n',
+                  stderr: '',
+                };
+              },
+              checkoutFolder: '/repo',
+            },);
+            expect([...read.prefixes,].toSorted(),).toStrictEqual([
+              'xb',
+              'yc',
+            ],);
+            expect(asked,).toHaveLength(2,);
+            expect(asked[0]?.words,).toStrictEqual([
+              'rev-parse',
+              '--verify',
+              '--quiet',
+              'origin/main',
+            ],);
+            // The read gives no pathspec, which is what keeps git's `1` for a tree with no label apart from its `1` for a path it
+            // cannot use, and it stands on `origin/main` rather than on the worktree of whichever round runs it.
+            expect(asked[1]?.words,).toStrictEqual([
+              'grep',
+              '--extended-regexp',
+              LABEL_REGEXP_TEXT,
+              'origin/main',
+            ],);
+            expect(asked[1]?.folder,).toBe('/repo',);
+          },
+        },),
+        it({
+          name: 'reads no label from a tree git answered 1 about, which is the good case as much as 0 is',
+          fn: async () => {
+            /**
+             What the tree read answered for a branch that is there and a tree with no label, which git answers `1` about.
+             */
+            const read = await prefixesInTheTreeOfMain({
+              run: async function standIn(request,) {
+                return {
+                  status: request.words[0] === 'grep' ? 1 : 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              checkoutFolder: '/repo',
+            },);
+            expect(read.prefixes.size,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'refuses a tree read that ended with a status that is neither 0 nor 1',
+          fn: async () => {
+            /**
+             What was thrown, when anything was.
+             */
+            let caught: unknown;
+            try {
+              await prefixesInTheTreeOfMain({
+                run: async function standIn() {
+                  return {
+                    status: 2,
+                    stdout: '',
+                    stderr: '',
+                  };
+                },
+                checkoutFolder: '/repo',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(MachinePrefixUnreadableError,);
+            expect((caught as Error).message,).toContain('status 2',);
+          },
+        },),
+        it({
+          name: 'refuses a tree read that complained although it exited 128, which is no tree with no label',
+          fn: async () => {
+            /**
+             What was thrown, when anything was.
+             */
+            let caught: unknown;
+            try {
+              await prefixesInTheTreeOfMain({
+                run: async function standIn() {
+                  return {
+                    status: 128,
+                    stdout: '',
+                    stderr: REAL_UNKNOWN_OPTION_LINE,
+                  };
+                },
+                checkoutFolder: '/repo',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(MachinePrefixUnreadableError,);
+            expect((caught as Error).message,).toContain(REAL_UNKNOWN_OPTION_LINE,);
+          },
+        },),
+        it({
+          name: 'refuses a read git never ran to an exit for',
+          fn: async () => {
+            /**
+             What was thrown, when anything was.
+             */
+            let caught: unknown;
+            try {
+              await prefixesInTheTreeOfMain({
+                run: async function standIn() {
+                  return {
+                    status: -1,
+                    stdout: '',
+                    stderr: '',
+                    problem: 'spawn git ENOENT',
+                  };
+                },
+                checkoutFolder: '/repo',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(MachinePrefixUnreadableError,);
+            expect((caught as Error).message,).toContain('spawn git ENOENT',);
+          },
+        },),
+        it({
+          name: 'refuses a checkout whose branch could not be verified',
+          fn: async () => {
+            /**
+             What was thrown, when anything was.
+             */
+            let caught: unknown;
+            try {
+              await prefixesInTheTreeOfMain({
+                run: async function standIn() {
+                  return {
+                    status: 1,
+                    stdout: '',
+                    stderr: '',
+                  };
+                },
+                checkoutFolder: '/repo',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(MachinePrefixUnreadableError,);
+            expect((caught as Error).message,).toContain('origin/main',);
+            expect((caught as Error).message,).toContain('git fetch origin',);
+          },
+        },),
+        it({
+          name: 'refuses a branch check that complained although it exited zero',
+          fn: async () => {
+            /**
+             What was thrown, when anything was.
+             */
+            let caught: unknown;
+            try {
+              await prefixesInTheTreeOfMain({
+                run: async function standIn() {
+                  return {
+                    status: 0,
+                    stdout: '',
+                    stderr: 'fatal: a warning about the checkout',
+                  };
+                },
+                checkoutFolder: '/repo',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(MachinePrefixUnreadableError,);
+            expect((caught as Error).message,).toContain('fatal: a warning about the checkout',);
           },
         },),
       ],
