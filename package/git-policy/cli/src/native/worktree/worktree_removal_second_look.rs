@@ -38,7 +38,7 @@ use crate::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-use crate::worktree_process_inside::process_working_inside;
+use crate::worktree_process_inside::process_working_inside_and_the_programs_it_went_past;
 use crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::worktree_removal_rescue::snapshot_one;
 use std::path::Path;
@@ -101,30 +101,26 @@ pub(crate) struct SecondLook<'a> {
 
 /// What:
 ///  Why this worktree may not be removed now,
-///  or nothing when everything the proof asks for still holds.
+///  or nothing when everything the proof asks for still holds,
+///  and the name the kernel shows for each listed program the walk of processes went past.
 /// Why:
-///   A removal that deletes what Git ignores has to be sure that nothing there is the person's,
-///  and every answer here is a decision a person can read.
-///  The checks run cheapest first,
-///  and the two that make Git or the walk of a tree work are the last:
-///  the registrations are a directory listing,
-///  the lock and the marks are file looks,
-///  and the ignored files are a Git start and one comparison per entry.
-///  The snapshot comes last but one,
-///  before the removal may run,
-///  because the records it copies are the only thing left of a push failure once the worktree's own Git
-///  directory is deleted.
-///  A worktree whose records could not all be copied stays,
-///  and the reason names the Git directory they stay in.
+///   A removal that goes on past a program whose hidden working folder it could not read must say so,
+///  and the names come back from the one read that decided it rather than from a second walk of the process table:
+///  the walk costs one listing and one link read per descriptor of every process
+///  (`worktree_process_inside.rs`),
+///  and a second read could meet a different table.
+///  The service that performs a handed-over removal reads the same answer and keeps the name for its own log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const why = whyTheWorktreeStays(look, worktree, admin);
+/// const past: string[] = [];
+/// const why = whyTheWorktreeStaysAndTheProgramsItWentPast(look, worktree, admin, past);
 /// ```
-pub(crate) fn why_the_worktree_stays(
+pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
     look: &SecondLook<'_>,
     worktree: &Path,
     admin: &Path,
+    past: &mut Vec<String>,
 ) -> Option<String> {
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
     // list any earlier reading answered with proves nothing about it: a removal of the outer one takes the nested
@@ -175,9 +171,13 @@ pub(crate) fn why_the_worktree_stays(
     // be inside at all: a process older than the worktree cannot have changed into it. The time is the one the record Git
     // wrote as it added the worktree names, never the birth time of the worktree's folder, which a btrfs snapshot copies
     // from the subvolume it was taken from.
-    if let Some(working) =
-        process_working_inside(worktree, admin, look.proc_root, worktree_age(admin))
-    {
+    if let Some(working) = process_working_inside_and_the_programs_it_went_past(
+        worktree,
+        admin,
+        look.proc_root,
+        worktree_age(admin),
+        past,
+    ) {
         return Some(working.why());
     }
     let Some(source) = look.source else {

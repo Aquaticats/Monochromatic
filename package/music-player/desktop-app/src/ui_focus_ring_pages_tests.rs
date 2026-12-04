@@ -279,26 +279,22 @@ fn the_toast_button_rings_are_pills_and_circles_inside_the_card_for_an_error_and
         .app
         .set_feedback_items(ModelRc::new(VecModel::from(items)));
     rendered.wait(300);
-    // The error card comes first, then the undo card; each has an action pill and a dismiss circle.
+    // The error card comes first, then the undo card; each has an action pill and a dismiss circle. The error card keeps
+    // the theme's primary pair, and the undo card is the inverse surface, whose controls draw the inverse primary near
+    // and the pill's own fill around it (D8 as amended on 2026-12-04, D117 as amended on 2026-12-04).
     for turn in 0..2 {
-        run_case(
-            &rendered,
-            &case(
-                "feedback-action",
-                "FeedbackOverlay::action-target",
-                (0.0, 4.0),
-                20.0,
-            ),
-        );
-        run_case(
-            &rendered,
-            &case(
+        for (label, id, inset) in [
+            ("feedback-action", "FeedbackOverlay::action-target", (0.0, 4.0)),
+            (
                 "feedback-dismiss",
                 "FeedbackOverlay::dismiss-target",
                 (4.0, 4.0),
-                20.0,
             ),
-        );
+        ] {
+            let mut shape: Case = case(label, id, inset, 20.0);
+            shape.inverse_ring = turn == 1;
+            run_case(&rendered, &shape);
+        }
         if turn == 0 {
             // Tab on to the second card's action.
             tap(&rendered.app, "Tab");

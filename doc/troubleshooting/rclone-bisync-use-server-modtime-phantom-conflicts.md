@@ -580,6 +580,110 @@ Logs:
 which expire with that folder;
 the results above are the durable record.
 
+## Rolled out on this PC at 2026-12-04T09:00:41-05:00
+
+The owner chose candidate 4 for both machines,
+this PC first,
+at 2026-12-04T08:53:16-05:00.
+Both passes of `rclone-bisync-garage.service` now run
+
+```text
+rclone bisync garage:files/Plain :hasher,remote=%h/Plain,hashes=md5: ... --use-server-modtime --compare size,checksum --conflict-resolve path2 ...
+```
+
+The local side is an inline remote,
+so neither machine's `rclone.conf` changes,
+and `%h` gives the home folder.
+rclone names it `:hasher{<hash of its options>}:`,
+and bisync's listings become `garage_files_Plain.._hasher_.path1.lst` and `.path2.lst`;
+`package/garage-file-sync/linux-client/src/bisync-backup-listings.ts` derives that name,
+and a test there fails when the unit stops naming the pair (shown failing against the previous unit).
+The hasher's cache is `~/.cache/rclone/kv/local~hasher.bolt`,
+named after the wrapped backend and not after the remote.
+rclone logs `Hasher is EXPERIMENTAL!` on every run;
+an entry goes stale only on a same-size edit that keeps its mtime,
+which the time comparison also missed.
+
+The cold hash of `~/Plain` was measured first,
+read-only,
+with its cache under `~/temp/agent`:
+10315 files,
+87,352,523,940 bytes,
+313.8 s;
+the next two listings through the warm cache took 0.29 s and 0.26 s,
+against 0.08 s for a listing with no hashes,
+and the cold and warm hashes were identical.
+That cache was copied into place,
+so the switch read nothing again:
+a listing through the inline remote took 0.35 s.
+
+The switch,
+run as the transient unit `rclone-bisync-checksum-rollout-2026-12-04`,
+each step gated on the one before and restarting the old timer and watcher on any failure:
+
+1.  Stop the watcher and the timer;
+    run the old unit once to settle:
+    both passes `Bisync successful`,
+    no conflict.
+2.  The new command with `--resync --dry-run`:
+    exit 0,
+    no action it would take.
+3.  The same with `--resync`:
+    exit 0,
+    nothing copied or deleted.
+4.  `mise run //package/garage-file-sync/linux-client:install`,
+    `systemctl --user daemon-reload`,
+    `check:installed` exit 0;
+    timer and watcher started.
+5.  The first run of the new unit:
+    both passes `Bisync successful` and `No changes found`.
+
+That run logged `WARNING:
+hash unexpectedly blank despite Fs support (,
+dcfacff6e6d0b7e0f7273b57d448b7b7) (you may need to --resync!)` twice per pass,
+for the one object whose ETag is a multipart one,
+so bisync had no MD5 for it on the bucket side.
+Its bytes matched the local file (`rclone md5sum --download` against `md5sum`),
+so it was uploaded again as a single part (`rclone copyto --ignore-times`, 86.9 MiB under the 200 MiB cutoff);
+the bucket then listed its MD5,
+the next run logged the warning once more from the old listing and changed nothing,
+and the run after that logged no warning and two `No changes found` passes.
+
+The Mac's agent switched at 2026-12-04T09:17:36-05:00 (section "Rolled out on the Mac at 2026-12-04T09:17:36-05:00").
+
+## Rolled out on the Mac at 2026-12-04T09:17:36-05:00
+
+The same switch ran on the Mac as a detached script under `~/temp/agent` there,
+started over `ssh m1`,
+with the same gates:
+it waited for the agent's running sync,
+stopped the agent (`launchctl bootout`),
+settled with the old flags (exit 0,
+no conflict),
+built the hash cache (332 s for 10317 files;
+the Mac's `~/Plain` is a link to `/Volumes/MacData/Plain`,
+so the read fell on the external disk),
+ran the dry-run resync (exit 0,
+no action),
+the resync (exit 0,
+nothing copied),
+edited both passes in the plist the same way as the Linux unit (`plutil -lint` OK),
+bootstrapped and started the agent:
+both passes `Bisync successful` and `No changes found`,
+launchd's last exit code 0.
+
+The wait was the agent's 09:00 run,
+which spent eleven minutes in "Building Path1 and Path2 listings" with its count at 10504 and no transfer.
+`sample` showed a thread blocked in `open()` the whole time,
+`lsof` showed no network connection,
+a bucket listing from the same Mac over ssh took a second,
+and `find` found no FIFO or socket under the folder:
+the agent was waiting on a macOS privacy prompt for its read of `/Volumes/MacData`.
+The run went on as soon as the owner clicked Allow (2026-12-04T09:11).
+A launchd agent cannot answer such a prompt,
+and nothing reports it,
+so a Mac run that sits in the listing step with no network connection open is worth checking for one on the Mac's screen.
+
 ## What this analysis got wrong on the way
 
 `--conflict-resolve newer` was first rejected on the grounds that the phantom would make the

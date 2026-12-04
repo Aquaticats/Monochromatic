@@ -5,8 +5,13 @@
  the waiting folder to the folder of started batches. See `README.md` for the queue and the options.
 
  A start that fails ends its batch with one line naming it as not started and why, and the batch's file stays in the waiting folder:
- the pass that follows takes it again. Nothing here stops or merges a run, and nothing here reads a line pattern out of the
- launcher's output to decide what happened: the launcher's own status says it.
+ the pass that follows takes it again. An entry whose start fails at every pass would then hold every entry behind it for ever, so a
+ pass claims a held file before it starts it, counts its failed starts in a dotted file beside it, and sets the entry aside in a
+ folder of set-aside batches once that count reaches the bound. The claim is what keeps two passes given one waiting folder from
+ starting one batch twice, and a claim whose holder has gone is taken again in one line that says so.
+
+ Nothing here stops or merges a run, and nothing here reads a line pattern out of the launcher's output to decide what happened: the
+ launcher's own status says it.
 
  A run the caller counted with `--passes` ends when its last pass has ended and waits for nothing after it.
  The unit's own run names no count: it makes a pass every `--pass-seconds` until its deadline, as it always has.
@@ -14,39 +19,33 @@
  @module
  */
 
+import { mkdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import {
   argv,
   env,
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { holderOfThisProcess, } from './a-claim-on-a-held-file.ts';
 import {
   type GateAnswer,
   gateAnswerOf,
   holdingLineOf,
-  launcherLinesOf,
   millisecondsBeforeTheNextPass,
   mostBatchesThisPass,
-  notStartedLineOf,
   type PassPace,
-  reasonInAFailedLauncher,
-  startedHeldBatchLineOf,
   startOneHeldBatch,
-  startingHeldBatchLineOf,
-  withdrewEmptyHeldFileLineOf,
 } from './a-pass-of-held-batches.ts';
 import {
   environmentForTheChild,
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
-import {
-  batchNameOfHeldFile,
-  heldBatchesIn,
-  heldFileLeftLineOf,
-  markBatchStarted,
-} from './held-batches.ts';
+import { heldBatchesIn, } from './held-batches.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -55,6 +54,7 @@ import {
   runCommandWithChildProcess,
 } from './run-command.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
+import { startedTheHeldBatchesOfOnePass, } from './starting-the-held-batches-of-one-pass.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { roundsGoingOf, } from './a-batch-started-in-turn.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
@@ -68,7 +68,7 @@ const COMMAND = 'start-held-batches-at-the-writers-pace';
  The command's command line, for the error message.
  */
 const USAGE =
-  `${COMMAND} --waiting-folder=<folder> --started-folder=<folder> --gate=<command> --launcher=<command> --runs-folder=<folder> [--checkout-folder=<folder>] [--resume-log=<file>] [--resume-unit=<unit>] [--pass-seconds=<n>] [--passes=<n>] [--deadline-seconds=<n>]`;
+  `${COMMAND} --waiting-folder=<folder> --started-folder=<folder> --gate=<command> --launcher=<command> --runs-folder=<folder> [--set-aside-folder=<folder>] [--failed-starts-before-set-aside=<n>] [--checkout-folder=<folder>] [--resume-log=<file>] [--resume-unit=<unit>] [--pass-seconds=<n>] [--passes=<n>] [--deadline-seconds=<n>]`;
 
 /**
  Seconds between two passes. Three hundred is the session's own sleep, kept as it was: a held batch waited up to 32 minutes
@@ -94,6 +94,23 @@ export const PASS_PACE: PassPace = {
 export const RUN_DEADLINE_SECONDS = 86_400;
 
 /**
+ How many failed starts of one held file make a pass set it aside: seven, which is seven passes of five minutes, thirty-five minutes.
+
+ It rests on two records of this machine. A launcher the day-old cleaner had removed on 2026-12-02 was rebuilt inside the 32 minutes
+ eleven rounds stood unstarted (`gh issue view 6893`), so a cause a person can mend is mended inside this bound; and the incident of
+ 2026-11-14 spent 04:00:14 to 08:40:02 on one entry whose start failed every pass, 108 failed starts over 280 minutes
+ (`doc/handover/agents-at-once-on-this-machine.md`), which this bound cuts to 35 minutes while the entries behind it go on.
+
+ No record decides the number, so it is this round's own: `--failed-starts-before-set-aside` names another count.
+ */
+export const FAILED_STARTS_BEFORE_SET_ASIDE = 7;
+
+/**
+ The name of the folder beside the waiting folder that a set-aside batch's file is written in, when the caller names none.
+ */
+export const SET_ASIDE_FOLDER_NAME = 'set-aside';
+
+/**
  The words `systemctl` is given for the rounds going.
  */
 const UNITS_WORDS: readonly string[] = [
@@ -114,6 +131,16 @@ const WAITING_FOLDER_OPTION = '--waiting-folder=';
  The option that names the folder a started batch's file moves to.
  */
 const STARTED_FOLDER_OPTION = '--started-folder=';
+
+/**
+ The option that names the folder a set-aside batch's file is written in.
+ */
+const SET_ASIDE_FOLDER_OPTION = '--set-aside-folder=';
+
+/**
+ The option that names how many failed starts of one held file make a pass set it aside.
+ */
+const FAILED_STARTS_BEFORE_SET_ASIDE_OPTION = '--failed-starts-before-set-aside=';
 
 /**
  The option that names the gate command.
@@ -377,6 +404,41 @@ const checkoutFolder = optionIn({
 },) || await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
+ The folder a set-aside batch's file is written in: the caller's own, or a folder beside the waiting folder, named as the folder of
+ started batches is.
+ */
+const setAsideFolder = optionIn({
+  commandLine: words,
+  option: SET_ASIDE_FOLDER_OPTION,
+},) || join(
+  dirname(waitingFolder,),
+  SET_ASIDE_FOLDER_NAME,
+);
+
+/**
+ How many failed starts of one held file make a pass set it aside.
+ */
+const failedStartsBeforeSetAside = numberOptionOf({
+  option: FAILED_STARTS_BEFORE_SET_ASIDE_OPTION,
+  shipped: FAILED_STARTS_BEFORE_SET_ASIDE,
+  name: 'failed-starts-before-set-aside',
+},);
+
+// The folder of set-aside batches is made before the first pass, because a pass that cannot set a failing entry aside is a pass that
+// holds every entry behind it, which is the state this command exists to end. A folder this command cannot make ends it here, in the
+// file system's own words, before it starts anything.
+await mkdir(
+  setAsideFolder,
+  { recursive: true, },
+);
+
+/**
+ This pass as a claim's holder, which every claim it takes names, so a pass that is killed leaves a claim another pass can tell from a
+ live one.
+ */
+const holder = await holderOfThisProcess();
+
+/**
  Writes one line of this pass.
 
  @param line - the line, without its line ending
@@ -431,6 +493,17 @@ async function startOneBatch({ batch, }: { readonly batch: string },): Promise<C
 }
 
 /**
+ Starts one held batch, named as the pass module names it.
+
+ @param batch - the batch list's name
+
+ @returns what the launcher printed, and the status it ended with
+ */
+async function startOneBatchNamed(batch: string,): Promise<CommandOutput> {
+  return await startOneBatch({ batch, },);
+}
+
+/**
  Reads how many rounds are running now.
 
  @returns how many units whose names begin with pi- are running
@@ -482,77 +555,21 @@ for (let made = 0; made < mostPasses; made += 1) {
     },),);
   }
   else {
-    /**
-     How many batches this pass may take.
-     */
-    const most = mostBatchesThisPass({
-      roundsGoing: await roundsGoing(),
-      pace: PASS_PACE,
+    await startedTheHeldBatchesOfOnePass({
+      held,
+      most: mostBatchesThisPass({
+        roundsGoing: await roundsGoing(),
+        pace: PASS_PACE,
+      },),
+      waitingFolder,
+      startedFolder,
+      setAsideFolder,
+      holder,
+      why: answer.why,
+      failedStartsBeforeSetAside,
+      startOneBatch: startOneBatchNamed,
+      say,
     },);
-    for (const file of held.slice(
-      0,
-      most,
-    )) {
-      /**
-       The batch this file names now, which names none when the file left the folder after the listing or was written empty.
-       */
-      const { batch, } = await batchNameOfHeldFile({
-        folder: waitingFolder,
-        file: file.file,
-      },);
-      if (batch === undefined) {
-        say(heldFileLeftLineOf({ file: file.file, },),);
-        continue;
-      }
-      if (batch === '') {
-        say(withdrewEmptyHeldFileLineOf({ heldFile: file.file, },),);
-        await markBatchStarted({
-          waitingFolder,
-          startedFolder,
-          file: file.file,
-        },);
-        continue;
-      }
-      say(startingHeldBatchLineOf({
-        batch,
-        why: answer.why,
-      },),);
-      /**
-       What the launcher ended with, having started this batch.
-       */
-      const started = await startOneBatch({ batch, },);
-      if (started.status === 0) {
-        // A batch whose launcher answered nothing went ahead: the launcher's own lines say which of its rounds started, and its
-        // status says the start itself did not fail. Its file moves, which is what tells the next pass not to start it again.
-        for (const line of started.stdout
-          .split('\n',)) {
-          if (line.trim() !== '') {
-            say(line.trim(),);
-          }
-        }
-        await markBatchStarted({
-          waitingFolder,
-          startedFolder,
-          file: file.file,
-        },);
-        say(startedHeldBatchLineOf({
-          batch,
-          heldFile: file.file,
-        },),);
-        continue;
-      }
-      // A start that failed says so, once, and the file stays: the next pass takes the same batch again, which is what the queue
-      // is for. On 2026-12-02 eleven batches left the queue this way with nothing said (`gh issue view 6893`).
-      say(notStartedLineOf({
-        batch,
-        heldFile: file.file,
-        reason: reasonInAFailedLauncher({
-          status: started.status,
-          stdout: started.stdout,
-          stderr: started.stderr,
-        },),
-      },),);
-    }
   }
   // A run the caller counted ends with the last pass it asked for and waits for nothing after it: a caller asking for one pass
   // must not have to bound the command against a sleep of five minutes that starts nothing.
