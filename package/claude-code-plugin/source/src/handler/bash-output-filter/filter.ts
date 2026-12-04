@@ -52,14 +52,16 @@ const HARNESS_READ_BACK_VARIABLE = 'BASH_MAX_OUTPUT_LENGTH';
 
 /**
  Characters of a command's output Claude Code reads back when
- {@link HARNESS_READ_BACK_VARIABLE} is unset: its documented default of 30,000.
+ {@link HARNESS_READ_BACK_VARIABLE} is unset: that variable's documented default
+ of 30,000 (https://code.claude.com/docs/en/env-vars).
  */
 const HARNESS_READ_BACK_CHARS_DEFAULT = 30_000;
 
 /**
- Largest read-back window the same variable can declare, 150,000 characters.
- A larger number is clamped to it, because the harness reads no more and
- holding more would only cost the filter memory.
+ Largest read-back window the same variable can declare, 150,000 characters per
+ the same page, `BASH_MAX_OUTPUT_LENGTH`: "default: 30000; maximum: 150000".
+ A larger number is clamped to it, because the harness reads no more and holding
+ more would only cost the filter memory.
  */
 const HARNESS_READ_BACK_CHARS_CEILING = 150_000;
 
