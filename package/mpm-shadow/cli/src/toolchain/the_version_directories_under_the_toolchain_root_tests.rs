@@ -29,26 +29,6 @@ use super::prune_cargo::prune_toolchain;
 use super::the_programs_a_finished_install_recorded::write_the_programs_the_install_placed;
 
 /// What:
-/// A finished archive copy of `id` under a name newer than any a control stages.
-/// Why:
-/// The owner.s answer keeps the two newest version names of a tool while the stores are inside their bound
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
-/// so a tool with one or two copies keeps them all and a control of a removal would see nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function twoNewerCopies(root: string, id: string): void
-/// ```
-fn a_newer_copy(
-    root: &Path,
-    id: &str,
-) {
-    for version in ["1000.0.1"] {
-        write_an_archive_copy(root, id, version, &["leftover"]);
-    }
-}
-
-/// What:
 /// Where one tool's version directory sits under a toolchain root.
 /// Why:
 /// The test states the path itself,
@@ -339,8 +319,6 @@ fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
     let older: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
-    // The owner's answer keeps the two newest names, so the two copies below are the ones the pass removes.
-    a_newer_copy(&root, "uv");
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
@@ -372,9 +350,6 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
-    for version in ["1000.0.1"] {
-        write_a_go_copy(&root, "goserve", version, &["goserve"]);
-    }
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
@@ -407,14 +382,6 @@ fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
         "23.0",
         &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
     );
-    for version in ["1000.0.1"] {
-        write_an_android_copy(
-            &root,
-            "android-sdk",
-            version,
-            &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
-        );
-    }
     write_the_scopes_lock(
         &rig,
         &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]),
@@ -595,9 +562,6 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
     let root = rig.scope.toolchain_root.clone();
     let kept_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
     let going_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
-    // The owner's answer keeps the two newest names of a tool, and the lock below names 0.13.10,
-    // so the two copies under the newer names are the ones that stay beside it.
-    a_newer_copy(&root, "uv");
     let kept_go: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     let kept_android: PathBuf =
         write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
@@ -899,9 +863,6 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
-    for version in ["1000.0.1"] {
-        write_a_go_copy(&root, "goserve", version, &["goserve"]);
-    }
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
@@ -925,7 +886,6 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     let root = rig.scope.toolchain_root.clone();
     let superseded: PathBuf =
         write_an_archive_copy(&root, "conda-bubblewrap", "0.11.0", &["bwrap"]);
-    a_newer_copy(&root, "conda-bubblewrap");
     write_the_scopes_lock(
         &rig,
         &a_lock_naming(&[("conda:bubblewrap", "archive", "0.12.0", &["bwrap"])]),
@@ -1321,9 +1281,6 @@ fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let victim: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
-    for version in ["1000.0.1"] {
-        write_a_go_copy(&root, "goserve", version, &["goserve"]);
-    }
     // What: a directory inside the copy that this account may not write, so the removal stops partway through it.
     // Why: a real removal that fails is the one state a kill inside `remove_dir_all` leaves, and no test can kill
     //  itself at an instruction; it sits inside `bin` so the copy keeps the shape a Go install leaves.

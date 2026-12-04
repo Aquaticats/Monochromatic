@@ -8,22 +8,22 @@
 //! and asked whether a pinned version goes too,
 //! "Newest two plus pinned"
 //! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29).
-//! One function answers it for every kind of version the pass judges,
-//! so a `cargo` crate and a version directory the other routes install into cannot come to keep different amounts
-//! of the same tool.
-//! This repository's own release archives are the exception and keep the newest finished version alone,
-//! because the answer that governs them is
-//! "No older repo-maintained tools should ever exist when newer is present"
-//! (`package/mpm-shadow/cli/src/toolchain/published_archive.rs:10` to `:13`).
-//! A version whose install did not finish is the caller's to keep,
-//! because only the caller knows what a half-written copy there looks like,
-//! and it takes no place among the two names that stay.
+//! The answer is read as the rule of the `cargo` route,
+//! because that is the route the evidence it rests on comes from, a `cargo-binstall` crate,
+//! and the version directories the `archive`, `cargo-git`, `go-install` and `android-sdk` routes install into keep
+//! their own answer, that a copy no known lock names goes and one a lock names stays.
+//! It is read more narrowly than "any tool" because no record says what the other routes should keep,
+//! and a reading that goes further is the owner's to give rather than this file's to take.
+//! The count is by version name and not by finished version,
+//! because a name an install is still writing is a name all the same,
+//! and a copy whose install did not finish therefore keeps its place among the two
+//! rather than losing it to a finished copy beside it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-versions-the-pass-keeps.ts
 //! export const VERSION_NAMES_OF_A_TOOL_THAT_STAY = 2;
-//! export function theNamesThatStay(versions: PresentVersion[], pinned?: Set<string>): Set<string>
+//! export function theNamesThatStay(names: string[], pinned?: Set<string>): Set<string>
 //! ```
 
 /// Imports the sorted collection the answer is held in.
@@ -31,10 +31,6 @@ use std::collections::BTreeSet;
 
 /// Imports the version order every newest-wins rule here uses.
 use crate::version::compare_versions;
-
-/// Imports one version directory found on disk,
-/// with whether its install finished.
-use super::the_rule_that_decides_what_goes::PresentVersion;
 
 /// What:
 /// How many version names of one tool stay,
@@ -55,57 +51,49 @@ pub(crate) const VERSION_NAMES_OF_A_TOOL_THAT_STAY: usize = 2;
 
 /// What:
 /// The version names of one tool that stay:
-/// the newest [`VERSION_NAMES_OF_A_TOOL_THAT_STAY`] finished ones,
+/// the newest [`VERSION_NAMES_OF_A_TOOL_THAT_STAY`] of `names`,
 /// and every name `pinned` holds.
 /// Why:
 /// The pass removes what this set does not hold,
-/// so one answer here is the whole keep rule of the owner's answer of 2026-11-15,
+/// so one answer here is the whole keep rule of the owner's answer of 2026-11-15 for this route,
 /// and a caller with no lock naming the tool passes `None` rather than an empty set,
 /// which keeps the same two names.
-/// Only a finished version can be one of the two newest,
-/// because an install that is still writing has no version to compare yet,
-/// and a copy whose install did not finish is kept by the caller that judges its finish,
-/// which names it instead of taking a place among the two.
+/// The count is by name,
+/// so a copy whose install is still writing keeps its place and no half-written name loses it to a finished one
+/// beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function theNamesThatStay(versions: PresentVersion[], pinned?: Set<string>): Set<string> {
-///   const finished = versions.filter((v) => v.finished).map((v) => v.version);
-///   finished.sort(compareVersions).reverse();
-///   const stay = new Set(finished.slice(0, VERSION_NAMES_OF_A_TOOL_THAT_STAY));
+/// export function theNamesThatStay(names: string[], pinned?: Set<string>): Set<string> {
+///   const newest = [...names].sort(compareVersions).reverse().slice(0, VERSION_NAMES_OF_A_TOOL_THAT_STAY);
+///   const stay = new Set(newest);
 ///   for (const name of pinned ?? []) stay.add(name);
 ///   return stay;
 /// }
 /// ```
 pub(crate) fn the_names_that_stay(
-    versions: &[PresentVersion],
+    names: &[&str],
     pinned: Option<&BTreeSet<String>>,
 ) -> BTreeSet<String> {
-    // What: the names of the versions whose install finished, in the order the version comparator gives them.
-    // Why: only those can be one of the two newest, and the comparator is the one every other newest-wins rule
+    // What: every name of the tool, in the order the version comparator gives them.
+    // Why: the two newest of that order are what stay, and the comparator is the one every other newest-wins rule
     //  of this crate reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const finished = versions.filter((v) => v.finished).map((v) => v.version);
+    // const ordered = [...names].sort(compareVersions).reverse();
     // ```
-    let mut finished: Vec<&str> = Vec::new();
-    for candidate in versions {
-        if !candidate.finished {
-            continue;
-        }
-        finished.push(candidate.version.as_str());
-    }
-    finished.sort_by(|left, right| return compare_versions(right, left));
-    // What: the names that stay, which the two newest finished ones begin.
+    let mut ordered: Vec<&str> = names.to_vec();
+    ordered.sort_by(|left, right| return compare_versions(right, left));
+    // What: the names that stay, which the two newest begin.
     // Why: a set and not a list, because every question asked of it is "does this name stay".
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stay = new Set<string>();
+    // const stay = new Set(ordered.slice(0, VERSION_NAMES_OF_A_TOOL_THAT_STAY));
     // ```
     let mut stay: BTreeSet<String> = BTreeSet::new();
-    for name in finished.iter().take(VERSION_NAMES_OF_A_TOOL_THAT_STAY) {
+    for name in ordered.iter().take(VERSION_NAMES_OF_A_TOOL_THAT_STAY) {
         stay.insert((*name).to_string());
     }
     // What: every version some known lock pins, which stays outside the two newest.

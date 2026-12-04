@@ -672,13 +672,13 @@ fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
         ("monochromatic-tool-with-a-long-name", "0.1.0"),
         ("tool-b", "0.2.0"),
     ] {
-        // What: one version no lock names, with two newer names beside it.
-        // Why: the owner's answer keeps the two newest version names of a tool, so a tool holding one version keeps
-        //  it and the dry run has no line to print.
+        // What: one version no lock names, with the two newest names beside it.
+        // Why: the owner's answer keeps the two newest version names of a cargo crate, so a crate holding one
+        //  version keeps it and a dry run would have no line to print.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const newer of ['1000.0.0', '1000.0.1']) mkdirSync(join(toolchain, 'cargo', tool, newer));
+        // for (const newer of ['1000.0.1', '1000.0.2']) mkdirSync(join(toolchain, 'cargo', tool, newer));
         // ```
         fs::create_dir_all(fixture.toolchain().join("cargo").join(tool).join(version))
             .expect("plant a version directory no lock names");

@@ -81,7 +81,11 @@ pub fn plan_prune(
         // ```ts
         // const stay = theNamesThatStay(versions, named.get(crateName));
         // ```
-        let stay: BTreeSet<String> = the_names_that_stay(versions, named.get(crate_name));
+        let names: Vec<&str> = versions
+            .iter()
+            .map(|candidate| return candidate.version.as_str())
+            .collect();
+        let stay: BTreeSet<String> = the_names_that_stay(&names, named.get(crate_name));
         for candidate in versions {
             if stay.contains(&candidate.version) {
                 continue;
