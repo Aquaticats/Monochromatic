@@ -8097,3 +8097,38 @@ whole:
 
 No value is decided by these answers.
 A window and a number of bytes are measured on real hook runs first and put to the owner with their figures.
+
+## The owner's instruction recorded at 2026-12-04T08:44:17-05:00: the session determines magic numbers itself, and prefers none
+
+The owner wrote,
+in the coordinating session:
+
+> From here on this session:
+> Determine magic numbers yourself,
+> and prefer none.
+
+It holds for that session.
+What it changes there:
+
+- A value is no longer a question for the owner.
+  The session determines it,
+  from a measurement or from the program that owns the limit,
+  and writes the source beside the value,
+  as the repository's rules already ask of every limit.
+- A design that needs no typed number comes first:
+  a limit read from its owner at build or run time,
+  or learned from its refusal,
+  before any constant.
+- Questions that were to go to the owner and are values are withdrawn,
+  and the session decides each:
+  the window and the number of bytes for ending a hook that makes no progress
+  (the section of 2026-12-04 on hooks says those would be put to the owner);
+  the values of the three limits of the cleanup pass of `mpm-shadow`,
+  the age figure for processes that hide what they run,
+  and the size its stores may keep;
+  the step and the ceiling of the driver's commands that pace Pi rounds.
+
+It does not change which behaviour the owner decides:
+a rule,
+a choice between designs,
+a destructive act and a release that is no alpha are still asked.
