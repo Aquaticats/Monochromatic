@@ -13,6 +13,10 @@
  message now asks to be steered into the running turn, and the busy error is read as the agent being awake, never as a refusal of
  the message (`a-busy-answer-of-pi.ts`).
 
+ A read of that work can fail while it is asked, and then nothing says whether the work ended: the failure is kept beside the run
+ rather than ending it, the read is asked again on every look, and reads that keep failing for `UNREADABLE_WORK_MILLISECONDS` end
+ the run `driver-failed`, with the work the driver knew of and the last failure named in its summary.
+
  @module
  */
 
@@ -23,6 +27,21 @@ import { preview, } from './previews-of-pi-messages.ts';
 import { fieldsOf, } from './read-pi-fields.ts';
 import type { WatchRequest, } from './watch-request.ts';
 import { wakeMessageOf, } from './work-the-run-left-running.ts';
+
+/**
+ How long the reads of the work a run left running may fail before the run ends as one the driver could not read that work of.
+
+ The owner answered that such a run gets a limit of its own, shorter than the run's wall clock, which is two hours by default
+ (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md`, "A run kept because its scan cannot be read":
+ "A shorter limit, then end as failed (Recommended)"). The number is the one the round that first built this state chose (`gh issue
+ view 6425`, "Scan for work a run left running (`58bfdf1ced`, fourth run)": "the span a run may sit on unreadable work is counted by
+ the clock (30 s)"), and what it rests on is that no failed read this machine's record holds lasted: of the 233 summaries in
+ `${HOME}/temp/agent/pi-runs` read on 2026-12-04, none carried a `workProblem`, and the eight runs that ended beside a
+ `work-unreadable` line on 2026-11-15 each ended within 50 ms of it, a record that has since expired. One scan of the process table
+ cost 12 to 52 ms here over three rounds on 2026-12-04, against 42 to 102 ms for the same scan on 2026-11-15, so about a hundred
+ looks of a scan fit inside the span.
+ */
+export const UNREADABLE_WORK_MILLISECONDS = 30_000;
 
 /**
  Where the driver stands with the work a run left running.
@@ -41,6 +60,23 @@ export type WorkWaitedFor = {
    the run has had neither since it was woken.
    */
   wokenAtSettle?: number;
+
+  /**
+   The failure the last read of the work ended with, or nothing while no read has failed since one that answered.
+
+   The read is asked again on every look while a failure stands, so one failure that lasts is noted on the feed once rather than on
+   each of those looks.
+   */
+  unreadable?: string;
+
+  /**
+   How long the run had lasted when the first read of its work to fail since the last that answered came back failing, or nothing
+   while the last read answered.
+
+   This is what the span of failed reads is counted from, on the clock the run's own feed records, so the rest the run has had
+   cannot stretch it and a read that answers starts the next failure's span at its own instant.
+   */
+  unreadableSince?: number;
 };
 
 /**
@@ -76,7 +112,8 @@ export function answeredItsWake({
  */
 export type WorkAsked =
   /**
-   Work still runs, so the run is not over and the driver keeps it.
+   Work still runs, or the read of it failed and the span it may fail for has not passed, so the run is not over and the driver
+   keeps it.
    */
   | 'kept'
   /**
@@ -90,7 +127,12 @@ export type WorkAsked =
   /**
    Nothing runs, so nothing stands between the run and its end but the rest it has had.
    */
-    | 'nothing';
+    | 'nothing'
+  /**
+   The reads of the work failed for longer than `UNREADABLE_WORK_MILLISECONDS`, so the run ends as one the driver could not read
+   the work of: nothing says whether that work ended.
+   */
+    | 'unreadable';
 
 /**
  Asks what the run left running, and does what that answer needs.
@@ -116,10 +158,57 @@ export async function askAboutItsWork({
   readonly watch: WatchRequest;
   readonly waited: WorkWaitedFor;
 },): Promise<WorkAsked> {
-  /**
-   The lines that name the work still running.
-   */
-  const work = (watch.workLeftRunning === undefined) ? [] : await watch.workLeftRunning();
+  return await answerAboutTheWorkItFound({
+    watch,
+    waited,
+    work: await workTheRunStillHasRunning({ watch, },),
+  },);
+}
+
+/**
+ The lines that name the work the run still has running, or none when the caller gave nothing to read.
+
+ @param watch - watch request
+
+ @returns the lines naming that work
+
+ @example
+ ```ts
+ const work = await workTheRunStillHasRunning({ watch, },);
+ ```
+ */
+async function workTheRunStillHasRunning({ watch, }: { readonly watch: WatchRequest },): Promise<readonly string[]> {
+  return (watch.workLeftRunning === undefined) ? [] : await watch.workLeftRunning();
+}
+
+/**
+ Does what an answer about the run's work needs, which the span of failed reads never reaches.
+
+ A run with nothing running is left to the caller to end; a run whose work still runs is kept, with one line naming that work the
+ first time it is seen; and a run whose work has ended is sent a message naming what ended, so the agent goes on.
+
+ @param watch - watch request
+
+ @param waited - where the driver stands with the work, which this fills and clears
+
+ @param work - the lines that name the work the run still has running, or none when nothing runs
+
+ @returns what stands between the run and its end
+
+ @example
+ ```ts
+ const asked = await answerAboutTheWorkItFound({ watch, waited, work: [], },);
+ ```
+ */
+async function answerAboutTheWorkItFound({
+  watch,
+  waited,
+  work,
+}: {
+  readonly watch: WatchRequest;
+  readonly waited: WorkWaitedFor;
+  readonly work: readonly string[];
+},): Promise<WorkAsked> {
   if (work.length > 0) {
     if (waited.work === undefined) {
       // One line at the start of the wait names what is waited for, so a reader of the feed sees why the run is still up.
@@ -208,18 +297,22 @@ export async function askAboutItsWork({
 }
 
 /**
- Asks what the run left running, and keeps a read that fails beside the end reason rather than in its place.
+ Asks what the run left running, keeps a read that fails, and ends the run once those reads have failed for the span.
 
  By the time this is asked the agent has ended its turn and the run is only waiting out its own idle time, so a read that fails
- says nothing about whether the run did its work. The failure goes to the feed and the summary under its own name, and the run
- ends as the run it was. Ending it `driver-failed` instead is what reported eleven runs of this machine as failures on
- 2026-11-13 whose reviews were whole and whose Pi had exited 0.
+ says nothing about whether the run did its work: one failed read never ends a settled run at once, and ending it on the first one
+ is what reported eleven runs of this machine as failures on 2026-11-13 whose reviews were whole and whose Pi had exited 0. The
+ failure goes to the feed and the summary under its own name, and the run is kept because nothing says its work ended. Reads that
+ fail for `UNREADABLE_WORK_MILLISECONDS` are not a passing failure: the run ends `driver-failed`, with the work the driver knew of
+ and the last failure named beside it, because the driver cannot say whether that work ended.
+
+ Only the read is caught here: a message that fails to go out is no failed read, and it is answered where it is sent.
 
  @param watch - watch request
 
  @param waited - where the driver stands with the work, which this fills and clears
 
- @returns what stands between the run and its end, which is nothing when the work could not be read
+ @returns what stands between the run and its end, which is `kept` while a read fails and `unreadable` once the span is spent
 
  @example
  ```ts
@@ -233,17 +326,174 @@ export async function askAboutItsWorkOrReportAFailure({
   readonly watch: WatchRequest;
   readonly waited: WorkWaitedFor;
 },): Promise<WorkAsked> {
+  /**
+   How long a read of the run's work may keep failing, which a control may shorten.
+   */
+  const spanMilliseconds = watch.unreadableWorkMilliseconds ?? UNREADABLE_WORK_MILLISECONDS;
+  /**
+   What the read of the run's work found.
+   */
+  const read = await readTheWorkItLeftRunning({
+    watch,
+    waited,
+  },);
+  if (!read.found) {
+    if (!theReadsHaveFailedForTooLong({
+      ...(waited.unreadableSince === undefined ? {} : { since: waited.unreadableSince, }),
+      millisecondsSoFar: watch.record
+        .millisecondsSoFar(),
+      spanMilliseconds,
+    },)) {
+      return 'kept';
+    }
+    watch.record
+      .noteDriverFailure(whyTheRunEndedOnWorkItCouldNotRead({
+        spanMilliseconds,
+        known: waited.work ?? [],
+        lastFailure: read.failure,
+      },),);
+    return 'unreadable';
+  }
+  // A read that answered is what a later failure is a change from: the last failure is news again once a good read has stood
+  // between them, and the span of the next failure is counted from its own instant.
+  delete waited.unreadable;
+  delete waited.unreadableSince;
+  return await answerAboutTheWorkItFound({
+    watch,
+    waited,
+    work: read.work,
+  },);
+}
+
+/**
+ What one look's read of the work found, or that read failed.
+ */
+type WorkRead =
+  | {
+    readonly found: true;
+    readonly work: readonly string[];
+  }
+    | {
+      readonly found: false;
+
+      /**
+       What the failed read said, which names the path and the code it failed with.
+       */
+      readonly failure: string;
+    };
+
+/**
+ Reads what the run has running now, keeping a read that fails for the caller rather than throwing it on.
+
+ @param watch - watch request
+
+ @param waited - where the driver stands with the work, which keeps the last failure it noted and when the failed reads began
+
+ @returns what the read found, or that it failed
+
+ @example
+ ```ts
+ const read = await readTheWorkItLeftRunning({ watch, waited, },);
+ ```
+ */
+async function readTheWorkItLeftRunning({
+  watch,
+  waited,
+}: {
+  readonly watch: WatchRequest;
+  readonly waited: WorkWaitedFor;
+},): Promise<WorkRead> {
   try {
-    return await askAboutItsWork({
-      watch,
-      waited,
-    },);
+    return {
+      found: true,
+      work: await workTheRunStillHasRunning({ watch, },),
+    };
   }
   catch (error) {
-    watch.record
-      .noteWorkProblem(String(error,),);
-    return 'nothing';
+    /**
+     What the failed read said, which names the path and the code it failed with.
+     */
+    const failure = String(error,);
+    // The read is asked again on every look, so one failure that lasts is noted on the feed once rather than on each of them.
+    if (waited.unreadable !== failure) {
+      waited.unreadable = failure;
+      watch.record
+        .noteWorkProblem(failure,);
+    }
+    // The span is counted from the first look that failed since the last one that answered, on the run's own clock.
+    waited.unreadableSince ??= watch.record
+      .millisecondsSoFar();
+    return {
+      found: false,
+      failure,
+    };
   }
+}
+
+/**
+ Says why a run ends because the reads of the work it left running failed for the span, naming the work the driver knew of and the
+ read that last failed, so a reader of the summary needs no log.
+
+ @param spanMilliseconds - how long the reads failed for
+
+ @param known - the lines that named the work when the driver began to wait, or none while it knew of nothing
+
+ @param lastFailure - what the last read that failed said
+
+ @returns why the run ended, in the driver's own words
+
+ @example
+ ```ts
+ const failure = whyTheRunEndedOnWorkItCouldNotRead({ spanMilliseconds: 30_000, known: [], lastFailure: 'ENOTDIR', },);
+ ```
+ */
+function whyTheRunEndedOnWorkItCouldNotRead({
+  spanMilliseconds,
+  known,
+  lastFailure,
+}: {
+  readonly spanMilliseconds: number;
+  readonly known: readonly string[];
+  readonly lastFailure: string;
+},): string {
+  /**
+   What the driver knew of, as the summary names it.
+   */
+  const knownWork = (known.length === 0) ? 'none' : known.join(', ',);
+  return `the reads of the work this run left running failed for ${String(spanMilliseconds,)} ms without answering, so the driver`
+    + ` cannot say whether that work ended, and it kept the worktree. The work it knew of: ${knownWork}`
+    + `. The last read failed with: ${lastFailure}`;
+}
+
+/**
+ Tells whether the run's reads of the work it left running have failed for the span.
+
+ The span is counted by the clock, from the first look that failed since the last that answered, so the rest the run has had cannot
+ stretch it and a read that answers clears it.
+
+ @param since - how long the run had lasted when the failed reads now standing began, or nothing while the last read answered
+
+ @param millisecondsSoFar - how long the run has lasted, which is the clock the span is counted on
+
+ @param spanMilliseconds - how long the reads may fail before the run ends, which a control shortens
+
+ @returns whether the failed reads have lasted for the span
+
+ @example
+ ```ts
+ const over = theReadsHaveFailedForTooLong({ since: 0, millisecondsSoFar: 30_000, spanMilliseconds: 30_000, },);
+ ```
+ */
+function theReadsHaveFailedForTooLong({
+  since,
+  millisecondsSoFar,
+  spanMilliseconds,
+}: {
+  readonly since?: number;
+  readonly millisecondsSoFar: number;
+  readonly spanMilliseconds: number;
+},): boolean {
+  return (since !== undefined) && ((millisecondsSoFar - since) >= spanMilliseconds);
 }
 
 /**

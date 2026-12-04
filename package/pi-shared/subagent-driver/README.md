@@ -3917,7 +3917,10 @@ and ended the run `idle` instead of waiting for the work that process still ran;
 the unit then stopped and killed the run's own watcher with it.
 Every other failure is unchanged on the driver's own watch:
 `src/kept-while-work-runs.ts` puts a read that truly fails in `workProblem`,
-beside the end reason the run earned.
+beside the end reason the run earned,
+and a failure that clears on a later look leaves the run ending as it would have;
+only reads that keep failing for `UNREADABLE_WORK_MILLISECONDS` end the run,
+as `driver-failed`.
 The launcher's wake read through `finishTheRun` has no such guard:
 `src/finish-a-run.ts` reads the process folder for it with no `try`,
 so a read that truly fails there ends the launcher as an uncaught error
@@ -3975,21 +3978,40 @@ The feed is read as it is written,
 so a line its writer has not finished is no record yet and is left alone:
 that is what `src/whole-lines-of-a-feed.ts` does for every reader of a feed.
 
-A read that fails after the agent ended its turn does not change why the run ended.
-The run still ends as the run it was,
-and `workProblem` carries what could not be read,
-together with a `work-unreadable` line on the feed saying the same.
+A read that fails after the agent ended its turn does not end the run at once.
+The driver asks again on every look while that failure stands,
+and a read that answers again clears it:
+the run then ends as the run it was,
+with the failure still in `workProblem`
+and its `work-unreadable` line on the feed.
 That is what a reader sees when the process table,
 the feed or the manager cannot be read while the driver asks what the run left running:
 the agent finished its turn and Pi exited 0,
 so the run did its work,
 and only the driver's knowledge of the work left behind is missing.
 
+A failure that does not clear is a different matter.
+`UNREADABLE_WORK_MILLISECONDS` is 30 seconds in `src/kept-while-work-runs.ts`,
+and the reads of the work a run left running may fail for that long.
+After it the run ends `driver-failed`:
+nothing says whether the work the run left running ended,
+so it is no run that finished.
+`driverError` names the work the driver knew of,
+and the last read that failed.
+`workProblem` keeps that failure,
+and the feed keeps its `work-unreadable` line.
+The worktree is kept,
+because a run that did not end `idle` keeps it.
+The span is counted by the clock,
+so the rest the run has had never stretches it,
+and each look asks the read again whatever `--idle-seconds` the run was given.
+
 `driver-failed` means the driver itself hit an error before it knew how the run ended,
-or that the feed could not be written:
+that the feed could not be written,
+or that the reads of the work a run left running failed for `UNREADABLE_WORK_MILLISECONDS`:
 `driverError` names the error,
 or `feedProblem` does.
-A run that settled is never reported that way for a read that failed after its work was done:
+A run that settled is never reported that way for a single read that failed and answered again:
 that failure is `workProblem`,
 and the end reason stays the one the run earned.
 
