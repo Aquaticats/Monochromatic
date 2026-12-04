@@ -5864,6 +5864,14 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   or nothing to merge),
   whose result a side reference cannot keep:
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+- A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
+  status 128,
+  with its `error: Merging is not possible because you have unmerged files.`,
+  its `fatal: Exiting because of an unresolved conflict.`,
+  and no line of the wrapper's naming a side reference;
+  the branch does not move,
+  and although the wait's last line has said the merge is saved beside the checkout,
+  nothing is saved and no side reference names it.
 - A merge typed with an option the wrapper passes to Git unchanged waits too:
   a strategy,
   `--squash`,
