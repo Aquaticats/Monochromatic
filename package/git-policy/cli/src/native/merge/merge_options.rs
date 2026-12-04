@@ -25,7 +25,7 @@
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 
-/// The words that, as the first word of a `git merge`, make no merge at all:
+/// The words that make no merge at all when they are the first word of a `git merge`:
 /// `--abort`,
 /// `--continue` and `--quit` act on the merge that is open,
 /// and `--help` and `-h` print what `git merge` does and change nothing.
