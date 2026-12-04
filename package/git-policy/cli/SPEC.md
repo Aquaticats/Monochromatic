@@ -4182,7 +4182,12 @@ Both routes above delete the worktree's own Git directory,
  which is the state issue 6428 reproduced.
  A nested repository that goes is not guarded:
  the decision says it goes with the worktree,
- and nothing here logs its path or the tips of its branches.
+ and the record the removal writes names its path and the tips of its branches,
+ one line per branch giving the reference and the object it names,
+ so a commit that exists nowhere else can be found again
+ (`src/native/worktree/worktree_removal_nested_repository.rs`).
+ A nested repository whose branches cannot be read is named with that fact and Git's own reason,
+ never passed over in silence.
  A name that differs from the registered path only by case is Git's own to resolve:
  this repository does not set `core.ignorecase`,
  and where a checkout's file system sets it,
@@ -4650,6 +4655,14 @@ Git's own ignore rules hide,
 from `git ls-files --others --ignored --exclude-standard --directory`,
 so a whole ignored directory is one entry and its files are not listed one by one
 (`src/native/worktree/worktree_removal_deletions.rs`).
+A directory entry that holds a repository of its own follows its own line with one line per reference,
+naming the entry,
+the reference and the object the reference names,
+because those objects are the one part of such a repository that dies with it and no later command can name
+(`src/native/worktree/worktree_removal_nested_repository.rs`).
+A repository whose references could not be read is one line that says so,
+with Git's own reason in `"why"`,
+so the state is never a gap in the record.
 A line is written before the deletion,
 so a removal killed in between leaves a record naming entries that may still stand there,
 and a record that cannot be written costs the record and never the removal.
