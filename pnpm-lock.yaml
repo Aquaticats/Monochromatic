@@ -268,8 +268,8 @@ catalogs:
       specifier: '>=10.2.0'
       version: 10.2.0
     electron:
-      specifier: '>=45.6.0'
-      version: 45.6.0
+      specifier: '>=45.6.1'
+      version: 45.6.1
     env-paths:
       specifier: '>=4.0.0'
       version: 4.0.0
@@ -455,7 +455,7 @@ catalogs:
       version: 2.1.0
 
 overrides:
-  '@anthropic-ai/sdk': '>=1.16.0'
+  '@anthropic-ai/sdk': '>=1.17.0'
   '@bytecodealliance/weval>tar': 8.0.5
   '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'
   '@earendil-works/pi-ai>@google/genai': '-'
@@ -2193,7 +2193,7 @@ importers:
         version: 26.6.11
       electron:
         specifier: 'catalog:'
-        version: 45.6.0
+        version: 45.6.1
       rolldown:
         specifier: 'catalog:'
         version: 1.4.0
@@ -2211,7 +2211,7 @@ importers:
         version: link:../../ownership-marker/foreign-borrowed
       electron:
         specifier: 'catalog:'
-        version: 45.6.0
+        version: 45.6.1
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -2351,7 +2351,7 @@ importers:
         version: 26.6.11
       electron:
         specifier: 'catalog:'
-        version: 45.6.0
+        version: 45.6.1
       rolldown:
         specifier: 'catalog:'
         version: 1.4.0
@@ -3017,8 +3017,8 @@ importers:
   package/llm/token-count:
     dependencies:
       '@anthropic-ai/sdk':
-        specifier: '>=1.16.0'
-        version: 1.16.0(zod@4.6.7)
+        specifier: '>=1.17.0'
+        version: 1.17.0(zod@4.6.7)
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -9067,8 +9067,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@anthropic-ai/sdk@1.16.0':
-    resolution: {integrity: sha512-cznGnPGLEixzaTsH7h06/k2Bq3ZwE8KqP5j/bZrQ4fYv13SQUqu/dAEuGaK233sW1JPIzmWLr7zE51U0WNhIHQ==, tarball: https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-1.16.0.tgz}
+  '@anthropic-ai/sdk@1.17.0':
+    resolution: {integrity: sha512-5rVmx+2NYKv1UBMyG0kmPsG3IBcxeynpXfQexIZYiWeZZRsE2fP0/S9LQy/yCJ97yVkyj4r3sAheQ0WQHd8NjQ==, tarball: https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-1.17.0.tgz}
     hasBin: true
     peerDependencies:
       zod: '>=4.6.6'
@@ -11900,8 +11900,8 @@ packages:
   electron-to-chromium@1.5.495:
     resolution: {integrity: sha512-dZcmtNbDI5oeT9uP9Z+D7h/H5C1mvBewDTLgZgo9WgyPmqOXSt2cmoCK99evPygUOn9lyXZ4w0Eb8APrkBjqBA==, tarball: https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.495.tgz}
 
-  electron@45.6.0:
-    resolution: {integrity: sha512-VdYIieKa8Ym/xH5PSaxguULWw1UA8MI9/EJO3h7H/JkUMNKAPhHoeEj4E/qEleexDBADoyhLcvpJ/KKdZ0LBBg==, tarball: https://registry.npmjs.org/electron/-/electron-45.6.0.tgz}
+  electron@45.6.1:
+    resolution: {integrity: sha512-HgOQLBBGC7adDbgrU/d75XczdR/MFledQootE+nLeXieizOCKaY32LmSb5yzz8MD7R4ILv8FF4ygkl8YmXk8Lw==, tarball: https://registry.npmjs.org/electron/-/electron-45.6.1.tgz}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -13431,7 +13431,7 @@ snapshots:
   '@andreiltd/componentize-qjs-binding-win32-x64-msvc@0.5.0':
     optional: true
 
-  '@anthropic-ai/sdk@1.16.0(zod@4.6.7)':
+  '@anthropic-ai/sdk@1.17.0(zod@4.6.7)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       json-schema-to-ts: 3.1.1
@@ -14287,7 +14287,7 @@ snapshots:
 
   '@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.5)(undici@8.14.0)(zod@4.6.7)':
     dependencies:
-      '@anthropic-ai/sdk': 1.16.0(zod@4.6.7)
+      '@anthropic-ai/sdk': 1.17.0(zod@4.6.7)
       '@aws-sdk/credential-provider-node': 3.972.82
       '@earendil-works/pi-schema': 1.8.0
       '@earendil-works/pi-telemetry': 1.8.0
@@ -16024,7 +16024,7 @@ snapshots:
 
   electron-to-chromium@1.5.495: {}
 
-  electron@45.6.0:
+  electron@45.6.1:
     dependencies:
       '@electron-internal/extract-zip': 1.0.10
       '@electron/get': 5.1.0
