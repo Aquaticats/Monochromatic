@@ -72,8 +72,8 @@ fn an_unlisted_optional_policy_is_refused_with_the_key_that_turns_it_on() {
         );
     }
     assert_eq!(
-        refused, 5,
-        "the four plugin policies and the catalog policy are optional"
+        refused, 6,
+        "the four plugin policies, the catalog policy and the name policy are optional"
     );
 }
 

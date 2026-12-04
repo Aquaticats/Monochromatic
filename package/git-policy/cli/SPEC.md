@@ -323,8 +323,9 @@ The built-in policies run at their default severity without being listed.
 The optional policies (`markdown/autofix`,
  `mono/forbidden-root-context`,
  `mono/dependent-version-bump`,
- `mono/catalog-specifiers` and
-`security/forbidden-strings`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+ `mono/catalog-specifiers`,
+ `security/forbidden-strings` and
+`name-description`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -10312,7 +10313,9 @@ and the handler runs it in two modes:
   which is what ZED's own start hands it,
   reads the handler configuration,
   this boot's start probe record,
-  the pool and the checkout,
+  the pool,
+  the checkout,
+  and the checkout's covered entry,
   then runs one sweep;
 - `boot-reconcile`,
   which step 19's unit starts,
@@ -10515,6 +10518,40 @@ because one malformed clone must not leave every later clone unmounted;
 a listing that stopped does end it,
 and the clones it already attached keep their mounts.
 
+#### The checkout's covered entry verified before the first attach
+
+The covered entry is the last of those checks,
+after the pool's and the checkout's own states admit,
+and before the sweep reads any clone's mount intent
+(`src/native/worktree_clone_mount_handler/sweep_covered_entry.rs`):
+one read of the entry at the checkout path,
+with the account the folder above it is on,
+and the verdict those two make.
+The account is that folder's,
+because the design's measured condition is that the entry is the account's and
+every folder above the entry's parent is one the account cannot write,
+and no configuration key pins a user id in this build.
+
+An entry whose immutable flag is clear,
+one that is no directory,
+one another account owns,
+and a proof the filesystem cannot make all refuse the run with the verdict's own sentence:
+no clone is attached,
+no receipt is filed,
+and the sweep publishes no readiness.
+`unknown` admits nothing here,
+which is what the pool's and the checkout's three states already do.
+
+A mount standing at the checkout path only reports,
+because a mount holds the path,
+and the verdict reads the flag while the checkout is unmounted:
+the sweep walks the mounted checkout to reach its slots,
+so that is the answer a sweep meets whenever its own prerequisites hold,
+and refusing it would refuse every attach the route exists for.
+The gate of a boot therefore reports that one reading,
+and a check that must speak about the flag needs the entry read before the checkout's own mount,
+which no command of this release does.
+
 #### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's texts live in `src/native/checkout_boot_units/`,
@@ -10538,7 +10575,10 @@ and `zfs-root write-boot-units` is the one command that writes them:
   and one file of the install plan.
 - The immutable covered entry of the checkout underlay and its verdict,
   in `src/native/checkout_underlay_entry/`,
-  which an attach verifies before it serves a clone.
+  which an attach verifies before it serves a clone:
+  a sweep's head reads it before its first attach,
+  and refuses the answers that prove the entry unprotected,
+  as "The checkout's covered entry verified before the first attach" states.
 
 `zfs-root write-boot-units --checkout <path>` writes every file above,
 in the order this section lists them,
@@ -20198,6 +20238,124 @@ five samples of each:
 the selection listing took 8.9 to 9.7 ms and the worktree listing 46.8 to 49.2 ms,
 so the guard adds under 60 ms to a `git add` whose pathspec is no ordinary name,
 and the whole worktree listing is the larger part.
+
+### The name-description policy
+
+`name-description` refuses,
+ at `pre-forward`,
+ a branch or worktree name a command creates
+ if the oxlint rule `no-low-information-symbol-description` refuses it,
+ with that rule's test for a repeated word left out
+ (issue 574;
+ the owner's answers of 2026-12-02 and 2026-12-04,
+ `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+The policy is a wrapper policy and nothing else,
+ and it is off unless a repository lists it.
+The owner's answer chose `error` for this repository,
+ and the line is `"name-description": "error"` in `monochromatic-git-policy-cli.config.jsonc`;
+ it lands in the release that ships the policy and not with the policy itself,
+ because a wrapper refuses a configuration that names a policy it does not ship,
+ as for any unknown policy ID,
+ so listing it first would stop every checkout still running an earlier executable.
+
+What it judges,
+ from the arguments alone
+ (`src/native/command/rule_name_description.rs` and the files beside it):
+
+- `git worktree add`:
+ the branch `-b`,
+  `-B` or `--orphan` names,
+ then the last part of the path operand.
+- `git worktree move`:
+ the last part of the new path,
+  which is the second operand.
+- `git branch <name>`:
+ the name,
+  which is the second operand for a copy made with `-c` or `-C`.
+- `git checkout -b`,
+  `-B` and `--orphan`,
+ and `git switch -c`,
+  `-C` and `--orphan`:
+ the option's value,
+  or,
+  for `--track` alone,
+  the one operand.
+
+A command that only reads a name is forwarded unchanged,
+ so `git branch --list`,
+ `git worktree list`,
+ and a switch to an existing branch are never judged.
+A name Git copies from a remote branch (`git switch <name>` where exactly one remote holds that name) is not
+ judged either:
+ that name already exists on the remote and Git only makes a local copy of it.
+A name that is not UTF-8 text is left to Git,
+ because the rule's classifier reads text.
+
+The verdict is the rule's,
+ with the repetition test left out
+ (`src/native/policy/name_description_verdict.rs`,
+ whose thresholds are `src/native/policy/name_description_thresholds.rs`).
+They are tried in the rule's own order,
+ and each is the rule's own constant,
+ named after it:
+
+1. fewer than `MIN_WORD_COUNT` (three) words or fewer than `MIN_DISTINCT_WORD_COUNT` (three) different words;
+2. every word that holds a letter written in capitals;
+3. one camel-case identifier with no separator,
+   holding at least three words;
+4. a namespace prefix whose tail holds fewer than `MIN_NAMESPACED_TAIL_WORD_COUNT` (three) words;
+5. a non-namespaced name opening with `no` and carrying no specificity mark;
+6. the same for `not`;
+7. a non-namespaced name of `SHORT_PHRASE_WORD_COUNT` (three) words carrying no mark whose third word does not end
+ in `PAST_TENSE_SUFFIX` (`ed`) or `CONTINUOUS_SUFFIX` (`ing`).
+
+A specificity mark is a capital letter,
+ a digit,
+ `SPECIFICITY_MARKER_DOT` (`.`),
+ `SPECIFICITY_MARKER_UNDERSCORE` (`_`) or a word of at least `MIN_NO_VOWEL_WORD_LENGTH` (four) characters holding no
+ character of `VOWEL_CHARACTERS`.
+Words are split as the rule splits them:
+ at a separator and at a change of case inside a run of letters.
+`main` and `changeset-release/main` are exempt by name,
+ which is the whole exemption.
+
+One source of the judgement.
+The wrapper's classifier is written in Rust and the rule's in TypeScript,
+ so neither side answers alone:
+ `src/native/policy/name_description_agreement/verdict-per-name.tsv` holds one verdict per name,
+ written by the rule's classifier with its repetition test left out
+ (`classifySymbolDescriptionWithoutRepetitionTest` in the rule's `classify.ts`).
+`src/no-low-information-symbol-description-without-repetition.unit.test.ts` in that package fails when the table and
+ the rule disagree,
+ and `src/native/policy/name_description_agreement_tests.rs` fails when the table and this crate disagree,
+ so a threshold that moves on either side stops the other.
+The table's names are the rule's three labeled data files
+ (every passing,
+failing and borderline Symbol description) and the names of the kind this policy judges.
+
+The finding code is `non-descriptive-name`.
+One finding is reported,
+naming the first refused name of the command,
+ and its sentence names the name,
+ says in plain words which test refused it,
+ shows a name that passes,
+ and names `--no-enforce-name-description`
+ (`src/native/policy/name_description_refusal.rs`).
+The sentence describes the name and never the person who typed it.
+
+Stated limits,
+ each of them the owner's to lift:
+ an abbreviation nobody can expand passes when the name around it is long enough,
+ which the owner's answer accepts;
+ a name that repeats a word is not refused for the repetition;
+ the test is structural,
+ so a long name whose words say nothing passes;
+ `git worktree add`'s copy of an existing branch,
+ a switch to a name that already exists,
+ and the names a program writes without Git are not judged;
+ and a name no command creates,
+ such as the wrapper's own `.cli-git-worktree-copy-<token>` stage folder,
+ is never seen.
 
 ## Whole-sequence fixing
 

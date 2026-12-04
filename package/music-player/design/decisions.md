@@ -533,8 +533,16 @@ on Android the visible time also follows the system accessibility timeout when t
 the timeout Material 3's snackbar host asks the platform for (`AccessibilityManager.getRecommendedTimeoutMillis`).
 This record reads "starts again" as the whole visible time starting over once focus and the pointer have both left,
 so a user who leaves near the end still has the whole time to read the pill.
-Until then both apps hid the pill after a fixed 4 seconds whatever the user was doing,
-so a keyboard user who tabbed to `Undo` could lose it while reaching for it.
+Until then both apps hid the pill after its own time whatever the user was doing,
+so a keyboard user who tabbed to `Undo` could lose it while reaching for it:
+the Android app after a fixed 4 seconds,
+and the desktop app after a time its message's length sets (`visible_time_ms` in `desktop-app/src/ui_overlays_model.rs`),
+8 to 15 seconds for an Undo message and 4 to 15 seconds for a notice.
+Corrected 2026-12-04T14:34:29-05:00:
+this sentence first said both apps used a fixed 4 seconds,
+which held for the Android app only;
+the round that built this amendment found it,
+and the option "keeping the fixed 4 seconds" stays quoted as it was put to the owner.
 The options put beside it were keeping a message with an action until it is dismissed,
 which is Material 3's own default and drops the auto-dismiss this record asks for,
 and keeping the fixed 4 seconds.

@@ -124,7 +124,10 @@ pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
         PolicyId::RequireRoot | PolicyId::ForbiddenRootContext => {
             return &[Trigger::PreForward, Trigger::DirectCheck];
         }
-        PolicyId::LinkedWorktreeOnly | PolicyId::BranchWorktreeOnly | PolicyId::AddExplicit => {
+        PolicyId::LinkedWorktreeOnly
+        | PolicyId::BranchWorktreeOnly
+        | PolicyId::NameDescription
+        | PolicyId::AddExplicit => {
             return &[Trigger::PreForward];
         }
         PolicyId::FinalNewline | PolicyId::MarkdownAutofix => return EVERY_TRIGGER,

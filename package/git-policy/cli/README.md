@@ -7029,6 +7029,7 @@ The keys `plugins` and `trust` are refused.
     "final-newline": "error",
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
+    "name-description": "error",
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
     "mono/catalog-specifiers": "error",
@@ -7044,7 +7045,7 @@ An unknown key,
 
 The wrapper ships these policies and no others.
 The first five run at their default severity without being listed.
-The last five run only where the file lists them.
+The last six run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
  and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
 
@@ -7085,6 +7086,68 @@ Listing one with a severity is the only way to turn it on,
   and an index keeps the bytes it already holds.
   A landed commit and a pushed tree name the edit and the commit after it,
   because a commit already records those bytes.
+- `name-description`:
+   default `error`,
+   no options.
+  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description`
+   (`package/oxlint-plugin/no-restricted-syntax`) refuses,
+   with that rule's test for a repeated word left out.
+  The owner settled it as a wrapper policy and nothing else,
+   and as an error where a repository lists it
+   (issue 574;
+   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Issue 574:
+   the name check is a wrapper policy and nothing else",
+  "Issue 574:
+   the name policy is an error where a repository lists it",
+  "Issue 574:
+   the owner pointed at the repository's own lint rule where the session asked for a source of words",
+  and "Issue 574:
+   the name policy judges a name by its structure,
+   with the repetition test left out").
+  A name is judged by its structure,
+   never by matching a piece of it against a word,
+   so there is no word list,
+   no allowlist and no rule for stamps.
+  The names it judges are the ones a command creates:
+   the branch `git branch`,
+   `git checkout -b`,
+   `-B` and `--orphan`,
+   and `git switch -c`,
+   `-C` and `--orphan` make,
+   the branch and the path's last part of `git worktree add`,
+   and the new path's last part of `git worktree move`.
+  A command that only reads a name is forwarded unchanged,
+   and a name Git copies from a remote branch (`git switch <name>` where one remote has it) is left alone,
+   because that name already exists.
+  The thresholds are the rule's own,
+   tried in the rule's order:
+   three words,
+   three different words,
+   no name written all in capitals,
+   no bare camel-case identifier,
+   a namespace tail of three words,
+   no opening `no` or `not` without a specificity mark,
+   and no three-word phrase that carries no such mark and does not end in `ed` or `ing`.
+  A specificity mark is a capital letter,
+   a digit,
+   a dot,
+   an underscore,
+   or a word of four or more characters with no vowel.
+  `main` and `changeset-release/main` are exempt by name.
+  What it gives up is the name it cannot read through:
+   an abbreviation nobody can expand passes when the name around it is long enough,
+   which the owner's answer accepts.
+  The finding code is `non-descriptive-name`,
+   and its one sentence names the name,
+   says in plain words which test refused it,
+   and shows a name that passes.
+  `--no-enforce-name-description` skips the check for one invocation.
+  The owner's answer chose `error` for this repository,
+   and `SPEC.md` says why the line lands with a release rather than with the policy:
+   a wrapper refuses a configuration that names a policy it does not ship,
+   so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
+   `"name-description": "error"` in the release that ships the policy.
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,
