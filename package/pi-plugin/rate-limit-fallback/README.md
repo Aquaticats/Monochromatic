@@ -205,7 +205,11 @@ holds that
 member for the time it names.
 A status that arrives after output was exposed
 ends the request at that member,
-like a 429.
+like a 429:
+a status is the member's answer about the request,
+and the status-less frame a member sends for its own inference backend is the one after-output failure
+worded for Pi's retry instead
+("Which failures are the member's own and which are the request's").
 
 A request that finds every member able to hold it inside a window a provider named asks nobody,
 so it has no refusal of its own to hand back.
@@ -313,6 +317,44 @@ which then ends on the pool's own wording naming the member and what it answered
 A request every asked member answered that way ends in one failure naming each member and its answer,
 because a member's own sentence gives nobody anything to act on.
 
+A member that answers that its own inference backend failed is the same kind of failure,
+read by the provider's own words:
+`"Error from inference backend: engine-core error: engine core reported fatal failure"`.
+No status is in that frame,
+so nothing Pi's own retry classifier reads is in it either,
+and two writer runs ended on it on 2026-12-03,
+after 38 and 328 output tokens of answer had been written
+(`doc/captures.md`,
+"A member's own backend failure,
+quoted form").
+`Error from inference backend:` is the provider's declaration that its serving failed rather than the request:
+the 500 of 2026-11-30 opens with the same words behind a status,
+and a frame that opens with a status is read by that status,
+never by these words.
+The reading is `BACKEND_FAILURE_WORDINGS` in `src/rate-limit-evidence.ts`,
+applied by `isBackendFailure` only when no refusal status was exposed
+and no status opens the text,
+so a 400,
+a 401,
+a 403,
+a 404,
+a 413,
+a 422,
+a refusal for size and the recorded 500 each keep the rule they had.
+Before any output the request moves on with the same transcript,
+as after a server error,
+and the member is held for a minute.
+Once output was exposed the pool does not hand the request on,
+for the reason the completion sentence does not,
+and ends the request at that member in the same wording Pi's own retry repeats,
+`its stream was interrupted`,
+with the member's own sentence kept after it,
+as `completionFailureAfterOutput` keeps it
+(`src/completion-failure-message.ts`);
+the hold makes the repeated request start at the member after the one that failed.
+A request every asked member answered that way ends in one failure naming each member and its answer,
+as a request every member answered with the completion sentence does.
+
 A member's answer that its quota or balance is spent moves the request on the same way,
 and the member is not asked again for a while.
 The reading is HTTP 402 alone:
@@ -401,7 +443,10 @@ The member is then held for a minute,
 and "Changing limits" says why.
 A transport failure that arrives after output was exposed
 ends the request at that member,
-like a 429.
+like a 429,
+for the reason a status does:
+the code is what says the member could not be reached,
+and that is not its own backend failing.
 When every member is unreachable,
 the last refusal is returned unchanged,
 and while every member is held that way the pool asks them anyway
@@ -550,6 +595,77 @@ pool owns fallback;
 Pi's own agent retry layer still applies to whatever terminal error the pool
 returns.
 This plugin does not change the subagent driver's retry or pool accounting.
+
+### Which failures are the member's own and which are the request's
+
+The pool asks another member only when the failure is the member's own serving,
+so this is the whole rule it applies,
+one class at a time.
+
+A failure a provider answers about the request itself ends the request at the member that answered it,
+whoever else could be asked.
+Each such failure carries a status:
+a 400,
+a 401,
+a 403,
+a 404,
+a 413 or a 422,
+which is how a provider states that it will not serve this request,
+as `isTransientRefusal` in `src/rate-limit-evidence.ts` says beside the statuses it does move on.
+A refused login is a 401 and ends there too.
+A request too large is not one of those:
+a member that refuses it for its size,
+in a body that names the size or in Pi's own overflow wording,
+does not answer that the request is wrong,
+and the pool hands it to the next member that can hold it
+("A refusal for the size of the request").
+
+Every other class is the member's own serving failing,
+and the pool acts on it.
+Each is read from the answer alone,
+and each has its capture in `doc/captures.md`:
+
+- a rate limit,
+  HTTP 429,
+  read from the captures of Synthetic's subscription refusal and NeuralWatt's overage refusal;
+- a window a provider named,
+  a `Retry-After` header or a `retry_strategy.suggested_initial_delay_s` in the refusal body,
+  read from the capture of NeuralWatt's overage refusal;
+- a server error with a status,
+  HTTP 500,
+  502 and 504,
+  and Cloudflare's origin statuses 520 to 526,
+  read from the capture of a member's server error;
+- a transport failure,
+  one of the six codes Pi's own adapters report and no status,
+  read from the measured transport failures;
+- a policy stop,
+  which only OpenAI's provider may move on from,
+  read from the capture of OpenAI's policy stop;
+- a spent balance,
+  HTTP 402,
+  read from the capture of Synthetic's spent-balance answer;
+- a completion failure,
+  one sentence alone with no status,
+  read from the capture of a member's completion failure;
+- the member's own backend failing,
+  the provider's declaration with no status,
+  read from the capture of a member's own backend failure.
+
+Before any output each of them moves the request on with the same transcript,
+and holds or remembers the member as its own paragraph says,
+except a policy stop,
+which ends the request at that member for every provider but OpenAI.
+After output a 429,
+a status,
+a spent balance,
+a transport failure,
+a policy stop and a refusal for size end the request at that member;
+a completion failure and a backend failure end it there too,
+but in a wording Pi's own retry repeats,
+so the repeated request is answered by the member after the one that failed.
+Wording the pool reads in none of these classes ends the request at the member that answered it,
+and `doc/captures.md` says how a class is added once a capture exists.
 
 ## What the route gives Pi
 
@@ -765,11 +881,13 @@ it can be retried on the next request.
 The plugin neither
 sleeps on a refused member nor permanently demotes it.
 
-Three failures name no time of their own,
+Five failures name no time of their own,
 and the pool sets the hold itself for each:
 a request that never reached the member,
 a member that answered a server error before any output,
-and a member that answered that its quota or balance is spent.
+a member that answered that its quota or balance is spent,
+a member that answered it could not complete the request,
+and a member whose own inference backend failed.
 It holds that member for a minute
 (`FAILED_REQUEST_HOLD_MS` in `src/rate-limit-evidence.ts`),
 except that a member which answered a spent balance is held for the time its answer names,
@@ -1170,6 +1288,23 @@ a member's own non-size error still ends the turn at that member either way.
   member's own sentence,
   every member answering that way,
   and the hold that makes the next request start after the member that failed.
+  `src/member-backend-failure.unit.test.ts` holds the member whose own inference backend failed,
+  built through the installed Completions adapter from an in-memory body:
+  the shipped reading of the recorded frame,
+  and that it reads neither the same backend behind a status,
+  nor a status the adapter exposed,
+  nor a request the provider documents as the request's own fault,
+  nor a successful message,
+  the move on before any output for the writer and the reviewer pool,
+  the warning that names the member and the hold,
+  the end at that member after a tool call and after thinking,
+  in a wording Pi's installed `isRetryableAssistantError` reads while it reads nothing in the member's own sentence,
+  the retried request answered by the next member,
+  a 400 a provider documents as the request's own fault and a refused login ending the request at that
+  member before and after output,
+  the recorded refusal for size still ending it there after output,
+  every member answering this way,
+  and the hold that makes the next request start after the member whose backend failed.
   `src/member-spent-quota.unit.test.ts` holds a member's answer that its quota or balance is spent:
   the shipped reading of the status,
   the recorded 402 and the answer the installed Completions adapter composes from the recorded status
@@ -1256,6 +1391,12 @@ a member's own non-size error still ends the turn at that member either way.
   that the same turns under a directly selected `writer-pool` recover too, because the pool's own
   failure names the pool,
   and that a 400 whose text names no size ends the turn unchanged with nothing compacted.
+  One more arm covers the failure that arrives after output:
+  a head member writes part of an answer and then reports the recorded backend failure,
+  Pi's own `auto_retry_start` fires on the pool's wording,
+  the failed attempt is recorded with the member's own sentence kept in that wording,
+  the retried request is answered by the member after it,
+  and nothing is compacted.
 - `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline` reads every
   pool member's live quota endpoint through the shipped `readQuotaWithinDeadline`,
   shows the deadline abandoning a transport that never answers,

@@ -148,11 +148,6 @@
 //! - `commit_index_private_git.rs`:
 //!   the one Git start every private-index step makes,
 //!   and the empty index a repository with no index file starts from.
-//! - `commit_index_listings.rs`:
-//!   what the private index says:
-//!   the intended tree written from it,
-//!   the paths with unmerged stages,
-//!   and the paths it changes against the recorded base.
 //! - `commit_index_checks.rs`:
 //!   the questions about the private index this process answers without a Git start:
 //!   whether it holds exactly the base revision's tree,
@@ -165,10 +160,6 @@
 //! - `commit_index_retry.rs`:
 //!   the second attempt of an initialization whose branch moved under the commit,
 //!   which rebuilds the private index to hold exactly the tree it commits.
-//! - `commit_index.rs`:
-//!   the private commit index of one transaction:
-//!   its files,
-//!   and the initialization that reads the real index once and refreshes the private copy.
 //! - `commit_named_ignored_files.rs`:
 //!   the named files an ignore rule refuses,
 //!   decided from the selection before any `git add` runs (issue 6278).
@@ -196,6 +187,16 @@
 //! - `commit_transaction.rs`:
 //!   the commit transaction in the incumbent's order,
 //!   up to the settled policies.
+//! - `commit_index_listings.rs`:
+//!   what the private index says:
+//!   the intended tree written from it,
+//!   the paths with unmerged stages,
+//!   and the paths it changes against the recorded base,
+//!   each read of it asking at its own start whether that copy is still there.
+//! - `commit_index.rs`:
+//!   the private commit index of one transaction:
+//!   its files,
+//!   and the initialization that reads the real index once and refreshes the private copy.
 //! - `commit_stop_reason.rs`:
 //!   why one commit did not land,
 //!   as the timing record states it.

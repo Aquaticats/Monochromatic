@@ -218,9 +218,9 @@ The reading that a harness row holding no message is no entry is the session's,
 open to the owner's veto,
 as the merged round's same reading of `api-request` rows is.
 
-Not established:
-whether subagent transcripts carry the same row kind;
-the merged round's survey of the transcripts of 2026-12-02 did not name it.
+Subagent transcripts carry the same row kind:
+one of 2026-12-02 held two such rows among 343,
+read by kind on 2026-12-03.
 
 Fixed by the follow-up round named above,
 which landed as `53d7fd56c3`;
@@ -311,8 +311,18 @@ The restarted unit's first journal line is `WATCHER-STARTED` with the session li
 so the unit runs the merged code.
 
 Two things this showed that are not defects of the watcher.
-Each session's line says "no hook run could be told":
-at that moment no hook run was open.
+Each session's line says "no hook run could be told".
+The session first recorded here that no hook run was open at that moment;
+that was an inference and is withdrawn.
+The watcher writes those words whenever a pass finds no process that meets its test for a hook run
+(`package/claude-cpu-cap/daemon/src/session-alert-text.ts`),
+whether none was open or none could be told from a tool command,
+and a limit of 0 fires at an age of 0.0 either way.
+So this control showed the alert path and each session's reading.
+It did not show a hook run being seen on the live host;
+the round's own controls show that on a planted process root only.
+The words say the same for two different states,
+and a round that tells them apart is owed.
 And the unit's definition on disk is newer than the one the user manager holds
 (`NeedDaemonReload=yes`,
 the file last changed on 2026-11-17),
@@ -322,3 +332,55 @@ this session reloads no manager.
 Not established:
 an alert from ordinary work,
 since none has fired by itself yet.
+
+## The block of polls: what a replay and two probes showed, and what the owner decided, recorded at 2026-12-03T22:21:39-05:00
+
+The cause named in the section on the failed live proof was an inference when it was written.
+It has since been shown,
+and it was half of the cause.
+
+The replay.
+The real rows that stood between the two identical calls of that proof were run through the bundle on `main`,
+with a throwaway home folder,
+in both orders a harness can write them.
+When a call's own row is not yet in the transcript as its hook reads,
+the second call is allowed with the rows as they stood and denied as soon as the `data-flow-records` row is taken out.
+When a call's own row is already there,
+the second call is allowed in every variant:
+that row carries another id than the previous call's,
+so the block counts it as another call.
+
+The probes,
+in the same live session of Claude Code 2.1.335.
+At a call's hook the record held the file's size,
+and neither the call's own row nor the sentence written just before the call in the same message stood in the file.
+A sampling of the file every 0.05 seconds from the command's start found the message's thinking block,
+its sentence and its call written by the first sample.
+So a call's own message is written after its hook has read,
+and the bytes added between two calls' hooks begin with the first call's own message.
+
+What follows from that.
+A thinking block or sentence that came before the first call lies inside those bytes and is counted as an entry between the two calls,
+so a model that thinks before each call gets nearly every poll through.
+And a sentence or thought written in the same message as the repeated call cannot be seen at all.
+
+The second round on the block
+(`fix/claude-code-plugin-guardrail-the-block-of-polls-denies-a-poll-in-a-live-session-whatever-rows-the-harness-adds`)
+was read and verified by a merge owner on 2026-12-03 and is not merged.
+Its bundle classes the harness's rows as bookkeeping and warns once on a row kind it has never seen,
+and it has both defects named here.
+A third round builds on its branch:
+only what stands after the previous call's own row counts,
+and this call's own row never does.
+
+The owner's decision of 2026-12-03 on the case the hook cannot see,
+through the question tool:
+"Deny it,
+state the limit (Recommended)"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The block of polls denies a repeated call that follows only a sentence or thought in its own message").
+
+Not established:
+whether another version of Claude Code writes a call's message before its hook reads.
+The third round makes the block's answer the same in both orders,
+so the question stops mattering to it.
