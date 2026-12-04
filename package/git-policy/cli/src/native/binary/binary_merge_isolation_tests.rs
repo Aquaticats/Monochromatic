@@ -339,6 +339,7 @@ fn saved_merge_record(
         new_oid: merge.clone(),
         side_ref: Some(String::from("refs/cli-git/kept/1")),
         carried: None,
+        typed_ref: None,
     };
     write_merge_intent(repo.join(".git").as_path(), &intent).expect("the merge record");
     return (old.trim().to_owned(), merge);
@@ -1911,6 +1912,7 @@ fn a_live_merges_record_is_left_alone() {
         new_oid: tip,
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     let record: PathBuf = git_policy_cli::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),

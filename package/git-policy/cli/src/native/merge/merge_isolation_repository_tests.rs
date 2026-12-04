@@ -718,6 +718,7 @@ fn an_attempt_recovers_a_dead_merge_before_it_checks_the_staged_work() {
         new_oid: new_oid.clone(),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     let record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the record");

@@ -1,7 +1,8 @@
 //! What:
 //!  What a recovery does when the branch is not at the commit the merge was computed on:
 //!  the person's work is carried onto the head the branch moved to,
-//!  a saved merge is finished or kept with its commit named,
+//!  a saved merge is made again on that head,
+//!  or kept with its commit named,
 //!  and a partly installed merge is refused.
 //! Why:
 //!   A merge that landed and was then built on by another session is still the person's merge:
@@ -10,7 +11,9 @@
 //! which would show the merge's lines undone.
 //!  A merge kept on a side ref must not vanish,
 //! so its record goes and the side ref that keeps its commit stays and is named;
-//! one that was only recorded has nothing to promise about its commit.
+//! one that was saved beside an open merge is made again on the head that merge concluded at when what was
+//!  typed merges cleanly there.
+//!  One that was only recorded has nothing to promise about its commit.
 //!  The record stays until every byte of the person's is in the files,
 //!  so a deletion another command's lock blocked is retried by the next command.
 //!  This is a file of its own so the recovery that decides whether a merge began
@@ -45,6 +48,8 @@ use crate::merge_isolation_recovery_record::{
     MergeRecoveryAction,
     MergeRefusal,
 };
+/// The merging of a saved merge again on the head the branch moved to.
+use crate::merge_isolation_recovery_saved_merge_made_again::the_saved_merge_made_again_awaiting;
 /// The fail-closed recovery failure.
 use crate::recovery_error::RecoveryError;
 /// Writing the notices of what recovery did.
@@ -134,6 +139,22 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         }
         // A merge that a command already reported as saved must not vanish: the record goes, so nothing stops a later
         //  command, and the side ref keeps its commit and is named.
+        // What: the merge a command saved beside an open merge is made again on the head the branch now names.
+        // Why:  the owner decided on 2026-12-04 that such a save lands a merge of the branch that was typed, once that
+        //       merge has concluded, when what was typed merges cleanly into the branch as it now stands
+        //       (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+        //       "After the open merge is concluded, the next git command merges the typed branch again").
+        //       Every state it cannot reach answers nothing here, and the ending below stands unchanged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const madeAgain = await theSavedMergeMadeAgain({ place, root, record, intent, head, out }); if (madeAgain !== undefined) return madeAgain;
+        // ```
+        if let Some(made_again) =
+            the_saved_merge_made_again_awaiting(place, root, record, intent, head, out).await?
+        {
+            return Ok(made_again);
+        }
         if !restore_the_capture_awaiting(place, root, intent, out).await? {
             return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
                 the_merges_entries_in_the_checkout: false,

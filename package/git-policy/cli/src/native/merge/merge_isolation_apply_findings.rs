@@ -174,9 +174,10 @@ pub(crate) fn a_deferred_save_finding(
 /// what the checkout holds meanwhile,
 /// and what finishes it:
 /// the next git command here lands it once that merge is aborted,
-/// and keeps it on its side reference,
+/// and merges the branch that was typed again on the head the open one concluded at,
+/// keeping the saved merge on its side reference,
 /// named,
-/// once that merge is concluded instead,
+/// when what was typed would conflict there,
 /// which is the behaviour the owner's answer gives a merge that meets a lock another program holds
 /// (`SPEC.md`,
 /// "Merges and commits never fail").
@@ -194,9 +195,9 @@ pub(crate) fn a_save_behind_an_open_merge(
     return format!(
         "monochromatic-git-policy-cli: git merge {reference}: {held} has not concluded, so this merge is saved on {side_ref} and this \
          command exits 0. The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in \
-         this worktree lands this merge and the side reference goes if that merge is aborted. If that merge is concluded, the \
-         branch has moved, so this merge cannot land as it was saved: that command keeps it on {side_ref} and names that \
-         reference.\n",
+         this worktree lands this merge and the side reference goes if that merge is aborted. If that merge is concluded, the next \
+         git command here merges the branch you typed again on the head it made, and the side reference goes; if what you typed \
+         would conflict there, it keeps this merge on {side_ref} and names that reference.\n",
         held = the_merge_that_is_open(open),
         where = bytes.where_your_bytes_are()
     );

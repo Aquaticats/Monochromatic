@@ -98,6 +98,7 @@ pub(super) fn judged_changes(world: &World) -> (Vec<Change>, Vec<Judged>) {
         new_oid: world.new_oid.clone(),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     let place: RecoveryPlace = place(world);
     let changes: Vec<Change> =

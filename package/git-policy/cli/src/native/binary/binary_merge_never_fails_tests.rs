@@ -455,6 +455,7 @@ fn killed_after_the_checkout(
         new_oid: String::from(merged),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     let record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the record");
@@ -2176,9 +2177,12 @@ fn a_held_merge_lands_with_the_commit_the_typed_branch_gained_meanwhile() {
 ///  and keeps the saved commit on its side ref with the line it prints today
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 ///  "After the open merge is concluded, the next git command merges the typed branch again").
-///  The open merge changes `sided.txt` on its own, clean side,
-///  so the conclusion changes a path the second merge changes too:
-///  a file the open merge leaves unmerged could not be one,
+///  The open merge changes `held.txt`,
+///  which is the only path it touches,
+///  so it leaves nothing of its own staged;
+///  the conclusion resolves that path and writes `typed.txt` too,
+///  which is the path the branch that was typed changes.
+///  A file the open merge leaves unmerged cannot be the typed branch's,
 ///  because a second merge whose own paths those are is refused before it is saved.
 ///
 /// In TS you'd write (pseudocode):
@@ -2192,8 +2196,8 @@ fn a_held_merge_lands_with_the_commit_the_typed_branch_gained_meanwhile() {
 #[test]
 fn a_held_merge_whose_branch_would_conflict_stays_on_its_ref() {
     let fixture: Fixture = fixture("merge-open-remerge-conflicts");
-    let repo: PathBuf = a_checkout_where_the_open_merge_also_changes_a_file_of_its_own(&fixture);
-    leave_the_merge_of_held_and_sided_open(&fixture, repo.as_path());
+    let repo: PathBuf = a_checkout_where_the_conclusion_will_touch_the_typed_branchs_file(&fixture);
+    leave_the_merge_of_held_open(&fixture, repo.as_path());
     let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
@@ -2216,7 +2220,7 @@ fn a_held_merge_whose_branch_would_conflict_stays_on_its_ref() {
         ],
         "the saved merge is a merge of the branch that was typed: {said}"
     );
-    conclude_the_open_merge_of_held_and_sided(&fixture, repo.as_path());
+    conclude_the_open_merge_of_held_and_typed(&fixture, repo.as_path());
     let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
@@ -2361,6 +2365,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         new_oid: saved,
         side_ref: Some(side.clone()),
         carried: None,
+        typed_ref: None,
     };
     git_policy_cli::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
@@ -2411,9 +2416,9 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
 /// ```ts
 /// function aCheckoutWhereTheOpenMergeAlsoChangesAFileOfItsOwn(fixture) { base: held+sided; other: both; main: held; typed: sided; return repo; }
 /// ```
-fn a_checkout_where_the_open_merge_also_changes_a_file_of_its_own(fixture: &Fixture) -> PathBuf {
+fn a_checkout_where_the_conclusion_will_touch_the_typed_branchs_file(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    for file in ["held.txt", "sided.txt"] {
+    for file in ["held.txt", "typed.txt"] {
         std::fs::write(repo.join(file), format!("{file} base\n")).expect("file");
         git(fixture, repo.as_path(), &["add", "--", file]);
     }
@@ -2427,9 +2432,7 @@ fn a_checkout_where_the_open_merge_also_changes_a_file_of_its_own(fixture: &Fixt
         repo.as_path(),
         &["switch", "--quiet", "--create", "other"],
     );
-    for file in ["held.txt", "sided.txt"] {
-        std::fs::write(repo.join(file), format!("{file} other\n")).expect("file");
-    }
+    std::fs::write(repo.join("held.txt"), b"held.txt other\n").expect("file");
     git(
         fixture,
         repo.as_path(),
@@ -2441,7 +2444,7 @@ fn a_checkout_where_the_open_merge_also_changes_a_file_of_its_own(fixture: &Fixt
         repo.as_path(),
         &["switch", "--quiet", "--create", "typed"],
     );
-    std::fs::write(repo.join("sided.txt"), b"sided.txt typed\n").expect("file");
+    std::fs::write(repo.join("typed.txt"), b"typed.txt typed\n").expect("file");
     git(
         fixture,
         repo.as_path(),
@@ -2467,7 +2470,7 @@ fn a_checkout_where_the_open_merge_also_changes_a_file_of_its_own(fixture: &Fixt
 /// ```ts
 /// const merged = runDirect(['merge', '--no-edit', 'other']); expect(merged.code).toBe(1); expect(exists('.git/MERGE_HEAD')).toBe(true);
 /// ```
-fn leave_the_merge_of_held_and_sided_open(
+fn leave_the_merge_of_held_open(
     fixture: &Fixture,
     repo: &Path,
 ) {
@@ -2495,12 +2498,13 @@ fn leave_the_merge_of_held_and_sided_open(
 /// ```ts
 /// function concludeTheOpenMergeOfHeldAndSided(fixture, repo) { write('held.txt', 'held.txt resolved'); git(['add','--','held.txt']); git(['commit','--quiet','--no-edit']); }
 /// ```
-fn conclude_the_open_merge_of_held_and_sided(
+fn conclude_the_open_merge_of_held_and_typed(
     fixture: &Fixture,
     repo: &Path,
 ) {
     std::fs::write(repo.join("held.txt"), b"held.txt resolved\n").expect("file");
-    git(fixture, repo, &["add", "--", "held.txt"]);
+    std::fs::write(repo.join("typed.txt"), b"typed.txt resolved\n").expect("file");
+    git(fixture, repo, &["add", "--", "held.txt", "typed.txt"]);
     git(fixture, repo, &["commit", "--quiet", "--no-edit"]);
 }
 

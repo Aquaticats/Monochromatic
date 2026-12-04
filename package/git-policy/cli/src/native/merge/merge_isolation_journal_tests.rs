@@ -27,6 +27,7 @@ fn intent(
         new_oid: String::from("b".repeat(40)),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
 }
 
@@ -236,6 +237,7 @@ fn a_capture_round_trips() {
     };
     let original: MergeIntent = MergeIntent {
         carried: Some(capture.clone()),
+        typed_ref: None,
         ..intent(None, Some("refs/heads/main"))
     };
     let text: String = encode_merge_intent(&original);
@@ -270,6 +272,7 @@ fn a_damaged_capture_is_refused() {
     };
     let text: String = encode_merge_intent(&MergeIntent {
         carried: Some(capture),
+        typed_ref: None,
         ..intent(None, Some("refs/heads/main"))
     });
     assert!(parse_merge_intent(text.as_bytes()).is_some());

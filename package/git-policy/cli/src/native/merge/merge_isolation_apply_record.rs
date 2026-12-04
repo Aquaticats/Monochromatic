@@ -136,6 +136,7 @@ pub(crate) fn write_the_record_and_look_at_the_index(
         new_oid: String::from(new_oid),
         side_ref: None,
         carried: plan.carried.cloned(),
+        typed_ref: None,
     };
     let record: PathBuf = match write_merge_intent(git_dir, &intent) {
         Ok(written) => written,
