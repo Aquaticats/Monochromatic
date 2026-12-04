@@ -123,7 +123,7 @@ pub(crate) fn stop_units_with(
 ) -> Vec<String> {
     let deadline: std::time::Instant = std::time::Instant::now() + PROBE_WAIT;
     let mut stopped: Vec<String> = Vec::new();
-    let mut end_and_reap: Box<dyn FnOnce(Child) + Send> = end_and_reap;
+    let mut hand_back: Box<dyn FnOnce(Child) + Send> = end_and_reap;
     for name in stop_unit_names(instance) {
         let remaining: std::time::Duration =
             deadline.saturating_duration_since(std::time::Instant::now());
@@ -147,8 +147,8 @@ pub(crate) fn stop_units_with(
             // case 'ran-out': { const hand = endAndReap; endAndReap = () => {}; thread(() => hand(child)); break; }
             // ```
             Asked::RanOut(child) => {
-                let hand: Box<dyn FnOnce(Child) + Send> = end_and_reap;
-                end_and_reap = Box::new(|_already_handed: Child| {});
+                let hand: Box<dyn FnOnce(Child) + Send> = hand_back;
+                hand_back = Box::new(|_already_handed: Child| {});
                 std::thread::spawn(move || {
                     hand(child);
                 });
@@ -319,9 +319,7 @@ pub(crate) fn stop_client_of_this_session(manager: Option<&Path>) -> Option<Path
     // ```ts
     // if (manager === undefined) return undefined;
     // ```
-    let Some(_manager) = manager else {
-        return None;
-    };
+    let _manager: &Path = manager?;
     return program_on_path("systemctl");
 }
 

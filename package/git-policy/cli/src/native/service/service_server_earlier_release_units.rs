@@ -699,23 +699,6 @@ fn a_service_this_build_keeps_answers(address: &Bind) -> bool {
     );
 }
 
-/// What:
-///  What is done with the manager's client when the bound ended it,
-///  on a thread of its own.
-/// Why:
-///  A child inside an uninterruptible read or write cannot be ended by a signal until that call returns,
-///  and a wait for it on this path would wait for as long as that took.
-///  So the ending and the reaping happen off the command's path,
-///  which goes on without the client's answer.
-///  A thread that waits for ever is the price of a child that cannot be ended;
-///  it holds no lock and no descriptor of the command's,
-///  and it dies with the process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function endAndReapOffThePath(child) { child.kill(); child.wait(); }
-/// ```
-
 /// Controls of the earlier release's units stay out of the release executable.
 #[cfg(test)]
 #[path = "service_server_earlier_release_units_tests.rs"]
