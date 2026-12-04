@@ -1212,8 +1212,10 @@ fn the_escape_hatch_still_deletes_a_nested_repository() {
 ///  A clone whose `topic` branch exists as the remote-tracking ref alone,
 ///  and a linked worktree of that clone.
 /// Why:
-///  `git checkout -f topic` there runs: Git's own branch guess forks a local `topic` from the
-///  remote's tracking ref, and the tree it writes is that ref's, which no local ref holds,
+///  `git checkout -f topic` there runs:
+///  Git's own branch guess forks a local `topic` from the remote's tracking ref,
+///  and the tree it writes is that ref's,
+///  which no local ref holds,
 ///  so only a reading of the name the way Git reads it sees the ignored file that tree tracks.
 ///
 /// In TS you'd write (pseudocode):
@@ -1221,7 +1223,8 @@ fn the_escape_hatch_still_deletes_a_nested_repository() {
 /// const { clone, linked } = repositoryWithABranchOnlyARemoteTrackingRefHolds(fixture);
 /// ```
 struct RemoteTrackingBranch {
-    /// The clone, whose remote is the repository the branch was made in.
+    /// The clone,
+    /// whose remote is the repository the branch was made in.
     clone: PathBuf,
     /// The linked worktree the forced form runs in.
     linked: PathBuf,
@@ -1291,11 +1294,13 @@ fn repository_with_a_branch_only_a_remote_tracking_ref_holds(
 ///  and the opt-out the refusal prints runs the form as Git runs it.
 /// Why:
 ///  Git's own branch guess writes the remote branch's tree while `git ls-tree <name>` refuses that name,
-///  so a guard that read every refused name as "no tree, ask HEAD's" measured the wrong tree and let the write
-///  replace a person's environment file with no copy anywhere.
+///  so a guard that read every refused name as no tree,
+///  and asked `HEAD`'s instead,
+///  measured the wrong tree,
+///  and let the write replace a person's environment file with no copy anywhere.
 ///  Measured with Git 2.56.1 in a clone whose `topic` was `refs/remotes/origin/topic` alone:
-///  `git ls-tree -r --name-only topic` printed `fatal: Not a valid object name topic` and exited 128,
-///  and `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote the file that tree holds.
+///  the listing printed `fatal: Not a valid object name topic` and exited 128,
+///  and `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote that file.
 #[test]
 fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_its_tree_tracks() {
     let fixture: Fixture = fixture("discard-remote-tracking-tree");
@@ -1372,11 +1377,14 @@ fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_it
 ///  A clean at two forces typed below the worktree top finds the nested repository Git deletes there,
 ///  and names it and the place it was kept.
 /// Why:
-///  Git prints the names it removes from the directory the clean runs in, and the wrapper read every name from
-///  the worktree top, where `./inner` names nothing: no repository was found and Git deleted it at the second
-///  force with no saved copy and no line.
-///  Measured with Git 2.56.1: `git clean -nffdX` typed in `sub` printed `Would remove ./inner`, and the same
-///  clean at two forces deleted the repository inside it.
+///  Git prints the names it removes from the directory the clean runs in,
+///  and the wrapper read every name from the worktree top,
+///  where `./inner` names nothing:
+///  no repository was found,
+///  and Git deleted it at the second force with no saved copy and no line.
+///  Measured with Git 2.56.1:
+///  `git clean -nffdX` typed in `sub` printed `Would remove ./inner`,
+///  and the same clean at two forces deleted the repository inside it.
 #[test]
 fn a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes() {
     let fixture: Fixture = fixture("discard-clean-below-the-top");
