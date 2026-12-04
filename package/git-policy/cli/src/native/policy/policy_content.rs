@@ -464,6 +464,38 @@ impl ContentState {
     }
 
     /// What:
+    ///  Read these candidates' objects ahead of the calls that ask for their bytes,
+    ///  so the pass that reads them costs one lookup per candidate and no turn of the object reader.
+    /// Why:
+    ///  A policy decides one candidate at a time and cannot name the next one's object,
+    ///  while the pass that judges them all can;
+    ///  a file this invocation corrected is answered by its correction and is no read at all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // readAhead(candidates) { store.readAhead(candidates.filter((c) => !corrected.has(c.path))); }
+    /// ```
+    pub(crate) fn read_ahead(
+        &mut self,
+        candidates: &[&Candidate],
+    ) {
+        let Some(Ok(prepared)) = &mut self.prepared else {
+            return;
+        };
+        // What: every candidate whose bytes this state would read from its object, in the order given.
+        // Why:  `bytes` answers a corrected file from the correction it holds, so reading its object ahead would be a
+        //       read nothing asks for.
+        let mut wanted: Vec<&Candidate> = Vec::with_capacity(candidates.len());
+        for candidate in candidates {
+            if self.corrected.contains_key(&candidate.path) {
+                continue;
+            }
+            wanted.push(*candidate);
+        }
+        prepared.store.read_ahead(wanted.as_slice());
+    }
+
+    /// What:
     ///  The given candidate pathnames whose `text` Git attribute is unset,
     ///  read from the state the candidates were listed from.
     ///  `Err(outcome)` is the policy outcome of a lookup that failed.

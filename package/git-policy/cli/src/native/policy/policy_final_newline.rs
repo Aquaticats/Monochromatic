@@ -311,8 +311,10 @@ pub fn check_final_newline<F: RepositoryFacts>(
         Ok(None) => return PolicyOutcome::Findings(Vec::new()),
         Err(outcome) => return outcome,
     };
-    // Every checked file whose bytes are not canonical, with the bytes a fix would write.
-    let mut pending: Vec<(&Candidate, Rc<[u8]>, Vec<u8>)> = Vec::new();
+    // What: every candidate whose bytes this pass reads, gathered once and in candidate order.
+    // Why:  the object reader serves a run of request lines at one turn, and a policy that decided one candidate at a
+    //       time could never name the next one's object, so the whole list is given to it before the first read.
+    let mut to_read: Vec<&Candidate> = Vec::new();
     for candidate in version.candidates() {
         if !is_checked(candidate) {
             continue;
@@ -326,6 +328,13 @@ pub fn check_final_newline<F: RepositoryFacts>(
         {
             continue;
         }
+        to_read.push(candidate);
+    }
+    // The reads a read-ahead serves cost a lookup each, and none of them takes a turn of the reader on its own.
+    content.read_ahead(to_read.as_slice());
+    // Every checked file whose bytes are not canonical, with the bytes a fix would write.
+    let mut pending: Vec<(&Candidate, Rc<[u8]>, Vec<u8>)> = Vec::new();
+    for candidate in to_read {
         let bytes: Rc<[u8]> = match content.bytes(candidate) {
             Ok(read) => read,
             Err(outcome) => return outcome,
