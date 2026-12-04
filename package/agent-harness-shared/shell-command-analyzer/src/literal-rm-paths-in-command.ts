@@ -6,16 +6,23 @@
  findings name their line.
  A file that cannot be read gives no finding and logs why at debug level,
  because a throwing guard would fail every Bash call.
+ A file larger than {@link GUARD_FILE_READ_MAX_BYTES} gives no finding either,
+ because its text is not read:
+ one line names the file, its size and the bound.
  
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  type GuardFileRead,
+  pastTheGuardReadBoundNote,
+  readGuardFileText,
+} from './guard-file-read.ts';
 import {
   findLiteralRmPaths,
   findLiteralRmPathsInScriptFile,
@@ -34,47 +41,54 @@ import { isShellScriptFile, } from './shell-script-file.ts';
  */
 const parentLogger = tagged({ tag: 'literal-rm-paths', },);
 
-/**
- Sentinel returned when a script file cannot be read as text.
- */
-const SCRIPT_FILE_UNREADABLE: unique symbol = Symbol('script file cannot be read as text',);
-
 //endregion Logging
 
 //region File reads
 
 /**
- Reads one script file the command runs.
+ Reads one script file the command runs, and reports what stopped the read.
  
  @param path - absolute path of the file
  
- @returns the file's text, or {@link SCRIPT_FILE_UNREADABLE} when it cannot be read as text
+ @returns the file's whole text, or that it is missing, unreadable or past the read bound
  
  @example
  ```ts
  await scriptFileTextOrNone('/repo/clean.sh');
  ```
  */
-async function scriptFileTextOrNone(path: string,): Promise<string | typeof SCRIPT_FILE_UNREADABLE> {
-  try {
-    return await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error: unknown) {
+async function scriptFileTextOrNone(path: string,): Promise<GuardFileRead> {
+  /**
+   What reading the file found.
+   */
+  const read = await readGuardFileText({ path, },);
+  if (read.outcome === 'past-the-read-bound') {
     /**
-     Function-tagged logger reporting a script the guard could not read.
+     Function-tagged logger reporting a script the guard reads no part of.
      */
     const innerLogger = tagged({
       tag: scriptFileTextOrNone.name,
       l: parentLogger,
     },);
-    innerLogger.debug(
-      `script file not read, no finding from it: ${path}: ${caughtValueText(error,)}`,
-    );
-    return SCRIPT_FILE_UNREADABLE;
+    innerLogger.warn(pastTheGuardReadBoundNote({
+      path,
+      fileBytes: read.fileBytes,
+    },),);
+    return read;
   }
+  if (read.outcome !== 'unreadable')
+    return read;
+  /**
+   Function-tagged logger reporting a script the guard could not read.
+   */
+  const innerLogger = tagged({
+    tag: scriptFileTextOrNone.name,
+    l: parentLogger,
+  },);
+  innerLogger.debug(
+    `script file not read, no finding from it: ${path}: ${caughtValueText(read.cause,)}`,
+  );
+  return read;
 }
 
 //endregion File reads
@@ -139,7 +153,7 @@ async function findLiteralRmPathsInCommand({
  
  @param homeFolder - the account's home folder the script's targets are judged against
  
- @returns findings of that file, empty when it is unreadable or is no shell script
+ @returns findings of that file, empty when it is unreadable, past the read bound, or no shell script
  
  @example
  ```ts
@@ -154,11 +168,15 @@ async function findingsOfScriptFile({
   readonly homeFolder: string;
 },): Promise<readonly LiteralRmPathFinding[]> {
   /**
-   Text of the script file, absent when it cannot be read.
+   Read of the script file, absent when it is missing, unreadable or past the read bound.
    */
-  const text = await scriptFileTextOrNone(candidate.path,);
-  if ((typeof text) === 'symbol')
+  const read = await scriptFileTextOrNone(candidate.path,);
+  if (read.outcome !== 'read-whole')
     return [];
+  /**
+   Text of the script file.
+   */
+  const {text} = read;
   /**
    Whether a shell reads this file, which the command's own words or its first line settles.
    */

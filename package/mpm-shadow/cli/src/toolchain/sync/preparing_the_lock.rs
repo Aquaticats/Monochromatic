@@ -54,6 +54,7 @@ use super::super::the_command_a_remedy_prints::the_command;
 /// Imports what this file uses from `super::super::update`.
 use super::super::update::{
     OutcomeKind,
+    WhatAFailedLookupMeans,
     update_loaded,
 };
 /// Imports the record of the machine-wide lock a writing run leaves,
@@ -107,6 +108,15 @@ fn resolve_before_installing(
         http,
         host,
         false,
+        // What: a failed lookup fails this run, never holds the tool.
+        // Why: `install` is about to install the rows of the plan, so a lock written without the tool it could not
+        //  look up would install everything except the entry that started the run; a hold belongs to `update` alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // updateLoaded(loaded, scope, env, runner, http, host, false, 'fails', only, command, undefined);
+        // ```
+        WhatAFailedLookupMeans::Fails,
         only.as_ref(),
         &the_command(scope.kind, "install", ""),
         None,

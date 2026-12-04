@@ -61,7 +61,7 @@ Nothing a decision rules out is built in:
 
 ### B1. OIDC trust names an environment the assuming job lacks (High)
 - **Where:** `aws` has no environment (719-720, 732-739). Runbook step 7 (1311-1313) trusts `environment:site-publish`.
-- **Evidence:** GitHub's OIDC reference says the subject claim "includes the environment name when the job references an environment" and carries the branch name only when it does not. So `aws` presents `repo:Aquaticats/Monochromatic:ref:refs/heads/main`.
+- **Evidence:** GitHub's OIDC reference says the subject claim "includes the environment name when the job references an environment" and carries the branch name only when it does not. So `aws` presents `repo:Aquaticats/Monochromatic:ref:refs/heads/main` (corrected 2026-12-04: this repository has the immutable subject on, so it presents `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`; run 47337251580).
 - **What fails:** `AssumeRoleWithWebIdentity` is refused on the first real publish. By then `release` has created the build and the origin has moved, so the origin is new and the mirrors are old.
 - **Second problem:** step 7's check (1318), a dry run that prints the assumed role, has no job behind it. A dry run stops before `aws`.
 - **Fix:**
@@ -163,7 +163,7 @@ Nothing a decision rules out is built in:
 - **Resume-PDF gate:** the `resume-pdf-sha256` input.
 - **Server layout and timer:**
   - `InstancesMax=3`, `/srv/aquati.cat/releases`, seed `aquati.cat_0.0.0-seed` retired after "a week" (1401).
-  - The transfer file name `70-aquati.cat.transfer`, own unit and timer names (not the shipped timer), `OnBootSec=2min`, `RandomizedDelaySec=30s`.
+  - The transfer file name `70-aquati.cat.transfer` (renamed `70-aquati.cat.conf` on 2026-12-04, because systemd 255 reads only `.conf`), own unit and timer names (not the shipped timer), `OnBootSec=2min`, `RandomizedDelaySec=30s`.
   - A `/usr/bin/` path for the binary (see B4).
 - **Build id and release:**
   - Build id format `YYYY.MM.DD.HHMMSS-<commit12>`, used as the tag, with an explicit `--latest`.

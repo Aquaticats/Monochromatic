@@ -36,6 +36,16 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 export const REMOTE_REQUEST_TIMEOUT_MS = 20_000;
 
 /**
+ `User-Agent` every request sends.
+
+ The CloudFront distribution's web ACL answers 403 to a request that carries none
+ (AWS managed rule group `AWSManagedRulesCommonRuleSet`, rule `NoUserAgent_HEADER`;
+ measured 2026-12-04 on amazon.aquati.cat: `curl --user-agent ''` answered 403 and plain `curl` 200),
+ and Node sends none of its own. A browser always sends one, so no visitor meets that answer.
+ */
+export const REQUEST_USER_AGENT = 'aquati.cat-publish-verify';
+
+/**
  Header name's value when Node reports a name with no value, which it does not,
  so a reader still gets a defined value rather than an absent one.
  */
@@ -229,23 +239,27 @@ export function httpGet(
     );
   }
   /**
+   Method and headers both transports send: the user agent always, `Accept-Encoding` when asked for.
+   */
+  const requestOptions = {
+    method: 'GET',
+    headers: {
+      'user-agent': REQUEST_USER_AGENT,
+      ...(acceptEncoding === undefined ? {} : { 'accept-encoding': acceptEncoding, }),
+    },
+  };
+  /**
    The request itself, whose error and whose deadline both end the exchange.
    */
   const request: ClientRequest = (target.protocol === 'https:')
     ? httpsRequest(
       target,
-      {
-        method: 'GET',
-        ...(acceptEncoding === undefined ? {} : { headers: { 'accept-encoding': acceptEncoding, }, }),
-      },
+      requestOptions,
       onResponse,
     )
     : httpRequest(
       target,
-      {
-        method: 'GET',
-        ...(acceptEncoding === undefined ? {} : { headers: { 'accept-encoding': acceptEncoding, }, }),
-      },
+      requestOptions,
       onResponse,
     );
   request.once(

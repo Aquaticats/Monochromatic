@@ -40,6 +40,10 @@ const TASKS_RUNNING_A_COMMAND: readonly string[] = [
   'write-a-brief-for-a-review',
   'start-reviews-of-finished-branches',
   'write-a-fix-brief-for-each-review',
+  'print-the-whole-final-message-of-a-run',
+  'list-unmerged-branches-of-finished-rounds',
+  'send-a-note-to-each-run-named',
+  'list-the-notes-a-run-was-sent-and-whether-pi-took-each',
 ];
 
 /**

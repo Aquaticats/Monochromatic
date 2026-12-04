@@ -48,9 +48,11 @@ use crate::global_arguments::{
 };
 /// The facts interface this transform asks.
 use crate::repository_facts::RepositoryFacts;
+/// The directory the paths Git prints are below,
+///  and the one it printed them in.
+use crate::repository_location::effective_directory;
 /// The token copier of every transform that adds tokens.
 use crate::rule_argument_rewrite::insert_tokens;
-/// The directory the paths Git prints are below.
 use crate::worktree_identity::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
@@ -160,22 +162,30 @@ pub fn keep_nested_repositories_out_of_an_interactive_menu(
             };
         }
     };
-    let root: std::path::PathBuf = match facts.location() {
+    // The worktree top and the directory the clean runs in: Git prints the names it deletes from the second.
+    // `match` unpacks the location answer; `Ok`/`Err` are the success/failure variants.
+    let (root, printed_in): (std::path::PathBuf, std::path::PathBuf) = match facts.location() {
         Ok(location) => match worktree_root(&location.identity) {
-            Some(found) => found.to_path_buf(),
+            Some(found) => (
+                found.to_path_buf(),
+                effective_directory(found, location.prefix.as_slice()),
+            ),
             None => return CapDecision::Unchanged,
         },
         Err(_) => return CapDecision::Unchanged,
     };
-    let repositories: Vec<Vec<u8>> =
-        match nested_repositories_the_clean_deletes(deleted.as_slice(), root.as_path()) {
-            Ok(found) => found,
-            Err(message) => {
-                return CapDecision::Stopped {
-                    message,
-                };
-            }
-        };
+    let repositories: Vec<Vec<u8>> = match nested_repositories_the_clean_deletes(
+        deleted.as_slice(),
+        root.as_path(),
+        printed_in.as_path(),
+    ) {
+        Ok(found) => found,
+        Err(message) => {
+            return CapDecision::Stopped {
+                message,
+            };
+        }
+    };
     if repositories.is_empty() {
         return CapDecision::Unchanged;
     }
