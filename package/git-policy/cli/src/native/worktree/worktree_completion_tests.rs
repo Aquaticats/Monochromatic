@@ -1,17 +1,41 @@
 //! Controls for added-path worktree completion on disposable worktrees.
 
 use super::*;
+/// The mode a correction carries, which decides whether its copy is recorded at all.
+use crate::candidate_object::CandidateMode;
+/// The child that runs a control's body in a process of its own, and the program that runs it.
+use crate::child_test_process::{
+    ChildTest,
+    ProgramRunningTheTest,
+    passed,
+};
+/// The reading that makes the completion records of a pass.
+use crate::commit_worktree_records::selected_worktree_records;
+/// The correction a fix hands its install.
+use crate::direct_fix_install::InstallChange;
+/// The object format a repository names its blobs under.
+use crate::repo_read_layout::ObjectFormat;
+/// The tracer a control counts syscalls with, and the rule that a run without one fails rather than passes.
+use crate::strace_the_controls_run_under::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
 use crate::test_support::{
     fixture,
+    git,
     git_context,
     git_text,
     remove,
     repository,
 };
+/// The Git context the production runners take.
+use crate::transaction_git::GitContext;
 use crate::worktree_completion_file_inspection::{
     identity_of,
     open_nonblocking,
 };
+/// `Rc<T>` is a shared, read-only handle to bytes no step may change.
+use std::rc::Rc;
 
 /// A record for `path` moving from `original` to `intended` content.
 fn record(
@@ -377,3 +401,407 @@ fn an_error_that_is_not_a_conflict_fails_the_inspection() {
     assert!(!is_conflict_error(&error), "{error:?}");
     remove(root.as_path());
 }
+
+//region The count of reads one commit's correction makes of one worktree copy
+
+/// What:
+///  The count of the opens one pass's record and its install make of each corrected copy,
+///  and the stand-in Git that refuses the object reader beside it.
+/// Why:
+///  Both counts are taken outside the code under test,
+///  so the control cannot be made to pass by a change to that code's own counters.
+///  The tracer and the stand-in are Linux programs here (`strace`'s `-P`),
+///  so the whole region is gated on that target and every item of it is used by the one control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (process.platform !== 'linux') return; // no strace -P elsewhere
+/// ```
+#[cfg(target_os = "linux")]
+mod a_commit_reads_each_corrected_copy_once {
+    use super::*;
+
+    /// What:
+    ///  The three corrected paths this control's fixture holds.
+    /// Why:
+    ///   One path would not tell "one read per copy" from "one read for the whole install".
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const PATHS = ['a.txt', 'b.txt', 'c.txt'];
+    /// ```
+    const PATHS: [&str; 3] = ["a.txt", "b.txt", "c.txt"];
+
+    /// What:
+    ///  The variable that tells the child of this control which repository it works in.
+    /// Why:
+    ///   The fixture belongs to the parent's test thread,
+    ///  so the child is handed the folder rather than making one,
+    ///  and only the record and the install then run inside the traced process.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const CHILD = 'CLI_GIT_WORKTREE_COMPLETION_READ_COUNT_CHILD';
+    /// ```
+    const CHILD: &str = "CLI_GIT_WORKTREE_COMPLETION_READ_COUNT_CHILD";
+
+    /// What:
+    ///  The file the child writes what it reached into, for the parent to judge.
+    /// Why:
+    ///   A child's assertions are not its parent's,
+    ///  so the child reports and the parent asserts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const OUTCOME = 'read-count-outcome.txt';
+    /// ```
+    const OUTCOME: &str = "read-count-outcome.txt";
+
+    /// What:
+    ///  The file the stand-in Git writes one line per start into.
+    /// Why:
+    ///   Counting the starts is how the control sees that the install asked the object store, or did not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const STARTS = 'git-starts.log';
+    /// ```
+    const STARTS: &str = "git-starts.log";
+
+    /// What:
+    ///  The file `strace` writes one line per traced system call into.
+    /// Why:
+    ///   The count of the opens of a copy is read from here, and from nothing of the code under test.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const OPENS = 'opens.log';
+    /// ```
+    const OPENS: &str = "opens.log";
+
+    /// What:
+    ///  How many times one corrected copy is opened over the whole commit:
+    ///  once when its record is made, and once when it is installed.
+    /// Why:
+    ///   A second open inside the install is the read this round removes,
+    ///  and an open is where a whole read of the copy starts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const OPENS_PER_COPY = 2;
+    /// ```
+    const OPENS_PER_COPY: usize = 2;
+
+    /// What:
+    ///  The name this control has in the test binary, which its own child is started on.
+    /// Why:
+    ///   A child started on any other name runs nothing and passes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const CONTROL = 'worktree::worktree_completion::tests::a_commit_reads_each_corrected_copy_once::the_install_reads_each_corrected_copy_once_and_asks_no_object_reader';
+    /// ```
+    const CONTROL: &str = "worktree::worktree_completion::tests::a_commit_reads_each_corrected_copy_once::the_install_reads_each_corrected_copy_once_and_asks_no_object_reader";
+
+    /// What:
+    ///  The bytes the policy read for `path`, which its worktree copy still holds.
+    /// Why:
+    ///   The record is made only while the copy is these bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const original = (path: string) => bytes(`${path} without its final newline`);
+    /// ```
+    fn original(path: &str) -> Vec<u8> {
+        return format!("{path} without its final newline").into_bytes();
+    }
+
+    /// What:
+    ///  The bytes the policy made for `path`, which its private index entry holds.
+    /// Why:
+    ///   The correction is the final newline the policy's own pass adds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const corrected = (path: string) => bytes(`${path} without its final newline\n`);
+    /// ```
+    fn corrected(path: &str) -> Vec<u8> {
+        return format!("{path} without its final newline\n").into_bytes();
+    }
+
+    /// What:
+    ///  One correction per path of the fixture, as a policy pass hands them to the commit.
+    /// Why:
+    ///   The record and the install are both read from this list,
+    ///  which is what the pass already holds in process.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const changes = PATHS.map((path) => ({ path, mode: 'regular', original: original(path), replacement: corrected(path) }));
+    /// ```
+    fn changes() -> Vec<InstallChange> {
+        // `mut` allows filling the list in path order.
+        let mut changes: Vec<InstallChange> = Vec::new();
+        for path in PATHS {
+            changes.push(InstallChange {
+                path: path.as_bytes().to_vec(),
+                mode: CandidateMode::Regular,
+                original: Rc::from(original(path).as_slice()),
+                replacement: Rc::from(corrected(path).as_slice()),
+            });
+        }
+        // The tail expression hands the list to the caller.
+        return changes;
+    }
+
+    /// What:
+    ///  A Git stand-in that logs every start and refuses to read an object.
+    /// Why:
+    ///   The install asked the object store for bytes the pass already held,
+    ///  so a control that counts the starts sees the ask without trusting the code that makes it,
+    ///  and a run that asks fails here rather than reading an object it should not need.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const shim = script(`printf '%s\n' "$*" >> '${log}'; case " $* " in *" cat-file "*) exit 3 ;; esac; exec ${REAL_GIT} "$@"`);
+    /// ```
+    fn refusing_object_reader(root: &Path) -> (GitContext, PathBuf) {
+        let log: PathBuf = root.join(STARTS);
+        let shim: PathBuf = root.join("git-that-refuses-the-object-reader");
+        // What: the stand-in's text: one line per start, a refusal for the object reader, the real Git otherwise.
+        // Why:  the refusal is what fails a run that asks, and the log is the count a run that does not ask leaves.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // `#!/bin/sh\nprintf '%s\n' "$*" >> '${log}'\ncase " $* " in\n  *" cat-file "*) exit 3 ;;\nesac\nexec ${REAL_GIT} "$@"\n`
+        // ```
+        let script: String = format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\ncase \" $* \" in\n  *\" cat-file \"*)\n    printf 'the object reader was asked: %s\\n' \"$*\" >&2\n    exit 3\n    ;;\nesac\nexec {REAL_GIT} \"$@\"\n",
+            log = log.display(),
+        );
+        crate::test_support::executable(shim.as_path(), script.as_bytes());
+        // What: the context whose Git is the stand-in, with the in-process readers off.
+        // Why:  an in-process reader would answer the listing without a start, and the count is of the starts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const context = { realGit: shim, overlay: [...isolatedOverlay(), ...switchOff()], globalPrefix: [], commonDir: undefined };
+        // ```
+        let context: GitContext = GitContext {
+            real_git: shim,
+            overlay: crate::test_support::isolated_overlay()
+                .into_iter()
+                .chain(crate::repo_read_hook::switch_off())
+                .collect(),
+            global_prefix: Vec::new(),
+            common_dir: None,
+            step_record: crate::current_step_record::CurrentStepRecord::nothing(),
+        };
+        // The pair is the context and the log the parent reads the starts from.
+        return (context, log);
+    }
+
+    /// What:
+    ///  The body the child runs: one pass's records and their install, in a process of its own.
+    /// Why:
+    ///   Only a process the tracer starts can have its system calls counted,
+    ///  and the outcome is written where the parent reads it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function child(repository: string) { const records = selectedWorktreeRecords(...); const result = installAddedWorktreeFiles(...); writeFileSync(join(repository, OUTCOME), said); }
+    /// ```
+    fn child(repository: &Path) {
+        let (context, _log): (GitContext, PathBuf) = refusing_object_reader(repository);
+        // What: the sentences the parent judges, one per line.
+        // Why:  the child asserts nothing, so a red run still shows every fact the parent judges.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let said = '';
+        // ```
+        let mut said: String = String::new();
+        // The index the pass settled, which this fixture's own `.git/index` is.
+        let index: PathBuf = repository.join(".git").join("index");
+        match selected_worktree_records(
+            &context,
+            repository,
+            repository,
+            index.as_path(),
+            ObjectFormat::Sha1,
+            changes().as_slice(),
+        ) {
+            Ok(records) => {
+                said.push_str(format!("records {}\n", records.len()).as_str());
+                match install_added_worktree_files(
+                    &context,
+                    repository,
+                    repository,
+                    records.as_slice(),
+                    None,
+                ) {
+                    Ok(result) => {
+                        said.push_str("install ok\n");
+                        for path in &result.rewritten {
+                            said.push_str(
+                                format!("rewritten {}\n", String::from_utf8_lossy(path)).as_str(),
+                            );
+                        }
+                        for path in &result.conflicted {
+                            said.push_str(
+                                format!("conflicted {}\n", String::from_utf8_lossy(path)).as_str(),
+                            );
+                        }
+                    }
+                    Err(error) => said.push_str(format!("install failed: {}\n", error.0).as_str()),
+                }
+            }
+            Err(error) => said.push_str(format!("records failed: {}\n", error.0).as_str()),
+        }
+        std::fs::write(repository.join(OUTCOME), said.as_bytes())
+            .expect("the outcome this child's body reached");
+    }
+
+    /// What:
+    ///  A pass's corrected copies are each opened once by the record and once by the install,
+    ///  and the whole commit asks Git once, for the settled entries.
+    /// Why:
+    ///   The pass holds both the original bytes and the corrected bytes,
+    ///  so an install that reads them again from Git and opens each copy a third time pays for bytes it was handed.
+    ///  Both counts are taken outside the code under test:
+    ///  a stand-in Git that refuses the object reader, and the tracer's lines for the opens of each copy.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // prepare the fixture; run the child under `strace -P` for each copy; expect 2 opens a copy and one ls-files start
+    /// ```
+    #[test]
+    fn the_install_reads_each_corrected_copy_once_and_asks_no_object_reader() {
+        // The child's own arm: it works in the folder its parent made and starts nothing.
+        if let Some(repository) = std::env::var_os(CHILD) {
+            child(Path::new(repository.as_os_str()));
+            return;
+        }
+        let root: PathBuf = fixture("worktree-completion-read-once");
+        let repository_root: PathBuf = repository(root.as_path(), "repo");
+        for path in PATHS {
+            std::fs::write(repository_root.join(path), original(path))
+                .expect("the copy the policy read");
+        }
+        git(
+            repository_root.as_path(),
+            &["add", "--", "a.txt", "b.txt", "c.txt"],
+        );
+        // The private index holds each corrected blob, which is what a policy pass leaves there.
+        for path in PATHS {
+            let blob: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+                repository_root.as_path(),
+                root.join(format!("corrected-{path}")).as_path(),
+                corrected(path).as_slice(),
+            );
+            git(
+                repository_root.as_path(),
+                &["update-index", "--cacheinfo", "100644", blob.as_str(), path],
+            );
+        }
+        // The repository's own absolute path, which is the name its copies are opened under.
+        let canonical: PathBuf =
+            std::fs::canonicalize(&repository_root).expect("the fixture's own path");
+        if !strace_available_or_acknowledged(CONTROL) {
+            remove(root.as_path());
+            return;
+        }
+        let tracer: PathBuf = strace_program().expect("the tracer the rule above found");
+        let tracer_text: &str = tracer.to_str().expect("a tracer path that is text");
+        let opens: PathBuf = root.join(OPENS);
+        // What: the tracer's own words: follow the children, count the opens, name one copy per `-P`, write to a file.
+        // Why:  `-P` keeps the log to the calls that name a copy, so the count is of the copies and of nothing else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const words = ['-f', '-e', 'trace=openat,open', '-o', opens, ...PATHS.flatMap((p) => ['-P', join(canonical, p)])];
+        // ```
+        let mut words: Vec<String> = vec![
+            String::from("-f"),
+            String::from("-e"),
+            String::from("trace=openat,open"),
+            String::from("-o"),
+            opens.display().to_string(),
+        ];
+        for path in PATHS {
+            words.push(String::from("-P"));
+            words.push(canonical.join(path).display().to_string());
+        }
+        let borrowed: Vec<&str> = words.iter().map(String::as_str).collect();
+        let _ran: std::process::Output = passed(ChildTest {
+            exact_test: CONTROL,
+            environment: &[(CHILD, canonical.as_os_str())],
+            running_program: Some(ProgramRunningTheTest {
+                program: tracer_text,
+                arguments_before_the_test_binary: borrowed.as_slice(),
+            }),
+            ..Default::default()
+        });
+        // What: the child's own sentences about what it reached.
+        // Why:  the parent judges the record, the install and its two lists from them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const said = readFileSync(join(canonical, OUTCOME), 'utf8');
+        // ```
+        let said: String =
+            std::fs::read_to_string(canonical.join(OUTCOME)).expect("the outcome the child wrote");
+        assert!(
+            said.contains(&format!("records {}\n", PATHS.len())),
+            "every corrected copy is recorded: {said}"
+        );
+        assert!(said.contains("install ok\n"), "the install ran: {said}");
+        for path in PATHS {
+            assert!(
+                said.contains(&format!("rewritten {path}\n")),
+                "{path} is rewritten: {said}"
+            );
+        }
+        assert!(
+            !said.contains("conflicted"),
+            "no copy is reported as one that changed: {said}"
+        );
+        let starts: Vec<String> =
+            crate::recording_git::recorded_starts(canonical.join(STARTS).as_path());
+        assert_eq!(
+            starts.len(),
+            1,
+            "the whole commit asks Git once, for the settled entries: {starts:?}"
+        );
+        assert!(
+            starts[0].starts_with("ls-files --stage"),
+            "the one start is the settled-entry listing: {starts:?}"
+        );
+        // What: the tracer's lines for the calls that name a copy.
+        // Why:  each line is one open of one copy, which is where its whole read starts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const traced = readFileSync(opens, 'utf8');
+        // ```
+        let traced: String =
+            std::fs::read_to_string(opens.as_path()).expect("the tracer's own log of the opens");
+        for path in PATHS {
+            let name: String = canonical.join(path).display().to_string();
+            let opened: usize = traced
+                .lines()
+                .filter(|line| {
+                    return (line.contains("openat(") || line.contains("open("))
+                        && line.contains(name.as_str());
+                })
+                .count();
+            assert_eq!(
+                opened, OPENS_PER_COPY,
+                "{path} is opened once by the record and once by the install, and not a third time: {traced}"
+            );
+        }
+        remove(root.as_path());
+    }
+}
+
+//endregion
