@@ -366,10 +366,13 @@ fn the_service_command_takes_stop_units_of_removed_worktrees_alone() {
     }
 }
 
-/// `service` takes exactly its four words -- `status`, `settle-earlier-batches`,
-/// `stop` and `stop-units-of-removed-worktrees` --
-/// and anything else (the retired `install` and
-///  `uninstall` included, and a fifth word after any of the four) is a usage error.
+/// `service` takes exactly its four words:
+/// `status`,
+/// `settle-earlier-batches`,
+/// `stop` and `stop-units-of-removed-worktrees`.
+/// Anything else is a usage error,
+/// the retired `install` and `uninstall` included,
+/// and so is a fifth word after any of the four.
 #[test]
 fn the_service_command_takes_only_its_four_words() {
     assert_eq!(
