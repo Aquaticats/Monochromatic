@@ -6,5 +6,7 @@
 # `mise run //package/pi-plugin/rate-limit-fallback:generate:pi-fallback-limits` writes it before the
 # build, the type check and the tests read it.
 /src/pi-fallback-limits.generated.ts
-# The half-written file the generator renames over it, which exists only while it runs.
-/src/pi-fallback-limits.generated.ts.partial
+# The half-written file a run of the generator renames over it, which exists only while that run is
+# writing: the run's process and a random part sit between the two names, so two runs at once never
+# write one file. A partial a killed run left behind is never read and is never swept up.
+/src/pi-fallback-limits.generated.ts.*.partial

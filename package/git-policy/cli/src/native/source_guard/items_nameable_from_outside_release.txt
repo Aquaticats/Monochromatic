@@ -3485,6 +3485,7 @@ invocation::entry_zfs_slot_commands fn before_a_prune
 invocation::entry_zfs_slot_commands fn before_a_repair
 invocation::entry_zfs_slot_commands fn move_refusal_of
 invocation::escape_hatch const BRANCH_WORKTREE_ESCAPE_HATCH
+invocation::escape_hatch const NAME_DESCRIPTION_ESCAPE_HATCH
 invocation::escape_hatch const WORKTREE_COPY_ESCAPE_HATCH
 invocation::escape_hatch const WORKTREE_ENFORCEMENT_ESCAPE_HATCH
 invocation::external_git_command fn alias_run_directory
@@ -11096,10 +11097,10 @@ worktree_clone_mount_handler::sweep_preconditions fn pool_state
 worktree_clone_mount_handler::sweep_preconditions fn prepare
 worktree_clone_mount_handler::sweep_preconditions struct BootFacts
 worktree_clone_mount_handler::sweep_preconditions struct PreparedBoot
-worktree_clone_mount_handler::sweep_probe_record const BOOT_ID_PATH
-worktree_clone_mount_handler::sweep_probe_record enum ProbeRefusal
 worktree_clone_mount_handler::sweep_probe_record enum ProbeStanding
-worktree_clone_mount_handler::sweep_probe_record fn ProbeRefusal::message
+worktree_clone_mount_handler::sweep_probe_refusals const BOOT_ID_PATH
+worktree_clone_mount_handler::sweep_probe_refusals enum ProbeRefusal
+worktree_clone_mount_handler::sweep_probe_refusals fn ProbeRefusal::message
 worktree_clone_mount_handler::sweep_probe_record fn boot_identifier
 worktree_clone_mount_handler::sweep_probe_record fn probe_fingerprint_standing
 worktree_clone_mount_handler::sweep_probe_record fn probe_record_path
