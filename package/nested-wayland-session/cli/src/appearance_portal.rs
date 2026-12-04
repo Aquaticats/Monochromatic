@@ -50,7 +50,8 @@ use crate::{
 use anyhow::Result;
 
 /// What:
-///      Import `Borrow`, the standard-library trait that lends a reference to a value another
+///      Import `Borrow`,
+///      the standard-library trait that lends a reference to a value another
 ///           type owns (its sibling `AsRef` lends a reference for reading through a
 ///           conversion).
 /// Why:
