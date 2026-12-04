@@ -412,6 +412,11 @@ and every one of them holds there on a mount that carries what it needs.
 
 ### What this run does not cover
 
+- A guest that runs the archive the task makes on this workstation:
+  the archive has carried every target since 2026-12-03,
+  and no guest has run one,
+  because the guest this section records built its archive on the machine,
+  with the toolchain such a guest is meant not to need.
 - The library target's 192 controls,
   which the four runs of 2026-11-30 recorded above ran on the archive of that day;
   a guest now reaches them from the same archive as the executable's.
