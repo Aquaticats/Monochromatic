@@ -36,10 +36,18 @@ export const ANDROID_VIEWS = [
   'menu',
   'folders',
   'search',
+  'search-none',
   'settings',
+  'licenses',
   'template-none',
   'empty',
   'player',
+  'paused',
+  'details',
+  'trash',
+  'mode-shuffle-folder',
+  'notification',
+  'lock-screen',
 ] as const;
 
 /**
@@ -222,6 +230,15 @@ export type AndroidStep =
     | {
       readonly does: 'shot';
       readonly view: AndroidViewName;
+    }
+    | {
+      /**
+       Opens one platform surface, crops the display to the media card the platform draws for the app's session, shoots
+       it, and puts the platform back the way it was.
+       */
+      readonly does: 'shootCard';
+      readonly surface: CardSurface;
+      readonly view: AndroidViewName;
     };
 
 /**
@@ -250,6 +267,27 @@ export const TYPE_SETTLE_MS = 2_500;
  Time after a panel opens or closes before the next step, so the frame behind it has been redrawn.
  */
 export const PANEL_SETTLE_MS = 800;
+
+/**
+ Time the guest is given to finish turning its display off before it is woken again, so the lock screen is the surface
+ that answers the wake rather than the app that was on screen.
+ */
+export const SLEEP_SETTLE_MS = 1_500;
+
+/**
+ Time the platform is given to draw its media card after a surface opens: the shade animates in, and the lock screen is
+ composed after the wake.
+ */
+export const CARD_SETTLE_MS = 2_500;
+
+/**
+ Time a feedback card is given to expire on its own before the next step.
+
+ Every kind of message stays four seconds (`core/FeedbackQueue.kt`, the three `FEEDBACK_*_DURATION_MS` rows), and the
+ capture shoots within the first two; waiting the message out rather than tapping its dismiss control keeps the next
+ notice from stacking on a card the shot already holds.
+ */
+export const FEEDBACK_EXPIRY_MS = 5_000;
 
 /**
  Where along the seek bar the player views tap, so the deck's position is not the beginning of the track. A fifth of
@@ -288,6 +326,135 @@ export const PLAY_TRACK_QUERY = 'paper';
 export const MENU_FIRST_ACTION = 'Start shuffle from here';
 
 /**
+ The action of the row menu that shows a track's file details. Producer:
+ `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackMenuAction.kt`, the label of `DETAILS`, which
+ `TrackMenuPopup.kt` draws.
+ */
+export const MENU_DETAILS_ACTION = 'File details';
+
+/**
+ The action of the row menu that moves a track's file to the trash.
+ */
+export const MENU_TRASH_ACTION = 'Move to trash';
+
+/**
+ The beginning every feedback card's dismiss description carries: "Dismiss message" for an error, "Dismiss notice" for a
+ notice, and "Dismiss Undo message" for Undo. A capture waits on this prefix, so a card whose kind differs from the one
+ the step expected is still shot and read in the image rather than failing the wait.
+
+ Producer: `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt`,
+ `feedbackDismissDescription`.
+ */
+export const DISMISS_PREFIX = 'Dismiss ';
+
+/**
+ The spoken label of the feedback card's dismiss control on a plain notice. Producer:
+ `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt`, `feedbackDismissDescription`.
+ */
+export const DISMISS_NOTICE = 'Dismiss notice';
+
+/**
+ The spoken label of the feedback card's dismiss control on an Undo message, from the same producer.
+ */
+export const DISMISS_UNDO = 'Dismiss Undo message';
+
+/**
+ The spoken label of the deck's centre control while a track plays. Producer: `TransportDeck.kt`,
+ `contentDescription = if (playing) "Pause" else "Play"`.
+ */
+export const DECK_PAUSE = 'Pause';
+
+/**
+ The spoken label of the deck's centre control while the deck is paused, from the same producer.
+ */
+export const DECK_PLAY = 'Play';
+
+/**
+ The spoken label of the mode control's In order segment, which every image but the Shuffle one shows selected.
+ Producer: `TransportDeck.kt`, `modeAccessibleLabelFor`, where `IN_ORDER` reads "Play in order".
+ */
+export const MODE_IN_ORDER = 'Play in order';
+
+/**
+ The spoken label of the mode control's Shuffle segment, which carries the folder's name. Producer:
+ `TransportDeck.kt`, `modeAccessibleLabelFor`, where `SHUFFLE_PAGE` reads "Shuffle " and the folder label.
+ */
+export const MODE_SHUFFLE_FOLDER_PREFIX = 'Shuffle ';
+
+/**
+ The Search query that matches nothing in the pushed library, for the page's own no-results state.
+ */
+export const SEARCH_NONE_QUERY = 'qqq';
+
+/**
+ The phrase the platform puts in the accessibility description of the media card it draws from the app's media session.
+
+ Measured on 2026-12-03T21:34-05:00 from a dump of the running emulator's notification shade: the card is one
+ `android.view.View` whose description reads `03 Paper Lanterns is playing from Music Player`. The capture finds the
+ card by this phrase, so it crops to the rectangle the platform gives the app's own card rather than to a guess. The
+ capture of that evening found the card by it on both surfaces (the `notification` and `lock-screen` entries of
+ `doc/captures.md`).
+ */
+export const MEDIA_CARD_DESCRIPTION_MARKER = ' is playing from ';
+
+/**
+ The two platform surfaces the media card is captured from: the notification shade the app's playback notification
+ fills, and the lock screen the same media session is drawn on.
+ */
+export const CARD_SURFACES = [
+  'notification',
+  'lock-screen',
+] as const;
+
+/**
+ One surface the media card is shot from.
+ */
+export type CardSurface = typeof CARD_SURFACES[number];
+
+/**
+ The track the second colour scheme's trash session moves, and the query that reaches it.
+
+ The two schemes take two different files out of the one library the guest is pushed once per device, so the second
+ session still finds its track.
+ */
+export const TRASH_TRACK_SECOND = '03 Last Crossing';
+
+/**
+ The Search query that reaches the second colour scheme's trash track: one word, because `adb shell input text` splits
+ the words it is given and only the first would reach the field.
+ */
+export const TRASH_TRACK_QUERY_SECOND = 'crossing';
+
+/**
+ The positive button of the platform's own trash confirmation, which the capture taps after the row menu's Move to
+ trash.
+
+ Measured on 2026-12-03T21:15:45-05:00 from the dump of the running emulator: the sheet reads "Allow Music Player to move
+ this audio file to trash?" with the buttons "Deny" and "Allow". A run that cannot find this label fails at the tap and
+ prints the labels on screen, rather than shooting a frame with the sheet over the app. The capture of that evening
+ tapped it in both trash sessions (the `trash` entries of `doc/captures.md`).
+ */
+export const TRASH_CONFIRM = 'Allow';
+
+/**
+ The headline the Search page shows when a completed query matched nothing. Producer:
+ `core/SearchPageModel.kt`, `SEARCH_NO_MATCH_PREFIX` ("No results for “").
+ */
+export const SEARCH_NO_MATCH_TEXT = 'No results for';
+
+/**
+ The spoken label of the Licenses page's Back control, which tells the capture the page is up. Producer:
+ `LicensesPage.kt`, `LICENSES_BACK_DESCRIPTION`.
+ */
+export const LICENSES_BACK = 'Back to Settings';
+
+/**
+ The spoken label of the Settings page's Back control. Producer: `SettingsPage.kt`, the `settingsHeader` call whose
+ `backDescription` is this string.
+ */
+export const SETTINGS_BACK = 'Back to player';
+
+/**
  A folder the track list of the playing folder cannot show, which the folder picker does show. A session waits on it
  to know the picker is open, not on a sleep.
  */
@@ -296,9 +463,16 @@ export const PICKER_ONLY_FOLDER = 'Brindle Moss';
 /**
  The steps that start the playing track, by finding it in Search.
 
+ The query and the row it waits for can be given, which the trash sessions use so the two colour schemes take two
+ different files out of the pushed library.
+
  The keyboard is closed twice: once after the query, so the results are visible on the two-pane layouts where the Search
  field keeps the focus, and once after the result opens the track, because a layout that keeps the field alive would
  otherwise shoot the system's keyboard over the deck.
+
+ The mode control is set to In order after the track starts: the app saves the playback mode with its settings, so a
+ session would otherwise inherit whichever mode the guest's last run left, and every image but the mode one shows In
+ order.
 
  Search is the one way to a known track that every setup offers: the cover layout keeps its folders behind a picker that
  opens on the folder the app last had, so the gallery's folder is only where the app already was, while the Search
@@ -311,7 +485,15 @@ export const PICKER_ONLY_FOLDER = 'Brindle Moss';
  playSteps();
  ```
  */
-export function playSteps(): readonly AndroidStep[] {
+export function playSteps(
+  {
+    query = PLAY_TRACK_QUERY,
+    track = PLAY_TRACK,
+  }: {
+    readonly query?: string;
+    readonly track?: string;
+  } = {},
+): readonly AndroidStep[] {
   return [
     {
       does: 'tap',
@@ -323,7 +505,7 @@ export function playSteps(): readonly AndroidStep[] {
     },
     {
       does: 'typeIntoSearch',
-      text: PLAY_TRACK_QUERY,
+      text: query,
     },
     {
       does: 'wait',
@@ -334,15 +516,23 @@ export function playSteps(): readonly AndroidStep[] {
     },
     {
       does: 'waitFor',
-      label: text(PLAY_TRACK,),
+      label: text(track,),
       timeoutMs: LABEL_WAIT_MS,
     },
     {
       does: 'tap',
-      label: text(PLAY_TRACK,),
+      label: text(track,),
     },
     {
       does: 'ensurePlaying',
+    },
+    {
+      does: 'tap',
+      label: description(MODE_IN_ORDER,),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
     },
     {
       does: 'closeKeyboard',

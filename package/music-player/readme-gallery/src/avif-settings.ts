@@ -19,9 +19,10 @@ import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
 /**
- The score below which a candidate is not kept. SSIMULACRA 2 runs from 0 to 100, and the repository's rule fixes 90.
+ The score below which a candidate is not kept. SSIMULACRA 2 runs from 0 to 100; the owner set this bar to 85 on
+ 2026-12-03T21:00:36-05:00, in place of the 90 of 2026-12-02T20:48:41-05:00.
  */
-export const SSIMULACRA2_THRESHOLD = 90;
+export const SSIMULACRA2_THRESHOLD = 85;
 
 /**
  Chroma subsampling the encoder offers, as `avifenc -y` spells it.
@@ -59,7 +60,7 @@ export type AvifSettings = {
    step the search walks; naming each as a constant would say `FORTY = 40` and hide the ladder's shape. */
 /**
  The qualities the first phase walks, cheapest first. The step is coarse at the cheap end, where a capture of flat
- panels sits, and fine near 90, where the threshold lands for a capture with little detail.
+ panels sits, and fine near the top of the scale, where each step of quality costs the most bytes.
  */
 export const QUALITY_LADDER: readonly number[] = [
   40,
