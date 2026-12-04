@@ -35,6 +35,7 @@ import {
   promptFileOf,
   type BatchEntry,
 } from './batch-list.ts';
+import { batchListNameOf, } from './name-of-a-batch-list.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredText, } from './required-option-values.ts';
@@ -401,7 +402,10 @@ const batchFile = optionIn({
   option: BATCH_FILE_OPTION,
 },) || join(
   runsFolder,
-  `batch-of-${writtenOn}-${batchName}${LIST_EXTENSION}`,
+  batchListNameOf({
+    day: writtenOn,
+    batch: batchName,
+  },),
 );
 
 /**

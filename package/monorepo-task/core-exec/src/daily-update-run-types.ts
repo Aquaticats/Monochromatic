@@ -5,8 +5,11 @@
  @module
  */
 
+import type { HeldPackage, } from './daily-update-catalog-hold.ts';
 import type { FileText, } from './daily-update-file-absence.ts';
+import type { PeerConflict, } from './daily-update-peer-conflict.ts';
 import type { UpdateCommand, } from './daily-update-plan.ts';
+import type { HeldTool, } from './daily-update-update-report.ts';
 
 /**
  What a finished command reports.
@@ -29,6 +32,59 @@ export type CommandOutcome = {
    package manager's whole diagnostic block can be read out of it.
    */
   readonly outputScan: string;
+};
+
+/**
+ The tools one command of a step held apart, with the lines of its report the run could not read.
+ */
+export type HeldTools = {
+  /**
+   The command that held them, as the run logs it.
+   */
+  readonly commandLabel: string;
+  /**
+   The tools it held, in the order its report named them.
+   */
+  readonly tools: readonly HeldTool[];
+  /**
+   Lines of its report this run could not read, empty when it read all of them.
+   */
+  readonly unread: readonly string[];
+};
+
+/**
+ What one command of a group's step did, and what it held apart.
+ */
+export type CommandRun = {
+  /**
+   The problem the owner reads, empty when the command succeeded and nothing failed.
+   */
+  readonly problem: string;
+  /**
+   The family this command held back, when a peer conflict had it put one back.
+   */
+  readonly hold?: {
+    /**
+     The packages put back, with the version each was kept at.
+     */
+    readonly held: readonly HeldPackage[];
+    /**
+     The sentence the owner reads, which the journal, the notification and the commit all carry.
+     */
+    readonly sentence: string;
+    /**
+     What pnpm printed, which the record keeps so a person can read the whole of it later.
+     */
+    readonly conflict: PeerConflict;
+  };
+  /**
+   Sentences the owner reads about a tool this command held, which fail nothing.
+   */
+  readonly told?: readonly string[];
+  /**
+   What this command held apart, absent when it held nothing.
+   */
+  readonly held?: readonly HeldTools[];
 };
 
 /**
@@ -116,4 +172,9 @@ export type GroupReport = {
    Plain-language problems the owner is told about, empty when nothing went wrong.
    */
   readonly problems: readonly string[];
+  /**
+   The tools the group's steps held apart, one entry per command that held any; the tracker keeps the first night of
+   each, and a night that holds nothing leaves no trace here.
+   */
+  readonly heldTools: readonly HeldTools[];
 };
