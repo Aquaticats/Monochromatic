@@ -62,21 +62,24 @@ Run with no private-bus option,
 
 ## Root cause
 
-### The client dies before it creates a surface
+### The client dies before its surface becomes a window
 
 The client's Wayland protocol log (`WAYLAND_DEBUG=1`) for the crashing run ends
- about 100 ms in:
- it binds the registry's globals,
+ about 100 ms in.
+It binds the registry's globals,
  binds `xdg_wm_base`,
  gets the pointer and the keyboard,
- and then issues
-no `wl_compositor.create_surface`,
-no `xdg_wm_base.get_xdg_surface`,
-no `wl_shm.create_pool` and no `wl_surface.attach`.
+ and creates
+one bare `wl_surface`;
+ after that the log holds no `xdg_wm_base.get_xdg_surface`,
+ no
+`wl_shm.create_pool`,
+ no `wl_buffer` and no `wl_surface.attach` or `wl_surface.commit`.
 So nothing is wrong with the compositor's protocols,
  globals or buffer formats:
- the client never gets as far as
-asking for a surface.
+ the client dies
+with a surface that is not yet a window,
+ before any point of it belongs to anything.
 The crash happens while the toolkit applies the desktop settings it read from the private bus.
 
 ### Cause 1: the deprecated Settings Read carried one variant, not two
@@ -301,11 +304,14 @@ expected) and passes with it.
   and the package serves a stand-in on purpose,
   so a client's `FileChooser` call must keep failing there.
 - Treating this as a compositor protocol gap:
-  the client never sends a `create_surface`,
+  the client creates a bare `wl_surface` and then stops,
+  without
   `get_xdg_surface`,
-  `create_pool` or `attach`,
+  a buffer pool,
+  an attach or a commit,
   so no global,
-  buffer format or configure is involved.
+  buffer format or
+  configure is involved.
 - Removing the inherited session bus from a hosted client when no private-bus option is
   given:
   it would fix the gvfs block,
