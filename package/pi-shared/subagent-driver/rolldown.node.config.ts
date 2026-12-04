@@ -46,6 +46,7 @@ const config: NodeFlavorConfig = nodeConfig({
     'start-batches-in-turn-and-say-which-rounds-did-not-start':
       './src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts',
     'say-whether-a-held-batch-may-start-this-pass': './src/say-whether-a-held-batch-may-start-this-pass.ts',
+    'how-many-cut-rounds-to-resume-this-pass': './src/how-many-cut-rounds-to-resume-this-pass.ts',
     'name-held-batches-the-pool-refuses-past-one-pass':
       './src/name-held-batches-the-pool-refuses-past-one-pass.ts',
     'hold-a-batch-until-every-named-round-has-merged': './src/hold-a-batch-until-every-named-round-has-merged.ts',

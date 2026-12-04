@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   utimes,
   writeFile,
@@ -26,6 +27,20 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  BatchFileError,
+  CEILING_ROUNDS,
+  RESUME_STEP_ROUNDS,
+  RESUME_WINDOW_SECONDS,
+  batchEntriesOf,
+  batchKeptLineOf,
+  cutRoundsLineOf,
+  longestWaitingFirst,
+  roundsKeptInBatch,
+  roundsToStartAgain,
+  waitedSecondsOfRounds,
+  writeBatchFileWhole,
+} from '../dist/final/node/index.mjs';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -185,7 +200,7 @@ async function makeFolder({
     '#!/usr/bin/env bash',
     'case "$*" in',
     `  *list-units*) ${listUnits} ;;`,
-    '  *) printf \'%s\\n\' inactive ;;',
+    String.raw`  *) printf '%s\n' inactive ;;`,
     'esac',
     '',
   ].join('\n',),);
@@ -280,9 +295,384 @@ function linesOf({ stdout, }: { readonly stdout: string },): readonly string[] {
     },);
 }
 
+/**
+ One round of a batch list, of the two fields the queue writes: its run's name and the branch its run works on.
+ */
+type BatchRound = {
+  /**
+   The run's name.
+   */
+  readonly name: string;
+
+  /**
+   The branch the run's work goes on.
+   */
+  readonly branch: string;
+};
+
+/**
+ Reads a batch list of the rounds a test names.
+
+ @param names - the run names, in the order the list is written
+
+ @returns the entries
+
+ @example
+ ```ts
+ const entries = batchOf(['r-1', 'r-2'],);
+ ```
+ */
+function batchOf(names: readonly string[],): readonly BatchRound[] {
+  return names.map(function entryOf(name,) {
+    return {
+      name,
+      branch: `feat/${name}`,
+    };
+  },);
+}
+
 await describe({
   name: '',
   children: [
+    //region The reading itself, before the command that prints it
+
+    describe({
+      name: roundsToStartAgain.name,
+      children: [
+        it({
+          name: 'answers none while the pool cut a run, whatever the ceiling leaves',
+          fn: async () => {
+            expect(roundsToStartAgain({
+              cuts: 3,
+              rounds: 4,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+            },),).toBe(0,);
+            expect(roundsToStartAgain({
+              cuts: 1,
+              rounds: 0,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+            },),).toBe(0,);
+          },
+        },),
+        it({
+          name: 'answers the room the ceiling leaves when that is less than the step',
+          fn: async () => {
+            expect(roundsToStartAgain({
+              cuts: 0,
+              rounds: CEILING_ROUNDS - 1,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+            },),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'answers the step when the ceiling leaves more room than the step',
+          fn: async () => {
+            expect(roundsToStartAgain({
+              cuts: 0,
+              rounds: 5,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+            },),).toBe(RESUME_STEP_ROUNDS,);
+          },
+        },),
+        it({
+          name: 'never answers below zero, at the ceiling and past it',
+          fn: async () => {
+            expect(roundsToStartAgain({
+              cuts: 0,
+              rounds: CEILING_ROUNDS,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+            },),).toBe(0,);
+            expect(roundsToStartAgain({
+              cuts: 0,
+              rounds: CEILING_ROUNDS + 5,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+            },),).toBe(0,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: cutRoundsLineOf.name,
+      children: [
+        it({
+          name: 'names the cuts, the window in minutes, the rounds running, the ceiling, the step and the number',
+          fn: async () => {
+            expect(cutRoundsLineOf({
+              cuts: 0,
+              windowSeconds: RESUME_WINDOW_SECONDS,
+              rounds: CEILING_ROUNDS - 1,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+              answer: 1,
+            },),).toBe('the pool cut 0 run(s) in the last 5 minutes; 19 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 1',);
+          },
+        },),
+        it({
+          name: 'says why a cut inside the window answers none',
+          fn: async () => {
+            /**
+             The line a pass prints after a cut.
+             */
+            const line = cutRoundsLineOf({
+              cuts: 3,
+              windowSeconds: RESUME_WINDOW_SECONDS,
+              rounds: 5,
+              ceiling: CEILING_ROUNDS,
+              step: RESUME_STEP_ROUNDS,
+              answer: 0,
+            },);
+            expect(line,).toContain('the pool cut 3 run(s) in the last 5 minutes, so the 5 minutes after a cut have not passed',);
+            expect(line,).toContain('this pass starts at most 0',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: roundsKeptInBatch.name,
+      children: [
+        it({
+          name: 'keeps the rounds that waited longest, longest first',
+          fn: async () => {
+            /**
+             Nine rounds, written newest first, whose waits run the other way.
+             */
+            const entries = batchOf([
+              'r-newest',
+              'r-2',
+              'r-3',
+              'r-4',
+              'r-5',
+              'r-6',
+              'r-7',
+              'r-8',
+              'r-oldest',
+            ],);
+            /**
+             The moment each round waited since, in seconds: the last written waited longest.
+             */
+            const waitedSeconds: Readonly<Record<string, number>> = {
+              'r-newest': 900,
+              'r-2': 800,
+              'r-3': 700,
+              'r-4': 600,
+              'r-5': 500,
+              'r-6': 400,
+              'r-7': 300,
+              'r-8': 200,
+              'r-oldest': 100,
+            };
+            expect(roundsKeptInBatch({
+              entries,
+              answer: 3,
+              waitedSeconds,
+            },).map(function nameOf(entry,) {
+              return entry.name;
+            },),).toEqual([
+              'r-oldest',
+              'r-8',
+              'r-7',
+            ],);
+          },
+        },),
+        it({
+          name: 'reads a round with no finished run as waited since the beginning',
+          fn: async () => {
+            expect(longestWaitingFirst({
+              entries: batchOf(['r-finished', 'r-never'],),
+              waitedSeconds: { 'r-finished': 10, 'r-never': 0, },
+            },).map(function nameOf(entry,) {
+              return entry.name;
+            },),).toEqual([
+              'r-never',
+              'r-finished',
+            ],);
+          },
+        },),
+        it({
+          name: 'leaves the whole list, in its own order, when the pass may start none',
+          fn: async () => {
+            /**
+             Three rounds of one list.
+             */
+            const entries = batchOf(['r-newest', 'r-2', 'r-oldest'],);
+            expect(roundsKeptInBatch({
+              entries,
+              answer: 0,
+              waitedSeconds: { 'r-newest': 900, 'r-2': 500, 'r-oldest': 100, },
+            },),).toBe(entries,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: waitedSecondsOfRounds.name,
+      children: [
+        it({
+          name: 'reads a round\'s newest finished run and a round with no finished run as the beginning',
+          fn: async () => {
+            await using folder = await makeFolder({
+              summaries: [],
+              roundsRunning: 0,
+              rounds: [
+                { name: 'r-old', branch: 'feat/r-old', finishedSecondsAgo: 600, },
+                { name: 'r-recent', branch: 'feat/r-recent', finishedSecondsAgo: 60, },
+                { name: 'r-never', branch: 'feat/r-never', },
+              ],
+            },);
+            /**
+             The moment each round waited since.
+             */
+            const waited = await waitedSecondsOfRounds({
+              runsFolder: folder.runs,
+              names: ['r-old', 'r-recent', 'r-never',],
+            },);
+            expect(waited['r-never'],).toBe(0,);
+            expect(waited['r-old'],).toBeLessThan(waited['r-recent'] ?? 0,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: batchEntriesOf.name,
+      children: [
+        it({
+          name: 'reads a list of entries',
+          fn: async () => {
+            expect(batchEntriesOf({
+              shown: '[{"name":"r-1","branch":"feat/r-1"}]',
+              file: '/runs/batch.json',
+            },).map(function nameOf(entry,) {
+              return entry.name;
+            },),).toEqual(['r-1',],);
+          },
+        },),
+        it({
+          name: 'refuses a file that is no JSON, in one line naming it',
+          fn: async () => {
+            /**
+             What the reading answered.
+             */
+            let caught: unknown;
+            try {
+              batchEntriesOf({
+                shown: 'not json',
+                file: '/runs/batch.json',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(BatchFileError,);
+            expect((caught as Error).message,).toContain('/runs/batch.json',);
+            expect((caught as Error).message,).toContain('no JSON',);
+          },
+        },),
+        it({
+          name: 'refuses a file that is no list of entries, in one line naming it',
+          fn: async () => {
+            /**
+             What the reading answered.
+             */
+            let caught: unknown;
+            try {
+              batchEntriesOf({
+                shown: '{"name":"r-1"}',
+                file: '/runs/batch.json',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(BatchFileError,);
+            expect((caught as Error).message,).toContain('/runs/batch.json',);
+            expect((caught as Error).message,).toContain('no JSON array of entries',);
+          },
+        },),
+        it({
+          name: 'refuses an entry that names no run, in one line naming the file and the entry',
+          fn: async () => {
+            /**
+             What the reading answered.
+             */
+            let caught: unknown;
+            try {
+              batchEntriesOf({
+                shown: '[{"branch":"feat/r-1"}]',
+                file: '/runs/batch.json',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(BatchFileError,);
+            expect((caught as Error).message,).toContain('/runs/batch.json: entry 1',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: batchKeptLineOf.name,
+      children: [
+        it({
+          name: 'says which rounds the list keeps, and says that a list whole for a later pass is whole',
+          fn: async () => {
+            expect(batchKeptLineOf({
+              file: '/runs/batch.json',
+              kept: batchOf(['r-1', 'r-2'],),
+              ofRounds: 9,
+              answer: 2,
+            },),).toBe('the batch list /runs/batch.json keeps 2 of 9 round(s), the longest wait first: r-1, r-2',);
+            expect(batchKeptLineOf({
+              file: '/runs/batch.json',
+              kept: batchOf(['r-1', 'r-2'],),
+              ofRounds: 2,
+              answer: 0,
+            },),).toBe('the batch list /runs/batch.json is left whole with 2 round(s), because this pass may start none of them',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: writeBatchFileWhole.name,
+      children: [
+        it({
+          name: 'writes the list whole under a dotted name and leaves none of it behind',
+          fn: async () => {
+            await using folder = await makeFolder({
+              summaries: [],
+              roundsRunning: 0,
+            },);
+            /**
+             The folder the list is written in, which holds nothing else of the list's name afterwards.
+             */
+            const entries = batchOf(['r-1', 'r-2'],);
+            await writeBatchFileWhole({
+              file: folder.batch,
+              entries,
+            },);
+            /**
+             What the file holds now.
+             */
+            const shown = await readFile(
+              folder.batch,
+              'utf8',
+            );
+            expect(JSON.parse(shown,),).toEqual(entries,);
+            expect((await readdir(folder.path,)).filter(function dotted(name,) {
+              return name.startsWith('.',);
+            },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The reading itself, before the command that prints it
     describe({
       name: 'how-many-cut-rounds-to-resume-this-pass',
       children: [
@@ -346,7 +736,7 @@ await describe({
             },);
             expect(linesOf({ stdout: asked.stdout, },)[0],).toBe('1',);
             expect(linesOf({ stdout: asked.stdout, },)[1],).toContain('19 round(s) are running',);
-            expect(linesOf({ stdout: asked.stdout },)[1],).toContain('the ceiling is 20',);
+            expect(linesOf({ stdout: asked.stdout },)[1],).toContain('against a ceiling of 20',);
           },
         },),
         it({

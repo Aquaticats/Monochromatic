@@ -13,11 +13,12 @@ Four more commands start those runs:
 `retry-pi-run-start-until-a-pool-has-room` waits for a slot,
 and `start-pi-runs-from-a-batch-list` starts a whole list of runs.
 
-Eight more commands start,
+Nine more commands start,
 hold and wait for rounds the way the coordinating session's own scripts did until 2026-12-02:
 `start-held-batches-at-the-writers-pace` runs one pass over a queue of held batches,
 `start-batches-in-turn-and-say-which-rounds-did-not-start` starts one batch and says which of its rounds did not start,
 `say-whether-a-held-batch-may-start-this-pass` is the test a pass puts to the pools,
+`how-many-cut-rounds-to-resume-this-pass` says how many cut rounds a pass may start again,
 `name-held-batches-the-pool-refuses-past-one-pass` finds a held batch the pool refuses,
 `hold-a-batch-until-every-named-round-has-merged` releases a batch once its rounds have merged,
 `wait-for-the-rounds-a-session-acts-on` waits for a round to merge or end,
@@ -2488,6 +2489,98 @@ and the line says the loop wrote no line about a cut round.
 A count of the rounds running it cannot read is no `yes` either:
 the line says what the service manager answered,
 and the manager's silence is never read as no rounds running.
+
+### `how-many-cut-rounds-to-resume-this-pass`
+
+`--runs-folder`,
+`--window-seconds`,
+`--ceiling-rounds`,
+`--step`,
+and `--batch-file`.
+
+It prints how many of the cut rounds one pass of the loop that starts cut rounds again may start,
+then one line that says why,
+and,
+given a batch list,
+a third line about what the list holds now:
+
+```text
+1
+the pool cut 0 run(s) in the last 5 minutes; 19 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 1
+```
+
+A run the pool cut inside the window is the five minutes after a cut,
+and those must pass before any cut round starts again,
+so a cut inside the window answers `0`.
+Otherwise the answer is the smaller of the step and the room the ceiling leaves,
+which is the ceiling minus the rounds running,
+and never below zero.
+
+The cuts are the ones the gate counts,
+by the same two texts and over the same summaries:
+`CUT_TEXTS` and `summariesInWindow` in `whether-a-held-batch-may-start-this-pass.ts`.
+The rounds running are counted by `roundsGoingOf` from the listing the service manager gives,
+so neither question is read a second way here.
+A count of the rounds running this command cannot read is no answer at all:
+its one line says what the manager answered,
+it prints no number,
+and it exits non-zero.
+
+Each number is an option,
+and each is the one the record of 2026-12-02 states:
+
+- `--window-seconds` is 300,
+  which is one pass of the loop and longer than the two-minute hold the provider gave that day.
+  The record:
+  "In 23 runs the window that ended first was two minutes off,
+  against the 60,000 ms Pi's retry waits,
+  so the request was not waited for at all"
+  (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
+  section "What a day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00").
+- `--ceiling-rounds` is 20,
+  which this command reads from the gate's own constant (`CEILING_ROUNDS`),
+  so one number in this package owns it rather than two.
+  The handover entry of 2026-12-02T21:23:30-05:00
+  (`doc/handover/cli-git-rust-implementation.md`)
+  states it with the step:
+
+  > the resume loop starts none in the five minutes after a cut,
+  > then up to six a pass,
+  > and neither it nor the starter of held batches goes past twenty rounds running
+
+- `--step` is 6.
+  The record of the same section states both the step and the ceiling:
+
+  > its loop that starts cut rounds again now starts none in the five minutes after a cut,
+  > then up to six a pass,
+  > and never past twenty rounds running,
+  > where it had started none for a quarter of an hour and then two a pass
+
+The six and the ceiling await a measurement under the plugin's wait.
+Commit `afcd6680dc` (2026-12-02T23:21:06-05:00) changed the premise:
+a request now waits out a short window instead of ending its run,
+so a cut inside the window means something other than what it meant on 2026-12-02,
+and the six and the ceiling were read under the older behaviour
+(that record's section "What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again").
+A session measures them again under the plugin's wait;
+this package does not,
+because a measurement of the pool takes many rounds and provider requests.
+
+Given `--batch-file`,
+the command keeps the list to the answer:
+those of its rounds that have waited longest,
+where a round's wait is the moment of its newest finished run,
+and a round with no finished run has waited since the beginning.
+The file is written whole under a dotted name and renamed into place,
+so a launcher never reads half a list.
+A pass that may start none keeps the whole list:
+the list is the queue the pass after it starts,
+and the answer alone tells a launcher to start none.
+A list that cannot be read,
+or that is no list of entries,
+is one line naming the file and why,
+and a non-zero status with no number:
+nothing of the file is written before the whole of it is known.
 
 ### `name-held-batches-the-pool-refuses-past-one-pass`
 

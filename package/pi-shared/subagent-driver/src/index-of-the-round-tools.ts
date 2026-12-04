@@ -75,6 +75,19 @@ export {
   whyLineOf,
 } from './whether-a-held-batch-may-start-this-pass.ts';
 export {
+  BatchFileError,
+  batchEntriesOf,
+  batchKeptLineOf,
+  cutRoundsLineOf,
+  longestWaitingFirst,
+  RESUME_STEP_ROUNDS,
+  RESUME_WINDOW_SECONDS,
+  roundsKeptInBatch,
+  roundsToStartAgain,
+  waitedSecondsOfRounds,
+  writeBatchFileWhole,
+} from './how-many-cut-rounds-may-start-again.ts';
+export {
   type WaitedItem,
   RoundBranchError,
   WAITED_KINDS,
