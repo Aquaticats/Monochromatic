@@ -88,3 +88,19 @@ pub const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
 /// const THE_REPORT_WAS_LOST_EXIT_CODE = 1;
 /// ```
 pub const THE_REPORT_WAS_LOST_EXIT_CODE: i32 = 1;
+
+/// What:
+/// The status `update` ends with when it wrote the lock and held tools whose lookups failed.
+/// Why:
+/// 1 already means "nothing was written" for this command,
+/// and 2 is a bad command line or a file that cannot be read,
+/// so neither tells a caller that the lock moved.
+/// 3 is the smallest number no other meaning of this program takes,
+/// and a caller reads it as "the lock holds what could be resolved".
+/// The report's lines that start with `held` name the tools left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_UPDATE_HELD_TOOLS_EXIT_CODE = 3;
+/// ```
+pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = 3;
