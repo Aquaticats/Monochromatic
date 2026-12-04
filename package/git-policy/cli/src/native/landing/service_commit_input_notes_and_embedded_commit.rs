@@ -51,9 +51,11 @@ use crate::service_route::{
     choose_route_or_reason,
     non_empty_path_variable,
     remembered_own_executable,
+    starting_the_server_of,
     worktree_git_dir,
 };
 use crate::service_server::Bind;
+use crate::service_server_start_what_a_start_needs::ServerToStart;
 /// Standard error as a stream whose lines a thread of their own writes.
 use crate::standard_error_off_the_calling_thread::{
     StandardErrorHand,
@@ -333,12 +335,20 @@ pub(crate) fn embedded_commit(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { address, provision, host } = routeForThisWorktree(invocation, timing); // throws outside a repository
+/// const { address, provision, host, server } = routeForThisWorktree(invocation, timing); // throws outside a repository
 /// ```
 pub(crate) fn route_for_this_worktree(
     invocation: &CommitInvocation<'_>,
     timing: &mut CommitTiming,
-) -> Result<(Bind, Option<ProvisionHost>, Option<ServiceHost>), TransactionStop> {
+) -> Result<
+    (
+        Bind,
+        Option<ProvisionHost>,
+        Option<ServiceHost>,
+        Option<ServerToStart>,
+    ),
+    TransactionStop,
+> {
     // What:     the runtime directory and the bus address, read in the one place this crate reads them.
     // Why:      a release reads this session's own two facts, and a build made for tests reads only what the
     //           control that started its body handed in, so a test process reaches this account's manager only
@@ -365,7 +375,15 @@ pub(crate) fn route_for_this_worktree(
     let Some(git_dir) = worktree_git_dir(invocation.context, invocation.cwd) else {
         return Err(repository_not_found(invocation));
     };
-    let route: Result<Route, NoRoute> = choose_route_or_reason(&RouteInputs {
+    // What: The facts both questions read: the session's places, the wrapper's own program, and the worktree's Git directory.
+    // Why:  The route is one answer and the start beside it is another, and both are decided from the same environment; a
+    //       second read of it could name a folder the first did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inputs = { runtimeDir: runtime, namedRuntimeDir: named, busAddress, configHome, stateHome, home, ownExecutable: rememberedOwnExecutable(), realGit, gitDir };
+    // ```
+    let inputs: RouteInputs<'_> = RouteInputs {
         runtime_dir: runtime.as_deref(),
         named_runtime_dir: named.as_deref(),
         bus_address: bus_address.as_deref(),
@@ -375,7 +393,8 @@ pub(crate) fn route_for_this_worktree(
         own_executable: remembered_own_executable(),
         real_git: invocation.context.real_git.as_path(),
         git_dir: git_dir.as_path(),
-    });
+    };
+    let route: Result<Route, NoRoute> = choose_route_or_reason(&inputs);
     let Route {
         address,
         provision: provisioning,
@@ -384,10 +403,20 @@ pub(crate) fn route_for_this_worktree(
         Ok(reached) => reached,
         Err(reason) => return Err(refusal_without_route(reason, git_dir.as_path())),
     };
+    // What: The same worktree's server, which a commit carries beside the route even where the route starts nothing.
+    // Why:  A command that finds the address taken and nothing greeting may end the service the note names and start a fresh
+    //       one, once (`service_commit_starts_the_server.rs`), and that start is this value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const server = startingTheServerOf(inputs)?.server();
+    // ```
+    let server: Option<ServerToStart> =
+        starting_the_server_of(&inputs).map(|host| return host.server());
     // From here on the commit is recorded; one that stopped above, in a session with no place of its own for a service, took no
     //  time worth splitting and leaves no record (nothing it does changes the repository).
     timing.place_at(git_dir.as_path());
-    return Ok((address, provisioning, starting));
+    return Ok((address, provisioning, starting, server));
 }
 
 /// What:

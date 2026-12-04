@@ -631,9 +631,10 @@ fn messages_quote_their_constants_and_facts() {
     assert!(
         render(&ClientFailure::RepositoryFull(String::from("/work/repo"))).contains("/work/repo")
     );
-    // What a service that stopped leaves a person to do: read the state of this worktree's service, restart the one unit it
-    //  names, and read whether the commit was made. A restart of every service of the account is what these words must never
-    //  ask for, and what the wildcard `RESTART_COMMAND` of the other failures still does.
+    // What a service that stopped leaves a person to do: read the state of this worktree's service,
+    //  stop that one service, and read whether the commit was made.
+    //  A restart of every service of the account is what these words must never ask for,
+    //  and what the wildcard `RESTART_COMMAND` of the other failures still does.
     for failure in [
         ClientFailure::ServiceSilent,
         ClientFailure::ServiceNotReading {
@@ -648,7 +649,7 @@ fn messages_quote_their_constants_and_facts() {
         },
     ] {
         let words: String = render(&failure);
-        for command in [STATUS_COMMAND, RESTART_ONE_UNIT_COMMAND] {
+        for command in [STATUS_COMMAND, STOP_THE_SERVICE_COMMAND] {
             assert!(
                 words.contains(command),
                 "{failure:?} names {command}: {words}"

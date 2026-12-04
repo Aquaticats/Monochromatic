@@ -80,7 +80,6 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     NOTHING_CHANGED,
     NOTHING_CHANGED_AND_THE_STAGED_WORK,
     RESTART_COMMAND,
-    RESTART_ONE_UNIT_COMMAND,
     STATUS_COMMAND,
     STOP_COMMAND,
     path_text,
