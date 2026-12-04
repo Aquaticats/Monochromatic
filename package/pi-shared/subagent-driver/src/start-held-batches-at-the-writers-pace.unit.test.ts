@@ -500,8 +500,9 @@ await describe({
             },),).toHaveLength(1,);
             expect(ran.stdout,).toContain('Cannot find module',);
             expect(ran.stdout,).not.toContain('started the held batch',);
-            // The file stays: the next pass takes the same batch again, which is what the queue is for.
-            expect(await readdir(folder.waiting,),).toEqual(['98-a-round',],);
+            // The file stays, with the count of its failed starts beside it: the next pass takes the same batch again, which is what
+            // the queue is for, until that count reaches the pass's bound.
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
             expect(await readdir(folder.started,),).toEqual([],);
           },
         },),
@@ -520,7 +521,7 @@ await describe({
             const ran = await runTheStarter({ folder, launcher: folder.launcher, },);
             expect(ran.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read); its file 98-a-round stays in the waiting folder',);
             expect(ran.stdout,).not.toContain('started the held batch',);
-            expect(await readdir(folder.waiting,),).toEqual(['98-a-round',],);
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
             expect(await readdir(folder.started,),).toEqual([],);
           },
         },),
@@ -538,7 +539,7 @@ await describe({
              */
             const ran = await runTheStarter({ folder, launcher: folder.launcher, },);
             expect(ran.stdout,).toContain('NOT STARTED: a-round (FAILED TO START: a-round-round (see a-round-round-start-failure.log))',);
-            expect(await readdir(folder.waiting,),).toEqual(['98-a-round',],);
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
           },
         },),
         it({
