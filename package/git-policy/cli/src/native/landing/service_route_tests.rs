@@ -105,6 +105,7 @@ fn inputs<'a>(
 ) -> RouteInputs<'a> {
     return RouteInputs {
         runtime_dir: Some(machine.runtime.as_path()),
+        named_runtime_dir: Some(machine.runtime.as_path()),
         bus_address,
         config_home: None,
         state_home: None,

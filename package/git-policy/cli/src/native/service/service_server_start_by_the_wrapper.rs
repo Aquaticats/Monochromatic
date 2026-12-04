@@ -20,11 +20,19 @@
 //!  so only one bind succeeds.
 //!  The wait for the greeting has its own bound,
 //!  so a service that starts and dies is reported rather than waited for.
-//!  What this file does not do is ask a service manager:
-//!  a manager is an enhancement another round builds (`service_server_start_through_the_manager.rs` on the branch this
-//!  round was surveyed on),
-//!  and the base is whole with none (`doc/decision/`
-//!  `cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
+//!  Where this session has a service manager of its own,
+//!  the server is started as a transient scope of it
+//!  (`service_server_start_through_the_manager.rs`),
+//!  and that is an enhancement of this base and never a condition of it:
+//!  a manager that is absent,
+//!  slow,
+//!  refusing or in error costs a command nothing,
+//!  and every failure of the ask falls through to the plain start below,
+//!  once,
+//!  with no message.
+//!  The base is whole with no manager,
+//!  which `doc/decision/`
+//!  `cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md` records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,6 +56,11 @@ use crate::service_server::Bind;
 use crate::service_server_start_spawns_a_detached_process::{
     Detached,
     spawn,
+};
+use crate::service_server_start_through_the_manager::{
+    SCOPE_START_EXTRA,
+    probe,
+    start as start_through_the_manager,
 };
 use crate::service_server_start_what_a_start_needs::{
     ServerToStart,
@@ -107,6 +120,46 @@ pub(crate) fn start_within(
     server: &ServerToStart,
     wait: Duration,
 ) -> StartAttempt {
+    return start_seamed(server, wait, &mut ask_the_manager);
+}
+
+/// What:
+///  The manager's own start,
+///  as this start and a control hand it in:
+///  the number the middle process reported for the manager's program,
+///  when it reported one.
+/// Why:
+///  It is the one call the enhancement adds to the start,
+///  and a control gives a scope that reports no number or starts its server late without a manager being installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// askTheManager(program, server) // the manager's start, or its refusal
+/// ```
+fn ask_the_manager(
+    program: &Path,
+    server: &ServerToStart,
+) -> std::io::Result<Option<i32>> {
+    return start_through_the_manager(program, server);
+}
+
+/// What:
+///  `start_within` with the manager's own start given by the caller.
+/// Why:
+///  A control hands in a scope that answers nothing,
+///  one that reports no number and starts its server late,
+///  and one whose service the worktree's own note proves,
+///  so the ending and the fallback are the ones this file ships and never a stand-in of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startSeamed(server, wait, managerStart) // StartAttempt
+/// ```
+pub(crate) fn start_seamed(
+    server: &ServerToStart,
+    wait: Duration,
+    manager_start: &mut dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>,
+) -> StartAttempt {
     // What: Whether anything holds the address is asked before the greeting is: one connect costs the connect and no read.
     // Why:  A service that takes the connection and says nothing spends a second of `GREETING_READ`, and the caller waits for
     //       a service that is there either way.
@@ -137,6 +190,32 @@ pub(crate) fn start_within(
         server.instance.as_str(),
         server.git_dir.as_path(),
     );
+    // What: Where this session has a manager of its own and it answers a probe within its bound, the server is started as a transient scope of that manager.
+    // Why:  The scope gives the server a cgroup of its own, so a kill under memory pressure in the command's own cgroup cannot end it
+    //       (`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`), and every failure of the ask falls
+    //       through to the base's own start below, once, with no message a person reads.
+    if let Some(manager) = server.manager.as_deref()
+        && probe(manager)
+    {
+        // What: The scope is asked for in the manager's own words, and a manager that refuses that ask made no scope.
+        // Why:  `systemd-run` exits nonzero when it could not create the scope, and its exit status is the whole answer:
+        //       a refusal here is "no enhancement" and never an error of the commit.
+        let (_scope_asked, _leader): (bool, Option<i32>) = match manager_start(manager, server) {
+            Ok(number) => (true, number),
+            Err(_refused) => (false, None),
+        };
+        // What: The scope's start is waited for the base's own wait plus `SCOPE_START_EXTRA`, and the base's start follows when it does not greet.
+        // Why:  The manager's call sits between the server's word and the server's bind, so a scope is given the extra second this round ships.
+        //       A scope that does not greet in that time is ended before the base's start, which the change that follows makes its own.
+        let deadline: Instant = Instant::now() + wait + SCOPE_START_EXTRA;
+        let greeted: bool = matches!(
+            waits_for_a_greeting_of(&server.address, deadline, None),
+            Waited::Greeted
+        );
+        if greeted {
+            return StartAttempt::Greeted;
+        }
+    }
     let deadline: Instant = Instant::now() + wait;
     let mut attempt: usize = 0;
     loop {

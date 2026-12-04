@@ -30,23 +30,6 @@
 //! const ended = endTheService(dir, instance, { only: leader }); // 'sent' | 'gone' | 'unproven' | 'not-ours'
 //! ```
 
-// What:
-//  The door has no caller in the release yet:
-//  rounds A4, A5 and B1 of
-//  `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`
-//  are what call it, and this round proves it through its own controls.
-// Why:
-//  Every item of this file is reached from that door, so the compiler would report the whole file as code nothing
-//  uses until the first of those rounds lands.
-//  The line goes when it does.
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the door waits for rounds A4, A5 and B1 (doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md); delete this line when the first of them lands"
-    )
-)]
-
 /// What:
 ///  `ServerProcess` is the process a note names (its number and its birth identity),
 ///  `path` names an instance's note beside its socket,

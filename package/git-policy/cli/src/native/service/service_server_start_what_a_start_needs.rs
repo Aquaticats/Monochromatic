@@ -91,6 +91,16 @@ pub struct ServerToStart {
     /// The wrapper's own executable,
     /// which is the service's program too.
     pub program: PathBuf,
+    /// What:
+    ///  The manager's own client program this command may ask for a scope,
+    ///  and nothing when the base starts the server itself.
+    /// Why:
+    ///  The decision belongs where the environment is read
+    ///  (`service_host_of_a_worktree.rs`'s `manager_of_this_session`),
+    ///  and a start must not read it again:
+    ///  a control hands in the answer it pins,
+    ///  and every failure of the ask falls through to the plain start.
+    pub manager: Option<PathBuf>,
 }
 
 impl ServerToStart {

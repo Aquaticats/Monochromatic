@@ -183,6 +183,13 @@ pub fn remembered_own_executable() -> Option<&'static Path> {
 pub struct RouteInputs<'a> {
     /// `XDG_RUNTIME_DIR`.
     pub runtime_dir: Option<&'a Path>,
+    /// What:
+    ///  `XDG_RUNTIME_DIR` as this program resolved it,
+    ///  or nothing when the route fell back to a folder under the home.
+    /// Why:
+    ///  The enhancement asks a manager only for the session whose runtime directory the environment named,
+    ///  and a fallback folder is no session (`service_server_start_through_the_manager.rs`).
+    pub(crate) named_runtime_dir: Option<&'a Path>,
     /// `DBUS_SESSION_BUS_ADDRESS`.
     pub bus_address: Option<&'a str>,
     /// `XDG_CONFIG_HOME`.
@@ -358,6 +365,15 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
                 git: inputs.real_git.to_path_buf(),
                 instance,
                 git_dir: inputs.git_dir.to_path_buf(),
+                // What: the runtime directory the environment named, and only while it is the one the route uses.
+                // Why:  a folder this program fell back to is no session, so no manager is asked for it (issue 6293).
+                named_runtime_dir: inputs
+                    .named_runtime_dir
+                    .filter(|named| {
+                        return *named == runtime_dir;
+                    })
+                    .map(Path::to_path_buf),
+                bus_address: inputs.bus_address.map(str::to_string),
             };
             return Ok(Route {
                 address: socket,
@@ -657,6 +673,7 @@ pub fn route_from_environment(
         crate::session_runtime_directory_and_bus_address::bus_address();
     return choose_route(&RouteInputs {
         runtime_dir: runtime.as_deref(),
+        named_runtime_dir: named.as_deref(),
         bus_address: bus_address.as_deref(),
         config_home: config_home.as_deref(),
         state_home: state_home.as_deref(),

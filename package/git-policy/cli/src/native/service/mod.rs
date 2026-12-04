@@ -395,6 +395,11 @@
 //! - `service_server_start_what_a_start_needs.rs`:
 //!   what starting a worktree's service needs,
 //!   and what one call to the start came to.
+//! - `service_server_start_through_the_manager.rs`:
+//!   the enhancement of the base's start:
+//!   a transient scope of this session's own service manager,
+//!   when that session has one,
+//!   with every way the ask can fail left to the plain start.
 //! - `service_server_start_by_the_wrapper.rs`:
 //!   the one command that starts a worktree's service,
 //!   the marker the others wait behind,
@@ -736,6 +741,12 @@ pub mod service_server_start_spawns_a_detached_process;
 /// What starting a worktree's service needs,
 /// and what one call to the start came to.
 pub mod service_server_start_what_a_start_needs;
+
+/// The enhancement of the base's start:
+/// a transient scope of this session's own service manager,
+/// when that session has one,
+/// with every way the ask can fail left to the plain start.
+pub mod service_server_start_through_the_manager;
 
 /// The one command that starts a worktree's service,
 /// the marker the others wait behind,

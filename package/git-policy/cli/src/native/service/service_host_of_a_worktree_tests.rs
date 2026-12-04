@@ -21,6 +21,8 @@ fn a_host() -> ServiceHost {
         git: PathBuf::from("/usr/bin/git"),
         instance: String::from("3f9a"),
         git_dir: PathBuf::from("/repo/.git"),
+        named_runtime_dir: Some(PathBuf::from("/run/user/1000")),
+        bus_address: None,
     };
 }
 

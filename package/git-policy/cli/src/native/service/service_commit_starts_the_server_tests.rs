@@ -38,6 +38,8 @@ fn a_host(root: &std::path::Path) -> ServiceHost {
         git: PathBuf::from("/usr/bin/git"),
         instance: String::from("3f9a"),
         git_dir: root.join("repo").join(".git"),
+        named_runtime_dir: Some(root.to_path_buf()),
+        bus_address: None,
     };
 }
 
