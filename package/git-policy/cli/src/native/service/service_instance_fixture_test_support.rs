@@ -126,17 +126,21 @@ pub struct Machine {
 }
 
 /// What:
-///  A machine in the agent scratch directory:
-///  the root and the state directory of a control's own,
-///  and a runtime directory short enough that every address is a path.
+///  A runtime directory short enough that every address of an instance name is a path,
+///  made under the home directory's own scratch folder and removed when the control's thread ends.
 /// Why:
-///   The runtime directory is the part a person chooses and the part an address must fit inside,
-/// and the fixture root under the build directory is longer than a socket address carries.
-/// A folder under the home directory's own scratch space is the one place this crate's controls
-/// make a path short enough (`service_instance_tests.rs` does the same for its longest name).
-pub fn machine(name: &str) -> Machine {
-    // The fixture root this control's repository and state directory sit in.
-    let root: PathBuf = fixture(name);
+///   A socket address carries 107 bytes of path (`service_instance.rs`),
+/// and the fixture root under the build directory is longer than that for the instance names this program writes,
+/// so every address there would be an abstract name,
+/// which has no socket file, no note beside it and no claim a takeover makes.
+/// The folder is the one place a control may make a path short enough
+/// (`service_instance_tests.rs` makes its longest name here too).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runtime = aShortRuntimeDirectory(); // $HOME/temp/agent/s<pid>-<n>
+/// ```
+pub fn a_short_runtime_directory() -> PathBuf {
     // What: The home directory, which holds the scratch folder.
     // Why:  the short runtime directory must be outside the build folder, whose path is too long.
     //
@@ -147,7 +151,7 @@ pub fn machine(name: &str) -> Machine {
     let home: PathBuf = PathBuf::from(
         std::env::var_os("HOME").expect("a home directory for the runtime directory"),
     );
-    // What: The short runtime directory's name: this process's number and this machine's own count.
+    // What: The directory's name: this process's number and this call's own count.
     // Why:  one directory per call, short enough that `socket_path` still fits an address.
     //
     // In TS you'd write (pseudocode):
@@ -160,11 +164,18 @@ pub fn machine(name: &str) -> Machine {
         MACHINES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     let _stale = std::fs::remove_dir_all(&runtime);
+    // What: The folder the instance's own files live in, made inside it.
+    // Why:  a note and a claim are written into it, and a socket file is bound there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(runtime, SOCKET_DIRECTORY), { recursive: true });
+    // ```
     std::fs::create_dir_all(runtime.join(SOCKET_DIRECTORY)).expect("runtime directory");
     // What: The longest runtime directory whose socket path still fits one address, for the instance names this
     //       program writes.
-    // Why:  a machine whose directory is longer makes every address an abstract name, and a control of the note,
-    //       the socket file or the claim would then test a state no machine of this shape makes.
+    // Why:  a longer one makes every address an abstract name, and a control of the note, the socket file or the
+    //       claim would then test a state no machine of this shape makes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -180,6 +191,25 @@ pub fn machine(name: &str) -> Machine {
         runtime.display()
     );
     track_for_this_thread(runtime.as_path());
+    return runtime;
+}
+
+/// What:
+///  A machine in the agent scratch directory:
+///  the root and the state directory of a control's own,
+///  and a runtime directory short enough that every address is a path.
+/// Why:
+///   The runtime directory is the part a person chooses and the part an address must fit inside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const machine = machine('units-survey'); // { root, runtime, state, folders() }
+/// ```
+pub fn machine(name: &str) -> Machine {
+    // The fixture root this control's repository and state directory sit in.
+    let root: PathBuf = fixture(name);
+    // The runtime directory, short enough that every address is a path.
+    let runtime: PathBuf = a_short_runtime_directory();
     // The state directory the journals sit in.
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");

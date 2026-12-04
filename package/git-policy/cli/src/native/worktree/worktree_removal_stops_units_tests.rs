@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::service_instance::{
-    SOCKET_DIRECTORY,
     instance_of,
     socket_path,
 };
@@ -39,8 +38,9 @@ fn fixture_with_units(name: &str) -> Fixture {
         main.as_path(),
         &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
     );
-    let runtime: PathBuf = root.join("run");
-    std::fs::create_dir_all(runtime.join(SOCKET_DIRECTORY)).expect("socket directory");
+    // The runtime directory, short enough that a control can bind an address in it.
+    let runtime: PathBuf =
+        crate::service_instance_fixture_test_support::a_short_runtime_directory();
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");
     let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
@@ -498,8 +498,9 @@ fn a_removal_left_to_git_still_stops_the_units_of_the_removed_worktree() {
         .expect("leave a link at the old name");
     let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
     let topic: PathBuf = std::fs::canonicalize(root.join("topic")).expect("canonical");
-    let runtime: PathBuf = root.join("run");
-    std::fs::create_dir_all(runtime.join(SOCKET_DIRECTORY)).expect("socket directory");
+    // The runtime directory, short enough that a control can bind an address in it.
+    let runtime: PathBuf =
+        crate::service_instance_fixture_test_support::a_short_runtime_directory();
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");
     let plan: RemovePlan = RemovePlan {
