@@ -1,0 +1,447 @@
+# The guardrail's block of polls: the rows a call leaves, the denial's words, the lints, the bundle and the pipe tests
+
+Unapproved and non-final.
+Written by the round that finished the block of polls
+(the coordinating session's brief, 2026-12-02),
+which the owner has not read and has not declared complete.
+Branch
+`feat/claude-code-plugin-guardrail-the-block-of-polls-is-finished-by-the-owners-answers-linted-documented-built-and-pipe-tested`,
+last commit `5714416dc9` (2026-12-03T01:17:49-05:00).
+Everything a reader needs is under `keep/` beside this file:
+each log is named for what it holds, and a run that failed keeps its own file.
+
+## What this round did
+
+The first writer built the block and stopped at its limit.
+This round finished it, on top of that writer's three commits,
+merged first with plain `git merge` (`da04f940bf`):
+
+1. the rows a tool call leaves by itself are part of that call and no event,
+   as the owner decided on 2026-12-02;
+2. no exemption for a pause and none for a call nested in a REPL script;
+3. the denial keeps its beginning, `poll blocked`, and its remedies now hold in a Code Mode session too;
+4. the package's linter and type check pass on every file the block added or changed;
+5. every number the block carries says what sets it beside the value;
+6. both guardrail test files run green, with their counts read from the output;
+7. the bundle is rebuilt, pipe-tested with synthesized hook inputs, and timed against `main`'s bundle;
+8. the README has the new case in "Solution" and a section of its own.
+
+## Which rows belong to one call, and how I found them
+
+I wrote four survey scripts that print entry kinds, fields and counts and never a message's text,
+and ran each over the 46 transcript files this project wrote on 2026-12-02
+(main-thread and subagent files together, `find … -newermt '2026-12-02T00:00:00'`).
+The scripts are in the scratch folder, which expires;
+their outputs are kept:
+
+- `keep/survey-rows-of-one-call-2026-12-02.log`:
+  for every `tool_use` row, the sequence of following rows that name its id
+  (4,100 spans). The two sequences that hold almost every span are
+  `hook_success → hook_success → user[tool_result]` (1,789)
+  and the same with `api-request` after it (1,093);
+  a virtual result alone is 390, which is a Code Mode script's nested call.
+- `keep/survey-between-identical-calls-2026-12-02.log`:
+  what stands between two identical consecutive calls, in a 4 MiB tail of each file.
+  Of 420 such pairs, 205 had the two hook records, the result and one `api-request` row;
+  161 had a virtual result only; 255 had an `api-request` row somewhere.
+- `keep/probe-rows-that-name-a-tool-id-2026-12-02.log`:
+  which row kinds name a tool-call id and in which field: twelve row shapes over five types do,
+  and the ones that matter are `attachment.toolUseID` (9,583 hook records),
+  `block.id` of the call, and `block.tool_use_id` of the result.
+- `keep/probe-hook-record-events-2026-12-02.log`:
+  of the 9,583 `hook_success` records that name a call, 26 are `Stop` hooks and one a `SessionStart`,
+  and every other one is `PreToolUse`, one per tool name;
+  a `Stop` record names a call but is not that call's own row.
+- `keep/measure-own-row-gaps-2026-12-02.log`:
+  the same question asked with the rule the block now uses,
+  so the byte bound rests on it as well as on the first writer's sample.
+
+What that gives, and what the block now treats as part of a call:
+
+- its own `tool_use` row,
+- its own `tool_result` row, real or virtual,
+- the records of the hooks that ran for it,
+  an `attachment` whose `hookEvent` is `PreToolUse` or `PostToolUse` and whose `toolUseID` is the call's id,
+- the harness's request-metadata rows `api-request` and `api-request-shape`,
+  which hold parameters and digests and no message at all.
+- an `api-request-blob`, which holds one message, only when every block in it is that call or its result.
+
+Everything else is an entry: a user message, a task notification, a queued command, another call or its result,
+a sentence or a thinking block of the assistant, a record of a hook that ran for something else
+(a `Stop` hook naming the same call included), and every other harness row.
+
+Decisions this round took that the brief did not name are listed at the end.
+
+## The controls, each with its red log and its green log
+
+The new file is `package/claude-code-plugin/source/src/handler/guardrail-poll.unit.test.ts`,
+45 tests. The first writer never ran its version for a count (its report says so);
+that version held 17 flat tests and one map over 15 harness kinds,
+and none of them was a control for
+"a hook record naming another call", "a Stop hook record", "no transcript path", "a transcript that shrank",
+"a transcript past the bound", "a description that differs", or "two calls made at the same moment";
+those are new here.
+
+Red first: I saved my source change as a patch, restored the five source files to the first writer's version,
+and ran the new file.
+`keep/red-1-new-controls-on-the-first-writers-source-2026-12-02.log`: exit 1,
+four deny controls fail with "this call was not denied, so it carries no reason":
+the ordinary Bash repeat, the ordinary Read repeat, the pair whose only added row is the request metadata,
+and the sparse 1 GiB transcript.
+The reason is in the first writer's `isOwnRow`, read in its commit `da04f940bf`:
+it accepted only a row whose blocks are all the call's `tool_use` or `tool_result`,
+so the call's own `PreToolUse` record counted as an entry and every ordinary repeat was allowed.
+Green on the block: `keep/green-1-new-controls-on-the-block-2026-12-02.log`, exit 0, no `FAIL`.
+
+The controls, as the brief asks for them, are in that file under `denied as a poll` and `allowed through`:
+
+- **denied**: an identical Bash call straight after the first, with only its own rows between;
+  an identical Read call the same way;
+  the same call repeated inside one script, which writes no row while it runs
+  (the shape of the wait helper in
+  `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`,
+  section "Wait inside the script on an exit marker");
+  the call whose own rows include the request metadata; identical inputs with keys in another order;
+  a call identical to one that was itself denied; a subagent call judged on the subagent's own transcript;
+  a sparse 1 GiB transcript.
+- **allowed**: a session's first call; the same call after another tool call, after a user message,
+  after a task notification, after a sentence of the assistant, after a thinking block,
+  after another call's result, after each of 18 harness row kinds,
+  after a hook record naming another call, after a `Stop` hook record and a `Stop` summary naming this call;
+  a call with another input; a Bash call differing only in its `description`;
+  the pair where the row between the calls carries both calls (two identical calls at the same moment);
+  a line that is not JSON; a transcript that shrank; a transcript that grew past the bound;
+  a transcript that cannot be read (one line on standard error); a subagent whose ids cannot name a path (one line).
+
+The tests were red on the first writer's code for exactly the reason the brief gives:
+it counted the call's own hook records as events.
+
+## The denial's words
+
+Copied from `POLL_BLOCKED_REASON` in `src/handler/guardrail-poll-verdict.ts`, as the built bundle printed it
+(`keep/pipe-tests-final-2-2026-12-03.log`):
+
+> poll blocked: this call names the same tool with the same whole input as the previous tool call of this thread,
+> and the transcript holds no entry between the two, so asking again cannot show anything new.
+> What to do instead depends on what you are waiting for.
+> A command or a state that outlives one call: start one command that ends when it has happened
+> (for example `until test -e <path>; do sleep 5; done`) and end your turn,
+> and the notification the harness sends when that command ends starts your next turn with its result.
+> In a Code Mode session a command moves to the background after a second and the script goes on without it,
+> so end the script as well; the same notification then carries the command's result to the next turn.
+> An agent you are waiting on notifies you when it finishes.
+> If something did happen between the two calls, the harness had not written it to the transcript yet:
+> change the input (another `description`, for example) and the call goes through.
+
+Why the Code Mode paragraph is there, and why the first writer's remedy was wrong:
+this repository clamps every Bash call of a main session to one second
+(`package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts:33`,
+`BLOCKING_TIMEOUT_MS = 1_000`; `doc/decision/claude-code-bash-blocking-timeout.md`),
+and in Code Mode that clamp applies to the script's `$` commands
+(the decision's own words: "the script gets the command's task ID (`.running`) and no exit code").
+So "run one command that ends when it has happened" cannot be followed inside a Code Mode script;
+the same page's "Verified workarounds" says what works there instead:
+the turn ends and the background command's notification starts the next turn.
+Every remedy in the denial now holds in a plain session, in Code Mode, and in a subagent,
+which is what rule `DGT` asks.
+
+## The linter and the type check
+
+`mise run //package/claude-code-plugin/source:lint:types`: exit 0, no `error TS`
+(`keep/lint-types-run-8-2026-12-03.log`, and the same exit after the second merge).
+`mise run //package/claude-code-plugin/source:lint:oxlint`: exit 1, 0 warnings and 3 errors,
+and every one of the three stands on a file this round did not touch:
+
+- `src/handler/cost-dismissal/log-lock.ts:182:5` `typescript(explicit-function-return-type)`:
+  the finding the brief names, which stood before and is left
+  (`keep/lint-oxlint-before-my-edits-2026-12-02.log` shows it on the tree as the round found it);
+- `src/handler/stop-reminder/luna-handler.unit.test.ts:258:5` and `src/handler/terminal-title/index.ts:114:3`
+  `typescript(no-meaningless-void-operator)`, both on `main` before this round.
+
+No suppression was written for any of them, and none of them is on a line I wrote
+(`keep/lint-oxlint-run-12-2026-12-03.log`).
+
+Every earlier finding the first writer left, and how it was met
+(`keep/lint-oxlint-first-pass-2026-12-02.log` is the state as I inherited it):
+
+- `TS9010` on `POLL_BLOCKED_REASON` (isolated declarations need an explicit type):
+  the constant now has `: string`, and the verdict answers a `boolean` instead of `string | undefined`,
+  so `guardrail.ts` keeps the denial as one constant `POLL_DENY_OUTPUT`.
+- `no-regex` on `saferId`'s pattern: the regex is gone;
+  the id is checked by a character set, one character at a time.
+- `no-nullish-union` (8 findings across the four files): gone, by the same change to the verdict's answer
+  and by a `NO_RECORD` sentinel symbol instead of `undefined` for an absent record.
+- `no-arrow-function` (7): module-scope arrow functions became `function` declarations.
+- `tsdoc/require-tsdoc` (14): every local that needed one has a TSDoc comment.
+- `tsdoc/check-param-names` (17): the destructured-object documentation was rewritten so each `@param`
+  names one parameter, as this package's own files do.
+- `tsdoc/no-types` (`{SyntaxError}`): the type is out of the TSDoc.
+- `catch-binding` on a bare `catch`: it is `catch (error)` and the caught value is logged.
+- `no-try-finally` in the test file, and the two warnings on the same lines,
+  `eslint/no-promise-executor-return` and `typescript(strict-void-return)`:
+  the standard-error capture is now `using capture = stderrCapture()` with a `Symbol.dispose`,
+  so there is no `try`/`finally` and no promise executor at all.
+- `no-module-root-let` in the test file: the counter is a `Set` of handed-out session ids.
+- `no-useless-spread` and `no-misused-spread` on `new Set([...'abc'])`: the set takes one string.
+- `eslint/init-declarations` and `no-unsafe-assignment` on a `let row: unknown` filled in a `try`:
+  the line is parsed inside a helper that answers, so no variable is declared uninitialised.
+- the remaining stylistic finds: fixed with the repository's formatter task,
+  `mise run //package/claude-code-plugin/source:format:oxlint`
+  (`keep/format-oxlint-autofix-2026-12-02.log`).
+  It also rewrote two lines in two files this round does not own
+  (`terminal-title/index.ts`, `stop-reminder/luna-handler.unit.test.ts`);
+  I compared those, reverted them, and kept the diff in
+  `discarded-oxlint-autofix-in-two-untouched-files-2026-12-02.patch` in the scratch folder.
+
+The repository's own linter, `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
+run from the worktree root on every file this round changed: exit 0,
+no finding on a line I wrote (`keep/repo-linter-final-2-2026-12-03.log`).
+It reports 19 warnings on the README and every one of them stands on a line `main` already held:
+a baseline run of the README as committed before my edits reported the same 19 messages
+(`keep/repo-linter-baseline-readme-at-head-2026-12-02.log`).
+Deterministic and narrow, as rule `QPC` asks:
+the same linter on the same file, with the new section in it, reported 6 errors
+(lines 36, 39, 128, 141, 157 and 188 of that version, each a semantic-line-break break the section introduced);
+all six were repaired in the sentence breaks, and the run after that reports no error at all
+(`keep/repo-linter-on-readme-run-4-2026-12-02.log`, 19 warnings and no error).
+
+## Each number the block carries, and what sets it
+
+**`262_144` bytes of added transcript read at most**
+(`DELTA_MAX_BYTES` in `guardrail-poll-transcript-delta.ts`, and the README).
+Measured: the largest gap of rows that belong to one call,
+177,291 bytes over 6,049 pairs in the first writer's five-transcript sample (whose script expired),
+and 30,369 bytes over 257 pairs in this round's 46-file sample
+(`keep/measure-own-row-gaps-2026-12-02.log`).
+262,144 is the next power of two above the larger of the two.
+
+**`86_400_000` ms of record age, 24 hours**
+(`RECORD_MAX_AGE_MS` in `guardrail-poll-record.ts`, and the README).
+What it costs: 50 threads were written to in the day before 2026-12-02T23:28:19-05:00
+(`keep/record-folder-growth-measurement-2026-12-02.txt`), and a record is 121 to 123 bytes,
+so a day of records is about 6 KB.
+What sets the value: nothing in the code could, and the brief asked that be said or that a set value be taken.
+It is the shortest age that holds one day of records,
+and a record past that age is now ignored as well as removed,
+so no longer value would be read by anything.
+
+**about 120 bytes a record, and about 6 KB a day** (README, `guardrail-poll-record.ts`).
+The four record files the pipe test wrote, three at 123 bytes and one at 121,
+read with `find … -printf '%s'`.
+The README said "about 140" until commit `5714416dc9` fixed both values.
+
+**420 identical pairs, 255 with a request row, 205 with nothing else**
+(README, "What is part of a call"): `keep/survey-between-identical-calls-2026-12-02.log`.
+
+**46 transcripts** (README): `find … -name '*.jsonl' -newermt '2026-12-02T00:00:00' | wc -l`.
+
+**one second**, in the denial's words: the repository's own clamp,
+`BLOCKING_TIMEOUT_MS = 1_000` at `blocking-timeout.ts:33`,
+decided in `doc/decision/claude-code-bash-blocking-timeout.md`.
+
+## The unit tests, with their counts from the output
+
+Both files, in the package's own task, with one run each and the counts read out of the log:
+
+- `guardrail-poll.unit.test.ts`: exit 0, **45** tests passed, 0 failures
+  (`keep/unit-tests-final-2-guardrail-poll.unit.test.ts-2026-12-03.log`;
+  counted by `grep -c '\[debug\].*\[PASS\]'`, with `MONOCHROMATIC_VERBOSE=true`).
+- `guardrail.unit.test.ts` (the older file, run against the new wiring as the brief asks): exit 0,
+  **29** tests passed, 0 failures (`keep/unit-tests-final-2-guardrail.unit.test.ts-2026-12-03.log`).
+
+Both again after the second merge of `origin/main` (`3fc9272a07`):
+`keep/unit-tests-after-merge-guardrail-poll.unit.test.ts-2026-12-02.log` (45, 0)
+and `keep/unit-tests-after-merge-guardrail.unit.test.ts-2026-12-02.log` (29, 0).
+The green run of both files in one task is `keep/unit-tests-both-guardrail-files-run-2-2026-12-02.log`.
+
+## The control under a small heap
+
+`keep/heap-control-red-planted-read-green-block-2026-12-02.log`.
+One process arm reads a 1,073,741,823-byte sparse transcript whole with `readFile`,
+in the shape the incident's hook used; the other arm is the built bundle, given a hook input for the same transcript.
+Both run with `--max-old-space-size=128`.
+
+- red: the planted whole read dies, exit `-1` (SIGABRT), stderr beginning
+  `<--- Last few GCs --->` and `Mark-Compact (reduce) 126.7 (129.1) -> 126.7 … MB`.
+- green: the block on the same transcript, same heap, exit 0, and it answers the poll denial
+  (`{"hookSpecificOutput":{…"deny"…`), so it read its 262,144-byte window and not the file.
+
+The first writer's own note says its heap control could not be red because `main` never denies;
+this one plants the read the control exists to catch, so it is red on its own code
+and green on the block.
+
+## The bundle and the pipe tests
+
+Built as the README says, `mise run //package/claude-code-plugin/guardrail:build`:
+`keep/bundle-build-run-5-2026-12-03.log`, 274.64 kB, `√ rolldown … Finished in 180.21 ms`.
+Two builds of the same sources are byte-identical
+(`sha256 78d3032d1744fd69b83a44516b35c174f74ff3b3fdc960280f1f62d1b384fa17`), so the committed bundle is attributable.
+Against the bundle before my change, split after `;`, `{` and `}` as the README's own drift note says:
+450 token lines added, 10 removed, and the added text carries the poll check's own strings
+(`poll blocked`, `guardrail-poll`, `api-request`, `PreToolUse`).
+
+Pipe tests, on the built `bundle/node/index.mjs`, with synthesized hook inputs and a throwaway `HOME`
+(`keep/pipe-tests-final-2-2026-12-03.log`; each case's status and both streams are in the JSON there).
+Every case exited 0, because Claude Code reads a denial from the hook's JSON and not from its status:
+
+- **an ordinary first call**: stdout `{}`, no denial; stderr empty.
+- **the poll**: stdout
+  `{"hookSpecificOutput":{…,"permissionDecision":"deny","permissionDecisionReason":"poll blocked: …"}}`;
+  stderr empty.
+- **an unreadable transcript**: stdout `{}`; stderr exactly one line,
+  `[warn] … [guardrail-poll] poll check skipped, this call goes through: Error: ENOENT: no such file or directory, stat '…/absent.jsonl'`.
+- **a call with no transcript path at all**: stdout `{}`; stderr empty
+  (before this round the same call wrote one `ERR_INVALID_ARG_TYPE` line).
+- **the same call after a sentence of the assistant**: stdout `{}`; stderr empty.
+- **the same call after a task notification**: stdout `{}`; stderr empty.
+
+The hook's own exit status is 0 in every case including the denial,
+because Claude Code reads a denial from the hook's JSON and not from its status;
+the four cases the brief names each hold, and the two extra cases are there because the first writer's design
+could have gone wrong on them.
+The built bundle's hash is `78d3032d…84fa17` (full value in the build log),
+the same one five builds of these sources produced.
+
+## The timing, as a ratio to `main`'s bundle, interleaved
+
+`keep/timing-ratio-mine-over-main-interleaved-abba-2026-12-02.log`:
+my bundle and `origin/main`'s bundle, the two arms alternating order pair by pair
+(A B, then B A, and so on), 20 pairs of one run each, the same poll hook input,
+each arm in a home folder and a transcript of its own.
+Median of the 20 per-pair ratios **0.851**, range **0.712 to 0.961**;
+a run took 29.7 ms at the median against 35.1 ms.
+
+A ratio is worth only what its control proves, so first the control that must move (rule `QPC`):
+
+- the same bundle at two paths (`keep/timing-same-bundle-at-two-paths-2026-12-02.log`):
+  0.962 over 10 pairs, range 0.813 to 1.193. So a path's own difference is a few percent
+  and its spread covers 1.
+- the arms swapped (`keep/timing-swapped-arms-control-as-first-arm-2026-12-02.log`, the
+  poll-check-off bundle as the first arm): 1.213, range 1.019 to 1.374, which is 0.824 the other way round.
+  The direction holds under the swap, so it is not an order effect.
+- a call that is not a poll, both bundles running every other check
+  (`keep/timing-allowed-call-mine-over-control-abba-2026-12-02.log`,
+  against `control-bundle-without-the-poll-check-2026-12-02.mjs`, my own sources with the check switched off):
+  0.875, range 0.619 to 0.989.
+
+What that means, with the limits stated:
+
+- **the ratio is measured; its cause is not.** My bundle is the larger file (274.6 kB against 267.6 kB)
+  and does more work (a stat, a record read and a record write per call), yet the three runs agree it is the
+  faster arm. One mechanism explains the poll-input case: a denied call returns before the other five checks,
+  one of which resolves the real Git executable, so the cheaper arm is cheaper *because it denies*.
+  That mechanism does not explain the allowed-call run, where both arms run every check and mine still measures
+  13 percent faster. So the difference is not attributable to the poll check, and I do not claim it as an
+  improvement.
+- **what the block adds, measured on its own**: 200 denied calls inside one process on the same input,
+  median **0.248 ms** a call, 0.189 ms at the least, 1.497 ms at the most
+  (`keep/in-process-cost-of-the-poll-check-2026-12-02.log`), against a hook run of about 30 ms.
+  That is the number to use for "what the block costs a tool call".
+
+## What the first writer's report claimed that I found otherwise
+
+- "It counted the records of a call's own hooks as events, so an ordinary call was practically never denied."
+  True, and it is the defect the owner's 2026-12-02 answer reverses. Measured here:
+  of 420 identical pairs, 205 hold exactly the two hook records and the result, so the old reading denied almost none.
+- "(2) identical calls inside one message (parallel) are denied when the second hook run sees the first's record."
+  Otherwise: the one row between them carries both calls, so it names another call and is an entry,
+  and the second call is allowed. There is now a control for it, and the README says it in a sentence.
+- "the largest gap was 177,291 bytes" over "6,049 measured pairs": not reproducible;
+  its script was in a scratch folder that expires, and the pair count in the transcripts I have is 420,
+  because the first writer's sample was the five transcripts changed since noon that day and only 46 exist now.
+  I did not rebuild that sample; I measured again with the rule the block now uses
+  (257 own-only pairs, largest gap 30,369 bytes) and the bound now says both numbers and whose they are.
+- "in this build every ordinary (non-REPL) call has it, so ordinary calls are practically never denied
+  and the guard acts on REPL-nested calls, which are the 6049 measured pairs": the 6,049 figure is unverifiable
+  as above, and the premise it rests on is exactly what the owner's answer overturned.
+- "the documented REPL wait helper … is denied by this guard. OPEN for the owner": the owner answered on
+  2026-12-02 (`doc/decision/…the-zram-rule…md`, "the block gets no exemption for a pause and none for calls
+  nested in a REPL script"), and there is now a control carrying the helper's shape.
+- "lint:types fails: … TS9010" and the oxlint list: fixed, none of them suppressed.
+- "no count of the unit tests was taken and the older `guardrail.unit.test.ts` was not run against the new wiring":
+  both are now run, with counts in the output.
+- "the red log for the small-heap control does not exist: the sparse 1 GiB control passes on the change
+  and fails on main only because main never denies": replaced by a control that plants the whole read,
+  and it is red on its own code.
+- "Hook input fields … a subagent call carries the PARENT's transcript_path": reproduced in the tests,
+  and the block handles it; what I did not reproduce is the claim's count (61 of 61), because the
+  `shadow.jsonl` it was counted from was set aside by the incident's session and my run of its script would
+  read a file that is no longer there.
+
+## What I chose that the brief did not decide
+
+Each is built, tested and written down, and each is open to the owner's veto.
+
+1. **The request-metadata rows are part of a call.**
+   `api-request` and `api-request-shape` hold request parameters and digests and no message,
+   and 205 of the 420 pairs are otherwise never denied.
+   An `api-request-blob`, which does hold a message, is read as part of the call only when every block in it
+   is the call or its result.
+   The owner's words name three rows and not these; without this the block would deny almost nothing.
+2. **Two identical calls made at the same moment are allowed**, because the row between them carries both calls.
+   The brief asked for a sentence saying what happens; this is what happens.
+3. **A record older than 24 hours is ignored as well as removed.**
+   The brief asked what sets 24 hours or for a value something sets. Nothing in the code sets it;
+   the measurement sets what it costs (about 7 KB a day), and the rule that an old record is not read
+   is what makes a shorter value unnecessary rather than wrong.
+4. **A call whose event names no transcript path is not judged and writes no line.**
+   The brief asks that it pass; the first writer's code let it pass by throwing and logging an
+   `ERR_INVALID_ARG_TYPE` line, which is a diagnostic about nothing a reader can act on.
+5. **The denial's wording** beyond its first two words is mine, under rule `DGT`:
+   it names what was compared, three remedies that hold in each kind of session,
+   and the one case where a denial is wrong (the transcript lagging).
+6. **The `Stop` hook's record is not the call's own**, although it names the call's id:
+   its `hookEvent` is `Stop`, not `PreToolUse` or `PostToolUse`.
+   The brief names "the records of the hooks that ran for it" without saying which events count.
+7. **Where the check sits**: still first in the handler, before the other five cases,
+   and a call denied for another reason is still recorded (the first writer's choice, kept).
+
+## The README's new sections
+
+`package/claude-code-plugin/guardrail/README.md`, rendered once with
+`pandoc --from=gfm --to=html5` and read (`keep/readme-rendered-final-2026-12-03.html`):
+
+- the head of the page now says six checks, `poll blocking` first;
+- "Problem" gains a paragraph naming the incident and its page;
+- "Solution" gains the case, item 1, **Poll blocking**, pointing at the section below,
+  and the five old cases are renumbered;
+- a section of its own, **Polls and the rows that belong to a call**, with four subsections:
+  "What is part of a call", "What an event is", "Where the records live, and when they go",
+  and "What lets a call through, by design".
+  "What an event is" carries the two sentences the brief asks for:
+  two identical calls made at the same moment are allowed because the one row between them carries both calls,
+  and a `Bash` call differing only in its `description` is another call because a call's identity here is its
+  tool and its whole input.
+
+## The commits
+
+Oldest first, all on the branch named at the top, each pushed:
+
+- `da04f940bf` the first writer's three commits, merged with plain `git merge`;
+- `fa237e3ac0` the block: own hook records and request metadata, the new denial's words, the record's staleness,
+  and the controls (45 tests);
+- `39c72b3b91` the README's new case and section, and the rebuilt bundle;
+- `3fc9272a07` the second merge of `origin/main`;
+- `53808cc88b` the README's quotation of the owner and of the Claude Code hooks reference, corrected after a script
+  could not find either in its source;
+- `1331fbee83` the byte bound's two measurements, and three long lines split;
+- `5714416dc9` a record's own size, measured.
+
+## What is open
+
+- The owner has not read any of this and has not declared it complete (`SGO`).
+- The merge told to the coordinating session is `3fc9272a07`; the two commits after it
+  (`53808cc88b`, `1331fbee83`) are README and comment text, and the checks above were run after them.
+- The 6,049-pair figure cannot be rebuilt; the README now carries both measurements and says which sample each came from.
+- The brief asks the README to say that a differing `description` is another call "by the owner's `whole input`".
+  The words "whole input" are not in the owner's record of 2026-12-02 (I grepped it: no hit for "whole input"
+  or "same input"; they are the brief's gloss), so the README says what the block does instead of quoting the owner.
+  If the owner's answer should carry those words, the record needs them first.
+- `AGENTS.md` and `CLAUDE.md` are untouched: the rule on Code Mode waits (`RPW`) is the coordinating session's to rewrite
+  when this merges, and it must be rewritten, because the block now denies the helper `RPW` documents.
+- The `cost-dismissal/log-lock.ts:182` finding is left where it stood, as the brief says.
+- Nothing was installed, enabled, masked or removed on this machine; every `systemctl` and `systemd-run`
+  carried `--user`, every `systemd-run` named `--slice=agent-work.slice`, and no `sudo` was run.
+- No process or unit this round started is left running: the scopes it started were `--scope` runs whose command ended,
+  and a check of `ps` for its own scratch path and of `systemctl --user list-units --type=scope` found none of its own names.
+- The machine needed no restart, and nothing here asks for one.

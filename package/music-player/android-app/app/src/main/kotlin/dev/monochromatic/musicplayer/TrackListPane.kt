@@ -59,6 +59,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 
@@ -129,6 +130,16 @@ import dev.monochromatic.musicplayer.core.trackRowColumns
 // ```
 /** Smallest height of one track row or subfolder header, matching the 48dp touch target. */
 private val ROW_MIN_HEIGHT: Dp = 48.dp
+
+// What:     `internal const val TRACK_LIST_TAG: String = "track-list"` names the drawn list for tests.
+// Why:      The wiring tests measure the list's viewport to pin that a feedback message never resizes it (D83).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TRACK_LIST_TAG = "track-list";
+// ```
+/** Test tag of the track list's scrolling viewport, which a feedback message must never resize. */
+internal const val TRACK_LIST_TAG: String = "track-list"
 
 // What:     `private val ROW_HORIZONTAL_PADDING: Dp = 16.dp` insets a row's text from the pane edges.
 // Why:      The text sits clear of the edges so it does not touch the highlight of the current row.
@@ -397,6 +408,7 @@ fun trackListPane(
             bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
         ),
         modifier = modifier
+            .testTag(TRACK_LIST_TAG)
             .onGloballyPositioned { coordinates -> listBounds = coordinates.boundsInWindow() }
             .listZone(zone = HostKeyZone.TRACKS, state = zone) { command ->
                 trackListCommand(

@@ -1,0 +1,102 @@
+SKIPPED by the session: git-policy-cli-one-taker-of-a-stale-service-address-wins-and-the-other-leaves-the-winner-a
+SKIPPED by the session: git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager
+SKIPPED by the session: git-policy-cli-the-services-log-file-has-a-cap-and-the-journal-keeps-the-same-lines-beside
+git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended : 2297 words
+order 191 | prefix as | 2297 w | queued | git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ende
+SKIPPED by the session: git-policy-cli-service-stop-asks-this-worktrees-service-to-leave-and-ends-a-wedged-one
+SKIPPED by the session: git-policy-cli-a-commit-whose-service-is-frozen-is-served-by-a-fresh-service-at-most-once
+SKIPPED by the session: git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket
+SKIPPED by the session: git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records
+SKIPPED by the session: git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced
+SKIPPED by the session: git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start
+SKIPPED by the session: git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything
+SKIPPED by the session: git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start
+SKIPPED by the session: git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone
+SKIPPED by the session: git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route-read
+SKIPPED by the session: git-policy-cli-the-packages-words-say-what-the-build-does-after-the-rebuild
+next free order: 192
+SKIPPED by the session: git-policy-cli-one-taker-of-a-stale-service-address-wins-and-the-other-leaves-the-winner-a
+SKIPPED by the session: git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager
+SKIPPED by the session: git-policy-cli-the-services-log-file-has-a-cap-and-the-journal-keeps-the-same-lines-beside
+SKIPPED by the session: git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended
+SKIPPED by the session: git-policy-cli-service-stop-asks-this-worktrees-service-to-leave-and-ends-a-wedged-one
+SKIPPED by the session: git-policy-cli-a-commit-whose-service-is-frozen-is-served-by-a-fresh-service-at-most-once
+SKIPPED by the session: git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket
+SKIPPED by the session: git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records
+git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced : 2158 words
+order 192 | prefix at | 2158 w | queued | git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced
+SKIPPED by the session: git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start
+SKIPPED by the session: git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything
+SKIPPED by the session: git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start
+SKIPPED by the session: git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone
+SKIPPED by the session: git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route-read
+SKIPPED by the session: git-policy-cli-the-packages-words-say-what-the-build-does-after-the-rebuild
+next free order: 193
+SKIPPED by the session: git-policy-cli-one-taker-of-a-stale-service-address-wins-and-the-other-leaves-the-winner-a
+SKIPPED by the session: git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager
+SKIPPED by the session: git-policy-cli-the-services-log-file-has-a-cap-and-the-journal-keeps-the-same-lines-beside
+SKIPPED by the session: git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended
+SKIPPED by the session: git-policy-cli-service-stop-asks-this-worktrees-service-to-leave-and-ends-a-wedged-one
+SKIPPED by the session: git-policy-cli-a-commit-whose-service-is-frozen-is-served-by-a-fresh-service-at-most-once
+SKIPPED by the session: git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket
+SKIPPED by the session: git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records
+SKIPPED by the session: git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced
+git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start : 2507 words
+WRITTEN, NOT QUEUED (waits for ['git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager', 'git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended'] ): git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-ow | prefix au | batch one-round-from-a-written-brief-git-policy-cli-the-manager-is
+SKIPPED by the session: git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything
+SKIPPED by the session: git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start
+SKIPPED by the session: git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone
+SKIPPED by the session: git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route-read
+SKIPPED by the session: git-policy-cli-the-packages-words-say-what-the-build-does-after-the-rebuild
+next free order: 193
+SKIPPED by the session: git-policy-cli-one-taker-of-a-stale-service-address-wins-and-the-other-leaves-the-winner-a
+SKIPPED by the session: git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager
+SKIPPED by the session: git-policy-cli-the-services-log-file-has-a-cap-and-the-journal-keeps-the-same-lines-beside
+SKIPPED by the session: git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended
+SKIPPED by the session: git-policy-cli-service-stop-asks-this-worktrees-service-to-leave-and-ends-a-wedged-one
+SKIPPED by the session: git-policy-cli-a-commit-whose-service-is-frozen-is-served-by-a-fresh-service-at-most-once
+SKIPPED by the session: git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket
+SKIPPED by the session: git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records
+SKIPPED by the session: git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced
+SKIPPED by the session: git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start
+git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything : 2265 words
+WRITTEN, NOT QUEUED (waits for ['git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start'] ): git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anythi | prefix av | batch one-round-from-a-written-brief-git-policy-cli-an-earlier-rel
+SKIPPED by the session: git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start
+SKIPPED by the session: git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone
+SKIPPED by the session: git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route-read
+SKIPPED by the session: git-policy-cli-the-packages-words-say-what-the-build-does-after-the-rebuild
+next free order: 194
+SKIPPED by the session: git-policy-cli-one-taker-of-a-stale-service-address-wins-and-the-other-leaves-the-winner-a
+SKIPPED by the session: git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager
+SKIPPED by the session: git-policy-cli-the-services-log-file-has-a-cap-and-the-journal-keeps-the-same-lines-beside
+SKIPPED by the session: git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended
+SKIPPED by the session: git-policy-cli-service-stop-asks-this-worktrees-service-to-leave-and-ends-a-wedged-one
+SKIPPED by the session: git-policy-cli-a-commit-whose-service-is-frozen-is-served-by-a-fresh-service-at-most-once
+SKIPPED by the session: git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket
+SKIPPED by the session: git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records
+SKIPPED by the session: git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced
+SKIPPED by the session: git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start
+SKIPPED by the session: git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything
+SKIPPED by the session: git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start
+git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone : 2543 words
+WRITTEN, NOT QUEUED (waits for ['git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager', 'git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket', 'git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records', 'git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start', 'git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything', 'git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start'] ): git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-go | prefix aw | batch one-round-from-a-written-brief-git-policy-cli-provisioning-t
+SKIPPED by the session: git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route-read
+SKIPPED by the session: git-policy-cli-the-packages-words-say-what-the-build-does-after-the-rebuild
+next free order: 195
+SKIPPED by the session: git-policy-cli-one-taker-of-a-stale-service-address-wins-and-the-other-leaves-the-winner-a
+SKIPPED by the session: git-policy-cli-the-first-commit-of-a-worktree-starts-its-service-with-no-service-manager
+SKIPPED by the session: git-policy-cli-the-services-log-file-has-a-cap-and-the-journal-keeps-the-same-lines-beside
+SKIPPED by the session: git-policy-cli-the-pid-note-names-the-process-and-only-that-process-is-ever-ended
+SKIPPED by the session: git-policy-cli-service-stop-asks-this-worktrees-service-to-leave-and-ends-a-wedged-one
+SKIPPED by the session: git-policy-cli-a-commit-whose-service-is-frozen-is-served-by-a-fresh-service-at-most-once
+SKIPPED by the session: git-policy-cli-the-real-git-the-service-runs-is-recorded-beside-its-own-socket
+SKIPPED by the session: git-policy-cli-the-sweep-and-the-is-it-gone-question-read-the-services-own-records
+SKIPPED by the session: git-policy-cli-a-service-of-a-newer-release-is-kept-and-an-older-one-is-replaced
+SKIPPED by the session: git-policy-cli-the-manager-is-an-enhancement-that-never-holds-up-the-commands-own-start
+SKIPPED by the session: git-policy-cli-an-earlier-releases-units-are-retired-without-provisioning-anything
+SKIPPED by the session: git-policy-cli-every-path-that-provisioned-now-asks-the-commands-own-start
+SKIPPED by the session: git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone
+git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route-read : 2192 words
+WRITTEN, NOT QUEUED (waits for ['git-policy-cli-provisioning-the-unit-templates-and-the-unit-writing-guard-are-gone'] ): git-policy-cli-the-dbus-client-keeps-only-what-the-forced-removal-and-the-route- | prefix ax | batch one-round-from-a-written-brief-git-policy-cli-the-dbus-clien
+SKIPPED by the session: git-policy-cli-the-packages-words-say-what-the-build-does-after-the-rebuild
+next free order: 196
