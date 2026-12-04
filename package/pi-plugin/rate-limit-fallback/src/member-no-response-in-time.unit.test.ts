@@ -288,10 +288,17 @@ await describe({
           .filter(line => line.includes('did not begin responding',),);
         expect(moves,).toHaveLength(1,);
         const line = moves.at(0,) ?? '';
+        /**
+         Message the logger was given, apart from the level and the record's own time the console sink
+         prints before it in two brackets: this case's clock puts 429 in that time's millisecond field,
+         so the wording is read after them.
+         */
+        const levelEnd = line.indexOf('] ',);
+        const body = line.slice(line.indexOf('] ', levelEnd + 2,) + 2,);
         expect(line,).toContain(labelOf(HEAD,),);
         expect(line,).toContain(String(FAILED_REQUEST_HOLD_MS,),);
         // The wording separates this answer from a rate limit and from a server error.
-        expect(line,).not.toContain('429',);
+        expect(body,).not.toContain('429',);
         expect(line,).not.toContain('HTTP',);
       },
     },),
