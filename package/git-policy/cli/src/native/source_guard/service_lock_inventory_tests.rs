@@ -149,6 +149,12 @@ const INVENTORY: &[&str] = &[
     // calls a takeover makes (a probe, an unlink and a bind), it is taken without waiting, and the kernel gives it up
     // when its holder ends at any instruction. Nothing else reads it.
     "service/service_address_takeover_claim.rs",
+    // The object names whose bytes a final-newline pass has already judged canonical, in memory only:
+    //  the content pass before a commit lands adds to the set and the gate over the landed commit reads it, so two
+    //  passes of one command reach it, and under the lock one name is inserted or looked up while nothing of it
+    //  touches a disk. The names are bounded and a set past its bound is emptied, so the memory it takes cannot grow
+    //  with the commits a service process serves.
+    "policy/policy_final_newline_canonical_objects.rs",
 ];
 
 /// Whether the file name of `path` starts with one of the covered prefixes.

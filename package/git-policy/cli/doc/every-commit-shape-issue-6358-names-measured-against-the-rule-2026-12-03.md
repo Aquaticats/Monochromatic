@@ -678,3 +678,403 @@ which is why the fourth call ran that target.
   and it kept its whole log on the machine.
 - No release,
   and none is asked for.
+
+## 11. The four mends, measured on 2026-12-04T00:05:48-05:00
+
+Unapproved and non-final:
+the owner declares completion.
+This section reports one visit to the harness section 4 describes,
+on a wrapper built from the branch that carries the four mends section 6 names,
+and every earlier section of this page is left exactly as it stood.
+
+### The mends, and two sentences of this page the code does not bear out
+
+The round that wrote the rest of this page named one cause and four mends and wrote none of them.
+This one built all four,
+each with a control that counts the work it removes and was red before the mend and green after it,
+and two sentences of the earlier sections no longer describe the code:
+
+- **The two passes that read every candidate's bytes are not `candidates prepared` and
+  `policy final-newline at pre-forward`.**
+  `candidates prepared` is `facts.candidates(request)` (`policy_content.rs`),
+  which for a commit is the candidate set's listings,
+  and it reads no candidate's bytes at all;
+  this page's own figures agree,
+  since 8,134.5 ms of that seam is 3,363.5 ms of `git ls-files`,
+  plus 4,771.5 ms of `git diff-index`.
+  The two passes that read the bytes are the content pass before the commit lands and the gate over the commit
+  it landed (`policy_trigger.rs`,
+  `PreForward` and `PostCommit`),
+  and the fourth mend is built on that pair,
+  which is this page's intent rather than its wording.
+- **The four Git starts are not all overhead.**
+  `git add` stages the private index,
+  which real Git's own partial commit also does,
+  so no arithmetic that subtracts all four starts from the added time is right,
+  and section 6's sentence that the four together are enough is not repeated here.
+
+Measured by their own controls,
+on the same machine and in the same visit:
+
+- the staged-deletion question and the staged-additions question,
+  over named paths the two index files already answer for:
+  **two `diff-index` starts become none**;
+- the staging of a named selection:
+  **42 words on one command line become at most 8**,
+  the command and its three options,
+  with the paths on the child's standard input;
+- the ignored-path question over paths the real index holds,
+  with `GIT_LITERAL_PATHSPECS` in the environment:
+  **one `check-ignore -z --stdin` start becomes none**;
+- two policy passes over the same forty objects:
+  **80 object reads become 40**.
+
+The controls stand in `commit/commit_preparation_work_counted_tests.rs`,
+their red run is the round's kept log `counted-controls-red-2026-12-03-first-run.log`,
+their green run is `counted-controls-green-2026-12-03.log` (4 tests run,
+4 passed),
+and the mends are `0c26d3168b` (the ignored-path question),
+`a034196556` (one listing),
+`7251b52633` (one write of the selection),
+and `4f3d3d7d42` (one read of each object).
+
+### The machine, the build, and what ran
+
+One machine rented on OVHcloud,
+flavour `c3-16-flex`,
+made and destroyed by this round.
+The measured binary is one release build of this branch's tree inside the machine,
+kept as `/home/ubuntu/bins/mended`,
+digest `ddd8dafd0ebea9f12f086f8ec667edbce169d639c33d08b6c3bf1e392db52f4d`,
+whose `--version` line reads
+`monochromatic-git-policy-cli 0.6.1-alpha.60, shadowing git at /usr/bin/git` at `git version 2.56.1`.
+The tree it was built from is commit `f2e81afa57` of this branch,
+which is where the branch stood when the measurement was pushed to the machine.
+
+The harness,
+the shapes,
+their sizes,
+the four spread rounds and the six paired rounds per shape,
+are section 4's and section 2's,
+unchanged,
+and so is the judge:
+`bin/native-perf-judge.ts`'s `max(5,000 ms, 2 x native time)` for every round
+(`:26`,
+`:32`,
+`:130`,
+`:131`).
+The one call the machine ran is `run-the-mendment-measurement-on-the-rented-machine.sh`
+in the evidence folder beside this page,
+a file of this round's own,
+so the earlier visit's script and logs are not written over.
+
+Every round of every shape landed one tree in both arms,
+in 24 of 24 rounds,
+and every wrapped round of the corrections shape reports its correction pass.
+
+### The spread on unchanged input
+
+Both arms of the spread run the same built wrapper,
+so a difference between them is the harness's and the machine's.
+The two arms' own times in milliseconds,
+then the ratio of one arm to the other in each round:
+
+- `edits-20000`,
+  four rounds:
+  arm a 12,611.9,
+  12,386.1,
+  12,608.4,
+  12,519.1,
+  its middle 12,563.8 and its own range as a fraction of that middle 1.80 percent;
+  arm b 12,571.2,
+  12,491.6,
+  12,668.6,
+  12,666.1,
+  its middle 12,618.7 and its own range 1.40 percent;
+  pair ratios 1.0032,
+  0.9916,
+  0.9952,
+  0.9884.
+- `new-files-20000`,
+  four rounds:
+  arm a 19,704.8,
+  19,707.2,
+  19,455.3,
+  19,822.6,
+  its middle 19,706.0 and its own range 1.86 percent;
+  arm b 19,392.2,
+  19,302.4,
+  19,586.9,
+  19,477.9,
+  its middle 19,435.1 and its own range 1.46 percent;
+  pair ratios 1.0161,
+  1.0210,
+  0.9933,
+  1.0177.
+- `corrections-10000`,
+  four rounds:
+  arm a 12,498.7,
+  12,622.9,
+  12,827.7,
+  12,863.8,
+  its middle 12,725.3 and its own range 2.87 percent;
+  arm b 12,586.9,
+  13,150.3,
+  12,629.0,
+  12,943.0,
+  its middle 12,786.0 and its own range 4.41 percent;
+  pair ratios 0.9930,
+  0.9599,
+  1.0157,
+  0.9939.
+- `commit-a-4096`,
+  four rounds:
+  arm a 2,192.1,
+  1,976.7,
+  1,995.0,
+  2,002.8,
+  its middle 1,998.9 and its own range 10.78 percent;
+  arm b 2,059.2,
+  1,932.7,
+  1,959.7,
+  1,955.8,
+  its middle 1,957.8 and its own range 6.46 percent;
+  pair ratios 1.0645,
+  1.0228,
+  1.0180,
+  1.0240.
+
+So the harness's own noise is at most 10.8 percent on the noisiest shape,
+which is the `-a` shape both visits found noisiest,
+and under 4.5 percent on the three shapes of thousands of names.
+
+### The paired rounds
+
+Every figure is that round's own,
+because the rule holds for each commit and not for a percentile.
+The limit column is `max(5,000 ms, 2 x native)` for that round,
+and "added over the limit" is the rule's own comparison.
+
+`edits-20000`,
+six rounds:
+
+- native 3,375.6 to 3,445.2;
+  wrapped 12,448.7 to 12,727.3;
+  added 9,038.7 to 9,351.7,
+  middle 9,161.2;
+  limit 6,751.2 to 6,890.4;
+  added over the limit 1.3177 to 1.3852,
+  middle 1.3444;
+  wrapped over native 3.6354 to 3.7704,
+  middle 3.6889;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+`new-files-20000`,
+six rounds:
+
+- native 4,065.5 to 4,218.3;
+  wrapped 19,190.0 to 19,629.1;
+  added 14,971.7 to 15,521.4,
+  middle 15,268.8;
+  limit 8,131.0 to 8,436.6;
+  added over the limit 1.7746 to 1.8893,
+  middle 1.8695;
+  wrapped over native 4.5492 to 4.7786,
+  middle 4.7390;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+`corrections-10000`,
+six rounds:
+
+- native 1,783.8 to 1,826.7;
+  wrapped 12,464.4 to 12,879.2;
+  added 10,641.0 to 11,052.5,
+  middle 10,848.3;
+  limit 5,000.0 in every round;
+  added over the limit 2.1282 to 2.2105,
+  middle 2.1697;
+  wrapped over native 6.8358 to 7.1033,
+  middle 7.0361;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds,
+  and every wrapped round reported a correction pass.
+
+`commit-a-4096`,
+six rounds:
+
+- native 640.6 to 676.2;
+  wrapped 1,950.0 to 2,083.2;
+  added 1,296.8 to 1,409.3,
+  middle 1,312.7;
+  limit 5,000.0 in every round;
+  added over the limit 0.2594 to 0.2819,
+  middle 0.2625;
+  wrapped over native 2.9471 to 3.1102,
+  middle 3.0050;
+  **6 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+### What the mends bought, and why the ratio moved less than the time
+
+The same four shapes on this page's binary of 2026-12-03 against this one,
+each figure one visit's own middle over that shape's six paired rounds:
+
+- `edits-20000`:
+  wrapped 25,326.0 became 12,568.2,
+  native 4,523.1 became 3,409.9,
+  added 20,780.6 became 9,161.2;
+- `new-files-20000`:
+  wrapped 57,159.1 became 19,393.9,
+  native 6,567.5 became 4,097.2,
+  added 50,470.9 became 15,268.8;
+- `corrections-10000`:
+  wrapped 19,638.6 became 12,643.6,
+  native 2,360.2 became 1,802.8,
+  added 17,280.9 became 10,848.3;
+- `commit-a-4096`:
+  wrapped 2,902.6 became 1,980.8,
+  native 696.4 became 656.8,
+  added 2,199.1 became 1,312.7.
+
+Every shape's added time fell,
+by more than half on the three shapes of thousands of names and by two fifths on the `-a` shape,
+which had to get no worse and got better.
+
+The ratio fell less than the time,
+and the reason is the second arm:
+real Git's own middle on this machine is faster than on the machine of 2026-12-03
+(4,523.1 became 3,409.9 on `edits-20000`,
+6,567.5 became 4,097.2 on `new-files-20000`,
+2,360.2 became 1,802.8 on `corrections-10000`),
+so the limit the rule measures the wrapper against is smaller,
+and a wrapper that cut its added time by more than half met a limit that fell by about a quarter.
+An absolute time is context here and never the finding:
+the rule compares a round's two arms,
+and both arms of this visit ran on one faster machine than both arms of that one.
+
+### What is left, split by the steps each shape's own record names
+
+Every figure is one round's own middle over that shape's six rounds.
+The steps are the Git children the record lists;
+work answered in process is in the seams and the parts and in no step,
+which is how the same-listening readers show up as time with no start beside it.
+
+`edits-20000`,
+a `totalMs` of 12,540.5:
+
+- `prepareMs` 10,984.0,
+  `buildMs` 1,163.0,
+  `submitMs` 338.5;
+- steps:
+  `git add` 5,011.5,
+  `git diff-index` 2,634.5,
+  `git ls-files` 1,775.5,
+  `git commit` 119.5;
+- seams:
+  `policy final-newline at pre-forward` 5,417.5,
+  `candidates prepared` 4,463.0,
+  `policy final-newline at post-commit` 44.5.
+
+What is left is three things and none of them is a whole-pathset question asked twice:
+the candidate listing's two starts (4,410.0 ms together,
+which is `git ls-files --stage` and `git diff-index --cached` over the same paths),
+the `git add` that stages the worktree content (5,011.5 ms,
+which real Git's own commit also pays to hash 20,000 files),
+and the one pass that reads every candidate's bytes through the long-lived object reader (5,417.5 ms).
+The third mend this page's arithmetic wants and this round did not build is the one that folds the candidate
+listing into one:
+the entries and the changed paths are both derivable from one reading,
+`git diff-index --cached --raw`,
+and `ls-files` is then a second read of the same index.
+At 20,000 names that is 1,775.5 ms of the 9,161.2 ms this shape adds,
+and the pass that reads the bytes is the next largest single item.
+
+`new-files-20000`,
+a `totalMs` of 19,366.5:
+
+- `prepareMs` 17,824.0,
+  `buildMs` 1,149.0,
+  `submitMs` 339.0;
+- parts:
+  `index` 8,560.0,
+  of which 666.5 ms is Git children and the rest is this process;
+  `policies` 8,228.0,
+  with no Git child at all
+  (the byte read pass,
+  8,207.5 ms of seam,
+  and `git cat-file` 1.5 ms for the one long-lived reader);
+- steps:
+  `git update-index` 606.0 over 58 starts,
+  and `git read-tree` 31.0,
+  and the record names no start of `git add`,
+  `git ls-files`,
+  `git diff-index` or `git check-ignore`.
+
+What the record leaves here is this process's own work:
+7,893.5 ms inside the `index` part,
+which is the reading of an index of forty thousand entries,
+two copies of it,
+the rewrite that resets it to the base,
+one further reading of each of the two index files for the additions answer,
+and the building of one pathspec stream of twenty thousand names;
+and 8,207.5 ms of the one byte read pass over 20,000 files.
+Both are in-process work whose cost grows with the number of paths,
+and neither is a question asked twice:
+this shape's record names no repeated start for either.
+
+`corrections-10000`,
+a `totalMs` of 12,625.0:
+
+- `prepareMs` 9,034.0,
+  `afterLandingMs` 2,246.0 (the corrected bytes installed into the worktree),
+  `gateMs` 599.5,
+  `submitMs` 422.5,
+  `buildMs` 312.5;
+- steps:
+  `git add` 2,663.5,
+  `git hash-object` 1,369.0,
+  `git diff-index` 1,138.5,
+  `git ls-files` 913.0,
+  `git cat-file` 761.5,
+  `git write-tree` 107.5,
+  `git commit` 89.5;
+- seams:
+  `policy final-newline at pre-forward` 2,601.0,
+  `candidates prepared` 2,073.5,
+  `policy blob write` 1,371.5,
+  `policy final-newline at post-commit` 501.5,
+  and `worktreeRecords` 1,238.5 ms of part.
+
+What is left is the same candidate listing at 10,000 instead of 20,000 names
+(`git ls-files` plus `git diff-index`,
+2,051.5 ms),
+the `git add` that stages the corrected bytes (2,663.5 ms),
+the blob write and the object read of the correction pass (1,369.0 and 761.5 ms),
+the byte read pass (2,601.0 ms),
+and the 2,246.0 ms that installs the corrected bytes into the worktree after the commit landed.
+This is the shape furthest outside the rule and the one with the most left,
+and its own correction pass is not the cause any more:
+the pass costs 1,371.5 + 761.5 ms of blob work,
+where the four whole-pathset questions this round removed cost 12,309 ms of the same preparation on 2026-12-03.
+
+`commit-a-4096`,
+a `totalMs` of 1,971.5:
+`prepareMs` 1,699.5,
+`submitMs` 236.0;
+steps `git add` 586.5,
+`git diff-index` 443.0 and `git ls-files` 370.0;
+seams `policy final-newline at pre-forward` 1,008.0 and `candidates prepared` 820.0.
+The shape that had to get no worse is inside the rule in every round,
+and its added time fell from 2,199.1 to 1,312.7 ms.
+
+### What this visit did not run
+
+- `native:perf`,
+  for section 4's reason:
+  the rented machine's preparation installs no Node.
+- The whole library and the whole executable target:
+  the round's own report names the modules and the counts that ran instead.
+- No release,
+  and none is asked for.
