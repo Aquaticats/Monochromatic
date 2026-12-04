@@ -298,6 +298,56 @@ fn admin_of(
 }
 
 /// What:
+///  A repository whose ignore rule hides one folder,
+///  a worktree of it whose proof of cleanliness holds,
+///  and the common Git directory where a removal writes its record.
+/// Why:
+///  The controls of the record below differ in what stands inside the ignored folder,
+///  and the state they all start from is the same:
+///  a worktree whose proof holds, so the removal is served by this program and writes the record,
+///  rather than handed to Git, which writes none.
+///  A checkout writes the rule in the index's own second, and Git's racy rule then says its stat fields prove nothing,
+///  so the fixture ages the rule as `clean_worktree` ages the tracked file, and refreshes the index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function worktreeIgnoringAFolder(root: string, rule: string): [string, string, string]
+/// ```
+fn worktree_ignoring_a_folder(
+    root: &Path,
+    rule: &str,
+) -> (PathBuf, PathBuf, PathBuf) {
+    let repo: PathBuf = repository_with_file(root, "repo");
+    std::fs::write(repo.join(".gitignore"), rule.as_bytes()).expect("the ignore rule");
+    age(repo.join(".gitignore").as_path());
+    git(repo.as_path(), &["add", ".gitignore"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the ignore rule"],
+    );
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    age(worktree.join(".gitignore").as_path());
+    git(worktree.as_path(), &["update-index", "--refresh"]);
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    return (repo, worktree, common_dir);
+}
+
+/// What:
+///  The whole record one removal wrote into the common Git directory.
+/// Why:
+///  Every control of the record reads that file, and its absence is a failure of the record itself
+///  rather than of the removal the control is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRecordOfWhatARemovalTook(commonDir: string): string
+/// ```
+fn the_record_of_what_a_removal_took(common_dir: &Path) -> String {
+    let log: PathBuf = common_dir.join("monochromatic-git-policy-cli-worktree-deletions.jsonl");
+    return std::fs::read_to_string(log.as_path()).expect("the record names what the removal took");
+}
+
+/// What:
 ///  A worktree that holds a change is destroyed when the person forced the removal,
 ///  and left to Git when they did not.
 /// Why:
@@ -2414,21 +2464,8 @@ fn a_process_working_in_the_worktree_is_refused_by_its_number() {
 #[test]
 fn a_removal_names_each_ignored_entry_it_takes() {
     let root: PathBuf = fixture("remove-guard-ignored-entries-named");
-    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
-    std::fs::write(repo.join(".gitignore"), b"build/\n").expect("the ignore rule");
-    // The proof of cleanliness reads a file whose whole-second modification time is not older than the index's as one Git's
-    //  racy rule refuses, so the fixture writes the rule in the past, as it writes the tracked file.
-    age(repo.join(".gitignore").as_path());
-    git(repo.as_path(), &["add", ".gitignore"]);
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=the ignore rule"],
-    );
-    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    // A checkout writes the rule in the index's own second, and Git's racy rule then says its stat fields prove
-    //  nothing, so the fixture ages the rule as `clean_worktree` ages the tracked file and refreshes the index.
-    age(worktree.join(".gitignore").as_path());
-    git(worktree.as_path(), &["update-index", "--refresh"]);
+    let (repo, worktree, common_dir): (PathBuf, PathBuf, PathBuf) =
+        worktree_ignoring_a_folder(root.as_path(), "build/\n");
     std::fs::create_dir(worktree.join("build").as_path()).expect("the ignored directory");
     std::fs::write(
         worktree.join("build/output.bin"),
@@ -2437,7 +2474,6 @@ fn a_removal_names_each_ignored_entry_it_takes() {
     .expect("the file inside it");
     // The fixture is what a merge's sweep meets: a worktree whose proof of cleanliness holds, so the removal is served and
     //  not handed to Git. The refusal's own words say which state the fixture is in when it does not.
-    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let proof: Result<(), crate::worktree_clean_stat_verdicts::CleanRefusal> =
         check_clean_for_a_removal(
             &git_context(),
@@ -2465,6 +2501,188 @@ fn a_removal_names_each_ignored_entry_it_takes() {
     assert!(
         !written.contains("output.bin"),
         "a whole ignored directory is one entry: {written}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal that takes a nested repository names the tips of its branches, with the object each one names,
+///  before anything is deleted.
+/// Why:
+///  The owner's answer of 2026-11-12 is that a nested repository goes with the worktree and is logged with its path
+///  and the tips of its branches (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`),
+///  and the tips are the one part of such a repository no later command can find again.
+///  The commit here is on a branch of the nested repository alone, and no other repository holds its object,
+///  which the control proves before the removal runs.
+#[test]
+fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
+    let root: PathBuf = fixture("remove-guard-nested-repository-tips");
+    let (repo, worktree, common_dir): (PathBuf, PathBuf, PathBuf) =
+        worktree_ignoring_a_folder(root.as_path(), "nested/\n");
+    let nested: PathBuf = worktree.join("nested");
+    std::fs::create_dir(nested.as_path()).expect("the nested repository's directory");
+    git(
+        nested.as_path(),
+        &["init", "--quiet", "--initial-branch=nested-only"],
+    );
+    std::fs::write(
+        nested.join("only-here.txt"),
+        b"a commit no other repository holds\n",
+    )
+    .expect("the file of the nested repository");
+    git(nested.as_path(), &["add", "only-here.txt"]);
+    git(
+        nested.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=a commit only this repository holds",
+        ],
+    );
+    let tip: String = String::from_utf8(
+        git_output(nested.as_path(), &["rev-parse", "HEAD"]).stdout,
+    )
+    .expect("the object the nested branch names")
+    .trim()
+    .to_string();
+    assert!(
+        !git_output(repo.as_path(), &["cat-file", "-e", tip.as_str()])
+            .status
+            .success(),
+        "the commit of the nested repository exists in no other repository, so nothing but the record names it after the removal"
+    );
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(removed_here(&outcome), "the worktree went: {outcome:?}");
+    assert!(
+        !nested.exists(),
+        "the nested repository went with the worktree"
+    );
+    let written: String = the_record_of_what_a_removal_took(common_dir.as_path());
+    let lines: Vec<&str> = written.lines().collect();
+    let entry_at: usize = lines
+        .iter()
+        .position(|line: &&str| return line.ends_with(",\"takes\":\"nested/\"}"))
+        .expect("the record names the directory entry it took");
+    let tip_line: String = format!(
+        "\"takes\":\"nested/\",\"ref\":\"refs/heads/nested-only\",\"object\":\"{tip}\""
+    );
+    let tip_at: usize = lines
+        .iter()
+        .position(|line: &&str| return line.contains(tip_line.as_str()))
+        .unwrap_or_else(|| {
+            panic!("the record names the branch tip and the object it names: {written}")
+        });
+    assert!(
+        entry_at < tip_at,
+        "the entry is named before the tips of its branches, so a kill between them still names the directory: {written}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A nested repository whose refs cannot be read is named with that fact, and the removal goes on.
+/// Why:
+///  A record that stops a removal would be worse than the silence it ends, so a nested repository Git will not answer
+///  for is named rather than passed over (`worktree_removal_deletions.rs`).
+///  The fixture's nested repository points at a Git directory that has gone, which is the state a working copy is left in
+///  by deleting the repository it was made from.
+#[test]
+fn a_removal_says_a_nested_repositorys_refs_cannot_be_read_and_goes_on() {
+    let root: PathBuf = fixture("remove-guard-nested-repository-refs-unreadable");
+    let (repo, worktree, common_dir): (PathBuf, PathBuf, PathBuf) =
+        worktree_ignoring_a_folder(root.as_path(), "nested/\n");
+    let nested: PathBuf = worktree.join("nested");
+    std::fs::create_dir(nested.as_path()).expect("the nested repository's directory");
+    std::fs::write(nested.join(".git"), b"gitdir: ../gone/.git\n")
+        .expect("the pointer of a nested working copy whose Git directory has gone");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        removed_here(&outcome),
+        "the removal went on and took the worktree: {outcome:?}"
+    );
+    assert!(
+        !worktree.exists(),
+        "the worktree and the nested repository with it went"
+    );
+    let written: String = the_record_of_what_a_removal_took(common_dir.as_path());
+    let Some(stated): Option<&str> = written
+        .lines()
+        .find(|line: &&str| return line.contains("\"refs\":\"cannot be read\""))
+    else {
+        panic!("the record says the refs of the nested repository could not be read: {written}");
+    };
+    assert!(
+        stated.contains("\"takes\":\"nested/\""),
+        "the line names the entry it is about: {stated}"
+    );
+    assert!(
+        stated.contains("\"why\":\""),
+        "the line carries Git's own reason: {stated}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree that holds no nested repository writes the one line this record wrote before a removal read any refs:
+///  the time, the worktree and the entry, and nothing else.
+/// Why:
+///  Every line of this record is read by a person and by later commands,
+///  and a removal of an ordinary worktree must keep writing exactly what it wrote,
+///  so that the record of one removal can be compared with the record of another.
+#[test]
+fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writes_today() {
+    let root: PathBuf = fixture("remove-guard-deletion-line-today");
+    let (repo, worktree, common_dir): (PathBuf, PathBuf, PathBuf) =
+        worktree_ignoring_a_folder(root.as_path(), "build/\n");
+    std::fs::create_dir(worktree.join("build").as_path()).expect("the ignored directory");
+    std::fs::write(
+        worktree.join("build/output.bin"),
+        b"a file of the person's\n",
+    )
+    .expect("the file inside it");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(removed_here(&outcome), "the worktree went: {outcome:?}");
+    let written: String = the_record_of_what_a_removal_took(common_dir.as_path());
+    let lines: Vec<&str> = written.lines().collect();
+    assert_eq!(
+        lines.len(),
+        1,
+        "an ordinary removal writes one line and no more: {written}"
+    );
+    let line: &str = lines[0];
+    let opening: &str = "{\"at\":\"";
+    assert!(
+        line.starts_with(opening),
+        "the line begins with the time the removal ran: {line}"
+    );
+    let Some((at, rest)): Option<(&str, &str)> =
+        line[opening.len()..].split_once("\",\"worktree\":")
+    else {
+        panic!("the line names the worktree after the time: {line}");
+    };
+    assert!(!at.is_empty(), "the line carries a time: {line}");
+    let expected: String = format!(
+        "{},\"takes\":\"build/\"}}",
+        crate::json_record::quote(worktree.to_string_lossy().as_ref())
+    );
+    assert_eq!(
+        rest, expected,
+        "the line holds the three fields this record wrote before any ref was read: {line}"
     );
     remove(root.as_path());
 }
