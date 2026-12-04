@@ -3798,11 +3798,16 @@ fn a_linked_worktree_with_an_edit_the_index_mark_hides(
         repo.as_path(),
         &["switch", "--quiet", "--create", "topic"],
     );
-    std::fs::write(repo.join("f.txt"), b"two\n").expect("the topic's file");
+    // The topic changes a file of its own, so `f.txt` is the same in both trees and a form over `topic`
+    //  really writes it: measured with Git 2.56.1, `git reset --hard topic` wrote a marked `f.txt` at exit 0
+    //  when `topic` changed only another path, and refused with `Entry 'f.txt' not uptodate` when it changed
+    //  `f.txt` itself.
+    std::fs::write(repo.join("topic.txt"), b"two\n").expect("the topic's file");
+    git(fixture, repo.as_path(), &["add", "--", "topic.txt"]);
     git(
         fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--all", "--message=topic"],
+        &["commit", "--quiet", "--message=topic"],
     );
     git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let linked: PathBuf = fixture.root.join("linked");
@@ -3861,11 +3866,17 @@ fn a_form_never_writes_over_an_edit_the_index_mark_hides() {
         vec!["switch", "--discard-changes", "topic"],
         vec!["restore", "--", "f.txt"],
         vec!["checkout", "--", "f.txt"],
-        vec!["read-tree", "--reset", "--update", "topic"],
+        vec!["read-tree", "--reset", "-u", "topic"],
         vec!["checkout-index", "--force", "--all"],
         vec!["rm", "--force", "--", "f.txt"],
     ] {
         let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        // The bytes come first: without the guard this is the loss the control exists to show.
+        let kept: Vec<u8> = std::fs::read(linked.join("f.txt")).unwrap_or_default();
+        assert!(
+            kept == person,
+            "{arguments:?} wrote over the edit the mark hides: {kept:?}"
+        );
         assert!(
             rejected_by_policy(&observed),
             "{arguments:?}: {}",
@@ -3880,11 +3891,6 @@ fn a_form_never_writes_over_an_edit_the_index_mark_hides() {
             stderr_of(&observed).contains("f.txt"),
             "{arguments:?} names the path: {}",
             stderr_of(&observed)
-        );
-        assert_eq!(
-            std::fs::read(linked.join("f.txt")).expect("the person's file"),
-            person,
-            "{arguments:?} wrote over the edit the mark hides"
         );
     }
     // A mode that leaves the marked file alone is let through, and the edit is still there afterwards.
@@ -3964,8 +3970,12 @@ fn a_form_never_writes_over_an_edit_the_index_mark_hides() {
     assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
     assert_eq!(
         std::fs::read(linked.join("f.txt")).expect("the reset file"),
-        b"two\n",
-        "the opt-out did not run the form as Git runs it"
+        b"base\n",
+        "the opt-out did not run the form as Git runs it: the tree of topic holds the entry's own bytes"
+    );
+    assert!(
+        linked.join("topic.txt").is_file(),
+        "the opt-out ran the reset: the topic's own file arrived"
     );
     assert!(
         repo.join("f.txt").is_file(),
@@ -4102,7 +4112,7 @@ fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
         vec![
             "read-tree",
             "--reset",
-            "--update",
+            "-u",
             "--recurse-submodules",
             "topic",
         ],
@@ -4110,6 +4120,12 @@ fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
         vec!["-c", "submodule.recurse=true", "reset", "--hard", "topic"],
     ] {
         let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        // The bytes come first: without the guard this is the loss the control exists to show.
+        let kept: Vec<u8> = std::fs::read(linked.join("sub/s.txt")).unwrap_or_default();
+        assert!(
+            kept == person,
+            "{arguments:?} replaced the submodule's tracked edit: {kept:?}"
+        );
         assert!(
             rejected_by_policy(&observed),
             "{arguments:?}: {}",
@@ -4124,11 +4140,6 @@ fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
             stderr_of(&observed).contains("s.txt"),
             "{arguments:?} names the path inside it: {}",
             stderr_of(&observed)
-        );
-        assert_eq!(
-            std::fs::read(linked.join("sub/s.txt")).expect("the submodule's file"),
-            person,
-            "{arguments:?} replaced the submodule's tracked edit"
         );
     }
     // A form that does not recurse leaves the submodule's worktree alone, and is let through.
