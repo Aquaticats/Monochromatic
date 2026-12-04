@@ -213,16 +213,26 @@ function isStampedBuild({
    Where each field starts, and where the word ends after the last one: every earlier field and the separator
    after each of them come first.
    */
-  const fieldStarts = BUILD_FIELD_DIGITS.map(function startOf(_digits, index,) {
+  const fieldStarts = BUILD_FIELD_DIGITS.map(function startOf(
+    _digits,
+    index,
+  ) {
     return BUILD_FIELD_DIGITS.slice(
       0,
       index,
     )
       .reduce(
-        function addEarlierField(sum: number, earlier, earlierIndex,) {
-          return sum + earlier + separatorAfterField(earlierIndex,).length;
-        },
-        0,
+      function addEarlierField(
+        sum: number,
+        earlier,
+        earlierIndex,
+      ) {
+        return sum
+          + earlier
+          + separatorAfterField(earlierIndex,)
+            .length;
+      },
+      0,
       );
   },);
   /**
