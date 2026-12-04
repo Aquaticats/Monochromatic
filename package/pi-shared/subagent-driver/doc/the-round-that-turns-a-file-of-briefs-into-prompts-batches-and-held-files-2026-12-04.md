@@ -494,6 +494,9 @@ and why:
 
 ## 11b. Each commit of the round
 
+The list is the round's commits up to the one that wrote it;
+every commit after it touches this report alone.
+
 - `dec85784e3`:
   the modules of the reading,
   the checks and the plan,
