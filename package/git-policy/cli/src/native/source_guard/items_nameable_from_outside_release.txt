@@ -228,12 +228,12 @@ process::a_service_unit_stopped_through_the_accounts_manager field TheUnitsStop:
 process::a_service_unit_stopped_through_the_accounts_manager field TheUnitsStop::namespace
 process::a_service_unit_stopped_through_the_accounts_manager field TheUnitsStop::tasks_cgroup
 process::a_service_unit_stopped_through_the_accounts_manager field TheUnitsStop::unit
-process::a_service_unit_stopped_through_the_accounts_manager enum TheUnitsStateAfterTheLastSignal
-process::a_service_unit_stopped_through_the_accounts_manager fn TheUnitsStateAfterTheLastSignal::said
-process::a_service_unit_stopped_through_the_accounts_manager fn TheUnitsStateAfterTheLastSignal::word
-process::a_service_unit_stopped_through_the_accounts_manager fn the_state_a_failed_read_answered
-process::a_service_unit_stopped_through_the_accounts_manager fn the_state_a_read_answered
-process::a_service_unit_stopped_through_the_accounts_manager fn the_units_state_after_the_last_signal
+process::the_units_state_after_the_last_signal enum TheUnitsStateAfterTheLastSignal
+process::the_units_state_after_the_last_signal fn TheUnitsStateAfterTheLastSignal::said
+process::the_units_state_after_the_last_signal fn TheUnitsStateAfterTheLastSignal::word
+process::the_units_state_after_the_last_signal fn the_state_a_failed_read_answered
+process::the_units_state_after_the_last_signal fn the_state_a_read_answered
+process::the_units_state_after_the_last_signal fn the_units_state_after_the_last_signal
 process::a_service_unit_stopped_through_the_accounts_manager fn UnitNotStopped::said
 process::a_service_unit_stopped_through_the_accounts_manager fn UnitNotStopped::word
 process::a_service_unit_stopped_through_the_accounts_manager fn stop_every_locked_unit
@@ -9348,12 +9348,15 @@ worktree::worktree_move_source struct MoveSource
 worktree::worktree_operands fn operands_after_options
 worktree::worktree_path_failure_message fn path_failure
 worktree::worktree_path_failure_message fn subject_failure
-worktree::worktree_process_inside enum WorkingFolder
+# The two types a caller of the removal's process question names stayed at this path when the answers moved
+#      into `worktree/worktree_process_inside_answers.rs` (commit 0eeb1ca42c, the split the line ceiling asked for):
+#      the re-export is what keeps every caller of the published path working.
+worktree::worktree_process_inside pub use crate::worktree_process_inside_answers::WorkingFolder
 worktree::worktree_process_inside field WorkingProcess::folder
 worktree::worktree_process_inside field WorkingProcess::pid
 worktree::worktree_process_inside fn WorkingProcess::why
 worktree::worktree_process_inside fn process_working_inside
-worktree::worktree_process_inside struct WorkingProcess
+worktree::worktree_process_inside pub use crate::worktree_process_inside_answers::WorkingProcess
 worktree::worktree_removal_around_begun const BEGUN_FOLDER
 worktree::worktree_removal_around_begun field WhichRemoval::admin
 worktree::worktree_removal_around_begun field WhichRemoval::id
@@ -11925,7 +11928,7 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 #   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
 #   publishes how long they took, which the stop sentence names
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::waited
-worktree_clone_removal_proof_and_plan::removal_head_destroy enum CloneAbsence
+worktree_clone_removal_proof_and_plan::the_clones_absence enum CloneAbsence
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::device
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::folder
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::plan
@@ -11934,8 +11937,8 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::head
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::settled
 worktree_clone_removal_proof_and_plan::removal_head_destroy fn destroy_the_head
-worktree_clone_removal_proof_and_plan::removal_head_destroy fn the_clone_absence
-worktree_clone_removal_proof_and_plan::removal_head_destroy fn the_pinned_parent
+worktree_clone_removal_proof_and_plan::the_clones_absence fn the_clone_absence
+worktree_clone_removal_proof_and_plan::the_clones_absence fn the_pinned_parent
 worktree_clone_removal_proof_and_plan::removal_head_destroy struct HeadDestroyRequest
 worktree_clone_removal_proof_and_plan::removal_head_destroy struct HeadDestroyed
 worktree_clone_removal_proof_and_plan::removal_head_destroy trait DatasetDestroyDevice

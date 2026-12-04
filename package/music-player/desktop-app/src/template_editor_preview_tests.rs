@@ -12,6 +12,7 @@ use crate::template_editor::{
     TEMPLATE_SAMPLE_NOTE,
     TemplateEditorFieldEntry,
     TemplatePreviewRow,
+    template_preview_tracks,
 };
 use crate::template_fixtures::{
     another_xronixle,
@@ -385,4 +386,103 @@ fn help_follows_focus_and_the_caret() {
         Some("format")
     );
     assert_eq!(state.with_focus(true).text(), DEFAULT_TRACK_TEMPLATE);
+}
+
+// What: `fn loose_and_folder_library() -> Vec<PlayingTrackFields>` is a library whose first two tracks sit at its root.
+// Why: D138's case is a library with loose files at its root, where the first tracks have no folder to show.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const looseAndFolderLibrary = () => [loose("Loose one"), loose("Loose two"), anotherXronixle(), burningAquamarine()];
+// ```
+fn loose_and_folder_library() -> Vec<PlayingTrackFields> {
+    let mut loose = Vec::new();
+    for title in ["Loose one", "Loose two"] {
+        loose.push(PlayingTrackFields {
+            track: crate::template_model::TrackFields {
+                title: String::from(title),
+                file: String::from(title),
+                ext: String::from("mp3"),
+                folder: String::new(),
+                path: format!("{title}.mp3"),
+                len: Some(120.0),
+                peak: None,
+            },
+            place_in_folder: None,
+            tracks_in_folder: None,
+        });
+    }
+    loose.push(another_xronixle());
+    loose.push(burning_aquamarine());
+    return loose;
+}
+
+// What: `fn preview_prefers_tracks_inside_a_folder(...)` checks D138's first branch.
+// Why: every field of the examples then has a value, so the Folder field names the folder of the first such track.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("folder first", () => expect(templatePreviewTracks(library).map((t) => t.title)).toEqual(["Another Xronixle", "Burning Aquamarine"]));
+// ```
+#[test]
+fn preview_prefers_tracks_inside_a_folder() {
+    let library = loose_and_folder_library();
+    let preview = template_preview_tracks(&library);
+    let titles: Vec<String> = preview
+        .iter()
+        .map(|track| return track.track.title.clone())
+        .collect();
+    assert_eq!(titles, ["Another Xronixle", "Burning Aquamarine"]);
+    assert!(
+        preview
+            .iter()
+            .all(|track| return !track.track.folder.is_empty()),
+        "both examples sit in a folder"
+    );
+}
+
+// What: `fn preview_falls_back_to_the_first_two_tracks(...)` checks D138's fallback branch.
+// Why: a library with fewer than two folder tracks keeps the old examples, so the preview still draws two rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("fallback", () => expect(templatePreviewTracks([loose1, folder1]).map((t) => t.title)).toEqual([loose1.title, folder1.title]));
+// ```
+#[test]
+fn preview_falls_back_to_the_first_two_tracks() {
+    let mut three = loose_and_folder_library();
+    // One loose track and one folder track are not enough, so the first two tracks stand in.
+    three.truncate(1);
+    three.push(another_xronixle());
+    let titles: Vec<String> = template_preview_tracks(&three)
+        .iter()
+        .map(|track| return track.track.title.clone())
+        .collect();
+    assert_eq!(titles, ["Loose one", "Another Xronixle"]);
+}
+
+// What: `fn preview_of_a_library_with_no_track_is_empty(...)` checks the empty case feeding the stand-ins.
+// Why: the state keeps the stand-ins for an empty library, so the helper must not invent a row of its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("empty", () => expect(templatePreviewTracks([])).toEqual([]));
+// ```
+#[test]
+fn preview_of_a_library_with_no_track_is_empty() {
+    assert!(template_preview_tracks(&[]).is_empty());
+}
+
+// What: `fn fields_of_a_loose_root_library_show_the_folder(...)` checks the field list of D138.
+// Why: the point of the decision is that the Folder field has a value, which the loose tracks cannot give.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("folder field", () => expect(initial(looseAndFolderLibrary()).fields[3].value).toBe("Camellia"));
+// ```
+#[test]
+fn fields_of_a_loose_root_library_show_the_folder() {
+    let fields = TemplateEditorState::initial(&loose_and_folder_library()).fields();
+    assert_eq!(fields[0].value, "Another Xronixle");
+    assert_eq!(fields[3].value, "Camellia");
 }

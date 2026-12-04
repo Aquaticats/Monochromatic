@@ -73,7 +73,11 @@ type StopRemindersOutput = StopOutput;
     one detector that re-arms, and it reads none of the response text.
     Claude Code does not reliably end the resulting chain, so the caller is
     responsible for bounding it; see `continuation-depth.ts`.
- 6. **Result**: if any reasons accumulated, returns
+ 6. **Open question tool**: when `questionToolOpen` is true, a Code Mode
+    script is still showing a question to the user, so the trailing-question
+    and parked-decision reminders, which both say to ask through
+    `AskUserQuestion`, are not raised; see `open-question.ts`.
+ 7. **Result**: if any reasons accumulated, returns
     `\{ decision: 'block', reason: [reasons joined by space] \}`;
     otherwise `\{\}`.
 
@@ -86,6 +90,8 @@ type StopRemindersOutput = StopOutput;
  @param event - parsed {@link StopInput} event from Claude Code
 
  @param forcedContinuationAllowed - whether to append the continuation reason
+
+ @param questionToolOpen - whether a Code Mode script still shows a question tool call, so asking is already done
 
  @returns blocking output when reminders apply, otherwise `{}`
 
@@ -101,9 +107,11 @@ function stopRemindersDecision(
     situation,
     notice,
     transcriptLines = [],
+    questionToolOpen = false,
   }: {
     readonly event: ReadonlyDeep<StopInput>;
     readonly forcedContinuationAllowed: boolean;
+    readonly questionToolOpen?: boolean;
     readonly situation?: SituationAction;
     readonly notice?: string;
     readonly transcriptLines?: readonly string[];
@@ -158,9 +166,10 @@ function stopRemindersDecision(
    */
   const asked = findTrailingQuestion(prose,);
   /**
-   Question hit to remind about, or `NO_MATCH` when absent or already raised in this turn.
+   Question hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or already
+   in front of the user through an open question tool call.
    */
-  const question = ((asked !== NO_MATCH) && toldBefore(questionLead(asked.sentence,),))
+  const question = (questionToolOpen || ((asked !== NO_MATCH) && toldBefore(questionLead(asked.sentence,),)))
     ? NO_MATCH
     : asked;
   /**
@@ -168,9 +177,10 @@ function stopRemindersDecision(
    */
   const offered = findParkedDecision(prose,);
   /**
-   Parked-decision hit to remind about, or `NO_MATCH` when absent or already raised in this turn.
+   Parked-decision hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or
+   already in front of the user through an open question tool call.
    */
-  const parked = ((offered !== NO_MATCH) && toldBefore(parkedDecisionLead(offered.phrase,),))
+  const parked = (questionToolOpen || ((offered !== NO_MATCH) && toldBefore(parkedDecisionLead(offered.phrase,),)))
     ? NO_MATCH
     : offered;
 

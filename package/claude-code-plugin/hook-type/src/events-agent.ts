@@ -57,7 +57,8 @@ type BackgroundTask = {
   readonly id: string;
 
   /**
-   Task family, `shell` for backgrounded commands.
+   Task family: `shell` for a backgrounded command, `subagent` for a subagent, and `code` for a
+   Code Mode `REPL` script still running after the reply.
    */
   readonly type: string;
 

@@ -29,6 +29,7 @@ import {
   resolveWithSymbolicLinks,
 } from './path-with-symbolic-links-resolved.ts';
 import { isRecord, } from './read-pi-fields.ts';
+import { refusalWords, } from './the-words-of-a-refusal-of-a-write-to-the-main-checkout.ts';
 
 //region Sentinels
 
@@ -230,42 +231,5 @@ export async function refusalOfAnEditOrWrite({
 }
 
 //endregion The decision
-
-//region The words
-
-/**
- The words a refused call answers with: the path as the call gave it, that it is the main checkout's copy, the worktree's copy of
- the same path, and that reading the main checkout stays allowed.
-
- @param toolName - the tool the model asked for
-
- @param given - the path as the call gave it
-
- @param guard - the guard of this run
-
- @param copy - the worktree's copy of the same path
-
- @returns the refusal's words
-
- @example
- ```ts
- const words = refusalWords({ toolName: 'edit', given: '/repo/a.ts', guard, copy: '/repo/pi-a/a.ts', });
- ```
- */
-export function refusalWords({
-  toolName,
-  given,
-  guard,
-  copy,
-}: {
-  readonly toolName: string;
-  readonly given: string;
-  readonly guard: Extract<MainCheckoutGuard, { readonly armed: true }>;
-  readonly copy: string;
-},): string {
-  return `this run may not change the main checkout. The ${toolName} call's path "${given}" is the main checkout's copy of that path, under ${guard.mainCheckout}. This run works in the worktree ${guard.worktree}, so the worktree's copy of the same path is ${copy}: ${toolName} that copy instead. Reading the main checkout's copy of a path stays allowed. Nothing was written.`;
-}
-
-//endregion The words
 
 export { NOT_REFUSED, };

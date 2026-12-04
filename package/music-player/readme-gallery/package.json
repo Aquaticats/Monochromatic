@@ -1,0 +1,36 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/music-player-readme-gallery",
+  "description": "Builds the invented music library the README gallery shows, drives the release build in the nested Wayland compositor to capture it, and picks the smallest AVIF settings that keep SSIMULACRA 2 at or above 90.",
+  "type": "module",
+  "private": true,
+  "main": "src/index.ts",
+  "bin": {
+    "music-player-readme-gallery": "src/cli.ts"
+  },
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@monochromatic-dev/async-time-core": "workspace:*",
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/music-player-desktop-e2e": "workspace:*",
+    "@monochromatic-dev/or-throw-core": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/music-player/readme-gallery"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/music-player/readme-gallery"
+}

@@ -37,6 +37,11 @@ it lists the `HOME`,
 
 ## Use and shutdown
 
+EM1:
+ Start an emulator run's adb server first,
+ as `adb -P <port> --one-device <emulator serial> start-server`:
+ a server without it claims every USB phone on the machine.
+
 EMA:
  Always allow USB debugging on an emulator:
  accept the authorization dialog with always allow from this computer ticked,

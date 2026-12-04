@@ -18,7 +18,10 @@ import {
 import { overflowSession, } from './verify-overflow-session.ts';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import { UNRECOGNIZED_REFUSAL, } from './size-refusal-fixture.ts';
-import { runSinglePromptArms, } from './verify-single-prompt-arms.ts';
+import {
+  runAfterOutputRetryArm,
+  runSinglePromptArms,
+} from './verify-single-prompt-arms.ts';
 
 //region What the sessions select and who answers
 
@@ -119,6 +122,12 @@ await installPackageList(join(
 ),);
 
 await runSinglePromptArms({
+  home,
+  baseArguments: baseArguments(),
+},);
+// The one arm whose failure arrives after output, which Pi's own retry answers: every other arm's
+// refusal is consumed inside the pool, so only this one reaches Pi's retry path.
+await runAfterOutputRetryArm({
   home,
   baseArguments: baseArguments(),
 },);

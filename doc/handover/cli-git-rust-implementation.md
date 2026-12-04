@@ -4178,7 +4178,7 @@ the session wrote it.
 
 - **What reached the remote.**
   The round that revised the free-space record committed two listings of the whole home folder to depth three,
-  `du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` and `..._05:00:07_hourly.tsv`,
+  `du-whole-home-depth3-at-autosnap_2026-11-30_01-00-30_hourly.tsv` and `..._05:00:07_hourly.tsv`,
   in the folder beside
   `doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset.md`:
   460 and 482 lines,
@@ -10362,6 +10362,45 @@ and a copy that ended always leaves its record.
       The frame that hands out machine prefixes went on from `zy` to the letters `a` to `t`.
       Neither merge lane has an owner at this moment;
       each gets one when a round of its kind finishes.
+    - State at 2026-12-03T22:23:41-05:00.
+      Between 02:55 and 21:25 on 2026-12-03 nothing woke the coordinating session:
+      a turn ended on a backgrounded command and the notifications after it started no turn
+      (`doc/troubleshooting/claude-code-opus-5-premature-turn-end.md`,
+      the sighting of 2026-12-03).
+      Seventeen rounds finished unread in that time and no rented machine was left standing.
+      A recurring job of the session's scheduler now starts a turn every fifteen minutes while it is idle.
+      Merged since the session came back:
+      the measurement of `main` as `6be71ee0eb`,
+      the shell-alias control as `74e96352d3` (the control was the wrong side),
+      the refusal for a locked holder as `ff286a571f`,
+      issue 6428's second run as `8b8089ca92` (its merged tree was built by nobody),
+      and the driver's whole-unit-run measurement as `fee89dd648`
+      (the runner planned thirty-two files inside a three-thread cap).
+      The measurement of `main` at `cc26e2f1d9` found four failures;
+      one is mended,
+      and each of the other three has a round:
+      a push-retry control that fails only inside its part,
+      the executable control on unset checkout workers,
+      and the ZFS kind control on a machine with no fixture.
+      The owner's asks of that evening:
+      a `git merge` that Git refused beside another session's open merge in the main checkout is issue 6908,
+      with a round running that makes such a merge wait and then be held
+      (the session's reading of the SPEC's section on merges that never fail,
+      the owner's veto open);
+      issue 6906 has its round finished and waiting for the second merge lane.
+      The owner's answers of that evening,
+      both in the decision record:
+      the `cargo-shadow` cleanup is on since 22:17:06,
+      and the block of polls denies a repeated call that follows only a sentence in its own message.
+      The block of polls still denies nothing live:
+      its second round is verified and unmerged,
+      and a third round builds on it
+      (the troubleshooting page of the memory incident holds the replay and the probes).
+      The driver round on issue 6378 has its lockfile entry on the branch (`2ec3776508`);
+      the main checkout needs an install straight after its merge,
+      because the driver then loads the analyzer when it starts.
+      Both merge lanes have an owner;
+      seven wrapper rounds and three file moves wait for them.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;

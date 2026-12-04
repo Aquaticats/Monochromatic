@@ -104,3 +104,40 @@ that `install` rewrites `.cache/toolchain-bin/mpm-shadow` to the installed copy.
 No upstream filing:
 the program is this repository's own,
 and the behavior is its strict plan decoder working as designed.
+
+## The same refusal for every later plan field, and the order a release must land in
+
+Recorded 2026-12-03T07:50:00-05:00.
+The cause is the decoder's fixed list,
+so every field added to `options` after a release reproduces this refusal.
+On that date the field was `options.cargoNoDefaultFeatures`
+(`doc/troubleshooting/ssimulacra2-rs-default-video-feature-links-a-missing-vapoursynth-symbol.md`),
+and the binary on this machine was `mpm-shadow 0.2.7-alpha.32`,
+while `toolchain.lock.json` named `0.2.7-alpha.28`:
+
+```text
+mpm-shadow: <repository>/toolchain.plan.jsonc: tools.cargo:ssimulacra2_rs.options.cargoNoDefaultFeatures is not a known field; the known fields are rustComponents, rustTargets, cargoFeatures, asset, tagPrefix, allowBuilds, androidPackages, postinstall, binAliases, bootstrap
+```
+
+Exit 2, from `mise run toolchain:outdated` and from every other `toolchain:*` task,
+because each of them runs an `mpm-shadow` through `package/monorepo-task/core-exec/src/mpm-shadow.ts`,
+and the rule "at least the lock's version" is satisfied by the installed `alpha.32`:
+a copy newer than the lock is the one that runs,
+and it is the copy that cannot read the field.
+
+So a commit that adds a plan field which its own `mpm-shadow` decoder accepts is not enough.
+The release carrying that decoder has to be published,
+and the lock's `mpm-shadow` row has to name it,
+before a checkout can run `mise run toolchain:install` or any other `toolchain:*` task.
+Until then, `mise run toolchain:install` fails in exactly the way this document's Symptom section describes.
+
+The order that works:
+
+1. Land the decoder change and publish `monochromatic-mpm-shadow` (`mise run //package/mpm-shadow/cli:release`).
+2. Let the daily lock move pick the new version into `tools.mpm-shadow`, or move it with
+   `mise run toolchain:update -- mpm-shadow`.
+3. Only then land a plan row that sets the new field.
+
+A single commit that holds both, as the row for `ssimulacra2_rs` did on branch
+`feat/toolchain-cargo-rows-install-without-default-features`, leaves every machine that runs the
+older `mpm-shadow` unable to read the plan until step 1 finishes.

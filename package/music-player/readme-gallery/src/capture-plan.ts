@@ -1,0 +1,440 @@
+/**
+ The arithmetic of one gallery image: how wide the compositor renders a window, at which scale, how wide the README may
+ show the result, and what each image is called.
+
+ The owner's rule of 2026-12-02 is that every image holds at least three of its own pixels for each CSS pixel it is
+ displayed at, and GitHub's README column is at most 1012 CSS px wide. So an image that is allowed to fill the column
+ needs at least 3036 pixels across; an image narrower than that has to be displayed at a smaller width, and
+ `displayWidthCss` is the width the README must give it.
+
+ @example
+ ```ts
+ import { captureScale, } from './capture-plan.ts';
+
+ captureScale({ widthCss: 1012, },); // 3
+ ```
+
+ @packageDocumentation
+ */
+
+import {
+  NO_INDEX,
+  type UiState,
+} from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
+
+/**
+ Widest the README column is on github.com, measured on 2026-12-02 in a logged-out browser at window widths from 1440
+ to 2560 CSS px, in both the blob and the tree views. A Markdown image displays at the smaller of its natural width and
+ this column.
+ */
+export const README_COLUMN_PX = 1_012;
+
+/**
+ Image pixels the owner requires for each CSS pixel the README shows.
+ */
+export const IMAGE_PIXELS_PER_DISPLAYED_PIXEL = 3;
+
+/**
+ The compositor never renders below the window's own logical size, so a capture is never softened by downscaling.
+ */
+export const MIN_RENDER_SCALE = 1;
+
+/**
+ Largest output scale the nested compositor offers, from its `--help`.
+ */
+export const MAX_RENDER_SCALE = 3;
+
+/**
+ Denominator of the compositor's scale steps: `--scale` moves in steps of 1/120 between 0.5 and 3, from its `--help`.
+ */
+export const SCALE_STEP_DENOMINATOR = 120;
+
+/**
+ Smallest number of image pixels across that a README column filled at the required density needs.
+ */
+export const COLUMN_PIXELS: number = README_COLUMN_PX * IMAGE_PIXELS_PER_DISPLAYED_PIXEL;
+
+/**
+ The smallest compositor scale, in the compositor's own steps, that gives a window at least `COLUMN_PIXELS` across.
+
+ A window narrower than the column cannot be widened by any scale, so the answer is the compositor's ceiling and the
+ README shows that image at `displayWidthCss` instead of the column.
+
+ @param widthCss - the window's width in logical pixels
+
+ @returns the scale to pass to `--scale`
+
+ @example
+ ```ts
+ captureScale({ widthCss: 1440, },); // 2.1083333333333334
+ ```
+ */
+export function captureScale({ widthCss, }: { readonly widthCss: number },): number {
+  /**
+   Steps the scale needs to reach the column's pixels.
+   */
+  const neededSteps = Math.ceil((COLUMN_PIXELS / widthCss) * SCALE_STEP_DENOMINATOR,);
+  return Math.min(
+    MAX_RENDER_SCALE,
+    Math.max(
+      MIN_RENDER_SCALE,
+      neededSteps / SCALE_STEP_DENOMINATOR,
+    ),
+  );
+}
+
+/**
+ The width in pixels of a screenshot of a window at one scale, which is what the compositor's `--size` times `--scale`
+ gives.
+
+ @param widthCss - the window's width in logical pixels
+
+ @param scale - the output scale
+
+ @returns the pixel width, rounded the way the compositor rounds a fractional scale
+
+ @example
+ ```ts
+ pixelWidth({ widthCss: 1012, scale: 3, },); // 3036
+ ```
+ */
+export function pixelWidth(
+  {
+    widthCss,
+    scale,
+  }: {
+    readonly scale: number;
+    readonly widthCss: number;
+  },
+): number {
+  return Math.round(widthCss * scale,);
+}
+
+/**
+ The CSS width the README must give an image for it to hold the required pixels per displayed pixel.
+
+ A Markdown image without a width attribute shows at the smaller of its pixel width and the column, so an image at or
+ above the column's pixel count fills the column and needs no attribute.
+
+ @param pixels - the image's width in pixels
+
+ @returns the CSS width to put on the image; `README_COLUMN_PX` means "the column, no attribute needed"
+
+ @example
+ ```ts
+ displayWidthCss({ pixels: 1329, },); // 443
+ ```
+ */
+export function displayWidthCss({ pixels, }: { readonly pixels: number },): number {
+  return Math.min(
+    README_COLUMN_PX,
+    Math.floor(pixels / IMAGE_PIXELS_PER_DISPLAYED_PIXEL,),
+  );
+}
+
+/**
+ Whether an image is wide enough to fill the README column at the required density, so the README needs no width
+ attribute for it.
+
+ @param pixels - the image's width in pixels
+
+ @returns true when the image covers the column's pixels
+
+ @example
+ ```ts
+ isColumnWide({ pixels: 3036, },); // true
+ ```
+ */
+export function isColumnWide({ pixels, }: { readonly pixels: number },): boolean {
+  return pixels >= COLUMN_PIXELS;
+}
+
+/**
+ The two colour schemes every view is captured in.
+ */
+export const SCHEMES = [
+  'light',
+  'dark',
+] as const;
+
+/**
+ One colour scheme of the app.
+ */
+export type Scheme = typeof SCHEMES[number];
+
+/**
+ The accent the gallery uses when it shows no accent of its own. The first gallery used it, and it is the left-hand
+ image of the accent row.
+ */
+export const DEFAULT_ACCENT = '4E5E8B';
+
+/**
+ The three accents the accent row shows, in the order the row does. #2563EB is a Tailwind blue-600, #0F766E a
+ Tailwind teal-700, and #4E5E8B the indigo the first gallery used.
+ */
+export const ACCENT_ROW = [
+  '4E5E8B',
+  '2563EB',
+  '0F766E',
+] as const;
+
+/**
+ The states the gallery has to show, each captured once on its main shape and, for the player and Search, on every
+ other shape.
+ */
+export const VIEWS = [
+  'library',
+  'search',
+  'settings',
+  'menu',
+  'hints',
+  'empty',
+  'player',
+  'folders',
+  'template-none',
+] as const;
+
+/**
+ One user-visible state of the desktop app.
+ */
+export type ViewName = typeof VIEWS[number];
+
+/**
+ Names one gallery image so a reader of the folder knows the view, the window shape and the colour scheme without
+ opening it.
+
+ The accent is part of the name only when it is not the default, because the accent row is the only place an accent is
+ the subject.
+
+ @param view - the state the image shows
+
+ @param shape - the window shape
+
+ @param scheme - the colour scheme
+
+ @param accent - the accent the app was given, which the name carries when it is not `DEFAULT_ACCENT`
+
+ @returns the file name without an extension
+
+ @example
+ ```ts
+ imageName({ view: 'search', shape: 'ultrawide', scheme: 'dark', accent: DEFAULT_ACCENT, },);
+ // 'desktop-search-ultrawide-dark'
+ ```
+ */
+export function imageName(
+  {
+    view,
+    shape,
+    scheme,
+    accent,
+  }: {
+    readonly accent: string;
+    readonly scheme: Scheme;
+    readonly shape: string;
+    readonly view: ViewName;
+  },
+): string {
+  return [
+    'desktop',
+    view,
+    shape,
+    scheme,
+    ...accent === DEFAULT_ACCENT ? [] : [accent,],
+  ].join('-',);
+}
+
+/**
+ The line the app writes at info level when its warming sweep has measured every track, which is the moment the rows
+ show their lengths and peaks. Producer: `package/music-player/desktop-app/src/measure.rs`, the `tracing::info!` call
+ whose message is this string.
+ */
+export const SWEEP_FINISHED_MARKER = 'warming sweep finished';
+
+/**
+ The states a capture waits for before it shoots, each one a condition on the app's own `ui_state` lines.
+ */
+export const STATE_CONDITIONS = [
+  'player-shown',
+  'playing',
+  'search-open',
+  'settings-shown',
+  'menu-open',
+  'picker-open',
+  'empty-library',
+] as const;
+
+/**
+ One state of the app a step can wait for.
+ */
+export type StateCondition = typeof STATE_CONDITIONS[number];
+
+/**
+ Tells whether the app is in the state a step waits for.
+
+ @param condition - which state
+
+ @param state - one `ui_state` line of the app
+
+ @returns whether the app is there
+
+ @example
+ ```ts
+ stateConditionHolds({ condition: 'playing', state, },);
+ ```
+ */
+/**
+ Tells whether the app shows the player page.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the player page is up
+
+ @example
+ ```ts
+ isPlayerState(sampleState(),);
+ ```
+ */
+function isPlayerState(candidate: UiState,): boolean {
+  return candidate.route === 'Player';
+}
+
+/**
+ Tells whether a track is playing.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether playback is running
+
+ @example
+ ```ts
+ isPlayingState(sampleState({ playing: true, },),); // true
+ ```
+ */
+function isPlayingState(candidate: UiState,): boolean {
+  return candidate.playing;
+}
+
+/**
+ Tells whether the Search page is up.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the Search page is the route
+
+ @example
+ ```ts
+ isSearchState(sampleState({ route: 'Search', },),); // true
+ ```
+ */
+function isSearchState(candidate: UiState,): boolean {
+  return candidate.route === 'Search';
+}
+
+/**
+ Tells whether the Settings page is up.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the Settings page is the route
+
+ @example
+ ```ts
+ isSettingsState(sampleState({ route: 'Settings', },),); // true
+ ```
+ */
+function isSettingsState(candidate: UiState,): boolean {
+  return candidate.route === 'Settings';
+}
+
+/**
+ Tells whether the track menu is open.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the menu is up
+
+ @example
+ ```ts
+ isMenuOpenState(sampleState({ menu_open: true, },),); // true
+ ```
+ */
+function isMenuOpenState(candidate: UiState,): boolean {
+  return candidate.menu_open;
+}
+
+/**
+ Tells whether the folder picker is open.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the picker is up
+
+ @example
+ ```ts
+ isPickerOpenState(sampleState({ picker_open: true, },),); // true
+ ```
+ */
+function isPickerOpenState(candidate: UiState,): boolean {
+  return candidate.picker_open;
+}
+
+/**
+ Tells whether the library holds nothing to play, which the app shows as its first-run pane.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the first-run pane is up with no track selected
+
+ @example
+ ```ts
+ isEmptyLibraryState(sampleState({ current_index: -1, first_run_title: 'Add a folder', },),); // true
+ ```
+ */
+function isEmptyLibraryState(candidate: UiState,): boolean {
+  return (candidate.route === 'Player')
+    && (candidate.current_index === NO_INDEX)
+    && (candidate.first_run_title !== '');
+}
+
+/**
+ The test of each state, in the order the states are listed.
+
+ A `Record` rather than a chain, so a new state cannot be added without a test for it: the record's type names every
+ one.
+ */
+const STATE_TESTS: Readonly<Record<StateCondition, (candidate: UiState) => boolean>> = {
+  'player-shown': isPlayerState,
+  playing: isPlayingState,
+  'search-open': isSearchState,
+  'settings-shown': isSettingsState,
+  'menu-open': isMenuOpenState,
+  'picker-open': isPickerOpenState,
+  'empty-library': isEmptyLibraryState,
+};
+
+/**
+ Tells whether the app is in the state a step waits for.
+
+ @param condition - which state
+
+ @param state - one `ui_state` line of the app
+
+ @returns whether the app is there
+
+ @example
+ ```ts
+ stateConditionHolds({ condition: 'playing', state, },);
+ ```
+ */
+export function stateConditionHolds(
+  {
+    condition,
+    state,
+  }: {
+    readonly condition: StateCondition;
+    readonly state: UiState;
+  },
+): boolean {
+  return STATE_TESTS[condition](state,);
+}

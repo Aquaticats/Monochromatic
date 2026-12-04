@@ -825,8 +825,8 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     let tracks = read("tracks.slint");
     assert_eq!(
         count(&bars, "font-size: TextSize.pane-title;"),
-        2,
-        "both pane titles"
+        3,
+        "both pane titles and the left pane title's width probe, which D139 needs to tell a cut title from a whole one"
     );
     assert_eq!(count(&folders, "font-size: TextSize.group-heading;"), 1);
     assert_eq!(

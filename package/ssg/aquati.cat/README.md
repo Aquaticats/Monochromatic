@@ -57,9 +57,11 @@ The parent directory name becomes the language code.
 They are derived from git history at build time in `src/lib/git-dates.ts`:
 
 - `published`:
-   author date of the oldest commit that touched the file (`git log --follow --reverse`)
+   author date of the oldest commit that changed the file's content,
+   from `git log --follow --diff-filter=AM`
 - `updated`:
-   author date of the newest commit that touched the file (`git log --follow`)
+   author date of the newest commit that changed the file's content,
+   from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
 Open Graph article metadata exposes `article:published_time` and
@@ -78,9 +80,14 @@ This preserves git history as the source of truth while surfacing stale
 hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
-Every commit touching the file bumps `updated`,
- including trivial edits;
-there is no opt-out.
+A commit bumps `updated` only when it changed the file's content:
+`--diff-filter=AM` drops the commits that only moved the file,
+and `src/lib/updated-date-skips.ts` lists the mechanical commits to drop too,
+each with a comment naming the commit it stands for.
+Adding an entry is the whole opt-out.
+One limit comes from git:
+a commit that both moved the file and changed it scores as a rename,
+so the query drops it and its date never reaches `updated`.
 
 ### Fallbacks
 
@@ -91,8 +98,7 @@ there is no opt-out.
 - Shallow clones (common in CI) lack the oldest commits needed for `published`.
   When `git rev-parse --is-shallow-repository` reports `true`,
   the oldest commit is fetched via the GitHub REST API through `gh api`
-  (requires `gh` auth and an `origin` remote on github.
-  com).
+  (requires `gh` auth and an `origin` remote on github.com).
   `updated` still comes from local git because the tip is always present.
 
 ### Caching
@@ -104,6 +110,8 @@ the current `HEAD` commit SHA.
 cached dates are reused without re-spawning `git log`.
  When `HEAD` has moved,
 dates are re-derived for every post.
+ An edit to the skip list or to the date code re-derives them too,
+ because the pipeline fingerprint covers the mtimes of `src/lib`.
 
 ## Syntax highlighting
 
@@ -273,7 +281,6 @@ to respect the dependency chain between assets:
     images,
     fonts,
     JS,
-    PDFs,
     favicons (no outgoing references to other hashable assets)
 2. **CSS**:
     rewrite font `url()` references with hashed names from phase 1,
@@ -291,15 +298,42 @@ HTML (entry points),
  `pagefind/` (manages its own hashing),
 `robots.txt`,
  RSS feeds,
+ PDFs,
  `manifest.webmanifest` (rewritten but not renamed,
- since PWA expects a stable URL).
+ since PWA expects a stable URL),
+and PDFs,
+ which keep one stable address,
+ because a resume or a CV is linked from a search result,
+ an email or a saved page,
+ and those keep pointing at the name they hold.
 
-**Cache headers** (configured in `Caddyfile`):
+**Cache headers**,
+set by the server block at [`caddy-site-block/Caddyfile`](caddy-site-block/Caddyfile):
 
 - Fingerprinted assets:
    `Cache-Control: public, max-age=31536000, immutable`
-- HTML:
+- Everything else,
+   HTML included:
    `Cache-Control: no-cache` (revalidate with ETag every request)
+- An error response:
+   `Cache-Control: no-store`,
+   so a missing fingerprinted name is not pinned for a year
+
+That file is the block the origin's Caddy holds;
+only its content is pasted there,
+never the `tls13` stand-in beside it,
+which exists so `caddy adapt` resolves the import.
+The package's own `Caddyfile` carries the same shape over `dist/` for a local preview.
+
+`mise run test:caddy-block` serves the block with Caddy over a throwaway `dist/`
+and asserts each class above,
+plus the not-found page,
+as responses.
+
+A missing or removed address answers `dist/404.html`
+(`src/page/not-found.ts`),
+written once and in English,
+since the server cannot know the language of a reader who asked for nothing.
 
 Stale fingerprinted files from previous builds are cleaned up automatically
 before each fingerprinting run.
@@ -312,3 +346,41 @@ before each fingerprinting run.
   "Green and red tokens (Recommended)".
   So the held branch
   `fix/ssg-aquati-cat-ready-bugs` lands as it stands.
+
+## The quiz verdict and the callout accents, built 2026-12-03
+
+Unapproved and non-final: a round built the design's step 6
+(`DESIGN.site-update-of-2026-12.md`, "Contrast and a second channel")
+and measured it; the owner has declared none of it complete.
+
+A picked quiz option names its verdict twice over:
+the theme's `--color-ok` or `--color-err` hue,
+and the locale's own word beside a Material Symbols check or close icon,
+hidden until the option is picked.
+`QuestionRadio` and `QuestionCheckbox` take the page locale the way
+`CalloutAlert` does, bound by `createMdxComponents`.
+
+Each callout kind sets a `--callout-accent` from a theme token
+and widens the leading border its prose styles already draw.
+The tip and caution callouts reuse the quiz's verdict tokens,
+so one green and one red mean the same thing site-wide,
+and note, important and warning name tokens of their own.
+
+Measured through `agent-browser` on a build served locally at 2026-12-03,
+as WCAG 2.1 contrast against the rendered surface for normal-size text:
+
+- Verdict label, light scheme: right 4.72:1, wrong 6.09:1.
+- Verdict label, dark scheme: right 11.86:1, wrong 7.47:1.
+- Callout indicator, light scheme:
+  note 6.31:1, tip 4.72:1, important 6.68:1, warning 6.67:1, caution 6.09:1.
+- Callout indicator, dark scheme:
+  note 11.46:1, tip 11.86:1, important 7.82:1, warning 12.38:1, caution 7.47:1.
+- Post card date: 3.34:1 before and 5.40:1 after in the light scheme;
+  8.90:1 before and 7.26:1 after in the dark.
+- Reference value the same probe reports for pure red on the light surface:
+  3.76:1, the figure the 2026-12-02 survey gives,
+  so the probe shows a failure as well as a pass.
+
+The post card's tag links still read `--color-subtle`
+and still measure 3.34:1 in the light scheme;
+the design does not name them, so they are left open.

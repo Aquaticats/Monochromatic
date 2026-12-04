@@ -567,16 +567,59 @@ fn start_task(
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
     let mut words: Vec<&str> = unshare_arguments.to_vec();
     words.extend(["--mount", "sh", "-c", written.as_str()]);
-    let launcher: Child = Command::new("unshare")
+    // What:
+    //  `let mut launcher_command: Command = Command::new("unshare")` builds the command that starts one task, and
+    //  `crate::test_process_owner::spawn_owned` starts it as a child of the test thread that owns it.
+    // Why:
+    //  The arm ends its own task with `end` on the path it keeps, and a run that dies inside the arm ends nothing:
+    //  on 2026-11-27 a panic orphaned a holder (`sleep 900` in its own mount namespace), the clone's dataset stayed
+    //  busy, and the guest's ZFS kept a reference that no process, mount row or `zpool destroy -f` could name, so only
+    //  a fresh guest cleared it (issue 6615). `spawn_owned` puts the launcher in a process group of its own, which the
+    //  thread's fixtures kill however the thread ends, and asks the kernel for the parent-death signal besides.
+    // Gotcha:
+    //  This is ownership, not a second ending on the path the arm keeps: `end` still signals the task first, and the
+    //  group kill then finds what it left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const launcherCommand = command('unshare', words).env({ PATH: path });
+    // const launcher = spawnOwned(launcherCommand); // its group dies with the test thread's fixtures
+    // ```
+    let mut launcher_command: Command = Command::new("unshare");
+    launcher_command
         .args(words.as_slice())
         .env("PATH", path)
         .env(
             "LD_LIBRARY_PATH",
             format!("{}/lib", sbin.trim_end_matches("/sbin")),
         )
-        .stdout(Stdio::null())
+        // What:
+        //  `.stderr(Stdio::inherit())` leaves this child's standard error on the run's own, and `.stdout(Stdio::null())`
+        //  closes its standard output; the two are written in this order because
+        //  `source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` excuses this file's line as it stands.
+        // Why:
+        //  The launcher's refusals are the only account of a namespace a guest could not make, and a guest run's log
+        //  is where they are read, so the stream is the run's on purpose; the task's own output nothing reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // launcherCommand.stderr = 'inherit';
+        // launcherCommand.stdout = 'null';
+        // ```
         .stderr(Stdio::inherit())
-        .spawn()
+        .stdout(Stdio::null());
+    // What:
+    //  `spawn_owned(&mut launcher_command)` starts the launcher and hands the returned `Child` to this test thread's
+    //  fixtures; `unwrap_or_else` turns a start that failed into the panic the arm already raised for it.
+    // Why:
+    //  A start that failed is a fixture this arm cannot run without, and a start that succeeded is a child nobody must
+    //  leave behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const launcher = spawnOwned(launcherCommand) ?? throw new Error("the task's unshare could not start");
+    // ```
+    let launcher: Child = crate::test_process_owner::spawn_owned(&mut launcher_command)
         .unwrap_or_else(|error| panic!("the task's unshare could not start: {error}"));
     let mut task: Task = Task {
         launcher,

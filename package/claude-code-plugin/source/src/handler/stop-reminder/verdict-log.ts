@@ -63,6 +63,13 @@ type VerdictRecord = {
    Absent from records written before 2026-10-25.
    */
   readonly stopHookActive: boolean;
+
+  /**
+   Whether a Code Mode script was still showing a question tool call at this stop.
+
+   Absent from records written before 2026-12-03.
+   */
+  readonly questionToolOpen?: boolean;
 };
 
 /**

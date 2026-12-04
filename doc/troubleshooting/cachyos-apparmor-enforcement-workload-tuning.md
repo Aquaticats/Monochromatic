@@ -4235,3 +4235,72 @@ no `gh` command that copies or refreshes was run.
 whose `abstractions/app-open` lists the programs it may launch,
 and `wl-copy` only into its own profile;
 under `~/.local/state` it may write only its own `gh` folder.
+
+## gpg and gpg-agent may use a throwaway GnuPG home in the agent scratch tree (2026-12-03T08:26-05:00)
+
+The aquati.cat build signing key had to be made in a throwaway `GNUPGHOME` under `~/temp/agent`.
+An earlier run read the failure as the agent's own confinement;
+the owner answered "Not agent confinement. Widen apparmor instead for gpg." at 2026-12-03T08:21-05:00.
+
+### What was denied
+
+`gpg --batch --quick-generate-key` with `GNUPGHOME` set to a folder under `~/temp/agent` answered
+`gpg: can't connect to the gpg-agent: Permission denied` and `gpg: key generation failed: No agent running`.
+The audit log named the `gpg` profile each time,
+measured in three rounds:
+
+```text
+operation="mknod" profile="gpg" name="/home/user/temp/agent/<run>/<home>/.#lk0x….cachyos-pc1.<pid>" comm="gpg" requested_mask="c"
+operation="mknod" profile="gpg" name="/home/user/temp/agent/<run>/work/.#lk0x….cachyos-pc1.<pid>" comm="gpg" requested_mask="c"
+operation="open" profile="gpg" name="/home/user/temp/agent/<run>/work/SHA256SUMS" comm="gpg" requested_mask="r"
+operation="open" profile="gpg" name="/home/user/temp/agent/<run>/work/public.asc" comm="gpg" requested_mask="r"
+operation="mkdir" profile="gpg-agent" name="/home/user/temp/agent/<run>/<home>/private-keys-v1.d/" comm="gpg-agent" requested_mask="c"
+```
+
+The `gpg` profile allows a GnuPG home only under the user's GnuPG directories,
+`@{user_projects_dirs}/**/gnupg/` and a few application paths;
+the `gpg-agent` profile allows `{.,}gnupg` homes under the projects directories and `@{tmp}`.
+`~/temp/agent` is none of them.
+The `gpg-agent` denial showed only for a home whose folder is not named `gnupg`.
+
+### What was applied
+
+The `gpg` rules replace a first narrower block (scratch homes named `gnupg` only),
+which the signing check then showed too narrow.
+`/etc/apparmor.d/local/gpg-agent` is new.
+Rules for `keyboxd`, added by analogy in the first round, were removed again:
+no command needed them.
+
+```text
+# /etc/apparmor.d/local/gpg (appended)
+owner @{HOME}/temp/agent/ r,
+owner @{HOME}/temp/agent/** rwlk -> @{HOME}/temp/agent/**,
+
+# /etc/apparmor.d/local/gpg-agent (new)
+owner @{HOME}/temp/agent/ r,
+owner @{HOME}/temp/agent/** rwlk -> @{HOME}/temp/agent/**,
+```
+
+`sudo apparmor_parser --skip-kernel-load --skip-cache` parsed each profile before
+`sudo apparmor_parser --replace /etc/apparmor.d/gpg /etc/apparmor.d/gpg-agent` loaded it,
+at 08:26 and 08:27.
+
+### Proof
+
+After the reload,
+in fresh homes both named `gnupg` and not:
+key generation,
+`--export-secret-keys` and `--export`,
+`--detach-sign --output SHA256SUMS.gpg SHA256SUMS`,
+an `--import` into a second home and `--verify` all exited 0,
+`--verify` printed `Good signature from`,
+and the audit log held no denial after each run.
+The real key was then made the same way at 08:37 with no denial.
+
+### What it leaves
+
+`gpg` and `gpg-agent` may read and write anything the user owns under `~/temp/agent`,
+the scratch tree agents use,
+and nothing new elsewhere.
+A GnuPG home anywhere under that tree works,
+whatever its folder is named.

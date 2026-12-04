@@ -128,9 +128,9 @@ a clone without the commit makes that one check print `SKIPPED`.
   `usedbysnapshots`,
   `referenced` and `written` for every dataset,
   and of every dataset's `nwritten` and `unlinks` from `/proc/spl/kstat/zfs/zpcachyos/objset-*`.
-- `du-worktrees-at-autosnap_2026-11-30_00:00:00_hourly.tsv`,
-  `du-worktrees-at-autosnap_2026-11-30_01:00:30_hourly.tsv`,
-  `du-worktrees-at-autosnap_2026-11-30_04:00:03_hourly.tsv`,
+- `du-worktrees-at-autosnap_2026-11-30_00-00-00_hourly.tsv`,
+  `du-worktrees-at-autosnap_2026-11-30_01-00-30_hourly.tsv`,
+  `du-worktrees-at-autosnap_2026-11-30_04-00-03_hourly.tsv`,
   `du-worktrees-live.tsv`:
   `du --one-file-system --block-size=1 --max-depth=1`,
   run over the worktrees place `~/Monochromatic/.claude/worktrees`,
@@ -139,8 +139,8 @@ a clone without the commit makes that one check print `SKIPPED`.
   23:00 and live.
   The snapshot names carry UTC,
   so `00:00:00` is 19:00 local on 2026-11-29.
-- `du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` and
-  `du-whole-home-depth3-at-autosnap_2026-11-30_05:00:07_hourly.tsv`:
+- `du-whole-home-depth3-at-autosnap_2026-11-30_01-00-30_hourly.tsv` and
+  `du-whole-home-depth3-at-autosnap_2026-11-30_05-00-07_hourly.tsv`:
   `/home` at 20:00 and at 00:00:
   the snapshot's root,
   the home folder's total,

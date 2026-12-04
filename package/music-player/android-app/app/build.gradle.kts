@@ -69,8 +69,8 @@ android {
     // `cmd audio set-hardening enable`, which applies those rules to every app whatever its target: playback
     // started by a media key while the app was visible kept advancing for 20 s on the home screen, paused, and
     // resumed from the background on a media key after 20 s paused, with a media3 `mediaPlayback` foreground
-    // service held and no `AudioHardening` line for the app in `dumpsys audio` (the entry on the Pixel 6 in
-    // doc/handover/music-player-readme-and-gallery.md).
+    // service held and no `AudioHardening` line for the app in `dumpsys audio` (the probe and its limits are in
+    // doc/troubleshooting/android-17-audio-hardening-shell-commands-on-a-pixel-6.md).
     compileSdk = 37
     compileSdkMinor = 2
 

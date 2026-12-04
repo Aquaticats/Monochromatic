@@ -55,7 +55,8 @@ component ModeSegment inherits Rectangle {
     // Bottom-left radius in float pixels, floored and capped.
     property <float> r-bl: min(max(root.radius-bl / 1px, 0.01), root.r-max);
 
-    // Width of the check mark slot and the gap after it, passed from the deck. Only the selected segment shows the slot.
+    // Width of the check mark slot and the gap after it, passed from the deck. Every segment reserves it, so the label
+    // keeps one place and one width whichever mode is selected (D135, D136).
     in property <length> check-slot;
     // Horizontal padding on each side of the content, passed from the deck.
     in property <length> content-pad;
@@ -68,16 +69,12 @@ component ModeSegment inherits Rectangle {
     property <float> layer-alpha: segment-touch.pressed ? 0.12 : (segment-touch.has-hover ? 0.08 : 0);
     // Edge length of the check mark glyph.
     property <length> check-size: 18px;
-    // Check slot this segment shows: the full slot when selected, none otherwise. It eases over the same 150 ms as the
-    // segment width, so the label and the check mark move with the outline.
-    property <length> slot-w: root.selected ? root.check-slot : 0px;
-    // Segment geometry eases with the slot, so the outline, the label and the check mark stay in step on every selection change.
-    animate x, width { duration: 150ms; easing: ease-in-out; }
-    // Slot width eases on the same timing as the geometry, so the width always equals the natural width plus the slot.
-    animate slot-w { duration: 150ms; easing: ease-in-out; }
-    // Label width after clamping to the room left by the padding and the slot this segment shows.
+    // Check slot this segment reserves: the room is kept whether or not the segment is selected, so its label neither
+    // moves nor is cut differently when the selection changes (D135, D136). Only the check mark fades in and out.
+    property <length> slot-w: root.check-slot;
+    // Label width after clamping to the room left by the padding and the reserved check slot.
     property <length> shown-width: min(root.label-width, root.width - 2 * root.content-pad - root.slot-w);
-    // Full content width: the slot this segment shows plus the label.
+    // Full content width: the reserved check slot plus the label.
     property <length> content-width: root.slot-w + root.shown-width;
     // Left edge of the content, centered in the segment on a whole pixel.
     property <length> content-x: max(0px, round((root.width - root.content-width) / 2 / 1px) * 1px);
@@ -1001,20 +998,16 @@ export component TransportDeck inherits Rectangle {
         wrap: no-wrap;
     }
 
-    // Shuffle segment text width: the full label, capped at the reference name's width.
-    // Always the cap, whatever the folder is called (LS6): the width of this segment decides whether the mode control fits one
-    // row, and a width that followed the name moved the transport, the seek bar and the mode control every time the user
-    // browsed to a folder with a longer or shorter name. D1 caps the name's width at the rendered "Camellia"; it never asked
-    // for a shorter segment for a shorter name.
-    property <length> shuffle-w: m-shuffle-cap.preferred-width;
-    // True when the whole name is wider than the cap, so the segment shows the head, an ellipsis and the tail.
-    property <bool> shuffle-truncated: m-shuffle-folder.preferred-width > m-shuffle-cap.preferred-width;
+    // Width of D1's reference label `Shuffle Camellia`: the cap the one-row decision uses, whatever the folder is called.
+    property <length> cap-label-w: root.round-up-px(m-shuffle-cap.preferred-width);
+    // Width of the Shuffle label with the real folder name, before the segment cuts it to the room it has.
+    property <length> folder-label-w: root.round-up-px(m-shuffle-folder.preferred-width);
     // Label widths per segment, in mode order, each rounded up to a whole pixel so segment and content positions stay on pixels.
     property <length> text-w-0: root.round-up-px(m-repeat.preferred-width);
     // Label width of the in-order segment.
     property <length> text-w-1: root.round-up-px(m-in-order.preferred-width);
-    // Label width of the shuffle-folder segment, after the cap.
-    property <length> text-w-2: root.round-up-px(root.shuffle-w);
+    // Label width of the shuffle-folder segment at the reference name: the cap D1 sets.
+    property <length> text-w-2: root.cap-label-w;
     // Label width of the shuffle-all segment.
     property <length> text-w-3: root.round-up-px(m-shuffle-all.preferred-width);
 
@@ -1022,35 +1015,44 @@ export component TransportDeck inherits Rectangle {
     property <length> nat-w-0: 2 * root.content-pad + root.text-w-0;
     // Natural width of the in-order segment.
     property <length> nat-w-1: 2 * root.content-pad + root.text-w-1;
-    // Natural width of the shuffle-folder segment.
+    // Natural width of the shuffle-folder segment at the reference name.
     property <length> nat-w-2: 2 * root.content-pad + root.text-w-2;
     // Natural width of the shuffle-all segment.
     property <length> nat-w-3: 2 * root.content-pad + root.text-w-3;
 
-    // One-row segment widths: the natural width, plus the check slot on the selected mode only. The selected segment grows
-    // and its neighbours shift, while the total stays at one-sum.
-    property <length> seg-w-0: root.nat-w-0 + (root.mode == 0 ? root.check-slot : 0px);
-    // One-row width of the in-order segment, with the slot only when that mode is selected.
-    property <length> seg-w-1: root.nat-w-1 + (root.mode == 1 ? root.check-slot : 0px);
-    // One-row width of the shuffle-folder segment, with the slot only when that mode is selected.
-    property <length> seg-w-2: root.nat-w-2 + (root.mode == 2 ? root.check-slot : 0px);
-    // One-row width of the shuffle-all segment, with the slot only when that mode is selected.
-    property <length> seg-w-3: root.nat-w-3 + (root.mode == 3 ? root.check-slot : 0px);
+    // One-row segment widths: every segment reserves the check slot, selected or not, so no label is cut differently or
+    // moves when the selection changes (D135, D136).
+    property <length> seg-w-0: root.nat-w-0 + root.check-slot;
+    // One-row width of the in-order segment.
+    property <length> seg-w-1: root.nat-w-1 + root.check-slot;
+    // One-row width of the shuffle-folder segment at the reference name.
+    property <length> seg-w-2: root.nat-w-2 + root.check-slot;
+    // One-row width of the shuffle-all segment.
+    property <length> seg-w-3: root.nat-w-3 + root.check-slot;
 
-    // Width available to the mode control.
+    // Width available to the mode control: the seek row's whole span, from the elapsed time label's outer left edge to the
+    // total time label's outer right edge (D136).
     property <length> avail: root.width - 2 * root.pad-x;
-    // Width of the one-row group for every selection: the four natural widths, one check slot, less the three shared hairlines.
-    property <length> one-sum: root.nat-w-0 + root.nat-w-1 + root.nat-w-2 + root.nat-w-3 + root.check-slot - 3px;
-    // True when one row fits: the Android floor of 189dp and the group width fits.
+    // Width of the one-row group for any selection: the four segments with their reserved check slot, less the three shared
+    // hairlines.
+    property <length> one-sum: root.seg-w-0 + root.seg-w-1 + root.seg-w-2 + root.seg-w-3 - 3px;
+    // True when one row fits: the Android floor of 189dp and the group at the reference name fits, whatever the folder is
+    // called, so browsing never switches the layout (D1, D18, D136).
     property <bool> one-fits: root.avail >= 4 * root.target - 3px && root.one-sum <= root.avail;
     // Width of one cell in the two-by-two block, sharing one hairline per row, rounded up to a whole pixel.
     property <length> two-cell: root.round-up-px((root.avail + 1px) / 2);
-    // Widest any one segment can be, with its check slot: the fixed bound that keeps the two-row decision independent of the selection.
+    // Widest any one segment can be, with its reserved check slot: the fixed bound that keeps the two-row decision
+    // independent of the selection.
     property <length> widest-seg: max(max(root.nat-w-0, root.nat-w-1), max(root.nat-w-2, root.nat-w-3)) + root.check-slot;
     // True when two rows fit: the Android floor of 95dp and every label with its check slot fits a cell.
     property <bool> two-fits: root.avail >= 2 * root.target - 1px && root.widest-seg <= root.two-cell;
     // Number of rows the mode control uses: one, two or four.
     property <int> rows: root.one-fits ? 1 : (root.two-fits ? 2 : 4);
+    // Width of one cell of a stacked group: half the row in the two-by-two block, the whole row when one per row.
+    property <length> cell-w: root.rows == 2 ? root.two-cell : root.avail;
+    // Label room of a stacked cell: the cell less its padding and the reserved check slot, so the folder name may use the
+    // whole cell (D135).
+    property <length> cell-label-w: max(0px, root.cell-w - 2 * root.content-pad - root.check-slot);
     // Width of the transport group: three 48px targets with two 8px gaps.
     property <length> transport-w: root.target * 3 + root.control-gap * 2;
     // Gap between the transport group and the mode control when they share a line.
@@ -1059,6 +1061,18 @@ export component TransportDeck inherits Rectangle {
     property <length> pair-w: root.transport-w + root.one-gap + root.one-sum;
     // True when the transport group and the one-row mode control fit side by side in the width minus the outer inset.
     property <bool> one-line: root.avail >= root.pair-w;
+    // Width the Shuffle segment takes when one row has a row of its own: all the width the other three segments leave
+    // (D136). It never follows the folder name, only the window (D18).
+    property <length> one-shuffle-w: max(0px, root.avail - root.seg-w-0 - root.seg-w-1 - root.seg-w-3 + 3px);
+    // Width of the Shuffle segment: the width left, when one row has a row of its own; its natural width on the shared
+    // line, which D136 leaves as it was; the cell when stacked.
+    property <length> shuffle-w: root.rows == 1 ? (root.one-line ? root.seg-w-2 : root.one-shuffle-w) : root.cell-w;
+    // Room the Shuffle label has: the segment less its padding and the reserved check slot, so no name is cut earlier than
+    // it must be.
+    property <length> shuffle-label-w: max(0px, root.shuffle-w - 2 * root.content-pad - root.check-slot);
+    // True when the whole label is wider than that room, so the segment shows the head, an ellipsis and the tail: D1's
+    // middle ellipsis on the name only.
+    property <bool> shuffle-truncated: root.folder-label-w > root.shuffle-label-w;
     // Height of one segment in whole pixels: the 48px target or the label height plus padding, whichever is taller.
     property <length> seg-h: root.round-up-px(max(root.target, m-repeat.preferred-height + 2 * root.seg-vpad));
     // Total height of the mode control for the chosen rows.
@@ -1071,15 +1085,14 @@ export component TransportDeck inherits Rectangle {
     // Rounded up to a whole pixel so the deck's top edge, pinned to the bottom of its pane, lands on a pixel and so do the mode borders.
     property <length> content-h: root.round-up-px(root.one-line ? root.row-y + root.line-h + root.pad-y : root.mode-y + root.mode-h + root.pad-y);
 
-    // Mode control container, at the inset below the transport row, or right of the transport group on the shared line.
-    Rectangle {
+    // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
+    // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
+    mode-control := Rectangle {
         x: root.one-line ? root.round-px(root.transport-x + root.transport-w + root.one-gap) : root.pad-x;
         y: root.mode-y;
         width: root.one-line ? root.one-sum : root.avail;
         height: root.mode-h;
 
-        // Left edge of the first one-row segment on a whole pixel, centering the connected group.
-        property <length> one-x0: root.round-px((self.width - root.one-sum) / 2);
         // Keyboard stop of the whole group: one Tab stop. The arrows move the selection, and the ring is drawn on the
         // selected segment.
         mode-stop := PlayerStop {
@@ -1099,9 +1112,10 @@ export component TransportDeck inherits Rectangle {
                 return false;
             }
         }
-        // Top segment and left column positions per mode, with the shared hairlines removed.
+        // Top segment and left column positions per mode, with the shared hairlines removed. In one row the segments fill the
+        // control from its left edge, because the Shuffle segment takes the width the others leave (D136).
         seg-0 := ModeSegment {
-            x: root.rows == 1 ? parent.one-x0 : 0px;
+            x: 0px;
             y: 0px;
             width: root.rows == 1 ? root.seg-w-0 : (root.rows == 2 ? root.two-cell : parent.width);
             height: root.seg-h;
@@ -1123,7 +1137,7 @@ export component TransportDeck inherits Rectangle {
             }
         }
         seg-1 := ModeSegment {
-            x: root.rows == 1 ? parent.one-x0 + root.seg-w-0 - 1px : (root.rows == 2 ? root.two-cell - 1px : 0px);
+            x: root.rows == 1 ? root.seg-w-0 - 1px : (root.rows == 2 ? root.two-cell - 1px : 0px);
             y: root.rows == 4 ? root.seg-h - 1px : 0px;
             width: root.rows == 1 ? root.seg-w-1 : (root.rows == 2 ? root.two-cell : parent.width);
             height: root.seg-h;
@@ -1143,9 +1157,9 @@ export component TransportDeck inherits Rectangle {
             }
         }
         seg-2 := ModeSegment {
-            x: root.rows == 1 ? parent.one-x0 + root.seg-w-0 - 1px + root.seg-w-1 - 1px : 0px;
+            x: root.rows == 1 ? root.seg-w-0 - 1px + root.seg-w-1 - 1px : 0px;
             y: root.rows == 2 ? root.seg-h - 1px : (root.rows == 4 ? 2 * (root.seg-h - 1px) : 0px);
-            width: root.rows == 1 ? root.seg-w-2 : (root.rows == 2 ? root.two-cell : parent.width);
+            width: root.rows == 1 ? root.shuffle-w : (root.rows == 2 ? root.two-cell : parent.width);
             height: root.seg-h;
             selected: root.mode == 2;
             badge: Keys.badges.mode-shuffle-folder;
@@ -1153,7 +1167,7 @@ export component TransportDeck inherits Rectangle {
             label: "Shuffle " + (root.shuffle-truncated ? root.shuffle-folder-head : root.shuffle-folder-label);
             label-tail: root.shuffle-truncated ? root.shuffle-folder-tail : "";
             center-label: true;
-            label-width: root.text-w-2;
+            label-width: root.rows == 1 ? root.shuffle-label-w : root.cell-label-w;
             label-size: root.font-label;
             check-slot: root.check-slot;
             content-pad: root.content-pad;
@@ -1165,7 +1179,7 @@ export component TransportDeck inherits Rectangle {
             }
         }
         seg-3 := ModeSegment {
-            x: root.rows == 1 ? parent.one-x0 + root.seg-w-0 + root.seg-w-1 + root.seg-w-2 - 3px : (root.rows == 2 ? root.two-cell - 1px : 0px);
+            x: root.rows == 1 ? root.seg-w-0 + root.seg-w-1 + root.shuffle-w - 3px : (root.rows == 2 ? root.two-cell - 1px : 0px);
             y: root.rows == 2 ? root.seg-h - 1px : (root.rows == 4 ? 3 * (root.seg-h - 1px) : 0px);
             width: root.rows == 1 ? root.seg-w-3 : (root.rows == 2 ? root.two-cell : parent.width);
             height: root.seg-h;

@@ -18,16 +18,15 @@
 //!  "The absence rule,
 //! object by object").
 //!  The names the plan recorded are settled by their GUIDs in `removal_snapshot_settlement.rs`.
+//!  The absence proof itself is in `the_clones_absence.rs`,
+//!  and this file re-exports it where every caller already writes it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const head = destroyTheHead({ plan, probe, device, ... });
 //! ```
 
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
-    DatasetReader,
-    ListedChild,
-};
+use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
@@ -38,10 +37,27 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
 use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::push_a_line;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
-    DatasetIdentity,
     DeviceError,
     NvList,
     ZfsDevice,
+};
+
+/// What:
+///  The absence proof a head destroy's word rests on,
+///  re-exported where every caller already writes it.
+/// Why:
+///   The proof is one subject (`the_clones_absence.rs`),
+///  and this file reached the repository's length limit with it in,
+///  so the subject moved and the names did not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CloneAbsence, theCloneAbsence, thePinnedParent } from './the_clones_absence';
+/// ```
+pub use super::the_clones_absence::{
+    CloneAbsence,
+    the_clone_absence,
+    the_pinned_parent,
 };
 
 /// What:
@@ -78,146 +94,6 @@ impl DatasetDestroyDevice for ZfsDevice {
     ) -> Result<Option<NvList>, DeviceError> {
         return ZfsDevice::destroy(self, name, false);
     }
-}
-
-/// The parent dataset a clone hangs under:
-/// its recorded name without the last `/`-separated component.
-///
-/// # Throws
-/// A name with no parent,
-/// which the add's layout never makes.
-pub fn the_pinned_parent(clone_dataset: &str) -> Result<String, RemovalStop> {
-    let Some((parent, _)) = clone_dataset.rsplit_once('/') else {
-        return Err(RemovalStop::DoesNotAnswer {
-            object: String::from(clone_dataset),
-            reason: String::from("the clone's name has no parent dataset, so nothing pins it"),
-        });
-    };
-    return Ok(String::from(parent));
-}
-
-/// What:
-///  What the pool answers about one clone's own existence.
-/// Why:
-///  The four answers lead four ways:
-///  the clone stands,
-///  its name holds another object,
-///  it is proved gone,
-///  or the pool could not prove either.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CloneAbsence = { kind: 'there'; name; guid } | { kind: 'reused'; guid } | { kind: 'gone' } | { kind: 'unprovable'; said };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum CloneAbsence {
-    /// The clone answers under its recorded name with its recorded GUID.
-    There {
-        /// The name that answered.
-        name: String,
-        /// The GUID it answered.
-        guid: DatasetGuid,
-    },
-    /// The recorded name holds another object.
-    Reused {
-        /// The GUID the name answered.
-        guid: DatasetGuid,
-    },
-    /// The name is absent and no child of the pinned parent carries the GUID.
-    Gone,
-}
-
-/// What:
-///  Whether one clone is gone,
-///  proved by its name and by no child of the pinned parent carrying its GUID.
-/// Why:
-///  The design's rule is both facts,
-///  because a renamed clone is the same clone and a reused name is another object.
-///
-/// # Throws
-/// A read the pool refused,
-/// which proves nothing either way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const absence = theCloneAbsence(probe, clone, guid);
-/// ```
-pub fn the_clone_absence(
-    probe: &dyn DatasetReader,
-    clone_dataset: &str,
-    clone_guid: DatasetGuid,
-) -> Result<CloneAbsence, RemovalStop> {
-    let mut reused: Option<DatasetGuid> = None;
-    match probe.identity(clone_dataset) {
-        Ok(identity) => {
-            let live: DatasetGuid = guid_of_reply(&identity, clone_dataset)?;
-            if live == clone_guid {
-                return Ok(CloneAbsence::There {
-                    name: String::from(clone_dataset),
-                    guid: live,
-                });
-            }
-            reused = Some(live);
-        }
-        Err(failure) if failure.errno == Some(libc::ENOENT) => {}
-        Err(failure) => {
-            return Err(RemovalStop::DoesNotAnswer {
-                object: String::from(clone_dataset),
-                reason: failure.message(),
-            });
-        }
-    }
-    let parent: String = the_pinned_parent(clone_dataset)?;
-    let mut cursor: u64 = 0;
-    loop {
-        let next: Option<ListedChild> =
-            probe.next_child(parent.as_str(), cursor).map_err(|said| {
-                return RemovalStop::DoesNotAnswer {
-                    object: parent.clone(),
-                    reason: said,
-                };
-            })?;
-        let Some(child) = next else {
-            return match reused {
-                Some(guid) => Ok(CloneAbsence::Reused {
-                    guid,
-                }),
-                None => Ok(CloneAbsence::Gone),
-            };
-        };
-        cursor = child.cursor;
-        match probe.identity(child.name.as_str()) {
-            Ok(identity) => {
-                if guid_of_reply(&identity, child.name.as_str())? == clone_guid {
-                    return Ok(CloneAbsence::There {
-                        name: child.name,
-                        guid: clone_guid,
-                    });
-                }
-            }
-            Err(failure) if failure.errno == Some(libc::ENOENT) => {}
-            Err(failure) => {
-                return Err(RemovalStop::DoesNotAnswer {
-                    object: child.name,
-                    reason: failure.message(),
-                });
-            }
-        }
-    }
-}
-
-/// The GUID one reply carries,
-/// refused when the pool reports none.
-fn guid_of_reply(
-    identity: &DatasetIdentity,
-    name: &str,
-) -> Result<DatasetGuid, RemovalStop> {
-    return DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()).map_err(|_| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from(name),
-            reason: String::from("the reply carries no GUID"),
-        };
-    });
 }
 
 /// What:

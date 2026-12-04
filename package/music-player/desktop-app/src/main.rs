@@ -321,6 +321,23 @@ mod ui_overlays_model;
 #[path = "ui_layout_tests.rs"]
 mod ui_layout_tests;
 
+/// Window tests of the transport deck's decided geometry: the mode control's edges, the Shuffle segment's width and the
+/// folder name's middle ellipsis (D135, D136, D18).
+#[cfg(test)]
+#[path = "ui_deck_mode_tests.rs"]
+mod ui_deck_mode_tests;
+
+/// Window test of the template editor's wording for a field with no value (D137).
+#[cfg(test)]
+#[path = "ui_settings_empty_field_tests.rs"]
+mod ui_settings_empty_field_tests;
+
+/// Window tests of the narrow header's Open folder button: its label goes only when the folder title then shows whole
+/// (D139).
+#[cfg(test)]
+#[path = "ui_header_open_pill_tests.rs"]
+mod ui_header_open_pill_tests;
+
 /// Synthetic libraries for the scale tests;
 /// the library crate compiles the same file.
 #[cfg(test)]

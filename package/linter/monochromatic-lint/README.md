@@ -3046,6 +3046,40 @@ a `//!` fence with the info string `ts` stayed open in
 the linter reported no finding on that file,
 and a break planted in the same source was reported in the same run.
 
+### A full stop inside a name, and one before a closing quote
+
+The rule breaks after a break point only where that character ends a written word.
+Two shapes of a full stop do not end one,
+and the rule reports no break at either
+(`markdown_break_points.rs`,
+`continues_the_name` and `NAME_LABELS`):
+
+- a full stop that the spacing separates from a domain suffix the rule's own catalog holds,
+  such as `.ca`,
+  `.cat`,
+  `.com`,
+  `.io` or `.mdx`;
+- a full stop that spacing separates from a closing quote or bracket,
+  because that closer ends the word the full stop ended.
+
+The fixer writes no such break either,
+so `MagicBread.ca` cannot become `MagicBread.` and `ca`,
+and `share."` cannot become `share.` and `"`,
+which render as a space the author never wrote.
+The catalog is a list and not a grammar:
+no shape in a line tells `MagicBread.ca` from `first. next`,
+so a name the catalog does not hold can still be broken,
+and the price of a name it misses is a line left unbroken,
+never a name a sweep splits.
+The measured fixture `fixtures/semantic-break-parity.json` keeps the incumbent's own answer for
+`AGENTS. md here.`,
+which this rule now refuses,
+and `markdown_parity_tests.rs` names that one departure beside the measurement.
+A break already in a file stays as it is,
+like any line the rule did not cut:
+the joins hang on the breaks one pass plans,
+so the lines an older fixer split are repaired by hand and by no fix of this rule.
+
 ### Line breaks at no boundary
 
 `markdown/semantic-line-breaks-at-no-boundary` reports a line break inside a paragraph whose line ends at no prose break point.

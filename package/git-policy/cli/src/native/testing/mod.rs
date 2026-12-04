@@ -129,6 +129,12 @@ pub(crate) mod fixture_root_taking_any_name_of_unit_tests;
 #[cfg(test)]
 pub(crate) mod mounted_dataset_table;
 
+/// The text a control judges with the paths a fixture chose taken out of it,
+///  so a word only a folder's name supplied never decides a control;
+///  never part of the release executable.
+#[cfg(test)]
+pub(crate) mod text_without_the_paths_a_fixture_chose;
+
 /// Which folder a runtime directory stands in,
 /// and the runtime directory built to a length inside it;
 ///  never part of the release executable.

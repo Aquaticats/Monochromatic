@@ -1,5 +1,5 @@
 /**
- The completion failure one member answered after it had begun, built through the installed adapter.
+ A member's stream that fails after it had begun answering, built through the installed adapter.
  @module
  */
 
@@ -227,12 +227,63 @@ export function completionFailureStream({
   context,
   options,
   exposed,
-}: {
+}: FailedStreamFacts,): AssistantMessageEventStream {
+  return failedAfterOutputStream({
+    model,
+    context,
+    ...(options === undefined ? {} : { options, }),
+    exposed,
+    sentence: RECORDED_SENTENCE,
+  },);
+}
+
+/**
+ What one member's stream is asked for: the member, the transcript, the options and the output it
+ exposed before it failed.
+ */
+export type FailedStreamFacts = {
   readonly model: Model<Api>;
   readonly context: TranscriptContext;
   readonly options?: SimpleStreamOptions;
-  readonly exposed: Exposed;
-},): AssistantMessageEventStream {
+  readonly exposed: Exposed
+};
+
+/**
+ Build any member's after-output failure from its own sentence through the installed Completions
+ adapter, over an in-memory body.
+
+ Two captures share this shape: the completion failure's `"Completion request failed. Please try
+ again."` and a member's own backend failure. Both arrive as a mid-stream `error` frame whose payload
+ is a bare JSON string, which is the shape that keeps the SDK's two quotation marks and reports no
+ status: the adapter's `data.error` branch throws `APIError` with no status to print (`openai` 7.59.0
+ `core/streaming.mjs`), and Pi keeps the SDK's message (`@earendil-works/pi-ai`
+ dist/utils/error-body.js). Only the sentence inside the frame is a capture; the frames that carry it
+ are this fixture's own construction.
+
+ @param sentence - the member's own sentence, as the frame carried it
+
+ @param model - physical model whose adapter reads the body
+
+ @param context - transcript the member is asked about
+
+ @param options - request options the pool forwarded to the member
+
+ @param exposed - output the member exposes before it fails
+
+ @returns physical stream that fails with that sentence
+
+ @example
+ ```ts
+ failedAfterOutputStream({ sentence: 'engine core reported fatal failure', model: SYNTHETIC, context: TRANSCRIPT_TOOL, exposed: 'toolCall' });
+ ```
+ */
+export function failedAfterOutputStream({
+  sentence,
+  model,
+  context,
+  options,
+  exposed,
+}: FailedStreamFacts & { readonly sentence: string; },): AssistantMessageEventStream {
   /**
    One in-memory body: the exposed output, then the failure frame; the adapter reaches no network.
    */
@@ -240,7 +291,7 @@ export function completionFailureStream({
     ...exposedFrames(exposed,),
     {
       type: 'error',
-      data: RECORDED_SENTENCE,
+      data: sentence,
     },
   ],);
   return streamCompletions(

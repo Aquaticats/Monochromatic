@@ -11,7 +11,9 @@ import {
   runPiSession,
 } from './verify-pi-command-line-session.ts';
 import {
+  BACKEND_FAILURE_QUOTED,
   ENFORCED_CHARS,
+  FAILING_AFTER_OUTPUT,
   SIZE_ARM_ENFORCED_CHARS,
 } from './verify-stand-in-member-extension.ts';
 import { paddingOf, } from './member-limits-fixture.ts';
@@ -218,4 +220,108 @@ export async function runSinglePromptArms({
     process.stdout
       .write(`PASS hybrid session: ${arm.name}\n`,);
   }
+}
+
+/**
+ Run the one arm whose failure arrives after output, so Pi's own retry answers it.
+
+ The head member writes part of an answer and then reports its own backend failing. That part of an
+ answer is already Pi's, so the pool cannot hand the request to another member: it ends the turn at
+ that member in a wording Pi's retry classifier reads, and the hold it sets makes the retried request
+ start at the member after it, which answers. This is the arm no other one covers, because every other
+ refusal arrives before any output and is consumed inside the pool.
+
+ @param home - disposable home the session runs in
+
+ @param baseArguments - arguments every arm shares up to its prompt
+
+ @throws AssertionError when Pi's retry does not fire or the retried request is not answered
+
+ @example
+ ```ts
+ await runAfterOutputRetryArm({ home, baseArguments: baseArguments() });
+ ```
+ */
+export async function runAfterOutputRetryArm({
+  home,
+  baseArguments,
+}: {
+  readonly home: string;
+  readonly baseArguments: readonly string[];
+},): Promise<void> {
+  /**
+   Name the arm reports as it passes.
+   */
+  const name = 'retries a member’s backend failure after output and the next member answers';
+  /**
+   That arm's session.
+   */
+  const run = await runPiSession({
+    home,
+    behaviour: FAILING_AFTER_OUTPUT,
+    args: [
+      ...baseArguments,
+      '--no-session',
+      'Reply with the single word ready.',
+    ],
+  },);
+  assert.equal(
+    run.exitCode,
+    0,
+    `${name}: Pi exited ${run.exitCode}: ${run.stderr}`,
+  );
+  assert.ok(
+    run.stderr
+      .includes(`${SELECTION_MARKER} ${PACKAGE_PROVIDER}/writer`,),
+    `${name}: the selection must stay the writer virtual model`,
+  );
+  /**
+   Every record type the session wrote.
+   */
+  const types = recordTypes(run.records,);
+  assert.ok(
+    types.includes('auto_retry_start',),
+    `${name}: Pi's own retry must fire on the pool's wording, and the records hold ${types.join(', ')}`,
+  );
+  /**
+   Final assistant messages the arm produced, the failed attempt first.
+   */
+  const answered = assistantMessages(run.records,);
+  /**
+   Message the turn ended on.
+   */
+  const final = answered.at(-1,);
+  assert.equal(
+    final?.stopReason,
+    'stop',
+    `${name}: the turn must end in an answer`,
+  );
+  assert.equal(
+    final?.provider,
+    SECOND_PROVIDER,
+  );
+  assert.equal(
+    final?.model,
+    SECOND_MEMBER,
+    `${name}: the member after the failing one answers the retried request`,
+  );
+  assert.ok(
+    answered.some(function answeredWithTheFrame(message,) {
+      /**
+       Failure text the failed attempt recorded, empty for an answer that has none.
+       */
+      const text = message.errorMessage ?? '';
+      return text.includes(BACKEND_FAILURE_QUOTED,);
+    },),
+    `${name}: the failed attempt is recorded with the member's own sentence kept in the pool's wording`,
+  );
+  assert.deepEqual(
+    types.filter(function compacted(type,) {
+      return type.startsWith('compaction',);
+    },),
+    [],
+    `${name}: part of an answer was shown, so Pi retries the round and compacts nothing`,
+  );
+  process.stdout
+    .write(`PASS hybrid session: ${name}\n`,);
 }

@@ -17,6 +17,7 @@ import type { Logger, } from '../lib/types.ts';
 import { indexPage, } from '../page/index.ts';
 import { langPage, } from '../page/lang.ts';
 import { namePage, } from '../page/name.ts';
+import { notFoundPage, } from '../page/not-found.ts';
 import { postPage, } from '../page/post.ts';
 import { tagPage, } from '../page/tag.ts';
 import { writePage, } from './write-page.ts';
@@ -96,6 +97,26 @@ export async function generatePages(
     );
 
   /**
+   Titles each post slug carries in each language, so a page for a post with no
+   translation can link the languages it does exist in by title.
+   */
+  const translationsByName = Object.fromEntries(
+    Object.entries(byName,)
+      .map(function pickTranslations([name, namePosts,],) {
+        return [
+          name,
+          namePosts.map(function translationOf(p,) {
+            return {
+              lang: p.lang,
+              title: p.data
+                .title,
+            };
+          },),
+        ] as const;
+      },),
+  );
+
+  /**
    Flat list of write promises gathered before the single Promise.all flush at the end.
    */
   const writes = [
@@ -105,6 +126,12 @@ export async function generatePages(
         langs: validLangs,
         canonicalUrl: `${siteUrl}/`,
       },),
+    },),
+    // The server answers every missing address with this one file and no locale
+    // of its own, so it is written once beside the root index and never per language.
+    writePage({
+      relativePath: '404.html',
+      content: notFoundPage({ canonicalUrl: `${siteUrl}/404.html`, },),
     },),
     ...validLangs.flatMap(function langWrites(lang,) {
       /**
@@ -146,6 +173,8 @@ export async function generatePages(
               ...(html !== undefined ? { renderedHtml: html, } : {}),
               canonicalUrl: `${siteUrl}/${lang}/${name}`,
               availableInLangs: availableLangsByName[name]
+                ?? [],
+              translations: translationsByName[name]
                 ?? [],
             },),
           },);

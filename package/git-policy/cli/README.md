@@ -176,6 +176,9 @@ Read-only commands,
    so the commit would land as a deletion of the whole checkout and report success
    (`SPEC.md`,
   "Private preparation").
+  Every read that builds what the commit lands asks at its own start,
+   so a copy taken after an earlier question is still refused by the read it was asked for,
+   whether the commit is built by the service or amends the branch's last commit.
   The service is started by the operating system on the first commit (socket activation),
    from the link above,
    so the release that last pointed it runs;
@@ -1574,6 +1577,15 @@ Read-only commands,
    the `journalctl --identifier=monochromatic-git-policy-cli` line holding the service's reason,
    and the `btrfs subvolume delete` command that removes it,
      so the files are yours to remove by hand and the space comes back.
+     A delete the queue still holds is not woken again by a later command,
+     and a record a service claimed and did not finish waits for the next round of the queue:
+     `btrfs subvolume delete <that directory>` removes it by hand.
+     A renamed subvolume whose record of its own is lost is found by nothing,
+     and the space it holds stays until a person removes it;
+     `btrfs subvolume delete <that directory>` is the way.
+     A directory of the leaving shape is no proof of what stands at it,
+     and one whose own subvolume id its name does not spell is left exactly as it stands,
+     named for you with the other volumes the removal does not own.
      The service deletes one subvolume and nothing else:
      a directory another
    command has put at that name,
@@ -3477,7 +3489,7 @@ stops that unit,
 and the report names the unit it stopped and the `systemctl --user start` line that starts it again,
 which the journal keeps as one `unit-stopped` entry of the same words.
 A locked holder that is a task of the unit the command itself runs in is never stopped:
-the act refuses it by name with `git worktree remove --force --force` to run from outside,
+the act refuses it with the holder named and the same `git worktree remove --force --force` line to run from outside,
 as it does for the shell it was typed in.
 Where the manager refused the stop,
 a task is still in the unit's control group at `T_stop`,
@@ -8814,6 +8826,8 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   under `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`:
   the gate image sets it because its fixture root is that tmpfs and never a ZFS dataset,
   `native:test:host:btrfs` sets it because its root is btrfs by definition,
+  the four rented actions set it because the root a rented machine prepares is its own btrfs filesystem,
+  never a ZFS dataset,
   and `native:test:host` leaves it unset,
   so on this ZFS host `fs_kind_tests::zfs_a_real_mount_answers_with_its_kind` reads a real dataset
   and elsewhere an unacknowledged run fails it rather than passing a control that never ran.

@@ -371,6 +371,117 @@ spans the pane from edge to edge,
 and its text starts in the column of the subfolder headings and the title bar
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
+The same split carries the tabletop band.
+In tabletop posture the half-opened device puts a hinge band across the window (E3).
+The same `FoldingFeature` list carries it:
+a fold the platform reports horizontal and separating is the band,
+and one that separates nothing (a flip opened flat) is not.
+Which way the fold lies is the window's business, not the device's:
+half-opened in a portrait window the Fold reports the panel's hinge as a vertical crease at x = 1038,
+which is E2's case and moves text sideways,
+and the same posture in a landscape window reports `orientation=HORIZONTAL` at y = 1038,
+which is E3's case.
+A reported band of no height is widened to D110's physical floor,
+`max(7.5 mm, folded width)` shared half above and half below the fold,
+by `tabletopDodgeBand` in
+[`core/CreaseReading.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/CreaseReading.kt).
+
+[`core/TabletopRowHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopRowHop.kt)
+holds E3's rule:
+a row whose text the band would touch is placed past the band,
+and every row after it moves by the same distance,
+so the list stays continuous with an empty strip at the hinge.
+The row moves whole:
+its box,
+its fill,
+its state layers,
+its ring and its tap target go with its text,
+so a title is never drawn inside its neighbour's row and a tap on a title always hits its own row.
+Which row hops is decided by its **text** (D130):
+the strip is as tall as the gap between the band's bottom edge and the crossing row's highest text,
+so that text comes to rest on the band's bottom edge and the row's own padding still reaches the band.
+A band that falls in the gap between two rows' text touches no glyph and moves nothing,
+which is also what the opened posture does,
+where the platform reports no band at all.
+The strip is a placement offset,
+`Modifier.tabletopRowOffset()` in
+[`TabletopChildHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TabletopChildHop.kt),
+so the list's own layout keeps its offsets and the rule never reads back what it moved.
+
+What a reader sees is the accepted cost of the option the owner chose:
+a row past the hinge holds still for one row of scroll and then moves up by one row,
+and the row leaving the hinge jumps by the band's height plus its own text's height.
+`TabletopHopMotionTest` measures both in the Fold's pixels
+(one-line rows: a hold of 117 px and a jump of 117 px for a row past the hinge,
+169 px for the row leaving it;
+rows with a supporting line: 175 px and 213 px),
+and `TabletopRowHopTest` pins that no two boxes overlap and that a band touching no text moves nothing.
+Bands measured from the drawn text alone,
+which is what the second build did,
+are rejected:
+they left a title 26 px inside the box of the row below it,
+so it read as that row's second line and took that row's taps.
+Every text surface E3 names moves its rows this way:
+the track list's rows and subfolder headers,
+the folder grid's cells,
+the alphabet rail's cells,
+and the deck,
+which does not scroll and so moves its three groups whole rather than laying its texts over each other.
+The band reaches every surface through the `LocalTabletopBand` composition local
+([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
+which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
+widens to the floor and provides.
+
+Every other surface that draws text in the tabletop window moves its text out of the same band,
+and `TabletopTextCoverageWiringTest` pins one case per surface:
+the Search result list
+([`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt),
+whose rows report their own text,
+because a title is centred in a row taller than its glyphs),
+the Search status block on the cover and in the inner pane
+(the empty query,
+the unavailable source,
+the empty library and the no-match pane),
+the Settings form on the single page and in the wide form's list pane
+([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
+whose three headings and four rows are numbered as one run of children),
+the template editor on its page and in the wide form's right pane
+([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
+whose headings,
+preview rows,
+notes,
+field,
+field rows and reset button are numbered the same way),
+the Licenses list
+([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
+the first-run pane
+([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)),
+the feedback overlay
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
+and the track menu
+([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)).
+The menu draws in a popup window of its own,
+so the band is first said in that window's pixels
+(`tabletopBandInPopup`),
+or its rows would be placed against another window's zero.
+A surface that draws one block and has no rows to move one by one
+(the search status block,
+the feedback overlay's message,
+the Licenses page's failure notice)
+takes `tabletopHoppedBlock`,
+which moves the block whole.
+A container whose children change forgets the ones it no longer draws
+(`TabletopChildHop.retain`),
+because a lazy list recycles an index for another item.
+Chrome pinned to the window's top edge moves nothing:
+the band is the fold, across the middle of the window,
+and the player's top bar and the pages' headers sit above it.
+The frames that measured that,
+and the per-frame count of glyph pixels inside the band,
+are in
+[`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
+(the round that took them is unapproved and non-final).
+
 ## Keyboard and focus
 
 An attached keyboard gets the D106 map.
@@ -496,6 +607,90 @@ and `T` for Move to trash.
 The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
+
+## Playback resumption after process death (D86)
+
+D86 keeps resume always on and not a setting:
+launch restores the folder,
+the track and the position,
+paused.
+When the system restarts `PlaybackService` after killing its process,
+that restore reads the saved session (`SessionStore`)
+and loads the saved track paused,
+and a Play request that arrives before the library scan has delivered anything
+is answered from the saved session alone.
+
+That answer is media3's own playback-resumption contract.
+`BrainPlayer` advertises `COMMAND_SET_MEDIA_ITEM`,
+because media3 asks `MediaSession.Callback.onPlaybackResumption`
+only when the player can read its current item and take one;
+`PlatformSessionCallback` overrides that callback
+and asks `SavedSessionResume`
+(`SavedSessionResume.kt`).
+The decision itself is `resumptionFor` in `core/PlaybackResumption.kt`:
+the saved track resumes,
+a store that names no track resumes nothing,
+and a saved track a finished scan no longer lists is reported gone.
+Each case writes its own line under the `SavedSessionResume` log tag.
+`PlayerController.resumeTrack` loads that track paused at the saved second,
+selects it in the queue when the library holds it,
+and leaves it loaded when the scan has not reached it yet,
+which `finishBuilt` then adopts as the playing track.
+Play after the resume starts it through the same rule as the deck's Play button
+(`resumesLoadedTrack`),
+so the saved second is kept.
+
+That paused load is not enough on its own, which the owner's Pixel 6 run of 2026-12-03 showed:
+the media key reached the app,
+the saved track was loaded,
+and `dumpsys media_session` still reported `state=NONE(0)` with no description,
+because media3 reports the platform session's state and description from the player it holds,
+and this player built its timeline only from the library's queue.
+Two more things therefore keep the resumed track visible and playing:
+`PlayerController.snapshot` reports the loaded track as its single item while the queue names no current track,
+under the display path the session saves beside the track's URI (`Session.selectedDisplay`,
+`PlayerController.currentDisplayPath`),
+so the player's state is ready and the notification names the track;
+and `PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
+delivering batches,
+because a streaming scan publishes only the tracks it has found so far.
+A store written before the display path was saved shows the last segment of the URI until the scan names the track.
+
+What happens after the resumed track reaches its last frame is the other half of the same run:
+the saved track played from its saved second to its end
+(that run's `dumpsys media_session` reported `state=PAUSED` at `position=8019`,
+the track's own length,
+and its log holds `track ended; advancing`),
+and then nothing could play again,
+because the engine keeps its ended state until a load or a seek
+so every later Play opened its gate into an empty ring.
+Two rules keep the session playable:
+`PlayerController.stopAtScopeEnd` seeks the track the engine still holds back to its start
+when the queue has nothing to ready,
+which is the rewind D2 already asks for at the end of a folder,
+so the deck shows the saved track paused at 0:00;
+and `PlayerController.playLoadedTrack`,
+the one play both the deck and the media session use,
+seeks to the start first when the playhead already sits at the end of the track
+(`sitsAtItsEnd` in `core/PlaybackResumption.kt`),
+so a saved position at the very end is started over on the first Play.
+
+The manifest carries media3's `MediaButtonReceiver`,
+which the installed release documents as how a media key reaches the app
+while its process is dead
+(`MediaSessionLegacyStub` points the platform session's media-button intent at it,
+and on API 31 and later the platform session has no other receiver).
+The receiver starts the service as a media-playback foreground service
+and hands it the key event,
+so the key press runs the same resumption path.
+`PlaybackResumptionTest`, `PlayerControllerResumeTest`,
+`PlayerControllerResumeEndTest`,
+`SavedSessionResumeTest`, `ResumptionItemsTest`,
+`BrainPlayerResumptionCommandTest`, `BrainPlayerResumedSessionTest`
+and `SessionStoreDisplayPathTest` pin it.
+The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
+nothing here was measured on a device,
+and the one device log quoted is that run's.
 
 ## Tapping a track row (D124)
 

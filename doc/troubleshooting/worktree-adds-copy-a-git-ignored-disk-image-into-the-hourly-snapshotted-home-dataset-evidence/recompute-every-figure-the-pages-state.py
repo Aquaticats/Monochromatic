@@ -12,9 +12,9 @@ COST_CONTROL = 3740114944    # `allocated` given back by the control's deletion
 COST_GATE_READ = 3744153600  # `allocated` taken by the gate read's own copy
 
 WORKTREES = [
-    ("19:00", "du-worktrees-at-autosnap_2026-11-30_00:00:00_hourly.tsv"),
-    ("20:00", "du-worktrees-at-autosnap_2026-11-30_01:00:30_hourly.tsv"),
-    ("23:00", "du-worktrees-at-autosnap_2026-11-30_04:00:03_hourly.tsv"),
+    ("19:00", "du-worktrees-at-autosnap_2026-11-30_00-00-00_hourly.tsv"),
+    ("20:00", "du-worktrees-at-autosnap_2026-11-30_01-00-30_hourly.tsv"),
+    ("23:00", "du-worktrees-at-autosnap_2026-11-30_04-00-03_hourly.tsv"),
     ("live 02:35:56", "du-worktrees-live.tsv"),
 ]
 SCRATCH = ["00:00:00", "01:00:30", "02:00:01", "03:00:00", "04:00:03"]
@@ -60,7 +60,7 @@ print(f"   net change 23:00 to the live du: {place['23:00'] - place['live 02:35:
 print("== the whole of home, from the two reduced whole-home du files")
 whole = {}
 for label, stem in [("20:00", "01:00:30"), ("00:00", "05:00:07")]:
-    rs = rows(f"du-whole-home-depth3-at-autosnap_2026-11-30_{stem}_hourly.tsv")
+    rs = rows(f"du-whole-home-depth3-at-autosnap_2026-11-30_{stem.replace(':', '-')}_hourly.tsv")
     by = {r[1].replace(f"/home/.zfs/snapshot/autosnap_2026-11-30_{stem}_hourly", ""): r[0] for r in rs}
     whole[label] = by
     other = by["/user"] - by["/user/Monochromatic"] - by["/user/temp"]
@@ -74,7 +74,7 @@ print(f"   the home folder's own content fell {whole['00:00']['/user'] - whole['
 print("== the scratch place, summed per folder from the five scratch files")
 scratch = {}
 for label, stem in zip(SCRATCH_LOCAL, SCRATCH):
-    t = table(f"scratch-{stem}.tsv")
+    t = table(f"scratch-{stem.replace(':', '-')}.tsv")
     scratch[label] = t
     print(f"   {label}: {sum(t.values())} = {gib(sum(t.values()))} GiB over {len(t)} folders")
 print(f"   growth 19:00 to 23:00: {sum(scratch['23:00'].values()) - sum(scratch['19:00'].values())} = "

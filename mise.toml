@@ -290,7 +290,8 @@ is_inactive_test = """
 const isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')
 """
 # Runs test files from their nearest package task root as `node [nodeArgs] <file>`
-# subprocesses, bounded to availableParallelism(), and lists non-zero exits.
+# subprocesses, bounded to the processors this process's cgroup allows (the affinity
+# mask, narrowed by the nearest finite `cpu.max`), and lists non-zero exits.
 # Every subprocess gets MONOCHROMATIC_LOG_DIRECTORY pointed at one per-run
 # scratch directory under ${HOME}/temp/agent unless the caller already chose
 # one, so test runs leave zero log files in any checkout (issue 576).
@@ -326,9 +327,17 @@ const testRunEnv = () => {
 // as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can
 // start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file
 // needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.
-// Without it the runner is bounded by availableParallelism() alone. `String.fromCharCode(10)` below: a newline escape would
-// be consumed by TOML before JavaScript sees it.
+// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape
+// would be consumed by TOML before JavaScript sees it.
 const plannedShare = 0.8
+// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host
+// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.
+const ownCgroupDirectory = () => {
+  try {
+    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))
+    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`
+  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }
+}
 const nearestPidsLimit = (directory) => {
   if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }
   let limit = Number.NaN
@@ -337,13 +346,42 @@ const nearestPidsLimit = (directory) => {
   return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))
 }
 const ownPidsLimit = () => {
-  try {
-    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))
-    return line === undefined ? undefined : nearestPidsLimit(`/sys/fs/cgroup${line.slice(3)}`)
-  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }
+  const directory = ownCgroupDirectory()
+  return directory === undefined ? undefined : nearestPidsLimit(directory)
+}
+// The whole processors the nearest finite `cpu.max` allows. `availableParallelism()` answers the affinity mask, and a cgroup
+// narrows a run's quota without narrowing that mask: inside a scope of `CPUQuota=300%`, `nproc` (coreutils reads `cpu.max`)
+// reported 3 while `availableParallelism()` reported 32, so 32 test files were started for the three processors they had, and a
+// case whose bound is a second or two failed while its own steps waited for a slice. A `cpu.max` of `max` states no quota, so the
+// walk goes on to the cgroup that holds one; a hierarchy holding none leaves the mask's own figure.
+// Measured 2026-12-03, at load average 6.2 to 18.1 on this 32-processor machine, and written up in
+// doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md, "The processors the cgroup allows, and the worker plan that
+// read the affinity mask": 32 test files at 32 workers failed with the suite's own bounds firing, and the same files at 3 workers
+// passed in less wall time.
+const nearestCpuQuota = (directory) => {
+  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }
+  let text
+  try { text = readFileSync(`${directory}/cpu.max`, 'utf8').trim() } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/cpu.max: ${String(error)}`) } }
+  if (text !== undefined) {
+    const [quota, period] = text.split(' ')
+    if (quota !== 'max') {
+      const processors = Number(quota) / Number(period)
+      // A quota smaller than one processor still allows one file at a time, which is the fewest a run can do.
+      if (Number.isFinite(processors) && processors > 0) { return Math.max(1, Math.floor(processors)) }
+    }
+  }
+  return directory === '/sys/fs/cgroup' ? undefined : nearestCpuQuota(dirname(directory))
+}
+const ownCpuQuota = () => {
+  const directory = ownCgroupDirectory()
+  return directory === undefined ? undefined : nearestCpuQuota(directory)
+}
+const permittedProcessors = () => {
+  const quota = ownCpuQuota()
+  return quota === undefined ? availableParallelism() : Math.min(availableParallelism(), quota)
 }
 const fileWorkerPlan = (fileCount) => {
-  const processors = Math.max(1, Math.min(availableParallelism(), fileCount))
+  const processors = Math.max(1, Math.min(permittedProcessors(), fileCount))
   const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)
   const limit = ownPidsLimit()
   if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }

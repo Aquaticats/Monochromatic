@@ -3357,6 +3357,13 @@ and its rule and evidence are in
 the page that proposed it is
 `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
 and its text predates the two owner answers that shaped this build.
+Since 2026-12-03T22:17:06-05:00 the user service `cargo-shadow-lean.service` is enabled and running on the owner's workstation,
+by the owner's answer of that evening
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The `cargo-shadow` cleanup is turned on,
+and its first pass removes what the dry run listed"),
+so `lean run` now removes by itself what this file says it removes.
+The rule in `~/.config/user-tmpfiles.d/cargo-build.conf` that this section is named for stays suspended.
 
 The section below is kept because a file can still go from a build folder without a timer,
 and because the states it names are what `lean run` does with a tree it meets in one:

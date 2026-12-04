@@ -56,6 +56,13 @@ backend differs by target.
    In order,
    Shuffle (the folder on screen),
    and Shuffle all.
+   The mode control takes the fewest rows whose labels fit,
+   and its outer edges line up with the elapsed and total time labels' outer edges (D136);
+   in one row the Shuffle segment takes the width the other three leave,
+   and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).
+   Every segment reserves the check mark's room,
+   so no label moves or is cut differently when the mode changes,
+   and no width follows the folder name (D18).
    There is no volume control in the app (D43):
   the operating system's mixer sets the level.
 - Playback scope:
@@ -870,6 +877,14 @@ selected row's pill.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
 
+The Preview rows and the Fields list are real tracks of the open library (D90,
+D95):
+the first two tracks that sit in a folder,
+so every field has a value even when the library root holds loose files,
+and the first two tracks when fewer than two sit in a folder (D138).
+A field the example track has no value for reads "None for this track" (D137);
+"No value yet" read as a value still loading.
+
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
 a 16 px side margin,
@@ -1549,6 +1564,11 @@ The template editor's code fields keep `Noto Sans Mono`.
 Wide windows show the folder picker beside the selected folder's rows as two independent scroll containers,
 so the picker and the track list scroll separately;
  narrow windows show one pane at a time with a folder button in the header.
+In a header that is too narrow for the folder title,
+the `Open folder` button shows its glyph alone when that lets the title show whole,
+and keeps its label when the title would stay cut anyway (D139).
+The glyph-only button keeps its 48 px target,
+its tooltip and its spoken name `Open folder`.
  The picker lists every folder,
 so late-alphabet artists stay discoverable.
 

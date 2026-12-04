@@ -29,12 +29,15 @@ import {
 import {
   jsonAt,
   pathFacts,
-  rawJsonTextOrEmpty,
   runProgram,
   runProgramOrEnd,
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  lockedProgram,
+  lockedVersion,
+} from './repo-tools-setup-lock-rows.ts';
 
 //region The tools this route installs
 
@@ -72,62 +75,29 @@ const BINSTALL_FLAGS = [
 
 //endregion The tools this route installs
 
-//region Reading the lock
+//region Reading the row's compile switches
 
 /**
- Reads one field of a tool's row in `toolchain.lock.json`.
+ Read whether the crate's row asks for its default features off, which the installer passes as `--no-default-features`.
 
- @param row - Lock row id, as the lock spells it
-
- @param lock - Parsed `toolchain.lock.json`
-
- @param keys - Field names to follow inside the row
-
- @returns The text the field holds, empty when the row or the field is missing
-
- @example
- ```ts
- const version = rowText({ row: 'cargo:cargo-nextest', lock, keys: ['version',], },);
- ```
- */
-function rowText(
-  {
-    row,
-    lock,
-    keys,
-  }: {
-    readonly row: string;
-    readonly lock: unknown;
-    readonly keys: readonly string[];
-  },
-): string {
-  return rawJsonTextOrEmpty(jsonAt({
-    value: lock,
-    keys: [
-      'tools',
-      row,
-      ...keys,
-    ],
-  },),);
-}
-
-/**
- Reads the version the lock records for a crate this route installs, and ends the step when it records none.
+ `cargo-binstall` takes effect with that flag only when it compiles the crate, and {@link BINSTALL_FLAGS} turns
+compiling off, so this route's install of an archived crate is the same either way. It is still passed: one row then means
+one thing on the local sync, which does compile crates with no archive, and in CI, and a row that asked for the switch is not
+silently ignored here. A row that leaves the field out installs with its default features on, which is what every row did
+before the field existed, so a missing field is `false` and not an error.
 
  @param lock - Parsed `toolchain.lock.json`
 
  @param crate - Crate name, whose row is `cargo:<crate>`
 
- @returns The locked version
-
- @throws {@link StepExitError} With status 1 and a message naming the row when the lock has no version for it
+ @returns Whether the lock records the switch for this crate
 
  @example
  ```ts
- const version = lockedVersion({ lock, crate: 'cargo-nextest', },);
+ const off = cargoNoDefaultFeatures({ lock, crate: 'ssimulacra2_rs', },); // true
  ```
  */
-function lockedVersion(
+function cargoNoDefaultFeatures(
   {
     lock,
     crate,
@@ -135,75 +105,22 @@ function lockedVersion(
     readonly lock: unknown;
     readonly crate: string;
   },
-): string {
-  /**
-   The version of the crate's row.
-   */
-  const version = rowText({
-    row: `cargo:${crate}`,
-    lock,
-    keys: ['version',],
-  },);
-  if (version === '') {
-    sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no cargo:${crate} version; run 'mpm-shadow update'`,
-    );
-    throw new StepExitError(1,);
-  }
-  return version;
-}
-
-/**
- Reads the program an installed crate leaves in the cabinet, the first of the row's `bins`, and ends the step when the
- lock records none.
-
- @param lock - Parsed `toolchain.lock.json`
-
- @param crate - Crate name, whose row is `cargo:<crate>`
-
- @returns The program's name, which is also its name on `PATH`
-
- @throws {@link StepExitError} With status 1 and a message naming the row when the lock has no program for it
-
- @example
- ```ts
- const program = lockedProgram({ lock, crate: 'cargo-nextest', },); // 'cargo-nextest'
- ```
- */
-function lockedProgram(
-  {
-    lock,
-    crate,
-  }: {
-    readonly lock: unknown;
-    readonly crate: string;
-  },
-): string {
-  /**
-   The programs of the crate's row; the lock records them as a list, which a `jq` path reaches by index.
-   */
-  const bins = jsonAt({
+): boolean {
+  // The lock writes the switch as a JSON boolean (`mpm-shadow/src/toolchain/model_encode.rs`), so any other kind
+  // reads as `false`: a text `"true"` is what a hand edit of the lock would leave, and the compile it asks for is not
+  // one this route can prove.
+  return jsonAt({
     value: lock,
     keys: [
       'tools',
       `cargo:${crate}`,
-      'bins',
+      'options',
+      'cargoNoDefaultFeatures',
     ],
-  },);
-  /**
-   The first program of that list, which is the one an install leaves on `PATH`.
-   */
-  const program = Array.isArray(bins,) && ((typeof bins[0]) === 'string') ? bins[0] : '';
-  if (program === '') {
-    sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no cargo:${crate} bins; run 'mpm-shadow update'`,
-    );
-    throw new StepExitError(1,);
-  }
-  return program;
+  },) === true;
 }
 
-//endregion Reading the lock
+//endregion Reading the row's compile switches
 
 //region Checking an archive whose program sits at its root
 
@@ -350,12 +267,20 @@ export async function installCargoInstallTool(
    */
   const version = lockedVersion({
     lock,
-    crate,
+    row: `cargo:${crate}`,
   },);
   /**
    The program the crate's row names.
    */
   const program = lockedProgram({
+    lock,
+    row: `cargo:${crate}`,
+  },);
+  /**
+   Whether the crate's row asks for its default features off, which decides whether the compile fallback builds the
+   crate the way the row's crate needs.
+   */
+  const noDefaultFeatures = cargoNoDefaultFeatures({
     lock,
     crate,
   },);
@@ -389,6 +314,9 @@ export async function installCargoInstallTool(
       version,
       '--root',
       cabinet,
+      // The switch sits before the crate name, the way `cargo install` and `cargo-binstall` both read their own
+      // arguments; the list is spread so a row without it passes nothing.
+      ...(noDefaultFeatures ? ['--no-default-features',] : []),
       crate,
     ],
     cwd: process.cwd(),
