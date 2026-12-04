@@ -63,7 +63,8 @@ const ADDED: &str = "-c checkout.workers=0 ";
 ///  and the run it reads must be Git's own checkout rather than a rung's copies,
 ///  so the source must be one the cut declines;
 ///  the cut is a quarter of the tracked paths on ZFS and a hundredth of them,
-///  never fewer than 500, on every other filesystem,
+///  never fewer than 500,
+///  on every other filesystem,
 ///  so a count typed into this test would be right on one fixture root and wrong on the next;
 ///  the package's own function answers it for the kind its own reader gives the fixture root,
 ///  as the whole-tree limit's controls ask theirs.
