@@ -37,11 +37,12 @@ use super::{
     report,
     run_behind,
     run_behind_at,
-    shutdown_unmount_mode,
 };
 use crate::start_probe::RecordPlace;
 use crate::testing::test_support::fixture;
+use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use crate::zfs_compatibility_gate::gate_verdict::{
     Facts,
     Verdict,
@@ -126,7 +127,16 @@ fn fixture_places(label: &str) -> DispatchPlaces {
     let probe_record: PathBuf = root.join("probe-record");
     return DispatchPlaces {
         sweep: super::SweepPlaces::at(configuration.clone(), store.clone(), probe_record.clone()),
-        reconcile: super::ReconcilePlaces::at(configuration.clone(), store, probe_record),
+        reconcile: super::ReconcilePlaces::at(configuration.clone(), store.clone(), probe_record),
+        shutdown: ShutdownUnmountPlaces {
+            readiness: ReadinessFile::at(root.join("readiness"), geteuid().as_raw()),
+            configuration: configuration.clone(),
+            claims: SlotClaimDirectory::at(root.join("claims"), geteuid().as_raw()),
+            store,
+            boot_identity: root.join("boot_id"),
+            proc_root: root.join("proc"),
+            self_task: root.join("proc").join("self"),
+        },
         readiness: ReadinessFile::at(root.join("readiness"), geteuid().as_raw()),
         probe: RecordPlace::at(root.join("records")),
         probe_configuration: configuration,
@@ -322,34 +332,6 @@ fn a_refused_gate_answers_the_refusal_status_and_runs_no_mode() {
         "a passing gate did not answer the mode's own status"
     );
     assert!(ran.get(), "a passing gate did not call the mode's own work");
-}
-
-/// The one mode whose step has not landed names the unit that runs it,
-/// so a passing gate still leaves a step a person can act on.
-///
-/// The constant is paired with the invocation that reaches its mode,
-/// and the gate's line is the one a person reads:
-/// the message the mode itself answers,
-/// never the awaiting value's own words alone.
-#[test]
-fn the_unbuilt_mode_names_the_unit_that_runs_it() {
-    let invocation: Vec<OsString> = arguments(&["shutdown-unmount"]);
-    assert_eq!(
-        handler_mode_arguments::parse(invocation.as_slice()),
-        Ok(HandlerMode::ShutdownUnmount)
-    );
-    let message: String = shutdown_unmount_mode::AWAITING.message();
-    assert!(
-        message.contains(shutdown_unmount_mode::AWAITING.arrives_with),
-        "the refusal names the unit that runs the mode: {message}"
-    );
-    let answer: Result<String, String> = behind_the_gate(&PassingGate, || {
-        return shutdown_unmount_mode::run().map_err(|refused| return refused.message());
-    });
-    let Err(line): Result<String, String> = answer else {
-        panic!("shutdown-unmount answered a passing gate");
-    };
-    assert!(line.contains(message.as_str()), "{line}");
 }
 
 /// What:

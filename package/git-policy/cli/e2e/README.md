@@ -1451,7 +1451,8 @@ MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation
 ## The ZFS shutdown pass's arm
 
 `shutdown-unmount-guest.ts` runs plan step 19's shutdown pass end to end,
-which is the work the gate unit's `ExecStopPost` will do once the mode that refuses in this build is wired to it.
+which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdown-unmount` runs the pass.
+The arm calls the pass itself as root, so what it proves is the pass and not the mode above it.
 The pass is `src/native/worktree_clone_shutdown_unmount_pass/`,
 the arm is `src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
