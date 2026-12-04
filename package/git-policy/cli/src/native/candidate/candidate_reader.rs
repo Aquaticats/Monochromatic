@@ -364,6 +364,9 @@ impl ObjectReader {
         &mut self,
         name: &[u8],
     ) -> Result<BatchReply, CandidateError> {
+        // A build made for controls counts the turns a pass over many objects takes, which a read-ahead removes.
+        #[cfg(test)]
+        note_a_turn();
         // The watch announces a request that takes long and stops the process when one crosses the bound.
         self.watch.begin();
         let reply: Result<BatchReply, CandidateError> = self.exchange(name);
@@ -614,6 +617,56 @@ pub(crate) fn reset_blobs_read() {
 #[cfg(test)]
 pub(crate) fn blobs_read() -> usize {
     return BLOBS_READ.load(std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  The most request lines one read-ahead run of the reader sends before it reads their replies.
+/// Why:
+///  A run of request lines costs one round trip to `git cat-file --batch` whatever number of names it carries,
+///  and one object's turn costs a wake of Git and a wake of this process back,
+///  so the window is the number of objects one round trip serves.
+/// Gotcha:
+///  Under this gate until the pass that reads every candidate's bytes sends its request lines in runs;
+///  the control that counts the work that mend removes names it now,
+///  and the mend takes the gate away.
+#[cfg(test)]
+pub(crate) const READ_AHEAD_WINDOW: usize = 64;
+
+/// What:
+///  How many turns of request lines and replies the reader took,
+///  counted only in a build made for controls.
+/// Why:
+///  A turn is the work a run of request lines costs and a per-object read repeats;
+///  the control that counts the work the read-ahead removes has to count the turns,
+///  and no shipped build carries the counter.
+#[cfg(test)]
+static TURNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// What:
+///  Count one turn of request lines and replies the reader took.
+/// Why:
+///  The control compares the turns of a pass over many objects with the turns a read-ahead takes.
+#[cfg(test)]
+fn note_a_turn() {
+    TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  Forget the turns counted so far.
+/// Why:
+///  One control counts one pass and starts from zero rather than from another control's figure.
+#[cfg(test)]
+pub(crate) fn reset_turns() {
+    TURNS.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What:
+///  The turns of request lines and replies counted so far.
+/// Why:
+///  The control compares two passes' figures with the count each pass is expected to take.
+#[cfg(test)]
+pub(crate) fn turns() -> usize {
+    return TURNS.load(std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Process controls stay out of the release executable.
