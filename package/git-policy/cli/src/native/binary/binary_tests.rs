@@ -640,6 +640,12 @@ mod commit_form_refusal;
 #[path = "binary_correction_pass_tests.rs"]
 mod correction_pass;
 
+/// Every commit shape issue 6358 names lands the same tree and the same parent as real Git's own commit of the same
+/// change set,
+/// and a path an ignore rule covers is refused or taken exactly as before.
+#[path = "binary_commit_shape_tree_tests.rs"]
+mod commit_shape_tree;
+
 /// The Git version text a commit records in the user's cache directory,
 /// and when it trusts it.
 #[path = "binary_version_cache_tests.rs"]

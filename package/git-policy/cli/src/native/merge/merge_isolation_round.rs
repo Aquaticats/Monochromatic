@@ -110,6 +110,55 @@ use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 /// What:
+///  The words after `merge` as one line names them,
+///  for the wait a command line no shape of `merge_options.rs` reads waits in.
+/// Why:
+///   That wait names the merge a person typed,
+///  and such a command line has no reference this round could name,
+///  so the line names the command as it was typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const typed = region.map((word) => lossyText(word)).join(' ');
+/// ```
+fn the_command_as_typed(region: &[OsString]) -> String {
+    // Each word as owned text, with bytes that are not text replaced; `Vec<String>` is the sibling of `Vec<&str>`,
+    //  which cannot hold text a command line built.
+    let mut words: Vec<String> = Vec::with_capacity(region.len());
+    for word in region {
+        words.push(word.to_string_lossy().into_owned());
+    }
+    return words.join(" ");
+}
+
+/// What:
+///  Whether a merge command line names a commit to merge,
+///  whatever options stand beside it.
+/// Why:
+///   A merge of a branch names the commit it merges,
+///  while `git merge --abort`,
+///  `git merge --continue` and `git merge --quit` name none of their own:
+///  they are commands on the merge that is open,
+///  and they must not wait for the merge they end.
+///  A line that names no word at all names no commit,
+///  which is the whole question here;
+///  a malformed line that names only a message's text is read as naming one,
+///  and pays the wait before native Git refuses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesACommit = region.some((word) => !word.startsWith('-'));
+/// ```
+fn names_a_commit_to_merge(region: &[OsString]) -> bool {
+    for word in region {
+        if !word.as_encoded_bytes().starts_with(b"-") {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  One round of the attempt:
 /// everything from the recovery of dead merges to the application,
 /// on the branch as it is now.
@@ -149,16 +198,6 @@ pub(crate) fn attempt_round(
         _ => return Err(Bail::Forward(None)),
     };
     recover_dead_merges(input, git_dir, root)?;
-    let shape: MergeShape = match parse_merge_shape(input.command.region()) {
-        ParsedMerge::Supported(found) => found,
-        ParsedMerge::Unsupported(reason) => {
-            debug(
-                TAG,
-                format!("native Git runs this merge: {reason}").as_str(),
-            );
-            return Err(Bail::Forward(None));
-        }
-    };
     let session: Session = Session {
         context: GitContext {
             real_git: input.real_git.to_path_buf(),
@@ -168,6 +207,29 @@ pub(crate) fn attempt_round(
             common_dir: Some(common_dir.to_path_buf()),
             step_record: CurrentStepRecord::nothing(),
         },
+    };
+    let shape: MergeShape = match parse_merge_shape(input.command.region()) {
+        ParsedMerge::Supported(found) => found,
+        ParsedMerge::Unsupported(reason) => {
+            debug(
+                TAG,
+                format!("native Git runs this merge: {reason}").as_str(),
+            );
+            // What: a merge of a branch whose options this wrapper does not complete waits for the merge another
+            //       command left open here, and native Git then runs the whole command unchanged.
+            // Why:  native Git refuses every merge of a checkout that holds unmerged files, so without this wait such a
+            //       command ends at once on that refusal however soon the open merge ends (issue 6908).
+            //       The owner chose the wait on 2026-12-04; the record is
+            //       `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+            //       section "A merge typed with an option the wrapper passes to Git waits for the open merge first".
+            //       Nothing of such a command is saved, and a command on the merge that is open names no commit,
+            //       so it does not wait for the merge it ends.
+            if names_a_commit_to_merge(input.command.region()) {
+                let typed: String = the_command_as_typed(input.command.region());
+                let _ = the_merge_that_outlasted_its_wait(typed.as_str(), &session, git_dir);
+            }
+            return Err(Bail::Forward(None));
+        }
     };
     let Some(reference) = shape.reference.to_str().map(String::from) else {
         return Err(Bail::Forward(None));

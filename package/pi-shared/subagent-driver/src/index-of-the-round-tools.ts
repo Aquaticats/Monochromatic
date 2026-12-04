@@ -66,6 +66,7 @@ export {
   type GateRequest,
   type ReadSummary,
   type RoundsRunning,
+  cutByItsError,
   cutsInWindow,
   mayStartThisPass,
   resumeLoopIsActive,
@@ -74,6 +75,28 @@ export {
   waitingRoundsOf,
   whyLineOf,
 } from './whether-a-held-batch-may-start-this-pass.ts';
+export {
+  EMPTY_ANSWER_SENTENCE,
+  type EndingOfARound,
+  SummaryNotWholeError,
+  didNotFinishLineOf,
+  endingOfANewestRun,
+  finishedLineOf,
+  notWholeProblemOf,
+} from './ending-of-a-rounds-newest-run.ts';
+export {
+  BatchFileError,
+  batchEntriesOf,
+  batchKeptLineOf,
+  cutRoundsLineOf,
+  longestWaitingFirst,
+  RESUME_STEP_ROUNDS,
+  RESUME_WINDOW_SECONDS,
+  roundsKeptInBatch,
+  roundsToStartAgain,
+  waitedSecondsOfRounds,
+  writeBatchFileWhole,
+} from './how-many-cut-rounds-may-start-again.ts';
 export {
   type WaitedItem,
   RoundBranchError,

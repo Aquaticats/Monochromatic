@@ -12,7 +12,7 @@
 //!  it may be the process that still holds the clone,
 //!  so its line travels in front of every sentence this act files when it stops,
 //!  which is the shape the child's own act keeps for the same loss,
-//!  `the_childs_act.rs:545-556`,
+//!  `the_childs_act.rs:451-452`,
 //!  and issue 6821.
 //!  The words of the two refusing sentences are already the act's own:
 //!  they are `the_refusal_sentences.rs`'s builders,

@@ -37,6 +37,20 @@ and the tests use one per wait inside a polling loop.
   One command has to stay up while the runs work,
   and each look reads the whole finished corpus,
   so a promise per look would read that corpus many times at once and separate the waits from the deadline that bounds them.
+- The wait for a transcript to pass a mark (`src/waiting-for-a-transcript-to-pass-a-mark.ts`):
+  a read of every transcript,
+  then one wait,
+  then the next read.
+  The command exists to keep reading while a long-lived subagent works,
+  and each read costs a whole transcript's lines,
+  so a promise per read would put one read on top of another and separate the waits from the deadline that bounds them.
+- The report of every transcript a command is given (`src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts`):
+  one transcript,
+  then the next.
+  A stop has to name the file it belongs to,
+  and the lines have to keep the order the caller wrote its transcripts in,
+  so the lines are collected in one order and printed once,
+  whole or not at all.
 - The test polling helpers (`src/drive-pi-subagent.unit.test.ts`,
   `src/connection-to-pi.unit.test.ts`,
   `src/record-of-pi-run.unit.test.ts`):
