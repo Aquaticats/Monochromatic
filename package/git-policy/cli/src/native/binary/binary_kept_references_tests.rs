@@ -29,6 +29,7 @@ use super::support::{
     observe,
     remove,
     repository,
+    spawn_owned,
     wrapped,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
@@ -323,7 +324,7 @@ fn paused_pass(
     for (name, value) in environment {
         command.env(name, value);
     }
-    let child: Child = command.spawn().expect("the pass starts");
+    let child: Child = spawn_owned(&mut command).expect("the pass starts");
     let paused: Paused = Paused {
         child,
         markers,

@@ -27,6 +27,7 @@ use super::support::{
     remove,
     repository,
     run_direct,
+    spawn_owned,
     stderr_of,
     wrapped,
 };
@@ -76,14 +77,12 @@ fn a_nested_git_add_inside_rebase_does_not_deadlock() {
     command
         .current_dir(&repo)
         .args(["rebase", "--exec", exec_step.as_str(), "HEAD~1"]);
-    let output: Output = finish(
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("start the wrapped rebase"),
-    );
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let child: Child = spawn_owned(&mut command).expect("start the wrapped rebase");
+    let output: Output = finish(child);
     assert_eq!(
         output.status.code(),
         Some(0),

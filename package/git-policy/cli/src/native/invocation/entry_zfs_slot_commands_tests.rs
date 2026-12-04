@@ -40,6 +40,7 @@ fn command_of(values: &[&str]) -> ResolvedCommand {
         subcommand: values.first().map(|value| return OsString::from(value)),
         route: Route::Direct,
         shell_command: None,
+        missing_word: false,
     };
 }
 
@@ -60,6 +61,7 @@ fn command_after_globals(
         subcommand: values.first().map(|value| return OsString::from(*value)),
         route: Route::Direct,
         shell_command: None,
+        missing_word: false,
     };
 }
 

@@ -80,27 +80,28 @@ pub(super) fn service_with_arguments(
     let socket: PathBuf =
         git_policy_cli::service_instance::socket_for(runtime.as_path(), git_dir.as_path());
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
-    let child: Child = super::support::service_command()
-        .args(["--journal"])
-        .arg(fixture.root.join("journal"))
-        .arg("--path")
-        .arg(&socket)
-        .args(extra)
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("HOME", fixture.root.join("home"))
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
-        .env(
-            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
-            super::support::journal_nobody_listens_at(),
-        )
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(super::support::the_stream_a_fixture_service_writes_to())
-        .spawn()
-        .expect("the service starts");
+    let child: Child = spawn_owned(
+        super::support::service_command()
+            .args(["--journal"])
+            .arg(fixture.root.join("journal"))
+            .arg("--path")
+            .arg(&socket)
+            .args(extra)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", fixture.root.join("home"))
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
+            .env(
+                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                super::support::journal_nobody_listens_at(),
+            )
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+    )
+    .expect("the service starts");
     let began: Instant = Instant::now();
     while std::os::unix::net::UnixStream::connect(&socket).is_err() {
         assert!(began.elapsed() < PATIENCE, "the service never listened");
