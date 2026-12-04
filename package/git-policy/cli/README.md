@@ -1936,6 +1936,10 @@ Git asks for each reference's own lock as it answers,
 as `git gc` does,
 so a commit that runs in that moment can meet that lock.
 An answer that does not line up with the lines read keeps the worktree.
+A log holding a line this program does not read,
+and a log whose reference Git no longer has,
+each keep the worktree too,
+because neither can be paired with Git's own answer.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
 The same holds for an edit to a tracked file that a mark hides from Git:

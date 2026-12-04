@@ -1066,6 +1066,7 @@ fn surviving_log_names(
     let mut asked: Vec<&str> = Vec::new();
     let mut messages: Vec<&str> = Vec::new();
     let mut askable: Vec<bool> = Vec::new();
+    let mut read_whole: bool = true;
     for one in logs.iter() {
         // What:     whether Git can be asked about this log.
         // Why:      `reflog expire` is asked by reference name, and a log whose reference is gone is no name to ask.
@@ -1083,6 +1084,21 @@ fn surviving_log_names(
         for entry in one.entries.iter() {
             messages.push(entry.message.as_str());
         }
+        read_whole = read_whole && !one.holds_a_line_this_program_does_not_read;
+    }
+    // What:     whether every complete line of every log Git is asked about is one this program read.
+    // Why:      Git reads no more entries of a log than its lines,
+    //           so an answer about as many entries as this program read over logs it read whole is about these very
+    //           entries, one log at a time;
+    //           a log holding a line this program skipped could hide the entry an answer belongs to, and no log entry
+    //           then counts, so the worktree stays for anything only a log names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!readWhole) return [];
+    // ```
+    if !read_whole {
+        return Ok(Vec::new());
     }
     let answers: Option<Vec<bool>> = if asked.is_empty() {
         Some(Vec::new())
@@ -1100,29 +1116,40 @@ fn surviving_log_names(
         // ```
         return Ok(Vec::new());
     };
+    // What:     the same logs read again once Git has answered,
+    //           which have to be the logs this program read before it asked.
+    // Why:      a log a concurrent writer rewrote between the two reads would otherwise pair Git's answer with an entry
+    //           it never judged, and that could count a name the collection keeps nothing for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theLogsOfTheCommonDirectory(commonDir) !== logs) return [];
+    // ```
+    let again: Vec<OneLog> = the_logs_of_the_common_directory(common_dir)?;
+    if again != logs {
+        return Ok(Vec::new());
+    }
     let mut decisions: std::vec::IntoIter<bool> = kept.into_iter();
     let mut names: Vec<String> = Vec::new();
     for (one, askable_here) in logs.iter().zip(askable) {
         for entry in one.entries.iter() {
-            // What:     whether Git's expiry keeps this entry, which a log Git cannot be asked about answers yes.
-            // Why:      keeping work is what a question that cannot be answered may do, and dropping a name that does
-            //           outlive the removal would delete the only thing that names an object.
+            // What:     a log Git was not asked about names nothing a collection is proven to keep.
+            // Why:      dropping a name Git does keep costs the worktree a removal,
+            //           while counting one it does not keep would delete the only name of an object.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let keeps = true;
-            // if (askableHere) keeps = decisions.shift()!;
+            // if (!askableHere) continue;
             // ```
-            let mut keeps: bool = true;
-            if askable_here {
-                let Some(git_keeps_it) = decisions.next() else {
-                    return Err(String::from(
-                        "nothing proves which of this repository's reflog entries outlive the worktree",
-                    ));
-                };
-                keeps = git_keeps_it;
+            if !askable_here {
+                continue;
             }
-            if !keeps {
+            let Some(git_keeps_it) = decisions.next() else {
+                return Err(String::from(
+                    "nothing proves which of this repository's reflog entries outlive the worktree",
+                ));
+            };
+            if !git_keeps_it {
                 continue;
             }
             for object in [entry.old.as_str(), entry.new.as_str()] {
@@ -1172,8 +1199,18 @@ fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, St
             ));
         };
         let mut entries: Vec<OneLogEntry> = Vec::new();
+        // What:     whether this log holds a complete line this program does not read as an entry.
+        // Why:      Git reads no such line as an entry either, or reads it as one this program cannot name,
+        //           so the count of entries this program read says nothing about the entries Git read there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let skipped = false;
+        // ```
+        let mut holds_a_line_this_program_does_not_read: bool = false;
         for line in complete_lines(text.as_slice()) {
             let Some((old, new)) = reflog_line_names(line) else {
+                holds_a_line_this_program_does_not_read = true;
                 continue;
             };
             entries.push(OneLogEntry {
@@ -1185,6 +1222,7 @@ fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, St
         logs.push(OneLog {
             reference,
             entries,
+            holds_a_line_this_program_does_not_read,
         });
     }
     return Ok(logs);
@@ -1388,6 +1426,7 @@ fn the_answers_git_gave(
 /// ```ts
 /// type OneLogEntry = { old: string; new: string; message: string };
 /// ```
+#[derive(PartialEq)]
 struct OneLogEntry {
     /// The object the entry's line leaves.
     old: String,
@@ -1408,8 +1447,9 @@ struct OneLogEntry {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OneLog = { reference: string; entries: OneLogEntry[] };
+/// type OneLog = { reference: string; entries: OneLogEntry[]; holdsALineThisProgramDoesNotRead: boolean };
 /// ```
+#[derive(PartialEq)]
 struct OneLog {
     /// The name Git knows the reference by:
     /// `HEAD`,
@@ -1418,6 +1458,8 @@ struct OneLog {
     /// The entries of its log,
     /// in the file's own order.
     entries: Vec<OneLogEntry>,
+    /// Whether a complete line of it is one this program does not read as an entry.
+    holds_a_line_this_program_does_not_read: bool,
 }
 
 /// What:

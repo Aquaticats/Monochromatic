@@ -4153,6 +4153,11 @@ Both routes above delete the worktree's own Git directory,
  neither default and no per-pattern value is typed here,
  the run prunes nothing,
  and an answer that does not line up with the lines read keeps the worktree.
+ A log that holds a line this program does not read,
+ and a log whose reference Git does not name,
+ each keep it too:
+ neither can be paired with an answer of Git's,
+ and no reflog entry then counts as a name that outlives the removal.
  One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
  once,
  its walk is bounded by the dying names,
