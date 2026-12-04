@@ -133,7 +133,7 @@ description = "Start each batch list it is given, one after another, once no wor
 run = "node src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts"
 
 [tasks."say-whether-a-held-batch-may-start-this-pass"]
-description = "Print `yes` or `no`, then one line that says why: whether the pool cut no run in the window, the resume loop kept no cut round in its last pass, and the resume loop's unit is active"
+description = "Print `yes` or `no`, then one line that says why: whether the pool cut no run in the window, the resume loop kept no cut round in its last pass, fewer rounds run than the ceiling, and the resume loop's unit is active"
 run = "node src/say-whether-a-held-batch-may-start-this-pass.ts"
 
 [tasks."name-held-batches-the-pool-refuses-past-one-pass"]
