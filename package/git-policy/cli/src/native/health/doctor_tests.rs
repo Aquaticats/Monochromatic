@@ -1547,3 +1547,82 @@ fn a_shim_whose_path_is_not_utf8_is_explained_by_its_bytes() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The route's section lands on standard error after the filesystem section,
+///  with one line per check and the sentence for the clone group this build
+///  gathers nothing for,
+///  and the exit status and standard output do not move.
+/// Why:
+///  Plan step 18 wires the checks into this command,
+///  so the section is the doctor's own text on the stream its other sections
+///  use,
+///  and a control over a fixture's facts proves the whole path from the
+///  gathered value to the line a person reads without this machine's
+///  `/dev/zfs`, store or `/run` folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sections = { filesystem: () => 'filesystem text\n', route: () => theRouteSection(gathered) };
+/// expect(stderr).toBe('filesystem text\n' + theRouteSection(gathered));
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_status_alone() {
+    let root: PathBuf = fixture("doctor-route-section");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let context: GitContext = git_context();
+    // What:     one gathered value built from the fixture's facts, with the clone group the way this build's gather leaves it.
+    // Why:      The route section reads a gathered value, so a control hands it facts rather than this machine's reads.
+    let mut route = crate::doctor_zfs_route::route_test_facts::healthy_route_facts();
+    route.clones = Vec::new();
+    // What:     `MachineRouteFacts` holds those facts and no unknown, as a machine at the design's state answers.
+    // Why:      It is the value `gather_the_machine_route_facts` answers, and the one the live section takes.
+    let gathered = crate::machine_route_facts::MachineRouteFacts {
+        route,
+        unread: Vec::new(),
+    };
+    // What:     `the_route_section` is the text `doctor` prints for that value.
+    // Why:      The control compares the whole standard error with the two sections' own text.
+    let route_text: String = crate::machine_route_facts::the_route_section(&gathered);
+    // What:     `filesystem_text` stands for the section every other part of the report appends before this one.
+    // Why:      The order of the two sections is what a person reads, and this control pins it.
+    let filesystem_text: &str = "git monochromatic-git-policy-cli doctor: filesystem: /home/user/fixture is on a btrfs subvolume.\n";
+    // What:     the two section functions, bound to names so the struct below borrows values that outlive it.
+    // Why:      Each is a closure the report calls with the checkout it named, and this control supplies both texts itself.
+    let filesystem_section =
+        |_: &CheckoutViewpoint<'_>| -> String { return String::from(filesystem_text) };
+    let route_section = |_: &CheckoutViewpoint<'_>| -> String { return route_text.clone() };
+    // What:     `TheDoctorsSections` holds the two sections the report appends last.
+    // Why:      It is the value the executable hands the report, so the control takes the same path a real run does.
+    let sections = TheDoctorsSections {
+        filesystem: &filesystem_section,
+        route: &route_section,
+    };
+    let finished: Finished = crate::lazy_runtime::run_on_runtime(doctor_action_with_sections(
+        &context,
+        repo.as_path(),
+        None,
+        sections,
+    ))
+    .expect("the runtime");
+    // What:     `exit_parts` unpacks the status and the two streams as text.
+    // Why:      A report of pathnames is text here, and the hook lines are none.
+    let (code, stdout, stderr) = exit_parts(finished);
+    assert_eq!((code, stdout.as_str()), (0, ""));
+    assert!(stderr.contains(filesystem_text), "{stderr}");
+    assert!(stderr.contains(route_text.as_str()), "{stderr}");
+    // What:     the index of the filesystem section's first word and of the route's marker, so the order reads.
+    // Why:      A section printed before the other would put a person's filesystem facts after the route's lines.
+    let filesystem_at: usize = stderr.find(filesystem_text).expect("the filesystem section");
+    let route_at: usize = stderr
+        .find(crate::machine_route_facts::ROUTE_SECTION_MARKER)
+        .expect("the route's marker");
+    assert!(filesystem_at < route_at, "{stderr}");
+    // The route's text is the section's own, so every check line a person reads is the one the checks answered.
+    assert!(
+        !stderr.contains("zfs: clone-state: "),
+        "this build gathers no clone: {stderr}"
+    );
+    remove(root.as_path());
+}

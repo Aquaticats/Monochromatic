@@ -1,0 +1,311 @@
+//! What:
+//!  The section `doctor` prints for the ZFS route:
+//!  one line per check,
+//!  in the checks' own order,
+//!  answered from one gather of this machine's facts,
+//!  and the one line that says which group of checks this build gathers
+//!  nothing for.
+//! Why:
+//!  Plan step 18 wires the checks and the gather into `doctor`,
+//!  so a person reads the boot plan,
+//!  the covered entry's flag and a clone's holders instead of guessing them
+//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 18,
+//!  "What it builds";
+//!  `package/git-policy/cli/SPEC.md`,
+//!  "### Doctor").
+//!  The section is built from the value the gather answered,
+//!  so a control hands it facts a fixture built and reads every line,
+//!  and `the_machines_route_section` is the one call the report makes on this
+//!  machine.
+//!  A check whose read the machine refused prints the unknown the gather
+//!  recorded rather than the pass an empty list it left would earn,
+//!  and a command a check holds prints as that check worded it,
+//!  so no second spelling of a root-once command can drift from the check's.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const section = theRouteSection(gathered); // 'git monochromatic-git-policy-cli doctor: zfs route: …\nzfs: device: pass: …\n…'
+//! ```
+
+/// The gather of every machine fact the checks read,
+/// and the value it answers.
+use super::the_machines_route_facts::{
+    MachineRouteFacts,
+    gather_the_machine_route_facts,
+};
+/// One check and its answer,
+/// which `line` spells as the report prints it.
+use crate::doctor_zfs_route::check_outcome::CheckReport;
+/// Every check's answer from one set of facts,
+/// in the order the design prints them.
+use crate::doctor_zfs_route::route_checks::route_checks;
+/// The removal of the two known staging forms,
+/// its request,
+/// its answer and its refusal.
+use crate::doctor_zfs_route::{
+    StagingRemoval,
+    StagingRemovalRefusal,
+    StagingRemovalRequest,
+    remove_known_staging_forms,
+};
+/// The place the store is read from.
+use super::the_route_places::TheRoutePlaces;
+/// The store folder,
+/// and the refusal of one this account may not open.
+use crate::worktree_clone_mount::{
+    SlotIdentityStore,
+    StoreRefusal,
+};
+
+/// What:
+///  The words every line of this section starts with,
+///  which no other section of the report shares.
+/// Why:
+///  A person reading one standard error stream finds the route's lines by
+///  their marker,
+///  and a control finds the section's edge without parsing the lines between
+///  them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ROUTE_SECTION_MARKER = 'git monochromatic-git-policy-cli doctor: zfs route:';
+/// ```
+pub(crate) const ROUTE_SECTION_MARKER: &str =
+    "git monochromatic-git-policy-cli doctor: zfs route:";
+
+/// What:
+///  The sentence that stands where a clone's lines would,
+///  naming each group of checks this build gathers no fact for.
+/// Why:
+///  Plan step 18's clone group is the sibling round's,
+///  so `MachineRouteFacts::route` holds no clone here;
+///  a person who reads no clone line must learn that nothing was gathered
+///  rather than read a line for a clone no read described.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_CLONE_IS_GATHERED = 'this build gathers no managed clone’s facts, so …';
+/// ```
+const NO_CLONE_IS_GATHERED: &str = "this build gathers no managed clone's facts, so no clone's state, registration, managed lock, binding record, removal plan, snapshots, origin, retention, blocked removal or holders is printed here";
+
+/// What:
+///  The section's text for one gathered value of this machine's facts:
+///  the marker and what the lines are,
+///  one line per check,
+///  and the line that says which group this build gathered nothing for.
+/// Why:
+///  The report prints one order,
+///  the design's,
+///  so two runs of one machine are comparable,
+///  and every answer comes from the one value,
+///  so no line can judge a state another line already read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const section = theRouteSection(gathered); // one marker line, one line per check, one line for the empty clone group
+/// ```
+pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
+    // What:     `format!` builds the marker line once, with the section's own words after it.
+    // Why:      A reader meets the report's subject before its first check, and every line of it carries the marker.
+    let mut section: String = format!(
+        "{ROUTE_SECTION_MARKER} the checks below were answered from one gather of this machine's facts\n"
+    );
+    for report in the_lines_the_section_prints(facts) {
+        // What:     `line` is the check's own spelling of its answer, which is what the section prints.
+        // Why:      A command a check holds reaches the person exactly as the check worded it.
+        section.push_str(report.line().as_str());
+        // What:     one line feed per report, because `line` carries none.
+        // Why:      Each check gets its own row, as every other section of the report writes them.
+        section.push('\n');
+    }
+    if facts.route.clones.is_empty() {
+        // What:     `format!` writes the marker and the sentence for the group nothing gathered.
+        // Why:      A missing group is said rather than left for a person to notice as an absence.
+        section.push_str(format!("{ROUTE_SECTION_MARKER} {NO_CLONE_IS_GATHERED}\n").as_str());
+    }
+    return section;
+}
+
+/// What:
+///  The live section:
+///  one gather of this machine's facts,
+///  or the one line that says why no check could be answered at all.
+/// Why:
+///  `doctor` calls this once per run,
+///  so every check of the section sees the same facts and no read is made
+///  twice,
+///  and a machine whose route layout cannot be named reads which file that was
+///  instead of a report about names nobody read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const section = theMachinesRouteSection(); // theRouteSection(gathered) or one refusal line
+/// ```
+pub(crate) fn the_machines_route_section() -> String {
+    // What:     the places this machine's route is read from, which name the store the removal acts on.
+    // Why:      One value names every path, so the section and the removal cannot disagree about the store's folder.
+    let places: TheRoutePlaces = TheRoutePlaces::live();
+    let mut section: String = match gather_the_machine_route_facts() {
+        Ok(gathered) => the_route_section(&gathered),
+        // What:     `format!` puts the gather's own sentence after the marker, which already names the file and the cause.
+        // Why:      A person learns the one read that stopped the report and what settles it.
+        Err(refusal) => format!(
+            "{ROUTE_SECTION_MARKER} no check could be answered: {}\n",
+            refusal.why
+        ),
+    };
+    // What:     the two known staging forms a killed writer left, removed after every line above was read.
+    // Why:      The step's one write comes after the count and age are reported, so a person reads what was there before it went.
+    let removal: Result<StagingRemoval, StagingRemovalRefusal> = the_staging_forms_removed(&places);
+    section.push_str(the_staging_forms_line(&removal).as_str());
+    return section;
+}
+
+/// What:
+///  The two known staging forms a killed writer left,
+///  removed from the store folder the places name.
+/// Why:
+///  The project gave this removal to `doctor` while the store's sweep stays
+///  unlisted,
+///  and only the two forms this layout's writers make are removed,
+///  so a stranger's dot entry and every record keep their bytes
+///  (`doc/decision/cli-git-zfs-slot-identity-store-format.md`,
+///  "Who removes a killed writer's staging file").
+///  A store this account may not open answers the store's own refusal rather
+///  than a report of a folder nobody listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removal = theStagingFormsRemoved(places); // { removed: [...] } | { why }
+/// ```
+fn the_staging_forms_removed(
+    places: &TheRoutePlaces
+) -> Result<StagingRemoval, StagingRemovalRefusal> {
+    let store: SlotIdentityStore =
+        match SlotIdentityStore::open_under_root_control(places.store.as_path()) {
+            Ok(opened) => opened,
+            Err(refusal) => {
+                return Err(the_refusals_words(&refusal));
+            }
+        };
+    return remove_known_staging_forms(StagingRemovalRequest {
+        store: &store,
+    });
+}
+
+/// What:
+///  The store's own refusal in the words a person can act on.
+/// Why:
+///  The store's message names the file and the cause,
+///  so the removal travels with that vocabulary instead of a second one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = { why: storeRefusal.message() };
+/// ```
+fn the_refusals_words(refusal: &StoreRefusal) -> StagingRemovalRefusal {
+    return StagingRemovalRefusal {
+        why: refusal.message(),
+    };
+}
+
+/// What:
+///  The one line that says what became of the two known staging forms:
+///  the names removed,
+///  that there was none,
+///  or why they could not be removed.
+/// Why:
+///  A removal nobody reports is a change to a person's store they never learn
+///  of,
+///  and the decision gives `doctor` this one write,
+///  so the line says which names went and, when none could be removed, the
+///  store's own words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theStagingFormsLine(removal); // 'git … doctor: zfs route: removed …'
+/// ```
+pub(crate) fn the_staging_forms_line(
+    removal: &Result<StagingRemoval, StagingRemovalRefusal>
+) -> String {
+    // What:     `taken` is the removal's answer, or the line its refusal prints, which ends the function.
+    // Why:      The three answers read as three lines, and only one of them has no names to spell.
+    let taken: &StagingRemoval = match removal {
+        Ok(done) => done,
+        // What:     `format!` puts the store's own words about why nothing could go after the marker.
+        // Why:      A person learns which file refused and what settles it, not only that a removal failed.
+        Err(refusal) => {
+            return format!(
+                "{ROUTE_SECTION_MARKER} the two known staging forms were not removed: {}\n",
+                refusal.why
+            );
+        }
+    };
+    if taken.removed.is_empty() {
+        // What:     `format!` writes the one line a store holding neither form answers.
+        // Why:      A person reads that nothing was there, which is not the same answer as a removal that failed.
+        return format!(
+            "{ROUTE_SECTION_MARKER} the store held neither of the two known staging forms a killed writer leaves, so nothing was removed\n"
+        );
+    }
+    // What:     `join` spells every removed name in the order the folder listed them.
+    // Why:      A person learns exactly which leftovers went, and a control compares them with the names it planted.
+    let names: String = taken.removed.join(", ");
+    // What:     `format!` writes the marker and the names the removal answered with.
+    // Why:      A leftover removed without a word would be a change to the store nobody could account for.
+    return format!(
+        "{ROUTE_SECTION_MARKER} removed the known staging names a killed writer left: {names}\n"
+    );
+}
+
+/// What:
+///  Every line the section prints,
+///  in the checks' order,
+///  with the gather's unknown standing where its check's own line would.
+/// Why:
+///  A list a failed read left empty answers a pass without proving anything,
+///  so the gather records the unknown beside the facts,
+///  and this puts that unknown in the line's own place rather than after
+///  every check,
+///  where a person would read a pass and a refusal about the same check.
+///  A check the report prints no line for,
+///  as a slot's identity is when no slot was listed,
+///  still takes its unknown,
+///  placed where the design's order puts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = theLinesTheSectionPrints(facts); // routeChecks(facts.route) with each unread's check replaced by its unknown
+/// ```
+fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
+    // What:     `route_checks` answers every check from the gathered facts, in the design's order.
+    // Why:      The section prints that list and decides no order of its own.
+    let mut lines: Vec<CheckReport> = route_checks(&facts.route);
+    for unread in &facts.unread {
+        // What:     `position` finds the first line of the check the failed read fed.
+        // Why:      The unknown takes that line's place, so the two never stand for one check.
+        let first: Option<usize> = lines
+            .iter()
+            .position(|report| return report.check == unread.check);
+        // What:     `match` takes the first line's place where one stands, and otherwise the place the design orders this check at.
+        // Why:      A check no line was printed for still reads where its neighbours are read.
+        let at: usize = match first {
+            Some(index) => index,
+            None => lines
+                .iter()
+                .position(|report| return report.check > unread.check)
+                .unwrap_or(lines.len()),
+        };
+        // What:     `retain` drops every other line of that check, and `insert` writes the unknown where the first one stood.
+        // Why:      One unknown stands for the check, whatever count of slots or datasets its lines would have covered.
+        lines.retain(|report| return report.check != unread.check);
+        lines.insert(at, unread.clone());
+    }
+    return lines;
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_route_section_tests.rs"]
+mod tests;

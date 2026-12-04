@@ -77,9 +77,14 @@ use crate::invocation::entry_run_forwarded_actions::{
     run_announced,
     write_stream,
 };
+/// The two host sections the doctor's report ends with,
+/// read from this machine,
+/// and the plan that runs the command they belong to.
+use crate::health::doctor::TheDoctorsSections;
 use crate::management::{
     host_filesystem_section,
-    plan_management_with_section,
+    host_route_section,
+    plan_management_with_sections,
 };
 /// How many finishes are entered and have not answered.
 use crate::merge_second_pass_finish_nesting::FinishingDepth;
@@ -278,13 +283,19 @@ pub fn plan_invocation(
     {
         let earlier_spelling: bool = global_clean[layout.prefix_len] == COMMAND_WORD.earlier;
         // `&list[a..]` borrows from index `a` on; `&list[..a]` borrows up to it.
-        let answer: Action = plan_management_with_section(
+        // What:     the two sections this machine answers, which the report prints after its notes.
+        // Why:      The executable reads them here, so the report's own body reads no host fact and a control hands in its own.
+        let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+            filesystem: &host_filesystem_section,
+            route: &host_route_section,
+        };
+        let answer: Action = plan_management_with_sections(
             &global_clean[layout.prefix_len + 1..],
             &global_clean[..layout.prefix_len],
             &global_controls,
             environment,
             inputs,
-            &host_filesystem_section,
+            sections,
             &start,
         );
         if earlier_spelling {

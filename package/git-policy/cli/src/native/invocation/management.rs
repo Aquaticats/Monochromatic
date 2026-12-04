@@ -27,11 +27,17 @@ use crate::child_environment::{
 };
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
-/// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`.
+/// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`,
+/// and the words of a report that could not be started.
 use crate::doctor::{
     CheckoutViewpoint,
-    doctor_action_with_section,
     doctor_failure,
+};
+/// The two host sections the report ends with,
+/// which this file hands to it.
+use crate::health::doctor::{
+    TheDoctorsSections,
+    doctor_action_with_sections,
 };
 /// The listing of the references the wrapper keeps commits on,
 /// and one pruning of them.
@@ -407,12 +413,22 @@ fn run_convert(
     );
 }
 
-/// The doctor's section read from the running system:
-/// its filesystem facts,
-/// its line about the repository's link to the 860 drive below the home the
-/// invocation names,
-/// and its report on the account companion's group drop where the checkout stands
-/// on a ZFS dataset.
+/// What:
+///  The doctor's filesystem section read from the running system:
+///  its filesystem facts,
+///  its line about the repository's link to the 860 drive below the home the
+///  invocation names,
+///  and its report on the account companion's group drop where the checkout stands
+///  on a ZFS dataset.
+/// Why:
+///  This is the section the executable hands the report,
+///  and every fact of it is read here rather than by the report's own body,
+///  so a control passes text of its own and reads the same lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostFilesystemSection(viewpoint: CheckoutViewpoint): string;
+/// ```
 #[cfg(target_os = "linux")]
 pub fn host_filesystem_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // What: whether this checkout is where the ZFS clone route can serve an add.
@@ -457,6 +473,76 @@ pub fn host_section_with(
     return format!("{}{}", filesystem_section_with_link_line(viewpoint), said);
 }
 
+/// What:
+///  The doctor's route section read from the running system:
+///  one gather of this machine's route facts,
+///  one line per check,
+///  the words a check this machine refused to prove answered with,
+///  and the report of the two known staging forms the store's decision leaves
+///  to `doctor` to remove.
+/// Why:
+///  The checks and their gather were built ahead of the report that prints them,
+///  so this is the one call that makes `doctor` their caller,
+///  and the only change it makes to the machine is the store's two staging
+///  forms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(viewpoint: CheckoutViewpoint): string; // one gather, one line per check
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    // What: whether this checkout is where the ZFS clone route can serve an add.
+    // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
+    let the_route_applies: bool =
+        crate::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+    return host_route_section_with(
+        &crate::machine_route_facts::the_machines_route_section,
+        the_route_applies,
+    );
+}
+
+/// What:
+///  The same section with the gather and that route verdict given.
+/// Why:
+///  The executable passes the gather this machine answers and the verdict this
+///  checkout answers,
+///  and a control passes its own text and verdict,
+///  so the control that the section is left out where the route cannot apply
+///  reads no device on the host it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSectionWith(section: () => string, theRouteApplies: boolean): string;
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section_with(
+    section: &dyn Fn() -> String,
+    the_route_applies: bool,
+) -> String {
+    // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
+    // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
+    return match the_route_applies {
+        true => section(),
+        false => String::new(),
+    };
+}
+
+/// What:
+///  A host with no ZFS route prints no section for it.
+/// Why:
+///  Every path and check of the route is that machine's own,
+///  and the modules that read them are compiled only there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(_viewpoint: CheckoutViewpoint): string { return ''; }
+/// ```
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
 /// The doctor's filesystem section followed by its line about the repository's link to the 860 drive (plan item W15),
 /// read from the identity file below the home the invocation names.
 ///  Nothing is read about a file system when Git named no checkout.
@@ -499,11 +585,23 @@ fn run_migrate(
     );
 }
 
+/// What:
+///  The doctor's action with the two host sections the caller supplies.
+/// Why:
+///  The executable passes the sections this machine answers,
+///  and a control passes text of its own,
+///  so one body decides whether the report runs at all and neither caller
+///  reaches the other's reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planDoctor(gitGlobalArgs, environment, inputs, sections, start): Action;
+/// ```
 fn plan_doctor(
     git_global_arguments: &[OsString],
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
-    filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    sections: TheDoctorsSections<'_>,
     start: &crate::start_directory::StartDirectory,
 ) -> Action {
     let resolved: ResolvedGit = match resolve_real_git(inputs) {
@@ -534,11 +632,11 @@ fn plan_doctor(
     // The doctor's report is built on the runtime, so every Git question of it is awaited there instead of
     // entering the runtime per step; this command is still synchronous, so the enter happens once, here.
     let action: Action = action_of_a_finished_command(
-        match run_on_runtime(doctor_action_with_section(
+        match run_on_runtime(doctor_action_with_sections(
             &context,
             cwd,
             home.as_deref(),
-            filesystem_section,
+            sections,
         )) {
             Ok(report) => report,
             Err(refusal) => {
@@ -645,13 +743,19 @@ pub fn plan_management(
     inputs: &ResolutionInputs,
     start: &crate::start_directory::StartDirectory,
 ) -> Action {
-    return plan_management_with_section(
+    // What:     the two host sections a caller that supplies none prints, which are both empty.
+    // Why:      This face stands for a caller that wants the report of hooks and notes and no host facts.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: &no_filesystem_section,
+        route: &no_route_section,
+    };
+    return plan_management_with_sections(
         arguments,
         git_global_arguments,
         controls,
         environment,
         inputs,
-        &no_filesystem_section,
+        sections,
         start,
     );
 }
@@ -667,6 +771,23 @@ pub fn plan_management(
 /// const noFilesystemSection = (_viewpoint: CheckoutViewpoint): string => '';
 /// ```
 fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
+///  The doctor's route section for a plan that prints none:
+/// the empty text.
+/// Why:
+///  A control that judges the hook listing and the filesystem facts reads
+///  these lines alone,
+///  and a route section it did not build would make its exact output depend on
+///  the machine it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noRouteSection = (_viewpoint: CheckoutViewpoint): string => '';
+/// ```
+fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
 
@@ -692,6 +813,45 @@ pub fn plan_management_with_section(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    start: &crate::start_directory::StartDirectory,
+) -> Action {
+    // What:     the filesystem section this caller supplied, and no route section, which that caller prints none of.
+    // Why:      One body decides every command, so this face hands the report the section it was given and an empty route.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: filesystem_section,
+        route: &no_route_section,
+    };
+    return plan_management_with_sections(
+        arguments,
+        git_global_arguments,
+        controls,
+        environment,
+        inputs,
+        sections,
+        start,
+    );
+}
+
+/// What:
+///  The same decision with both host sections of the doctor supplied by the
+///  caller.
+/// Why:
+///  The executable reads both from the running system,
+///  and the doctor's own control hands in a fixture's text for each,
+///  so the lines a person reads and the lines a control compares are built by
+///  one body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planManagementWithSections(args, gitGlobalArgs, controls, environment, inputs, sections, start): Action;
+/// ```
+pub(crate) fn plan_management_with_sections(
+    arguments: &[OsString],
+    git_global_arguments: &[OsString],
+    controls: &Controls,
+    environment: &[(OsString, OsString)],
+    inputs: &ResolutionInputs,
+    sections: TheDoctorsSections<'_>,
     start: &crate::start_directory::StartDirectory,
 ) -> Action {
     // What: `match` on the parse `Result`: keep the action or return the refusal.
@@ -737,7 +897,7 @@ pub fn plan_management_with_section(
                 git_global_arguments,
                 environment,
                 inputs,
-                filesystem_section,
+                sections,
                 start,
             );
         }

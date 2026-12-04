@@ -1615,3 +1615,40 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The route's section is printed where this checkout is one the ZFS clone
+///  route can serve,
+///  and left out whole where it is not.
+/// Why:
+///  The route's checks describe one machine's datasets,
+///  store and handler,
+///  and a person on a checkout the route does not serve would read a page
+///  about a route nothing there uses,
+///  while a machine that serves the route must not lose the lines the runbook
+///  reads before a reboot.
+///  The verdict and the gather are parameters here, so this control neither
+///  reads this machine's `/dev/zfs` nor depends on the file system its fixtures
+///  are made on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(hostRouteSectionWith(() => routeText, false)).toBe('');
+/// expect(hostRouteSectionWith(() => routeText, true)).toBe(routeText);
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_route_section_is_printed_only_where_the_route_can_serve_the_checkout() {
+    use super::host_route_section_with;
+    let section: String = String::from("git monochromatic-git-policy-cli doctor: zfs route: one line\n");
+    assert_eq!(
+        host_route_section_with(&|| return section.clone(), false),
+        String::new(),
+        "a checkout the route cannot serve reads no line about it"
+    );
+    assert_eq!(
+        host_route_section_with(&|| return section.clone(), true),
+        section,
+        "a checkout the route serves ends with its checks"
+    );
+}
