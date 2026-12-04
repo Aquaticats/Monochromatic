@@ -193,7 +193,8 @@ so a sentence or a thought written in the same message as the repeated call cann
 and the check denies that call.
 The project's owner decided this case on 2026-12-03 through the question tool,
 in the words "Deny it,
-state the limit (Recommended)":
+state the limit (Recommended)",
+and the answer is kept in [the owner's answers of 2026-11-29][the-limit-decision]:
 the block denies that call,
 and this page states the limit.
 The check waits for nothing and reads the transcript no second time.
@@ -307,18 +308,27 @@ and a wrong denial costs the caller one changed step and says so.
 Between two calls nested in one Code Mode script the transcript does not change at all,
 so the check cannot read the transcript's end alone.
 It keeps one small record per thread,
-133 to 135 bytes,
+184 bytes for a call whose `tool_use_id` has the shape a live session writes,
 in `~/.local/state/monochromatic/guardrail-poll/`:
 a digest of the previous call's tool and whole input,
 its `tool_use_id`,
 the transcript's size when its hook ran,
-and the row kinds it has already warned about,
-which make the record longer by the kind's own name.
+the row kinds it has already warned about,
+which make the record longer by the kind's own name,
+and the answer the check gave for that call.
 The file name is a digest of the session id and the subagent id,
 so no id can carry a path.
 Each write replaces the whole file by an atomic rename.
 A subagent has a record of its own and is judged on its own transcript,
 `<dir of transcript_path>/<session_id>/subagents/agent-<agent_id>.jsonl`.
+
+A hook input whose `tool_use_id` is the record's own is answered from the record with the answer it gave for that call,
+and the record is left as it is,
+so a harness that runs the hook twice for one call is answered the same way twice
+and what the next call is judged against does not move.
+A record written before the answer was kept holds none,
+and its call is judged again,
+as it was before.
 
 Only the bytes added since the previous call are read,
 never more than 262,144,
@@ -332,7 +342,7 @@ lets the call through.
 A record untouched for 24 hours is treated as absent and removed when a thread writes its first record.
 That age is what the folder costs:
 50 threads were written to in the day before 2026-12-02T23:28:19-05:00,
-which is under 7 KB of records at 134 bytes each,
+which is about 9 KB of records at 184 bytes each,
 and an older record would only be read to judge a thread that has been quiet for a day.
 
 ### What lets a call through, by design
@@ -354,6 +364,7 @@ not a call to repeat;
 it names no way to make the same call pass.
 
 [the-poll-record]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#two-answers-of-2026-12-02-on-the-guardrails-block-of-polls-recorded-at-2026-12-02t222242-0500
+[the-limit-decision]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-block-of-polls-denies-a-repeated-call-that-follows-only-a-sentence-or-thought-in-its-own-message-read-at-2026-12-03t222110-0500
 
 ## Literal deletion paths
 
