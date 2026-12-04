@@ -35,18 +35,28 @@ use std::path::{
 };
 
 /// What:
-///  An instance whose note names no process this program can end is refused,
+///  An instance whose note names no process this program can prove is refused,
 ///  with words that say what was missing.
 /// Why:
 ///   The note is the one record that says which process serves the instance,
-/// and a caller that read a service with no note as one it ended would report a service stopped
-/// while it may be running.
+/// and a note whose identity this platform cannot read as a start tick names no process a descriptor can be
+/// made for:
+/// a caller that read it as ended would report a service stopped while it may be running.
 #[test]
 fn an_instance_whose_note_names_no_process_is_refused_with_its_reason() {
     let machine: Machine = machine("units-refused-no-note");
-    let refused: Result<(), String> = stop_units(&machine.folders(), "abc");
+    let instance: &str = "0000000000000000000000000000000a";
+    // The note of a service this program cannot prove: a number and an identity of another platform's spelling.
+    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        machine.runtime.join(SOCKET_DIRECTORY).as_path(),
+        instance,
+    );
+    std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
+    std::fs::write(note.as_path(), "1 not-a-birth-tick\n")
+        .expect("a note this platform cannot read");
+    let refused: Result<(), String> = stop_units(&machine.folders(), instance);
     let Err(reason) = refused else {
-        panic!("an instance with no note is no service this command ended")
+        panic!("a note this program cannot prove is no service it ended")
     };
     assert!(
         reason.contains("no note"),
