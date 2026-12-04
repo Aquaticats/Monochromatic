@@ -3526,7 +3526,8 @@ and the copy goes when the namespace's last task has ended and no descriptor hol
 A locked namespace that holds no task the act may end still refuses `holder-locked`
 where the preflight is read,
 and its sentence names the act a person can take instead.
-The stop is the manager's `StopUnit`, made once the act's last refusal has passed
+The stop is the manager's `StopUnit`,
+made once the act's last refusal has passed
 (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
 over `src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
@@ -3548,7 +3549,8 @@ ended for it
 (`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
-These tasks are endings too, so the journal keeps one `units-tasks-ended` entry for them.
+These tasks are endings too,
+so the journal keeps one `units-tasks-ended` entry for them.
 The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
 first that a unit whose own stop ends it takes no fallback,
 and the phase `locked-holder-stopped-through-its-unit` watches the stop itself.
@@ -6816,10 +6818,13 @@ none is waited out or retried on the moved head yet:
   such as `No space left on device` or `Permission denied`,
   says that nothing in the repository changed,
   and says what to do:
-  free space on the disk that holds that folder, or make that folder writable,
+  free space on the disk that holds that folder,
+  or make that folder writable,
   then run the same command.
   The folder sits under the wrapper's state folder
-  (`$XDG_STATE_HOME`, or `~/.local/state`), which is not the disk the repository may live on,
+  (`$XDG_STATE_HOME`,
+  or `~/.local/state`),
+  which is not the disk the repository may live on,
   so the command no longer sends the person to the service's log for a cause it knows.
   The journal line keeps the file and the system's own error number for a diagnosis.
 - The content a commit captured was pruned from the object store before it landed (`ClientFailure::ContentPruned`).
@@ -9438,7 +9443,8 @@ mise run //package/git-policy/cli:test:service-manager:install -- --image <tag> 
   and no older release binary is fetched for it.
   The choice behind the planted reload is the owner's of 2026-12-02,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "Issue 6286: the proof of the reload remedy plants one reload".
+  section "Issue 6286:
+  the proof of the reload remedy plants one reload".
 - `test:service-manager:install` (`bin/service-manager-install-proof.ts`)
   proves that an install of one release over the one before it leaves no wrapper unit failing a start,
   and that two commits of one worktree made at once across the upgrade each land once.
@@ -11992,7 +11998,9 @@ journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --pri
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).
-A service this package's tests start is given neither half: a standard error of its own, no `JOURNAL_STREAM`,
+A service this package's tests start is given neither half:
+a standard error of its own,
+no `JOURNAL_STREAM`,
 and a journal socket name nothing listens at,
 so no test's words reach the journal of the machine running it
 (`doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`).

@@ -10,7 +10,8 @@
 //!  The texts are the release's and the paths are systemd's,
 //!  so each control holds one of the two against a fixture folder that stands
 //!  in for `/etc/systemd/system`:
-//!  no control writes under `/etc`, none reads this machine's record and none
+//!  no control writes under `/etc`,
+//!  none reads this machine's record and none
 //!  runs `systemctl`
 //!  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "One fixture folder per test").

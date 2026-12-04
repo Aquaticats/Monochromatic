@@ -40,8 +40,8 @@ use super::handler_mode_arguments_option_reads::{
     parse_holder_scan,
     parse_mount_path_descendant,
     parse_record_checkout,
-    parse_write_boot_units,
 };
+use super::handler_mode_arguments_write_boot_units_read::parse_write_boot_units;
 use std::ffi::OsString;
 
 /// The words one invocation is read as:

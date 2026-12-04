@@ -762,7 +762,7 @@ fn the_boot_units_write_reads_its_checkout_and_its_flags() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const row = rows(usage()).find((line) => line.startsWith('  write-boot-units '));
-/// expect(row).toContain('daemon-reload');
+/// expect(row).toContain("the manager's own re-read");
 /// ```
 #[test]
 fn the_boot_units_row_names_every_act_the_person_keeps() {

@@ -10549,17 +10549,21 @@ at the paths systemd reads:
 - It builds every text with `install_plan` before it writes one,
   so a value a systemd line cannot carry answers the plan's own refusal and
   nothing is written:
-  no file of a half-built plan, and the propagation pair never beside a gate
+  no file of a half-built plan,
+  and the propagation pair never beside a gate
   whose text lacks `ExecReload=`.
 - It writes no file outside `/etc/systemd/system`.
   A plan path outside that folder is refused as this build's own defect.
 - A file that already holds this build's text is left alone and answered as
   standing,
   so a setup run that runs twice changes nothing;
-  a file another writer left, a hand edit or an older release's, answers a
-  refusal that names it and every other file is left unwritten,
+  a file another writer left,
+  a hand edit or an older release's,
+  answers a refusal that names it and every other file is left unwritten,
   and `--replace` is the one way this build's text is written over it.
-- `--print` answers the same texts, each after its path, and writes nothing,
+- `--print` answers the same texts,
+  each after its path,
+  and writes nothing,
   which is the list `doctor`'s boot setup check compares with what stands.
 - The gate's key lines name no key-loading unit in this build,
   because no reader of a dataset's encryption root exists outside the pool read
@@ -10572,7 +10576,8 @@ at the paths systemd reads:
   checkout.
   The five files of the route are what this mode writes.
 
-It loads nothing, enables nothing and installs nothing:
+It loads nothing,
+enables nothing and installs nothing:
 `systemctl daemon-reload`,
 `systemctl enable --now reconcile-git-worktree-clone-mounts.service` and the
 install of the root-owned file every unit line starts stay the person's acts,
@@ -10581,7 +10586,8 @@ The mode runs no `systemctl` and starts no unit.
 
 What stays unwired:
 `doctor` prints the root-once commands and runs none,
-no release installs the root-owned file, the ZED link or the configuration,
+no release installs the root-owned file,
+the ZED link or the configuration,
 the checkout record is written by `record-checkout` rather than installed,
 and `zfs-root shutdown-unmount` answers with the refusal that names plan step
 19.
@@ -11917,7 +11923,8 @@ One cause is the owner's explicit exception to "Commits should never fail.":
 a commit whose admission record cannot be written is refused,
 and the sentence names that folder and the operating system's answer there
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"A commit whose admission record cannot be written is refused, and the refusal names the cause",
+"A commit whose admission record cannot be written is refused,
+and the refusal names the cause",
 issue 6289).
 A commit that names a conflicted path is not a refusal:
 owner,

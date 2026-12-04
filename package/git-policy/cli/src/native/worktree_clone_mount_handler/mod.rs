@@ -59,6 +59,9 @@
 //! - `handler_mode_arguments_option_reads.rs`:
 //!   each mode's options read,
 //!   one mode at a time.
+//! - `handler_mode_arguments_write_boot_units_read.rs`:
+//!   the boot-units write's checkout and its two flags,
+//!   read in a file of their own.
 //! - `handler_mode_arguments.rs`:
 //!   the mode word's read,
 //!   and the words each mode takes.
@@ -243,6 +246,11 @@ pub mod handler_mode_arguments_requests;
 /// Each mode's options read,
 /// one mode at a time.
 pub mod handler_mode_arguments_option_reads;
+
+/// The boot-units write's checkout and its two flags,
+/// read in a file of their
+/// own.
+pub mod handler_mode_arguments_write_boot_units_read;
 
 /// The mode word's read,
 /// and the words each mode takes.
@@ -430,7 +438,8 @@ pub mod mount_path_descendant_mode;
 pub mod write_boot_units_mode_refusals;
 
 /// One plan's files written under a root,
-/// the guard of the folder and the read that decides write, stand or differ.
+/// the guard of the folder and the read that decides write,
+/// stand or differ.
 pub mod write_boot_units_mode_writing;
 
 /// The route's boot and shutdown units written at the paths systemd reads,

@@ -12,7 +12,8 @@
 //!  so every file's state is read and judged before any is written;
 //!  and a second setup run must be harmless while a file another writer left
 //!  must not be overwritten without the person asking
-//!  (`AGENTS.md` rule `NLK`: an atomic rename rather than a lock;
+//!  (`AGENTS.md` rule `NLK`:
+//!  an atomic rename rather than a lock;
 //!  `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 //!  "Write the units").
 //!  The root is an argument rather than a constant,

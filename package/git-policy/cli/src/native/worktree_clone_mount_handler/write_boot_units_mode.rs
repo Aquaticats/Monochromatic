@@ -13,16 +13,18 @@
 //!  (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 //!  "Write the units";
 //!  `package/git-policy/cli/SPEC.md`,
-//!  "The boot and shutdown units, written by one root mode").
+//!  "The boot and shutdown units,
+//!  written by one root mode").
 //!  The texts stay the release's:
 //!  this mode retypes no line,
 //!  reads the checkout from the record another root run proved against the
 //!  kernel,
 //!  and refuses before it writes anything when the plan refuses a value
-//!  (`checkout_boot_units::boot_unit_install_plan`, `# Errors`).
+//!  (`checkout_boot_units::boot_unit_install_plan`,
+//!  `# Errors`).
 //!  It installs no unit and starts none:
-//!  `daemon-reload`, `enable` and the root-owned file's own install are the
-//!  person's acts,
+//!  the manager's own re-read of the unit files it holds,
+//!  `enable` and the root-owned file's own install are the person's acts,
 //!  and the answer says so.
 //!
 //! In TS you'd write (pseudocode):
@@ -120,7 +122,8 @@ pub fn run(request: &WriteBootUnitsRequest) -> Result<String, WriteBootUnitsFail
 ///  so a control proves every refusal and both arms of the write without root
 ///  and without this machine's own record,
 ///  and the effective user is an argument for the same reason it is one in the
-///  record mode: a control cannot set it.
+///  record mode:
+///  a control cannot set it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
