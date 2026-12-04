@@ -1109,9 +1109,9 @@ fn every_entry_of_the_log_at(
         let time: usize = fields.len() - 2;
         fields[time] = seconds;
         dated.push_str(fields.join(" ").as_str());
-        if let Some(message) = message {
+        if let Some(after_the_tab) = message {
             dated.push('\t');
-            dated.push_str(message);
+            dated.push_str(after_the_tab);
         }
         dated.push('\n');
     }
