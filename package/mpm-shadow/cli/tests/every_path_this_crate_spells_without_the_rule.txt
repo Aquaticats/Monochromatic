@@ -84,7 +84,7 @@ src/toolchain/prune_cargo/the_prune_itself.rs	1	entry.file_name().to_string_loss
 src/toolchain/prune_cargo/the_version_directories_under_the_toolchain_root.rs	1	entry.file_name().to_string_lossy()	not-printed	a name collected into the set of directories the toolchain root holds
 src/toolchain/prune_cargo/the_versions_on_disk.rs	2	file_name().to_string_lossy()	not-printed	the crate's and the version's own directory names, which the prune compares
 src/toolchain/prune_cargo/what_a_failed_run_says_it_removed.rs	1	path.display()	shown-at-the-line	the list of directories a failed prune already removed, inside the refusal `notices::say` writes
-src/toolchain/prune_cargo/what_the_known_locks_name.rs	3	file.display()	not-printed	the label handed to each of the three parsers of a known lock, whose refusals name it in lines `notices::say` shows
+src/toolchain/prune_cargo/what_the_known_locks_name.rs	4	file.display()	not-printed	the label handed to the three parsers of a known lock and to the read of its rows, whose refusals name it in lines `notices::say` shows
 src/toolchain/published_archive.rs	1	entry.file_name().to_string_lossy()	not-printed	a name compared with the plan's bins
 src/toolchain/runner/the_environment_a_program_gets.rs	1	scope.home.to_string_lossy()	not-printed	the environment value `HOME` the child is given
 src/toolchain/runner/the_environment_a_program_gets.rs	1	joined.to_string_lossy()	not-printed	the environment value `PATH` built for the child
