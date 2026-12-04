@@ -1156,6 +1156,18 @@ its findings that change the design are recorded here and in D135 to D139).
     the deck tests now measure each arrangement's width (`817bddc8d6`).
     The release branch merged to `main` as `9d1394b62e` (2026-12-03T19:36-05:00),
     which starts the real release run.
+    Published 2026-12-03T20:15-05:00 by run 47237815617:
+    release `music-player-v0.1.14`,
+    a pre-release with all twelve files and `SHA256SUMS`;
+    the Linux x64 archive downloaded from it passes `sha256sum --check` against `SHA256SUMS`
+    and `gh attestation verify --owner Aquaticats`.
+    The README names 0.1.14.
+    Still open from this work:
+    the `cargo:ssimulacra2_rs` toolchain row
+    (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`,
+    waiting for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
+    the watcher unit in 5a records the tag),
+    and the untested media Play key with nothing saved (above).
 5d. State at 2026-12-03T14:24-05:00:
     the gallery package (desktop and Android capture tasks,
     root folder `Music`) merged as `a065c5a1c7`,
