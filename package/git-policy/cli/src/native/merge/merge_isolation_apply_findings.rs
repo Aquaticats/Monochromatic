@@ -174,7 +174,9 @@ pub(crate) fn a_deferred_save_finding(
 /// what the checkout holds meanwhile,
 /// and what finishes it:
 /// the next git command here lands it once that merge is aborted,
-/// and keeps it on its side reference, named, once that merge is concluded instead,
+/// and keeps it on its side reference,
+/// named,
+/// once that merge is concluded instead,
 /// which is the behaviour the owner's answer gives a merge that meets a lock another program holds
 /// (`SPEC.md`,
 /// "Merges and commits never fail").

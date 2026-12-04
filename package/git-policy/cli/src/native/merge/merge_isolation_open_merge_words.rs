@@ -119,7 +119,9 @@ pub(crate) fn the_merge_that_is_open(open: &AnOpenMerge) -> String {
 ///  the end this wait has,
 ///  and what the next git command here does in each ending:
 ///  lands the saved merge once the open one is aborted,
-///  and keeps it on its side reference, named, once the open one is concluded instead;
+///  and keeps it on its side reference,
+///  named,
+///  once the open one is concluded instead;
 ///  the repeat says the same in one clause,
 ///  because it comes every notice interval until the bound.
 ///
