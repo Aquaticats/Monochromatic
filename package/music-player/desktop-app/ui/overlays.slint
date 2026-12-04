@@ -39,9 +39,17 @@ export component FeedbackOverlay inherits Rectangle {
         spacing: 16px;
 
         for item[index] in root.items : card := Rectangle {
-            // Error uses the error container and error content; Undo uses the surface-high token (capture-measured).
-            property <color> container: item.kind == 0 ? Theme.error-container : Theme.surface-high;
-            property <color> content: item.kind == 0 ? Theme.on-error-container : Theme.on-surface;
+            // Error keeps the error container and the content on it (D83). Every other kind is the Undo and notice pill,
+            // which takes the theme's inverse surface and inverse on-surface (D8 as amended on 2026-12-04), the pair
+            // Material 3's own snackbar uses, so the pill stands out against the list in both schemes.
+            property <color> container: item.kind == 0 ? Theme.error-container : Theme.inverse-surface;
+            property <color> content: item.kind == 0 ? Theme.on-error-container : Theme.inverse-on-surface;
+            // Colors of the two rings a control on this card draws (D117). The error card keeps the theme's primary and
+            // on-primary pair, which contrasts with its container. The pill draws its own content color near and its own
+            // fill around it, because primary reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+            // while that pair is the fitted text pair of the surface it sits on and holds 3 to 1 under every accent.
+            property <color> ring-near: item.kind == 0 ? Theme.primary : Theme.inverse-on-surface;
+            property <color> ring-outer: item.kind == 0 ? Theme.on-primary : Theme.inverse-surface;
 
             horizontal-stretch: 0;
             // Content width, capped by the caller's width.
@@ -120,7 +128,7 @@ export component FeedbackOverlay inherits Rectangle {
                         text: item.action-label;
                         font-size: Theme.label-large;
                         font-weight: 700;
-                        color: item.kind == 0 ? Theme.error : Theme.primary;
+                        color: item.kind == 0 ? Theme.error : Theme.inverse-primary;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -142,6 +150,8 @@ export component FeedbackOverlay inherits Rectangle {
                         height: 40px;
                         round: true;
                         active: action-stop.ring;
+                        near-color: card.ring-near;
+                        outer-color: card.ring-outer;
                     }
                 }
 
@@ -190,6 +200,8 @@ export component FeedbackOverlay inherits Rectangle {
                         height: 40px;
                         round: true;
                         active: dismiss-stop.ring;
+                        near-color: card.ring-near;
+                        outer-color: card.ring-outer;
                     }
                 }
             }
