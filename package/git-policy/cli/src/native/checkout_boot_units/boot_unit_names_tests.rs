@@ -31,6 +31,7 @@ use crate::checkout_boot_units::boot_unit_names::{
     nested_unit_name,
     path_as_one_word,
     propagation_service_path,
+    root_words,
     unit_path,
 };
 use std::path::{
@@ -132,4 +133,28 @@ fn a_path_with_a_space_is_no_unit_word_and_one_without_is() {
         Some("/home/user/Monochromatic")
     );
     assert_eq!(path_as_one_word(Path::new("/home/user/Mono chrome")), None);
+}
+
+/// What:
+///  The two words a unit line spells are the words the root modes' grammar
+///  answers,
+///  character for character.
+/// Why:
+///  this folder spells them rather than reading the mode grammar's constants,
+///  which would close a folder loop the layout rule reports,
+///  so a rename of either word has to fail here instead of drifting:
+///  a unit whose `ExecStart` names a group word the dispatch refuses starts
+///  nothing at a boot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(rootWords()).toBe(rootModesName());
+/// ```
+#[test]
+fn the_unit_lines_words_are_the_words_the_modes_answer() {
+    assert_eq!(
+        root_words(),
+        crate::worktree_clone_mount_handler::handler_install_paths::root_modes_name(),
+        "a unit line's words and the words the dispatch answers are one pair"
+    );
 }
