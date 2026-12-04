@@ -151,19 +151,24 @@ const EVERY_MEMBER_FAR_OFF = {
 };
 
 /**
- The holds the three cuts of 2026-12-04 were cut in: three members days off, and the fourth seconds off.
+ The holds the three cuts of 2026-12-04 were cut in, over every member the pool asks: every member days
+ off but the last, which is seconds off.
 
- Stand-in: a provider's window is the provider's. The three long holds stand for the ones the three
- failures named (the earliest reported as 2.4 hours, 2.0 hours and 29.7 minutes away in the three runs),
- and the short one stands for the seconds the fourth member answered with and the pool waited out; no
- failure named that member at all.
+ Stand-in: a provider's window is the provider's. The long holds stand for the ones the three failures
+ named (the earliest reported as 2.4 hours, 2.0 hours and 29.7 minutes away in the three runs), and the
+ short one stands for the seconds the last member answered with and the pool waited out; no failure
+ named that member at all. Built from the pool's list rather than typed, so a member added to the list is
+ held here too and no case is answered by a member the fixture left free.
  */
-const THREE_MEMBERS_FAR_AND_ONE_NEAR = {
-  [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
-  [labelOf(SECOND,)]: FAR_WINDOW_SECONDS,
-  [labelOf(THIRD,)]: FAR_WINDOW_SECONDS,
-  [labelOf(LAST,)]: WINDOW_SECONDS,
-};
+const EVERY_MEMBER_FAR_OFF_BUT_THE_LAST: Readonly<Record<string, number>> = Object.fromEntries(
+  WRITER_TARGETS.map(function oneHold(target,) {
+    /**
+     Whether this row is the last member of the pool's order, which is the one held seconds off.
+     */
+    const isLast = labelOf(target,) === labelOf(LAST,);
+    return [labelOf(target,), isLast ? WINDOW_SECONDS : FAR_WINDOW_SECONDS];
+  },),
+);
 
 /**
  Milliseconds this case's clock moves for every member the pool resolves.
@@ -523,7 +528,7 @@ await describe({
          */
         const asked = recordingAsks({
           clock,
-          play: holding(THREE_MEMBERS_FAR_AND_ONE_NEAR,),
+          play: holding(EVERY_MEMBER_FAR_OFF_BUT_THE_LAST,),
         },);
         /**
          The registry lookup, which moves this case's clock once for every member the pool resolves.
@@ -610,7 +615,7 @@ await describe({
          refuses the request that waited that window out with a 429 that names no time, and answers the
          request after it.
          */
-        const nearThenUntimed = holding(THREE_MEMBERS_FAR_AND_ONE_NEAR,);
+        const nearThenUntimed = holding(EVERY_MEMBER_FAR_OFF_BUT_THE_LAST,);
         /**
          What the last member answers, and what every other member answers.
 
