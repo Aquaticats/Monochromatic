@@ -51,7 +51,7 @@ const CHECKOUT_DATASET: &str = "zpcachyos/nosnap/git-worktree-checkout";
 /// the shape is `shutdown_unmount_answer::PassOutcome::lines`'s,
 /// a summary line and then one per mount,
 /// and the pass's own controls decide the words of both.
-const STATED_LINES: [&str; 2] = [
+const STATED_LINES: &[&str] = &[
     "shutdown-unmount in boot 0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b: this boot had published no readiness record; 0 mount(s) of this boot's clone container stood at a slot, 0 unmounted, 0 held, 0 left, and no durable intent was changed",
     "shutdown-unmount: unmounted slot `one` at /fixture/checkout/.claude/worktrees/one of `zpcachyos/nosnap/git-worktree-clones/one`, which was mount 41",
 ];
@@ -138,7 +138,10 @@ impl ThePassThatUnmounts for AStatedPass {
 fn the_mode_answers_the_lines_the_pass_gives_it() {
     let places: ShutdownUnmountPlaces = fixture_places("report");
     let pass: AStatedPass = AStatedPass {
-        answer: Ok(STATED_LINES.map(String::from).to_vec()),
+        answer: Ok(STATED_LINES
+            .iter()
+            .map(|line| return String::from(*line))
+            .collect()),
     };
     let answer: String =
         run_over(&places, &pass).expect("a pass that answers lines is the mode's answer");
