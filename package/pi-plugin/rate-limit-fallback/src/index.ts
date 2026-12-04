@@ -162,6 +162,14 @@ export { isSizeRefusal, } from './rate-limit-evidence.ts';
 export { isCompletionFailure, } from './rate-limit-evidence.ts';
 
 /**
+ Whether one refusal is a member saying its own inference backend failed, exported so the suites drive
+ the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { isBackendFailure, } from './rate-limit-evidence.ts';
+
+/**
  Whether one status is a member saying its account cannot pay for the request, exported so the suites
  drive the shipped reading rather than a copy of it.
 
