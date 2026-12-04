@@ -588,6 +588,18 @@ so the `Time to take action` setting's ten seconds or two minutes lengthens the 
 and the platform's answer for an indefinite timeout keeps it until the user dismisses it.
 The platform is asked on API 29 and later;
 an older device keeps the message's own time.
+`FeedbackHostAccessibilityTimeoutTest` pins that call against the framework's own `AccessibilityManager`
+under Robolectric:
+a context with no accessibility service keeps the message's own time,
+a notice is asked for with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` alone,
+the pill carrying `Undo` adds `FLAG_CONTENT_CONTROLS`,
+a release before API 29 is not asked although the setting is longer,
+and the platform's answer of `Int.MAX_VALUE` becomes `Long.MAX_VALUE`.
+Robolectric 4.18.1 shadows no timeout call of its own,
+so the cases reach the framework's implementation and set its two answers through `ShadowAccessibilityManager`,
+which is what stands in for each `Time to take action` value there.
+`FeedbackHostStateTest` pins that a longer answer lengthens the pill and leaves the error on its own time,
+through a stand-in for the platform call rather than the call itself.
 On 2026-12-04 the debug build from the timer branch was checked on the Pixel 9 Pro Fold emulator image
 (`android-37.2`, a private copy of the AVD, the gallery's invented library),
 timing each Undo pill from the moment its dismiss control appeared in the accessibility tree until it left:
@@ -609,8 +621,8 @@ so a message that is dismissed,
 expired or replaced takes its stop with it,
 and a held message asks the expiry effect for no wake-up at all.
 `FeedbackQueueTest`,
-`FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause,
-the restart and a longer platform timeout,
+`FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause and the restart,
+`FeedbackHostAccessibilityTimeoutTest` pins the platform call the pill's time comes from,
 and the wiring case focuses the real pill's `Undo` control and reads the queue it left.
 
 ### What colour the Undo and notice pill takes

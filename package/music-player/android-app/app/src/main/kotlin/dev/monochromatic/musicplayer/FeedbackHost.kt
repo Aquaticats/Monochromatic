@@ -239,8 +239,8 @@ class FeedbackHostState(
     }
 }
 
-// What:     `fun accessibilityRecommendedTimeoutMs(manager, originalMs, hasAction)` asks the platform how long a
-//           message the user asked for a longer timeout should stay.
+// What:     `fun accessibilityRecommendedTimeoutMs(manager, originalMs, hasAction, platformSdkInt)` asks the platform
+//           how long a message the user asked for a longer timeout should stay.
 // Why:      D8 as amended on 2026-12-04 makes the pill follow the system accessibility timeout, which Material 3's own
 //           snackbar host asks for through `AccessibilityManager.calculateRecommendedTimeoutMillis` with
 //           `containsIcons = true`, `containsText = true` and `containsControls = hasAction`
@@ -249,7 +249,7 @@ class FeedbackHostState(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function accessibilityRecommendedTimeoutMs(manager, originalMs, hasAction) {
+// function accessibilityRecommendedTimeoutMs(manager, originalMs, hasAction, platformSdkInt) {
 //   if (manager === undefined) return originalMs;
 //   const flags = FLAG_CONTENT_ICONS | FLAG_CONTENT_TEXT | (hasAction ? FLAG_CONTENT_CONTROLS : 0);
 //   const recommended = manager.getRecommendedTimeoutMillis(originalMs, flags);
@@ -263,21 +263,26 @@ class FeedbackHostState(
  * @param manager the platform's accessibility manager, or null when the context has none
  * @param originalMs visible time in milliseconds for a user with no accessibility needs
  * @param hasAction whether the message carries a control, which the pill's Undo action is
+ * @param platformSdkInt the device's release level, defaulted to the one it runs; a test passes an older level because
+ *     one test run loads one framework jar, and the guard below is the only thing an older level changes
  */
 internal fun accessibilityRecommendedTimeoutMs(
     manager: AccessibilityManager?,
     originalMs: Long,
     hasAction: Boolean,
+    platformSdkInt: Int = Build.VERSION.SDK_INT,
 ): Long {
-    // What:     `Build.VERSION.SDK_INT < Build.VERSION_CODES.Q` names the releases before API 29.
+    // What:     `manager == null`, `originalMs >= Int.MAX_VALUE` and `platformSdkInt < Build.VERSION_CODES.Q` are the
+    //           three reasons not to ask the platform, and together they keep the message's own time.
     // Why:      `getRecommendedTimeoutMillis` and its three content flags exist only from API 29, and the app starts at
-    //           API 26, so an older device keeps the message's own time.
+    //           API 26, so an older device keeps the message's own time; a device without the service and a time the
+    //           32-bit platform answer cannot hold do the same.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (manager === null || platformVersion < 29 || originalMs >= Number.MAX_SAFE_INTEGER) return originalMs;
+    // if (manager === null || platformSdkInt < 29 || originalMs >= Number.MAX_SAFE_INTEGER) return originalMs;
     // ```
-    if (manager == null || originalMs >= Int.MAX_VALUE || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+    if (manager == null || originalMs >= Int.MAX_VALUE || platformSdkInt < Build.VERSION_CODES.Q) {
         return originalMs
     }
     // What:     `flags` is the content the message carries: an icon and text always, a control only with an action.
