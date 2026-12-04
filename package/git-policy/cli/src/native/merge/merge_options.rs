@@ -25,15 +25,20 @@
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 
-/// The words Git accepts alone as a command on the merge that is open:
-/// each acts on that merge rather than merging anything,
-/// so a wait in front of one would be a wait for the merge it is ending.
+/// The words that, as the first word of a `git merge`, make no merge at all:
+/// `--abort`,
+/// `--continue` and `--quit` act on the merge that is open,
+/// and `--help` and `-h` print what `git merge` does and change nothing.
+/// Why:
+///  A wait in front of one of them would be a wait for the merge it is ending,
+///  or for a help page a person asked for in the middle of a merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_OPEN_MERGES_OWN_COMMANDS = ['--abort', '--continue', '--quit'];
+/// const WORDS_THAT_MAKE_NO_MERGE = ['--abort', '--continue', '--quit', '--help', '-h'];
 /// ```
-const THE_OPEN_MERGES_OWN_COMMANDS: &[&[u8]] = &[b"--abort", b"--continue", b"--quit"];
+const WORDS_THAT_MAKE_NO_MERGE: &[&[u8]] =
+    &[b"--abort", b"--continue", b"--quit", b"--help", b"-h"];
 
 /// Whether the person asked for a merge commit even where a fast-forward is possible.
 ///
@@ -302,17 +307,28 @@ pub(crate) fn the_command_as_typed(region: &[OsString]) -> String {
 }
 
 /// What:
-///  Whether a command line this reader leaves to native Git is a command on the merge that is open:
-///  `git merge --abort`,
-///  `git merge --continue` or `git merge --quit`,
-///  which acts on that merge and must not wait for it.
+///  Whether a command line this reader leaves to native Git makes no merge of its own,
+///  because its FIRST word is `--abort`,
+///  `--continue`,
+///  `--quit` or `--help`,
+///  or `-h`,
+///  and it must not wait for the merge that is open.
 /// Why:
-///   Each of those three beside any other word is refused by Git before it does anything:
-///  `fatal: --abort expects no arguments`,
+///   `--abort`,
+///  `--continue` and `--quit` act on the merge that is open,
+///  `--help` and `-h` print what `git merge` does and change nothing,
+///  and a person in the middle of a merge asks for the page for exactly that;
+///  a wait in front of any of them would make them wait a minute for something they did not ask to merge.
+///  Only the first word is read,
+///  because Git reads these as whole commands:
+///  one of the first three beside any other word is refused before it does anything
+///  (`fatal: --abort expects no arguments`,
 ///  status 129,
-///  and the open merge left exactly as it was.
-///  So a wait in front of either shape would make a person wait for a merge they are ending,
-///  or for a refusal the open merge has nothing to do with.
+///  and the open merge untouched),
+///  and the wait in front of that refusal is what a person meets for `git merge -q --abort`.
+///  A word in another position is a value,
+///  as `-h` in `git merge -m -h ahead` is the message,
+///  so such a line merges and waits.
 ///  Every other line Git reads as a merge waits,
 ///  including a line that names no commit at all,
 ///  which is how `git merge` and `git merge --ff-only` are typed,
@@ -321,18 +337,17 @@ pub(crate) fn the_command_as_typed(region: &[OsString]) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const actsOnTheOpenMerge = region[0] === '--abort' || region[0] === '--continue' || region[0] === '--quit';
+/// const runsNoMergeOfItsOwn = WORDS_THAT_MAKE_NO_MERGE.includes(region[0]);
 /// ```
-pub(crate) fn acts_on_the_open_merge(region: &[OsString]) -> bool {
-    // The one word such a command starts with, as bytes; Git's own options are ASCII, so no other encoding can spell
-    //  one of them.
+pub(crate) fn runs_no_merge_of_its_own(region: &[OsString]) -> bool {
+    // The first word, as bytes; Git's own options are ASCII, so no other encoding can spell one of them.
     let Some(first) = region.first() else {
         return false;
     };
     let word: &[u8] = first.as_encoded_bytes();
-    // The commands Git accepts on the merge that is open, each alone rather than beside a commit to merge.
-    for command in THE_OPEN_MERGES_OWN_COMMANDS {
-        if word == *command {
+    // The words that make no merge, each of which Git reads only as the whole command.
+    for no_merge in WORDS_THAT_MAKE_NO_MERGE {
+        if word == *no_merge {
             return true;
         }
     }

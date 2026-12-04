@@ -233,11 +233,17 @@ fn the_summary_switches_decide_the_diffstat_as_git_documents_them() {
 ///  and a line that names none at all,
 ///  are both a merge of a branch,
 ///  and both wait for the merge another command left open;
-///  a command on the merge that is open acts on it,
-///  and does not wait for the merge it ends.
+///  a command on that merge,
+///  and a help request,
+///  make no merge,
+///  and wait for nothing.
 /// Why:
 ///   A wait in front of a command that ends the open merge would make a person wait for it,
-///  so the wait a command the wrapper passes to Git makes falls on every line but those three.
+///  and a wait in front of a help page would make them wait to read what the next step of their merge is.
+///  Only the first word decides,
+///  because Git reads those five words only as the whole command:
+///  `git merge -m -h ahead` holds `-h` as the message and merges,
+///  which this control states.
 ///  `git merge --ff-only` and `git merge` name no commit and merge the branch's upstream
 ///  (`git-merge(1)`),
 ///  and beside an open merge native Git refused them at once,
@@ -245,12 +251,13 @@ fn the_summary_switches_decide_the_diffstat_as_git_documents_them() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(actsOnTheOpenMerge(['--ff-only'])).toBe(false)
-/// expect(actsOnTheOpenMerge([])).toBe(false)
-/// expect(actsOnTheOpenMerge(['--abort'])).toBe(true)
+/// expect(runsNoMergeOfItsOwn(['--ff-only'])).toBe(false)
+/// expect(runsNoMergeOfItsOwn([])).toBe(false)
+/// expect(runsNoMergeOfItsOwn(['--help'])).toBe(true)
+/// expect(runsNoMergeOfItsOwn(['-m', '-h', 'ahead'])).toBe(false)
 /// ```
 #[test]
-fn only_a_command_on_the_open_merge_itself_never_waits_for_it() {
+fn only_a_first_word_that_makes_no_merge_never_waits_for_the_open_one() {
     for words in [
         vec!["feature"],
         vec!["--ff-only", "feature"],
@@ -265,16 +272,22 @@ fn only_a_command_on_the_open_merge_itself_never_waits_for_it() {
         vec!["--no-commit"],
         vec!["--edit"],
         Vec::new(),
+        vec!["--no-help"],
+        vec!["-m", "-h", "ahead"],
+        vec!["-m", "--help", "ahead"],
+        vec!["--message=-h", "ahead"],
     ] {
-        assert!(!acts_on_the_open_merge(&region(&words)), "{words:?}");
+        assert!(!runs_no_merge_of_its_own(&region(&words)), "{words:?}");
     }
     for words in [
         vec!["--abort"],
         vec!["--continue"],
         vec!["--quit"],
+        vec!["--help"],
+        vec!["-h"],
         vec!["--abort", "--ff-only"],
     ] {
-        assert!(acts_on_the_open_merge(&region(&words)), "{words:?}");
+        assert!(runs_no_merge_of_its_own(&region(&words)), "{words:?}");
     }
 }
 

@@ -5887,6 +5887,8 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   a merge of several commits,
   `git merge` or `git merge --ff-only` typed with no commit at all,
   which merges the branch's upstream,
+  a commit word that is not UTF-8 text,
+  after which Git says the word is not something it can merge,
   and every other option `src/native/merge/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -5900,7 +5902,10 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   they name the merge that stands and its own `MERGE_HEAD` and unmerged paths,
   they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
   they say that Git runs this command on the checkout that merge leaves when it ends within the wait,
-  and that Git refuses it on the checkout the open merge still holds when it does not.
+  and that Git refuses it on the checkout the open merge still holds when it does not;
+  neither ending promises the merge itself,
+  because Git can refuse the whole command for a reason of its own,
+  as it does for a commit word it cannot resolve.
   The ending differs in one way:
   a merge that ends inside the wait lands as Git lands it on a free checkout,
   which is what the person asked for,
@@ -5911,13 +5916,18 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `fatal: Exiting because of an unresolved conflict.` and nothing changed.
   No side reference and no record keep such a command,
   because the wrapper never made its merge.
-- A command on the merge that is open does not wait for it:
+- A line whose FIRST word makes no merge of its own does not wait:
   `git merge --abort`,
   `git merge --continue`,
-  and `git merge --quit` act on that merge rather than merging anything,
-  and each of them beside any other word is refused by Git before it does anything,
-  so both shapes reach native Git at once,
-  as they do without the wait.
+  and `git merge --quit` act on the merge that is open rather than merging anything,
+  and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+  which is what a person in the middle of a merge asks for.
+  A word in another position is a value,
+  as `-h` in `git merge -m -h <branch>` is the message,
+  so that line merges and waits.
+  One of the first three beside any other word waits the minute and then meets Git's own refusal,
+  `fatal: --abort expects no arguments` with status 129,
+  because the wrapper reads the first word alone and Git refuses the shape as a whole.
 
 The wrapper cannot tell whose merge is open.
 A live process,

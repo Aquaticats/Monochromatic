@@ -12051,6 +12051,9 @@ a merge of several commits,
 which merges the remote-tracking branch the current branch is configured to use as its upstream
 (`git-merge(1)`,
 `<commit>...`),
+a commit word that is not UTF-8 text,
+which this reader reads as the merge's commit and cannot turn into a text reference,
+so the command goes to Git and Git answers that the word is not something it can merge,
 and every other option it does not read,
 and such a command never becomes a merge this wrapper made.
 So a line of `git merge` that Git reads as a merge waits under the same bound as a merge the wrapper completes,
@@ -12060,22 +12063,30 @@ Its own lines say what becomes of that command rather than of a saved merge:
 they name the merge that stands with its `MERGE_HEAD` and the paths it left unmerged,
 they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
 they say Git runs this command on the checkout that merge leaves when it ends within the wait,
-and they say Git refuses it on the checkout the open merge still holds when it does not.
+and they say Git refuses it on the checkout the open merge still holds when it does not;
+neither ending promises the merge itself,
+because Git can refuse the whole command for a reason of its own,
+as it does for a commit word it cannot resolve.
 So a merge that ends inside the wait lands as Git lands it on a free checkout,
 and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
 which beside a merge still open is Git's own refusal,
 with status 128,
 `error: Merging is not possible because you have unmerged files.`,
 `fatal: Exiting because of an unresolved conflict.` and nothing changed.
-A command on the merge that is open acts on it rather than merging anything,
-and one of `git merge --abort`,
-`git merge --continue` and `git merge --quit` beside any other word is refused by Git before it does anything
-(`fatal: --abort expects no arguments`,
-status 129,
-and the open merge untouched),
-so both shapes reach native Git at once,
-as they do without the wait:
-a wait in front of them would make a person wait a minute to drop a merge they have decided against.
+A line whose FIRST word makes no merge of its own reaches native Git at once,
+as it does without the wait:
+`git merge --abort`,
+`git merge --continue` and `git merge --quit` act on the merge that is open,
+and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+which is what a person in the middle of a merge asks for.
+Only the first word is read,
+because Git reads those five words only as the whole command:
+a word in another position is a value,
+as `-h` in `git merge -m -h <branch>` is the message,
+so that line merges and waits.
+One of the first three beside any other word waits the same minute and then meets Git's own refusal,
+`fatal: --abort expects no arguments` with status 129 and the open merge untouched,
+because the wrapper reads the first word alone and Git refuses that shape as a whole.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,

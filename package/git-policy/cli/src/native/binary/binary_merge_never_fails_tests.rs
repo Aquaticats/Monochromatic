@@ -3394,20 +3394,33 @@ fn a_commit_word_that_is_not_text_beside_an_open_merge_waits_and_is_then_passed_
         "no line of this wait says the merge is made, because nothing reads the word: {}",
         ended.stderr
     );
-    // The same command with real Git on a checkout in the same state, which is the answer the wrapper adds nothing to.
+    // What: the command ends as native Git ends it on the checkout the wait left, which is a checkout with no open
+    //       merge once the one that stood was aborted.
+    // Why:  this word cannot name a commit, so Git answers that it is not something it can merge, with status 1, and
+    //       that answer is the same with an open merge behind it as without one.
     let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
-    leave_the_merge_of_other_open(&plain_fixture, plain_repo.as_path());
     let mut plain_command: Command = direct(&plain_fixture);
     plain_command
         .current_dir(plain_repo.as_path())
         .args(["merge"])
         .arg(word.as_os_str());
-    let their = observe(&mut plain_command, b"");
+    let their: Observed = observe(&mut plain_command, b"");
     assert_eq!(
         ended.code,
         their.code,
         "the command ends as native Git ends it: wrapped {}, direct {}",
         ended.stderr,
+        String::from_utf8_lossy(their.stderr.as_slice())
+    );
+    assert_eq!(
+        ended.code,
+        Some(1),
+        "Git answers that this word is not something it can merge: {}",
+        String::from_utf8_lossy(their.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(their.stderr.as_slice()).contains("not something we can merge"),
+        "Git's own words name the word it cannot read: {}",
         String::from_utf8_lossy(their.stderr.as_slice())
     );
     assert_eq!(

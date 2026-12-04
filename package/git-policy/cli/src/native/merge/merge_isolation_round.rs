@@ -93,8 +93,8 @@ use crate::merge_options::{
     FastForwardChoice,
     MergeShape,
     ParsedMerge,
-    acts_on_the_open_merge,
     parse_merge_shape,
+    runs_no_merge_of_its_own,
     the_command_as_typed,
 };
 /// The word-level second pass over the conflicts of the merge tree,
@@ -112,6 +112,39 @@ use crate::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+/// What:
+///  Wait for the merge another command left open in this checkout,
+///  before a command this wrapper does not complete goes to Git unchanged.
+/// Why:
+///   Native Git refuses every merge of a checkout that holds unmerged files,
+///  so without this wait such a command ends at once on that refusal however soon the open merge ends (issue 6908).
+///   The owner chose the wait on 2026-12-04,
+///   and the record is
+///   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///   section "A merge typed with an option the wrapper passes to Git waits for the open merge first".
+///   Nothing of such a command is saved,
+///   and the lines of its wait say so;
+///   a line that makes no merge of its own,
+///   which is a command on the open merge or a help request,
+///   does not wait for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitBeforeAForwardedCommand(region, session, gitDir) { if (runsNoMergeOfItsOwn(region)) return; wait({ what: forwarded(theCommandAsTyped(region)) }); }
+/// ```
+fn wait_before_a_forwarded_command(
+    region: &[OsString],
+    session: &Session,
+    git_dir: &Path,
+) {
+    if runs_no_merge_of_its_own(region) {
+        return;
+    }
+    // The whole command as the person typed it, which is what the wait's lines name.
+    let typed: String = the_command_as_typed(region);
+    let _ = the_forwarded_command_that_outlasted_its_wait(typed.as_str(), session, git_dir);
+}
+
 /// What:
 ///  One round of the attempt:
 /// everything from the recovery of dead merges to the application,
@@ -169,27 +202,17 @@ pub(crate) fn attempt_round(
                 TAG,
                 format!("native Git runs this merge: {reason}").as_str(),
             );
-            // What: a command this wrapper does not complete waits for the merge another command left open here, and
-            //       native Git then runs the whole command unchanged.
-            // Why:  native Git refuses every merge of a checkout that holds unmerged files, so without this wait such a
-            //       command ends at once on that refusal however soon the open merge ends (issue 6908).
-            //       The owner chose the wait on 2026-12-04; the record is
-            //       `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-            //       section "A merge typed with an option the wrapper passes to Git waits for the open merge first".
-            //       Nothing of such a command is saved, and the lines of its wait say so; a command on the merge that is
-            //       open acts on it rather than merging, so it does not wait for the merge it ends.
-            if !acts_on_the_open_merge(input.command.region()) {
-                let typed: String = the_command_as_typed(input.command.region());
-                let _ = the_forwarded_command_that_outlasted_its_wait(
-                    typed.as_str(),
-                    &session,
-                    git_dir,
-                );
-            }
+            wait_before_a_forwarded_command(input.command.region(), &session, git_dir);
             return Err(Bail::Forward(None));
         }
     };
     let Some(reference) = shape.reference.to_str().map(String::from) else {
+        // What: a merge whose one commit word is not UTF-8 text is handed to native Git, and it waits first like every
+        //       other command this wrapper cannot complete.
+        // Why:  this reader reads such a word as the merge's commit, and turning it into a text reference is the one
+        //       step it cannot take; beside an open merge native Git refused it at once with status 128, which is the
+        //       state the owner's answer of 2026-12-04 removes for every form a merge can be typed in.
+        wait_before_a_forwarded_command(input.command.region(), &session, git_dir);
         return Err(Bail::Forward(None));
     };
     // What: the merge another command left open in this checkout is waited for before this one reads anything.

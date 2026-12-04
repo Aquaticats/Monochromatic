@@ -232,9 +232,12 @@ fn waits_for_the_open_merge_of_a_completed_merge(
 ///   The wrapper never made this merge,
 ///  so there is nothing to save and no side reference to keep,
 ///  and a line that promised a saved merge would tell the person something that never happens;
-///  what does happen is Git's own answer:
-///  the merge is made when the open merge ends inside the wait,
-///  and Git refuses the command on the checkout the open merge still holds when it does not.
+///  what does happen is Git's own answer,
+///  and both of its endings are stated as what Git does with the whole command rather than as what the merge becomes:
+///  Git runs the command on the checkout the open merge leaves when it ends inside the wait,
+///  and it refuses the command on the checkout that merge still holds when it does not.
+///  So the line stays true where Git refuses the whole command for a reason of its own,
+///  as it does for a commit word it cannot resolve.
 ///  Both sentences are built in the words a person who knows only `git merge` reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -261,10 +264,9 @@ fn waits_for_the_open_merge_of_a_forwarded_command(
     return format!(
         "monochromatic-git-policy-cli: {command} waits for {held}. This waits until that merge is concluded or aborted, for \
          at most {ceiling} seconds, and then this command is passed to Git exactly as it was typed, with nothing saved in \
-         either ending. If that merge ends within that time, Git runs this command on the checkout that merge leaves, so this \
-         merge is made then. If it does not, this command reaches Git on the checkout the open merge still holds, where Git \
-         refuses it because a merge there has not concluded, and nothing here is changed: run this command again once that \
-         merge has ended.\n",
+         either ending. If that merge ends within that time, Git runs this command on the checkout that merge leaves. If it \
+         does not, this command reaches Git on the checkout the open merge still holds, where Git refuses it because a merge \
+         there has not concluded, and nothing here is changed: run this command again once that merge has ended.\n",
         held = the_merge_that_is_open(open),
         ceiling = ceiling.as_secs()
     );
