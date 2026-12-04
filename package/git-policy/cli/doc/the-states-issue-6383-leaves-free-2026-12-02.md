@@ -64,15 +64,43 @@ each with one control committed red before its change.
 ## What is open
 
 R2,
-R5,
 R6,
-R7,
 R12 and the two states above are open,
 and each one's remaining work is named in the round's report.
 No whole-library run and no container gate ran;
 the round ran the modules it touched on a rented machine,
 `1457 tests run: 1457 passed`,
 and its check and Clippy exited 0.
+
+## What a later round mended, not this one
+
+Written 2026-12-04 by the round on states R5 and R7 of this page.
+UNAPPROVED AND NON-FINAL:
+the owner declares completion.
+The two states this page left open are mended on the branch that writes this section,
+and this page's own round measured neither.
+
+- R5,
+  a clean started below the worktree top.
+  The names a clean's dry run prints are now resolved against the directory the clean runs in,
+  which is where Git printed them,
+  so a nested repository below that directory is found before Git deletes it.
+  Control:
+  `discard::a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes`,
+  with `command::command_clean_nested_repositories::tests::a_name_printed_below_the_top_is_read_from_where_it_was_printed`.
+- R7,
+  a tree Git reaches only by its own guess.
+  A word `git ls-tree` does not list is no longer read as `HEAD`'s tree:
+  it is a `fact-unavailable` finding that names the word,
+  Git's own line about it and the opt-out,
+  and a word that names an entry of the worktree keeps the reading this page's round gave it.
+  Control:
+  `discard::a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_its_tree_tracks`,
+  with `discard::a_checkout_of_a_path_still_runs_where_the_guard_reads_head_s_tree_for_it`.
+
+What the policy does with a repository a clean finds is unchanged:
+`main` moves it aside,
+which is state R9 above and not either of these two.
 
 ## The six sentences
 

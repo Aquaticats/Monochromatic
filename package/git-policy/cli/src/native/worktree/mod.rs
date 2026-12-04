@@ -587,6 +587,9 @@
 //! - `worktree_removal_clears_the_ahead_pool.rs`:
 //!   the snapshots this program made ahead of an add,
 //!   taken out of a worktree's administrative directory before that worktree is removed.
+//! - `worktree_removal_nested_repository.rs`:
+//!   the branches a nested repository holds,
+//!   named in that same log before the removal that takes the repository deletes their objects.
 //! - `worktree_removal_deletions.rs`:
 //!   the entries a removal takes from a worktree,
 //!   named in the repository's log before anything of them goes.
@@ -1107,6 +1110,10 @@ pub mod worktree_removal_clears_the_pool;
 /// The snapshots this program made ahead of an add,
 /// taken out of a worktree's administrative directory before that worktree is removed.
 pub mod worktree_removal_clears_the_ahead_pool;
+
+/// The branches a nested repository holds,
+/// named in that same log before the removal that takes the repository deletes their objects.
+pub mod worktree_removal_nested_repository;
 
 /// The entries a removal takes from a worktree,
 /// named in the repository's log before anything of them goes.

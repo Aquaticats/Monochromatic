@@ -55,8 +55,6 @@ pub(crate) fn the_service_never_took(result: &Result<Submitted, ClientFailure>) 
             // No service was reached at all, so nothing was written and nothing can be running.
             | ClientFailure::DidNotStart { .. }
             | ClientFailure::NoActivation(_)
-            // No program of the service was there to be started, so nothing of this command reached a service.
-            | ClientFailure::NoServiceAndNoManager { .. }
             // The manager never answered, so the service was never asked and no landing can read this tree.
             | ClientFailure::ManagerDidNotAnswer { .. }
             | ClientFailure::OtherAccount
