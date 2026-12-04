@@ -41,29 +41,40 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
 
 ## Next actions
 
-1.  The Android notice covers the deck's mode control on the cover display
-    (`android-details-fold-cover-*` and `android-trash-fold-cover-*`),
-    where D8 puts it "floating over the list near the bottom edge",
-    and D29,
-    as D83 amends it,
-    keeps "16dp owner separation".
-    Round `music-player-android-notice-floats-over-the-list-above-the-deck-2026-12-04`
-    (branch `fix/music-player-android-notice-floats-over-the-list-above-the-deck`,
-    from `d49d62b80a`),
-    moves it,
-    tests it and recaptures the two notices;
-    it also reports whether the desktop's narrow window has the same overlap
-    and what sets the notice's colour in the light scheme,
-    since D8 says "a small dark pill" and the light captures show a light one.
+1.  The desktop notice sits a fixed 96 px above the window's bottom edge
+    (`FeedbackOverlay` in `desktop-app/ui/app_window.slint`),
+    which on the narrow window puts it on the deck's mode control (the deck is 287 px tall there),
+    against D29's "16dp owner separation".
+    Round `music-player-desktop-notice-floats-above-the-deck-2026-12-04`,
+    on branch `fix/music-player-desktop-app-notice-floats-16px-above-the-deck`,
+    confirms it in the running app,
+    places the notice 16 px above the deck on the narrow window and 16 px above the list on the unfolded one,
+    and tests both.
     After it merges,
-    its notice images are re-encoded with `avif -- --only <image>` in the kept coverage worktree,
-    the README's links to them are refreshed as next action 3 says,
-    and the fix ships only with the next release.
-2.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
+    the coverage worktree recaptures the desktop sessions that show the `copy`,
+    `details` and `trash` views,
+    re-encodes their images and refreshes their README links as next action 4 says.
+    The Android fix (`f23d09ed22`) and the gallery images from its build (`b2534c88c4`) are on main;
+    a Pi review of the Android placement (run `music-player-android-notice-placement-review-2026-12-04`) runs beside them,
+    non-blocking by the owner's instruction for this session.
+    Both fixes reach users only with the next music player release.
+2.  The notice's colour is the owner's question,
+    asked on 2026-12-04:
+    D8 says "a small dark pill",
+    and no record names a colour role.
+    `FeedbackOverlay.kt` picks `surfaceContainerHigh` for Undo and notices,
+    which `PlayerTheme.kt` maps to `surfaceHigh`:
+    `#E8E7EE` in the light scheme and `#1E1F25` in the dark one,
+    so the pill is pale in the light scheme;
+    the desktop overlay uses the same token.
+    Material 3's own snackbar takes `InverseSurface` as its container
+    (`SnackbarTokens.kt` in androidx),
+    which is dark in the light scheme and light in the dark one.
+3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
     waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
     unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
     in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
-3.  `markdown/autofix` for HTML images,
+4.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
     on 2026-12-04 the installed 0.5.2-alpha.31 reported neither on the music player README,
@@ -74,11 +85,11 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     and sets `markdown/lfs-image-url` to `{ "severity": "warn", "exclude": ["package/ssg/"] }`;
     `--fix` alone applies only whitespace fixes,
     and a path argument instead of standard input writes nothing back.
-4.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
+5.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
     a media Play key with nothing saved stays untested in the published 0.1.14,
     and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
-5.  Smaller items found on the way:
+6.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).
