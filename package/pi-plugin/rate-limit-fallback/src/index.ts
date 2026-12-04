@@ -74,6 +74,17 @@ export {
 } from './pi-fallback-limits.generated.ts';
 
 /**
+ The generated module's rendering and write, exported so the built-artifact control runs two writes
+ at once on one target: no shipped consumer reads either.
+
+ @internal
+ */
+export {
+  renderGeneratedModule,
+  writeGeneratedModule,
+} from './render-pi-fallback-limits-module.ts';
+
+/**
  Response timing parsed into a reset time, exported so the built-artifact tests reach it.
 
  @internal

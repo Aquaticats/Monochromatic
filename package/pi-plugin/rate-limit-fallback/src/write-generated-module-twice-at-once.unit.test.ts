@@ -7,19 +7,14 @@
  runs rather than in a race that shows up twice a month. What is asserted is what a lint run needs:
  both runs end without an error, and the target holds one of the two whole modules, never half of
  either.
- 
- These cases call the write's own functions from `src`, which the rules otherwise forbid: they are a
- build step's, never part of the package's shipped entry, so no built artifact carries them. The
- sibling `generated-limits.unit.test.ts` runs the same module's step from `src` for the same reason.
  @module
  */
 
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readdir,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -28,7 +23,7 @@ import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   renderGeneratedModule,
   writeGeneratedModule,
-} from './render-pi-fallback-limits-module.ts';
+} from '../dist/final/node/index.mjs';
 
 //region What is under control
 
@@ -85,12 +80,16 @@ const STAND_IN_PACKAGE = '@monochromatic-dev/no-such-pi-release';
 //region The fixture and the meeting point
 
 /**
- A folder of this case's own, holding the target the runs write.
+ A folder of this case's own, removed when the case's own scope ends.
  
- @returns the folder, which the case removes when it ends
+ @returns the folder the case writes its target in
  */
-async function fixtureFolder(): Promise<string> {
-  return mkdtemp(join(
+async function fixtureFolderForOneCase() {
+  await mkdir(
+    join(PACKAGE_ROOT, '.cache',),
+    { recursive: true, },
+  );
+  return mkdtempDisposable(join(
     PACKAGE_ROOT,
     '.cache',
     'two-writes-at-once-',
@@ -98,33 +97,44 @@ async function fixtureFolder(): Promise<string> {
 }
 
 /**
- A meeting point both runs reach before either renames, released when the last one arrives.
+ A meeting point every run reaches before any of them renames, released when the last one arrives.
  
- Nothing about the two runs' timing is left to luck: each one writes its partial file and then waits
- here, so both partial writes are on disk before the first rename is issued.
- 
- @returns the hook a run awaits at the seam
+ Nothing about the runs' timing is left to luck: each run writes its partial file and then waits
+ here, so every partial write is on disk before the first rename is issued.
  */
-function meetingPoint(): () => Promise<void> {
+class MeetingPoint {
   /**
-   How many runs have arrived, which releases the wait at the last one.
+   How many runs have arrived.
    */
-  let arrived = 0;
+  #arrived = 0;
+
   /**
-   Ends the wait every run is held at.
+   Ends the wait every run is held at, set as the wait below is made.
    */
-  let releaseTheRuns = (): void => {};
+  #releaseTheRuns: () => void = (): void => {};
+
   /**
    The wait itself, ended by the last arrival.
    */
-  const everyRunIsHere = new Promise<void>((resolveTheWait,) => {
-    releaseTheRuns = resolveTheWait;
-  },);
-  return async function arriveAtTheMeetingPoint(): Promise<void> {
-    arrived += 1;
-    if (arrived === RUNS_AT_ONCE)
-      releaseTheRuns();
-    await everyRunIsHere;
+  readonly #everyRunIsHere: Promise<void>;
+
+  /**
+   Make one meeting point for one case's runs.
+   */
+  constructor() {
+    this.#everyRunIsHere = new Promise<void>((resolve,) => {
+      this.#releaseTheRuns = resolve;
+    },);
+  }
+
+  /**
+   Waits here until every run has arrived, then releases all of them.
+   */
+  readonly arrive = async (): Promise<void> => {
+    this.#arrived += 1;
+    if (this.#arrived === RUNS_AT_ONCE)
+      this.#releaseTheRuns();
+    await this.#everyRunIsHere;
   };
 }
 
@@ -157,206 +167,183 @@ await describe({
     it({
       name: 'both end without an error and leave one whole module, never half of either',
       fn: async () => {
+        await using fixture = await fixtureFolderForOneCase();
         /**
-         Folder this case's target is written in.
+         The one file both runs write.
          */
-        const folder = await fixtureFolder();
-        try {
-          /**
-           The one file both runs write.
-           */
-          const outputPath = join(
-            folder,
-            'written-by-two-runs.generated.ts',
-          );
-          /**
-           The whole module the first run writes.
-           */
-          const firstText = renderGeneratedModule({
-            limits: FIRST_RUN_LIMITS,
-            piPackage: STAND_IN_PACKAGE,
-            piVersion: STAND_IN_VERSION,
-          },);
-          /**
-           The whole module the second run writes, different from the first in both numbers.
-           */
-          const secondText = renderGeneratedModule({
-            limits: SECOND_RUN_LIMITS,
-            piPackage: STAND_IN_PACKAGE,
-            piVersion: STAND_IN_VERSION,
-          },);
-          expect(firstText,).not.toBe(secondText,);
-          /**
-           The seam both runs are held at before either renames.
-           */
-          const arriveAtTheMeetingPoint = meetingPoint();
-          /**
-           What the two runs ended as, waited for together so a rejection in one keeps the other's.
-           */
-          const settled = await Promise.allSettled([
-            writeGeneratedModule({
-              text: firstText,
-              outputPath,
-              beforeTheRename: arriveAtTheMeetingPoint,
-            },),
-            writeGeneratedModule({
-              text: secondText,
-              outputPath,
-              beforeTheRename: arriveAtTheMeetingPoint,
-            },),
-          ],);
-          /**
-           One line per run, which is what the case shows when one of them ends with an error.
-           */
-          const outcomes = runOutcomes(settled,);
-          expect(outcomes,).toStrictEqual(Array.from(
-            { length: RUNS_AT_ONCE, },
-            () => 'no error',
-          ),);
-          /**
-           What the target holds after both runs, which is one run's whole module.
-           */
-          const written = await readFile(
+        const outputPath = join(
+          fixture.path,
+          'written-by-two-runs.generated.ts',
+        );
+        /**
+         The whole module the first run writes.
+         */
+        const firstText = renderGeneratedModule({
+          limits: FIRST_RUN_LIMITS,
+          piPackage: STAND_IN_PACKAGE,
+          piVersion: STAND_IN_VERSION,
+        },);
+        /**
+         The whole module the second run writes, different from the first in both numbers.
+         */
+        const secondText = renderGeneratedModule({
+          limits: SECOND_RUN_LIMITS,
+          piPackage: STAND_IN_PACKAGE,
+          piVersion: STAND_IN_VERSION,
+        },);
+        expect(firstText,).not.toBe(secondText,);
+        /**
+         The seam both runs are held at before either renames.
+         */
+        const meetingPoint = new MeetingPoint();
+        /**
+         What the two runs ended as, waited for together so a rejection in one keeps the other's.
+         */
+        const settled = await Promise.allSettled([
+          writeGeneratedModule({
+            text: firstText,
             outputPath,
-            'utf8',
-          );
-          expect([firstText, secondText,],).toContain(written,);
-          // Nothing is left beside the target: a partial file is renamed away by the run that wrote
-          // it, and neither run leaves one behind for the next checkout or the next reader.
-          expect(await readdir(folder,),).toStrictEqual(['written-by-two-runs.generated.ts',],);
-        }
-        finally {
-          await rm(
-            folder,
-            { recursive: true, force: true, },
-          );
-        }
+            beforeTheRename: meetingPoint.arrive,
+          },),
+          writeGeneratedModule({
+            text: secondText,
+            outputPath,
+            beforeTheRename: meetingPoint.arrive,
+          },),
+        ],);
+        expect(runOutcomes(settled,),).toStrictEqual(Array.from(
+          { length: RUNS_AT_ONCE, },
+          () => 'no error',
+        ),);
+        /**
+         What the target holds after both runs, which is one run's whole module.
+         */
+        const written = await readFile(
+          outputPath,
+          'utf8',
+        );
+        expect([firstText, secondText,],).toContain(written,);
+        // Nothing is left beside the target: a partial file is renamed away by the run that wrote it,
+        // and neither run leaves one behind for the next checkout or the next reader.
+        expect(await readdir(fixture.path,),).toStrictEqual(['written-by-two-runs.generated.ts',],);
       },
     },),
     it({
       name: 'leaves a partial another run left behind where it is and reads it for nothing',
       fn: async () => {
+        await using fixture = await fixtureFolderForOneCase();
         /**
-         Folder this case's target and planted partial are written in.
+         The one file this case's run writes.
          */
-        const folder = await fixtureFolder();
-        try {
-          /**
-           The one file this case's run writes.
-           */
-          const outputPath = join(
-            folder,
-            'written-after-a-killed-run.generated.ts',
-          );
-          /**
-           Marker the planted partial holds, which no run may read or repeat.
-           */
-          const leftoverMarker = 'this partial belongs to a run that was killed\n';
-          /**
-           A partial named as a run that is not this one would name it, standing in for the file a
-           killed run left behind.
-           */
-          const leftoverPath = `${outputPath}.999999.00000000-0000-4000-8000-000000000000.partial`;
-          await writeFile(leftoverPath, leftoverMarker,);
-          /**
-           The whole module this case's run writes.
-           */
-          const text = renderGeneratedModule({
-            limits: FIRST_RUN_LIMITS,
-            piPackage: STAND_IN_PACKAGE,
-            piVersion: STAND_IN_VERSION,
-          },);
-          await writeGeneratedModule({
-            text,
-            outputPath,
-          },);
-          expect(await readFile(
-            outputPath,
-            'utf8',
-          ),).toBe(text,);
-          // The leftover is nobody's to read and nobody's to remove: the next run names its own
-          // partial and leaves this one alone, so the file a killed run owned stays where it is.
-          expect(await readFile(
-            leftoverPath,
-            'utf8',
-          ),).toBe(leftoverMarker,);
-          expect((await readdir(folder,)).sort(),).toStrictEqual([
-            'written-after-a-killed-run.generated.ts',
-            'written-after-a-killed-run.generated.ts.999999.00000000-0000-4000-8000-000000000000.partial',
-          ],);
-        }
-        finally {
-          await rm(
-            folder,
-            { recursive: true, force: true, },
-          );
-        }
+        const outputPath = join(
+          fixture.path,
+          'written-after-a-killed-run.generated.ts',
+        );
+        /**
+         Marker the planted partial holds, which no run may read or repeat.
+         */
+        const leftoverMarker = 'this partial belongs to a run that was killed\n';
+        /**
+         A partial named as a run that is not this one would name it, standing in for the file a
+         killed run left behind.
+         */
+        const leftoverName = 'written-after-a-killed-run.generated.ts.999999.00000000-0000-4000-8000-000000000000.partial';
+        /**
+         That partial's own path.
+         */
+        const leftoverPath = join(
+          fixture.path,
+          leftoverName,
+        );
+        await writeFile(leftoverPath, leftoverMarker,);
+        /**
+         The whole module this case's run writes.
+         */
+        const text = renderGeneratedModule({
+          limits: FIRST_RUN_LIMITS,
+          piPackage: STAND_IN_PACKAGE,
+          piVersion: STAND_IN_VERSION,
+        },);
+        await writeGeneratedModule({
+          text,
+          outputPath,
+        },);
+        expect(await readFile(
+          outputPath,
+          'utf8',
+        ),).toBe(text,);
+        // The leftover is nobody's to read and nobody's to remove: the next run names its own partial
+        // and leaves this one alone, so the file a killed run owned stays where it is.
+        expect(await readFile(
+          leftoverPath,
+          'utf8',
+        ),).toBe(leftoverMarker,);
+        expect((await readdir(fixture.path,)).toSorted(),).toStrictEqual([
+          'written-after-a-killed-run.generated.ts',
+          leftoverName,
+        ],);
       },
     },),
     it({
       name: 'removes the partial it wrote when it cannot publish, and only that one',
       fn: async () => {
+        await using fixture = await fixtureFolderForOneCase();
         /**
-         Folder this case's unpublishable target and planted partial are in.
+         A target no rename can replace, because a folder stands where the file would be.
          */
-        const folder = await fixtureFolder();
+        const outputPath = join(
+          fixture.path,
+          'written-nowhere.generated.ts',
+        );
+        await mkdir(outputPath,);
+        /**
+         Marker a partial of another run holds, which this failing run must not touch.
+         */
+        const leftoverMarker = 'another run owns this partial\n';
+        /**
+         A partial named as a run that is not this one would name it.
+         */
+        const leftoverName = 'written-nowhere.generated.ts.999999.00000000-0000-4000-8000-000000000000.partial';
+        /**
+         That partial's own path.
+         */
+        const leftoverPath = join(
+          fixture.path,
+          leftoverName,
+        );
+        await writeFile(leftoverPath, leftoverMarker,);
+        /**
+         The whole module this case's run cannot publish.
+         */
+        const text = renderGeneratedModule({
+          limits: FIRST_RUN_LIMITS,
+          piPackage: STAND_IN_PACKAGE,
+          piVersion: STAND_IN_VERSION,
+        },);
+        /**
+         What the run ended as, caught so the fixture's own state is read next.
+         */
+        let caught: unknown;
         try {
-          /**
-           A target no rename can replace, because a folder stands where the file would be.
-           */
-          const outputPath = join(
-            folder,
-            'written-nowhere.generated.ts',
-          );
-          await mkdir(outputPath,);
-          /**
-           Marker a partial of another run holds, which this failing run must not touch.
-           */
-          const leftoverMarker = 'another run owns this partial\n';
-          /**
-           A partial named as a run that is not this one would name it.
-           */
-          const leftoverPath = `${outputPath}.999999.00000000-0000-4000-8000-000000000000.partial`;
-          await writeFile(leftoverPath, leftoverMarker,);
-          /**
-           The whole module this case's run cannot publish.
-           */
-          const text = renderGeneratedModule({
-            limits: FIRST_RUN_LIMITS,
-            piPackage: STAND_IN_PACKAGE,
-            piVersion: STAND_IN_VERSION,
+          await writeGeneratedModule({
+            text,
+            outputPath,
           },);
-          /**
-           What the run ended as, caught so the fixture's own state is read next.
-           */
-          let caught: unknown;
-          try {
-            await writeGeneratedModule({
-              text,
-              outputPath,
-            },);
-          }
-          catch (error) {
-            caught = error;
-          }
-          expect(caught,).toBeInstanceOf(Error,);
-          // The run cleans up after itself: the partial it wrote is gone, and the one another run
-          // owns is still there.
-          expect((await readdir(folder,)).sort(),).toStrictEqual([
-            'written-nowhere.generated.ts',
-            'written-nowhere.generated.ts.999999.00000000-0000-4000-8000-000000000000.partial',
-          ],);
-          expect(await readFile(
-            leftoverPath,
-            'utf8',
-          ),).toBe(leftoverMarker,);
         }
-        finally {
-          await rm(
-            folder,
-            { recursive: true, force: true, },
-          );
+        catch (error) {
+          caught = error;
         }
+        expect(caught,).toBeInstanceOf(Error,);
+        // The run cleans up after itself: the partial it wrote is gone, and the one another run owns
+        // is still there.
+        expect((await readdir(fixture.path,)).toSorted(),).toStrictEqual([
+          'written-nowhere.generated.ts',
+          leftoverName,
+        ],);
+        expect(await readFile(
+          leftoverPath,
+          'utf8',
+        ),).toBe(leftoverMarker,);
       },
     },),
   ],
