@@ -7910,3 +7910,62 @@ whole:
 Under a test that judges a name by its structure and matches no piece against words,
 this rule has nothing to pass;
 it stands for any part of the policy that does match words.
+
+## Two more answers of the owner, recorded at 2026-12-04T05:44:39-05:00: the name policy's test, and no new rule
+
+### Issue 574: the name policy judges a name by its structure, with the repetition test left out
+
+After the measurement of the lint rule's classifier over this repository's branch names,
+the session asked whether the name policy uses that classifier in place of any word list.
+The owner chose the option labelled "`Structure, no repetition test (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> the policy runs the lint rule's classifier on a branch or worktree name with the test for a repeated word left out,
+> and `main` and the release bot's branch `changeset-release/main` exempt by name.
+> No piece is matched against words,
+> so there is no word list,
+> no allowlist and nothing for a stamp rule to pass.
+> Stores for good:
+> one policy in the wrapper that follows the lint rule's thresholds (three words,
+> three distinct words,
+> a namespace tail of three words),
+> each stated beside the rule it comes from.
+> Measured on the 1,424 names:
+> 12 refused,
+> 10 beside the two exempt ones:
+> `bench/fs-B`,
+> `bench/fs-C`,
+> `cm-scanner-workflow`,
+> `fallow-wrap-prototype`,
+> `merge-review7`,
+> `simplify-gen-extends`,
+> `simplify-gen-includes`,
+> `simplify-includes-hand`,
+> `translation-repair`,
+> `trial/depot-20261015`.
+> Gives up:
+> an abbreviation nobody can expand passes when the name around it is long enough.
+
+The earlier answer for a narrow rule of shape has nothing to pass under this test and stays on record.
+
+### No new rule in `AGENTS.md` for questions to the owner
+
+The session proposed a new rule,
+that a question for the owner first names what the repository already runs for the same kind of judgement.
+The owner chose the option labelled "`Keep the rules as they are`",
+against the session's ranking.
+Its text,
+whole:
+
+> How it works:
+> `AGENTS.md` stays unchanged;
+> I add the step only to the form that question-drafting rounds follow and to their checker's prompt,
+> which live in scratch until the round tools move into the driver package.
+> Changes for good:
+> nothing in the repository.
+> Gives up:
+> another session that drafts a question for you has only the two existing rules,
+> which were missed here.
