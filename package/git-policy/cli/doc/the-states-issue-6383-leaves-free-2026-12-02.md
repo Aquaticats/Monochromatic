@@ -147,7 +147,15 @@ and this page's own round measured neither.
   Control:
   `discard::a_recursive_form_never_replaces_a_submodules_own_tracked_edit`.
 
-R12 and the two states above stay open.
+The three states no round on this page mends stay open,
+each named by the survey's own words:
+R8,
+"Every `!` shell alias is forwarded as it is and judged by nothing";
+R9,
+"A forced clean deletes the nested repository and logs it,
+keeping no copy";
+and R12,
+"A mistyped word is never corrected into a discarding form".
 
 What the policy does with a repository a clean finds is unchanged:
 `main` moves it aside,
