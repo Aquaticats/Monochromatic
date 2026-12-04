@@ -4690,6 +4690,14 @@ The rule is:
   `git clean --no-enforce-worktree -fd`,
   which deletes the untracked files and keeps the ignored ones.
   `git clean -nx` and `git clean -nX` are the dry runs that list what each would delete.
+- A clean in a linked worktree at two forces keeps each nested Git repository it would delete,
+  moving it whole beside the audit log and naming it before Git runs.
+  Git prints the names it deletes from the directory the clean runs in,
+  so a clean typed in `sub` prints `Would remove ./inner`
+  (measured with Git 2.56.1);
+  each name is resolved against that directory,
+  and a name that reaches the directory the clean runs in deletes nothing,
+  because Git refuses to remove its own working directory.
   A `git clean -X` that names its own exclusions (`-e`,
   `--exclude`) is measured by Git's own dry runs of that clean,
   because those patterns decide what it deletes and a status cannot see them:
@@ -4713,6 +4721,21 @@ The rule is:
   the words the guard must read are `HEAD`,
   a branch name,
   and a revision that names a commit.
+- A word that listing does not read as a tree is never read as `HEAD`'s either:
+  Git's own branch guess resolves a name only a remote-tracking ref holds,
+  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
+  writes that branch's tree while `git ls-tree topic` refuses the word
+  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
+  and `Switched to a new branch 'topic'` from the checkout).
+  The guarded form is refused there,
+  naming the word,
+  Git's own line about it,
+  and the opt-out;
+  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
+  A tree whose object cannot be read,
+  and a read a signal ended,
+  stop the form the same way,
+  because a question Git cannot answer is never read as clean.
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
