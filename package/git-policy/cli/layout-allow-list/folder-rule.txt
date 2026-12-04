@@ -87,6 +87,7 @@ group-file src/native/invocation exit_report_written.rs
 group-file src/native/invocation external_git_command.rs
 group-file src/native/invocation external_git_command_the_git_dir_the_shell_reads.rs
 group-file src/native/invocation forwarded_command.rs
+group-file src/native/invocation forwarded_command_without_autocorrection.rs
 group-file src/native/invocation forwarding.rs
 group-file src/native/invocation git_builtins.rs
 group-file src/native/invocation git_version.rs

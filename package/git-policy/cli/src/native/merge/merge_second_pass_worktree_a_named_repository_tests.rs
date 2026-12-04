@@ -240,6 +240,7 @@ fn a_forward(
         route: Route::Direct,
         // A built-in merge runs no shell alias.
         shell_command: None,
+        missing_word: false,
     };
     return CoordinatedForward {
         real_git: PathBuf::from(REAL_GIT),

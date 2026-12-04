@@ -55,6 +55,7 @@ pub enum MergeRecoveryAction {
     /// the merge can be computed again on the moved head.
     BranchMoved,
     /// Another program held `index.lock`,
+    /// or a merge another command left open in this checkout has not concluded,
     /// so nothing more of the merge could be written now,
     /// the record was kept,
     /// and the next command in the worktree settles it,
@@ -74,7 +75,9 @@ pub enum MergeRecoveryAction {
 }
 
 /// What:
-///  What the checkout and the branch held when an index lock stopped the settle of a merge.
+///  What the checkout and the branch held when an index lock,
+///  or a merge another command left open,
+///  stopped the settle of a merge.
 /// Why:
 ///  A lock can stop the settle before Git wrote anything,
 /// after Git wrote the merge's own entries,
