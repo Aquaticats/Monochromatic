@@ -176,3 +176,17 @@ with the file's bytes `BASE` where `USER DATA` was wanted.
 With the mending code the same three run and all three pass,
 and `mise run //package/git-policy/cli:native:rented:test -- <machine> invocation::forwarded_command`
 ran the 31 controls of the module that resolves a command and passed all 31.
+The executable's `autocorrection` and `alias_expansion` modules ran 16 controls,
+and all of them passed on the merged tree.
+The modules that build a resolved command by hand ran 462 controls,
+and all of them passed.
+
+The whole `source_guard` module ran too,
+and it holds one failure this round did not cause.
+`test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own`
+reports that the ledger still names five sites of
+`binary/binary_zfs_holder_scan_guest_tests.rs` where the file holds four,
+because `97f75a11f7` on `main` started one of them through
+`crate::test_process_owner::spawn_owned` and left its ledger line.
+This round touches neither the file nor the ledger,
+so the guard answers the same on `main`.
