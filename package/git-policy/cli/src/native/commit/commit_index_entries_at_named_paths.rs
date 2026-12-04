@@ -237,7 +237,11 @@ pub(crate) fn additions_at_named_paths(
         let Some(entry) = held.get(path) else {
             continue;
         };
-        if entry.stage != 0 {
+        // What: an entry at a merge stage, one carrying an extended flag, and one naming no object are each a decline.
+        // Why:  the first two are entries whose object a commit does not take as an addition, and Git's own listing
+        //  words them differently; a null object name cannot be carried by an index-info record at all. Each falls back
+        //  to the start that answered before.
+        if entry.stage != 0 || entry.extended != 0 || entry.id.iter().all(|byte| *byte == 0) {
             return None;
         }
         if based.contains_key(path) {
