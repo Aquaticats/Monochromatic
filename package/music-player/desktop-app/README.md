@@ -1778,6 +1778,15 @@ The error card keeps the theme's `primary` and `on-primary` pair.
 the text,
 the action colour and the layer under the pointer on the `Undo` control from the drawn pixels in both schemes,
 and `src/ui_focus_ring_tests.rs` reads the two ring bands on the Undo card and the error card.
+Sampled in the running release build on 2026-12-04
+(nested compositor,
+1000 by 800,
+accent `4E5E8B`,
+keyboard focus moved onto each control with Tab):
+the near band around the focused `Undo` and dismiss controls is `#BAC5EE` on the `#30323B` pill in light mode,
+7.48 to 1,
+and `#455481` on the `#E4E5F0` pill in dark mode,
+5.91 to 1.
 
 Unapproved and non-final:
 agent rounds wrote this section,
