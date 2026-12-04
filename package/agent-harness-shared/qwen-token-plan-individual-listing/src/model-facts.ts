@@ -75,16 +75,24 @@ export type QwenTokenPlanModelInputLimits = {
 };
 
 /**
- Wire-compat pins copied verbatim by both harness projections: the builtin
- catalog's own pins, measured on all 10 rows it carries
- (`doc/planning/qwen-token-plan-individual-provider.md` section "Settled
- decisions"), so an overlapping model dispatches identically to the builtin.
- `supportsReasoningEffort` is true exactly when the model offers efforts. The
- key order matches the builtin rows' `compat` blocks byte for byte.
+ Wire-compat pins copied verbatim by both harness projections: the pins all 13
+ rows of the installed `@earendil-works/pi-ai` 1.8.0 catalog carry
+ (`dist/providers/data/qwen-token-plan-individual.json`), so an overlapping
+ model dispatches identically to the builtin. `supportsReasoningEffort` is true
+ exactly when the model offers efforts. The key order matches the builtin rows'
+ `compat` blocks byte for byte.
+
+ No `supportsDeveloperRole` pin is here. The rows the plugin's first pinned
+ table recorded (`package/pi-plugin/qwen-token-plan-individual/src/`
+ `builtin-catalog.fixture.json`, pi-ai 1.5.2) carried one set to `false`, and
+ every row of 1.8.0's carries none, so
+ `dist/api/openai-completions.js:1284` resolves the role from
+ `detectCompat`'s answer for the route (`:1232`: false for a host that is not
+ OpenAI's). A pin Pi has withdrawn would be this table's own decision, not a
+ copy of Pi's.
  */
 export type QwenTokenPlanCompatPins = {
   readonly thinkingFormat: 'qwen';
-  readonly supportsDeveloperRole: false;
   readonly supportsStore: false;
   readonly supportsStrictMode: true;
   readonly supportsReasoningEffort: boolean;
@@ -97,7 +105,6 @@ export type QwenTokenPlanCompatPins = {
 export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS: QwenTokenPlanCompatPins = {
   supportsStrictMode: true,
   thinkingFormat: 'qwen',
-  supportsDeveloperRole: false,
   supportsStore: false,
   supportsReasoningEffort: true,
 };
@@ -110,7 +117,6 @@ export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS: QwenTokenPlanCompatPins =
 export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS: QwenTokenPlanCompatPins = {
   supportsStrictMode: true,
   thinkingFormat: 'qwen',
-  supportsDeveloperRole: false,
   supportsStore: false,
   supportsReasoningEffort: false,
 };
