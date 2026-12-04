@@ -381,23 +381,28 @@ whose last ones read `... they are a judgement about prose, and this command is 
 
 ## 9. The package's three tasks and their exit statuses
 
-Run after the merge of `origin/main`,
+Run on the tree the second merge of `origin/main` left (`38995280a9`,
+over `main` at `73c37d73db`),
 each in its own `systemd-run --user --scope --slice=agent-work.slice`:
 
 - `mise run //package/pi-shared/subagent-driver:lint:types`:
-  exit 0 (`lint-types-after-merge-1.log` in the round's scratch folder).
+  exit 0 (`lint-types-final-2026-12-04.log` in the round's scratch folder).
 - `mise run //package/pi-shared/subagent-driver:lint:oxlint`:
-  exit 0 (`lint-oxlint-after-merge-1.log`);
+  exit 0 (`lint-oxlint-final-2026-12-04.log`);
   `format:oxlint` was run while the work was written,
   and ended `0 warnings and 0 errors` (`format-oxlint-6.log`).
 - `mise run //package/pi-shared/subagent-driver:test:unit`,
   the whole suite:
   exit 0,
-  `Finished in 352.46s`,
-  no `FAIL` line (`keep/test-unit-whole-suite-after-merge-2026-12-04.log`).
+  `Finished in 353.35s`,
+  no `FAIL` line (`keep/test-unit-whole-suite-final-2026-12-04.log`).
 
-The tests were run after the merge,
-not only before it.
+The suite before it,
+run on the tree the first merge left (`2d0aa972b3`),
+was also green in `352.46s`
+(`keep/test-unit-whole-suite-after-merge-2026-12-04.log`).
+The tests were run after each merge,
+not only before the first of them.
 
 ## 10. Each new test file run alone
 
@@ -480,16 +485,21 @@ and why:
   the package's task for the command,
   beside the task of the frame command.
 - six `*.unit.test.ts` files (+1819) and `src/a-file-of-briefs-fixture.ts` (+152).
-- this report, `doc/the-round-that-turns-a-file-of-briefs-into-prompts-batches-and-held-files-2026-12-04.md`,
+- this report,
+  `doc/the-round-that-turns-a-file-of-briefs-into-prompts-batches-and-held-files-2026-12-04.md`,
   which is outside the counts above because they are of the commits before it.
 
 ## 12. Which commit of `main` the work rests on
 
 `9d4668d8057a092f69a000006a174f83654ef509`,
 the commit the worktree was made from.
-The last checks ran after `213af73ce335ddc2e6a42730ec0249bfe6a0d04c`,
-merged in `2d0aa972b3`,
-and the merge left every list
+Two merges of `origin/main` followed:
+`2d0aa972b3`,
+over `main` at `213af73ce335ddc2e6a42730ec0249bfe6a0d04c`,
+and `38995280a9`,
+over `main` at `73c37d73dbee1b40b8366c08890f4cdbf13b2188`,
+which is the tree the last checks ran on.
+Both merges left every list
 both branches added to with both sides' entries:
 `src/index-of-the-round-tools.ts`,
 `README.md` and `mise.toml` merged without
