@@ -145,8 +145,10 @@ impl UpdateReport {
     /// a registry or a process.
     /// 1 is the failure (a lookup failed,
     /// or `outdated` found a movement),
-    /// and `THE_UPDATE_HELD_TOOLS_EXIT_CODE` is the run that wrote the lock and held tools,
+    /// and `THE_UPDATE_HELD_TOOLS_EXIT_CODE` is the run that held tools,
     /// which a caller must be able to tell from both 0 and 1;
+    /// the lock is written only when a row moved,
+    /// so a held tool is reported on a night where nothing moved too;
     /// `outdated` writes nothing,
     /// so a report it reads never answers the held status.
     ///
