@@ -162,14 +162,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "push/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
-    // What: the door of round A3, which a person's own stop calls (`invocation/management_service_stop.rs`);
-    //       its shorter yes/no question waits for the sweep of round B1.
-    // Why:  every item of that file is reachable from the door now, and only `end_the_service_the_note_names`
-    //       still waits for the round that calls it.
-    (
-        "service/service_ended_through_a_pinned_handle.rs",
-        "#[cfg_attr(not(test),allow(dead_code))]",
-    ),
     (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",

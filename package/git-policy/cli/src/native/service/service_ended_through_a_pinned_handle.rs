@@ -181,32 +181,19 @@ pub(crate) fn end_the_service(
 
 /// What:
 ///  Ends the service the note names,
-///  which is what a removed worktree's sweep does,
 ///  and answers whether no service is left behind.
 /// Why:
-///   A sweep acts on the service of this worktree,
+///   The start asks it after a scope of this session's manager made nothing answer,
+///  and the sweep of a removed worktree asks it too;
+///  both act on the service of this worktree,
 /// and the note's birth identity is what says the service is that one.
 ///   A person's own stop reads the door's four answers instead (`end_the_service`),
-/// so it must tell "it was ended" from "its note names no process that is still running",
-/// and this shorter question has no caller in the release until round B1's sweep lands.
+/// because it must tell "it was ended" from "its note names no process that is still running".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// endTheServiceTheNoteNames(dir, instance) // true when the service is not there any more
 /// ```
-// What:
-//  This question waits for its one caller: round B1's removal of a worktree, which answers nothing else.
-// Why:
-//  Every other item of this file is reached from the door a person's stop calls, and only this one has no caller in
-//  the release yet, so the compiler would report it as code nothing uses until B1 lands.
-//  The line goes with that round.
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the sweep of round B1 is this question's only caller in the release (doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md); delete this line when it lands"
-    )
-)]
 pub(crate) fn end_the_service_the_note_names(
     directory: &Path,
     instance: &str,

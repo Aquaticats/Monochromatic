@@ -169,6 +169,51 @@ fn missing_and_non_blob_objects_are_failures_the_reader_survives() {
     remove(root.as_path());
 }
 
+/// What:
+///  A read-ahead that meets an object over the ceiling keeps the reader in step,
+///  answers that object with its own too-large failure,
+///  and answers every other object of the window with its bytes.
+/// Why:
+///  A window writes its request lines before it reads any reply,
+///  so a failure that left its reply in the pipe would answer the next request with the wrong object's bytes;
+///  the call that asks for the failed object must read the words its own reply carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // reader.readAhead([small, big, other]); expect(reader.blob(big).failure).toBe('object-too-large'); expect(reader.blob(other)).toEqual(bytes);
+/// ```
+#[test]
+fn a_read_ahead_over_an_oversized_object_keeps_the_reader_in_step() {
+    let root: PathBuf = fixture("reader-read-ahead-oversized");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let first: ObjectId = store_blob(repo.as_path(), b"small\n");
+    let over: ObjectId = store_blob(repo.as_path(), b"an object longer than eight bytes\n");
+    let last: ObjectId = store_blob(repo.as_path(), b"last\n");
+    // Eight bytes cannot hold the middle object, so its reply takes the refusable path inside the window.
+    let mut subject: ObjectReader = start_object_reader_within(
+        Path::new(REAL_GIT),
+        prefix(repo.as_path()).as_slice(),
+        &[],
+        crate::transaction_git::object_reader_terms(),
+        8,
+    )
+    .expect("reader starts");
+    super::reset_turns();
+    subject.read_ahead(&[&first, &over, &last]);
+    // One window of request lines is one turn, whatever one of its replies says.
+    assert_eq!(super::turns(), 1, "the whole read-ahead is one turn");
+    assert_eq!(&subject.blob(&first).expect("first read")[..], b"small\n");
+    let failure: CandidateError = subject.blob(&over).expect_err("over the ceiling");
+    assert_eq!(failure.failure, CandidateFailure::ObjectTooLarge);
+    assert!(failure.message.contains(over.as_str()), "{failure}");
+    // The reply after the refused one was read in the same window, so the reader stayed in step.
+    assert_eq!(&subject.blob(&last).expect("last read")[..], b"last\n");
+    // Neither the refused object nor a remembered reply costs a further turn.
+    assert_eq!(super::turns(), 1, "the reads after the window cost no turn");
+    drop(subject);
+    remove(root.as_path());
+}
+
 /// `HEAD` resolves to the current commit,
 ///  and to nothing in a repository without commits.
 #[test]
