@@ -550,9 +550,17 @@ fn an_amendment_whose_private_index_went_before_its_tree_refuses_and_lands_nothi
 ///  and it exited `0`.
 ///  The pause is the instant the shadow stands and the child has not started,
 ///  and the control removes the one file and releases it.
+///  A detached `HEAD` is what makes the service defer to real `git commit`
+///  (`config_needs_native` and `forced` in `service_prepare.rs`),
+///  so without it the service builds the commit itself and this child never starts.
 #[test]
 fn a_commit_whose_private_index_went_before_git_starts_refuses_and_lands_nothing() {
     let case: Case = case("index-gone-at-build-start");
+    git(
+        &case.fixture,
+        &case.repo,
+        &["switch", "--detach", "--quiet"],
+    );
     let before: String = tip(&case);
     let (seen, index): (Observed, PathBuf) =
         commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, BUILD_START);
