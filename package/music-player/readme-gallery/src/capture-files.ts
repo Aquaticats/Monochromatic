@@ -26,6 +26,10 @@ import { PROGRAMS, } from './programs.ts';
  Strips a screenshot's metadata with the system ImageMagick, the way the recorded gallery did, so the committed file
  holds no date, time or device table.
 
+ The color type is fixed at 6 (truecolour with alpha) rather than left to ImageMagick, which writes a paletted file for
+ an image of 256 colours or fewer and then adds a `PLTE` chunk: a page that is mostly one flat surface, such as the
+ Licenses page, came out that way, and the gallery's chunk check keeps only `IHDR`, `IDAT` and `IEND`.
+
  @param input - the compositor's own PNG
 
  @param output - the file to write
@@ -56,6 +60,8 @@ export async function stripPng(
       '-strip',
       '-define',
       'png:exclude-chunks=date,time',
+      '-define',
+      'png:color-type=6',
       output,
     ],
   },);
@@ -139,6 +145,8 @@ export async function cropPng(
       '-strip',
       '-define',
       'png:exclude-chunks=date,time',
+      '-define',
+      'png:color-type=6',
       output,
     ],
   },);

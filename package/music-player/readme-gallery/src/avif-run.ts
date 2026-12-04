@@ -49,16 +49,80 @@ import {
 } from './records.ts';
 import {
   readAndroidCapturesRecord,
+  readAvifRecordOrNone,
   readCapturesRecord,
 } from './records-readers.ts';
+
+/**
+ The AVIF record a run writes: for each image of the two captures, in their order, what this run measured, or else what
+ an earlier run's record holds for it, so a run narrowed to one image keeps every other image's measurements.
+
+ An image that neither run measured has no entry, and an entry of the earlier record whose image no capture holds any
+ more is dropped, so the record never names a file the captures do not.
+
+ @param names - every image of both captures, in the order the run walks them
+
+ @param previous - the record an earlier run wrote, with no images when none did
+
+ @param searched - what this run measured, which replaces the earlier run's entry for the same image
+
+ @returns the record to write
+
+ @example
+ ```ts
+ carriedAvifRecord({ names: ['a', 'b',], previous: { images: [a1, b1,], }, searched: [a2,], },); // { images: [a2, b1,] }
+ ```
+ */
+export function carriedAvifRecord(
+  {
+    names,
+    previous,
+    searched,
+  }: {
+    readonly names: readonly string[];
+    readonly previous: AvifRecord;
+    readonly searched: AvifRecord['images'];
+  },
+): AvifRecord {
+  /**
+   The earlier run's entries by image name.
+   */
+  const earlier = new Map(previous.images
+    .map(function byName(image,) {
+      return [
+        image.name,
+        image,
+      ] as const;
+    },),);
+  /**
+   This run's entries by image name.
+   */
+  const fresh = new Map(searched.map(function byName(image,) {
+    return [
+      image.name,
+      image,
+    ] as const;
+  },),);
+  return {
+    images: names.flatMap(function entryOf(name,) {
+      /**
+       The entry this image keeps: this run's, else the earlier run's, else none.
+       */
+      const kept = fresh.get(name,) ?? earlier.get(name,);
+      return kept === undefined ? [] : [kept,];
+    },),
+  };
+}
 
 /**
  Searches the AVIF settings of every captured PNG of both halves, writes the AVIFs into the gallery's asset folder,
  records every candidate measured, and writes the list of captures.
 
- @param only - image name to search alone, or the empty string
+ @param only - image name to search alone, or the empty string; the other images keep what the earlier run's record
+ holds for them, in the record and in the list of captures
 
- @throws CheckFailureError when a capture's PNG is missing, or no candidate reaches the threshold
+ @throws CheckFailureError when a capture's PNG is missing, the earlier record is unreadable, or no candidate reaches the
+ threshold
 
  @example
  ```ts
@@ -125,7 +189,13 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
     avifScore: number;
     avifSettings: string;
   }>();
-  for (const entry of [
+  /**
+   Every image of both captures, in the order of the two captures, with the PNG each comes from.
+   */
+  const entries: readonly {
+    readonly input: string;
+    readonly name: string
+  }[] = [
     ...(desktop?.images ?? []).map(function desktopEntry(image,) {
       return {
         input: join(
@@ -146,7 +216,12 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
         name: image.name,
       };
     },),
-  ]) {
+  ];
+  /**
+   What an earlier run measured, which a run narrowed by `only` keeps for every image it does not search again.
+   */
+  const previous = await readAvifRecordOrNone(paths.avifRecord,);
+  for (const entry of entries) {
     if ((only !== '') && (entry.name !== only))
       continue;
     /**
@@ -176,23 +251,31 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
       measurements: report.measurements,
       name: entry.name,
     },);
+  }
+
+  /**
+   The record of every candidate measured, this run's and, for the images it did not search, the earlier run's.
+   */
+  const record = carriedAvifRecord({
+    names: entries.map(function nameOf(entry,) {
+      return entry.name;
+    },),
+    previous,
+    searched,
+  },);
+  for (const image of record.images) {
     listed.set(
-      entry.name,
+      image.name,
       {
-        avifBytes: report.chosen
+        avifBytes: image.chosen
           .bytes,
-        avifScore: report.chosen
+        avifScore: image.chosen
           .score,
-        avifSettings: settingsName(report.chosen
+        avifSettings: settingsName(image.chosen
           .settings,),
       },
     );
   }
-
-  /**
-   The record of every candidate measured.
-   */
-  const record: AvifRecord = { images: searched, };
   await writeFile(
     paths.avifRecord,
     `${JSON.stringify(

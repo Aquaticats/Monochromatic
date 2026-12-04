@@ -30,6 +30,7 @@ import {
   loadRunConfig,
   type RunConfig,
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/config.ts';
+import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import {
   CheckFailureError,
   expect,
@@ -52,10 +53,12 @@ import {
   RAW_SHOTS_DIRECTORY,
   SESSION_DIRECTORY,
   SHARED_DATA_DIRECTORY,
+  TRASH_LIBRARY_DIRECTORY,
 } from './capture-run.ts';
 import { runOneSession, } from './capture-session.ts';
 import {
   type CaptureSession,
+  type LibraryName,
   SESSIONS,
 } from './capture-sessions.ts';
 import {
@@ -120,9 +123,9 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
     SHARED_DATA_DIRECTORY,
   );
   /**
-   The three libraries, each made when missing; the two built ones are checked for their first file.
+   The libraries a session may open, each made when missing; the three built ones are checked for their first file.
    */
-  const libraries = {
+  const libraries: Readonly<Record<LibraryName, string>> = {
     gallery: join(
       request.scratchRoot,
       LIBRARY_DIRECTORY,
@@ -135,6 +138,18 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
       request.scratchRoot,
       EMPTY_LIBRARY_DIRECTORY,
     ),
+    'trash-light': join(
+      request.scratchRoot,
+      TRASH_LIBRARY_DIRECTORY,
+      'light',
+      LIBRARY_DIRECTORY,
+    ),
+    'trash-dark': join(
+      request.scratchRoot,
+      TRASH_LIBRARY_DIRECTORY,
+      'dark',
+      LIBRARY_DIRECTORY,
+    ),
   };
   await Promise.all([
     ensureDirectory(rawShots,),
@@ -144,6 +159,8 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
     ensureDirectory(libraries.gallery,),
     ensureDirectory(libraries.loose,),
     ensureDirectory(libraries.empty,),
+    ensureDirectory(libraries['trash-light'],),
+    ensureDirectory(libraries['trash-dark'],),
   ],);
   await requireFirstFile({
     directory: libraries.gallery,
@@ -157,6 +174,16 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
       ?.relativePath
       ?? '',
   },);
+  await Promise.all([
+    copyLibrary({
+      from: libraries.gallery,
+      to: libraries['trash-light'],
+    },),
+    copyLibrary({
+      from: libraries.gallery,
+      to: libraries['trash-dark'],
+    },),
+  ],);
 
   /**
    The compositor the toolchain installed, which hosts every session.
@@ -255,6 +282,54 @@ async function requireFirstFile(
     ),),
     message: `the library ${directory} holds no ${file}; write it with `
       + '"mise run //package/music-player/readme-gallery:library" before capturing',
+  },);
+}
+
+/**
+ Fills a library folder with a copy of the gallery library, so the session that moves a file to the trash leaves every
+ other session a whole library.
+
+ The copy is a reflink one where the file system can clone blocks, which is what this machine's home pool does, so the
+ 411 MB library costs a few inodes rather than a second copy's bytes; a file system that cannot clone falls back to a
+ plain copy. Files already in the folder are written over, which restores whatever an earlier run moved to the trash.
+
+ @param from - the gallery library to copy
+
+ @param to - the folder the copy lands in
+
+ @throws CheckFailureError when `cp` fails
+
+ @example
+ ```ts
+ await copyLibrary({ from: '/work/Music', to: '/work/trash-light', },);
+ ```
+ */
+async function copyLibrary(
+  {
+    from,
+    to,
+  }: {
+    readonly from: string;
+    readonly to: string;
+  },
+): Promise<void> {
+  /**
+   What `cp` printed and how it ended.
+   */
+  const copied = await runCommand({
+    command: 'cp',
+    args: [
+      '--recursive',
+      '--reflink=auto',
+      '--force',
+      `${from}/.`,
+      to,
+    ],
+    timeoutMs: 600_000,
+  },);
+  expect({
+    condition: copied.status === 0,
+    message: `cp could not copy ${from} into ${to}: ${copied.stderr}`,
   },);
 }
 

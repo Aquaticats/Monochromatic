@@ -329,6 +329,10 @@ await describe({
               'folders',
               'search',
               'settings',
+              'licenses',
+              'details',
+              'paused',
+              'search-none',
             ],);
           },
         },),
