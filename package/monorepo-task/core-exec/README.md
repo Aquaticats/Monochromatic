@@ -374,8 +374,8 @@ the checks after the update run,
 and the night is not counted failed.
 The owner reads each held tool's id and the reason the command printed,
 once,
-in the journal,
-the notification and the commit body.
+in the notification and the issue the night opens,
+while the journal carries the night whole every time.
 The first night a tool is held opens one issue,
 titled `toolchain update held <tool id>`,
 labeled `needs-triage`,

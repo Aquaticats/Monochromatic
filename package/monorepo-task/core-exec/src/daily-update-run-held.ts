@@ -121,14 +121,26 @@ export async function runHoldingTools({
     tools: reading.tools,
     unread: reading.unread,
   },),);
-  if (reading.tools.length === 0) {
+  /**
+   Whether the report named no held tool this run could read.
+   */
+  const namedNone = reading.tools
+    .length
+    === 0;
+  /**
+   Whether it held a line this run could not read.
+   */
+  const heldUnread = reading.unread
+    .length
+    > 0;
+  if (namedNone) {
     told.push(noHeldToolNamed({
       groupName: group.name,
       commandLabel: command.label,
       unread: reading.unread,
     },),);
   }
-  else if (reading.unread.length > 0) {
+  else if (heldUnread) {
     told.push(notCleanNight({
       groupName: group.name,
       commandLabel: command.label,

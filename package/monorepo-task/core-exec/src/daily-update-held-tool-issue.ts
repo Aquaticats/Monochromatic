@@ -275,15 +275,24 @@ export async function reportHeldTools({
       }${outcome.reason === '' ? '' : ` (${outcome.reason})`}`,
     );
     /**
-     The tool this issue is for, absent when the outcomes and the held tools came out of step.
+     The entry this issue was rendered from, absent when the outcomes and the held tools came out of step.
      */
-    const tool = held[index]?.tool;
+    const entry = held[index];
+    /**
+     The tool it names, absent for the same reason.
+     */
+    const tool = (entry === undefined) ? undefined : entry.tool;
     // The owner is told once: on the night the tool's first issue is opened, or the night its publication failed. A second
     // night that meets the same hold comments on that issue and leaves the journal to carry the night, because the tool
     // was already named and a hold that lasts a week would otherwise stand on the desktop every morning.
     if ((outcome.action !== 'commented') && (tool !== undefined)) {
+      /**
+       The issue's title and what became of it.
+       */
+      const became = outcomeWords(outcome,);
       problems.push(
-        `${outcome.issue.title}: ${outcomeWords(outcome,)}`,
+        `${outcome.issue
+          .title}: ${became}`,
         heldToolLine(tool,),
       );
     }

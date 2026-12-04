@@ -221,7 +221,9 @@ export function endOfWord({
    reaches.
    */
   const first = text.slice(from,)
-    .split(SPACE,)[0] ?? '';
+    .split(SPACE,)
+    .at(0,)
+    ?? '';
   return from + first.length;
 }
 
