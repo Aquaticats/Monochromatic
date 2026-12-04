@@ -2299,14 +2299,11 @@ Beside a held file a pass keeps two dotted files of its own,
 which a reader of the queue skips:
 one says that a pass is starting that entry,
 and one counts the starts of it that have failed.
-The folder of set-aside batches sits beside the waiting and started folders.
 
 ### `start-held-batches-at-the-writers-pace`
 
 `--waiting-folder`,
 `--started-folder`,
-`--set-aside-folder`,
-`--failed-starts-before-set-aside`,
 `--gate`,
 `--launcher`,
 `--runs-folder`,
@@ -2338,12 +2335,12 @@ which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
 and the launcher keeps its own machine-wide question.
 
 A start that fails ends its batch with one line naming it as not started and why,
-and the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,
-so the pass that follows takes the same batch again:
+the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,
+and this same pass goes on to the entry behind it:
 
 ```text
 2026-12-02T09:00:00-05:00 starting the held batch a-round (the pool cut 0 run(s) in the last 15 minutes; ...)
-2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder (3 of 7 failed starts)
+2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder (3 failed starts)
 ```
 
 The reason is the launcher's own `FAILED TO START:` line when it printed one,
@@ -2355,46 +2352,30 @@ A gate that could not answer is no gate:
 the pass holds the whole queue and says what the gate did,
 because a gate's silence is the one state a pass may never read as `yes`.
 
-An entry whose start fails again and again would then hold every entry behind it for ever,
-and on 2026-11-14 it did:
-the filling unit started nothing from 04:00:14 to 08:40:02 while fifty-seven entries stood behind one entry whose start failed at
-every pass (`doc/handover/agents-at-once-on-this-machine.md`).
-So a pass counts those failed starts,
-and once the count reaches `--failed-starts-before-set-aside` it moves the entry out of the queue into the folder of set-aside batches,
-in a file holding the held file's name,
-the batch's name,
-the reason the launcher gave last and how many failed starts it took:
+A start that failed takes none of the pace a pass is held to,
+so the entry behind the failing one is started by that same pass,
+and a pass ends when it has started as many batches as its pace allows or has tried every entry once.
+The harm a failing entry did before this was the entries waiting behind it:
+the filling unit started nothing from 04:00:14 to 08:40:02 on 2026-11-14,
+108 starts failed at that one first entry,
+and the machine ran no agent for two hours and forty minutes with fifty-seven entries standing
+(`gh issue view 6425`).
+The determination of 2026-12-04 is that no count sets an entry aside
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The session's determination of 2026-12-04T10:10:34-05:00: a failed start never makes the entries behind it wait"):
+an entry whose start failed keeps its file,
+its place in the queue and the count of its failed starts,
+and every pass tries it again and names it with the reason its launcher gave.
+What that gives up is an entry whose start can never succeed:
+it is tried on every pass,
+and named each time,
+until someone mends or removes it.
 
-```text
-SET ASIDE: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); 7 failed start(s) of its file 98-a-round, which is now <runs-folder>/held/set-aside/98-a-round with that reason and that count, and nothing starts for it until a person moves it back
-```
-
-`--failed-starts-before-set-aside` is seven,
-which is seven passes of five minutes,
-thirty-five minutes.
-No record decides the number,
-so it is this round's own choice,
-and it rests on two records of this machine:
-a launcher the day-old cleaner had removed on 2026-12-02 was rebuilt inside the 32 minutes eleven rounds stood unstarted
-(`gh issue view 6893`),
-so a cause a person can mend is mended well inside this bound,
-and the incident of 2026-11-14 spent 04:00:14 to 08:40:02 on one entry,
-108 failed starts over 280 minutes,
-which this bound cuts to 35 minutes while the entries behind it go on.
-Nothing of the count needs a clock:
-what a failed start costs is one launcher run,
-and a pass takes the head of the queue at each of its passes,
-so the bound counts those runs.
-
-That set-aside file is the whole of what a person needs to decide what to do,
-and a person puts the entry back by moving its file into the waiting folder:
-a pass that finds a held file whose content is a set-aside record starts that record's batch and counts its failed starts from
-nothing.
-A set-aside entry costs the pass none of its pace,
-because the queue no longer holds it,
-so the entry behind it is started by that same pass;
-an entry whose start failed again still costs one,
-as it did before.
+The count beside a held file names the file,
+the batch,
+the reason the launcher gave last and how many starts have failed,
+so it is the whole of what a person needs to decide what to do about that entry,
+and a batch that starts leaves no count behind it.
 
 Two passes given one waiting folder read the same queue,
 and until this claim nothing between the listing and the rename of a started batch's file held a held file against another pass:
@@ -2425,6 +2406,9 @@ the claim on the held file 98-a-round named the process 4194305, which is gone, 
 ```
 
 The holder's start tick is what tells it from a later process the kernel gave the same number.
+Two passes that meet the same dead claim at the same instant can both take it,
+because the take-over removes the claim and then links a new one,
+and the pool gate then refuses the second start as already running.
 The claim never moves the held file,
 so a pass killed between its claim and the launcher's return leaves the entry startable by the next pass,
 which says the holder is gone and starts that batch.
