@@ -15,7 +15,7 @@
 //! ```ts
 //! export function updateLoaded(loaded, scope, env, runner, http, host, check, failedLookups, only?: Set<string>): UpdateReport;
 //! function retryAfterSync(ctx, plan, results, synced): void;
-//! function holdWhatTheLockCanKeep(plan, oldTools, results): void;
+//! function holdWhatTheLockCanKeep(results): void;
 //! ```
 
 /// Imports a set sorted by value,
@@ -188,7 +188,7 @@ pub fn update_loaded(
     // if (failedLookups === 'holds') holdWhatTheLockCanKeep(plan.tools, oldTools, results);
     // ```
     if failed_lookups == WhatAFailedLookupMeans::Holds {
-        hold_what_the_lock_can_keep(context.tools, &mut results);
+        hold_what_the_lock_can_keep(&mut results);
     }
     let mut outcomes: Vec<Outcome> = Vec::new();
     for result in &results {
@@ -205,18 +205,26 @@ pub fn update_loaded(
     }
     let mut tools: Vec<LockedTool> = Vec::new();
     for (declaration, result) in loaded.plan.tools.iter().zip(results.iter()) {
-        // What: a held tool the lock has no row for contributes no row to the lock.
-        // Why: a row has to name a version and the artifacts of a lookup that answered, and inventing one for a
-        //  lookup that did not answer would write a version nobody resolved.
+        // What: a held tool contributes the row the lock already holds, and none when the lock holds no row for it.
+        // Why: the row is the lock's own bytes, declaration included, so a plan edit this run could not resolve leaves
+        //  the lock disagreeing with the plan (and names `update <id>`) instead of pairing the new request with the old
+        //  version; a row has to name a version a lookup answered, so a tool the lock never held gets none.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (result.resolution === undefined && result.outcome.kind === 'held') continue;
+        // if (result.outcome.kind === 'held') {
+        //   const locked = oldTools.find((tool) => tool.declaration.id === declaration.id);
+        //   if (locked !== undefined) tools.push(locked);
+        //   continue;
+        // }
         // ```
-        let Some(resolution) = &result.resolution else {
-            if matches!(result.outcome.kind, OutcomeKind::Held { .. }) {
-                continue;
+        if matches!(result.outcome.kind, OutcomeKind::Held { .. }) {
+            if let Some(locked) = find_tool(&old_tools, &declaration.id) {
+                tools.push(locked.clone());
             }
+            continue;
+        }
+        let Some(resolution) = &result.resolution else {
             return Err(ToolchainError::failure(format!(
                 "internal error: {} has no resolution but no failure",
                 declaration.id
@@ -266,31 +274,43 @@ pub fn update_loaded(
 
 /// What:
 /// The hold rule:
-/// every outcome that failed becomes a hold,
-/// and the tool keeps the row the lock holds for it,
-/// or no row at all when the lock has none.
+/// when at least one tool resolved,
+/// every lookup that failed becomes a hold.
 /// Why:
 /// The issue's own words are "A tool whose lookup fails keeps the row the lock holds and is named with the reason.
 /// Every other tool moves and the lock is written."
-/// The row is taken from the lock rather than rebuilt from the plan,
-/// so a held tool's version,
-/// artifacts and declaration are the bytes the lock already had.
+/// Those words need a tool that moved:
+/// a run in which nothing could be resolved keeps today's behaviour,
+/// so an unreachable registry cannot write a lock with no rows in it and call itself a partial success.
+/// The row a held tool keeps is taken from the lock,
+/// bytes and declaration alike,
+/// by the caller that builds the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function holdWhatTheLockCanKeep(oldTools: LockedTool[], results: Resolved[]): void {
+/// function holdWhatTheLockCanKeep(results: Resolved[]): void {
+///   const resolved = results.some((result) => result.outcome.kind !== 'failed');
+///   if (!resolved) return;
 ///   for (const result of results) {
-///     if (result.outcome.kind !== 'failed') continue;
+///     if (result.outcome.kind.type !== 'failed') continue;
 ///     result.outcome = { id: result.outcome.id, kind: { held: result.outcome.kind.reason } };
-///     const locked = oldTools.find((tool) => tool.declaration.id === result.outcome.id);
-///     result.resolution = locked === undefined ? undefined : { version: locked.version, artifacts: locked.artifacts };
 ///   }
 /// }
 /// ```
-fn hold_what_the_lock_can_keep(
-    old_tools: &[LockedTool],
-    results: &mut [Resolved],
-) {
+fn hold_what_the_lock_can_keep(results: &mut [Resolved]) {
+    // What: whether any tool of this run answered at all.
+    // Why: a held tool is what a run reports beside the tools that moved; with none, the run failed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolved = results.some((result) => result.outcome.kind !== 'failed');
+    // ```
+    let resolved: bool = results
+        .iter()
+        .any(|result| return !matches!(result.outcome.kind, OutcomeKind::Failed { .. }));
+    if !resolved {
+        return;
+    }
     for result in results.iter_mut() {
         // What: the failed lookup's reason, or nothing at all when this tool did not fail.
         // Why: the reason is what the held line prints, and a tool that answered keeps its own outcome.
@@ -306,8 +326,8 @@ fn hold_what_the_lock_can_keep(
         else {
             continue;
         };
-        // What: the reason, copied out of the outcome the loop below replaces.
-        // Why: the replacement would drop the borrowed text it needs to build the held line from.
+        // What: the reason, copied out of the outcome the line below replaces.
+        // Why: the replacement would drop the borrowed text the held line is built from.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -317,14 +337,6 @@ fn hold_what_the_lock_can_keep(
         result.outcome.kind = OutcomeKind::Held {
             reason: held,
         };
-        // What: the resolution the lock is built from: the locked row's version and artifacts, or nothing.
-        // Why: this is what "keeps the row the lock holds" means in bytes, and a tool the lock never held gives none.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // result.resolution = locked === undefined ? undefined : { version: locked.version, artifacts: locked.artifacts };
-        // ```
-        result.resolution = find_tool(old_tools, &result.outcome.id).map(keep);
     }
 }
 

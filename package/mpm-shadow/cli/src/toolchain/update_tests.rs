@@ -666,6 +666,108 @@ fn an_update_does_not_publish_over_a_plan_that_changed_while_it_ran() {
 
 //endregion update
 
+//region a held tool whose plan entry this run could not resolve
+
+#[test]
+fn a_held_tool_whose_plan_entry_changed_keeps_the_row_the_lock_holds_and_the_plan_stays_ahead() {
+    let (_directory, scope, env) = super::update_named_tests::locked_scope();
+    let before = read_lock(&scope);
+    let plan = fs::read_to_string(&scope.plan_file).expect("read the plan");
+    fs::write(
+        &scope.plan_file,
+        plan.replace(
+            "\"npm:wrangler@latest\"",
+            "\"npm:wrangler@next\"",
+        ),
+    )
+    .expect("move the request this run cannot resolve");
+    let http = FakeHttp::new();
+    // Every other tool answers exactly what the lock holds, so nothing but the held tool could move.
+    serve_registries(&http, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
+    http.fail(NPM_URL, "timed out");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
+    assert!(!report.has_failures(), "{:?}", report.outcomes);
+    assert!(report.has_holds(), "{:?}", report.outcomes);
+    let after = read_lock(&scope);
+    assert_eq!(
+        row_text(&after, "npm:wrangler"),
+        row_text(&before, "npm:wrangler"),
+        "the held row is the lock's own bytes, its declaration included"
+    );
+    assert_eq!(
+        after
+            .tool("npm:wrangler")
+            .expect("wrangler")
+            .declaration
+            .request
+            .range,
+        "latest",
+        "the new request is not written against the old version"
+    );
+    assert!(
+        !report.wrote,
+        "nothing else moved, so the lock the lock already holds is not written again"
+    );
+    assert_eq!(
+        report.the_status_of_the_work(false),
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+        "a held tool is reported even on a night where nothing moved"
+    );
+    let text = format_update_report(&report, false);
+    assert!(text.contains("held      npm:wrangler"), "{text}");
+    assert!(
+        text.contains("is already current (0 tools moved, 1 tools held)"),
+        "{text}"
+    );
+    // The plan is ahead of the lock, and every command that reads the pair says so instead of installing
+    // the old version under the new request.
+    let disagreement = super::agree::compare(
+        &super::plan::parse_plan(
+            ScopeKind::Repo,
+            &fs::read_to_string(&scope.plan_file).expect("read"),
+            "plan",
+        )
+        .expect("parses"),
+        &parse_lock(
+            ScopeKind::Repo,
+            &fs::read_to_string(&scope.lock_file).expect("read"),
+            "lock",
+        )
+        .expect("parses"),
+    );
+    assert_eq!(
+        disagreement.ids_needing_update(),
+        vec!["npm:wrangler".to_string()]
+    );
+}
+
+#[test]
+fn a_first_update_where_every_lookup_fails_writes_nothing_and_files_the_failures() {
+    let (_directory, scope, env) = registry_scope();
+    let http = FakeHttp::new();
+    http.fail(CRATES_URL, "connection refused");
+    http.fail(NPM_URL, "connection refused");
+    http.fail(PYPI_URL, "connection refused");
+    http.fail(RUST_URL, "connection refused");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
+    assert!(report.has_failures(), "{:?}", report.outcomes);
+    assert!(!report.has_holds(), "{:?}", report.outcomes);
+    assert!(
+        !scope.lock_file.exists(),
+        "a run where nothing could be resolved writes no lock at all"
+    );
+    assert_eq!(report.the_status_of_the_work(false), 1);
+    let text = format_update_report(&report, false);
+    assert!(
+        text.contains("4 lookups failed; toolchain.lock.json was not written"),
+        "{text}"
+    );
+}
+
+//endregion a held tool whose plan entry this run could not resolve
+
 //region a tool whose lookup fails and the row the lock keeps
 
 /// A plan of three tools,
