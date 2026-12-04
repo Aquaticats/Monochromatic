@@ -948,13 +948,19 @@ fn the_six_entry_shapes(root: &Path) -> (ObjectId, Vec<Vec<u8>>, PathBuf) {
     )
     .stdout;
     let mut paths: Vec<Vec<u8>> = Vec::new();
-    for path in listed.split(|byte| *byte == 0) {
+    for path in listed.split(is_nul) {
         if !path.is_empty() {
             paths.push(path.to_vec());
         }
     }
     let sub: PathBuf = repo.join("sub");
     return (base, paths, sub);
+}
+
+/// Whether one byte is NUL,
+///  the terminator Git writes after each field of a `-z` listing.
+fn is_nul(byte: &u8) -> bool {
+    return *byte == 0;
 }
 
 /// The literal pathspecs naming `paths`,
