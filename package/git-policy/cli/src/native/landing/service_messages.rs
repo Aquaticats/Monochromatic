@@ -90,10 +90,6 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
 /// which two refusals of a commit print.
 use crate::service_messages_what_a_failure_gives_a_person::the_built_commit_stands;
 
-// The words for a session that names a place and a program and still starts nothing live beside this file
-// (`service_messages_of_no_service_and_no_manager.rs`), because the rendering of every failure is at its line bound, and
-//  the arm below names their module rather than re-exporting them.
-
 /// What:
 ///  The text for a failure.
 /// Why:
