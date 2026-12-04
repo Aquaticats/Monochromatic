@@ -372,8 +372,13 @@ pub fn run(arguments: &[String]) -> i32 {
     // ```ts
     // if (address has a path && instance !== undefined) writeRecordedGit(recordFile(dirname(address.path), instance), git);
     // ```
-    if let (Bind::Path(socket), Some(instance)) = (&address, named_instance.as_deref()) {
-        let _recorded = crate::real_git_record::written_beside(socket.as_path(), instance, git.as_path());
+    if let (Bind::Path(socket), Some(instance)) = (&address, named_instance.as_deref())
+        && let Err(error) =
+            crate::real_git_record::written_beside(socket.as_path(), instance, git.as_path())
+    {
+        crate::service_warn!(
+            "the record of the real Git this service runs cannot be written: {error}"
+        );
     }
     let context: LandContext = LandContext {
         git: GitContext {

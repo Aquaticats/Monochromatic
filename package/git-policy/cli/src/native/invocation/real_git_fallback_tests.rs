@@ -151,10 +151,7 @@ fn the_record_beside_the_worktrees_socket_wins_over_the_unit_text() {
     std::fs::create_dir(root.join("beside")).expect("directory");
     executable(root.join("beside/git").as_path(), b"\x7fELF beside");
     std::fs::create_dir(root.join("from-the-unit")).expect("directory");
-    executable(
-        root.join("from-the-unit/git").as_path(),
-        b"\x7fELF unit",
-    );
+    executable(root.join("from-the-unit/git").as_path(), b"\x7fELF unit");
     let instance: String = crate::service_instance::instance_of(worktree.join(".git").as_path());
     let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
@@ -162,11 +159,8 @@ fn the_record_beside_the_worktrees_socket_wins_over_the_unit_text() {
     let mut resolution: ResolutionInputs = only_the_wrapper(root.as_path());
     resolution.record_folder = Some(folder.clone());
     resolution.current_directory = worktree.clone();
-    crate::real_git_record::write_recorded_git(
-        record.as_path(),
-        root.join("beside/git").as_path(),
-    )
-    .expect("the record is written");
+    crate::real_git_record::write_recorded_git(record.as_path(), root.join("beside/git").as_path())
+        .expect("the record is written");
     write_unit(root.as_path(), root.join("from-the-unit/git").as_path());
     let resolved: ResolvedGit = resolve_real_git(&resolution).expect("the record is usable");
     assert_eq!(resolved.path, root.join("beside/git"));
@@ -400,30 +394,39 @@ fn process_inputs_name_the_unit_below_an_absolute_runtime_directory_only() {
 ///  so the folder is read from the same two variables the service's own start reads.
 #[test]
 fn process_inputs_name_the_record_folder_below_the_runtime_directory_or_the_home() {
-    let with_variables =
-        |runtime: Option<&str>, home: Option<&str>| -> Option<PathBuf> {
-            let mut environment: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
-            for (name, value) in [("XDG_RUNTIME_DIR", runtime), ("HOME", home)] {
-                if let Some(text) = value {
-                    environment.push((OsString::from(name), OsString::from(text)));
-                }
+    let with_variables = |runtime: Option<&str>, home: Option<&str>| -> Option<PathBuf> {
+        let mut environment: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
+        for (name, value) in [("XDG_RUNTIME_DIR", runtime), ("HOME", home)] {
+            if let Some(text) = value {
+                environment.push((OsString::from(name), OsString::from(text)));
             }
-            return process_resolution_inputs(
-                environment.as_slice(),
-                &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
-            )
-            .expect("process inputs")
-            .record_folder;
-        };
+        }
+        return process_resolution_inputs(
+            environment.as_slice(),
+            &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        )
+        .expect("process inputs")
+        .record_folder;
+    };
     assert_eq!(
         with_variables(Some("/run/user/7"), Some("/home/person")),
         Some(PathBuf::from("/run/user/7/monochromatic-git-policy-cli"))
     );
     assert_eq!(
         with_variables(None, Some("/home/person")),
-        Some(PathBuf::from("/home/person/.run/monochromatic-git-policy-cli"))
+        Some(PathBuf::from(
+            "/home/person/.run/monochromatic-git-policy-cli"
+        ))
     );
-    assert_eq!(with_variables(Some(""), Some("/home/person")), Some(PathBuf::from("/home/person/.run/monochromatic-git-policy-cli")));
+    assert_eq!(
+        with_variables(Some(""), Some("/home/person")),
+        Some(PathBuf::from(
+            "/home/person/.run/monochromatic-git-policy-cli"
+        ))
+    );
     assert_eq!(with_variables(None, None), None);
-    assert_eq!(with_variables(Some("run/user/7"), Some("/home/person")), None);
+    assert_eq!(
+        with_variables(Some("run/user/7"), Some("/home/person")),
+        None
+    );
 }

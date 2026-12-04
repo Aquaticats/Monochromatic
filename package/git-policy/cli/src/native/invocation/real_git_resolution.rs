@@ -2,19 +2,19 @@
 //!  The one resolution of the real Git that every start uses:
 //!  the first real Git on `PATH`,
 //! otherwise the Git a worktree's commit service records beside its socket,
-//! or, for a service an earlier release's unit names, the Git that unit records,
+//! or,
+//! for a service an earlier release's unit names,
+//! the Git that unit records,
 //! with a notice.
 //! Why:
 //!  The coordinator picked,
 //! under the owner's delegation and open to the owner's veto
 //!  (`doc/planning/cli-git-no-self-invocation.md`,
-//! section "Falling back to the Git the commit service was set up
-//!  with"),
+//! section "Falling back to the Git the commit service was set up with"),
 //! that a wrapper which is found but has no real Git after it on `PATH` uses the Git it was set up with instead
 //!  of stopping.
 //! The search of `PATH` stays in `real_git.rs`;
-//! this module adds the fallback after it and the types that
-//!  carry its result,
+//! this module adds the fallback after it and the types that carry its result,
 //! so no caller can take the path and drop the notice.
 //!
 //! In TS you'd write (pseudocode):
@@ -71,9 +71,12 @@ use std::path::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RecordedGit {
     /// What:
-    ///  The file the path was read from: the record beside the worktree's socket, or an earlier release's unit text.
+    ///  The file the path was read from:
+    ///  the record beside the worktree's socket,
+    ///  or an earlier release's unit text.
     /// Why:
-    ///  The failure names it, so a person can read the record and see what it holds.
+    ///  The failure names it,
+    ///  so a person can read the record and see what it holds.
     pub record_file: PathBuf,
     /// The recorded path and the verdict about it.
     pub candidate: SearchedCandidate,
@@ -101,12 +104,14 @@ pub struct ResolvedGit {
 }
 
 /// What:
-///  The Git a worktree's commit service recorded, and the file it was read from:
+///  The Git a worktree's commit service recorded,
+///  and the file it was read from:
 ///  the record beside the socket of this worktree when one is there,
 ///  and otherwise the unit text of an earlier release's service.
 ///  `Option<(PathBuf, PathBuf)>` is the pair or nothing (`[string, string] | undefined`).
 /// Why:
-///  A service a command starts itself writes no unit, so its record is its own file
+///  A service a command starts itself writes no unit,
+///  so its record is its own file
 ///  (`real_git_record.rs`);
 ///  a service a manager started from an earlier release's unit has no such file,
 ///  so the unit that names its Git is read until the units go.
@@ -308,8 +313,11 @@ pub fn resolve_real_git(inputs: &ResolutionInputs) -> Result<ResolvedGit, RealGi
     let kind: CandidateKind =
         classify_candidate(recorded.as_path(), inputs.own_executable.as_path());
     if kind == CandidateKind::RealGit {
-        let notice: String =
-            fallback_notice(inputs.path.as_os_str(), recorded.as_path(), record_file.as_path());
+        let notice: String = fallback_notice(
+            inputs.path.as_os_str(),
+            recorded.as_path(),
+            record_file.as_path(),
+        );
         // `Some(notice)` wraps the line the caller must print.
         return Ok(ResolvedGit {
             path: recorded,

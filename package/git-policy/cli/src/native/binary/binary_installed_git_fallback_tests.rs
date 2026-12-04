@@ -604,7 +604,8 @@ fn the_record_beside(
     runtime: &Path,
     repo: &Path,
 ) -> PathBuf {
-    let instance: String = git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
+    let instance: String =
+        git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
     let folder: PathBuf = runtime.join(git_policy_cli::service_instance::SOCKET_DIRECTORY);
     let mut found: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
         .expect("the folder this worktree's service files sit in")
@@ -636,7 +637,8 @@ fn the_record_beside(
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 ///  the commit service is started by the wrapper itself).
 ///  Nothing is started from the record but the Git it names:
-///  the wrapper starts that file as Git, and the record is never run.
+///  the wrapper starts that file as Git,
+///  and the record is never run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -646,7 +648,8 @@ fn the_record_beside(
 /// expect(later.code).toBe(0); expect(later.stderr).toContain(notice); expect(later.stdout).toContain('git version');
 /// ```
 #[test]
-fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_command_reads_it_back() {
+fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_command_reads_it_back()
+{
     let (fixture, repo, runtime) = super::service_starts::prepared("record-beside-socket");
     let committed: std::process::Output =
         super::service_starts::commit(&fixture, repo.as_path(), runtime.as_path());
@@ -656,11 +659,11 @@ fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_com
         String::from_utf8_lossy(committed.stderr.as_slice())
     );
     let record: PathBuf = the_record_beside(runtime.as_path(), repo.as_path());
-    let written: String = std::fs::read_to_string(record.as_path()).expect(
-        "the server writes the record of the real Git it runs beside the socket it bound",
-    );
+    let written: String = std::fs::read_to_string(record.as_path())
+        .expect("the server writes the record of the real Git it runs beside the socket it bound");
     assert_eq!(
-        written, format!("{REAL_GIT}\n"),
+        written,
+        format!("{REAL_GIT}\n"),
         "the record is one line, and its first line is the real Git's absolute path"
     );
     let wrapper_directory: PathBuf = fixture.root.join("bin");
@@ -673,9 +676,17 @@ fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_com
     );
     let text: String = words(&observed);
     assert_eq!(observed.code, Some(0), "{text}");
+    // What: Git's own answer, compared with the answer the same Git gives when it is run directly.
+    // Why:  The record must name the real Git, and no version figure typed into this control can say that.
+    let directly: Observed = observe(
+        super::support::direct(&fixture)
+            .current_dir(repo.as_path())
+            .args(["--version"]),
+        b"",
+    );
     assert!(
-        output(&observed).contains(STAND_IN_VERSION),
-        "the Git the record names answers the command: {}",
+        observed.stdout.starts_with(directly.stdout.as_slice()),
+        "the Git the record names answers the command, and the wrapper's own announcement follows it: {}",
         output(&observed)
     );
     assert!(

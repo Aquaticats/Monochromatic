@@ -6,8 +6,7 @@
 //!  a path taken from the wrong word,
 //! a relative path,
 //! a file past the bound,
-//!  or a path read as text where it is not
-//! would start the wrong program or name a place that is not there.
+//!  or a path read as text where it is not would start the wrong program or name a place that is not there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,9 +21,9 @@
 use super::{
     read_recorded_git,
     read_recorded_git_from_the_unit,
+    record_file,
     recorded_git_bytes,
     recorded_git_path,
-    record_file,
     service_unit_file,
     worktree_git_dir_above,
     write_recorded_git,
@@ -87,7 +86,8 @@ fn the_record_sits_beside_the_socket_of_its_instance() {
 ///  an empty one and a first line with spaces around it name nothing;
 ///  and a path that is not text is read as the bytes it holds.
 /// Why:
-///   A path is bytes, so reading the record as text named a place with U+FFFD in it (`Path::display`),
+///   A path is bytes,
+///   so reading the record as text named a place with U+FFFD in it (`Path::display`),
 ///  and a relative path would name a different file for each directory the wrapper runs in.
 #[test]
 fn the_recorded_path_is_the_first_absolute_line_and_a_path_that_is_not_text_is_one_too() {
@@ -103,7 +103,9 @@ fn the_recorded_path_is_the_first_absolute_line_and_a_path_that_is_not_text_is_o
     // What a path that is not UTF-8 keeps: every byte the file system gave.
     assert_eq!(
         recorded_git_bytes(b"/opt/git\xff/git\n"),
-        Some(PathBuf::from(std::ffi::OsStr::from_bytes(b"/opt/git\xff/git")))
+        Some(PathBuf::from(std::ffi::OsStr::from_bytes(
+            b"/opt/git\xff/git"
+        )))
     );
 }
 
@@ -138,7 +140,9 @@ fn what_the_service_writes_is_read_back_and_a_file_that_is_not_a_record_names_no
     std::fs::write(&binary, b"/opt/git\xff/git\n").expect("a path that is not text");
     assert_eq!(
         read_recorded_git(binary.as_path()),
-        Some(PathBuf::from(std::ffi::OsStr::from_bytes(b"/opt/git\xff/git")))
+        Some(PathBuf::from(std::ffi::OsStr::from_bytes(
+            b"/opt/git\xff/git"
+        )))
     );
     // A record whose Git is not text is written as the bytes of that path and read back as itself.
     let not_text: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(b"/opt/git\xff/git"));
@@ -256,7 +260,10 @@ fn a_unit_file_is_read_with_a_bound_and_an_unreadable_one_names_nothing() {
         read_recorded_git_from_the_unit(unit.as_path()),
         Some(PathBuf::from("/opt/git/bin/git"))
     );
-    assert_eq!(read_recorded_git_from_the_unit(root.join("missing").as_path()), None);
+    assert_eq!(
+        read_recorded_git_from_the_unit(root.join("missing").as_path()),
+        None
+    );
     assert_eq!(read_recorded_git_from_the_unit(root.as_path()), None);
     let binary: PathBuf = root.join("binary");
     std::fs::write(&binary, b"ExecStart=/bin/s --git /opt/git\xff/git\n").expect("binary file");

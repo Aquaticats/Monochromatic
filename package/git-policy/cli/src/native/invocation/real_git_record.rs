@@ -13,7 +13,8 @@
 //!  A service a command starts itself writes no unit at all
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:94` to `:100`),
 //!  so the record has to be the service's own file:
-//!  the folder of the instance, beside its socket.
+//!  the folder of the instance,
+//!  beside its socket.
 //!  When no real Git follows the wrapper on `PATH`,
 //!  that path is the only recorded one,
 //!  so the resolver (`real_git_resolution.rs`) falls back to it,
@@ -23,7 +24,8 @@
 //!  (`doc/planning/cli-git-no-self-invocation.md`,
 //!  section "Falling back to the Git the commit service was set up with").
 //!  Nothing is started from the record but the Git it names:
-//!  the record is read, and the wrapper starts that file as Git.
+//!  the record is read,
+//!  and the wrapper starts that file as Git.
 //!  The incident that made the wrapper search for a real Git rather than trust a path it wrote was the wrapper
 //!  starting itself again and again (`doc/planning/cli-git-no-self-invocation.md:519`),
 //!  which is about starting a program,
@@ -64,10 +66,14 @@
 /// ```ts
 /// import { MAX_SCRIPT_INSPECTION_BYTES } from './real-git-candidate.ts';
 /// import { SERVICE_UNIT_NAME, runtimeUnitDir } from './service-provision.ts';
+/// import { SOCKET_DIRECTORY } from './service-instance.ts';
+/// import { runtimeDirectory } from './service-host-of-a-worktree.ts';
 /// import { readPlainFile, GIT_FILE_LIMIT } from './plain-file.ts';
 /// import { directoryNamedBy } from './git-directory-of-a-pointer-file.ts';
 /// ```
 use crate::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
+/// `SOCKET_DIRECTORY` is the folder an instance's own files sit in.
+use crate::service_instance::SOCKET_DIRECTORY;
 /// `SERVICE_UNIT_NAME` and `runtime_unit_dir` name an earlier release's unit file,
 ///  which the reader below still reads.
 use crate::service_provision::{
@@ -110,7 +116,8 @@ const EXEC_START_KEY: &str = "ExecStart=";
 ///  so the record sits beside the socket and beside the note that names the process.
 ///  A runtime directory that carries no socket file (one whose path is too long for a socket address,
 ///  so the service listens at an abstract name) has no record either:
-///  the file sits beside the address, and a name with no file has nothing beside it.
+///  the file sits beside the address,
+///  and a name with no file has nothing beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,6 +131,58 @@ pub(crate) fn record_file(
 }
 
 /// What:
+///  The folder an instance's own files sit in,
+///  below the runtime directory a session names or,
+///  when it names none,
+///  below the home.
+///  `Option<PathBuf>` is the folder or nothing.
+/// Why:
+///  The record of a worktree's real Git sits there,
+///  and so does its socket:
+///  a session with no `XDG_RUNTIME_DIR` (a container,
+///  a service's own child,
+///  a cron job) keeps both in `.run` under its home,
+///  which is the rule the service's own start reads (`service_host_of_a_worktree.rs`).
+///  A relative runtime directory names a different folder for each directory a command runs in,
+///  which is no record,
+///  so nothing is looked for below one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordFolderBelow(runtime, home) { const named = runtime ?? (home && join(home, '.run')); return named && isAbsolute(named) ? join(named, 'monochromatic-git-policy-cli') : undefined; }
+/// ```
+pub(crate) fn record_folder_below(
+    runtime: Option<&Path>,
+    home: Option<&Path>,
+) -> Option<PathBuf> {
+    let named: PathBuf = crate::service_host_of_a_worktree::runtime_directory(runtime, home)?;
+    if !named.is_absolute() {
+        // `None` says there is no folder a record could be looked for in.
+        return None;
+    }
+    return Some(named.join(SOCKET_DIRECTORY));
+}
+
+/// What:
+///  An earlier release's service unit below a runtime directory,
+///  when that directory is an absolute path.
+/// Why:
+///   A relative runtime directory would name a different file for each directory a command runs in,
+///  which is no record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unitTextBelow(runtime) { return runtime && isAbsolute(runtime) ? serviceUnitFile(runtime) : undefined; }
+/// ```
+pub(crate) fn unit_text_below(runtime: Option<&Path>) -> Option<PathBuf> {
+    let directory: &Path = runtime?;
+    if !directory.is_absolute() {
+        return None;
+    }
+    return Some(service_unit_file(directory));
+}
+
+/// What:
 ///  The path a record's bytes name:
 ///  its first line,
 ///  when that line is an absolute path.
@@ -134,7 +193,8 @@ pub(crate) fn record_file(
 ///  The bytes are read as themselves and never as text:
 ///  a Git whose path is not UTF-8 still names the file that is there,
 ///  where a text read would name the same place with U+FFFD in it
-///  (the review of `b896c60d97`, finding 6).
+///  (the review of `b896c60d97`,
+///  finding 6).
 ///  A path that holds a line feed is cut at it and then fails the resolver's checks,
 ///  which is the safe outcome.
 ///
@@ -150,7 +210,9 @@ pub(crate) fn recorded_git_bytes(bytes: &[u8]) -> Option<PathBuf> {
     // ```ts
     // const at = bytes.indexOf(0x0a); const first = at === -1 ? bytes : bytes.subarray(0, at);
     // ```
-    let first: &[u8] = match bytes.iter().position(|byte| *byte == b'\n') {
+    let first: &[u8] = match bytes.iter().position(|byte| {
+        return *byte == b'\n';
+    }) {
         Some(at) => &bytes[..at],
         None => bytes,
     };
@@ -184,7 +246,9 @@ pub(crate) fn recorded_git_bytes(bytes: &[u8]) -> Option<PathBuf> {
 /// function readRecordedGit(record) { try { return recordedGitBytes(readFileSync(record)); } catch { return undefined; } }
 /// ```
 pub fn read_recorded_git(record: &Path) -> Option<PathBuf> {
-    return read_within_the_bound(record).as_deref().and_then(recorded_git_bytes);
+    return read_within_the_bound(record)
+        .as_deref()
+        .and_then(recorded_git_bytes);
 }
 
 /// What:
@@ -195,7 +259,8 @@ pub fn read_recorded_git(record: &Path) -> Option<PathBuf> {
 ///  which names a file that is not the Git the service runs.
 ///  The rename is what makes a reader see a whole record or none.
 ///  The temporary file is this process's own:
-///  one service holds one worktree's address, so no second writer of one worktree's record runs beside this one.
+///  one service holds one worktree's address,
+///  so no second writer of one worktree's record runs beside this one.
 ///  The path is written as the bytes it holds and never as its printed form,
 ///  so a Git whose path is not text is recorded as itself.
 ///
@@ -245,34 +310,39 @@ pub(crate) fn write_recorded_git(
 /// What:
 ///  Writes the record of the real Git this service runs,
 ///  beside the socket it bound,
-///  and says nothing when this run serves no instance or has no socket file.
+///  and names the file it wrote.
+///  `std::io::Result<PathBuf>` is the file or the operating system's refusal.
 /// Why:
 ///  The server is the only process that knows both facts,
 ///  and a command whose `PATH` offers no real Git reads them back.
-///  A record that cannot be written is one line of this program's log and no failure of the service:
-///  serving does not depend on it.
+///  The refusal goes to the caller,
+///  which is the service's own mode and writes the one line of its log:
+///  a record that cannot be written must not end a service that can serve,
+///  and this module is reached from the wrapper's own resolution too,
+///  where no service log exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writtenBeside(socket, instance, git) { const record = recordFile(dirname(socket), instance); try { writeRecordedGit(record, git); return record; } catch (e) { warn(...); return undefined; } }
+/// function writtenBeside(socket, instance, git) { const record = recordFile(dirname(socket), instance); writeRecordedGit(record, git); return record; }
 /// ```
 pub(crate) fn written_beside(
     socket: &Path,
     instance: &str,
     git: &Path,
-) -> Option<PathBuf> {
-    // `?` gives up on an address with no folder, which no socket file has.
-    let folder: &Path = socket.parent()?;
-    let record: PathBuf = record_file(folder, instance);
-    if let Err(error) = write_recorded_git(record.as_path(), git) {
-        // `service_warn!` writes one line of this program's own log.
-        crate::service_warn!(
-            "the record of the real Git this service runs cannot be written to {} ({error})",
-            record.display()
+) -> std::io::Result<PathBuf> {
+    // `ok_or_else` turns an address with no folder into the refusal the caller reads; no socket file has none.
+    let folder: &Path = socket.parent().ok_or_else(|| {
+        return std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!(
+                "the socket {} has no folder to write its record in",
+                socket.display()
+            ),
         );
-        return None;
-    }
-    return Some(record);
+    })?;
+    let record: PathBuf = record_file(folder, instance);
+    write_recorded_git(record.as_path(), git)?;
+    return Ok(record);
 }
 
 /// What:
@@ -287,8 +357,9 @@ pub(crate) fn written_beside(
 ///  A `.git` directory and a `.git` pointer file are the two shapes Git itself reads,
 ///  and the file is read as a plain one with the bound a pointer is read with,
 ///  so a pipe or a link at that name cannot hold the command.
-///  A command that names its Git directory another way (`GIT_DIR`, `--git-dir`, a `-C` elsewhere)
-///  is not followed here:
+///  A command that names its Git directory another way (`GIT_DIR`,
+///  `--git-dir`,
+///  a `-C` elsewhere) is not followed here:
 ///  it reads the unit text of an earlier release's service instead,
 ///  and after the units go it keeps the stop.
 ///
@@ -328,14 +399,17 @@ fn git_dir_at(worktree: &Path) -> Option<PathBuf> {
         return Some(name);
     }
     // A pointer file is read as a plain one, never past the bound a `.git` file is read with.
-    let bytes: Vec<u8> =
-        crate::plain_file::read_plain_file(name.as_path(), crate::worktree_convert_inspection::GIT_FILE_LIMIT)
-            .ok()?;
+    let bytes: Vec<u8> = crate::plain_file::read_plain_file(
+        name.as_path(),
+        crate::worktree_convert_inspection::GIT_FILE_LIMIT,
+    )
+    .ok()?;
     return crate::git_directory_of_a_pointer_file::directory_named_by(worktree, bytes.as_slice());
 }
 
 /// What:
-///  A file's bytes, or nothing when it cannot be read or holds more than a record may.
+///  A file's bytes,
+///  or nothing when it cannot be read or holds more than a record may.
 /// Why:
 ///   The bound is the one a launcher record is read with,
 ///  and one byte more than the limit is read,
@@ -482,7 +556,8 @@ pub(crate) fn read_recorded_git_from_the_unit(unit_file: &Path) -> Option<PathBu
     return recorded_git_path(text.as_str());
 }
 
-/// Controls for the record the server writes, the unit text,
+/// Controls for the record the server writes,
+/// the unit text,
 /// and the bounds.
 #[cfg(test)]
 #[path = "real_git_record_tests.rs"]
