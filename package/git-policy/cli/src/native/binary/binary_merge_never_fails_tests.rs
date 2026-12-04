@@ -2117,7 +2117,7 @@ fn a_held_merge_lands_with_the_commit_the_typed_branch_gained_meanwhile() {
     let (_side, said): (String, String) =
         a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "feature");
     assert!(
-        said.contains("that merge has not concluded, so this merge is saved on"),
+        said.contains("has not concluded, so this merge is saved on"),
         "the merge was saved beside the open one: {said}"
     );
     std::fs::write(typed.join("later.txt"), b"later\n").expect("the branch's newer file");
@@ -2200,7 +2200,7 @@ fn a_held_merge_whose_branch_would_conflict_stays_on_its_ref() {
     let (side, said): (String, String) =
         a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "typed");
     assert!(
-        said.contains("that merge has not concluded, so this merge is saved on"),
+        said.contains("has not concluded, so this merge is saved on"),
         "the merge was saved beside the open one: {said}"
     );
     let held: String = git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()])
@@ -2435,6 +2435,7 @@ fn a_checkout_where_the_open_merge_also_changes_a_file_of_its_own(fixture: &Fixt
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=other work"],
     );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     git(
         fixture,
         repo.as_path(),
