@@ -970,16 +970,16 @@ const STAND_IN_INSTANCE: &str = "CLI_GIT_TEST_STAND_IN_INSTANCE";
 #[test]
 #[ignore = "started by another control as a stand-in service of one instance"]
 fn the_stand_in_service_binds_its_address_and_says_nothing() {
-    let Some(runtime) = std::env::var_os(STAND_IN_DIRECTORY) else {
+    let Some(directory) = std::env::var_os(STAND_IN_DIRECTORY) else {
         return;
     };
-    let Some(instance) = std::env::var_os(STAND_IN_INSTANCE) else {
+    let Some(named) = std::env::var_os(STAND_IN_INSTANCE) else {
         return;
     };
     // The instance this stand-in serves, as a name.
-    let instance: String = instance.to_string_lossy().into_owned();
+    let instance: String = named.to_string_lossy().into_owned();
     // The runtime directory it serves in.
-    let runtime: PathBuf = PathBuf::from(runtime);
+    let runtime: PathBuf = PathBuf::from(directory);
     let folder: PathBuf = runtime.join(SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
     // The listener a service holds at this instance's address.
