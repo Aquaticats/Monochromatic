@@ -149,11 +149,17 @@ const PROGRAM: &str = "systemd-run";
 ///  nothing on any later one,
 ///  because a service that answers is never started again.
 ///  A manager re-reading its units answers after the reload,
-///  which was measured at 139,770 ms on 2026-11-12,
-///  and a commit may not pay that,
-///  so a probe that outlasts this bound is a manager this command does without.
-///  Measured on the service-manager container of this round on 2026-12-04:
-///  `MEASUREMENT: PROBE`
+///  which was measured at 139,770 ms on 2026-11-12
+///  (`doc/planning/cli-git-commit-service-without-a-service-manager.md`,
+///  on the branch this rebuild is surveyed from),
+///  and the D-Bus client's own default is 25 s (`BUS_DEFAULT_TIMEOUT` in systemd's source),
+///  so a commit may not pay either,
+///  and a probe that outlasts this bound is a manager this command does without.
+///  Measured on 2026-12-04 in the user manager of this round's rented machine,
+///  by `keep/manager-arms-in-the-guests-own-user-manager.sh`:
+///  twenty probe runs answered in 6 to 7 ms,
+///  and the control arm of one `/bin/true` took 1 ms.
+///  Two seconds is 285 times the slowest of those probes and far below both numbers above.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,9 +176,15 @@ pub(crate) const PROBE_WAIT: Duration = Duration::from_secs(2);
 ///  A scope that reported no leader at all is waited for nothing:
 ///  its server may still come up late,
 ///  and the base's own start binds first,
-///  which the control below proves.
-///  Measured on the service-manager container of this round on 2026-12-04:
-///  `MEASUREMENT: SCOPE_EXTRA`
+///  which the control of the start proves.
+///  Measured on 2026-12-04 in that same user manager,
+///  by twenty interleaved pairs:
+///  a scope's start of `/bin/sleep 0.05` took 57 to 76 ms,
+///  and the direct start beside it 52 to 53 ms,
+///  so the manager's own cost was 17 ms at the median and 24 ms at its slowest.
+///  One second is 42 times that slowest cost and 13 times the whole scoped start;
+///  the base's own wait is already 9.6 times the slowest of 52 cold starts
+///  (`service/wait_ceilings.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
