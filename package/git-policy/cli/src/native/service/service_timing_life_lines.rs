@@ -60,7 +60,7 @@ pub fn retire_line(release: &str) -> String {
 /// ```ts
 /// retireAgainLine('0.6.1-alpha.60') // 'this service is release "0.6.1-alpha.60", has already been asked to leave, and queues nothing'
 /// ```
-pub fn retire_again_line(release: &str) -> String {
+pub(crate) fn retire_again_line(release: &str) -> String {
     return format!(
         "a second retire arrived from a client; this service is release {release:?}, has already been asked to leave, and \
          queues nothing"

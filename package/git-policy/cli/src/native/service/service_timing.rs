@@ -47,6 +47,10 @@
 /// The one line an answered request gets,
 /// with every figure of its wait and its landing.
 pub use crate::service_timing_answered_line::answered_line;
+/// The line a second retire gets,
+/// named through this door like the others and kept inside the crate:
+/// no caller outside it writes that line.
+pub(crate) use crate::service_timing_life_lines::retire_again_line;
 /// The lines about the service's own life:
 /// its start,
 /// a retire request,
@@ -57,7 +61,6 @@ pub use crate::service_timing_life_lines::{
     exit_line,
     in_the_repository_at,
     repository_label,
-    retire_again_line,
     retire_line,
     started_line,
 };
