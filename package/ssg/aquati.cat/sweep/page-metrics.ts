@@ -134,6 +134,31 @@ export type DuplicateName = {
 };
 
 /**
+ One image the browser could not decode.
+
+ A file whose bytes no image decoder reads, such as a Git LFS pointer served as an `.avif`, answers its
+ request with 200 and leaves no console line, so neither the request list nor the console shows it: the
+ publish of 2026-12-04 served every image of the site that way. The image element's `decode()` is the one
+ place the failure shows.
+
+ @internal
+ */
+export type BrokenImage = {
+  /**
+   The address the element fetched, cut to 200 characters.
+   */
+  readonly source: string;
+  /**
+   The element's alternative text, which a visitor sees in the picture's place.
+   */
+  readonly alternative: string;
+  /**
+   What `decode()` rejected with.
+   */
+  readonly reason: string;
+};
+
+/**
  One colour as sRGB bytes with an alpha from 0 to 1.
 
  Declared here rather than written beside each helper, because the probe's helpers take one colour
@@ -247,6 +272,14 @@ export type PageMetrics = {
    */
   readonly duplicateNameCount: number;
   /**
+   Up to twenty images the browser could not decode, in document order.
+   */
+  readonly brokenImages: readonly BrokenImage[];
+  /**
+   Every such image, which can exceed the listed ones.
+   */
+  readonly brokenImageCount: number;
+  /**
    `document.fonts.status` when the probe ran.
    */
   readonly fontsStatus: string;
@@ -266,6 +299,7 @@ export const PROBE_LIST_LIMITS = {
   lowContrast: 40,
   tokens: 80,
   duplicateNames: 10,
+  brokenImages: 20,
 } as const;
 
 /**
@@ -349,12 +383,53 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
    */
   const BODY_TEXT_CONTRAST = 4.5;
 
+  /**
+   How many characters of an image's address a reading keeps.
+   */
+  const IMAGE_SOURCE_LIMIT = 200;
+
   await new Promise<void>(function waitForSettle(resolve,) {
     setTimeout(
       resolve,
       options.settleMilliseconds,
     );
   },);
+
+  /*
+   Every image is asked to load now, those below the fold included, and then to decode, so an image
+   the page would only fetch on scrolling is judged too.
+   */
+  /**
+   Every image element of the page, in document order.
+   */
+  const images = [...document.images,];
+  for (const image of images)
+    image.loading = 'eager';
+  /**
+   Each image's readings: none for one that decoded, one for one that did not.
+   */
+  const imageReadings = await Promise.all(images.map(async function judgeImage(image,): Promise<readonly BrokenImage[]> {
+    try {
+      await image.decode();
+      return [];
+    }
+    catch (error) {
+      return [
+        {
+          source: (image.currentSrc === '' ? image.src : image.currentSrc).slice(
+            0,
+            IMAGE_SOURCE_LIMIT,
+          ),
+          alternative: image.alt,
+          reason: String(error,),
+        },
+      ];
+    }
+  },),);
+  /**
+   The images that did not decode, in document order.
+   */
+  const brokenImages = imageReadings.flat();
 
   /**
    Root element, whose `lang` and custom properties the measurement reports.
@@ -966,6 +1041,12 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
         .duplicateNames,
     ),
     duplicateNameCount: duplicateNames.length,
+    brokenImages: brokenImages.slice(
+      0,
+      options.listLimits
+        .brokenImages,
+    ),
+    brokenImageCount: brokenImages.length,
     fontsStatus: document.fonts
       .status,
   };

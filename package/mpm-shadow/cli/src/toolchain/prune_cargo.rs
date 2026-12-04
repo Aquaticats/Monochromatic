@@ -74,6 +74,9 @@ mod the_tool_folders_no_known_lock_names_tests;
 mod the_version_directories_under_the_toolchain_root;
 /// The versions installed on disk now.
 mod the_versions_on_disk;
+/// The rule the owner set for how much of one tool the pass keeps:
+/// its two newest version names and every version a lock pins.
+pub(crate) mod the_versions_the_pass_keeps;
 /// What a failed run says it has already removed.
 mod what_a_failed_run_says_it_removed;
 /// The cargo versions and release-archive tools the known locks name.

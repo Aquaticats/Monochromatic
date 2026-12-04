@@ -48,66 +48,56 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     The gallery's Android images come from the fixed build (`b2534c88c4`);
     its desktop notice images still show the old placement until next action 2's recapture.
     Both fixes reach users only with the next music player release.
-2.  The owner answered the notice colour question at 2026-12-04T05:04:11-05:00 with "Inverse colours (Recommended)",
-    recorded in D8:
-    the Undo and notice pill takes the inverse surface colour,
-    its text the inverse on-surface colour and its action the inverse primary colour.
-    Round `music-player-notice-pill-inverse-colours-2026-12-04`
-    (unit `pi-music-player-notice-pill-inverse-colours-2026-12-04`,
-    branch `feat/music-player-apps-notice-pill-takes-the-inverse-surface-colours`)
-    built it in both apps;
-    its draft report measured the pill in the running desktop app at 12.765 to 1 against the list in light mode
-    and 16.765 to 1 in dark mode,
-    where the raised surface gave 1.228 and 1.278.
-    It leaves one red test in each app:
-    the theme sweep finds the `Undo` label under the pressed layer below AA 4.5 for some accents,
-    worst 4.387 to 1 (dark scheme,
-    accent `#008758`),
-    because the round tinted the action's hover and pressed layer with the inverse on-surface colour,
-    as the round's brief asked.
-    Material 3's snackbar tints that layer with the label's own colour:
-    Compose's `Snackbar.kt` provides `LocalContentColor provides actionContentColor` around the action,
-    and `SnackbarTokens` give the action label `InversePrimary` in every state.
-    At the default accent that raises the pressed pair from 4.535 to 5.017 to 1 in dark mode
-    and from 5.098 to 5.679 to 1 in light mode,
-    so the next step is to run the sweep with a label-coloured layer
-    and,
-    if every accent holds,
-    make that change on the branch in both apps.
-    The round also drew the pill's focus ring in the pill's neutral text pair,
-    because D117's `primary` ring reaches only 1.725 to 1 and 1.362 to 1 on the pill;
-    the owner answered at 2026-12-04T06:11:56-05:00 with "Accent ring,
-    inverse primary (Recommended)",
-    recorded in D117:
-    on the pill the near ring takes the inverse primary and the outer ring the inverse surface,
-    a change the branch still needs in both apps.
-    No gallery image shows a focused pill,
-    so the ring does not change the recapture.
-    Round `music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`
-    (unit `pi-music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`,
-    started 2026-12-04T06:15:57-05:00 on the same branch and worktree)
-    makes both changes,
-    shows the changed guards failing first,
-    runs the sweeps,
-    and samples the focused ring in the running desktop app.
-    After the branch merges,
-    the coverage worktree merges main,
-    recaptures the sessions that show the `copy`,
-    `details` and `trash` views on both platforms
-    (the Android ones from a debug APK built from main,
-    because `capture:android` installs the APK it finds and builds none),
-    re-encodes their images with `avif -- --only`,
-    refreshes their README links as next action 4 says,
-    and is then removed;
-    main's writer of `doc/captures.md` wraps the list with `monochromatic-lint --stdin --fix`
-    (`src/captures-document.ts`,
-    merged as `f93a862da9`),
-    so the regenerated list passes `markdown/semantic-line-breaks` as the committed one does.
-3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
-    waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
-    unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
-    in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
-4.  `markdown/autofix` for HTML images,
+2.  The Undo and notice pill takes the inverse colours in both apps on main
+    (merge `3f157cb95c`,
+    2026-12-04T09:29:05-05:00;
+    D8 and D117 as amended on 2026-12-04;
+    each app's README says which roles the pill takes and why).
+    Its Undo control's layer takes the label's colour,
+    as Material 3's snackbar does,
+    so the pressed label holds AA for every swept accent,
+    and its focus ring takes the inverse primary near and the inverse surface around it.
+    The second round ended at its wall-clock limit before it sampled the focused ring in the running desktop app;
+    the rendered tests read the ring's bands,
+    and that running-app sample is still not done.
+    The recapture runs in the coverage worktree,
+    which merged main as `999e630fda`:
+    the desktop sessions `two-pane-light`,
+    `two-pane-dark`,
+    `trash-light` and `trash-dark`
+    and the Android sessions `fold-cover-light`,
+    `fold-cover-dark`,
+    `fold-cover-trash-light` and `fold-cover-trash-dark` are shot again,
+    and the four Android notice images are being encoded with `avif -- --only`.
+    The desktop captures showed a defect:
+    the pill's message text sits 6.5 px above the centre of its controls,
+    because its two-line text box sits at the top of the 48 px row
+    (measured with `magick -trim` on `desktop-trash-two-pane-dark.png`).
+    Branch `fix/music-player-desktop-app-the-pill-message-is-centred-beside-its-controls`
+    (worktree `.claude/worktrees/music-player-desktop-pill-message-centred-beside-its-controls-2026-12-04`)
+    fixed it with a guard test shown failing first
+    ("centred at 753.5 px and its dismiss control at 760 px,
+    6.5 px apart"),
+    merged as `59047b2eb8`;
+    on the new captures the text,
+    the `Undo` label and the dismiss glyph share one centre and the pill is still 48 px tall.
+    Those runs also met a defect of the gallery tool:
+    `capture:desktop -- --only <session>` writes `captures.json` with only the images it shot,
+    so four session runs left a record of one image,
+    `avif -- --only` found the other notice images missing ("searched 0 images"),
+    and `doc/captures.md` lost every other desktop entry;
+    the Android capture keeps the entries it did not shoot.
+    Round `music-player-readme-gallery-desktop-capture-of-one-session-keeps-the-other-images-2026-12-04`
+    (unit `pi-music-player-readme-gallery-desktop-capture-of-one-session-keeps-the-other-images-2026-12-04`)
+    fixes the tool.
+    Meanwhile the coverage worktree shoots every desktop session again and encodes every desktop image with `avif -- --only`,
+    so each desktop entry of `doc/captures.md` describes the PNG its AVIF was made from
+    (logs in `~/temp/agent/music-player-notice-recapture-after-the-inverse-pill-2026-12-04-scratch/keep/`).
+    Then it refreshes the README links as next action 3 says,
+    checks that `doc/captures.md` changes only where its images changed,
+    merges,
+    and is removed.
+3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
     on 2026-12-04 the installed 0.5.2-alpha.31 reported neither on the music player README,
@@ -118,11 +108,11 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     and sets `markdown/lfs-image-url` to `{ "severity": "warn", "exclude": ["package/ssg/"] }`;
     `--fix` alone applies only whitespace fixes,
     and a path argument instead of standard input writes nothing back.
-5.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
+4.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
     a media Play key with nothing saved stays untested in the published 0.1.14,
     and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
-6.  Smaller items found on the way:
+5.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`);

@@ -1,0 +1,65 @@
+/* package/ssg/aquati.cat/design/first-screen-directions-2026-12-04/shared.css
+   Shared tokens and parts of the three first-screen directions. The colours repeat src/style/tokens.ts:
+   the two brand hexes and the relative-colour rules that derive the foreground and background from them. */
+@font-face { font-family: Inter; src: url("../../public/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --primary-light: #bf97e3;
+  --primary-dark: #4e318f;
+  --color-fg: oklch(from var(--primary-dark) calc(l * 0.5) calc(c * 0.5) h);
+  --color-bg: oklch(from var(--primary-light) calc(1 - ((1 - l) * 0.01)) calc(c * 0.5) h);
+  --color-surface: oklch(from var(--primary-light) calc(1 - ((1 - l) * 0.25)) calc(c * 0.35) h);
+  --color-link: var(--primary-dark);
+  --color-muted: #555;
+  --color-border: #ddd3e8;
+  --color-accent: var(--primary-dark);
+  --color-on-accent: #fff;
+  --color-focus-ring: #0066cc;
+  --radius: 12px;
+  color-scheme: light dark;
+  font-family: Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: oklch(from var(--primary-light) calc(1 - ((1 - l) * 0.5)) calc(c * 0.2) h);
+    --color-bg: oklch(from var(--primary-dark) calc(l * 0.2) calc(c * 0.5) h);
+    --color-surface: oklch(from var(--primary-dark) calc(l * 0.38) calc(c * 0.55) h);
+    --color-link: var(--primary-light);
+    --color-muted: #b9b0c6;
+    --color-border: #3a3150;
+    --color-accent: var(--primary-light);
+    --color-on-accent: #1a1030;
+    --color-focus-ring: #6db3f2;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); line-height: 1.55; font-size: 1rem; }
+a { color: var(--color-link); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+img { display: block; max-width: 100%; }
+.site-header { display: flex; align-items: center; gap: 8px; padding: 0 16px; min-height: 72px; border-bottom: 1px solid var(--color-border); }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; color: var(--color-fg); text-decoration: none; }
+.brand svg { width: 32px; height: 32px; }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.nav a { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; padding: 0 12px; justify-content: center; color: var(--color-fg); text-decoration: none; font-weight: 600; border-radius: 8px; }
+.nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.nav a:hover { background: var(--color-surface); }
+.nav .icon { font-size: 20px; font-weight: 400; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; font-weight: 700; text-decoration: none; border: 2px solid var(--color-accent); }
+.button.primary { background: var(--color-accent); color: var(--color-on-accent); }
+.button.secondary { color: var(--color-accent); }
+.eyebrow { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); margin: 0 0 8px; }
+.role { color: var(--color-muted); font-size: 0.9rem; margin: 0; }
+.more-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.more-list li { border-top: 1px solid var(--color-border); }
+.more-list a { display: flex; justify-content: space-between; gap: 16px; min-height: 48px; align-items: center; padding: 8px 0; text-decoration: none; color: var(--color-fg); }
+.more-list a span:last-child { color: var(--color-muted); font-size: 0.9rem; white-space: nowrap; }
+.stack { font-size: 1.15rem; font-weight: 600; color: var(--color-muted); margin: -4px 0 16px; }
+.band .stack { color: rgb(255 255 255 / 88%); }
+@media (max-width: 480px) {
+  .site-header { padding: 0 8px; gap: 0; }
+  .brand span.label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nav { gap: 0; }
+  .nav a { padding: 0 8px; }
+}
+.tile-text { display: grid; place-items: center; aspect-ratio: 16 / 10; background: linear-gradient(135deg, var(--primary-light), var(--primary-dark)); color: #fff; font-weight: 800; font-size: 1.6rem; text-align: center; padding: 16px; border-radius: var(--radius); }
+footer { padding: 32px 16px; color: var(--color-muted); text-align: center; font-size: 0.9rem; }

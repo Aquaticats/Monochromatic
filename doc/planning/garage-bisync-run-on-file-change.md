@@ -172,6 +172,7 @@ Then the decision record for directory-watcher is written.
   a conflict there renames both copies and this PC mirrors that within 5 minutes (round 8:
   this PC first).
 - A save that lands inside an upload or between the two passes still makes a `.conflictN` copy (measured);
+  cured on this PC at 2026-12-04T09:00:41-05:00 by `--compare size,checksum` (section "Owner answers, round 9");
   five `main.kdbx.conflict` copies exist now,
   and removing one needs deleting it on both sides in one window.
 - The rclone root cause is drafted upstream and not posted (owner's decision).
@@ -748,6 +749,30 @@ and the coordinating session weighed:
 - Quiet period:
   10 s,
   capped at 60 s.
+
+## Owner answers, round 9 (2026-12-04T08:53:16-05:00)
+
+Asked after a save between the passes made two `.conflict1` copies that morning,
+with the owner's request to fix the conflicts permanently:
+
+- Fix:
+  "Checksum compare (Recommended)".
+  Both passes compare size and MD5,
+  the local side is a hasher overlay,
+  and `--conflict-resolve path2` replaces `newer`,
+  which bisync ignores without times.
+  Proof and measurements:
+  `doc/troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md`,
+  sections "Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00"
+  and "Rolled out on this PC at 2026-12-04T09:00:41-05:00".
+- Where:
+  "Both, PC first (Recommended)":
+  the Mac's agent switched at 2026-12-04T09:17:36-05:00,
+  after this PC ran cleanly.
+
+The settle pass stays;
+with no phantom left it finds nothing to do after an upload,
+and whether to drop it is a question for the owner.
 
 ## Design consequences still to settle
 

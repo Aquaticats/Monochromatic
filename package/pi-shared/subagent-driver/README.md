@@ -13,11 +13,12 @@ Four more commands start those runs:
 `retry-pi-run-start-until-a-pool-has-room` waits for a slot,
 and `start-pi-runs-from-a-batch-list` starts a whole list of runs.
 
-Eight more commands start,
+Nine more commands start,
 hold and wait for rounds the way the coordinating session's own scripts did until 2026-12-02:
 `start-held-batches-at-the-writers-pace` runs one pass over a queue of held batches,
 `start-batches-in-turn-and-say-which-rounds-did-not-start` starts one batch and says which of its rounds did not start,
 `say-whether-a-held-batch-may-start-this-pass` is the test a pass puts to the pools,
+`how-many-cut-rounds-to-resume-this-pass` says how many cut rounds a pass may start again,
 `name-held-batches-the-pool-refuses-past-one-pass` finds a held batch the pool refuses,
 `hold-a-batch-until-every-named-round-has-merged` releases a batch once its rounds have merged,
 `wait-for-the-rounds-a-session-acts-on` waits for a round to merge or end,
@@ -27,6 +28,16 @@ and `write-a-prompt-and-its-batch-entry-from-a-frame` writes a brief out of one 
 The section "Held batches,
 and the tools that start,
 hold and wait for rounds" says what each does and how the session moves to them.
+
+Four commands steer the rounds a session holds and read what they answered,
+which is what the last functions of the session's own scratch folder did until 2026-12-03
+(`gh issue view 6370`):
+`send-a-note-to-each-run-named` publishes one note into each run's inbox,
+`list-the-notes-a-run-was-sent-and-whether-pi-took-each` reads back whether Pi took each note,
+`print-the-whole-final-message-of-a-run` reads a run's whole report out of its session file,
+and `list-unmerged-branches-of-finished-rounds` lists the finished rounds whose branch the integration lacks.
+The section "The functions issue 6370 lists,
+and who owns each" says which items of that list another package owns instead.
 
 Two more commands read the same runs folder:
 `watch-overdue-pi-runs` ends when a run should have come back,
@@ -2284,11 +2295,18 @@ and a started batch's file moves to the folder of started batches.
 The order is read as a number:
 a pass that sorted the names as text took `100-...` before `98-...` and `99-...`,
 which is what the queue held on 2026-12-02.
+Beside a held file a pass keeps two dotted files of its own,
+which a reader of the queue skips:
+one says that a pass is starting that entry,
+and one counts the starts of it that have failed.
+The folder of set-aside batches sits beside the waiting and started folders.
 
 ### `start-held-batches-at-the-writers-pace`
 
 `--waiting-folder`,
 `--started-folder`,
+`--set-aside-folder`,
+`--failed-starts-before-set-aside`,
 `--gate`,
 `--launcher`,
 `--runs-folder`,
@@ -2320,12 +2338,12 @@ which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
 and the launcher keeps its own machine-wide question.
 
 A start that fails ends its batch with one line naming it as not started and why,
-and the batch's file stays in the waiting folder,
+and the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,
 so the pass that follows takes the same batch again:
 
 ```text
 2026-12-02T09:00:00-05:00 starting the held batch a-round (the pool cut 0 run(s) in the last 15 minutes; ...)
-2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder
+2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder (3 of 7 failed starts)
 ```
 
 The reason is the launcher's own `FAILED TO START:` line when it printed one,
@@ -2336,6 +2354,94 @@ so neither the last line of a stack nor a lone closing brace is ever given as th
 A gate that could not answer is no gate:
 the pass holds the whole queue and says what the gate did,
 because a gate's silence is the one state a pass may never read as `yes`.
+
+An entry whose start fails again and again would then hold every entry behind it for ever,
+and on 2026-11-14 it did:
+the filling unit started nothing from 04:00:14 to 08:40:02 while fifty-seven entries stood behind one entry whose start failed at
+every pass (`doc/handover/agents-at-once-on-this-machine.md`).
+So a pass counts those failed starts,
+and once the count reaches `--failed-starts-before-set-aside` it moves the entry out of the queue into the folder of set-aside batches,
+in a file holding the held file's name,
+the batch's name,
+the reason the launcher gave last and how many failed starts it took:
+
+```text
+SET ASIDE: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); 7 failed start(s) of its file 98-a-round, which is now <runs-folder>/held/set-aside/98-a-round with that reason and that count, and nothing starts for it until a person moves it back
+```
+
+`--failed-starts-before-set-aside` is seven,
+which is seven passes of five minutes,
+thirty-five minutes.
+No record decides the number,
+so it is this round's own choice,
+and it rests on two records of this machine:
+a launcher the day-old cleaner had removed on 2026-12-02 was rebuilt inside the 32 minutes eleven rounds stood unstarted
+(`gh issue view 6893`),
+so a cause a person can mend is mended well inside this bound,
+and the incident of 2026-11-14 spent 04:00:14 to 08:40:02 on one entry,
+108 failed starts over 280 minutes,
+which this bound cuts to 35 minutes while the entries behind it go on.
+Nothing of the count needs a clock:
+what a failed start costs is one launcher run,
+and a pass takes the head of the queue at each of its passes,
+so the bound counts those runs.
+
+That set-aside file is the whole of what a person needs to decide what to do,
+and a person puts the entry back by moving its file into the waiting folder:
+a pass that finds a held file whose content is a set-aside record starts that record's batch and counts its failed starts from
+nothing.
+A set-aside entry costs the pass none of its pace,
+because the queue no longer holds it,
+so the entry behind it is started by that same pass;
+an entry whose start failed again still costs one,
+as it did before.
+
+Two passes given one waiting folder read the same queue,
+and until this claim nothing between the listing and the rename of a started batch's file held a held file against another pass:
+both passes took the same head,
+the second start was refused by the pool gate as `ALREADY RUNNING`,
+and the second pass's rename of a file the first had moved failed.
+So a pass claims a held file before it starts it,
+in a dotted file beside it which a reader of the queue skips,
+made by the one call the file system lets name a path once,
+which is the project's rule on concurrency
+(`AGENTS.md`,
+rule `NLK`),
+and it leaves one owner per item and no lock.
+That claim names the process that holds it and the tick the kernel started that process at,
+so a pass that meets a claim can tell a working holder from one that ended without finishing:
+
+```text
+the held file 98-a-round is claimed by the process 4194305, which is still running, so nothing is started for it this pass
+```
+
+A claim whose holder has gone is taken again,
+in one line that says so,
+which is the recorded adoption for the queue of runs
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`):
+
+```text
+the claim on the held file 98-a-round named the process 4194305, which is gone, so this pass took it again
+```
+
+The holder's start tick is what tells it from a later process the kernel gave the same number.
+The claim never moves the held file,
+so a pass killed between its claim and the launcher's return leaves the entry startable by the next pass,
+which says the holder is gone and starts that batch.
+A claim a pass cannot read is not one it takes,
+and the line names the file and why,
+because two passes starting one entry is the harm the claim is for and one entry waiting a pass longer is not:
+
+```text
+the claim on the held file 98-a-round (/w/.98-a-round.claim) could not be read (its content names no process number and start tick), so nothing is started for it: a claim this pass cannot read is not one it may take
+```
+
+An entry waiting on a claim like that one,
+or on a claim whose holder this pass cannot look at,
+costs the pass none of its pace either,
+so it is that entry which waits and only that entry:
+the entries behind it are started by the same pass,
+and every pass prints the line naming the file and why.
 
 `--pass-seconds` is 300,
 which is the unit's own five-minute timetable,
@@ -2489,6 +2595,98 @@ and the line says the loop wrote no line about a cut round.
 A count of the rounds running it cannot read is no `yes` either:
 the line says what the service manager answered,
 and the manager's silence is never read as no rounds running.
+
+### `how-many-cut-rounds-to-resume-this-pass`
+
+`--runs-folder`,
+`--window-seconds`,
+`--ceiling-rounds`,
+`--step`,
+and `--batch-file`.
+
+It prints how many of the cut rounds one pass of the loop that starts cut rounds again may start,
+then one line that says why,
+and,
+given a batch list,
+a third line about what the list holds now:
+
+```text
+1
+the pool cut 0 run(s) in the last 5 minutes; 19 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 1
+```
+
+A run the pool cut inside the window is the five minutes after a cut,
+and those must pass before any cut round starts again,
+so a cut inside the window answers `0`.
+Otherwise the answer is the smaller of the step and the room the ceiling leaves,
+which is the ceiling minus the rounds running,
+and never below zero.
+
+The cuts are the ones the gate counts,
+by the same two texts and over the same summaries:
+`CUT_TEXTS` and `summariesInWindow` in `whether-a-held-batch-may-start-this-pass.ts`.
+The rounds running are counted by `roundsGoingOf` from the listing the service manager gives,
+so neither question is read a second way here.
+A count of the rounds running this command cannot read is no answer at all:
+its one line says what the manager answered,
+it prints no number,
+and it exits non-zero.
+
+Each number is an option,
+and each is the one the record of 2026-12-02 states:
+
+- `--window-seconds` is 300,
+  which is one pass of the loop and longer than the two-minute hold the provider gave that day.
+  The record:
+  "In 23 runs the window that ended first was two minutes off,
+  against the 60,000 ms Pi's retry waits,
+  so the request was not waited for at all"
+  (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
+  section "What a day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00").
+- `--ceiling-rounds` is 20,
+  which this command reads from the gate's own constant (`CEILING_ROUNDS`),
+  so one number in this package owns it rather than two.
+  The handover entry of 2026-12-02T21:23:30-05:00
+  (`doc/handover/cli-git-rust-implementation.md`)
+  states it with the step:
+
+  > the resume loop starts none in the five minutes after a cut,
+  > then up to six a pass,
+  > and neither it nor the starter of held batches goes past twenty rounds running
+
+- `--step` is 6.
+  The record of the same section states both the step and the ceiling:
+
+  > its loop that starts cut rounds again now starts none in the five minutes after a cut,
+  > then up to six a pass,
+  > and never past twenty rounds running,
+  > where it had started none for a quarter of an hour and then two a pass
+
+The six and the ceiling await a measurement under the plugin's wait.
+Commit `afcd6680dc` (2026-12-02T23:21:06-05:00) changed the premise:
+a request now waits out a short window instead of ending its run,
+so a cut inside the window means something other than what it meant on 2026-12-02,
+and the six and the ceiling were read under the older behaviour
+(that record's section "What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again").
+A session measures them again under the plugin's wait;
+this package does not,
+because a measurement of the pool takes many rounds and provider requests.
+
+Given `--batch-file`,
+the command keeps the list to the answer:
+those of its rounds that have waited longest,
+where a round's wait is the moment of its newest finished run,
+and a round with no finished run has waited since the beginning.
+The file is written whole under a dotted name and renamed into place,
+so a launcher never reads half a list.
+A pass that may start none keeps the whole list:
+the list is the queue the pass after it starts,
+and the answer alone tells a launcher to start none.
+A list that cannot be read,
+or that is no list of entries,
+is one line naming the file and why,
+and a non-zero status with no number:
+nothing of the file is written before the whole of it is known.
 
 ### `name-held-batches-the-pool-refuses-past-one-pass`
 
@@ -2831,6 +3029,117 @@ wrote /home/a/temp/agent/pi-runs/a-round-prompt.md (628 words) and /home/a/temp/
 A limit the caller leaves out is the launcher's own default,
 never a number this command invented.
 
+### `write-the-prompts-and-batches-of-a-file-of-briefs`
+
+`--briefs`,
+`--first-order`,
+`--waiting-folder`,
+`--frame-for-a-driver-host-round`,
+`--already-handled`,
+`--runs-folder`,
+`--provider`,
+and `--model`.
+
+A session that writes briefs writes them as one file,
+and this command is what turns that file into what starts each round:
+a prompt in the runs folder,
+a batch list of one entry,
+and,
+for a brief that waits on nothing,
+a held file in the queue of held batches at the next order.
+It starts nothing and merges nothing.
+
+A brief is one JSON object whose keys are exactly `kind`,
+`name`,
+`branch_type`,
+`title`,
+`body`,
+`report`,
+`files`,
+`waits_for`
+and `sized_as`.
+`kind` is `wrapper-rented` or `driver-host`,
+`branch_type` is one of `fix`,
+`feat`,
+`test`,
+`refactor`
+and `docs`,
+`body` begins `## What this is` and holds `## Your task` and `One thing:`,
+and `sized_as` is `fix with a control` or `cheapest safe change and one control`.
+The round's branch is its `branch_type` and its name,
+as `feat/a-round`.
+
+The frame follows the brief's kind.
+A `wrapper-rented` brief takes `wrapper-round-on-a-rented-machine`.
+Every `driver-host` brief takes the frame `--frame-for-a-driver-host-round` names,
+and that option is required as soon as the file holds one such brief:
+a read-only round and a round that changes a package are both on this workstation,
+and the brief's kind names neither,
+so a default would hand a read-only round a frame that lets it write.
+A frame name outside the three this package ships is refused.
+No machine prefix is inserted:
+a wrapper round's prefix stands in the brief's own `body`,
+and `next-free-machine-prefix` is how the session chooses one.
+
+Every brief of the file is checked before anything is written,
+so a file whose fourth brief is wrong writes no prompt for its first.
+A brief that fails a check gets one line naming the brief and the key or rule it failed,
+and the command exits nonzero with nothing written for it and nothing queued:
+
+```text
+/home/a/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
+```
+
+That line is one run's own of 2026-12-04,
+with the round's scratch folder written as `/home/a/temp/agent`,
+as the sections above write it.
+
+The checks are the brief's shape,
+the values each key reads,
+the three sentences its body carries,
+two briefs of one name,
+and the one rule that keeps two rounds off one file:
+no two briefs name one file unless the later one waits for the earlier,
+which is read from `files` and `waits_for`.
+A file whose later brief names a file its earlier brief names and does not wait for it writes nothing at all,
+and its line names both briefs:
+
+```text
+/home/a/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
+```
+
+A brief whose `waits_for` is empty is held at the next order:
+`--first-order` is the order the first of them takes,
+and the command prints the next free order as its last line.
+A brief that waits is written and not held,
+and its line names the rounds it waits for,
+because a hold is what releases it,
+and `hold-a-batch-until-every-named-round-has-merged` is the command the session runs once they have merged.
+`--already-handled` names a round whose brief the session has already written and held:
+nothing is written for it and it takes no order,
+so a session that adds a brief to the file runs the command again without writing the others twice.
+No day is typed into a batch list's name:
+it is `batch-of-<the day the command runs on>-<the round's name>.json`,
+and the held file's content is the round's name.
+The provider and the model are the virtual writer's unless `--provider` names another.
+
+```text
+a-round: prompt /home/a/temp/agent/pi-runs/a-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
+b-round: prompt /home/a/temp/agent/pi-runs/b-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
+c-round: prompt /home/a/temp/agent/pi-runs/c-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
+the next free order is 100
+```
+
+Those four lines are one run's own of 2026-12-04,
+with the round's scratch folder written as `/home/a/temp/agent`.
+
+A prompt and a batch list are written under a dotted name and renamed into place,
+as `write-a-prompt-and-its-batch-entry-from-a-frame` writes them,
+and a held file is written the same way by `holdBatch`.
+The session's further policies about a brief's wording stay the session's own:
+they are a judgement about prose,
+and this command is not their owner.
+
 ## Moving the session's queue from its scratch scripts to these commands
 
 The scratch scripts stay where they are until this branch has merged;
@@ -2892,7 +3201,17 @@ so its own commands read the repository the rounds belong to.
 5.
    Replace the hold scripts of the rounds still held with `hold-a-batch-until-every-named-round-has-merged` and the wait scripts with `wait-for-the-rounds-a-session-acts-on`,
    and use `write-a-prompt-and-its-batch-entry-from-a-frame` for the next brief.
-   The scratch copies are then no longer what runs and may be deleted.
+6.
+   Steer a round with `send-a-note-to-each-run-named` instead of writing into its `inbox/` by hand,
+   which is the write that stopped a start on 2026-11-27,
+   and read whether Pi took the note with `list-the-notes-a-run-was-sent-and-whether-pi-took-each`.
+   Read a round's whole report with `print-the-whole-final-message-of-a-run`,
+   and read which finished rounds are still unmerged with `list-unmerged-branches-of-finished-rounds`
+   instead of the listing script.
+   The scratch copies are then no longer what runs and may be deleted,
+   and the session deletes them once this branch has merged,
+   never a round (`AGENTS.md`,
+rules `PX2` and `SGO`).
 
 ## Reviewing a change
 
@@ -3426,6 +3745,95 @@ A run folder with no summary is a run that has not ended,
 and a name in the runs folder that is a batch list or a unit's output file is not a run:
 neither is a failure of the read.
 
+### `report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer`
+
+A Claude Code subagent that lives long reads its whole context again with every answer,
+so a session replaces a merge owner once the context read with an answer passes a mark.
+The owner set that mark on 2026-12-01 at 250,000 tokens,
+with a brief of at most 1,500 words for the successor:
+
+> So each merge owner writes a brief of at most 1,500 words for a successor,
+> the session starts a fresh Sonnet agent from it,
+> and the session replaces that agent again whenever the context it reads with an answer passes 250,000 tokens,
+> which a script reads from the agent's transcript.
+
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred,
+and the answer on who merges",
+lines 6245 to 6248.)
+The page's own measurement of what the mark buys is at lines 6225 and 6226:
+"Had no answer read more than 250,000 tokens,
+the context read would have been 45% to 47% of what it was".
+This command is the reader that quote calls a script:
+it lived under `~/temp/agent/` until issue 6876 gave it a place in this package,
+where the day-old cleaner no longer takes it.
+
+The mark is the caller's:
+the command holds no figure of its own,
+because the number is the owner's answer to the session,
+and the unit that runs the command carries it.
+
+Without `--mark-tokens` it reports one line per transcript,
+and exits 0.
+
+```text
+# a-merge-owner.jsonl a-session-with-no-usage.jsonl an-owner-below-the-mark.jsonl
+a-merge-owner.jsonl | answers 2 | read in all 0.6 M | newest answer read 311 k | lines not json 0
+a-session-with-no-usage. | answers 0 | read in all 0.0 M | newest answer read 0 k | lines not json 0
+an-owner-below-the-mark. | answers 1 | read in all 0.1 M | newest answer read 121 k | lines not json 0
+```
+
+A line names the transcript by its file name cut to 24 characters,
+the answers it holds,
+the whole read in millions to one decimal,
+the newest answer's read in whole thousands,
+and the lines that are not JSON.
+An answer is one row per `message.id`,
+whose `type` is `assistant` and whose `message` holds a `usage`,
+and its read is `input_tokens` plus `cache_creation_input_tokens` plus `cache_read_input_tokens`:
+the tokens the answer wrote are not the context it read.
+A message id repeats because a resumed or forked session writes the rows it inherited again,
+and a line that is not JSON is a write the transcript has not finished.
+
+With `--mark-tokens`,
+`--bound-seconds`,
+`--period-seconds`
+(120 by default,
+the session's own pause)
+and the transcripts,
+it waits until one transcript's newest answer has read more than the mark,
+naming that transcript and its counts,
+and exits 0;
+at the bound it says that none passed it and exits 1.
+
+```text
+# --mark-tokens=250000 --bound-seconds=3600 /sessions/a-merge-owner.jsonl
+PAST THE MARK: a-merge-owner.jsonl read 311 k tokens with its newest answer, of 2 answers, 0.6 M in all, mark 250000
+```
+
+```text
+# --mark-tokens=250000 --bound-seconds=3 --period-seconds=1 /sessions/an-owner-below-the-mark.jsonl
+no transcript passed 250000 tokens before the bound of 3 seconds
+```
+
+A transcript that cannot be read stops the command with one line naming the file and the operating system's reason,
+and exits 2 with no count reported at all,
+because a count of zero answers reads as an agent that has answered nothing:
+
+```text
+# /sessions/no-such-transcript.jsonl
+/sessions/no-such-transcript.jsonl: the transcript could not be read (ENOENT: no such file or directory, open '/sessions/no-such-transcript.jsonl')
+```
+
+It reads token counts alone.
+No message's text is read out,
+kept or printed,
+and a line the parser refused is counted without the parser's own message,
+which quotes the text it could not read.
+A transcript holds every word a subagent read and wrote,
+which is why no saved session is opened for any purpose,
+and why the tests hold rows written by hand.
+
 ### `wait-for-a-unit-to-become-active`
 
 `--unit`,
@@ -3492,7 +3900,185 @@ so an attempt still going is not mistaken for one that finished,
 and the report is the head of the last message the summary kept.
 The summary cuts that message to 900 characters,
 which is enough for a head;
-a whole report a run wrote to its own file is read from that file.
+a whole report a run wrote to its own file is read from that file,
+and a report longer than that cut is read whole by `print-the-whole-final-message-of-a-run`,
+below.
+
+### `print-the-whole-final-message-of-a-run`
+
+`--run-folder`,
+repeatable,
+one block per run folder;
+`--agent`,
+repeatable,
+the newest finished run of each agent named;
+and `--runs-folder`,
+`~/temp/agent/pi-runs` by default.
+
+```text
+# --agent=copy-route --agent=a-round-that-wrote-no-file
+=== /home/a/temp/agent/pi-runs/copy-route-1: idle, 40 turns, 4,812 characters
+the work is done,
+the branch is pushed,
+and these lines are of the report the run ended with.
+```
+
+The summary keeps `lastAssistantText` cut to 900 characters,
+which is a head and not a report;
+this reads the last assistant message whole out of the Pi session file the summary names,
+which is the file a review's last message is saved from
+(`src/last-message-of-a-review.ts`).
+A run whose summary names no session,
+whose session file is not there,
+or whose session holds no assistant message is answered with one line naming the run and why,
+on standard error,
+and the command exits `1`,
+which still leaves the other runs named printing.
+Nothing here starts,
+signals or writes a run.
+
+### `list-unmerged-branches-of-finished-rounds`
+
+`--runs-folder`,
+`~/temp/agent/pi-runs` by default,
+and `--checkout-folder`,
+the checkout the `git` calls are made in (this folder by default).
+
+```text
+# nothing else
+UNMERGED: a-round (feat/a-round, 2 runs ended)
+UNMERGED: another-round (feat/another-round, 1 run ended)
+2 of 7 finished rounds have a branch no merge on origin/main names
+```
+
+A round is finished once one of its run folders holds a `summary.json`,
+and its branch is the one its own prompt names between backticks,
+which is the line the launcher's prompt carries and the reading a hold already makes
+(`src/rounds-that-merged.ts`).
+A merge is the merge commit on `origin/main` whose message holds `Merge branch '<branch>'`,
+so a cherry-pick or a squash is not a merge here,
+which is the same reading `hold-a-batch-until-every-named-round-has-merged` and
+`wait-for-the-rounds-a-session-acts-on` make.
+The command fetches `origin` first;
+a fetch that failed is one line on standard error and the merges are read as the last fetch left them.
+A finished round whose prompt names no branch cannot be checked at all:
+it is named on standard error and the command exits `1`,
+because a round silently left out of a merge list is the state this command exists to end.
+It starts,
+ends and merges nothing.
+
+### `send-a-note-to-each-run-named`
+
+`--name`,
+one entry's name in the inbox;
+`--text`,
+a file holding the note;
+and `--run-folder`,
+repeatable,
+one per run.
+
+```text
+# --name=a-correction.txt --text=/home/a/temp/agent/note.txt --run-folder=/home/a/temp/agent/pi-runs/a-round-1
+PUBLISHED: /home/a/temp/agent/pi-runs/a-round-1 a-correction.txt (312 characters)
+```
+
+The note is written under a dot name and then renamed,
+which is the order the section "Files a run writes" promises every sender of a message,
+so a note is never read half written.
+A run folder that holds no `feed.jsonl` is refused:
+the driver refuses a run folder that already holds anything,
+so a note published between the launcher making the folder and the driver starting stops the start,
+which is what issue 6566 met on 2026-11-27.
+A run that refuses the note is one line on standard error and the other runs named still take it,
+and the command exits `1` when any refused.
+A name with a leading dot,
+a name holding `/`,
+and a name already standing in the inbox are each refused rather than written over.
+The note's own words are kept exactly as the file holds them:
+a note is a prompt.
+
+### `list-the-notes-a-run-was-sent-and-whether-pi-took-each`
+
+`--run-folder`,
+repeatable.
+
+```text
+# --run-folder=/home/a/temp/agent/pi-runs/a-round-1
+=== /home/a/temp/agent/pi-runs/a-round-1
+TAKEN: a-correction.txt as steer after 312 s
+KEPT: a-second-note.txt is not taken after 640 s: the agent is already processing
+WAITING: a-third-note.txt stands in the inbox and the feed holds no line for it yet
+```
+
+The driver writes one `inbox` line in the run's feed for each note it looked at
+(`src/watch-pi-run.ts`):
+the entry's name,
+the form it was sent in,
+whether Pi took it,
+and why not when it did not.
+A note Pi kept aside is a note the round never acted on,
+and a note that stands in the inbox with no line yet is one the driver has not looked at,
+so a session that steered a round reads this rather than assuming the round took the correction.
+Its branch is not steered by the check:
+nothing here starts,
+ends or steers a run.
+
+## The functions issue 6370 lists, and who owns each
+
+Issue 6370 asks one of two things of each scratch function a coordinating session uses to launch and to watch and clean up,
+and each of its seven is answered here beside the commands above.
+Four are a tested command of this package,
+which is a section above.
+Three are dropped,
+and each of those gives the package that owns it instead.
+
+- The whole final report from a session file:
+  `print-the-whole-final-message-of-a-run`,
+  above.
+- Finished branches an integration lacks:
+  `list-unmerged-branches-of-finished-rounds`,
+  above.
+- Inbox-note delivery and its check:
+  `list-the-notes-a-run-was-sent-and-whether-pi-took-each`,
+  above.
+- Sending one note to runs:
+  `send-a-note-to-each-run-named`,
+  above.
+- Worktrees holding local-only work:
+  `remove-finished-worktrees` answers it and is not built again here.
+  A run's worktree is removed only when `git status` holds nothing uncommitted,
+  and the line says the worktree is kept for the entries it holds
+  (`src/finished-worktrees.ts`,
+  `decideWorktree`).
+  A worktree no run folder claims is the one exception,
+  with the owner's own answer of 2026-12-02 for it,
+  and every branch is kept in both.
+- Cleaning build trees of ended runs:
+  not built here.
+  The build trees of this repository's worktrees are `package/cargo-shadow/cli`'s,
+  which walks the cargo build base and removes the tree of every workspace that is gone,
+  under the bar it keeps for its own removals
+  (`package/cargo-shadow/cli/README.md`,
+  section "Keeping the build folders lean");
+  a second cleaner here would delete directories that tool cannot prove gone and would have no bar of its own.
+  What this package does own is the one clean that belongs to a removal:
+  `remove-finished-worktrees --clean-folder=target --clean-word=cargo --clean-word=clean`
+  runs the command in that folder inside each worktree before it removes it,
+  so an ended run's build tree goes with the worktree that held it.
+- Rescue snapshots:
+  not built here.
+  A rescue snapshot is the Git wrapper's,
+  `package/git-policy/cli`,
+  and its removal takes one for every linked worktree whose records the removal would take with it,
+  before `git worktree remove` runs,
+  settling it later into the notices a person must see
+  (`package/git-policy/cli/src/native/worktree/worktree_removal_rescue.rs`,
+  the module's own "What" note);
+  a snapshot taken by this package would be a second copy of a record that package settles.
+  The removal here runs `git worktree remove` as the `git` the session has,
+  which the launcher has already asked to be that package's wrapper
+  (the section "The git a session would run"),
+  so the snapshot is taken by the program that owns it and not by a second copy of the rule.
 
 ## Command line
 

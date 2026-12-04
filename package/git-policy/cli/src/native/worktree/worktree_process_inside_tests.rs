@@ -21,7 +21,9 @@ use crate::child_test_process::{
     started as start_the_test_binary,
 };
 use crate::test_support::{
+    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     fixture,
+    saying_its_program_is,
     spawn_owned,
     wait_until,
 };
@@ -560,7 +562,8 @@ fn a_process_whose_descriptor_table_cannot_be_read_keeps_the_worktree_only_befor
 /// the entry is this account's,
 ///  and the answer must be the same as for a hidden folder.
 ///  The entry carries the name the kernel shows for its program,
-///  which is what the words about it are about.
+///  which is what the words about it are about,
+///  and that name is one the program's list does not hold (`A_HIDDEN_PROGRAMS_UNLISTED_NAME`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -582,8 +585,11 @@ fn a_table_with_a_process_whose_folder_cannot_be_read(pid: u32) -> PathBuf {
         b"not a link, so nothing can be read from it",
     )
     .expect("a working folder that cannot be read");
-    std::fs::write(entry.join("comm").as_path(), "kscreenlocker_greet\n")
-        .expect("the name the kernel shows");
+    std::fs::write(
+        entry.join("comm").as_path(),
+        format!("{A_HIDDEN_PROGRAMS_UNLISTED_NAME}\n"),
+    )
+    .expect("the name the kernel shows");
     return table;
 }
 
@@ -605,9 +611,74 @@ fn a_process_of_this_account_whose_folder_cannot_be_read_keeps_the_folder() {
             4545,
             WorkingFolder::Unreadable,
             false,
-            "kscreenlocker_greet"
+            A_HIDDEN_PROGRAMS_UNLISTED_NAME
         )),
         "nothing proves it is outside the folder"
+    );
+}
+
+/// What:
+///  A hidden process whose kernel-shown name is one the program's list holds is gone past,
+///  and a name longer than the kernel shows is matched by the fifteen characters it does show.
+/// Why:
+///   The state recorded twice on 2026-11-20:
+///  a merge that landed a branch left the branch's worktree standing because the KDE screen locker hides its working
+///  folder and started after the worktree was made (issue 6321).
+///  The kernel keeps fifteen characters of a program's name,
+///  so the screen locker reads `kscreenlocker_g` and a fixture that writes its whole name is the wider case a match
+///  has to reduce.
+#[test]
+fn a_hidden_process_whose_name_is_one_the_list_holds_is_gone_past() {
+    let root: PathBuf = fixture("process-hidden-listed");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let pid: u32 = 5050;
+    // Up for a thousand seconds and started at the 99 900th tick, so it is younger than a folder made ten seconds ago,
+    // and its name is longer than the fifteen characters the kernel would keep of it.
+    let table: PathBuf = saying_it_started(
+        a_table_with_a_process_whose_folder_cannot_be_read(pid),
+        pid,
+        1_000,
+        99_900,
+    );
+    saying_its_program_is(table.as_path(), pid, "kscreenlocker_greet");
+    assert_eq!(
+        process_working_inside(
+            worktree.as_path(),
+            &worktree.join(".git"),
+            table.as_path(),
+            Some(Duration::from_secs(10))
+        ),
+        None,
+        "a hidden process whose name is on the list is gone past, and its longer name matches by the fifteen characters the kernel shows"
+    );
+}
+
+/// What:
+///  Each program the list holds is written as the kernel shows it,
+///  which is the first fifteen characters of the program's name,
+///  and the screen locker's entry is `kscreenlocker_g`.
+/// Why:
+///   An entry written as the program's whole name would never match,
+///  because the kernel keeps fifteen characters of it,
+///  so a list that reads well and matches nothing is the failure this control catches.
+///  A program is added to that list and never to a setting,
+///  which the owner's answer of 2026-12-04 made the decision.
+#[test]
+fn the_list_holds_each_program_as_the_kernel_shows_it() {
+    let source: &str = include_str!("worktree_process_inside.rs");
+    assert!(
+        source.contains("const THE_KERNEL_KEEPS_OF_A_PROGRAM_NAME: usize = 15;"),
+        "the read cuts a name to the fifteen characters the kernel keeps, as a constant of its own"
+    );
+    assert!(
+        source
+            .contains("const PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE: &[&str] = &["),
+        "the list of programs is one slice of this module's own"
+    );
+    assert!(
+        source.contains("\"kscreenlocker_g\","),
+        "the list holds the screen locker under the name the kernel shows, and never its whole name"
     );
 }
 
@@ -650,7 +721,7 @@ fn a_worktree_whose_made_time_no_record_names_is_kept_and_the_reason_says_the_ti
             pid,
             WorkingFolder::Unreadable,
             false,
-            "kscreenlocker_greet"
+            A_HIDDEN_PROGRAMS_UNLISTED_NAME
         )),
         "a made time nothing names keeps the worktree"
     );
@@ -700,8 +771,9 @@ fn the_words_about_a_refused_folder_name_the_program_what_was_refused_and_the_wa
         None,
     );
     let why: String = found.expect("the process").why();
+    let named: String = format!("process 4545 ({A_HIDDEN_PROGRAMS_UNLISTED_NAME})");
     for said in [
-        "process 4545 (kscreenlocker_greet)",
+        named.as_str(),
         "hides its working folder",
         "its working folder, its root, the program it runs, the files it holds open and its mount namespace",
         "`ps --pid 4545 --format lstart=,args=`",
@@ -800,13 +872,15 @@ fn a_hidden_process_in_a_copy_of_these_mounts_keeps_the_worktree() {
             pid,
             WorkingFolder::Unreadable,
             true,
-            "kscreenlocker_greet"
+            A_HIDDEN_PROGRAMS_UNLISTED_NAME
         )),
         "the folder at this worktree's path in a copy of this command's mounts is this worktree"
     );
     let why: String = found.expect("the process in the copy").why();
     assert!(
-        why.contains(&format!("process {pid} (kscreenlocker_greet)")),
+        why.contains(&format!(
+            "process {pid} ({A_HIDDEN_PROGRAMS_UNLISTED_NAME})"
+        )),
         "the words name the process: {why}"
     );
 }
@@ -970,7 +1044,7 @@ fn a_hidden_process_younger_than_the_worktree_keeps_it() {
             4949,
             WorkingFolder::Unreadable,
             true,
-            "kscreenlocker_greet"
+            A_HIDDEN_PROGRAMS_UNLISTED_NAME
         )),
         "a process that started after the folder was made may be working in it"
     );
@@ -1011,7 +1085,7 @@ fn a_hidden_process_that_started_after_the_tables_uptime_may_be_inside() {
             4747,
             WorkingFolder::Unreadable,
             true,
-            "kscreenlocker_greet"
+            A_HIDDEN_PROGRAMS_UNLISTED_NAME
         )),
         "a process whose start is not older than the folder may be inside it"
     );

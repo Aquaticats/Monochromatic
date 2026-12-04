@@ -703,3 +703,34 @@ moved verbatim on 2026-11-23:
   no non-zero exit;
   `bash-output-filter` 1620 of 1620 identical;
   `terminal-title` 800 of 800 identical title bytes on a private pty.
+
+## The bundle rebuilt for the analyzer's file-read bound is live, recorded at 2026-12-04T06:52:39-05:00
+
+The merge `a3607bba59` rebuilt `bundle/node/index.mjs`,
+because the analyzer now reads the text of a file it judges to a stated bound;
+`package/agent-harness-shared/shell-command-analyzer/README.md` says which bound and why.
+The merge owner rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and ran the two matrices of piped calls against it with none failing.
+The proof in the coordinating session,
+straight after the merge:
+
+- the bundle in the checkout carries the same SHA-256 as the one that was tested;
+  it begins `897244ab2357`;
+- the same Bash call made twice in a row,
+  with nothing between,
+  at 06:50:27 on 2026-12-04:
+  the second came back denied,
+  and the denial begins "poll blocked";
+- one other call was made and went through;
+- the same call again,
+  at 06:50:37,
+  went through.
+
+An identical pair made a few seconds before that both went through:
+a background command's notification was written between the two,
+which is how the block is meant to count.
+Not shown in a live session:
+the warning line for a file past the bound.
+The round's own piped log shows it,
+and no live call was made to show it.

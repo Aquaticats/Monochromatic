@@ -44,6 +44,12 @@ export {
 } from './literal-rm-paths.ts';
 export { findLiteralRmPathsInCommand, } from './literal-rm-paths-in-command.ts';
 export {
+  GUARD_FILE_READ_MAX_BYTES,
+  pastTheGuardReadBoundNote,
+  readGuardFileText,
+} from './guard-file-read.ts';
+export type { GuardFileRead, } from './guard-file-read.ts';
+export {
   literalRmPathFindingsAnEditWouldAdd,
   literalRmPathFindingsAWriteWouldAdd,
 } from './literal-rm-paths-a-file-call-adds.ts';
