@@ -318,12 +318,12 @@ pub fn claim_naming_stage(
 pub(crate) const DESTINATION_SUFFIX: &str = ".add";
 
 /// What:
-///  The instant this copy's claim on its stage was written,
+///  The instant the claim on a stage was written,
 /// read from the claim file's own modification time,
 /// or nothing when the filesystem reports none.
 /// Why:
 ///   The installation keeps a destination entry something wrote after this instant and leaves it as the worktree holds it,
-///  so the instant must be the earliest moment of this copy's own history.
+///  so the instant must be the earliest moment of the copy's own history.
 /// It is this record's own time:
 /// the claim is written before the stage container exists,
 /// so a program's write while the stage is filled is later than it.
@@ -332,7 +332,7 @@ pub(crate) const DESTINATION_SUFFIX: &str = ".add";
 /// and the journal is written after staging,
 /// so either of those would take a write that landed during staging for one that came before the copy.
 /// A claim file a command already released answers nothing,
-/// which keeps the older rule for every copy whose claim is gone.
+/// which keeps the older rule for every copy whose claim a command already released.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

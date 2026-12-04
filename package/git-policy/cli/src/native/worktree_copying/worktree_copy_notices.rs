@@ -500,7 +500,7 @@ pub(crate) fn uncopiable_notice(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: kept ${count} ignored ${noun} in ${quote(destination)} as that worktree holds ${them}, because something wrote ${them} there after this copy claimed its stage: ${first.join(', ')}${more}. Nothing of the source was written over ${them}, and the rest of the copy was installed.\n`
+/// `monochromatic-git-policy-cli: kept ${count} ignored ${noun} in ${quote(destination)} as that worktree holds ${them}, because something wrote ${them} there after the ignored-state copy was claimed: ${first.join(', ')}${more}. Nothing of the source was written over ${them}, and the rest of the copy was installed.\n`
 /// ```
 pub(crate) fn kept_written_after_the_claim_notice(
     destination: &Path,
@@ -529,7 +529,7 @@ pub(crate) fn kept_written_after_the_claim_notice(
     let holds: &str = if one { "holds it" } else { "holds them" };
     let wrote: &str = if one { "wrote it" } else { "wrote them" };
     return format!(
-        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because something {wrote} there after this copy claimed its stage: {}{more}. Nothing of the source was written over {them}, and the rest of the copy was installed.\n",
+        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because something {wrote} there after the ignored-state copy was claimed: {}{more}. Nothing of the source was written over {them}, and the rest of the copy was installed.\n",
         kept.len(),
         quote(destination.to_string_lossy().as_ref()),
         named.join(", ")

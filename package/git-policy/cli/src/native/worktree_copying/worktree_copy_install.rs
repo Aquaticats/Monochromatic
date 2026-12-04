@@ -7,7 +7,7 @@
 //!  and the name the journal slice reaches is re-exported here.
 //! Why:
 //!  A destination that already holds an identical entry is accepted,
-//!  an entry something wrote there after this copy claimed its stage is kept as the worktree holds it,
+//!  an entry something wrote there after the stage this copy fills was claimed is kept as the worktree holds it,
 //!  and a differing entry written there before that claim stops the copy as it always did,
 //! so the copy cannot destroy user state and a worktree a build wrote into still gets its copy.
 //!  Recording each batch before and after it runs bounds the work an interrupted run leaves unrecorded.
@@ -102,7 +102,7 @@ pub const INSTALL_BATCH_ENTRIES: usize = 4096;
 /// What:
 ///  What this copy has already claimed in the worktree it fills:
 ///  the paths a journal and its install log name,
-///  and the moment this copy's claim on its stage was written.
+///  and the moment the claim this copy runs under was written on its stage.
 /// Why:
 ///   Two answers of the installation rest on them:
 /// a directory one of those paths names is accepted whatever it holds,
@@ -118,8 +118,8 @@ pub const INSTALL_BATCH_ENTRIES: usize = 4096;
 pub struct DestinationClaim<'a> {
     /// The repository paths this copy's journal and install log already claimed.
     pub intended: &'a BTreeSet<Vec<u8>>,
-    /// The moment this copy claimed its stage,
-    /// or nothing when no claim names it.
+    /// The moment that claim was written,
+    /// or nothing when no claim names the stage.
     pub moment: Option<SystemTime>,
 }
 
@@ -149,7 +149,7 @@ pub struct Preflight {
 }
 
 /// What:
-///  Whether the destination entry at this path was written after this copy claimed its stage.
+///  Whether the destination entry at this path was written after the claim this copy runs under was written.
 /// Why:
 ///   A write that landed after the claim is a program's work in a worktree whose copy was still owed,
 /// and the issue's open question is answered by keeping exactly those entries;
@@ -167,12 +167,10 @@ fn written_after_the_claim(
 ) -> bool {
     // What: the claim's moment and this entry's own modification time, either of which the filesystem may not report.
     // Why: only two moments the filesystem answers can be compared, and a missing one keeps the older answer.
-    let (Some(_claimed), Ok(_written)) = (claim_moment, metadata.modified()) else {
+    let (Some(claimed), Ok(written)) = (claim_moment, metadata.modified()) else {
         return false;
     };
-    // The rule that answers yes for a write that landed after the claim is the commit after this one, which its own
-    //  control waits for: until then every differing entry stops the copy, which is what `main` does.
-    return false;
+    return written > claimed;
 }
 
 /// What:
@@ -208,7 +206,7 @@ fn holds_the_same_kind(
 /// Why:
 ///   The open question of issue 6339 is whether the copy could skip an entry the worktree wrote itself,
 /// and this answers it:
-/// an entry whose destination bytes were written after the moment this copy's claim was written
+/// an entry whose destination bytes were written after the moment the claim this copy runs under was written
 /// is kept as the worktree holds it and the copy goes on,
 /// while an entry written before that moment still stops the copy before any mutation.
 /// The moment is the claim file's own modification time,
