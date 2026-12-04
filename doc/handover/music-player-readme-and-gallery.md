@@ -51,12 +51,17 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     places the notice 16 px above the deck on the narrow window and 16 px above the list on the unfolded one,
     and tests both.
     After it merges,
-    the coverage worktree recaptures the desktop sessions that show the `copy`,
+    the coverage worktree merges main,
+    recaptures the desktop sessions that show the `copy`,
     `details` and `trash` views,
-    re-encodes their images and refreshes their README links as next action 4 says.
-    The Android fix (`f23d09ed22`) and the gallery images from its build (`b2534c88c4`) are on main;
-    a Pi review of the Android placement (run `music-player-android-notice-placement-review-2026-12-04`) runs beside them,
-    non-blocking by the owner's instruction for this session.
+    re-encodes their images and refreshes their README links as next action 4 says;
+    main's writer of `doc/captures.md` now wraps the list with `monochromatic-lint --stdin --fix`
+    (`src/captures-document.ts`,
+    merged as `f93a862da9`),
+    so the recaptured list comes out passing `markdown/semantic-line-breaks` the way the committed one does.
+    The Android fix (`f23d09ed22`),
+    the gallery images from its build (`b2534c88c4`),
+    and the placement cases and README corrections its review asked for (`8b9869f56d`) are on main.
     Both fixes reach users only with the next music player release.
 2.  The notice's colour is the owner's question,
     asked on 2026-12-04:
@@ -70,6 +75,9 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     Material 3's own snackbar takes `InverseSurface` as its container
     (`SnackbarTokens.kt` in androidx),
     which is dark in the light scheme and light in the dark one.
+    The question tool's call went unanswered and timed out at 2026-12-04T04:13:09-05:00,
+    which reads as no answer,
+    so the question is asked again.
 3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
     waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
     unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
@@ -92,4 +100,9 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
 6.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
-    `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).
+    `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`);
+    `desktop-e2e`'s `lint:oxlint` fails on two warnings in files this work left alone
+    (`src/session-launch.unit.test.ts:325`,
+    `no-template-curly-in-string`,
+    and `src/session.ts:400`,
+    `no-await-in-loop`).
