@@ -2096,9 +2096,9 @@ fn a_service_of_another_release_is_asked_to_retire() {
             );
             let said: String = String::from_utf8_lossy(notices.as_slice()).into_owned();
             assert_eq!(
-                said.matches("cannot order the two").count(),
+                said.matches("is not proven newer").count(),
                 1,
-                "the person is told once that the two texts cannot be ordered: {said:?}"
+                "the person is told once that the service is not proven newer: {said:?}"
             );
             assert!(
                 said.contains(unreadable.as_str()) && said.contains(RELEASE),
