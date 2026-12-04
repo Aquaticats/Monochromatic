@@ -2673,7 +2673,8 @@ and each is the one the record of 2026-12-02 states:
   against the 60,000 ms Pi's retry waits,
   so the request was not waited for at all"
   (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
-  section "What a day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00").
+  section "What a day of rounds showed on 2026-12-02,
+  measured at 2026-12-02T21:23:30-05:00").
 - `--ceiling-rounds` is 20,
   which this command reads from the gate's own constant (`CEILING_ROUNDS`),
   so one number in this package owns it rather than two.
@@ -2698,7 +2699,9 @@ Commit `afcd6680dc` (2026-12-02T23:21:06-05:00) changed the premise:
 a request now waits out a short window instead of ending its run,
 so a cut inside the window means something other than what it meant on 2026-12-02,
 and the six and the ceiling were read under the older behaviour
-(that record's section "What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again").
+(that record's section "What changed on 2026-12-02T23:21:06-05:00:
+the waiting is a budget,
+and it is waited again").
 A session measures them again under the plugin's wait;
 this package does not,
 because a measurement of the pool takes many rounds and provider requests.
@@ -3214,7 +3217,7 @@ rule `PX2`).
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \
        --checkout-folder=/home/user/Monochromatic \
-       --gate="$(mise exec -- which node)"\ /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
+       --gate=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
        --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
        --resume-log=/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
        --resume-unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service
@@ -3222,6 +3225,15 @@ rule `PX2`).
 
 The two commands the pass starts are named by their built files,
 because a unit inherits a `PATH` and nothing else of the session's shell.
+Each is named by its file alone:
+the pass starts both with its own Node (`src/a-pass-of-held-batches.ts`),
+so a gate written as a Node path and a file is read as one file name that is not there.
+The session's first start of this unit,
+at 2026-12-04T17:21:46-05:00,
+was written that way:
+its pass held the whole queue and said "the gate could not answer (Error:
+Cannot find module",
+and the start at 2026-12-04T17:22:29-05:00 with the file alone answered.
 `--checkout-folder` is the main checkout:
 the launcher is started there,
 so its own commands read the repository the rounds belong to.
