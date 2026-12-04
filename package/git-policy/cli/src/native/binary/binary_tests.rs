@@ -1002,6 +1002,13 @@ mod moved_branch_commit;
 #[path = "binary_service_mode_tests.rs"]
 mod service_mode;
 
+/// The `service stop` word as a person runs it:
+/// a worktree whose service answers nothing,
+/// the help's own sentence for the word,
+/// and the usage a fifth word is refused with.
+#[path = "binary_service_stop_tests.rs"]
+mod service_stop;
+
 /// The upgrade from the release with the service as a second program:
 /// the unit is rewritten,
 /// the old service retires.
