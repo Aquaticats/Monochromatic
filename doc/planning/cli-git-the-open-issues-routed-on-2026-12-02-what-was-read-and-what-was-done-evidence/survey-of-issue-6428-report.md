@@ -240,7 +240,8 @@ and four of them rest on something other than a reading of `main` alone.
   `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/survey-of-issue-6428-report.md`
 
 Both are unapproved and non-final,
-and both stood in a scratch folder, which expires a day after a file's last change;
+and both stood in a scratch folder,
+which expires a day after a file's last change;
 what must outlast them belongs in the branch's own records,
 and nothing here was written there because this round changes no file of the repository.
 
