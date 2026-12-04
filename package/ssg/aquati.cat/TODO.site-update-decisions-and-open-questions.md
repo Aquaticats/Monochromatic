@@ -406,13 +406,55 @@ and anything on AWS, Fastly or the server.
   Design section "Corrections from the owner's Ubuntu 24.04 server";
   record `doc/troubleshooting/systemd-sysupdate-255-on-ubuntu-24-04-reads-only-conf-files.md`.
 
-- Where the work stands, 2026-12-04T07:18:55-05:00: everything but the server is set up and tested,
-  the publish workflow passed a dry run on a GitHub runner, and the release-age exemption for `@fastly/js-compute` 4.4.2 is gone (lock unchanged).
-  Open, in order: the owner runs the corrected "Before the first publish" from the runbook on the server and says so
-  (the key block may already be done; the updater block onward is new);
-  then the session dispatches the first publish (`dry-run=false`), the owner approves the `release` job,
-  enables the timer and starts the service once,
-  and the session runs steps 17 to 19 (CloudFront switch with the two managed policies, the Fastly domain move, the four-name check).
+- 2026-12-04T07:46:08-05:00, answered by the owner through the question tool:
+  "Everything matched. I'm just before "At the first publish"."
+  So the key check printed `Good signature`,
+  and the corrected updater, transfer, seed and Caddy blocks all matched their Expect lines on the server.
+  The session dispatched the first publish at that commit:
+  run 47337251580, commit `e3b3f06f85750093fdb2b9d63f7d6489252dc118`, `dry-run=false`.
+
+- 2026-12-04T07:59:37-05:00, the first publish's `aws` job failed to assume the site role:
+  `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+  The repository has GitHub's immutable subject on,
+  so the token's subject is `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main`,
+  and the trust named the name-only form.
+  The trust now names the minted subject (the old document is kept outside the repository),
+  and the failed jobs were re-run on run 47337251580.
+  Design section "Corrections from the first publish's `aws` job".
+  The origin already served build `2026.12.04.124636-e3b3f06f8575` before the failure,
+  and to "What did readlink print?" the owner answered "empty." (verbatim);
+  the origin serving the new build shows `current` named it then.
+
+- 2026-12-04T08:15:11-05:00, steps 17 to 19 done by the session, on build `2026.12.04.124636-e3b3f06f8575`:
+  - Step 17: the live CloudFront distribution now has the bucket origin through the OAC,
+    `Managed-CachingOptimized`, `Managed-AllViewerExceptHostHeader`, the function `aquaticats-aquati-cat-site-clean-url`,
+    one 404 entry mapped to `/404.html`, and compression; status `Deployed`.
+    What it replaced, for a rebuild if the saved copy is gone:
+    one custom origin `aquati.cat` (id `caddy-aquati-cat`), cache policy `4cc15a8a-d715-48a4-82b8-cc0b614638fe`,
+    origin request policy `216adef6-5c7f-47e4-b989-5492eafa07d3`, viewer-request function `AquatiCat-OriginHost`,
+    no error responses, compression on.
+    The saved configuration and its ETag sit outside the repository, because they name the account.
+  - The check task's first run on the AWS names read `site-build.json` as 403:
+    the distribution's web ACL (`AWSManagedRulesCommonRuleSet`, rule `NoUserAgent_HEADER`) blocks requests with no `User-Agent`,
+    and the task sent none; commit `46fc3002f5` makes it send one.
+  - Step 18: `fastly.aquati.cat` is an account-level Fastly domain; one `fastly domain update` moved it to the Compute service.
+    `mirror.fastly.aquati.cat` stays on the VCL service, which answers from the origin.
+  - Step 19: `publish:verify` on all four names exited 0, with 46 `ok` lines and no `FAILED` line.
+  - The run's own `verify` job failed, as the runbook expects for a first publish, on the two AWS names only.
+
+- 2026-12-04T08:22:22-05:00, the owner's server answers, pasted through the question tool:
+  `systemctl is-enabled aquati.cat-sysupdate.timer` printed `enabled`;
+  `list-timers` showed the last run at 13:15:15 UTC and the next five minutes later;
+  `ls -l /srv/aquati.cat/releases` showed the seed, `aquati.cat_2026.12.04.124636-e3b3f06f8575`, and `current -> aquati.cat_2026.12.04.124636-e3b3f06f8575`.
+  The owner chose "Move it to Compute (Recommended)" for `mirror.fastly.aquati.cat`;
+  one `fastly domain update` moved it,
+  it now answers with the Compute hostname's `etag` and `last-modified`,
+  and `publish:verify --mirrors-only` on it exited 0 with 11 `ok` lines.
+
+- Where the work stands, 2026-12-04T08:15:11-05:00: the first publish is live on all four names (build `2026.12.04.124636-e3b3f06f8575`),
+  each checked by `publish:verify`.
+  Open: the owner retires the seed a week after the first publish (runbook step 20);
+  the timer is enabled and `current` names the new build (the owner's pasted output).
 
 ## Found while building
 

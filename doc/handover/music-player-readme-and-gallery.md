@@ -97,17 +97,13 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     (the Android ones from a debug APK built from main,
     because `capture:android` installs the APK it finds and builds none),
     re-encodes their images with `avif -- --only`,
-    refreshes their README links as next action 4 says,
+    refreshes their README links as next action 3 says,
     and is then removed;
     main's writer of `doc/captures.md` wraps the list with `monochromatic-lint --stdin --fix`
     (`src/captures-document.ts`,
     merged as `f93a862da9`),
     so the regenerated list passes `markdown/semantic-line-breaks` as the committed one does.
-3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
-    waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
-    unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
-    in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
-4.  `markdown/autofix` for HTML images,
+3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
     on 2026-12-04 the installed 0.5.2-alpha.31 reported neither on the music player README,
@@ -118,11 +114,11 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     and sets `markdown/lfs-image-url` to `{ "severity": "warn", "exclude": ["package/ssg/"] }`;
     `--fix` alone applies only whitespace fixes,
     and a path argument instead of standard input writes nothing back.
-5.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
+4.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
     a media Play key with nothing saved stays untested in the published 0.1.14,
     and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
-6.  Smaller items found on the way:
+5.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`);
