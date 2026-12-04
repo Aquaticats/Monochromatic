@@ -38,6 +38,20 @@ use crate::test_support::{
 };
 use std::path::PathBuf;
 
+/// What:
+///  The identifier every record of a control's saved merge is named by.
+/// Why:
+///   A record's file name is its transaction identifier,
+///  and each control builds a repository of its own,
+///  so one name serves them all and a made-up identifier stands assigned to a name,
+///  which is what the branch scan reads a value of that shape by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONTROLS_SAVED_MERGE = '17171717-0000-4000-8000-000000000021';
+/// ```
+const A_CONTROLS_SAVED_MERGE: &str = A_CONTROLS_SAVED_MERGE;
+
 /// The side ref a control's saved merge is kept on.
 const THE_SIDE_REF: &str = "refs/cli-git/kept/7";
 
@@ -130,12 +144,8 @@ fn kept_refs(world: &World) -> Vec<String> {
 #[test]
 fn a_saved_merge_is_made_again_on_the_head_the_branch_moved_to() {
     let world: World = world("merge-recovery-made-again");
-    let record: PathBuf = saved_beside_an_open_merge_of(
-        &world,
-        "17171717-0000-4000-8000-000000000021",
-        THE_SIDE_REF,
-        THE_TYPED_REF,
-    );
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_SAVED_MERGE, THE_SIDE_REF, THE_TYPED_REF);
     let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
@@ -204,12 +214,8 @@ fn a_saved_merge_is_made_again_on_the_head_the_branch_moved_to() {
 #[test]
 fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-conflict");
-    let record: PathBuf = saved_beside_an_open_merge_of(
-        &world,
-        "17171717-0000-4000-8000-000000000022",
-        THE_SIDE_REF,
-        THE_TYPED_REF,
-    );
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_SAVED_MERGE, THE_SIDE_REF, THE_TYPED_REF);
     // The typed branch changes `f.txt`, so a conclusion that changes it too is what the second merge conflicts with.
     let concluded: String = a_conclusion_on(&world, "f.txt");
     let mut said: Vec<u8> = Vec::new();
@@ -252,12 +258,8 @@ fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
 #[test]
 fn a_saved_merge_whose_typed_ref_is_gone_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-ref-gone");
-    let record: PathBuf = saved_beside_an_open_merge_of(
-        &world,
-        "17171717-0000-4000-8000-000000000023",
-        THE_SIDE_REF,
-        THE_TYPED_REF,
-    );
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_SAVED_MERGE, THE_SIDE_REF, THE_TYPED_REF);
     git(
         world.repo.as_path(),
         &["branch", "--delete", "--force", "feature"],
@@ -309,7 +311,7 @@ fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
         ],
     );
     let intent: MergeIntent = MergeIntent {
-        owner: dead_owner("17171717-0000-4000-8000-000000000024"),
+        owner: dead_owner(A_CONTROLS_SAVED_MERGE),
         repository_root: world.repo.clone(),
         target_ref: Some(String::from("refs/heads/main")),
         old_oid: world.old_oid.clone(),
@@ -351,12 +353,8 @@ fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
 #[test]
 fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-personal-bytes");
-    let record: PathBuf = saved_beside_an_open_merge_of(
-        &world,
-        "17171717-0000-4000-8000-000000000025",
-        THE_SIDE_REF,
-        THE_TYPED_REF,
-    );
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_SAVED_MERGE, THE_SIDE_REF, THE_TYPED_REF);
     let concluded: String = a_conclusion_on(&world, "z.txt");
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");
@@ -418,7 +416,7 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
         ],
     );
     let intent: MergeIntent = MergeIntent {
-        owner: dead_owner("17171717-0000-4000-8000-000000000026"),
+        owner: dead_owner(A_CONTROLS_SAVED_MERGE),
         repository_root: world.repo.clone(),
         target_ref: Some(String::from("refs/heads/main")),
         old_oid: world.old_oid.clone(),

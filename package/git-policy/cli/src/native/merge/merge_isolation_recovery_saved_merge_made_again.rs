@@ -493,16 +493,16 @@ async fn the_saved_commit_awaiting(
         Ok(found) if found.succeeded() => found.stdout,
         _unread => return None,
     };
-    // What: where the header ends, or nothing when the object holds no empty line at all.
-    // Why:  everything after that line is the message and everything before it is the header.
+    // What: where the header ends, or nothing when the object holds no empty line at all;
+    //       the `?` after the call returns `None` from this function when there is no position.
+    // Why:  everything after that line is the message and everything before it is the header,
+    //       and an object without that line is no commit this command can read a message from.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const headerEnd = anEmptyLineIn(bytes); if (headerEnd === undefined) return undefined;
     // ```
-    let Some(header_end) = an_empty_line_in(bytes.as_slice()) else {
-        return None;
-    };
+    let header_end: usize = an_empty_line_in(bytes.as_slice())?;
     // What: the header bytes and the message bytes, split at that empty line.
     // Why:  the header decides whether the commit was signed and the message is what the new commit carries.
     //
