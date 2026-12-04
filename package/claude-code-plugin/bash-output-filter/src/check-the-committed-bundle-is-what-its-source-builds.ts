@@ -93,6 +93,11 @@ const DIGEST_ALGORITHM: string = 'sha256';
 const NO_SUCH_FILE_IN_THE_COMMIT: string = 'the commit holds no such file';
 
 /**
+ The status this check leaves when the committed bundle is not what the build writes, which is what makes a task that runs it stop.
+ */
+const DISAGREEMENT_STATUS: number = 1;
+
+/**
  Digits of a digest a line prints, which is what a record of this repository quotes when it names a bundle.
  */
 const DIGEST_DIGITS_SHOWN: number = 12;
@@ -544,43 +549,22 @@ export async function checkTheCommittedBundle(): Promise<{
 }
 
 /**
- The status this check leaves when the committed bundle is not what the build writes, which is what makes a task that runs it stop.
+ What the check answered, printed where a person reading a failed task finds it.
  */
-const DISAGREEMENT_STATUS = 1;
+const answer = await checkTheCommittedBundle();
 
 /**
- Runs the check against the tree, prints what it found, and answers the status a task that ran it should leave.
-
- This module is started through the `check:bundle` task's own `node --input-type=module-typescript -e` script rather than as a program
- with a top-level `await`, because this package's `src` holding a third such file makes the TypeScript 7.1.0-beta API server behind
- Oxlint's semantic bridge panic reliably, which stops `lint:oxlint`
- (`doc/troubleshooting/typescript-7-config-registry-nil-panic.md`). Remove that shape when the panic no longer reproduces.
-
- @returns the status to leave: 0 when the commit and the build agree, {@link DISAGREEMENT_STATUS} when they do not
-
- @throws Error when the checkout or Git cannot be read
-
- @example
- ```ts
- process.exitCode = await runTheCheck();
- ```
+ The answer as printed, one statement per line.
  */
-export async function runTheCheck(): Promise<number> {
-  /**
-   What the check answered.
-   */
-  const answer = await checkTheCommittedBundle();
-  /**
-   The answer as printed, one statement per line.
-   */
-  const report = answer.lines
-    .join('\n',);
-  if (answer.agrees) {
-    stdout.write(`${report}\n`,);
-    return 0;
-  }
+const report = answer.lines
+  .join('\n',);
+
+if (answer.agrees) {
+  stdout.write(`${report}\n`,);
+}
+else {
   stderr.write(`${report}\n`,);
-  return DISAGREEMENT_STATUS;
+  process.exitCode = DISAGREEMENT_STATUS;
 }
 
 //endregion The check

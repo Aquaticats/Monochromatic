@@ -824,6 +824,39 @@ On `addr=0x8`: `SyncMapEntry` holds `m` then `mu`, so a nil receiver puts the mu
 offset 8, which matches the fault address and line 128 of `ChangeIf`.
 ```
 
+## This package's eleven lint runs of 2026-12-04, one reading retracted
+
+While a round added `package/claude-code-plugin/bash-output-filter/src/check-the-committed-bundle-is-what-its-source-builds.ts`,
+`mise run //package/claude-code-plugin/bash-output-filter:lint:oxlint` failed with this document's panic
+three times in a row.
+Each failed run still printed `Found 0 warnings and 0 errors`,
+and the wrapper refused the run, which is the shape the wrapper exists for.
+
+A first reading of that, taken from two consecutive arms, was wrong and is retracted here:
+it held that the package's `src` gaining a third file with a top-level `await` made the panic certain,
+and that starting the new module through a `-e` script instead avoided it.
+Five rounds of the two arms, interleaved, one run each, the same task each time:
+
+- `src` holding three files with a top-level `await`: 4 of 5 runs panicked.
+- `src` holding two, the round's file moved away: 4 of 5 runs panicked.
+
+The earlier arms that showed 5 of 5 against 0 of 4 were the spread of an intermittent failure,
+not a difference between them (`AGENTS.md` rules `QNB` and `QPC`).
+Two more readings say the same:
+
+- Removing `package/claude-code-plugin/bash-output-filter/.cache/typescript/tsconfig.tsbuildinfo`
+  before each run: 2 of 3 runs were clean and 1 panicked, so the build-info cache is not the trigger either.
+- `mise run //package/toml-edit/core.fuzz:lint:oxlint` linted 32 files of a package whose `src`
+  holds 7 unit test files, each with `await describe(...)` at its top level, in one run with no panic
+  (`Found 0 warnings and 0 errors`, 26.3 s).
+
+So no consumer-side shape tried here keeps the server alive,
+which matches "What does not work" above,
+and the round kept the plain program shape the repository uses elsewhere
+and made the bundle check the first step of this package's `lint`
+so a run that dies here still reports what it was asked about.
+The logs of every arm are in that round's scratch `keep/`, named for the arm and the round.
+
 ## Related records
 
 - `doc/troubleshooting/typescript-go-tuple-type-panic.md` records a different TypeScript
