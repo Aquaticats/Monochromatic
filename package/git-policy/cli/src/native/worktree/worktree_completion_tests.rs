@@ -600,21 +600,35 @@ mod a_commit_reads_each_corrected_copy_once {
             std::fs::write(repository_root.join(path), original(path))
                 .expect("the copy the policy read");
         }
+        // What: the blob of the bytes the worktree holds, stored by staging them.
+        // Why:  an install that reads both blobs finds the original only if something wrote it into the store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // git(['add', '--', 'a.txt', 'b.txt', 'c.txt']);
+        // ```
         git(
             repository_root.as_path(),
             &["add", "--", "a.txt", "b.txt", "c.txt"],
         );
-        // The private index holds each corrected blob, which is what a policy pass leaves there.
         for path in PATHS {
-            let blob: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
-                repository_root.as_path(),
-                root.join(format!("corrected-{path}")).as_path(),
-                corrected(path).as_slice(),
-            );
-            git(
-                repository_root.as_path(),
-                &["update-index", "--cacheinfo", "100644", blob.as_str(), path],
-            );
+            std::fs::write(repository_root.join(path), corrected(path))
+                .expect("the bytes the policy made");
+        }
+        // What: the private index, which a policy pass leaves holding each correction's blob.
+        // Why:  staging the corrected bytes stores them too, which is what the pass's own two writes do.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // git(['add', '--', 'a.txt', 'b.txt', 'c.txt']);
+        // ```
+        git(
+            repository_root.as_path(),
+            &["add", "--", "a.txt", "b.txt", "c.txt"],
+        );
+        for path in PATHS {
+            std::fs::write(repository_root.join(path), original(path))
+                .expect("the copy the policy read, back in the worktree");
         }
         return repository_root;
     }
