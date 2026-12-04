@@ -2354,18 +2354,13 @@ fn a_branch_ahead_of_the_branch(
 ) {
     git(fixture, repo, &["switch", "--quiet", "--create", name]);
     // The one file only this branch writes, so the fast-forward adds nothing another branch changed.
-    std::fs::write(
-        repo.join(format!("{name}.txt")),
-        format!("{name}.txt {name}\n"),
-    )
-    .expect("file");
+    let file: String = format!("{name}.txt");
+    std::fs::write(repo.join(file.as_str()), format!("{file} {name}\n")).expect("file");
+    // `git add` stages the new file here, because `git commit --all` stages the changes of tracked files alone.
+    git(fixture, repo, &["add", "--", file.as_str()]);
     // The message as one argument, because Git takes it as the value of `--message`.
     let message: String = format!("--message={name} work");
-    git(
-        fixture,
-        repo,
-        &["commit", "--quiet", "--all", message.as_str()],
-    );
+    git(fixture, repo, &["commit", "--quiet", message.as_str()]);
     git(fixture, repo, &["switch", "--quiet", "main"]);
 }
 
