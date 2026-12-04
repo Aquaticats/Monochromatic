@@ -1744,9 +1744,10 @@ The Undo and notice pill takes the theme's inverse roles (D8 as amended on 2026-
 `Theme.inverse-surface` as its fill,
 `Theme.inverse-on-surface` for its text,
 its glyph,
-its dismiss icon and its hover and pressed layers,
-and `Theme.inverse-primary` for the `Undo` label.
-That is the pair Material 3's own snackbar uses,
+its dismiss icon and the dismiss control's hover and pressed layer,
+and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
+That is what Material 3's own snackbar uses,
+whose action's ripple takes the action's own colour,
 so the pill is dark on the light list and light on the dark one and stands out in both.
 `ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
 (the scheme's on-surface,
@@ -1760,29 +1761,27 @@ which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
 so its edge barely showed.
 The two-line error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
 Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
-at rest and under the hover layer,
+at rest and under the hover and pressed layers,
 for every accent it sweeps.
-**One pair does not hold it yet:**
-under the pressed layer the `Undo` label reaches 4.387 to 1 at worst (dark scheme,
-accent `#008758`),
-0.113 below the 4.5 floor,
-in 402 of the swept scheme-and-root pairs,
-because `inversePrimary` is the other scheme's primary and that role is fitted for its own scheme's surfaces,
-not for the pill.
-The floor is not lowered and the failing assertion is kept;
-`every_swept_root_keeps_aa_contrast_in_both_schemes` names every failing accent and its ratio,
-and the remedy is open:
-the derivation would have to fit the primary against the other scheme's inverse surface as well.
-The D117 focus ring around the `Undo` and dismiss controls is drawn on the pill,
-in the pill's own content colour near and the pill's own fill around it,
-because `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-while the inverse pair is the fitted text pair of that surface and holds 4.5 to 1.
+The pressed layer is why the `Undo` control's layer takes the label's colour:
+tinted with `Theme.inverse-on-surface` instead,
+the pressed label fell below the 4.5 floor for some dark-scheme accents,
+to 4.387 to 1 at worst (accent `#008758`).
+
+The D117 focus ring around the `Undo` and dismiss controls takes `Theme.inverse-primary` near
+and `Theme.inverse-surface` around it (D117 as amended on 2026-12-04),
+so it keeps the accent the ring carries everywhere else;
+`primary` would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+while `Theme.inverse-primary` holds 4.5 to 1 or better on the pill under every swept accent.
+The error card keeps the theme's `primary` and `on-primary` pair.
 `src/ui_overlay_colours_tests.rs` reads the fill,
-the text and the action colour from the drawn pixels in both schemes.
+the text,
+the action colour and the layer under the pointer on the `Undo` control from the drawn pixels in both schemes,
+and `src/ui_focus_ring_tests.rs` reads the two ring bands on the Undo card and the error card.
 
 Unapproved and non-final:
-an agent round wrote this section,
-and it stands open until the owner or a later round has checked it against the running app.
+agent rounds wrote this section,
+and it stands open until the owner has checked it against the running app.
 
 ## Session
 

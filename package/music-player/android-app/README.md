@@ -571,10 +571,15 @@ The Undo and notice messages take the theme's **inverse** roles (D8 as amended o
 `inverseSurface` as their container,
 `inverseOnSurface` for their text,
 their glyph,
-their dismiss icon and their hover and pressed layers,
-and `inversePrimary` for the `Undo` label.
-Those are the roles Material 3's own snackbar pairs,
-so the pill is a dark pill on the light list and a light pill on the dark one,
+their dismiss icon and the dismiss control's hover and pressed layer,
+and `inversePrimary` for the `Undo` label and the `Undo` control's hover and pressed layer.
+Those are the roles Material 3's own snackbar pairs:
+Compose's `Snackbar` provides the action's content colour,
+`inversePrimary`,
+around the action,
+so the action's ripple takes the label's colour,
+and provides `inverseOnSurface` around the dismiss icon.
+So the pill is a dark pill on the light list and a light pill on the dark one,
 and it stands out against the list in both.
 `PlayerTheme.kt` builds the three roles from the derived ones
 (the scheme's on-surface,
@@ -587,30 +592,28 @@ so its edge barely showed.
 The two-line error message keeps its error container and the content on it (D83).
 
 Its text and its `Undo` label hold the AA floor the theme tests already hold every other text pair to,
-at rest and under the hover layer,
+at rest and under the hover and pressed layers,
 in both appearances and under every accent those tests sweep.
-**One pair does not hold it yet:**
-under the pressed layer the `Undo` label reaches 4.387 to 1 at worst (dark scheme,
-accent `#008758`),
-0.113 below the 4.5 floor,
-in 402 of the swept scheme-and-root pairs,
-because `inversePrimary` is the other scheme's primary and that role is fitted for its own scheme's surfaces,
-not for the pill.
-The floor is not lowered and the failing assertion is kept;
-`ThemeRolesTest` names every failing accent and its ratio,
-and the remedy is open:
-the derivation would have to fit the primary against the other scheme's inverse surface as well.
-The D117 focus ring around the `Undo` and dismiss controls is drawn just inside their edge,
-in the pill's own content colour near and the pill's own fill around it:
-D117's `primary` near ring reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-while the inverse pair is the fitted text pair of that surface and holds 4.5 to 1.
-`FeedbackOverlayModelTest` reads the three colours in both appearances,
-`ThemeRolesTest` holds the pill's text and action pairs to AA,
+The pressed layer is why the `Undo` control's layer takes the label's colour:
+tinted with `inverseOnSurface` instead,
+the pressed label fell below the 4.5 floor for some dark-scheme accents,
+to 4.387 to 1 at worst (accent `#008758`).
+
+The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary` near and `inverseSurface` around it
+(D117 as amended on 2026-12-04),
+so it keeps the accent the ring carries everywhere else.
+D117's `primary` near ring would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+while `inversePrimary` holds 4.5 to 1 or better on the pill under every swept accent.
+The ring is drawn just inside the controls' edge,
+as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
+because each control fills the 48 dp pill and a ring outside it would land on the list.
+`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances,
+`ThemeRolesTest` holds the pill's text and action pairs to AA at rest and under both layers,
 and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
 
 Unapproved and non-final:
-an agent round wrote this section,
-and it stands open until the owner or a later round has checked it against the running app.
+agent rounds wrote this section,
+and it stands open until the owner has checked it against the running app.
 
 ## Keyboard and focus
 
