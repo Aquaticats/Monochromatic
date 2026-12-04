@@ -13,7 +13,11 @@
 import { outcomeWords, } from './daily-update-check-after-update.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
-import { REPORT_LABEL, REPORT_SEARCH_PHRASE, } from './daily-update-issue-text.ts';
+import { heldToolLine, } from './daily-update-held-tool-words.ts';
+import {
+  REPORT_LABEL,
+  REPORT_SEARCH_PHRASE,
+} from './daily-update-issue-text.ts';
 import type {
   CheckEffects,
   PublishOutcome,
@@ -179,12 +183,15 @@ function heldInReports(reports: readonly GroupReport[],): readonly HeldInReport[
       for (const tool of held.tools) {
         if (byId.has(tool.id,))
           continue;
-        byId.set(tool.id, {
-          tool,
-          groupName: report.name,
-          commandLabel: held.commandLabel,
-          updateCommit: report.commit,
-        },);
+        byId.set(
+          tool.id,
+          {
+            tool,
+            groupName: report.name,
+            commandLabel: held.commandLabel,
+            updateCommit: report.commit,
+          },
+        );
       }
     }
   }
@@ -193,7 +200,7 @@ function heldInReports(reports: readonly GroupReport[],): readonly HeldInReport[
 
 /**
  Opens an issue for each tool this night held, or comments on the open issue that kept its first night, and tells the
- owner what became of each.
+ owner which tools were named for the first time.
 
  @param effects - the outside world of the update, for the journal
 
@@ -260,14 +267,26 @@ export async function reportHeldTools({
       },),
     ],),);
   }
-  for (const outcome of outcomes) {
+  for (const [index, outcome,] of outcomes.entries()) {
     effects.log(
       `held tool issue ${outcome.issue
         .title}: ${outcome.action}${
         outcome.issueNumber === undefined ? '' : ` #${outcome.issueNumber}`
       }${outcome.reason === '' ? '' : ` (${outcome.reason})`}`,
     );
-    problems.push(`${outcome.issue.title}: ${outcomeWords(outcome,)}`,);
+    /**
+     The tool this issue is for, absent when the outcomes and the held tools came out of step.
+     */
+    const tool = held[index]?.tool;
+    // The owner is told once: on the night the tool's first issue is opened, or the night its publication failed. A second
+    // night that meets the same hold comments on that issue and leaves the journal to carry the night, because the tool
+    // was already named and a hold that lasts a week would otherwise stand on the desktop every morning.
+    if ((outcome.action !== 'commented') && (tool !== undefined)) {
+      problems.push(
+        `${outcome.issue.title}: ${outcomeWords(outcome,)}`,
+        heldToolLine(tool,),
+      );
+    }
   }
   return outcomes;
 }

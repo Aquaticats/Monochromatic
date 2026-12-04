@@ -51,15 +51,25 @@ import {
 const CHECK = '//package/a/b:lint:types';
 
 /**
+ The lock as the night found it.
+ */
+const LOCK_BEFORE = '{"tools":{}}';
+
+/**
+ The lock a night that moved one tool leaves behind; the check phase reads both for the moves that bear on a check.
+ */
+const LOCK_AFTER = '{"tools":{"node":{"version":"26.14.0"}}}';
+
+/**
  The tracked files of the night's repository, before the update.
  */
 const TRACKED: Readonly<Record<string, string>> = {
-  'toolchain.lock.json': 'lock-before',
+  'toolchain.lock.json': LOCK_BEFORE,
   'toolchain.plan.jsonc': 'plan',
 };
 
 /**
- The label of the command that holds tools, and the one of the command that settles the toolchain.
+ The label of the command that holds tools.
  */
 const UPDATE = 'mise run toolchain:update';
 
@@ -232,11 +242,45 @@ function repositoryGroupOf(reports: readonly GroupReport[],): GroupReport {
  */
 function toldOf(night: Night,): string {
   return [
-    ...night.world.notifications.map(function body(request,) {
-      return request.body;
-    },),
-    ...night.logLines,
+    notifiedOf(night,),
+    loggedOf(night,),
   ].join('\n',);
+}
+
+/**
+ What the night's one desktop notification said, empty for a night that sent none.
+
+ @param night - the night
+
+ @returns the body, or the empty string
+
+ @example
+ ```ts
+ const shown = notifiedOf(night,);
+ ```
+ */
+function notifiedOf(night: Night,): string {
+  return night.world.notifications
+    .map(function body(request,) {
+      return request.body;
+    },)
+    .join('\n',);
+}
+
+/**
+ The journalled lines of a night, joined.
+
+ @param night - the night
+
+ @returns the lines
+
+ @example
+ ```ts
+ const logged = loggedOf(night,);
+ ```
+ */
+function loggedOf(night: Night,): string {
+  return night.logLines.join('\n',);
 }
 
 /**
@@ -290,7 +334,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, }, },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         // The step's own commands all ran: the update, the install and the file the rust toolchain moves with it.
@@ -317,20 +361,26 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, }, },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         await night.run();
         /**
-         Everything the owner was told.
+         What the desktop was told, and what the journal holds.
          */
-        const told = toldOf(night,);
-        // The id and the command's own reason, where the update names a failure.
-        expect(told,).toContain('`node` is held: SHASUMS256.txt of Node.js 26.14.0 has no row for '
+        const notified = notifiedOf(night,);
+        const logged = loggedOf(night,);
+        // The id and the command's own reason, where the update names a failure: on the desktop once, on the night the
+        // tool's first issue is opened.
+        expect(notified,).toContain('`node` is held: SHASUMS256.txt of Node.js 26.14.0 has no row for '
           + 'node-v26.14.0-linux-arm64-musl.tar.gz',);
-        expect(occurrencesOf(told, '`node` is held:',),).toBe(1,);
+        expect(occurrencesOf(notified, '`node` is held:',),).toBe(1,);
+        expect(notified,).toContain('issue opened',);
+        // The journal holds the night whole, and names the reason once.
+        expect(logged,).toContain('`node` is held: SHASUMS256.txt of Node.js 26.14.0 has no row for '
+          + 'node-v26.14.0-linux-arm64-musl.tar.gz',);
+        expect(occurrencesOf(logged, '`node` is held:',),).toBe(1,);
         // One notification for the night, and one issue opened for the held tool.
         expect(night.world.notifications,).toHaveLength(1,);
-        expect(told,).toContain('issue opened',);
         /**
          The calls the stand-in `gh` received.
          */
@@ -391,14 +441,17 @@ await describe({
           '-',
         ],);
         /**
-         Everything the owner was told.
+         What the journal says, and what the desktop was told.
          */
-        const told = toldOf(night,);
-        expect(told,).toContain('comment added (#501)',);
-        expect(told,).not.toContain('issue opened',);
+        const logged = loggedOf(night,);
+        expect(logged,).toContain('held tool issue toolchain update held node: commented #501',);
+        expect(logged,).not.toContain('issue opened',);
         // The comment says the night is not a new hold, so the issue tells the first night from the rest.
         expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('This is the first night\'s issue',);
         expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('still held by the daily update',);
+        // The tool was named on its first night, so the desktop stays quiet and the journal carries this one.
+        expect(notifiedOf(night,),).toBe('',);
+        expect(logged,).toContain('`node` is held:');
       },
     },),
     //endregion Naming what was held
@@ -411,7 +464,7 @@ await describe({
             [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, },
             [INSTALL]: { exitCode: 1, output: INSTALL_REFUSED_PLAN_AHEAD, },
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         const group = repositoryGroupOf(result.reports,);
@@ -436,7 +489,7 @@ await describe({
             [UPDATE]: { exitCode: 3, output: REPORT_ONE_HELD_REST_MOVED, },
             [INSTALL]: { exitCode: 1, output: INSTALL_ROW_FAILED, },
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         const group = repositoryGroupOf(result.reports,);
@@ -453,7 +506,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: { exitCode: 1, output: REPORT_LOOKUPS_FAILED, }, },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         const group = repositoryGroupOf(result.reports,);
@@ -476,7 +529,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: { exitCode: 4, output: REPORT_ONE_HELD_REST_MOVED, }, },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
@@ -490,7 +543,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: { exitCode: 3, output: REPORT_NOTHING_LOOKED_UP, }, },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
@@ -513,7 +566,7 @@ await describe({
       name: 'lands what moved and tells nobody on a night nothing was held',
       fn: async () => {
         const night = scriptedNight({
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);
@@ -536,7 +589,7 @@ await describe({
               output: `${REPORT_ONE_HELD_REST_MOVED}\nchanged every tool of the plan`,
             },
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': 'lock-after', }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         // The night still lands the lock, and the owner reads the line the run could not read.

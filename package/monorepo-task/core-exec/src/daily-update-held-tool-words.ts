@@ -133,6 +133,38 @@ export function noHeldToolNamed({
 }
 
 /**
+ Says a night is not counted clean because its report held a line this run could not read.
+
+ @param groupName - the group the step belongs to
+
+ @param commandLabel - the command whose report it was
+
+ @param unread - the lines of its report this run could not read
+
+ @returns the sentence, without a trailing newline
+
+ @example
+ ```ts
+ const sentence = notCleanNight({ groupName: 'repository toolchain', commandLabel: 'mise run toolchain:update', unread, },);
+ ```
+ */
+export function notCleanNight({
+  groupName,
+  commandLabel,
+  unread,
+}: {
+  readonly groupName: string;
+  readonly commandLabel: string;
+  readonly unread: readonly string[];
+},): string {
+  return `${groupName}: \`${commandLabel}\` printed ${
+    unread.length === 1 ? 'one line' : `${String(unread.length,)} lines`
+  } this update could not read, so this night is not counted clean; the journal names ${
+    unread.length === 1 ? 'it' : 'them'
+  } whole.`;
+}
+
+/**
  Says no tool answered a lookup, so the whole step could not look anything up.
 
  @param groupName - the group the step belongs to

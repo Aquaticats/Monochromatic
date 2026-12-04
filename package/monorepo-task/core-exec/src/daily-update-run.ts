@@ -13,10 +13,8 @@ import {
   type FileText,
 } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
-import {
-  runStep,
-  runSteps,
-} from './daily-update-run-steps.ts';
+import { runStep, } from './daily-update-run-one-step.ts';
+import { runSteps, } from './daily-update-run-steps.ts';
 import {
   selects,
   type UpdateGroup,
@@ -46,10 +44,8 @@ export {
   relativeOf,
   restoreFiles,
 } from './daily-update-restore-files.ts';
-export {
-  runStep,
-  runSteps,
-} from './daily-update-run-steps.ts';
+export { runStep, } from './daily-update-run-one-step.ts';
+export { runSteps, } from './daily-update-run-steps.ts';
 
 /**
  Runs one group: checks that its files are clean, says so and does nothing on a machine that never had the group's

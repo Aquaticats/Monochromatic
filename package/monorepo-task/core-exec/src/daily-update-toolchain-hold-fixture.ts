@@ -94,10 +94,10 @@ export const REPORT_LOOKUPS_FAILED: string = [
  The message is one line of the program's standard error, with the line ends it builds inside it escaped as `\n`; the
  sentence is `preparing_the_lock.rs`'s, and it names the entry as `  <tool id>: <why the lookup failed>`.
  */
-export const INSTALL_REFUSED_PLAN_AHEAD: string = 'mpm-shadow: mpm-shadow install could not resolve the plan entries '
-  + 'the lock lacks, so it wrote nothing and installed nothing:\\n  node: SHASUMS256.txt of Node.js 26.14.0 has no row '
-  + 'for node-v26.14.0-linux-arm64-musl.tar.gz\\nfix the lookup and run `mpm-shadow install` again, or run '
-  + '`mpm-shadow update <id>` to see it on its own';
+export const INSTALL_REFUSED_PLAN_AHEAD: string = `mpm-shadow: mpm-shadow install could not resolve the plan entries ${
+   String.raw`the lock lacks, so it wrote nothing and installed nothing:\n  node: SHASUMS256.txt of Node.js 26.14.0 has no row `
+   }for node-v26.14.0-linux-arm64-musl.tar.gz\\nfix the lookup and run \`mpm-shadow install\` again, or run `
+  + `\`mpm-shadow update <id>\` to see it on its own`;
 
 /**
  A refusal of the install step that is not the hold's echo: rows that could not be installed, verbatim from the same

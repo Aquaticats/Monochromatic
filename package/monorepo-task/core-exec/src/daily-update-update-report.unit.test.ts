@@ -20,6 +20,7 @@ import {
   firstWord,
   heldToolMarker,
   heldToolOf,
+  NO_HELD_TOOL,
   readUpdateReport,
   THE_UPDATE_HELD_TOOLS_EXIT_CODE,
 } from '../dist/final/node/testing.mjs';
@@ -41,6 +42,12 @@ const NODE_REASON = 'SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.1
  */
 const NODE_MARKER = '<!-- toolchain-daily-update held=node -->';
 
+/**
+ The words the command's own source declares its held status with, `pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = `
+ (`package/mpm-shadow/cli/src/constants.rs`), so the number is read from the declaration rather than from a pattern.
+ */
+const DECLARATION = 'pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = ';
+
 await describe({
   name: 'reading the report of a toolchain update',
   children: [
@@ -56,10 +63,31 @@ await describe({
           'utf8',
         );
         /**
-         The declaration of the status a held update ends with.
+         Where the declaration of the status begins.
          */
-        const declared = /pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = (?<status>\d+);/u.exec(constants,);
-        expect(declared?.groups?.status,).toBe(String(THE_UPDATE_HELD_TOOLS_EXIT_CODE,),);
+        const declaredAt = constants.indexOf(DECLARATION,);
+        expect(declaredAt,).toBeGreaterThan((-1),);
+        /**
+         The number the declaration holds: the digits that follow it.
+         */
+        const digits = constants.slice(declaredAt + DECLARATION.length,)
+          .split('',)
+          .findIndex(function isNoDigit(character,) {
+            return (character !== undefined) && (!('0123456789'.includes(character,)));
+          },);
+        /**
+         Where the declared number begins.
+         */
+        const numberAt = declaredAt + DECLARATION.length;
+        /**
+         Where it ends, which is the declaration's end when the file holds no digits there.
+         */
+        const declaredEnd = (digits === (-1)) ? constants.length : (numberAt + digits);
+        /**
+         The declared number, whole.
+         */
+        const declared = constants.slice(numberAt, declaredEnd,);
+        expect(declared,).toBe(String(THE_UPDATE_HELD_TOOLS_EXIT_CODE,),);
         /**
          The command's README, where its exit codes are listed.
          */
@@ -81,10 +109,10 @@ await describe({
           id: 'node',
           reason: NODE_REASON,
         },);
-        // A tool's other lines hold no tool, and neither does a line that only starts with the word.
-        expect(heldToolOf('unchanged node',),).toBeUndefined();
-        expect(heldToolOf('held      node',),).toBeUndefined();
-        expect(heldToolOf('unchanged node',),).toBeUndefined();
+        // A tool's other lines hold no tool, and neither does a held line whose reason is not there.
+        expect(heldToolOf('unchanged node',),).toBe(NO_HELD_TOOL,);
+        expect(heldToolOf('held      node',),).toBe(NO_HELD_TOOL,);
+        expect(heldToolOf('held node  a reason',),).toBe(NO_HELD_TOOL,);
         // The word a line starts with is what the summary and the tool lines are told apart by.
         expect(firstWord('toolchain update: wrote toolchain.lock.json (12 tools moved, 1 tools held)',),).toBe('toolchain',);
       },

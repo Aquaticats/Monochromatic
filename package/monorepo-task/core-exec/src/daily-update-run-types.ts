@@ -84,7 +84,7 @@ export type CommandRun = {
   /**
    What this command held apart, absent when it held nothing.
    */
-  readonly held?: HeldTools;
+  readonly held?: readonly HeldTools[];
 };
 
 /**
