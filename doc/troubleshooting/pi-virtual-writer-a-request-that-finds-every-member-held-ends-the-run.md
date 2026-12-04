@@ -362,3 +362,207 @@ It is not this round's.
 The budget it uses is Pi's,
 read at the moment the wait is decided,
 and the veto in `doc/handover/questions-for-the-owner.md` still stands.
+
+
+## What the three cuts of 2026-12-04 showed, measured at 2026-12-04T11:35-05:00
+
+Written by the round on branch
+`fix/pi-plugin-rate-limit-fallback-a-run-is-not-cut-for-holds-of-hours-while-the-same-members-answer-other-runs`,
+unapproved and non-final:
+the owner declares this done.
+The figures below are read from each run's own `summary.json`,
+and from the plugin's own log lines,
+which carry member labels and decisions and no message of any conversation.
+Every provider time is reduced to how far off it was.
+The time of day each run ended is left out for the same reason:
+beside how far off a window stood,
+it would place that window's end.
+
+Three runs ended on this failure on 2026-12-04:
+one after 156 turns,
+one after 270 turns,
+and one after 23 turns,
+each with `retries` and `rateLimitErrors` at zero in its `summary.json`.
+None of the three failures named every member of the pool:
+each named three of the four,
+and put the window that ends first 2.4 hours,
+2.0 hours and 29.7 minutes away,
+with 19.8,
+27.6 and 9.6 seconds of waiting behind it.
+The member a failure does not name is one the pool read as free,
+and the third run's plugin log shows how.
+
+### The pool read a free member as held, and then did not ask it
+
+`dispatchRequest` (`src/dispatch-request.ts:96`) reads every member's state twice in each round:
+the pass that asks them,
+and the pass that reports the state asking nobody.
+A request that has waited out a window reaches the second of the two at the instant that window ends.
+In the third cut run's own log the pass that asks reports all four members inside a provider's window.
+The fourth of them was the member whose 9.6-second window the request had just waited out.
+The pass that reports asks nobody,
+reads every member again one millisecond later,
+and reports three:
+that member was free.
+Neither pass asked anybody,
+and the request ended on the failure instead.
+The first two cuts ended the same way,
+their requests having waited 19.8 and 27.6 seconds on the member their failures leave unnamed,
+which the third run's log shows is the one the pool had just waited out.
+
+So the holds of hours did not end those runs.
+A member would have answered at once,
+and the pool decided against a state it had read one millisecond too early.
+
+### Which answer set each hold, and what window it carried
+
+Each of the three long holds came from that run's own first request,
+which the three members refused with a 429 each.
+The Qwen plan's member named a window about fourteen days off,
+Synthetic's named one between forty-seven minutes and four and three quarter hours off,
+and OpenCode Go's named one about two and a half days off.
+
+Synthetic's hold named the same absolute instant in all three runs,
+four and three quarter hours away from the first refusal and forty-seven minutes away from the third.
+An instant that does not move with the refusal is a window's end and not a wait.
+Two code paths can write one:
+a `Retry-After` the member's answer carried,
+which `headerReset` parses in `src/rate-limit-evidence.ts`,
+or the account's own quota reading,
+which `src/quota-endpoints.ts` returns as `retryAt`,
+and which `readAtRefusal` records as that member's hold:
+that function is declared at `src/member-capacity.ts:373`,
+and line 428 is the assignment that writes the hold.
+The second of those takes `planWeeklyLimit.nextRegenAt`,
+when `syntheticReset` (`src/rate-limit-evidence.ts:538`) reads `percentRemaining` at zero,
+or `subscription.renewsAt` when the subscription's request count reads spent.
+No log line says which of the two ran,
+and this page does not claim to know.
+What is established is the amount and its shape:
+one instant shared by three refusals hours apart,
+with no milliseconds in it,
+so a date parsed from somewhere rather than a count of seconds.
+The other two members' holds differ by a few milliseconds between runs,
+which is what a count of seconds added to the refusal's own instant looks like.
+
+A hold is one run's own state and not the machine's.
+`src/index.ts:443` builds `members: new Map()` inside the `session_start` handler `bindRegistry`,
+which is declared at line 436,
+so every Pi process holds its own view of the pool.
+Nothing of it is written to disk or shared between runs,
+which is why the rounds beside this one kept answering while it saw three members held.
+
+### What a hold of hours meant at the provider that set it
+
+Synthetic's own rate-limit page,
+read 2026-12-04,
+says what the end of one of its windows does not mean:
+
+> Your remaining quota regenerates incrementally over the course of a week.
+> Every 202 minutes (about 3.4 hours),
+> you get back 2% of your total weekly credit limit.
+> That means it takes one week to fully regenerate from zero.
+
+Its section on incremental regeneration says the same:
+
+> Synthetic continuously regenerates your credits in small increments:
+> you're never waiting for a full reset.
+
+<https://synthetic.new/rate-limits>
+
+A window that regenerates in small increments frees room long before it has passed whole,
+so an instant a tick falls at is no time until which the member refuses every request.
+Measured across this machine's worktrees at 09:42 (-05:00) on that day,
+over the plugin logs then on disk for the window 11:05 to 13:30 UTC:
+thirteen Pi sessions dispatched to Synthetic 611 times,
+and 501 of those dispatches were followed by no refusal line from that member at all,
+which is what a log of failures says about a member that served them.
+Those worktrees belong to other rounds,
+and several were removed as those rounds ended,
+so the reading is a capture of that moment and not something a reader can repeat today.
+The Qwen plan's member and OpenCode Go's were asked 9 times each in the same window,
+and refused all 9,
+so nothing here shows those two serving while they were held.
+
+### Which reading the evidence supports, and what is not established
+
+The three cuts were not caused by the holds of hours.
+At the instant each pool stopped a member was free,
+and the failure named the members held as though none were.
+
+Whether the long holds described what their members could serve is answered for one member only.
+Synthetic's hold did not.
+It answered 501 of the 611 requests thirteen other sessions sent it,
+and every one of those was inside the window this run held it for.
+Its own rate-limit page says its plans never lock a client out for a reset period.
+Nothing here shows the Qwen plan's member or OpenCode Go's serving while they were held,
+because every ask each of them got in that window was refused.
+Which field of Synthetic's quota body set its hold is not established,
+and neither is which of the two code paths wrote it.
+
+What is on record is that the pool cannot correct a hold once it has one.
+A member inside a provider's window is not asked:
+`admissionOf` is declared at `src/member-admission.ts:100`,
+and line 182 is the branch that holds it.
+and only a refusal reads that member's quota again,
+so one reading holds a member for as long as the instant it named.
+
+### What changed, and which controls hold it
+
+The pool now ends a request only when no member can be asked now (`src/dispatch-request.ts`).
+A member this round found inside a provider's window,
+and the reporting pass then finds outside one,
+sends the request back to the head to be asked.
+A refusal the request met is handed back as it arrived whenever a member is free now,
+which covers the member that refused without naming a time.
+The bound on waiting is unchanged and is still Pi's own retry budget,
+and no number is typed for any of this.
+The pool's routing of every other answer is untouched.
+
+Two controls were red at `main` and are green after it,
+each on the package's fixture seam and neither waiting on a wall clock
+(`src/provider-window-budget.unit.test.ts`):
+
+- `asks the member whose window ended while the round decided, instead of ending on the members still held`:
+  three members held days off and the fourth seconds off,
+  with the clock moved one millisecond for each member the pool resolves,
+  which is the gap the third cut run's log recorded.
+  Red at `main`:
+  ``expected 'There is no eligible writer-pool memb…' to equal ''``.
+- `hands back the refusal a member that is free again answered, instead of naming no member`:
+  the member whose short window the request waited out refuses with a 429 that names no time,
+  so it is free by its own answer while three members are held days off.
+  Red at `main`:
+  ``expected 'There is no eligible writer-pool memb…' to equal '429: …'``.
+
+The six controls that were already there are unchanged and green.
+Their names and what each of them holds:
+
+- `ends at once, with no wait, when every member is held hours or days off`:
+  the pool that truly cannot answer and ends at once.
+- `ends with the failure that names each member and the time waited when the budget is spent`:
+  the same pool with the budget already spent.
+- `waits out a window longer than Pi’s longest retry delay, and the request is answered`:
+  a member refused for seconds is asked again and answers.
+- `waits again for a window renewed while it waited, and then the request is answered`:
+  the same with the window renewed once.
+
+The commits are `9279558da7` for the first control,
+`a21cd17c91` for the rule,
+`32dc54f146` for the second control,
+and `d0c96192ad` for the refinement that reads the two passes against each other.
+
+### What is open
+
+- Whether a member held by a quota reading should be asked last,
+  so a reading that no longer holds costs one request rather than a member.
+  It needs no number,
+  because the pool already asks a member held after a failed request last when nothing else can answer.
+  It changes the package's routing,
+  and the owner decides it.
+- A run that keeps meeting one member's short window spends its waits on that member alone.
+  After this change such a request asks the free member instead of ending,
+  which is what the controls cover.
+  How many waits one request should spend on one member is still Pi's budget.
+- No run has yet been seen waiting out a window a provider named and then being answered,
+  which is what the section above this one was waiting for.

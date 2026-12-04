@@ -1,14 +1,12 @@
 //! What:
-//! Stops the commit service units of a worktree when the wrapper has removed that worktree:
+//! Ends the commit service of a worktree when the wrapper has removed that worktree:
 //! the instance is read from the registration before the removal,
-//! and the units are stopped after it,
+//! and the service is ended after it,
 //! once the registration is gone.
 //! Why:
-//! A unit instance is named by a hash of its worktree's own Git directory (`service_instance.rs`),
-//! so after the removal nothing could say whose the units were,
-//! and the socket unit,
-//! which has no idle exit,
-//! kept listening.
+//! An instance is named by a hash of its worktree's own Git directory (`service_instance.rs`),
+//! so after the removal nothing could say whose the service was,
+//! and a service that outlives its worktree kept listening.
 //! The name is therefore taken first,
 //! and the stop happens only when the Git directory is certainly gone:
 //! a removal that Git refused leaves the worktree and its units alone.
@@ -21,8 +19,11 @@
 //! when it runs;
 //! a removal handed to Git with the process replaced (`--force`,
 //! `prune`) cannot be looked at afterwards,
-//! and `git monochromatic-git-policy-cli service stop-units-of-removed-worktrees` stops those units.
-//! A failure to stop is logged and never fails the removal the person asked for.
+//! and `git monochromatic-git-policy-cli service stop-units-of-removed-worktrees` ends those services.
+//! The service is ended through the note that names its process and the address that says whether it is gone
+//! (`service_units_of_removed_worktrees.rs`),
+//! which is what a command can read without a service manager to ask.
+//! A failure to end it is logged and never fails the removal the person asked for.
 //! The registration is read without asking whether Git would pick this worktree for the name the person typed:
 //! a removal the wrapper leaves to Git still deletes that registration when Git performs it,
 //! and the stop itself waits until the administrative directory is gone,
@@ -32,7 +33,7 @@
 //! ```ts
 //! const about = beforeRemoval(commonDir, plan); // read the registration
 //! await runRemoval();
-//! if (about) await stopUnitsAfterRemoval(about, folders, manager);
+//! if (about) await endTheServiceAfterRemoval(about, folders);
 //! ```
 
 use crate::diagnostic_log::{
@@ -40,7 +41,6 @@ use crate::diagnostic_log::{
     warn,
 };
 use crate::service_instance::try_instance_of;
-use crate::service_provision_host_and_manager::Manager;
 use crate::service_units_of_removed_worktrees::{
     JournalAfterStop,
     UnitFolders,
@@ -50,12 +50,6 @@ use crate::service_units_of_removed_worktrees::{
     remove_journal_of_a_stopped_instance,
     stop_units,
     worktree_is_gone,
-};
-use crate::systemd_dbus::{
-    Bus,
-    CallError,
-    EXCHANGE_WAIT,
-    session_bus_path,
 };
 use crate::worktree_command_facts::RemovePlan;
 use crate::worktree_remove_registry::registered_worktree;
@@ -132,16 +126,16 @@ pub fn before_removal(
 }
 
 /// What:
-/// Stops the units of the worktree after a removal,
-/// when its Git directory is gone and it had units,
+/// Ends the service of the worktree after a removal,
+/// when its Git directory is gone and it had files that name a service,
 /// and removes the note,
 /// the socket file and the journal of an instance nothing serves again.
-/// Whether the units were stopped.
+/// Whether a service was ended.
 /// Why:
 ///   A removal that Git refused leaves the Git directory,
-/// and the worktree's units are then still its own.
+/// and the worktree's service is then still its own.
 /// A journal kept for a client that may still read it,
-/// or for a service the manager does not yet report gone,
+/// or for a service that is still there,
 /// keeps the note and the socket file too,
 /// and the next sweep finishes when both are over.
 /// A journal kept for work a person may want is named with what kept it,
@@ -149,13 +143,12 @@ pub fn before_removal(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await stopUnitsAfterRemoval(about, folders, manager) // false: nothing to stop
+/// endTheServiceAfterRemoval(about, folders) // false: nothing to end
 /// ```
 pub fn stop_units_after_removal(
     about: &WorktreeAboutToGo,
     folders: &UnitFolders<'_>,
-    manager: &mut dyn Manager,
-) -> Result<bool, CallError> {
+) -> Result<bool, String> {
     if !worktree_is_gone(about.git_dir.as_path()) {
         debug(
             TAG,
@@ -166,12 +159,13 @@ pub fn stop_units_after_removal(
     if !has_units(folders, about.instance.as_str()) {
         return Ok(false);
     }
-    manager.within(EXCHANGE_WAIT);
-    stop_units(manager, about.instance.as_str())?;
-    // A stop answers when the manager queued the job, so one question more says the service's processes are gone,
+    stop_units(folders, about.instance.as_str())?;
+    // The ending is a signal the process has not acted on yet, so one question more says the service is gone,
     //  and only then may the journal it writes be removed.
-    let quiet: bool =
-        crate::service_is_gone_after_a_stop::service_is_gone(manager, about.instance.as_str());
+    let quiet: bool = crate::service_is_gone_after_a_stop::service_is_gone(
+        folders.runtime_dir,
+        about.instance.as_str(),
+    );
     match remove_journal_of_a_stopped_instance(folders.state_dir, about.instance.as_str(), quiet) {
         Some(JournalAfterStop::HoldsWork(kept)) => {
             forget_stopped_instance(folders.runtime_dir, about.instance.as_str());
@@ -221,16 +215,16 @@ pub fn stop_units_after_removal(
 }
 
 /// What:
-/// Stops the units of a removed worktree through the session manager,
+/// Ends the service of a removed worktree,
 /// and only logs a failure.
 /// Why:
 ///   The removal the person asked for has already happened,
-/// and a manager that cannot be reached is not a reason to fail it;
-/// the units are stopped by the next sweep.
+/// and a service that cannot be ended is not a reason to fail it;
+/// the next sweep tries again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await stopUnitsOfRemovedWorktree(about, env); // never throws
+/// endTheServiceOfARemovedWorktree(about, env); // never throws
 /// ```
 pub fn stop_units_of_removed_worktree(about: &WorktreeAboutToGo) {
     // What:     the runtime directory this session names, read in the one place this crate reads it.
@@ -255,29 +249,10 @@ pub fn stop_units_of_removed_worktree(about: &WorktreeAboutToGo) {
     if !worktree_is_gone(about.git_dir.as_path()) || !has_units(&folders, about.instance.as_str()) {
         return;
     }
-    let address: Option<String> = crate::session_runtime_directory_and_bus_address::bus_address();
-    let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
-        warn(
-            TAG,
-            format!(
-                "no session bus was found, so the units of the removed worktree {} keep running",
-                about.git_dir.display()
-            )
-            .as_str(),
-        );
-        return;
-    };
-    let mut bus: Bus = match Bus::connect(socket.as_path(), EXCHANGE_WAIT) {
-        Ok(connected) => connected,
-        Err(error) => {
-            warn(TAG, format!("the session bus could not be reached ({error:?}), so the units of the removed worktree {} keep running", about.git_dir.display()).as_str());
-            return;
-        }
-    };
-    match stop_units_after_removal(about, &folders, &mut bus) {
-        Ok(true) => debug(TAG, format!("stopped the units of the removed worktree {}", about.git_dir.display()).as_str()),
+    match stop_units_after_removal(about, &folders) {
+        Ok(true) => debug(TAG, format!("ended the service of the removed worktree {}", about.git_dir.display()).as_str()),
         Ok(false) => {}
-        Err(error) => warn(TAG, format!("the units of the removed worktree {} were not stopped ({error:?}); a later sweep tries again", about.git_dir.display()).as_str()),
+        Err(reason) => warn(TAG, format!("the service of the removed worktree {} was not ended ({reason}); a later sweep tries again", about.git_dir.display()).as_str()),
     }
 }
 

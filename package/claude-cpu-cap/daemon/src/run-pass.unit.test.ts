@@ -20,6 +20,7 @@ import { INITIAL_STREAKS, } from './streak.ts';
 import {
   makeHost,
   notificationRecorder,
+  recordingEnding,
   recordingLogger,
   type RecordingLogger,
   TOOL_CGROUP_LEAF,
@@ -64,6 +65,11 @@ async function makeInputs({ env, cpuPressure, }: Readonly<{
       ...resolveThermalTuning(env,),
       totalThreads: 32,
       sessionLimits: resolveSessionLimits(env,),
+      // A pass of this suite judges no hook run, and the ending records rather than sending whatever it is asked to.
+      ending: recordingEnding({
+        mode: 'report',
+        intervalMs: INTERVAL_MS,
+      },),
       notify: notificationRecorder().notify,
       l,
     },

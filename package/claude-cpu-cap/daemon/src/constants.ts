@@ -24,6 +24,19 @@ export const MS_PER_DAY = 86_400_000;
 export const INTERVAL_MS = 2_000;
 
 /**
+ The watcher's own intervals in a row across which nothing of a hook run may move before the run is ended.
+
+ Two, and not a number of seconds: the test is an equality of two readings of counters the kernel keeps, so no threshold is
+ typed, and the window follows the watcher's own interval instead of a second clock. The count cites the measurement of the
+ progress real hook runs made on this host on 2026-12-04
+ (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`, the section of
+ `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` headed "A hook run
+ makes no progress when nothing of it moved across two of the watcher's own intervals"): with one interval one real run of
+ the 1,011 would have been ended, with two none, and the planted stand-in is ended either way.
+ */
+export const HOOK_RUN_QUIET_INTERVALS = 2;
+
+/**
  CFS bandwidth period in microseconds; the quota written to `cpu.max` is the thread count times this.
  */
 export const PERIOD_USEC = 100_000;

@@ -1,34 +1,37 @@
 //! What:
-//! The commit service units of worktrees that no longer exist:
-//! the note that says which worktree a unit belongs to,
+//! The commit services of worktrees that no longer exist:
+//! the note that says which worktree a service belongs to,
 //! the test of whether that worktree or its repository is gone,
-//! and the stop of the units of a gone one through the user manager.
+//! and the ending of the service of a gone one through the record it left.
 //! Why:
-//! A unit instance is named by a hash of its worktree's own Git directory (`service_instance.rs`),
+//! An instance is named by a hash of its worktree's own Git directory (`service_instance.rs`),
 //! and a hash names nothing once the directory is gone:
-//! removing a worktree left its socket and service unit running,
-//! and nothing could say whose they were.
-//! A socket unit has no idle exit,
-//! and the service exits only three hours after its last client.
-//! So provisioning writes the Git directory beside the socket
-//! (`<runtime>/systemd/user/monochromatic-git-policy-cli-worktree-notes/<instance>.git-dir`,
-//! which lives as long as the units do),
-//! and a unit whose note is missing is mapped from the `gitdir=` line of its service journal's records,
+//! removing a worktree used to leave its service running,
+//! and nothing could say whose it was.
+//! The service exits only three hours after its last client,
+//! and a command that needs one starts it itself (`service_server_start_by_the_wrapper.rs`),
+//! so what is left of a removed worktree is a process,
+//! an address and a journal.
+//! So the command that starts a service writes the Git directory of its worktree beside the address
+//! (`<runtime>/monochromatic-git-policy-cli/<instance>.git-dir`,
+//! which lives as long as the instance's own files do),
+//! and an instance whose note is missing is mapped from the `gitdir=` line of its service journal's records,
 //! only when the text hashes to the instance.
-//! A unit that maps to nothing is reported and never stopped.
+//! An instance that maps to nothing is reported and its service is never ended.
 //! An instance whose journal is the only thing left of it,
 //! with no socket file and no note beside it,
-//! has no unit that could be running:
+//! has no service that could be running:
 //! the survey counts it apart,
 //! and the command says the folder a person can look at and clear by hand.
-//! The units are stopped through the manager,
-//! never by killing a process by name,
-//! and nothing here starts a unit.
+//! The service is ended through the note that names its process and the birth identity that proves the number
+//! (`service_ended_through_a_pinned_handle.rs`),
+//! never by killing a process by number,
+//! and nothing here starts a service.
 //! A service that starts and finds its own worktree gone stops its own socket before it serves anything,
 //! so a removal that Git ran with the wrapper replaced,
 //! or a worktree deleted without Git,
-//! takes its units with it at the first connection rather than at the next sweep a person remembers.
-//! The journal of an instance whose units were stopped goes with them
+//! takes its service with it at the first connection rather than at the next sweep a person remembers.
+//! The journal of an instance whose service was ended goes with it
 //! (`remove_journal_of_a_stopped_instance`),
 //! because a stopped instance is never served again and its records name a worktree that is gone;
 //! a journal that holds a batch no branch shows,
@@ -36,7 +39,7 @@
 //! a claim watch note naming a repository that still holds the work directory a look reads,
 //! or a file this release does not know is kept and named instead of discarded,
 //! and so is a journal whose landed batches a client may still read,
-//! or whose service the manager does not yet report gone:
+//! or whose service is still there:
 //! those keep the note and the socket file too,
 //! so a later sweep finishes.
 //! Two entries that a removal used to keep the journal for carry no work,
@@ -49,7 +52,7 @@
 //! its after-commit task and that task's jobs write the note of a repository to look at and the plan of a push to try again,
 //! and a write that lands between the listing and the removal would be taken with the whole tree.
 //! It keeps the note and the socket file instead,
-//! so the sweep that asks the manager whether its service is gone removes the journal once that is over.
+//! so the sweep that reads the note and the address removes the journal once that is over.
 //!
 //! A service that asks about its own worktree,
 //! and stops its own socket when that worktree is gone,
@@ -57,8 +60,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (worktreeIsGone(await worktreeOf(folders, instance))) await stopUnits(manager, instance);
-//! removeJournalOfAStoppedInstance(folders, instance);
+//! if (worktreeIsGone(await worktreeOf(folders, instance))) await endTheServiceTheNoteNames(folders, instance);
+//! removeJournalOfAStoppedInstance(folders, instance, serviceIsGone(folders, instance));
 //! ```
 
 pub use super::service_own_worktree_gone_and_the_stop_of_its_socket::{
@@ -70,17 +73,8 @@ pub use super::service_own_worktree_gone_and_the_stop_of_its_socket::{
     stop_own_socket_when_the_worktree_is_gone,
 };
 use crate::diagnostic_log::warn;
-use crate::service_instance::{
-    service_unit_instance,
-    socket_unit_instance,
-};
+use crate::service_instance::SOCKET_DIRECTORY;
 use crate::service_is_gone_after_a_stop::service_is_gone;
-use crate::service_provision_host_and_manager::Manager;
-use crate::systemd_dbus::{
-    CallError,
-    EXCHANGE_WAIT,
-    NO_SUCH_UNIT,
-};
 use std::path::PathBuf;
 
 //region The pieces the survey and the sweep read from their own modules
@@ -120,7 +114,7 @@ pub use super::service_unit_folders_and_the_worktree_of_an_instance::{
 const TAG: &str = "serviceUnitsOfRemovedWorktrees";
 
 /// The journal folder of an instance and the state folder that holds it,
-/// which the unit's `--journal` names.
+/// which the service's `--journal` names.
 pub use crate::service_journal_folder_of_an_instance::{
     JOURNAL_FOLDER,
     journal_of,
@@ -128,14 +122,13 @@ pub use crate::service_journal_folder_of_an_instance::{
 };
 
 /// What an instance keeps beside its socket and in its journal,
-/// read and written by the code here and by provisioning
+/// read and written by the code here and by the command that starts a service
 /// (`service_files_of_a_stopped_instance.rs`).
 pub use crate::service_files_of_a_stopped_instance::{
     JournalAfterStop,
     KeptJournal,
     NOTE_ENDING,
     NOTES_FOLDER,
-    forget_stopped_instance,
     journal_of_the_instance,
     note_path,
     note_worktree,
@@ -144,92 +137,92 @@ pub use crate::service_files_of_a_stopped_instance::{
     work_a_person_may_want,
 };
 
+/// The removal of the files a gone instance's service left,
+/// which the sweep runs once that service is gone.
+pub use crate::service_files_a_gone_instance_left::forget_stopped_instance;
+
 /// The record of the unit texts the manager was told about for one instance,
-/// which goes with the instance once its units are stopped
-/// (`service_provision_loaded_unit_texts.rs`).
+/// which goes with the instance once its service is ended
+/// (`service_provision_loaded_unit_texts.rs`;
+/// round D2a of the commit service rebuild deletes it with the provisioning that writes it).
 use crate::service_provision_loaded_unit_texts::forget as forget_loaded_unit_texts;
 
-/// What a stop of the units of gone worktrees did.
+/// What a stop of the services of gone worktrees did.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SweepOutcome {
-    /// The instances whose units were stopped.
+    /// The instances whose service was ended.
     pub stopped: Vec<String>,
-    /// The instances whose units could not be stopped,
+    /// The instances whose service could not be ended,
     /// each with the reason.
     pub failed: Vec<(String, String)>,
-    /// The journals that stayed after their instance's units were stopped,
+    /// The journals that stayed after their instance's service was ended,
     /// each with the instance and the entry that kept it.
     pub journals_kept: Vec<(String, KeptJournal)>,
-    /// The journals that went with the units of a gone worktree,
+    /// The journals that went with the service of a gone worktree,
     /// each with the instance and the folder that was removed.
     pub journals_removed: Vec<(String, PathBuf)>,
     /// The survey the stop was made from.
     pub survey: Survey,
 }
 
-/// One stop,
-/// where a unit the manager does not hold is stopped already.
-fn stop_one(
-    manager: &mut dyn Manager,
-    unit: &str,
-) -> Result<(), CallError> {
-    return match manager.stop(unit) {
-        Err(CallError::Manager {
-            name,
-            ..
-        }) if name == NO_SUCH_UNIT => Ok(()),
-        other => other,
-    };
-}
-
 /// What:
-/// Stops the socket unit and the service unit of one instance through the manager.
+///  Ends the service of one instance through the note that names its process,
+///  and answers that it is gone.
 /// Why:
-///   The socket goes first so a connection cannot start the service again.
-/// A refusal of one stop does not keep the other from being asked,
-/// and the first refusal is the answer.
-/// Nothing is killed by name:
-/// the manager stops its own units.
+///   The note is the one record that says which process serves the instance,
+/// and its birth identity is what keeps a reused process number from being taken for it
+/// (`service_ended_through_a_pinned_handle.rs`).
+///  A service the note does not name,
+///  and one that is still there after the note's process ended,
+///  are answered as a refusal:
+/// the caller keeps the note,
+///  the socket file and the journal for a later sweep,
+/// and the person is told the service was not ended instead of being told it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await stopUnits(manager, instance) // throws the first refusal
+/// function stopUnits(folders, instance) { if (!endTheServiceTheNoteNames(socketDirectory, instance)) throw new Error('no note names a process this command could end'); if (!serviceIsGone(folders.runtimeDir, instance)) throw new Error('a service still answers at its address'); }
 /// ```
 pub fn stop_units(
-    manager: &mut dyn Manager,
+    folders: &UnitFolders<'_>,
     instance: &str,
-) -> Result<(), CallError> {
-    let socket: Result<(), CallError> = stop_one(manager, socket_unit_instance(instance).as_str());
-    let service: Result<(), CallError> =
-        stop_one(manager, service_unit_instance(instance).as_str());
-    return socket.and(service);
-}
-
-/// The manager's failure in words.
-fn reason_of(error: &CallError) -> String {
-    return match error {
-        CallError::Connection(reason) => format!("the session bus could not be reached ({reason})"),
-        CallError::Authentication(reason) => {
-            format!("the session bus refused the connection ({reason})")
-        }
-        CallError::TimedOut => String::from("the session bus did not answer in time"),
-        CallError::Manager {
-            text,
-            name,
-        } if text.is_empty() => format!("the service manager refused the request ({name})"),
-        CallError::Manager {
-            text,
-            ..
-        } => format!("the service manager refused the request ({text})"),
-        CallError::Malformed(reason) => {
-            format!("the service manager's answer could not be read ({reason})")
-        }
-    };
+) -> Result<(), String> {
+    // The folder the instance's note and address stand in.
+    let socket_directory: PathBuf = folders.runtime_dir.join(SOCKET_DIRECTORY);
+    // What: The ending of the process the note names, answered as taken or as already gone.
+    // Why:  a note that names no process of this program, and one whose process could not be proven, end nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = endTheServiceTheNoteNames(socketDirectory, instance);
+    // ```
+    let ended: bool = crate::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
+        socket_directory.as_path(),
+        instance,
+    );
+    if !ended {
+        return Err(String::from(
+            "no note of this instance names a process this command could end, so nothing was ended",
+        ));
+    }
+    // What: Whether nothing of the instance is there any more, read at most `SERVICE_GONE_AFTER_A_STOP`.
+    // Why:  the signal is taken before the process ends, and a service that outlasts the wait keeps its record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!serviceIsGone(folders.runtimeDir, instance)) throw new Error('a service still answers at its address');
+    // ```
+    if !service_is_gone(folders.runtime_dir, instance) {
+        return Err(String::from(
+            "a service still answers at this instance's address, and no note of it names a process this command could end",
+        ));
+    }
+    return Ok(());
 }
 
 /// What:
-///  Forgets every file that says an instance has units,
-/// once the units of a worktree that is gone are stopped:
+///  Forgets every file that says an instance has a service,
+/// once that service is ended:
 /// its note,
 ///  its socket file and the record of the unit texts the manager was told about.
 /// Why:
@@ -252,20 +245,70 @@ fn forget_the_instance(
 }
 
 /// What:
-/// Stops the units of every instance whose worktree is gone,
-/// and removes the note and the socket file of each one that was stopped,
-/// and its journal when it holds nothing a person may still want and the manager reports its service gone.
+///  Ends the service of one instance whose worktree the survey named gone,
+///  and says whether it acted.
+/// Why:
+///   A survey is a look taken earlier:
+/// between it and this call a worktree can be made again at the same Git directory,
+/// and its instance is then the same instance with a live service,
+/// so whether the worktree is gone is asked again here and nothing is done when it is not
+/// (the review of `b896c60d97`,
+///  finding 4).
+/// An instance with no socket file and no note beside its journal has no service that could be running,
+/// so nothing is ended and the journal is decided on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopUnitsOfAGoneWorktree(folders, instance) { const gitDir = worktreeOf(folders, instance); if (gitDir === undefined || !worktreeIsGone(gitDir)) return false; if (!hasUnits(folders, instance)) return false; stopUnits(folders, instance); return true; }
+/// ```
+pub fn stop_units_of_a_gone_worktree(
+    folders: &UnitFolders<'_>,
+    instance: &str,
+) -> Result<bool, String> {
+    // What: The Git directory the instance maps to, or nothing when nothing names it.
+    // Why:  an instance that maps to nothing is reported and its service is never ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mapped = worktreeOf(folders, instance);
+    // ```
+    let mapped: UnitWorktree = worktree_of(folders, instance);
+    let UnitWorktree::Known(git_dir) = mapped else {
+        return Ok(false);
+    };
+    // What: Whether that directory is certainly gone, asked at this instant and not at the survey's.
+    // Why:  a worktree made again is a live worktree's service.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!worktreeIsGone(gitDir)) return false;
+    // ```
+    if !worktree_is_gone(git_dir.as_path()) {
+        return Ok(false);
+    }
+    if !has_units(folders, instance) {
+        return Ok(false);
+    }
+    stop_units(folders, instance)?;
+    return Ok(true);
+}
+
+/// What:
+/// Ends the service of every instance whose worktree is gone,
+/// and removes the note,
+/// the socket file and the claim file of each one that was ended,
+/// and its journal when it holds nothing a person may still want and nothing of the service is left.
 /// Why:
 ///   An instance that maps to nothing,
 /// or whose worktree is still there,
 /// is never asked about.
-/// An instance whose socket file and note are both gone has no unit the manager could start again,
-/// so the manager is not asked about it and only its journal is decided:
+/// An instance whose socket file and note are both gone has no service that could be running,
+/// so only its journal is decided:
 /// that is how the journal of a removal which kept one,
 /// and left no file that named the instance but the journal
 /// itself,
 /// is cleared here.
-/// A refused stop keeps its note,
+/// A refused ending keeps its note,
 /// so the next sweep tries the instance again,
 /// and so does a journal kept for a client that may still read it,
 /// or for a service that outlasted `SERVICE_GONE_AFTER_A_STOP`.
@@ -274,45 +317,40 @@ fn forget_the_instance(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { stopped, failed, survey } = await stopUnitsOfGoneWorktrees(manager, folders);
+/// const { stopped, failed, survey } = stopUnitsOfGoneWorktrees(folders);
 /// ```
-pub fn stop_units_of_gone_worktrees(
-    manager: &mut dyn Manager,
-    folders: &UnitFolders<'_>,
-) -> SweepOutcome {
+pub fn stop_units_of_gone_worktrees(folders: &UnitFolders<'_>) -> SweepOutcome {
+    // The instances the files sort into gone, unmapped, and a journal alone.
     let surveyed: Survey = survey(folders);
+    // What this sweep did, which starts as the survey it was made from.
     let mut outcome: SweepOutcome = SweepOutcome {
         survey: surveyed.clone(),
         ..SweepOutcome::default()
     };
-    manager.within(EXCHANGE_WAIT);
     for instance in &surveyed.gone {
-        let had_units: bool = has_units(folders, instance.as_str());
-        if had_units {
-            match stop_units(manager, instance.as_str()) {
-                Ok(()) => outcome.stopped.push(instance.clone()),
-                Err(error) => {
-                    warn(
-                        TAG,
-                        format!(
-                            "the units of {instance} were not stopped: {}",
-                            reason_of(&error)
-                        )
-                        .as_str(),
-                    );
-                    outcome.failed.push((instance.clone(), reason_of(&error)));
-                    continue;
-                }
+        match stop_units_of_a_gone_worktree(folders, instance) {
+            // The service of this instance was ended.
+            Ok(true) => outcome.stopped.push(instance.clone()),
+            // The worktree is there again, or no service of it could exist: the journal is decided below.
+            Ok(false) => {}
+            Err(reason) => {
+                warn(
+                    TAG,
+                    format!("the service of {instance} was not ended: {reason}").as_str(),
+                );
+                outcome.failed.push((instance.clone(), reason));
+                continue;
             }
         }
-        // A stop answers when the manager queued the job, so one question more says the service's processes are gone,
-        //  and only then may the journal it writes be removed. A journal with neither a socket file nor a note beside it
-        //  belongs to no unit of this manager: the two files are what make one possible.
-        let quiet: bool = if had_units {
-            service_is_gone(manager, instance.as_str())
-        } else {
-            true
-        };
+        // What: Whether nothing of the instance is there, asked once more before its journal is decided.
+        // Why:  the ending is a signal taken before the process is gone,
+        //       and only an instance that is gone may lose the journal it wrote.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const quiet = serviceIsGone(folders.runtimeDir, instance);
+        // ```
+        let quiet: bool = service_is_gone(folders.runtime_dir, instance.as_str());
         match remove_journal_of_a_stopped_instance(folders.state_dir, instance.as_str(), quiet) {
             Some(JournalAfterStop::HoldsWork(kept)) => {
                 forget_the_instance(folders, instance.as_str());
@@ -335,7 +373,7 @@ pub fn stop_units_of_gone_worktrees(
     return outcome;
 }
 
-/// Unit controls stay out of the release executable.
+/// Service controls stay out of the release executable.
 #[cfg(test)]
 #[path = "service_units_of_removed_worktrees_tests.rs"]
 mod tests;

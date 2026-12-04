@@ -612,8 +612,10 @@ export async function claimAHeldFile({
       tookOverFrom: named.read,
     };
   }
-  // Another pass took the dead claim at the same instant, which the file system's one-name-once create allows exactly one of: the
-  // entry is that pass's, and this pass starts nothing for it.
+  // Another pass's link named the claim first, so the entry is that pass's and this pass starts nothing for it. The file system's
+  // one-name-once create decides between two links and nothing more: a pass that removed the dead claim and then linked is undone by a
+  // pass whose own removal lands after that link, so the take-over above and below can leave both passes holding the entry, and the
+  // pool gate then refuses the second start as already running.
   /**
    The process the claim names now.
    */
