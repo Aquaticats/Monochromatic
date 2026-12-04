@@ -6,8 +6,9 @@
 //! `pnpm outdated` reports and exits 1 when anything would move,
 //! and `pnpm update` writes,
 //! so both print one report and the exit code says which question was asked.
-//! A lookups failure is a failure in either verb,
-//! never a report line.
+//! A lookup that fails ends `outdated` and a named `update` at 1;
+//! a plain `update` holds the tool and ends at `THE_UPDATE_HELD_TOOLS_EXIT_CODE`,
+//! which is how a caller reads that the lock was written with tools left behind.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -74,8 +75,16 @@ pub(super) fn update_verbs(
         Ok(update_report) => {
             let reached = crate::notices::report(&format_update_report(&update_report, check));
             warn_older_locks(name, scope);
-            let status_of_the_work: i32 =
-                i32::from(update_report.has_failures() || (check && update_report.has_movement()));
+            // What: the status the run's own work gives it: 0 when nothing was held, 1 for a failure or for the
+            //  movement `outdated` reports, and its own number when the lock was written with tools held.
+            // Why: a caller that lands the lock has to tell those three apart, and the rule lives with the report it
+            //  reads rather than here; `outdated` never answers the held status.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const statusOfTheWork = updateReport.theStatusOfTheWork(check);
+            // ```
+            let status_of_the_work: i32 = update_report.the_status_of_the_work(check);
             // `update` wrote the lock, so its status is the work's own whatever the report met;
             // `outdated` writes nothing and the report is the whole of what it has to say.
             if check {

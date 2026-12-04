@@ -26,6 +26,9 @@ use std::collections::{
 /// Imports the directory a removal names.
 use std::path::PathBuf;
 
+/// Imports the keep rule this crate's three kinds of version share.
+use super::the_versions_the_pass_keeps::the_names_that_stay;
+
 /// Imports the prefix that marks a crate this repository publishes.
 use crate::constants::OWN_CRATE_PREFIX;
 /// Imports the version order every newest-wins rule here uses.
@@ -42,13 +45,19 @@ pub struct PresentVersion {
 
 /// What:
 /// The rule:
-/// which `(crate, version)` pairs to delete.
-/// A crate this repository publishes keeps its newest finished version when any lock names the crate,
-/// and nothing otherwise;
-/// any other crate keeps exactly the versions some lock names.
+/// which `(crate, version)` pairs to delete,
+/// which is every version of a crate that is neither one of the crate's two newest version names nor a version
+/// some known lock pins.
 /// Why:
 /// Pure over plain maps,
-/// so tests feed it allowed and rejected cases without a file system.
+/// so tests feed allowed and rejected cases without a file system,
+/// and the keep rule itself is the one function the three kinds of version share
+/// ([`the_names_that_stay`]).
+/// A crate this repository publishes keeps the same two names plus its pins as any other:
+/// the owner's answer is "Only keep the newest 2 of any tool",
+/// with a pinned version kept beside them
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 25 to 29).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,9 +67,35 @@ pub fn plan_prune(
     present: &BTreeMap<String, Vec<PresentVersion>>,
     named: &BTreeMap<String, BTreeSet<String>>,
 ) -> Vec<(String, String)> {
+    // What: the pairs to delete, gathered in one list.
+    // Why: the caller deletes exactly these and prints one line for each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removals: [string, string][] = [];
+    // ```
     let mut removals: Vec<(String, String)> = Vec::new();
     for (crate_name, versions) in present {
+        // What: the versions some known lock names for this crate, which the arm below reads.
+        // Why: a crate this repository publishes keeps its newest finished copy only while a lock names the crate,
+        //  which is the rule that arm has always had.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namedHere = named.get(crateName);
+        // ```
         let named_here: Option<&BTreeSet<String>> = named.get(crate_name);
+        // What: a crate this repository publishes, which three records keep on the newest finished copy alone.
+        // Why: "stale versions are deleted immediately after a new version is provisioned"
+        //  (`doc/decision/mpm-toolchain-adoption.md`, lines 366 to 370),
+        //  "No older repo-maintained tools should ever exist when newer is present", with a tree whose lock pins an
+        //  older version running the newer one (`doc/decision/file-enforcer-rust-rewrite.md`, lines 261 to 267),
+        //  are stricter than the two-name limit and stand for these tools.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (crateName.startsWith(OWN_CRATE_PREFIX)) { ...the newest finished copy alone...; continue; }
+        // ```
         if crate_name.starts_with(OWN_CRATE_PREFIX) {
             let mut newest: Option<&str> = None;
             for candidate in versions {
@@ -87,14 +122,22 @@ pub fn plan_prune(
             }
             continue;
         }
+        // What: the versions of any other crate that stay, which is the owner's answer of 2026-11-15:
+        //  the two newest finished ones and every one a known lock pins.
+        // Why: the answer is a limit, "Only keep the newest 2 of any tool", with "Newest two plus pinned" beside it
+        //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
+        //  and the arm above is the stricter rule the records give this repository's own tools.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stay = theNamesThatStay(versions, namedHere);
+        // ```
+        let stay: BTreeSet<String> = the_names_that_stay(versions, named_here);
         for candidate in versions {
-            let is_named: bool = match named_here {
-                Some(set) => set.contains(&candidate.version),
-                None => false,
-            };
-            if !is_named {
-                removals.push((crate_name.clone(), candidate.version.clone()));
+            if stay.contains(&candidate.version) {
+                continue;
             }
+            removals.push((crate_name.clone(), candidate.version.clone()));
         }
     }
     return removals;

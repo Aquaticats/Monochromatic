@@ -214,6 +214,45 @@ pub(crate) fn an_empty_process_table(root: &Path) -> PathBuf {
 }
 
 /// What:
+///  The name a stand-in hidden process shows when a control is about one the wrapper's list of programs does not hold.
+/// Why:
+///   A hidden process keeps its worktree by its program's name being unknown to the program,
+///  and a fixture named as the screen locker is would be gone past instead,
+///  so each control that means "this process may be working there" says which name it runs under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = 'a-hidden-program'; // no list entry matches it
+/// ```
+pub(crate) const A_HIDDEN_PROGRAMS_UNLISTED_NAME: &str = "a-hidden-program";
+
+/// What:
+///  Write the name a stand-in process table says the kernel shows for the program one process runs,
+///  which is the file a read of a hidden process's name reads.
+/// Why:
+///   The wrapper goes past a hidden process whose kernel-shown name is on its own list of programs,
+///  so a control of that rule is the only thing that says which name a stand-in runs,
+///  and one helper writes it for every fixture that asks.
+///  A name longer than the kernel keeps is written whole and on purpose:
+///  the kernel's own cut to fifteen characters is part of what the read must apply.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sayingItsProgramIs(table, 4242, 'kscreenlocker_greet');
+/// ```
+pub(crate) fn saying_its_program_is(
+    table: &Path,
+    pid: u32,
+    name: &str,
+) {
+    std::fs::write(
+        table.join(pid.to_string()).join("comm"),
+        format!("{name}\n"),
+    )
+    .expect("the name the kernel shows for a stand-in process");
+}
+
+/// What:
 ///  Take a directory this test thread made under the thread's own cleanup,
 /// so it is removed when the thread ends however the test ended.
 /// Why:

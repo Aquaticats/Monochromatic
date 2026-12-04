@@ -23,6 +23,56 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+
+## Open: whether the Garage sync keeps its settle pass now that it compares checksums (recorded 2026-12-04T09:28:17-05:00)
+
+Each sync on this PC and the Mac runs bisync twice.
+The second pass existed to settle the time stamps an upload left behind
+(`doc/planning/garage-bisync-run-on-file-change.md`, round 8);
+since both passes compare size and checksum (round 9),
+an upload leaves nothing to settle,
+and the second pass finds no change after one.
+Keeping it costs one more bucket listing per sync,
+a few seconds;
+dropping it means editing the Linux unit and the Mac's plist,
+and a sync then ends after one pass.
+No action until the owner answers.
+
+## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
+
+A round on issue 6381 built the owner's words of 2026-11-15,
+"Limits:
+Only keep the newest 2 of any tool.",
+with "Newest two plus pinned",
+for every tool,
+the crates this repository publishes included,
+and took out the rule `main` has for those crates.
+Two older records speak of the repository's own tools and the round quoted neither:
+`doc/decision/mpm-toolchain-adoption.md`,
+"Pruning the repository's own crates (2026-10-29)",
+says "stale versions are deleted immediately after a new version is provisioned",
+and `doc/decision/file-enforcer-rust-rewrite.md` holds the owner's words
+"No older repo-maintained tools should ever exist when newer is present."
+The merge owner held the round,
+and the session sent it back with this reading of the three together:
+
+- the words of 2026-11-15 are a limit:
+  at most the newest two versions and the pinned ones stay;
+- for a tool this repository publishes the two older records stand,
+  and they are stricter:
+  the newest finished copy stays and every older one goes,
+  pinned or not;
+- for every other tool the two newest finished versions and every pinned one stay;
+- a copy whose install never finished is no version:
+  it never counts toward what stays,
+  and it never makes a finished copy go.
+
+The last point is the session's own and rests on no record:
+the round had counted unfinished names,
+so that one leftover of a killed install and one install in flight removed a tool's only working copy.
+Saying nothing keeps this reading.
+A different one changes what the round builds before it merges.
+
 ## Veto open: the two dependency alerts for `cross-spawn` stay open until one resolution in the lockfile is refreshed
 
 Recorded at 2026-12-04T00:57:13-05:00 and corrected at 2026-12-04T05:56:42-05:00.

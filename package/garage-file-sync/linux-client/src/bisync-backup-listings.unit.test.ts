@@ -1,6 +1,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -13,6 +14,8 @@ import {
 import {
   backupListingNames,
   backupListingsExist,
+  GARAGE_PAIR_PATH,
+  LOCAL_PAIR_PATH_IN_UNIT,
 } from './bisync-backup-listings.ts';
 
 /**
@@ -71,7 +74,7 @@ await describe({
         /**
          The two names this home's pair leaves behind.
          */
-        const names = backupListingNames({ home: home.path, },);
+        const names = backupListingNames();
         await writeListings({
           home: home.path,
           names: [names.path1, names.path2,],
@@ -86,7 +89,7 @@ await describe({
         /**
          The two names of the first home's pair.
          */
-        const firstNames = backupListingNames({ home: firstSide.path, },);
+        const firstNames = backupListingNames();
         await writeListings({
           home: firstSide.path,
           names: [firstNames.path1,],
@@ -96,7 +99,7 @@ await describe({
         /**
          The two names of the second home's pair.
          */
-        const secondNames = backupListingNames({ home: secondSide.path, },);
+        const secondNames = backupListingNames();
         await writeListings({
           home: secondSide.path,
           names: [secondNames.path2,],
@@ -105,17 +108,20 @@ await describe({
       },
     },),
     it({
-      name: 'the listings of another local folder paired with the Garage path are not this home\'s pair',
-      fn: async function anotherLocalFolder() {
+      name: 'the listings the pair left while its local side was the folder itself are not the current pair\'s',
+      fn: async function folderPairListings() {
         await using home = await emptyHome();
         /**
-         The two names another local folder leaves behind when bisync pairs it with the
-         same Garage path.
+         Session name bisync gave the pair while the sync unit passed `%h/Plain` itself:
+         both paths with `:` and `/` written as `_`, the leading `/` dropped.
          */
-        const otherFolder = backupListingNames({ home: join(home.path, 'Old Plain',), },);
+        const folderSession = [
+          GARAGE_PAIR_PATH.replaceAll(':', '_',).replaceAll('/', '_',),
+          join(home.path, 'Plain',).slice(1,).replaceAll('/', '_',),
+        ].join('..',);
         await writeListings({
           home: home.path,
-          names: [otherFolder.path1, otherFolder.path2,],
+          names: [`${folderSession}.path1.lst-old`, `${folderSession}.path2.lst-old`,],
         },);
         expect((await backupListingsExist({ home: home.path, },)).exist,).toBe(false,);
       },
@@ -150,25 +156,37 @@ await describe({
   name: backupListingNames.name,
   children: [
     it({
-      name: 'names both files after the Garage path and the home folder\'s Plain',
+      name: 'names both files after the Garage path and the inline hasher remote, the same in every home',
       fn: async function exactNames() {
-        expect(backupListingNames({ home: '/home/example', },),).toEqual({
-          path1: 'garage_files_Plain..home_example_Plain.path1.lst-old',
-          path2: 'garage_files_Plain..home_example_Plain.path2.lst-old',
+        expect(backupListingNames(),).toEqual({
+          path1: 'garage_files_Plain.._hasher_.path1.lst-old',
+          path2: 'garage_files_Plain.._hasher_.path2.lst-old',
         },);
       },
     },),
+  ],
+},);
+
+await describe({
+  name: 'rclone-bisync-garage.service',
+  children: [
     it({
-      name: 'replaces the characters bisync cannot keep, and strips a canonical hex span',
-      fn: async function canonicalAndHex() {
-        expect(backupListingNames({ home: '/home/example/My Plain', },),).toEqual({
-          path1: 'garage_files_Plain..home_example_My_Plain_Plain.path1.lst-old',
-          path2: 'garage_files_Plain..home_example_My_Plain_Plain.path2.lst-old',
+      name: 'every pass of the sync unit names the pair the backup check derives its names from',
+      fn: async function unitNamesThePair() {
+        /**
+         The sync unit as the package ships it.
+         */
+        const unit = await readFile(new URL('../systemd/rclone-bisync-garage.service', import.meta.url,), 'utf8',);
+        /**
+         The unit's bisync passes.
+         */
+        const passes = unit.split('\n',).filter(function isPass(line,) {
+          return line.startsWith('ExecStart=',);
         },);
-        expect(backupListingNames({ home: '/home/example{deadbeef}', },),).toEqual({
-          path1: 'garage_files_Plain..home_example_Plain.path1.lst-old',
-          path2: 'garage_files_Plain..home_example_Plain.path2.lst-old',
-        },);
+        expect(passes.length > 0,).toBe(true,);
+        for (const pass of passes) {
+          expect(pass,).toContain(`rclone bisync ${GARAGE_PAIR_PATH} ${LOCAL_PAIR_PATH_IN_UNIT} `,);
+        }
       },
     },),
   ],
