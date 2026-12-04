@@ -68,9 +68,9 @@ and each place that typed a day into a name names that day's own line on `main` 
 
 ## 2. The four controls, red on `main` and green after
 
-The red run is kept as `keep/2026-12-04T1912-red-on-main-launcher-tests.log` in the round's scratch folder,
+The red run is kept as `keep/2026-12-04T191206Z-red-on-main-launcher-tests.log` in the round's scratch folder,
 written once,
-and the green run as `keep/2026-12-04T1915-green-launcher-tests.log`.
+and the green run as `keep/2026-12-04T191343Z-green-launcher-tests.log`.
 Every program in them is a stand-in under the test's temporary folder:
 `ps`,
 `systemctl`,
@@ -172,24 +172,30 @@ Each ran once,
 in its own `systemd-run --user --scope --slice=agent-work.slice`,
 and each log is kept under the name below in the round's scratch folder's `keep/`.
 
-- `mise run //package/pi-shared/subagent-driver:lint` exited 0 with `Found 0 warnings and 0 errors.` See `2026-12-04T1940-lint.log`,
+- `mise run //package/pi-shared/subagent-driver:lint` exited 0 with `Found 0 warnings and 0 errors.` See `2026-12-04T192043Z-lint.log`,
   which holds the type check and the oxlint pass.
 - `mise run //package/pi-shared/subagent-driver:lint:types` exited 0 on its own.
-  See `2026-12-04T1920-lint-types.log`.
+  See `2026-12-04T191509Z-lint-types.log`.
 - `mise run //package/pi-shared/subagent-driver:test:unit` exited 0 over the package's whole unit suite.
   Its log,
-  `2026-12-04T1950-unit-suite.log`,
+  `2026-12-04T193024Z-unit-suite.log`,
   holds 480 lines carrying `[PASS]`,
   no line carrying `[FAIL]`,
-  and `Finished in 568.02s`.
+  and `Finished in 568.02s`,
+  at the branch tip before that merge.
   The suite names read in it are `[start-batches-in-turn-and-say-which-rounds-did-not-start]`,
   `[a file of briefs, one pass of the starter and one start]`,
   `[batchListsCarrying]` and `[write-the-prompts-and-batches-of-a-file-of-briefs]`.
+- After `origin/main` was merged a second time,
+  `lint` and the whole unit suite were run again and both exited 0.
+  See `2026-12-04T194734Z-lint-after-the-merge.log` and `2026-12-04T195642Z-unit-suite-after-the-merge.log`,
+  the last of which holds 480 `[PASS]` lines,
+  no `[FAIL]` line and `Finished in 539.95s`.
 - The two new test files and the new module's own test file were run alone first,
   red and green.
-  See `2026-12-04T1912-red-on-main-launcher-tests.log`,
+  See `2026-12-04T191206Z-red-on-main-launcher-tests.log`,
   exit 1,
-  and `2026-12-04T1915-green-launcher-tests.log`,
+  and `2026-12-04T191343Z-green-launcher-tests.log`,
   exit 0.
 
 The lines this round adds and removes outside test files are these,
@@ -202,7 +208,12 @@ by `git diff --numstat` over the branch.
 and `index-of-the-round-tools.ts` is +6 −0.
 That is 324 added and 11 removed of source.
 `README.md` holds +23 −4 beside them,
-and this page's own lines are documentation too.
+and this page is +227.
+The test files and their fixture hold +1,230 beside all of that:
+`the-launcher-finds-a-batch-list-by-its-batch-name.unit.test.ts` +464,
+`stand-ins-of-a-launcher-and-a-pass-fixture.ts` +412,
+`the-whole-way-from-a-file-of-briefs-to-a-start.unit.test.ts` +234 and `name-of-a-batch-list.unit.test.ts` +120,
+each counted by `git diff --numstat origin/main`.
 
 ## 7. What is open
 
