@@ -8547,7 +8547,7 @@ unless its snapshot was swapped into place already,
 in which case the ignored state came with the files and no command copies anything.
 A copy that ended is not made again when the whole stage was already paid for or the ceiling stopped it:
 a ceiling that stopped it does not move,
-and an entry the worktree holds with other bytes than the source's is still not replaced,
+and an entry the worktree held with other bytes than the source's before the copy was claimed is still not replaced,
 so a second attempt would read and write the same gigabytes and stop for the same reason.
 A copy whose staging failed is the other case:
 staging fails for a cause of the world's,
@@ -8571,7 +8571,11 @@ while a registration of this repository still names that worktree;
 one that is gone is named by no command,
 and one command names a worktree once.
 Nothing the worktree gained since the add is ever replaced:
-an entry whose bytes differ from the source's is left alone and named,
+an entry whose bytes differ from the source's is left alone and named.
+An entry something wrote there after the copy claimed its stage is kept as the worktree holds it,
+named in one line the copy prints,
+and the copy finishes;
+an entry written there before that claim stops the copy,
 and the same line comes again from every later command.
 No command a person runs fills an existing worktree,
 and none is planned:
