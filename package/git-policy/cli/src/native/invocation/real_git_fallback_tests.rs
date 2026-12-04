@@ -69,7 +69,9 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         common_paths: Vec::<PathBuf>::new(),
         own_executable: root.join("wrapper/git"),
         service_unit: Some(root.join("unit")),
-        // The fallback to the unit's record does not depend on a terminal.
+        // The folder the instance's own files sit in, where the record beside the socket is looked for. The controls
+        //  that read the unit text leave it unset, because no record is there to win over the unit.
+        record_folder: None,
     };
 }
 
@@ -97,7 +99,7 @@ fn write_unit(
 }
 
 /// A Git that `PATH` does not show,
-///  recorded by the unit,
+///  recorded by an earlier release's unit,
 ///  is used with a one-line notice that names the `PATH`,
 ///  the file,
 ///  the unit and the way to silence it.
@@ -127,6 +129,58 @@ fn a_recorded_real_git_is_used_with_a_one_line_notice_when_path_has_only_the_wra
     ] {
         assert!(notice.contains(named.as_str()), "{named}: {notice}");
     }
+    remove(root.as_path());
+}
+
+/// What:
+///  A record beside the socket of the worktree the command runs in,
+///  and a unit text that names another Git:
+///  the record is used,
+///  and the notice names the record's file.
+/// Why:
+///  The record is the one this worktree's own service wrote (`real_git_record.rs`);
+///  the unit text is an earlier release's file,
+///  and it is read only where no record is there.
+///  The worktree is found from the directory the command ran in,
+///  because the record is named after the instance that directory's Git directory gives.
+#[test]
+fn the_record_beside_the_worktrees_socket_wins_over_the_unit_text() {
+    let root: PathBuf = fixture("fallback-beside-socket");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.join(".git")).expect("a worktree's Git directory");
+    std::fs::create_dir(root.join("beside")).expect("directory");
+    executable(root.join("beside/git").as_path(), b"\x7fELF beside");
+    std::fs::create_dir(root.join("from-the-unit")).expect("directory");
+    executable(root.join("from-the-unit/git").as_path(), b"\x7fELF unit");
+    let instance: String = crate::service_instance::instance_of(worktree.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
+    std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
+    let record: PathBuf = crate::real_git_record::record_file(folder.as_path(), instance.as_str());
+    let mut resolution: ResolutionInputs = only_the_wrapper(root.as_path());
+    resolution.record_folder = Some(folder.clone());
+    resolution.current_directory = worktree.clone();
+    crate::real_git_record::write_recorded_git(record.as_path(), root.join("beside/git").as_path())
+        .expect("the record is written");
+    write_unit(root.as_path(), root.join("from-the-unit/git").as_path());
+    let resolved: ResolvedGit = resolve_real_git(&resolution).expect("the record is usable");
+    assert_eq!(resolved.path, root.join("beside/git"));
+    let notice: String = resolved.notice.expect("a fallback is announced");
+    assert!(
+        notice.contains(record.display().to_string().as_str()),
+        "the notice names the record's file: {notice}"
+    );
+    assert!(
+        !notice.contains(root.join("from-the-unit").display().to_string().as_str()),
+        "and not the unit's: {notice}"
+    );
+    // With no record made, the unit text is read as before.
+    std::fs::remove_file(record.as_path()).expect("the record goes");
+    assert_eq!(
+        resolve_real_git(&resolution)
+            .expect("the unit records a Git")
+            .path,
+        root.join("from-the-unit/git")
+    );
     remove(root.as_path());
 }
 
@@ -198,9 +252,7 @@ fn no_record_keeps_the_stop_and_names_no_record() {
         resolve_real_git(&resolution).expect_err("no Git in the unit");
     assert_eq!(names_nothing.recorded, None);
     assert!(
-        !names_nothing
-            .to_string()
-            .contains("recorded by the commit service unit"),
+        !names_nothing.to_string().contains("recorded in"),
         "{names_nothing}"
     );
     remove(root.as_path());
@@ -238,7 +290,7 @@ fn a_record_naming_the_wrapper_a_link_to_it_or_its_launcher_is_refused() {
         assert_eq!(
             failure.recorded,
             Some(RecordedGit {
-                unit_file: root.join("unit"),
+                record_file: root.join("unit"),
                 candidate: SearchedCandidate {
                     path: named.clone(),
                     kind: CandidateKind::Wrapper
@@ -251,7 +303,7 @@ fn a_record_naming_the_wrapper_a_link_to_it_or_its_launcher_is_refused() {
         assert!(
             said.contains(
                 format!(
-                    "{}: recorded by the commit service unit {}",
+                    "{}: recorded in {} as the Git the commit service starts",
                     named.display(),
                     root.join("unit").display()
                 )
@@ -329,4 +381,52 @@ fn process_inputs_name_the_unit_below_an_absolute_runtime_directory_only() {
     assert_eq!(named(None), None);
     assert_eq!(named(Some("")), None);
     assert_eq!(named(Some("run/user/7")), None);
+}
+
+/// What:
+///  The inputs of a process name the folder a worktree's service keeps its own files in:
+///  the runtime directory's folder when one is named,
+///  the home's own folder when it is not,
+///  and nothing when the two name none or when the named one is relative.
+/// Why:
+///  The record of a worktree's real Git sits in that folder,
+///  and a session with no `XDG_RUNTIME_DIR` keeps its service there too (`service_host_of_a_worktree.rs`),
+///  so the folder is read from the same two variables the service's own start reads.
+#[test]
+fn process_inputs_name_the_record_folder_below_the_runtime_directory_or_the_home() {
+    let with_variables = |runtime: Option<&str>, home: Option<&str>| -> Option<PathBuf> {
+        let mut environment: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
+        for (name, value) in [("XDG_RUNTIME_DIR", runtime), ("HOME", home)] {
+            if let Some(text) = value {
+                environment.push((OsString::from(name), OsString::from(text)));
+            }
+        }
+        return process_resolution_inputs(
+            environment.as_slice(),
+            &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        )
+        .expect("process inputs")
+        .record_folder;
+    };
+    assert_eq!(
+        with_variables(Some("/run/user/7"), Some("/home/person")),
+        Some(PathBuf::from("/run/user/7/monochromatic-git-policy-cli"))
+    );
+    assert_eq!(
+        with_variables(None, Some("/home/person")),
+        Some(PathBuf::from(
+            "/home/person/.run/monochromatic-git-policy-cli"
+        ))
+    );
+    assert_eq!(
+        with_variables(Some(""), Some("/home/person")),
+        Some(PathBuf::from(
+            "/home/person/.run/monochromatic-git-policy-cli"
+        ))
+    );
+    assert_eq!(with_variables(None, None), None);
+    assert_eq!(
+        with_variables(Some("run/user/7"), Some("/home/person")),
+        None
+    );
 }

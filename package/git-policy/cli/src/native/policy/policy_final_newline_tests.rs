@@ -166,6 +166,81 @@ fn correction(
     };
 }
 
+/// What:
+///  A path whose name holds a newline and a quote is judged and corrected like any other,
+///  and the finding names it by the name's own text.
+/// Why:
+///  The pass reads bytes by object name and names files by pathname,
+///  so a name holding a quote or a newline must reach neither the request stream nor another file's finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const quoted = 'quote"name.txt'; const broken = 'new\nline.txt'; expect(finding.path.text).toBe(quoted);
+/// ```
+#[test]
+fn a_path_whose_name_holds_a_newline_and_a_quote_is_judged_and_corrected() {
+    let root: PathBuf = fixture("final-newline-odd-names");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let canonical: &str = "canonical.txt";
+    let quoted: &str = "quote\"name.txt";
+    let broken: &str = "new\nline.txt";
+    std::fs::write(repo.join(canonical), b"fine\n").expect("canonical");
+    std::fs::write(repo.join(quoted), b"no newline").expect("quoted name");
+    std::fs::write(repo.join(broken), b"no newline").expect("newline in the name");
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.clone());
+    let lifecycle: LifecycleContent =
+        LifecycleContent::Requested(CandidateRequest::Add(vec![OsString::from("--all")]));
+    let mut content: ContentState = ContentState::new();
+    // Git's byte order puts `new\nline.txt` before `quote"name.txt`.
+    assert_eq!(
+        check_final_newline(
+            &mut content,
+            &lifecycle,
+            &mut facts,
+            Trigger::DirectFix,
+            false
+        ),
+        PolicyOutcome::Findings(vec![
+            finding_with(&lifecycle, broken, true),
+            finding_with(&lifecycle, quoted, true),
+        ])
+    );
+    assert_eq!(
+        content.take_proposals(),
+        vec![
+            correction(
+                broken,
+                CandidateMode::Regular,
+                b"no newline",
+                b"no newline\n"
+            ),
+            correction(
+                quoted,
+                CandidateMode::Regular,
+                b"no newline",
+                b"no newline\n"
+            ),
+        ]
+    );
+    // Each finding names its own file by that file's own text: a quote or a newline in a name is no separator.
+    let quoted_event: String = String::from(
+        finding_with(&lifecycle, quoted, true)
+            .path
+            .expect("a pathname")
+            .text(),
+    );
+    assert_eq!(quoted_event, quoted);
+    let broken_event: String = String::from(
+        finding_with(&lifecycle, broken, true)
+            .path
+            .expect("a pathname")
+            .text(),
+    );
+    assert_eq!(broken_event, broken);
+    remove(root.as_path());
+}
+
 /// The check reports every regular or executable candidate whose bytes are not canonical,
 /// in candidate order,
 ///  and nothing else.

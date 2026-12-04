@@ -315,7 +315,9 @@ a search of the package store's folder of `@earendil-works` packages,
 every version,
 found none,
 and the same search found a sentence Pi is known to hold.
-The libraries Pi loads were not searched.
+The libraries Pi loads were not searched then.
+They were searched on 2026-12-04,
+and the sentence is in none of them either.
 The sentence was first seen a few hours after Pi moved from 1.7.0 to 1.8.0 on this machine,
 which the queued round's first step takes up.
 
@@ -333,6 +335,36 @@ It is a scratch tool until issue 6893 moves it into the driver package,
 and the sentence was added to it at 2026-12-04T06:03:58-05:00,
 once both runs were going again,
 so that neither was started twice.
+
+### What the round of 2026-12-04 settled, unapproved and non-final
+
+The libraries Pi loads were searched,
+and the sentence is in none of them either.
+A search of the whole pnpm store,
+48 GB,
+for `did not begin responding` found no file,
+while the same search found 7,874 files holding Pi's own `stream was interrupted`
+and 4 holding `Server did not respond in time`,
+so the empty answer is a search that reaches.
+The store folder the driver's `@earendil-works/pi-coding-agent` link resolves into,
+its seven sibling packages of 1.8.0,
+their own `node_modules`
+and every other installed version were read.
+So the sentence is a member's answer and no setting here decides the time it names;
+the pool sets no deadline before a member's first token.
+
+Both runs' failing record holds no text,
+no thinking and no tool call,
+so the answer arrived before any output,
+as a terminal assistant message whose `errorMessage` is the 57 characters alone:
+no status in front of them and no quotation marks around them,
+which is the shape the `openai` SDK prints for a body whose `error` is an object with a `message`.
+
+The plugin reads it now,
+in `src/transient-provider-sentences.ts`'s `NO_RESPONSE_IN_TIME_SENTENCE`,
+as the whole answer and not as a text that merely quotes it,
+and the capture and both runs' counts are in that package's `doc/captures.md`.
+The round's own report says what it ran and what it left open.
 
 ## What this record leaves undecided
 

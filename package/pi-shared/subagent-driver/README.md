@@ -3029,6 +3029,117 @@ wrote /home/a/temp/agent/pi-runs/a-round-prompt.md (628 words) and /home/a/temp/
 A limit the caller leaves out is the launcher's own default,
 never a number this command invented.
 
+### `write-the-prompts-and-batches-of-a-file-of-briefs`
+
+`--briefs`,
+`--first-order`,
+`--waiting-folder`,
+`--frame-for-a-driver-host-round`,
+`--already-handled`,
+`--runs-folder`,
+`--provider`,
+and `--model`.
+
+A session that writes briefs writes them as one file,
+and this command is what turns that file into what starts each round:
+a prompt in the runs folder,
+a batch list of one entry,
+and,
+for a brief that waits on nothing,
+a held file in the queue of held batches at the next order.
+It starts nothing and merges nothing.
+
+A brief is one JSON object whose keys are exactly `kind`,
+`name`,
+`branch_type`,
+`title`,
+`body`,
+`report`,
+`files`,
+`waits_for`
+and `sized_as`.
+`kind` is `wrapper-rented` or `driver-host`,
+`branch_type` is one of `fix`,
+`feat`,
+`test`,
+`refactor`
+and `docs`,
+`body` begins `## What this is` and holds `## Your task` and `One thing:`,
+and `sized_as` is `fix with a control` or `cheapest safe change and one control`.
+The round's branch is its `branch_type` and its name,
+as `feat/a-round`.
+
+The frame follows the brief's kind.
+A `wrapper-rented` brief takes `wrapper-round-on-a-rented-machine`.
+Every `driver-host` brief takes the frame `--frame-for-a-driver-host-round` names,
+and that option is required as soon as the file holds one such brief:
+a read-only round and a round that changes a package are both on this workstation,
+and the brief's kind names neither,
+so a default would hand a read-only round a frame that lets it write.
+A frame name outside the three this package ships is refused.
+No machine prefix is inserted:
+a wrapper round's prefix stands in the brief's own `body`,
+and `next-free-machine-prefix` is how the session chooses one.
+
+Every brief of the file is checked before anything is written,
+so a file whose fourth brief is wrong writes no prompt for its first.
+A brief that fails a check gets one line naming the brief and the key or rule it failed,
+and the command exits nonzero with nothing written for it and nothing queued:
+
+```text
+/home/a/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
+```
+
+That line is one run's own of 2026-12-04,
+with the round's scratch folder written as `/home/a/temp/agent`,
+as the sections above write it.
+
+The checks are the brief's shape,
+the values each key reads,
+the three sentences its body carries,
+two briefs of one name,
+and the one rule that keeps two rounds off one file:
+no two briefs name one file unless the later one waits for the earlier,
+which is read from `files` and `waits_for`.
+A file whose later brief names a file its earlier brief names and does not wait for it writes nothing at all,
+and its line names both briefs:
+
+```text
+/home/a/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
+```
+
+A brief whose `waits_for` is empty is held at the next order:
+`--first-order` is the order the first of them takes,
+and the command prints the next free order as its last line.
+A brief that waits is written and not held,
+and its line names the rounds it waits for,
+because a hold is what releases it,
+and `hold-a-batch-until-every-named-round-has-merged` is the command the session runs once they have merged.
+`--already-handled` names a round whose brief the session has already written and held:
+nothing is written for it and it takes no order,
+so a session that adds a brief to the file runs the command again without writing the others twice.
+No day is typed into a batch list's name:
+it is `batch-of-<the day the command runs on>-<the round's name>.json`,
+and the held file's content is the round's name.
+The provider and the model are the virtual writer's unless `--provider` names another.
+
+```text
+a-round: prompt /home/a/temp/agent/pi-runs/a-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
+b-round: prompt /home/a/temp/agent/pi-runs/b-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
+c-round: prompt /home/a/temp/agent/pi-runs/c-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
+the next free order is 100
+```
+
+Those four lines are one run's own of 2026-12-04,
+with the round's scratch folder written as `/home/a/temp/agent`.
+
+A prompt and a batch list are written under a dotted name and renamed into place,
+as `write-a-prompt-and-its-batch-entry-from-a-frame` writes them,
+and a held file is written the same way by `holdBatch`.
+The session's further policies about a brief's wording stay the session's own:
+they are a judgement about prose,
+and this command is not their owner.
+
 ## Moving the session's queue from its scratch scripts to these commands
 
 The scratch scripts stay where they are until this branch has merged;

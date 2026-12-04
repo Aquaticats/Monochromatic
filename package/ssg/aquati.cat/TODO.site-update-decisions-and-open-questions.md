@@ -169,8 +169,7 @@ so they are fixed unless the owner says otherwise:
   by title,
   to the languages the post exists in.
 - Quiz answers show right and wrong by red or green label colour alone,
-  red failing contrast in the light scheme (3.76:1) and green in the dark (4.02:1)
-  (issues 1540,
+  red failing contrast in the light scheme (3.76:1) and green in the dark (4.02:1) (issues 1540,
   2586 and 2588).
 - Stray spaces after a full stop from line breaks inside source sentences,
   new on main:
@@ -242,8 +241,7 @@ the owner may veto any.
   the mirrors compress on their own.
 - The one-time setup steps (the AWS role and bucket,
   the Fastly Compute service and token,
-  the server's timer and Caddy block)
-  are the owner's to run from a runbook,
+  the server's timer and Caddy block) are the owner's to run from a runbook,
   since no host,
   AWS,
   Fastly or DNS credential is shared with agents
@@ -409,8 +407,7 @@ Fastly or the server.
   then reading files there;
   the `gpg-agent` profile denied `mkdir` of `private-keys-v1.d/` in such a home.
   Both profiles' `local/` files now allow the scratch tree,
-  recorded in
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`;
+  recorded in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`;
   key generation,
   export,
   signing and verification then ran with no denial.
@@ -473,8 +470,7 @@ Fastly or the server.
   the open risk the design named:
   with the live distribution's policies
   (`UseOriginCacheControlHeaders-QueryStrings` and `Managed-AllViewer`),
-  the private S3 origin answered every path
-  `<Code>NotFound</Code>` from `server: AmazonS3`.
+  the private S3 origin answered every path `<Code>NotFound</Code>` from `server: AmazonS3`.
   Both "UseOriginCacheControlHeaders" cache policies put `host` in the cache key,
   which CloudFront also forwards to the origin whatever the origin request policy says (`aws cloudfront get-cache-policy`,
   read 2026-12-03),
@@ -507,8 +503,7 @@ Fastly or the server.
 - Found in steps 9 and 10,
   a defect of `publish:verify`:
   `--origin` must be one of the `--base` values,
-  so a run against one mirror
-  asserts the origin-only classes on it (`no-store` on the not-found page,
+  so a run against one mirror asserts the origin-only classes on it (`no-store` on the not-found page,
   and the zstd control),
   which a mirror does not serve.
   The runbook's steps 9 and 10 expected every line `ok` from such a run.
@@ -516,8 +511,7 @@ Fastly or the server.
   `pnpm install` reports `ERR_PNPM_IGNORED_BUILDS` for `@fastly/js-compute@4.4.2`,
   which `allowBuilds` in `pnpm-workspace.yaml` does not name.
 - The Fastly automation token for `FASTLY_API_TOKEN` is the owner's to create:
-  Fastly's API reference says only a superuser in sudo mode
-  creates one,
+  Fastly's API reference says only a superuser in sudo mode creates one,
   and an account with MFA cannot create one through the API.
 
 - 2026-12-03T08:58:49-05:00,
@@ -699,8 +693,7 @@ Fastly or the server.
   on all four names.
   `https://aquati.cat/portfolio-website-homepage.2ea16bb0a7.avif` answers 200,
   `image/avif`,
-  131 bytes beginning
-  `version https://git-lfs.github.com/spec/v1`,
+  131 bytes beginning `version https://git-lfs.github.com/spec/v1`,
   and every photo page shows alternative text.
   The build job checked out without LFS (`actions/checkout`'s `lfs` defaults to false),
   and no check read an image's bytes:
@@ -797,16 +790,49 @@ Fastly or the server.
   a Pi writer drafts them on the branch `feat/ssg-aquati-cat-case-study-drafts`,
   and nothing is published until the owner corrects them.
 
+- 2026-12-04T09:58:00-05:00:
+  run 47352311833 published the stripped photos (the live `slinky.a70444ae86.jpg` reads no metadata with `exiv2 -pa`),
+  and run 47354208183 published commit `ed76c9991c`,
+  where the Using MDX page stops calling the site "this Astro theme"
+  (a leftover from the template it was copied from) in English,
+  Catalan and Chinese;
+  the live `/en/mdx` reads "on this site".
+
+- 2026-12-04T12:15:18-05:00:
+  the lint run's branch is merged as `2d938a4a94`,
+  after the session's commit `04c32d8195` moved four suppressions into the disable and enable pair
+  that `AGENTS.md` rule `LN6` asks for.
+  Checked at `04c32d8195`:
+  the package's `lint` task exits 0 ("Found 0 warnings and 0 errors."),
+  `lint:types` exits 0,
+  and `test:unit` passes 87 tests with none failing;
+  the run's own check held `test:sweep:control` at 10 checks.
+  A porcelain word diff of the package's Markdown against main removed no word,
+  and the only added words are the `sweep/README.md` sections that give each suppression its reason.
+  This file and the first-screen directions README were then joined by hand and lint clean.
+  Still open from the lint request:
+  135 findings in 13 `src/content` MDX pages,
+  which `monochromatic-lint` reports over the folder and the package's `lint` task does not run;
+  the lint plugin's warning that `task.ts` sits in no TypeScript project,
+  so the readonly-parameter rule reads that file without types,
+  which is filed as issue 6918 because every package leaves its `task.ts` out the same way;
+  the lint brief's test of "`monochromatic-lint <file>` exits 0" was wrong,
+  because warnings leave the exit status at 0 by design unless `--max-warnings` is passed
+  (`package/linter/monochromatic-lint/README.md`,
+  "Exit statuses"),
+  so a clean file is one checked with `--max-warnings 0`.
+
 - Where the work stands,
-  2026-12-04T09:25:00-05:00:
-  build `2026.12.04.140949-76b73849ba12` is live on all five names,
-  with no college image.
-  Run 47352311833 publishes `5f4f402c65` (photo originals without camera data).
+  2026-12-04T12:15:18-05:00:
+  build `2026.12.04.144236-ed76c9991c1d` is still live on all five names.
   Open:
-  the lint findings (Pi unit `pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`);
-  the case-study drafts (Pi unit `pi-ssg-aquati-cat-case-study-drafts`),
-  then the owner's corrections,
+  the case-study drafts (Pi unit `pi-ssg-aquati-cat-case-study-drafts`,
+  branch `feat/ssg-aquati-cat-case-study-drafts`,
+  still running),
+  to show the owner for corrections before anything is published,
   then the Catalan copies;
+  the MDX findings,
+  once the drafts merge;
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
@@ -978,8 +1004,7 @@ findings the later rounds made moot are named as such.
   before the publish,
   and the external links on the refreshed pages are fetched.
 - If technology vetting rejects Fastly's static publisher,
-  the question returns to the owner
-  with the VCL and Object Storage route and its price.
+  the question returns to the owner with the VCL and Object Storage route and its price.
 - A Catalan page's dates differ from its English page's when the translation was committed later;
   that is each file's own history and stays.
 - Moot after later rounds:
@@ -1080,14 +1105,13 @@ Given by the owner at 2026-12-02T23:05-05:00 as two paths on this machine
 (a folder outside the repository;
 its name is not recorded here,
 because it names the college the owner chose to withhold):
-`resume-aquaticat.pdf` (one page)
-and `cv-aquaticat.pdf` (six pages),
+`resume-aquaticat.pdf` (one page) and `cv-aquaticat.pdf` (six pages),
 both made with Typst 0.15.1 and dated 2026-12-01.
 Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
 each is marked "Sanitized copy:
 identifying details removed.
 Full version on request:
-an@aquati.cat",
+<an@aquati.cat>",
 holds no photograph,
 names the college only as "Ontario college (name withheld in this copy)",
 and its document information names only the author "Aquaticat".
@@ -1112,8 +1136,7 @@ and no Frontend Masters line.
   So the live site is older than main.
 - `aquati.cat`,
   `pnpr.c.aquati.cat` and `penpot.c.aquati.cat` resolve to the same address (`dig +short`),
-  the Coolify host whose runbook (`doc/runbook/deploy-pnpr-registry.md`)
-  records that agents get no host SSH,
+  the Coolify host whose runbook (`doc/runbook/deploy-pnpr-registry.md`) records that agents get no host SSH,
   Coolify API or DNS token.
 - No GitHub release of `Aquaticats/Monochromatic` has a tag naming the site
   (`gh release list --limit 1000`,
@@ -1145,19 +1168,16 @@ and no Frontend Masters line.
   follows the history back
   (for `src/content/en/magicbread.mdx` its oldest commit is `616bd6a8d5`,
   2025-02-02,
-  across the moves
-  from `packages/webapp-content/ssg-test` and `packages/ssg/aquati.cat`).
+  across the moves from `packages/webapp-content/ssg-test` and `packages/ssg/aquati.cat`).
   So published dates are right.
   What the survey saw is the updated date:
   the README's rule counts every commit that touches a file,
   so the bulk rename `ece5b7553f` (2026-07-15,
   9,312 files,
-  every content file an exact rename)
-  became nearly every post's "Updated" date and the date on its card.
+  every content file an exact rename) became nearly every post's "Updated" date and the date on its card.
 - Catalan has 17 posts beside English's 18 (no `guess-the-tagline`);
   Chinese has one (`mdx.mdx`).
-- The public page `src/content/en/todo.mdx` says the site "was hastily constructed"
-  and lists one item:
+- The public page `src/content/en/todo.mdx` says the site "was hastily constructed" and lists one item:
   the "-> en" and "-> zh" links need better styling.
 
 ## Open questions

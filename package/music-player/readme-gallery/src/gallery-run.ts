@@ -32,7 +32,6 @@ import {
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { installedCompositorPath, } from '@monochromatic-dev/music-player-desktop-e2e/ts/compositor-path.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
-import { pathExists, } from '@monochromatic-dev/music-player-desktop-e2e/ts/files.ts';
 
 import { emulatorSdkRoot, } from './android/avd.ts';
 import { writeCaptureList, } from './avif-run.ts';
@@ -43,6 +42,10 @@ import {
   expectedAndroidImages,
 } from './android/sessions.ts';
 import { bytesOf, } from './capture-files.ts';
+import {
+  androidRecordImages,
+  desktopRecordImages,
+} from './capture-record-images.ts';
 import {
   LIBRARY_DIRECTORY,
   LOOSE_LIBRARY_DIRECTORY,
@@ -60,7 +63,6 @@ import {
   type CapturesRecord,
   SHORT_COMMIT_LENGTH,
 } from './records.ts';
-import { readAndroidCapturesRecord, } from './records-readers.ts';
 
 /**
  Writes the invented library: the gallery library and the loose-only library the template editor capture needs.
@@ -241,11 +243,19 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
     };
   },),);
   /**
-   The record itself.
+   The record's images: the entries the file already held for the frames this run did not shoot, in the table's order,
+   then the ones it shot.
+   */
+  const recordImages = await desktopRecordImages({
+    images,
+    path: paths.capturesRecord,
+  },);
+  /**
+   The record itself, which names this run's commit and host whatever it kept.
    */
   const record: CapturesRecord = {
     ...summary,
-    images,
+    images: recordImages,
   };
   await mkdir(
     dirname(paths.capturesRecord,),
@@ -260,7 +270,10 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
     )}\n`,
   );
   await writeCaptureList();
-  rl.info(`wrote ${String(images.length,)} images and ${paths.capturesRecord}`,);
+  rl.info(
+    `wrote ${String(images.length,)} images and ${paths.capturesRecord}, `
+      + `keeping ${String(recordImages.length - images.length,)} it did not shoot`,
+  );
 }
 
 /**
@@ -335,9 +348,10 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
     };
   },),);
   /**
-   The record's images this run did not re-shoot, which a run of one session leaves alone.
+   The record's images: the entries the file already held for the frames this run did not shoot, in the table's order,
+   then the ones it shot.
    */
-  const unshot = await keptAndroidImages({
+  const recordImages = await androidRecordImages({
     images,
     path: paths.androidCapturesRecord,
   },);
@@ -347,10 +361,7 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
   const record: AndroidCapturesRecord = {
     commit: await shortCommit(paths.packageRoot,),
     host: await emulatorVersion(),
-    images: [
-      ...unshot,
-      ...images,
-    ],
+    images: recordImages,
   };
   await mkdir(
     dirname(paths.androidCapturesRecord,),
@@ -367,78 +378,8 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
   await writeCaptureList();
   rl.info(
     `wrote ${String(images.length,)} Android images and ${paths.androidCapturesRecord}, `
-      + `keeping ${String(unshot.length,)} it did not shoot`,
+      + `keeping ${String(recordImages.length - images.length,)} it did not shoot`,
   );
-}
-
-/**
- Reads the Android record's images that this run did not re-shoot.
-
- A run of one session writes only that session's images, and a reader of the record must still see every frame the last
- full run produced, so the record is the union of both: the file's own entries that this run did not shoot, in the
- table's order, followed by the images this run wrote.
-
- @param images - the images this run wrote
-
- @param path - the record's file, which may not exist yet
-
- @returns the file's other images, in the table's order
-
- @example
- ```ts
- await keptAndroidImages({ images, path: 'target/gallery/android-captures.json', },);
- ```
- */
-async function keptAndroidImages(
-  {
-    images,
-    path,
-  }: {
-    readonly images: readonly { readonly name: string }[];
-    readonly path: string;
-  },
-): Promise<AndroidCapturesRecord['images']> {
-  if (!await pathExists(path,))
-    return [];
-  /**
-   The record as it was before this run.
-   */
-  const before = await readAndroidCapturesRecord(path,);
-  /**
-   The names this run wrote, which the file's copy of them no longer describes.
-   */
-  const shot = new Set(images.map(function nameOf(image,) {
-    return image.name;
-  },),);
-  /**
-   The file's own entries by name, which carry the sizes their runs measured.
-   */
-  const sized = new Map(before.images
-    .map(function byName(image,) {
-      return [
-        image.name,
-        image,
-      ] as const;
-    },),);
-  return expectedAndroidImages()
-    .filter(function isKept(image,): boolean {
-      /**
-       The file's own entry for this image, absent when no run recorded it.
-       */
-      const there = sized.get(image.name,);
-      if (there === undefined)
-        return false;
-      return !shot.has(image.name,);
-    },)
-    .map(function keptImage(image,): AndroidCapturesRecord['images'][number] {
-      /**
-       The file's entry for this image, which the filter above has just proved is there.
-       */
-      const recorded = sized.get(image.name,);
-      if (recorded === undefined)
-        throw new CheckFailureError(`${path} holds no ${image.name}`,);
-      return recorded;
-    },);
 }
 
 /**
