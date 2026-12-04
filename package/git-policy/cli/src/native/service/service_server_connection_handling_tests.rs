@@ -1062,3 +1062,97 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
     crate::service_push_programs_held_in_memory::forget_every(own.as_path());
     crate::service_push_programs_held_in_memory::forget_every(elsewhere.as_path());
 }
+
+/// What:
+/// A second retire in one service's life queues nothing,
+/// and the service says so in one line.
+/// Why:
+/// A service of an older release is asked to leave at every pass of the client that meets it,
+/// because that client keeps asking until the address is free,
+/// and every ask queued a retirement of its own:
+/// the audit of a changeover measured one client's hundred asks in ten seconds,
+/// each a job of the landing queue.
+/// What a service's life holds is one retirement,
+/// so the first ask settles it and every later one costs one line and nothing else.
+/// Nothing is answered to the client that asked again:
+/// an ask is answered by the service going,
+/// and a second answer would be a promise the service has already made once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await answerRequest('retire'); await answerRequest('retire');
+/// expect(jobs).toEqual(['Retire']); expect(lines.filter((l) => l.includes('queues nothing'))).toHaveLength(1);
+/// ```
+#[test]
+fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
+    let (shared, mut jobs) = shared_in("connection-one-retire-a-life");
+    let line: String = encode_client(&ClientMessage::Retire);
+    // What:
+    // The service's own lines while the two asks are read,
+    // which this thread sees because it runs them.
+    // Why:
+    // The line that says a second ask was refused is the only answer there is to it,
+    // so a control reads it here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = capture(() => { await answerRequest('retire'); await answerRequest('retire'); });
+    // ```
+    let lines: Vec<crate::service_timing::capture::Captured> =
+        crate::service_timing::capture::entries_of(|| {
+            let ((), _ticks) = with_a_ticker_beside(async {
+                let (_read_half, mut write_half, _client) = connection();
+                answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+                answer_request(line.as_str(), &mut write_half, &shared, Instant::now()).await;
+            });
+        });
+    // What:
+    // One retirement queued,
+    // and nothing else.
+    // Why:
+    // A job of the landing queue is the cost the second ask must not pay.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(jobs).toHaveLength(1); expect(jobs[0]).toBe('Retire');
+    // ```
+    let mut retirements: usize = 0;
+    let mut other_jobs: usize = 0;
+    while let Ok(job) = jobs.try_recv() {
+        match job {
+            Job::Retire => retirements += 1,
+            _another => other_jobs += 1,
+        }
+    }
+    assert_eq!(
+        (retirements, other_jobs),
+        (1, 0),
+        "one retirement was queued for the life, and no other job"
+    );
+    let asked: Vec<&str> = lines
+        .iter()
+        .map(|entry| {
+            return entry.message.as_str();
+        })
+        .collect();
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|message| {
+                return message.contains("retire requested by a client");
+            })
+            .count(),
+        1,
+        "the service said it was asked to leave once: {asked:?}"
+    );
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|message| {
+                return message.contains("queues nothing");
+            })
+            .count(),
+        1,
+        "and said the second ask was refused: {asked:?}"
+    );
+}
