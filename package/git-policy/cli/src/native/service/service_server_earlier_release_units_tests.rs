@@ -6,10 +6,7 @@
 
 use super::*;
 use crate::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service_files_of_a_stopped_instance_note_beside_socket::{
-    NOTE_ENDING,
-    NOTES_FOLDER,
-};
+use crate::service_files_of_a_stopped_instance_note_beside_socket::NOTE_ENDING;
 use crate::service_instance::socket_unit_instance;
 use crate::service_server_earlier_release_units_the_stop::stop_unit_names;
 use crate::service_server_start_through_the_manager::PROBE_WAIT;
@@ -210,7 +207,7 @@ fn an_earlier_release_left(
         .expect("the enabling link");
     a_socket_file_left_behind(earlier_socket_path(root, instance).as_path());
     a_socket_file_left_behind(root.join(LEGACY_SOCKET_RELATIVE).as_path());
-    a_note_of_this_program(note_path(root, instance).as_path());
+    a_note_of_this_program(earlier_note_path(root, instance).as_path());
 }
 
 /// The earlier release's files go,
@@ -237,7 +234,7 @@ fn the_earlier_releases_files_go_and_nothing_else_does() {
         units.join("sockets.target.wants").join("cli-git.socket"),
         earlier_socket_path(root.as_path(), instance),
         root.join(LEGACY_SOCKET_RELATIVE),
-        note_path(root.as_path(), instance),
+        earlier_note_path(root.as_path(), instance),
     ] {
         assert!(!gone.exists(), "{} is gone", gone.display());
         assert!(
@@ -270,16 +267,15 @@ fn the_earlier_releases_files_go_and_nothing_else_does() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ours = notePath(root, instance); const earlier = join(root, 'systemd/user', EARLIER_RELEASES_NOTES_FOLDER, `${instance}.git-dir`);
+/// const ours = notePath(root, instance);
+/// const earlier = earlierNotePath(root, instance); // <runtime>/systemd/user/<the earlier releases' notes folder>/<instance>.git-dir
 /// ```
 fn the_two_notes_of_one_worktree(
     root: &Path,
     instance: &str,
 ) -> (PathBuf, PathBuf) {
     let ours: PathBuf = note_path(root, instance);
-    let earlier: PathBuf = runtime_unit_dir(root)
-        .join(crate::service_instance::EARLIER_RELEASES_NOTES_FOLDER)
-        .join(format!("{instance}{NOTE_ENDING}"));
+    let earlier: PathBuf = earlier_note_path(root, instance);
     return (ours, earlier);
 }
 
@@ -335,7 +331,7 @@ fn the_notes_folder_keeps_what_this_program_did_not_write() {
     let root: PathBuf = folder("notes-kept");
     let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
     an_earlier_release_left(root.as_path(), instance);
-    let notes: PathBuf = runtime_unit_dir(root.as_path()).join(NOTES_FOLDER);
+    let notes: PathBuf = runtime_unit_dir(root.as_path()).join(EARLIER_RELEASES_NOTES_FOLDER);
     // A neighbour worktree's note, a person's file of a note's name and their own text, and a file of their own name.
     a_note_of_this_program(
         notes
@@ -350,8 +346,8 @@ fn the_notes_folder_keeps_what_this_program_did_not_write() {
     std::fs::write(notes.join("read-me"), "kept\n").expect("a person's file");
     let removed: Vec<PathBuf> = retire_earlier_units(root.as_path(), instance, None);
     assert!(
-        !note_path(root.as_path(), instance).exists(),
-        "this instance's note is the earlier release's and goes"
+        !earlier_note_path(root.as_path(), instance).exists(),
+        "this instance's note of the earlier release goes"
     );
     for kept in [
         notes.join(format!("{A_NEIGHBOURS_INSTANCE}{NOTE_ENDING}")),
@@ -737,8 +733,8 @@ fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
         "the earlier release's unit file stays, because this release's service serves the command"
     );
     assert!(
-        note_path(root.as_path(), instance).exists(),
-        "the note of this worktree stays where it is"
+        earlier_note_path(root.as_path(), instance).exists(),
+        "the earlier release's note of this worktree stays where it is"
     );
     assert!(!record.exists(), "no stop was asked");
 }
@@ -790,7 +786,7 @@ fn a_service_that_announces_no_release_is_not_kept_and_its_files_go() {
     for gone in [
         units.join(earlier_socket_unit_instance(instance)),
         earlier_socket_path(root.as_path(), instance),
-        note_path(root.as_path(), instance),
+        earlier_note_path(root.as_path(), instance),
     ] {
         assert!(!gone.exists(), "{} is gone", gone.display());
         assert!(

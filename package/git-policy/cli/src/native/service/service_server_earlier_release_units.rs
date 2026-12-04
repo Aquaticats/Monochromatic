@@ -88,17 +88,17 @@ use crate::service_client_listen_and_ask_to_retire::{
     listen,
 };
 /// What:
-///  The path of one instance's note,
-///  which names the worktree of that instance once the worktree is gone.
+///  The ending of a note's file name,
+///  which is the same in both folders a note can stand in.
 /// Why:
-///  An earlier release wrote the same note under the same name,
-///  so it is this program's to remove here and to write again where the worktree is known.
+///  An earlier release's note and this release's note differ by their folder and not by their name,
+///  so the ending is read from the module that writes notes and the folder from `service_instance.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { notePath } from './service_files_of_a_stopped_instance_note_beside_socket.js';
+/// import { NOTE_ENDING } from './service_files_of_a_stopped_instance_note_beside_socket.js';
 /// ```
-use crate::service_files_of_a_stopped_instance_note_beside_socket::note_path;
+use crate::service_files_of_a_stopped_instance_note_beside_socket::NOTE_ENDING;
 /// What:
 ///  The names an earlier release gave one worktree's units and its socket,
 ///  and the one socket file every worktree shared.
@@ -112,6 +112,7 @@ use crate::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 /// import { LEGACY_SOCKET_RELATIVE, earlierServiceUnitInstance, earlierSocketPath, earlierSocketUnitInstance } from './service_instance.js';
 /// ```
 use crate::service_instance::{
+    EARLIER_RELEASES_NOTES_FOLDER,
     LEGACY_SOCKET_RELATIVE,
     earlier_service_unit_instance,
     earlier_socket_path,
@@ -312,7 +313,8 @@ pub(crate) fn retire_the_earlier_release(server: &ServerToStart) -> Vec<PathBuf>
 ///  a unit file whose text carries one of its markers,
 ///  the enabling links it made,
 ///  the socket files its units left,
-///  and the note of this one instance.
+///  and the earlier release's note of this one instance,
+///  which stands in the folder that release's own unit text names and not beside this release's socket.
 ///  Everything else in those folders stays,
 ///  and is named in a line when a removal was refused.
 ///
@@ -357,18 +359,22 @@ pub(crate) fn retire_earlier_units(
     if ours.is_empty() && sockets.is_empty() {
         return Vec::new();
     }
-    // What: The removal runs from the unit files through the links, the socket files and this instance's note.
-    // Why:  The links and the note are files this program wrote beside them, and a file that is gone cannot be loaded again.
+    // What: The removal runs from the unit files through the links, the socket files and the earlier release's note of this instance.
+    // Why:  The links and the note are files that release wrote beside its units, and a file that is gone cannot be loaded again.
+    //       This release's own note is not among them: it stands beside this release's socket, which this release writes and reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const removed = removeWhatThisProgramWrote([...ours, ...earlierLinks(runtimeDir, instance), ...sockets, ...noteOfThisInstance(runtimeDir, instance)]);
+    // const removed = removeWhatThisProgramWrote([...ours, ...earlierLinks(runtimeDir, instance), ...sockets, ...theEarlierReleasesNote(runtimeDir, instance)]);
     // ```
     let removed: Vec<PathBuf> = remove_what_this_program_wrote(
         ours.into_iter()
             .chain(earlier_links(runtime_dir, instance))
             .chain(sockets)
-            .chain(the_note_of_this_instance(runtime_dir, instance))
+            .chain(the_earlier_releases_note_of_this_instance(
+                runtime_dir,
+                instance,
+            ))
             .collect(),
     );
     // What: The manager that is this session's own is asked to stop the socket units of this worktree, under one bound.
@@ -524,23 +530,50 @@ fn earlier_socket_files(
 }
 
 /// What:
-///  The note of this instance,
-///  when the folder holds one whose name and text say it is this program's.
+///  The path of the note an earlier release left for this instance:
+///  `<runtime>/systemd/user/monochromatic-git-policy-cli-worktree-notes/<instance>.git-dir`.
 /// Why:
-///   An earlier release wrote the same note under the same name,
-///  and the start writes it again after this retirement,
-///  so it is removed here with the files it names and restored where the worktree is known.
+///  The releases before this one kept their notes in the folder their unit text names,
+///  under the manager's unit directory (`service_instance.rs`'s `EARLIER_RELEASES_NOTES_FOLDER`),
+///  and this release keeps its own beside the instance's socket
+///  (`service_files_of_a_stopped_instance_note_beside_socket.rs`'s `note_path`).
+///  The two notes carry the same file name and stand in different folders,
+///  so the path is built from the earlier releases' folder and never from `note_path`:
+///  a removal that reached `note_path` would take this release's own note
+///  and leave the earlier release's where it stands (round ag moved this release's note,
+///  and the merge of that round is why this path is spelled here).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// earlierNotePath('/run/user/1000', '3f9a') // '/run/user/1000/systemd/user/monochromatic-git-policy-cli-worktree-notes/3f9a.git-dir'
+/// ```
+fn earlier_note_path(
+    runtime_dir: &Path,
+    instance: &str,
+) -> PathBuf {
+    return runtime_unit_dir(runtime_dir)
+        .join(EARLIER_RELEASES_NOTES_FOLDER)
+        .join(format!("{instance}{NOTE_ENDING}"));
+}
+
+/// What:
+///  The earlier release's note of this instance,
+///  when that folder holds one whose name and text say it is this program's.
+/// Why:
+///  The note is the one record of whose service of that release the folder names,
+///  so it goes with the files it was written beside,
+///  and this release's own note is left where it is because this release writes and reads it.
 ///  A person's file of a note's name and their own text stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theNoteOfThisInstance(dir, instance) // [notePath] | []
+/// theEarlierReleasesNoteOfThisInstance(dir, instance) // [earlierNotePath] | []
 /// ```
-fn the_note_of_this_instance(
+fn the_earlier_releases_note_of_this_instance(
     runtime_dir: &Path,
     instance: &str,
 ) -> Vec<PathBuf> {
-    let path: PathBuf = note_path(runtime_dir, instance);
+    let path: PathBuf = earlier_note_path(runtime_dir, instance);
     // What: The note's text is read and held against the two forms this program writes: the bytes after `gitdirHex=`, or one absolute path.
     // Why:  A name alone is not proof: a person's file may sit under a note's name in that folder.
     //
