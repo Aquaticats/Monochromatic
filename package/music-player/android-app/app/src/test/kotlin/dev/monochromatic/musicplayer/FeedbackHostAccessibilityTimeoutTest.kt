@@ -54,6 +54,15 @@ import androidx.test.core.app.ApplicationProvider
 // ```
 import dev.monochromatic.musicplayer.core.FEEDBACK_UNDO_DURATION_MS
 
+// What:     `import org.junit.After` marks the method that runs after each case.
+// Why:      The case that pins the API 29 guard moves the device's release level, and every other case needs it back.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { afterEach } from "test";
+// ```
+import org.junit.After
+
 // What:     `import org.junit.Assert.assertEquals` brings the equality assertion.
 // Why:      Every case compares one visible time by value.
 //
@@ -99,6 +108,16 @@ import org.robolectric.RobolectricTestRunner
 // ```
 import org.robolectric.Shadows.shadowOf
 
+// What:     `import org.robolectric.util.ReflectionHelpers` writes a static field of an Android class.
+// Why:      `Build.VERSION.SDK_INT` is the field the guard reads, and it is the only way one test run reaches a release
+//           level the loaded framework jar does not have.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ReflectionHelpers } from "robolectric/util";
+// ```
+import org.robolectric.util.ReflectionHelpers
+
 // What:     `private const val TEN_SECONDS_MS: Int = 10_000` is one value the platform setting offers.
 // Why:      It is the non-interactive answer below, so a message with no control reads it.
 //
@@ -142,6 +161,16 @@ private val API_BEFORE_THE_PLATFORM_CALL: Int = Build.VERSION_CODES.Q - 1
 /** Verifies the platform timeout call of the pill against the framework's own `AccessibilityManager`. */
 @RunWith(RobolectricTestRunner::class)
 class FeedbackHostAccessibilityTimeoutTest {
+    // What:     `private val deviceSdkInt: Int` is the release level the loaded framework jar reports.
+    // Why:      The API 29 case moves the level and this field puts it back, so no other case inherits the move.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deviceSdkInt = Build.VERSION.SDK_INT;
+    // ```
+    /** Release level of the loaded framework jar, restored after each case. */
+    private val deviceSdkInt: Int = Build.VERSION.SDK_INT
+
     // What:     `private val context: Context` is the app context Robolectric builds for this class.
     // Why:      The service must be the app's own, as the activity's `getSystemService` call gets it.
     //
@@ -153,8 +182,8 @@ class FeedbackHostAccessibilityTimeoutTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     // What:     `private val manager: AccessibilityManager` is the context's real accessibility service.
-    // Why:      Robolectric answers its timeout call with the two values set below, so the function under test makes the
-    //           platform call it makes on a device.
+    // Why:      Robolectric answers its timeout call with the two values set below, so the function under test makes
+    //           the platform call it makes on a device.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -164,8 +193,8 @@ class FeedbackHostAccessibilityTimeoutTest {
     private val manager: AccessibilityManager = context.getSystemService(AccessibilityManager::class.java)
 
     // What:     `private fun setTimeoutAnswers(interactiveMs, nonInteractiveMs)` sets both answers the platform gives.
-    // Why:      The platform returns the larger of the original time and the timeout for the content asked about, so two
-    //           different values tell a message with a control apart from one without it.
+    // Why:      The platform returns the larger of the original time and the timeout for the content asked about, so
+    //           two different values tell a message with a control apart from one without it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -189,6 +218,40 @@ class FeedbackHostAccessibilityTimeoutTest {
         // shadowOf(manager).setNonInteractiveUiTimeout(nonInteractiveMs);
         // ```
         shadowOf(manager).setNonInteractiveUiTimeout(nonInteractiveMs)
+    }
+
+    // What:     `private fun setPlatformSdkInt(level)` writes the release level the guard reads.
+    // Why:      One test run loads one framework jar, so `@Config(sdk = [28])` would need a second jar; the guard reads
+    //           this field, so writing it is the whole distance between the harness and an older device.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function setPlatformSdkInt(level: number): void { Build.VERSION.SDK_INT = level; }
+    // ```
+    /** Sets the release level `Build.VERSION.SDK_INT` reports, in the way Robolectric's own tests do. */
+    private fun setPlatformSdkInt(level: Int) {
+        // What:     `ReflectionHelpers.setStaticField` writes the static field from the outside.
+        // Why:      The field is final to Kotlin, and only a test needs to move it; the guard reads it unchanged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ReflectionHelpers.setStaticField(Build.VERSION, "SDK_INT", level);
+        // ```
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", level)
+    }
+
+    // What:     `fun putTheDeviceLevelBack` restores the loaded jar's release level after each case.
+    // Why:      Robolectric shares the field between cases of one class, so a case that left 28 behind would make the
+    //           others read an older device.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // afterEach(() => { ReflectionHelpers.setStaticField(Build.VERSION, "SDK_INT", deviceSdkInt); });
+    // ```
+    /** Restores the release level the loaded framework jar reports. */
+    @After
+    fun putTheDeviceLevelBack() {
+        setPlatformSdkInt(deviceSdkInt)
     }
 
     // What:     `fun aDeviceWithoutAnAccessibilityManagerKeepsTheMessageOwnTime` checks the null-service guard.
@@ -268,13 +331,13 @@ class FeedbackHostAccessibilityTimeoutTest {
     @Test
     fun aDeviceBeforeApi29KeepsTheMessageOwnTime() {
         setTimeoutAnswers(interactiveMs = THIRTY_SECONDS_MS, nonInteractiveMs = THIRTY_SECONDS_MS)
+        setPlatformSdkInt(API_BEFORE_THE_PLATFORM_CALL)
         assertEquals(
             FEEDBACK_UNDO_DURATION_MS,
             accessibilityRecommendedTimeoutMs(
                 manager = manager,
                 originalMs = FEEDBACK_UNDO_DURATION_MS,
                 hasAction = true,
-                platformSdkInt = API_BEFORE_THE_PLATFORM_CALL,
             ),
         )
     }

@@ -595,6 +595,9 @@ a notice is asked for with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` alone,
 the pill carrying `Undo` adds `FLAG_CONTENT_CONTROLS`,
 a release before API 29 is not asked although the setting is longer,
 and the platform's answer of `Int.MAX_VALUE` becomes `Long.MAX_VALUE`.
+One test run loads one framework jar,
+so the API 29 case writes `Build.VERSION.SDK_INT` through Robolectric's `ReflectionHelpers` and puts it back after the
+case, rather than adding a seam the app would then carry.
 Robolectric 4.18.1 shadows no timeout call of its own,
 so the cases reach the framework's implementation and set its two answers through `ShadowAccessibilityManager`,
 which is what stands in for each `Time to take action` value there.
