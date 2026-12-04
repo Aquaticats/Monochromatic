@@ -1333,21 +1333,24 @@ fn the_answers_git_gave(
         // ```ts
         // const judged = line.startsWith('keep ') ? [true, line.slice(5)] : ...;
         // ```
-        let judged: Option<(bool, &str)> = if let Some(message) = line.strip_prefix("keep ") {
-            Some((true, message))
-        } else if let Some(message) = line.strip_prefix("would prune ") {
-            Some((false, message))
-        } else if let Some(message) = line.strip_prefix("prune ") {
-            Some((false, message))
+        let judged: Option<(bool, &str)> = if let Some(rest) = line.strip_prefix("keep ") {
+            Some((true, rest))
+        } else if let Some(rest) = line.strip_prefix("would prune ") {
+            Some((false, rest))
+        } else if let Some(rest) = line.strip_prefix("prune ") {
+            Some((false, rest))
         } else {
             None
         };
-        let Some((kept, message)) = judged else {
+        let Some((kept, after_the_word)) = judged else {
             return Err(String::from(
                 "nothing proves which reflog entries outlive the worktree, because one line of Git's answer is neither \
                  keeping nor pruning an entry",
             ));
         };
+        // Git 2.56.1 writes one space after `keep` and two after a prune word, so the spaces are read past before the
+        // message is compared with the one the entry itself carries.
+        let message: &str = after_the_word.trim_start_matches(' ');
         keeps.push(kept);
         said.push(message);
     }
