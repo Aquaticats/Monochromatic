@@ -249,7 +249,7 @@ and they are the commands this round built.
 
 ## Which commit of `main` this work rests on
 
-This branch is `main` at `69b90c2f87` (2026-12-04T01:45:01-05:00) plus its own commits,
+This branch is `main` at `1d9784d16b` (2026-12-04T02:20:59-05:00) plus its own commits,
 and `git merge-base --is-ancestor origin/main HEAD` answers on the tree the report was written from.
 
 ## What this round did not verify
