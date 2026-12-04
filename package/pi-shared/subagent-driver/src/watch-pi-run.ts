@@ -403,6 +403,28 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
         name: nextMessage,
       },);
     }
+    // A look that finds the reads of the run's work failing asks them again whatever rest the run has had: the span they may fail
+    // for is counted by the clock, and a wait for the idle silence, which the failure's own feed line resets, would stretch that
+    // span by the run's `--idle-seconds`. A read that answers again leaves the next look to decide on the rest the run has had.
+    else if (waited.unreadableSince !== undefined) {
+      /**
+       What asking about the work answered, once the failed reads answer again or the span they may fail for runs out.
+       */
+      const asked = await askAboutItsWorkOrReportAFailure({
+        watch,
+        waited,
+      },);
+      // Pi would not take the message that sends the agent back to work the reads could now name, so the run cannot go on and
+      // must not read as one that finished.
+      if (asked === 'refused') {
+        return 'prompt-rejected';
+      }
+      // The work the run may still have could not be read for the span, so nothing says it ended: the run is a failed one, with
+      // the work the driver knew of and the last failure named in the summary, and its worktree is kept.
+      if (asked === 'unreadable') {
+        return 'driver-failed';
+      }
+    }
     // A run waiting out a delay before another attempt is not idle: it is about to answer the error it settled on.
     else if ((retry.owed === undefined)
       && (mayEndIdle({
@@ -415,7 +437,7 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       /**
        What the run left running, asked before it may end as a run that finished its turn: an agent that ended its turn while a
        build compiled is waiting for that build, so the run is kept, and sent back to it once it is over. A read of that work that
-       fails is reported beside the end reason, which stays `idle`: the agent finished its turn either way.
+       fails keeps the run for now, because nothing says that work ended.
        */
       const asked = await askAboutItsWorkOrReportAFailure({
         watch,
