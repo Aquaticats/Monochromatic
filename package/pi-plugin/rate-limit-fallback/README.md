@@ -209,7 +209,7 @@ like a 429:
 a status is the member's answer about the request,
 and the status-less frame a member sends for its own inference backend is the one after-output failure
 worded for Pi's retry instead
-("Which failures are the member's own, and which are the request's").
+("Which failures are the member's own and which are the request's").
 
 A request that finds every member able to hold it inside a window a provider named asks nobody,
 so it has no refusal of its own to hand back.
@@ -325,11 +325,12 @@ so nothing Pi's own retry classifier reads is in it either,
 and two writer runs ended on it on 2026-12-03,
 after 38 and 328 output tokens of answer had been written
 (`doc/captures.md`,
-"A member's own backend failure, quoted form").
-`Error from inference backend:` is the provider's declaration that its serving failed rather than the
-request:
+"A member's own backend failure,
+quoted form").
+`Error from inference backend:` is the provider's declaration that its serving failed rather than the request:
 the 500 of 2026-11-30 opens with the same words behind a status,
-and a frame that opens with a status is read by that status, never by these words.
+and a frame that opens with a status is read by that status,
+never by these words.
 The reading is `BACKEND_FAILURE_WORDINGS` in `src/rate-limit-evidence.ts`,
 applied by `isBackendFailure` only when no refusal status was exposed
 and no status opens the text,
@@ -347,7 +348,8 @@ Once output was exposed the pool does not hand the request on,
 for the reason the completion sentence does not,
 and ends the request at that member in the same wording Pi's own retry repeats,
 `its stream was interrupted`,
-with the member's own sentence kept after it, as `completionFailureAfterOutput` keeps it
+with the member's own sentence kept after it,
+as `completionFailureAfterOutput` keeps it
 (`src/completion-failure-message.ts`);
 the hold makes the repeated request start at the member after the one that failed.
 A request every asked member answered that way ends in one failure naming each member and its answer,
@@ -594,7 +596,7 @@ Pi's own agent retry layer still applies to whatever terminal error the pool
 returns.
 This plugin does not change the subagent driver's retry or pool accounting.
 
-### Which failures are the member's own, and which are the request's
+### Which failures are the member's own and which are the request's
 
 The pool asks another member only when the failure is the member's own serving,
 so this is the whole rule it applies,
@@ -621,26 +623,34 @@ and the pool hands it to the next member that can hold it
 Every other class is the member's own serving failing,
 and the pool acts on it.
 Each is read from the answer alone,
-and each has its capture:
+and each has its capture in `doc/captures.md`:
 
-- a rate limit, HTTP 429
-  (`doc/captures.md`,
-  "Synthetic's subscription refusal, quoted form" and "NeuralWatt's overage refusal");
-- a window a provider named, a `Retry-After` header or a `retry_strategy.suggested_initial_delay_s` in
-  the refusal body
-  ("NeuralWatt's overage refusal");
-- a server error with a status, HTTP 500, 502 and 504, and Cloudflare's origin statuses 520 to 526
-  ("A member's server error, quoted form");
-- a transport failure, one of the six codes Pi's own adapters report and no status
-  ("Transport failures the installed adapters report");
-- a policy stop, which only OpenAI's provider may move on from
-  ("OpenAI's policy stop");
-- a spent balance, HTTP 402
-  ("Synthetic's spent-balance answer, quoted form");
-- a completion failure, one sentence alone with no status
-  ("A member's completion failure, quoted form");
-- the member's own backend failing, the provider's declaration with no status
-  ("A member's own backend failure, quoted form").
+- a rate limit,
+  HTTP 429,
+  read from the captures of Synthetic's subscription refusal and NeuralWatt's overage refusal;
+- a window a provider named,
+  a `Retry-After` header or a `retry_strategy.suggested_initial_delay_s` in the refusal body,
+  read from the capture of NeuralWatt's overage refusal;
+- a server error with a status,
+  HTTP 500,
+  502 and 504,
+  and Cloudflare's origin statuses 520 to 526,
+  read from the capture of a member's server error;
+- a transport failure,
+  one of the six codes Pi's own adapters report and no status,
+  read from the measured transport failures;
+- a policy stop,
+  which only OpenAI's provider may move on from,
+  read from the capture of OpenAI's policy stop;
+- a spent balance,
+  HTTP 402,
+  read from the capture of Synthetic's spent-balance answer;
+- a completion failure,
+  one sentence alone with no status,
+  read from the capture of a member's completion failure;
+- the member's own backend failing,
+  the provider's declaration with no status,
+  read from the capture of a member's own backend failure.
 
 Before any output each of them moves the request on with the same transcript,
 and holds or remembers the member as its own paragraph says,
@@ -1281,13 +1291,14 @@ a member's own non-size error still ends the turn at that member either way.
   `src/member-backend-failure.unit.test.ts` holds the member whose own inference backend failed,
   built through the installed Completions adapter from an in-memory body:
   the shipped reading of the recorded frame,
-  and that it reads neither the same backend behind a status, nor a status the adapter exposed,
-  nor a request the provider documents as the request's own fault, nor a successful message,
+  and that it reads neither the same backend behind a status,
+  nor a status the adapter exposed,
+  nor a request the provider documents as the request's own fault,
+  nor a successful message,
   the move on before any output for the writer and the reviewer pool,
   the warning that names the member and the hold,
   the end at that member after a tool call and after thinking,
-  in a wording Pi's installed `isRetryableAssistantError` reads while it reads nothing in the member's
-  own sentence,
+  in a wording Pi's installed `isRetryableAssistantError` reads while it reads nothing in the member's own sentence,
   the retried request answered by the next member,
   a 400 a provider documents as the request's own fault and a refused login ending the request at that
   member before and after output,

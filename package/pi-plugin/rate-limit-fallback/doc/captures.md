@@ -271,7 +271,8 @@ because a mid-stream `error` frame carries none
 `core/error.mjs` `makeMessage`).
 The sentence inside the marks is the provider's own,
 and its prefix is the one the recorded 500 carries behind a status
-("A member's server error, quoted form").
+("A member's server error,
+quoted form").
 Neither run's record says what the backend's fatal failure was,
 and Synthetic's documentation read on 2026-11-30 publishes no table of backend errors
 ([its API overview](https://dev.synthetic.new/docs/api/overview)).
