@@ -2,6 +2,10 @@
  The steps of the messages a track row's actions show: the Copy filename notice, the File details notice, and the
  confirmation that a file went to the trash.
 
+ File details has no chord of its own (D114), so it is reached by the access letter of its menu row while the menu is
+ open: typing the letter runs the row (`desktop-app/src/keymap.rs`, `menu_access_action`). The letter is the one
+ `track_menu::access_label` underlines, `d`.
+
  @example
  ```ts
  import { trackMessageSteps, } from './capture-step-notices.ts';
@@ -36,6 +40,13 @@ import {
  `package/music-player/desktop-app/src/ui_overlays_model.rs`, `visible_time_ms`.
  */
 export const FEEDBACK_EXPIRY_MS = 16_000;
+
+/**
+ The access letter of the track menu's File details row, which runs that row while the menu is open.
+
+ Producer: `package/music-player/desktop-app/src/track_menu.rs`, the access-letter table where `Details` is `'d'`.
+ */
+export const DETAILS_ACCESS_LETTER = 'd';
 
 
 /**
@@ -95,20 +106,8 @@ export function trackMessageSteps(): readonly CaptureStep[] {
       condition: 'menu-open',
     },
     {
-      does: 'tap',
-      key: 'down',
-    },
-    {
-      does: 'tap',
-      key: 'down',
-    },
-    {
-      does: 'tap',
-      key: 'down',
-    },
-    {
-      does: 'tap',
-      key: 'enter',
+      does: 'type',
+      text: DETAILS_ACCESS_LETTER,
     },
     {
       does: 'waitForLog',

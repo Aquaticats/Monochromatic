@@ -36,10 +36,17 @@ export const ANDROID_VIEWS = [
   'menu',
   'folders',
   'search',
+  'search-none',
   'settings',
+  'licenses',
   'template-none',
   'empty',
   'player',
+  'paused',
+  'details',
+  'copy',
+  'trash',
+  'mode-shuffle-folder',
 ] as const;
 
 /**
@@ -288,6 +295,94 @@ export const PLAY_TRACK_QUERY = 'paper';
 export const MENU_FIRST_ACTION = 'Start shuffle from here';
 
 /**
+ The action of the row menu that shows a track's file details. Producer:
+ `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackMenuAction.kt`, the label of `DETAILS`, which
+ `TrackMenuPopup.kt` draws.
+ */
+export const MENU_DETAILS_ACTION = 'File details';
+
+/**
+ The action of the row menu that copies a track's file name.
+ */
+export const MENU_COPY_ACTION = 'Copy filename';
+
+/**
+ The action of the row menu that moves a track's file to the trash.
+ */
+export const MENU_TRASH_ACTION = 'Move to trash';
+
+/**
+ The spoken label of the feedback card's dismiss control on a plain notice. Producer:
+ `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt`, `feedbackDismissDescription`.
+ */
+export const DISMISS_NOTICE = 'Dismiss notice';
+
+/**
+ The spoken label of the feedback card's dismiss control on an Undo message, from the same producer.
+ */
+export const DISMISS_UNDO = 'Dismiss Undo message';
+
+/**
+ The spoken label of the deck's centre control while a track plays. Producer: `TransportDeck.kt`,
+ `contentDescription = if (playing) "Pause" else "Play"`.
+ */
+export const DECK_PAUSE = 'Pause';
+
+/**
+ The spoken label of the deck's centre control while the deck is paused, from the same producer.
+ */
+export const DECK_PLAY = 'Play';
+
+/**
+ The spoken label of the mode control's Shuffle segment, which carries the folder's name. Producer:
+ `TransportDeck.kt`, `modeAccessibleLabelFor`, where `SHUFFLE_PAGE` reads "Shuffle " and the folder label.
+ */
+export const MODE_SHUFFLE_FOLDER_PREFIX = 'Shuffle ';
+
+/**
+ The Search query that matches nothing in the pushed library, for the page's own no-results state.
+ */
+export const SEARCH_NONE_QUERY = 'qqq';
+
+/**
+ The track the second colour scheme's trash session moves, and the query that reaches it.
+
+ The two schemes take two different files out of the one library the guest is pushed once per device, so the second
+ session still finds its track.
+ */
+export const TRASH_TRACK_SECOND = '03 Last Crossing';
+
+/**
+ The Search query that reaches the second colour scheme's trash track, from the same producer.
+ */
+export const TRASH_TRACK_QUERY_SECOND = 'last crossing';
+
+/**
+ The positive button of the platform's own trash confirmation, which the capture taps after the row menu's Move to
+ trash. Producer: the AOSP `MediaStore` trash-request dialog; the capture's first Android run is what confirms the
+ string, and the run fails at the tap rather than shooting a frame with the sheet over the app if it changes.
+ */
+export const TRASH_CONFIRM = 'Move to trash';
+
+/**
+ The headline the Search page shows when a completed query matched nothing. Producer:
+ `core/SearchPageModel.kt`, `SEARCH_NO_MATCH_PREFIX` ("No results for “").
+ */
+export const SEARCH_NO_MATCH_TEXT = 'No results for';
+
+/**
+ The spoken label of the Licenses page's Back control, which tells the capture the page is up. Producer:
+ `LicensesPage.kt`, `LICENSES_BACK_DESCRIPTION`.
+ */
+export const LICENSES_BACK = 'Back to Settings';
+
+/**
+ The spoken label of the Settings page's Back control. Producer: `SettingsPage.kt`, the `settingsHeader` call whose
+ `backDescription` is this string.
+ */
+export const SETTINGS_BACK = 'Back to player';
+
+/**
  A folder the track list of the playing folder cannot show, which the folder picker does show. A session waits on it
  to know the picker is open, not on a sleep.
  */
@@ -295,6 +390,9 @@ export const PICKER_ONLY_FOLDER = 'Brindle Moss';
 
 /**
  The steps that start the playing track, by finding it in Search.
+
+ The query and the row it waits for can be given, which the trash sessions use so the two colour schemes take two
+ different files out of the pushed library.
 
  The keyboard is closed twice: once after the query, so the results are visible on the two-pane layouts where the Search
  field keeps the focus, and once after the result opens the track, because a layout that keeps the field alive would
@@ -311,7 +409,15 @@ export const PICKER_ONLY_FOLDER = 'Brindle Moss';
  playSteps();
  ```
  */
-export function playSteps(): readonly AndroidStep[] {
+export function playSteps(
+  {
+    query = PLAY_TRACK_QUERY,
+    track = PLAY_TRACK,
+  }: {
+    readonly query?: string;
+    readonly track?: string;
+  } = {},
+): readonly AndroidStep[] {
   return [
     {
       does: 'tap',
@@ -323,7 +429,7 @@ export function playSteps(): readonly AndroidStep[] {
     },
     {
       does: 'typeIntoSearch',
-      text: PLAY_TRACK_QUERY,
+      text: query,
     },
     {
       does: 'wait',
@@ -334,12 +440,12 @@ export function playSteps(): readonly AndroidStep[] {
     },
     {
       does: 'waitFor',
-      label: text(PLAY_TRACK,),
+      label: text(track,),
       timeoutMs: LABEL_WAIT_MS,
     },
     {
       does: 'tap',
-      label: text(PLAY_TRACK,),
+      label: text(track,),
     },
     {
       does: 'ensurePlaying',

@@ -24,15 +24,20 @@ import {
   deviceOf,
   SETUPS,
 } from './setups.ts';
-import type {
-  AndroidStep,
-  AndroidViewName,
+import {
+  type AndroidStep,
+  type AndroidViewName,
+  PLAY_TRACK,
+  PLAY_TRACK_QUERY,
+  TRASH_TRACK_QUERY_SECOND,
+  TRASH_TRACK_SECOND,
 } from './steps.ts';
 import {
   emptySteps,
   mainDeviceSteps,
   playerAndSearchSteps,
   templateNoneSteps,
+  trashSteps,
 } from './steps-views.ts';
 
 /**
@@ -121,7 +126,10 @@ const SCHEMES_OF_THE_GALLERY = [
 
 /**
  Every session the Android capture runs, in order per device: the main device's every view in both schemes, then the
- player and Search on each other setup, then the main device's two library states.
+ player and Search on each other setup, then the two trash sessions, then the main device's two library states.
+
+ The trash sessions come after every other session that opens the pushed gallery library, because each moves one of its
+ files to the platform's trash, and before the sessions that swap the library.
 
  The library states come last on a device because reaching them costs a library push or a permission change, and every
  session before them needs the pushed gallery library.
@@ -150,6 +158,23 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
         },);
       },);
     },),
+  ...SCHEMES_OF_THE_GALLERY.map(function trashOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-trash-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: scheme === 'light'
+        ? trashSteps({
+          query: PLAY_TRACK_QUERY,
+          track: PLAY_TRACK,
+        },)
+        : trashSteps({
+          query: TRASH_TRACK_QUERY_SECOND,
+          track: TRASH_TRACK_SECOND,
+        },),
+    },);
+  },),
   ...SCHEMES_OF_THE_GALLERY.map(function templateOf(scheme,) {
     return session({
       label: `${MAIN_DEVICE_SETUP}-template-none-${scheme}`,

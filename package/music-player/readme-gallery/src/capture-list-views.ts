@@ -53,11 +53,19 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   folders: 'the folder picker of the cover layout, open over the track list',
 
   search: 'the Search page over a query that matches several invented titles and folders',
+  'search-none': 'the Search page over a query that matches nothing, with the page\'s own no-match headline',
   settings: 'the Settings page, with its templates, the Auto-play on select switch and the Licenses row',
+  licenses: 'the Licenses page, the third-party notices the app carries, opened from the Settings list',
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
   empty: 'the first-run pane of a device whose music permission is refused',
   player: 'the playing library and its deck, with the seek position moved',
+  paused: 'the deck paused, its centre control reading Play, with the playing track still selected',
+  details: 'the File details notice over the library, naming the file, its size and its folder',
+  copy: 'the Copy filename notice over the library, naming the file it put on the clipboard',
+  trash: 'the Undo message after the playing track\'s file was moved to the platform\'s trash',
+  'mode-shuffle-folder':
+    'the mode control with the Shuffle segment that carries the folder\'s name selected',
 };
 
 /**
@@ -71,10 +79,17 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'menu',
   'folders',
   'search',
+  'search-none',
   'settings',
+  'licenses',
   'template-none',
   'empty',
   'player',
+  'paused',
+  'details',
+  'copy',
+  'trash',
+  'mode-shuffle-folder',
 ];
 
 /**
