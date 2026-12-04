@@ -414,13 +414,13 @@ pub fn registered_transaction(repo: &Path) -> PathBuf {
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
 pub fn dead_copy_owner() -> git_policy_cli::worktree_copy_owner::CopyOwner {
-    let mut child: Child = Command::new("sleep")
+    let mut command: Command = Command::new("sleep");
+    command
         .arg("60")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("sleep starts");
+        .stderr(Stdio::null());
+    let mut child: Child = spawn_owned(&mut command).expect("sleep starts");
     let pid: i64 = i64::from(child.id());
     let birth: String = git_policy_cli::process_identity::process_birth_identity(pid)
         .expect("identity readable")

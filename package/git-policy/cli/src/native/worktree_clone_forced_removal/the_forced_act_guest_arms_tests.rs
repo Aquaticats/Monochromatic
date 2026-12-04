@@ -945,11 +945,14 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the act: {units_task}"
     );
 
+    // The count this closing line states is how many phases the arm ran, and the driver's own guard reads it against
+    // the phase names these sources write (`e2e/forced-act-driver-marker-lines.unit.test.ts`, "the arm states the number
+    // of phases this reading finds"); a phase added above moves it, and nothing else in the crate reads it.
     println!(
         "{}",
         phase_line(
             "arm-finished",
-            &[("phases", "12"), ("result", "every-phase-held")]
+            &[("phases", "13"), ("result", "every-phase-held")]
         )
     );
     fixture.teardown();

@@ -41,6 +41,7 @@ fn add_forward(repo: &Path) -> CoordinatedForward {
         route: Route::Direct,
         // These controls name a built-in, which no shell alias runs.
         shell_command: None,
+        missing_word: false,
     };
     return CoordinatedForward {
         real_git: PathBuf::from(REAL_GIT),
@@ -268,6 +269,7 @@ fn plain_route_death_of_a_git_killed_by_sigterm() -> BeforeTheSecondPass {
         subcommand: Some(OsString::from("add")),
         route: Route::Direct,
         shell_command: None,
+        missing_word: false,
     };
     assert!(
         !may_run_again(forward.command.word(), forward.command.region()),
@@ -304,6 +306,7 @@ fn a_non_writer_with_a_copy_runs_settled() {
         route: Route::Direct,
         // These controls name a built-in, which no shell alias runs.
         shell_command: None,
+        missing_word: false,
     };
     forward.arguments = vec![
         OsString::from("-C"),
@@ -349,6 +352,7 @@ fn a_non_writer_is_not_coordinated() {
         route: Route::Direct,
         // These controls name a built-in, which no shell alias runs.
         shell_command: None,
+        missing_word: false,
     };
     assert!(
         matches!(
@@ -486,6 +490,7 @@ fn merge_forward(
         subcommand: Some(OsString::from("merge")),
         route: Route::Direct,
         shell_command: None,
+        missing_word: false,
     };
     return CoordinatedForward {
         real_git: real_git.to_path_buf(),

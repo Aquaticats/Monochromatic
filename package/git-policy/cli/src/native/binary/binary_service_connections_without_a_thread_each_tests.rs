@@ -17,6 +17,7 @@
 use super::support::{
     Fixture,
     fixture,
+    spawn_owned,
 };
 use git_policy_cli::service_protocol::{
     PROTOCOL_VERSION,
@@ -65,15 +66,16 @@ fn start(
     fixture: &Fixture,
     name: &str,
 ) -> Held {
-    let child: Child = super::support::service_command()
-        .args(["--journal"])
-        .arg(fixture.root.join("journal"))
-        .args(["--abstract", name])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(super::support::the_stream_a_fixture_service_writes_to())
-        .spawn()
-        .expect("the service starts");
+    let child: Child = spawn_owned(
+        super::support::service_command()
+            .args(["--journal"])
+            .arg(fixture.root.join("journal"))
+            .args(["--abstract", name])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+    )
+    .expect("the service starts");
     let began: Instant = Instant::now();
     while connect(name).is_err() {
         assert!(began.elapsed() < PATIENCE, "the service never listened");

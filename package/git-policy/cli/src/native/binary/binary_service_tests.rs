@@ -37,6 +37,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
 };
 use git_policy_cli::service_client::{
     Activation,
@@ -211,7 +212,7 @@ fn start_service(
         command.env(FAULT_VARIABLE, point);
     }
     return Service {
-        child: command.spawn().expect("the service starts"),
+        child: spawn_owned(&mut command).expect("the service starts"),
     };
 }
 
@@ -559,7 +560,7 @@ fn an_instance_removes_the_old_finished_batches_of_the_earlier_shared_journal() 
         .stdout(Stdio::null())
         .stderr(super::support::the_stream_a_fixture_service_writes_to());
     let service: Service = Service {
-        child: command.spawn().expect("the service starts"),
+        child: spawn_owned(&mut command).expect("the service starts"),
     };
     wait_until_reachable(name.as_str());
     // The first answer comes after the service has started serving, so the pruning at its start has been done.
@@ -624,7 +625,7 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
         .stdout(Stdio::null())
         .stderr(super::support::the_stream_a_fixture_service_writes_to());
     let mut service: Service = Service {
-        child: command.spawn().expect("the service starts"),
+        child: spawn_owned(&mut command).expect("the service starts"),
     };
     let status: std::process::ExitStatus =
         ended_at_fault(&mut service, "a service of a gone worktree");
@@ -777,7 +778,7 @@ fn start_instance_service(
         .stdout(Stdio::null())
         .stderr(super::support::the_stream_a_fixture_service_writes_to());
     return Service {
-        child: command.spawn().expect("the service starts"),
+        child: spawn_owned(&mut command).expect("the service starts"),
     };
 }
 
@@ -1163,7 +1164,7 @@ fn unrelated_journal_program_started_in(
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return command.spawn().expect("the unrelated program starts");
+    return spawn_owned(&mut command).expect("the unrelated program starts");
 }
 
 /// Review of the release gate of 2026-11-10 ("fails only on this host"):
@@ -1337,7 +1338,7 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::from(write_owned));
-        let mut child: Child = command.spawn().expect("the wrapper starts");
+        let mut child: Child = spawn_owned(&mut command).expect("the wrapper starts");
         drop(command);
         let status = child.wait().expect("the wrapper ends");
         assert_ne!(status.code(), Some(0), "attempt {attempt}: {status:?}");
@@ -2407,7 +2408,7 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
             .stdout(Stdio::null())
             .stderr(super::support::the_stream_a_fixture_service_writes_to());
         services.push(Service {
-            child: command.spawn().expect("the service starts"),
+            child: spawn_owned(&mut command).expect("the service starts"),
         });
         names.push(name);
     }

@@ -44,6 +44,7 @@ use super::support::{
     Fixture,
     fixture,
     git,
+    spawn_owned,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{
@@ -244,12 +245,11 @@ fn a_merge_whose_branch_moved_underneath_it_lands_on_the_new_head() {
             PHASE_SIGNAL_VARIABLE,
             format!("merge-intent:pause:{}", markers.display()),
         );
-        let child = command
+        command
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the merge starts");
+            .stderr(Stdio::piped());
+        let child = spawn_owned(&mut command).expect("the merge starts");
         let began = std::time::Instant::now();
         while !markers.join("merge-intent.reached").exists() {
             assert!(
@@ -1335,17 +1335,18 @@ const HOW_LONG_A_HOLDER_MAY_TAKE_TO_APPEAR: std::time::Duration =
 ///  The scan is the one the wrapper reads,
 ///  so the control waits on the same fact.
 fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> std::process::Child {
-    let holder: std::process::Child = std::process::Command::new("sh")
-        .args([
-            "-c",
-            "exec 3<\"$0\"; exec sleep 30",
-            lock.to_str().expect("a UTF-8 lock path"),
-        ])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("a holder starts");
+    let holder: std::process::Child = spawn_owned(
+        std::process::Command::new("sh")
+            .args([
+                "-c",
+                "exec 3<\"$0\"; exec sleep 30",
+                lock.to_str().expect("a UTF-8 lock path"),
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+    )
+    .expect("a holder starts");
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.id()) {
         assert!(
