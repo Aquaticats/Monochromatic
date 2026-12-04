@@ -4487,7 +4487,7 @@ for as long as the service has not run the record,
  so run the command from your own line below if you need that state before the service gets to it.
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
-The success line names that record,
+For a record the commit service took, the success line names that record,
  and the queue's states it moves through,
  `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
  and the commit service's journal beside them,
