@@ -292,8 +292,9 @@ impl CandidateAttributes {
     }
 
     /// What:
-    ///  The absolute path of the worktree's top level,
-    ///  as Git prints it.
+    ///  The prefix a candidate's pathname is asked under:
+    ///  the absolute path of the worktree's top level,
+    ///  or nothing where the repository names no top of a working tree.
     /// Why:
     ///   Candidate pathnames are relative to the top level,
     ///  and `git check-attr` resolves its arguments from the directory it runs in,
@@ -301,16 +302,36 @@ impl CandidateAttributes {
     ///  for a command run with `GIT_DIR` and `GIT_WORK_TREE`,
     ///  a directory outside the worktree.
     ///  An absolute path inside the worktree means the same file from anywhere.
+    ///  A bare repository names no such top level and refuses every absolute name as outside it,
+    ///  while `git check-attr` resolves a relative name from the repository's root there,
+    ///  from any directory of it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const top = (await runGit(['rev-parse', '--show-toplevel'])).trimEnd();
+    /// const top = (await runGit(['rev-parse', '--show-toplevel'])).trimEnd(); // undefined in a bare repository
     /// ```
-    fn top_level(&self) -> Result<Vec<u8>, CandidateError> {
-        let output: Vec<u8> = self.run(&[
+    fn top_level(&self) -> Result<Option<Vec<u8>>, CandidateError> {
+        let read: Result<Vec<u8>, CandidateError> = self.run(&[
             OsString::from("rev-parse"),
             OsString::from("--show-toplevel"),
-        ])?;
+        ]);
+        // What: `Ok(stdout)` is the read's success and `Err(error)` the failure it answered.
+        // Why:  A bare repository is the one shape where no top level is the answer rather than a failure,
+        //  so its failure is asked what it is before it is reported.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = runGit(['rev-parse', '--show-toplevel']);
+        // ```
+        let output: Vec<u8> = match read {
+            Ok(stdout) => stdout,
+            Err(error) => match self.is_bare_repository()? {
+                // A repository that names no top of a working tree answers nothing to prefix with.
+                true => return Ok(None),
+                // Any other failure is the read's own and keeps its words.
+                false => return Err(error),
+            },
+        };
         let top: &[u8] = strip_git_line(output.as_slice());
         if top.is_empty() {
             return Err(attribute_failure(
@@ -318,7 +339,37 @@ impl CandidateAttributes {
                 "git rev-parse --show-toplevel printed no path.",
             ));
         }
-        return Ok(top.to_vec());
+        return Ok(Some(top.to_vec()));
+    }
+
+    /// What:
+    ///  Whether this repository is bare,
+    ///  as Git answers it.
+    /// Why:
+    ///   The read above fails in a bare repository as it fails nowhere else,
+    ///  so this one answer tells that shape apart from a repository Git could not read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const bare = (await runGit(['rev-parse', '--is-bare-repository'])).trimEnd() === 'true';
+    /// ```
+    fn is_bare_repository(&self) -> Result<bool, CandidateError> {
+        let output: Vec<u8> = self.run(&[
+            OsString::from("rev-parse"),
+            OsString::from("--is-bare-repository"),
+        ])?;
+        let answer: &[u8] = strip_git_line(output.as_slice());
+        // Git 2.56.1 answers exactly one of these two words.
+        if answer == b"true" {
+            return Ok(true);
+        }
+        if answer == b"false" {
+            return Ok(false);
+        }
+        return Err(attribute_failure(
+            CandidateFailure::ListingMalformed,
+            "git rev-parse --is-bare-repository answered neither true nor false.",
+        ));
     }
 
     /// What:
@@ -423,13 +474,17 @@ impl CandidateAttributes {
         if paths.is_empty() {
             return Ok(unset);
         }
-        let top: Vec<u8> = self.top_level()?;
+        let top: Option<Vec<u8>> = self.top_level()?;
         for (tree, group) in self.groups(paths)? {
             for chunk in group.chunks(ATTRIBUTE_CHUNK_SIZE) {
-                // Each asked name is the top level, a separator and the candidate's pathname.
+                // Each asked name is the top level, a separator and the candidate's pathname, and the
+                //  candidate's own pathname where the repository names no top level.
                 let mut asked: Vec<Vec<u8>> = Vec::new();
                 for path in chunk {
-                    asked.push([top.as_slice(), b"/", *path].concat());
+                    match &top {
+                        Some(prefix) => asked.push([prefix.as_slice(), b"/", *path].concat()),
+                        None => asked.push(path.to_vec()),
+                    }
                 }
                 let command: Vec<OsString> = self.command(tree.as_ref(), asked.as_slice())?;
                 let output: Vec<u8> = self.run(command.as_slice())?;

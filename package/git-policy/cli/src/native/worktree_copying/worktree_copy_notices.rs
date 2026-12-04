@@ -241,7 +241,10 @@ pub(crate) fn registration_changed(
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
-const NOTICE_PATHS: usize = 3;
+/// The line about the entries a copy kept names the same count
+/// (`worktree_copy_lines_of_a_finished_copy.rs`),
+/// so a person reads one length however a copy ended.
+pub(crate) const NOTICE_PATHS: usize = 3;
 
 /// What:
 ///  The one notice line for ignored entries the user could not read and the copy therefore left out.

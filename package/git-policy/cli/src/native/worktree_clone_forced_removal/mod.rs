@@ -209,15 +209,21 @@
 //!   the session and the group it leads and the directory it changed to,
 //!   or the call that stopped it,
 //!   with the bound the parent reads it under and the handle the parent keeps.
-//! - `the_detached_child.rs`:
-//!   the child that takes the act out of the session of the command that asked:
+//! - `the_acts_the_child_makes.rs`:
+//!   what the child holds and does once the parent has handed it the request:
+//!   the request's shapes,
+//!   the constants that name where the child reads and goes,
+//!   the bounded wait on its line,
+//!   the two places a control can hold it,
 //!   the session it starts,
-//!   the directory outside the clone it changes to,
-//!   the hang-up signal it ignores,
-//!   the session leader and ancestors the request records,
-//!   the plan it rereads,
-//!   and the two files it files its answer and its lines in,
-//!   which are the traces a person reads afterwards.
+//!   the act it makes,
+//!   and the answer it files when a step stopped it.
+//! - `the_detached_child.rs`:
+//!   the parent's side of the fork:
+//!   the two refusals it answers,
+//!   the bound on the line the child says its session in,
+//!   the reading of that line,
+//!   and the two readings a control takes of this process.
 //! - `the_tasks_a_holder_namespace_has.rs`:
 //!   the tasks of one holder namespace,
 //!   and which of them something shows to hold the clone through its working
@@ -271,9 +277,20 @@
 //!   the stop as the act asks it,
 //!   its one release's seat,
 //!   and the sentences a person reads when it cannot go on.
+//! - `the_refusals_the_endings_make.rs`:
+//!   the sentences an ending files when it is not made whole:
+//!   the refusal of a request the signal stage could not serve,
+//!   the two refusals of a holder a half or this command spares,
+//!   the sentence of an act that ended some holders and not others,
+//!   and the points of a holder's mounts they quote.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the `blocker-ended` line for each ending.
+//! - `the_reasons_the_child_is_asked.rs`:
+//!   why the act went on in a child of the command's own session,
+//!   as one value of three shapes,
+//!   the clause that says it and the one thing a person can do about the holder,
+//!   and the weighing that reads it.
 //! - `the_childs_act.rs`:
 //!   the child that takes the act out of the command's session,
 //!   rereads the plan the order wrote,
@@ -453,6 +470,23 @@ pub(crate) mod the_line_the_child_says_its_session_in;
 
 pub(crate) mod the_detached_child;
 
+/// What a control plants to hold a child of its own thread,
+/// and the reading of this process's threads at the line of the fork:
+/// a test-only file,
+/// so it stands behind `#[cfg(test)]`
+/// and outside the file list above,
+/// as `the_test_modules_of_the_forced_removals_arm.rs` does.
+#[cfg(test)]
+pub(crate) mod the_holds_a_control_plants_for_the_child;
+
+/// What the child holds and does once the parent has handed it the request:
+/// the request's shapes,
+/// the constants it reads by,
+/// the bounded wait on its line,
+/// the session it starts,
+/// and the act it makes.
+pub(crate) mod the_acts_the_child_makes;
+
 /// The six answers one stop of a locked holder's unit is built from,
 /// each a value a caller states.
 pub(crate) mod the_seams_of_a_stop;
@@ -469,6 +503,10 @@ pub(crate) mod the_stop_of_one_locked_unit;
 /// The stop as the act asks it,
 /// its release's seat, and the release's own answers.
 pub(crate) mod the_stops_the_act_makes;
+
+/// The sentences an ending files when it is not made whole,
+/// and the points of a holder's mounts they quote.
+pub mod the_refusals_the_endings_make;
 
 /// The shapes the act and its child share,
 /// and the endings made in this command.
@@ -490,6 +528,12 @@ pub mod the_path_holders_the_commands_namespace_has;
 
 /// The pass that finds the path holders of the command's own namespace.
 pub mod the_path_holders_in_the_commands_namespace;
+
+/// Why the act went on in a child of the command's own session:
+/// the three shapes of that reason,
+/// the clause that says it,
+/// and the weighing that reads it.
+pub mod the_reasons_the_child_is_asked;
 
 /// The child of the act's own session and the answer it files.
 pub mod the_childs_act;

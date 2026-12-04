@@ -50,6 +50,16 @@ Open:
   and ended with both passes `Bisync successful`.
 - Smaller review findings left open are listed in the design record,
   section "Coverage and review fixes merged".
+- At 2026-12-04T08:25:21-05:00 a save between the two passes made `.conflict1` copies of two files,
+  the accepted risk in `doc/planning/garage-bisync-run-on-file-change.md`;
+  both were removed from this PC and the bucket in one command at about 2026-12-04T08:27:16-05:00.
+  The owner asked for a permanent fix the same day.
+  The candidate under test is `--compare size,checksum`,
+  measured in the troubleshooting doc's section "Candidate 4 measured on this bucket at 2026-12-04T08:36:33-05:00";
+  The throwaway proof passed with `--conflict-resolve path2` and a `hasher` remote on the local side
+  (troubleshooting doc,
+  section "Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00");
+  the live unit and the Mac's agent are unchanged until the owner's pick.
 - The five `main.kdbx.conflictN` copies were removed from this PC,
   the bucket and the Mac at 2026-11-25T23:19:24-05:00.
 - The other 29 conflict copies were resolved by 2026-11-25T23:53:24-05:00,

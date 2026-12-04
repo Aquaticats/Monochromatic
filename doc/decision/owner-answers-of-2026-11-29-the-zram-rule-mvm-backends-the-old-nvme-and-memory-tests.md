@@ -7951,6 +7951,24 @@ whole:
 
 The earlier answer for a narrow rule of shape has nothing to pass under this test and stays on record.
 
+The measurement the question quoted covered branch names alone,
+where the chosen option judges a branch or worktree name.
+The session measured worktree names afterwards with the same test,
+the repetition verdict set aside:
+of the 50 worktree folder names standing on 2026-12-04,
+49 pass,
+and the one refused is the main checkout's own folder,
+which no command creates;
+of the names the survey of 2026-12-02 collected,
+none of 63 worktree folders is refused,
+12 of 1,287 local branches are,
+and 13 of 897 remote branches are.
+Not measured:
+names a program gives a branch or a worktree with no person typing them.
+The build round finds each such program and reports which of its names the policy refuses,
+before its merge;
+an exemption beyond the two the answer names is the owner's to give.
+
 ### No new rule in `AGENTS.md` for questions to the owner
 
 The session proposed a new rule,
@@ -8043,6 +8061,16 @@ That text names the precondition itself:
 the watcher's test for a hook run is made exact before the watcher ends anything,
 so that a server which starts late and sits idle is never taken for a hook run.
 
+The session does not judge the pick a bad one,
+so it asked no reason:
+the watcher needs no registration changed and sees a hook whoever registered it,
+which a launcher does not,
+and the hazard the session ranked it lower for is the precondition this answer already carries.
+If the first round finds no exact test for a hook run,
+the pick returns to the owner with that evidence before anything is ended.
+The watcher's earlier rounds were merged against a bar that holds any diff which signals a process;
+this answer supersedes that bar for the round that builds the ending.
+
 ### A run is ended when it makes no progress
 
 The owner chose the option labelled "`No progress (Recommended)`".
@@ -8069,3 +8097,38 @@ whole:
 
 No value is decided by these answers.
 A window and a number of bytes are measured on real hook runs first and put to the owner with their figures.
+
+## The owner's instruction of 2026-12-04T08:44:17-05:00: the session determines magic numbers itself, and prefers none
+
+The owner wrote,
+in the coordinating session:
+
+> From here on this session:
+> Determine magic numbers yourself,
+> and prefer none.
+
+It holds for that session.
+What it changes there:
+
+- A value is no longer a question for the owner.
+  The session determines it,
+  from a measurement or from the program that owns the limit,
+  and writes the source beside the value,
+  as the repository's rules already ask of every limit.
+- A design that needs no typed number comes first:
+  a limit read from its owner at build or run time,
+  or learned from its refusal,
+  before any constant.
+- Questions that were to go to the owner and are values are withdrawn,
+  and the session decides each:
+  the window and the number of bytes for ending a hook that makes no progress
+  (the section of 2026-12-04 on hooks says those would be put to the owner);
+  the values of the three limits of the cleanup pass of `mpm-shadow`,
+  the age figure for processes that hide what they run,
+  and the size its stores may keep;
+  the step and the ceiling of the driver's commands that pace Pi rounds.
+
+It does not change which behaviour the owner decides:
+a rule,
+a choice between designs,
+a destructive act and a release that is no alpha are still asked.

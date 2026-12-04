@@ -10353,7 +10353,7 @@ and a copy that ended always leaves its record.
       The `cargo-shadow` cleanup service is on since 2026-12-03T22:17:06-05:00 by the owner's answer;
       its first pass has not been read against the dry run's list.
     - State at 2026-12-04T05:56:05-05:00.
-      The owner answered nine questions on the morning of 2026-12-04;
+      The owner answered the session's questions on the morning of 2026-12-04;
       each answer is in the decision record of the owner's answers,
       `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
       with the chosen option's text whole,
@@ -10401,12 +10401,27 @@ and a copy that ended always leaves its record.
       and the next free machine prefix as `1f6d073492`;
       the brief that waited for the prefix is queued.
       The driver's round on issue 6425 merged as `fb10e5fa23`.
+      Nobody has run the whole `source_guard` module or the layout lint on `main` since `6a2ecdda93`:
+      every wrapper merge after it ran them on its own branch,
+      and several landed on trees nobody built.
+      A round runs them on `main`'s tip and mends what a list or a placement mends,
+      and a green run of both on the release's tip is a condition of the wrapper's next alpha.
+      Issue 6358,
+      the cost of a commit of thousands of files:
+      a round's four mends merged as `4530203451`,
+      and three of the four shapes are still outside the rule.
+      One item is large in all three,
+      the pass that reads every candidate's bytes before the commit lands;
+      its round is queued.
+      By the page's own figures no single item brings the shape with a correction pass inside,
+      so whether that shape gets more mends or the rule changes for it goes to the owner after that round.
       Issue 574,
       the name policy:
       the owner pointed at the lint rule `no-low-information-symbol-description`,
       and chose its classifier without the repetition test,
       with no word list;
-      the build round runs.
+      the build round runs,
+      and it reports which names that programs make the policy would refuse before it merges.
       Issue 6321:
       a short list of programs whose hidden processes do not keep a landed worktree,
       beginning with the screen locker;
@@ -10434,6 +10449,43 @@ and a copy that ended always leaves its record.
       the others stay open with a comment each.
       Both merge lanes have an owner,
       and the shadow tools have theirs.
+      The owner's instruction for this session,
+      of 2026-12-04:
+      "From here on this session:
+      Determine magic numbers yourself,
+      and prefer none."
+      So no value goes to the owner as a question:
+      the session determines it from a measurement or from the program that owns the limit,
+      and a design with no typed number comes first;
+      the decision record's newest section says which pending questions that withdraws.
+      The writer pool cut two runs on 2026-12-04,
+      at 08:16:40 and at 08:40:41,
+      each naming every member as held for hours,
+      while the other rounds received about a hundred model answers in every five minutes through the same pool;
+      a plugin round on that is queued first,
+      and both cut rounds start again when fewer than 22 rounds run.
+      The pace ceiling for Pi rounds is 22.
+      It stood at 26 from 2026-12-04T07:14:38-05:00 to 2026-12-04T08:31:09-05:00,
+      raised on a morning's readings with no cut at 21 to 22 rounds.
+      A watch of one hour saw no cut;
+      two minutes after it ended,
+      at 08:16:40,
+      the pool cut one run with 25 to 26 rounds running
+      (every member held,
+      the window that ended first 2.4 hours away).
+      By the kept summaries,
+      of 111 runs that ended at a ceiling of 22 since 2026-12-02T23:38-05:00 none ended on a pool cut,
+      and of 4 that ended at 26 one did,
+      so the ceiling went back.
+      Why that run met every member held while the other rounds went on is not established;
+      the cut round waits for room under the ceiling,
+      because the resume loop's pace helper holds the same 22.
+      The loop that starts ended rounds again starts only rounds a provider's answer ended:
+      its helper for a round whose branch conflicts with `main` was deleted by the scratch sweep,
+      the loop logged nothing about it,
+      and a placeholder stands in its place since 2026-12-04.
+      Such a round is started again by the session by hand when a merge lane holds it,
+      until the driver package has a command for it with a stated rule for which rounds it may start.
       The two units that start queued rounds and start ended ones again were renewed on 2026-12-04,
       each under its own name;
       each ends by its bound three days after its start,

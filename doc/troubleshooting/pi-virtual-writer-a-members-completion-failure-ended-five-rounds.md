@@ -309,6 +309,15 @@ whether it arrived before or after output,
 and whether the rule of this record's mend,
 which landed as `295a4a94c3`,
 saw the answer at all.
+Who writes the sentence is not established either.
+It is in no file of Pi's own installed packages:
+a search of the package store's folder of `@earendil-works` packages,
+every version,
+found none,
+and the same search found a sentence Pi is known to hold.
+The libraries Pi loads were not searched.
+The sentence was first seen a few hours after Pi moved from 1.7.0 to 1.8.0 on this machine,
+which the queued round's first step takes up.
 
 What the session did.
 It started both runs again with a note.
@@ -321,8 +330,9 @@ a member that answers so every time,
 and a longer error that only contains the words.
 The session's loop that starts provider-ended runs again knew four error texts and not this one.
 It is a scratch tool until issue 6893 moves it into the driver package,
-and the sentence is added to it once both runs are going again,
-so that neither is started twice.
+and the sentence was added to it at 2026-12-04T06:03:58-05:00,
+once both runs were going again,
+so that neither was started twice.
 
 ## What this record leaves undecided
 

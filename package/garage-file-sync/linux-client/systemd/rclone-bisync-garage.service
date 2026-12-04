@@ -26,8 +26,8 @@ TimeoutStartSec=3000
 # No --check-access: bisync's built-in --max-delete defaults to 50%, which
 # already aborts on a catastrophic one-sided deletion (e.g. an empty source).
 # --fast-list: one bulk recursive S3 listing instead of a per-directory walk.
-# --use-server-modtime: compare on each object's LastModified (already in the
-# listing) instead of HEADing every object for its mtime metadata; over a
+# --use-server-modtime: take each object's LastModified (already in the listing)
+# instead of HEADing every object for its mtime metadata; over a
 # high-latency link the per-object HEAD made each run take minutes. Local file
 # mtimes become the server-side LastModified, not the original authoring time.
 # --filter-from excludes the double-encoded "phantom" keys (names containing
@@ -37,22 +37,27 @@ TimeoutStartSec=3000
 # is what the full-path pattern above is for.
 # See doc/troubleshooting/rclone-double-encode-phantom-keys.md.
 # Changing this filter requires a one-off `... --resync --filter-from <file>`.
-# --conflict-resolve newer: --use-server-modtime above makes bisync record an
+# --compare size,checksum: --use-server-modtime above makes bisync record an
 # uploaded file's source mtime in its baseline while comparing the object's
-# LastModified, so every file it uploads reads back as "Path1 File changed:
-# time (newer)" on the next run with no size change. That phantom is harmless
-# alone (it self-heals on the copy back down), but a file edited across two
-# consecutive runs then shows BOTH sides changed, and the default
-# --conflict-resolve=none renames both copies and leaves the original name on
-# neither side. Six occurrences, always on actively-edited files. With `newer`
-# the genuinely newer local edit wins and KEEPS its filename. Deliberately no
-# --conflict-loser: its default `num` renames the loser to <name>.conflict1
-# rather than deleting it, so the fallback copy survives if `newer` ever picks
-# wrong. Verified on a throwaway fixture: default leaves f3.txt absent with
-# .conflict1+.conflict2; with the flag f3.txt survives holding the newer bytes.
-# Adding this flag does NOT require --resync (unlike a filter change).
-# See doc/troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md.
-ExecStart=|@rclone bisync garage:files/Plain %h/Plain --filter-from %h/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --conflict-resolve newer --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v
+# LastModified, so while times were compared every upload read back as "Path1 File
+# changed: time (newer)" on the next run, and a save landing between two runs became
+# a .conflict1 copy (2026-12-04, after six earlier occurrences). Comparing size and
+# MD5 never reads a time, so an upload cannot make its own object look changed.
+# The bucket's MD5 comes from the listing's ETag (one multipart object lists none);
+# the local MD5s come from the hasher overlay named as Path2 below, which keeps them
+# in ~/.cache/rclone/kv/local~hasher.bolt keyed on size and mtime. Its first run
+# read all of ~/Plain once (314 s for 87 GB, 2026-12-04); later listings took under
+# a second. rclone calls hasher experimental; a stale entry needs a same-size edit
+# that keeps its mtime, which the time comparison missed as well.
+# --conflict-resolve path2: bisync ignores `newer` when times are not compared (it
+# warns on every run), and with no rule a real two-sided edit renamed both copies and
+# left the name on neither side. path2 keeps this machine's copy under the name; the
+# other side's copy stays as <name>.conflict1 (the default --conflict-loser num), so
+# nothing is lost. Changing --compare or Path2 needs one --resync, because bisync
+# names its listings after both paths.
+# Proof on a throwaway Garage and the measurements:
+# doc/troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md.
+ExecStart=|@rclone bisync garage:files/Plain :hasher,remote=%h/Plain,hashes=md5: --filter-from %h/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --compare size,checksum --conflict-resolve path2 --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v
 # Settle pass: the same command again, straight after the first.
 # The wait for an hour between runs is what let a second save of one file turn into
 # a .conflictN copy, and what brought a locally deleted file back from the bucket;
@@ -62,7 +67,10 @@ ExecStart=|@rclone bisync garage:files/Plain %h/Plain --filter-from %h/.config/r
 # systemd starts the passes one after another and runs no later ExecStart= line after
 # one fails, so a failed first pass skips this one. That is harmless: the settle pass
 # only matters after a successful upload.
-ExecStart=|@rclone bisync garage:files/Plain %h/Plain --filter-from %h/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --conflict-resolve newer --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v
+# Since --compare size,checksum (2026-12-04) uploads leave no phantom to settle, so
+# this pass finds nothing to do after an upload; it stays until the owner decides
+# whether to drop it.
+ExecStart=|@rclone bisync garage:files/Plain :hasher,remote=%h/Plain,hashes=md5: --filter-from %h/.config/rclone/garage-filter.txt --fast-list --use-server-modtime --compare size,checksum --conflict-resolve path2 --transfers 16 --checkers 32 --s3-upload-concurrency 8 --resilient --recover -v
 # Stay out of the way of interactive desktop use.
 Nice=10
 IOSchedulingClass=best-effort
