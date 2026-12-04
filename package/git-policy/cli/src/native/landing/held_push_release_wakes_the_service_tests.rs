@@ -182,6 +182,7 @@ fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
     let route: Route = Route {
         address: socket_address_of(host.runtime_dir.as_path(), host.instance.as_str()),
         provision: Some(host.clone()),
+        host: None,
     };
     let records: Vec<String> = vec![String::from(
         "push-0123456789abcdef0123456789abcdef01234567-0123456789abcdef",

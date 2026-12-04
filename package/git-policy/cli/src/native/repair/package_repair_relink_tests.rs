@@ -326,6 +326,7 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     let route: Route = Route {
         address: Bind::Abstract(address),
         provision: None,
+        host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let written: RelinkEntry = entry(destination.as_path());
@@ -376,6 +377,7 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
     let route: Route = Route {
         address: Bind::Abstract(format!("relink-never-bound-{}", std::process::id())),
         provision: Some(unreachable_host()),
+        host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     // The claim a service makes: the record leaves `pending` before the add takes it back.
