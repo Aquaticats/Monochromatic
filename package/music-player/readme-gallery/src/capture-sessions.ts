@@ -27,27 +27,38 @@ import {
   type ViewName,
 } from './capture-plan.ts';
 import {
+  trashSteps,
+} from './capture-step-notices.ts';
+import {
+  playingSteps,
+  seekSteps,
+} from './capture-step-playing.ts';
+import {
   emptyLibrarySteps,
   narrowSteps,
   playerAndSearchSteps,
-  playingSteps,
-  seekSteps,
   templateNoneSteps,
   twoPaneSteps,
-  type CaptureStep,
-} from './capture-steps.ts';
+} from './capture-step-sessions.ts';
+import type { CaptureStep, } from './capture-steps.ts';
 import {
   SHAPES,
   type ShapeName,
 } from './window-shapes.ts';
 
 /**
- The libraries a capture opens: the gallery library, an empty folder, and the library whose files are all loose.
+ The libraries a capture opens: the gallery library, an empty folder, the library whose files are all loose, and one
+ copy of the gallery library per colour scheme for the view that moves a file to the trash.
+
+ Move to trash takes its file out of the library, so its session opens a copy the run makes for it and no other session
+ sees a library with a track missing.
  */
 export const LIBRARIES = [
   'gallery',
   'empty',
   'loose',
+  'trash-light',
+  'trash-dark',
 ] as const;
 
 /**
@@ -123,10 +134,11 @@ function session(
 
 /**
  Every session the desktop capture runs, in order: the two-pane window in both schemes, the empty library, the narrow
- window, the three other shapes with their player and Search, the accent row, and the template editor over the
- loose-only library.
+ window, the three other shapes with their player and Search, the accent row, the template editor over the loose-only
+ library, and the trash confirmation in both schemes.
 
- The two-pane window comes first in each scheme, because its views are the ones the README shows first.
+ The two-pane window comes first in each scheme, because its views are the ones the README shows first. The trash
+ sessions come last, because each takes a file out of the copy of the library it opened.
  */
 export const SESSIONS: readonly CaptureSession[] = [
   ...SCHEMES.map(function twoPaneOf(scheme,) {
@@ -208,6 +220,15 @@ export const SESSIONS: readonly CaptureSession[] = [
       scheme,
       library: 'loose',
       steps: templateNoneSteps(),
+    },);
+  },),
+  ...SCHEMES.map(function trashOf(scheme,) {
+    return session({
+      label: `trash-${scheme}`,
+      shape: 'two-pane',
+      scheme,
+      library: scheme === 'light' ? 'trash-light' : 'trash-dark',
+      steps: trashSteps(),
     },);
   },),
 ];
