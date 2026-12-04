@@ -13,56 +13,26 @@
 //! // const facts = scriptedFacts(); facts.location = mainWorktree('/r', 'sub/');
 //! ```
 
-use crate::candidate_error::{
-    CandidateError,
-    CandidateFailure,
-};
-/// Real preparation,
-///  for scripted facts given a repository.
-use crate::candidate_prediction::{
-    CandidateRequest,
-    PreparedCandidates,
-    prepare_candidates,
-};
+/// The configuration one policy's severity is replaced in.
 use crate::config_schema::PolicyConfig;
-/// The facts interface and the fact types the script answers with.
-/// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
 use crate::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::repository_facts::RepositoryFacts;
 use crate::repository_facts_abort_discard::AbortDiscard;
 use crate::repository_location::RepositoryLocation;
 use crate::rule_add_explicit::StagedSelection;
 use crate::rule_commit_index::IndexVsHead;
 use crate::rule_commit_sequencer::SequencerState;
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::rule_worktree_dirty::DirtyScope;
-/// Which index marks a form writes over,
-///  and the two shapes the answers of the hidden work take.
-use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
-/// The image's real Git,
-///  which prepares candidates for scripted facts.
-use crate::test_support::REAL_GIT;
+/// The shapes the answers of the hidden work take.
 use crate::the_facts_a_repository_reads::{
     HiddenChanges,
     SubmoduleWork,
     WorkNoStatusNames,
 };
-use crate::transaction_git::GitContext;
 use crate::worktree_identity::WorktreeIdentity;
-/// Branch names and global options are operating-system text.
-use std::ffi::{
-    OsStr,
-    OsString,
-};
 /// Locations and repositories are paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// A provider that answers from fields and logs every fact it was asked for.
 #[derive(Clone, Debug)]
