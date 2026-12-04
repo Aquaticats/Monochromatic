@@ -667,7 +667,11 @@ and each has its capture in `doc/captures.md`:
   read from the capture of a member's completion failure;
 - the member's own backend failing,
   the provider's declaration with no status,
-  read from the capture of a member's own backend failure.
+  read from the capture of a member's own backend failure;
+- a member's answer that it did not begin responding in time,
+  one sentence and no status,
+  read as the whole answer and not as a text that merely quotes it,
+  read from the capture of that answer.
 
 Before any output each of them moves the request on with the same transcript,
 and holds or remembers the member as its own paragraph says,
@@ -678,7 +682,8 @@ a status,
 a spent balance,
 a transport failure,
 a policy stop and a refusal for size end the request at that member;
-a completion failure and a backend failure end it there too,
+a completion failure,
+a backend failure and an answer that it did not begin responding in time end it there too,
 but in a wording Pi's own retry repeats,
 so the repeated request is answered by the member after the one that failed.
 Wording the pool reads in none of these classes ends the request at the member that answered it,

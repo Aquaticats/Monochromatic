@@ -346,8 +346,18 @@ or `no hook run told: the cgroup line of <n> children could not be read`
 `hookRunText`).
 The second is the state a person reads as nothing stuck;
 the third is a host where a tool command cannot be told from a hook run;
-the fourth is a child that started 60 seconds or more after its session whose `cgroup` file could not be read,
+the fourth is a child in a session of its own,
+the way Claude Code starts a command hook,
+whose `cgroup` file could not be read,
 which `readTextOrEmpty` answers for a file that is gone and for one with no `0::` line.
+The fourth's shape is what a round of 2026-12-04 found (it replaced an age test,
+which read any child that started 60
+seconds or more after its session as a hook run and would also have read a late server so);
+the package README's "What a hook run is,
+and what a pass does when it cannot tell" is the current statement,
+and the page beside it,
+`package/claude-cpu-cap/daemon/doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`,
+is the measurement behind it.
 Three controls ask each state for its own words and were red first,
 on the one sentence `no hook run could be told` (commit `15704b8c82`).
 The clause's value is still 0 when no run was judged,

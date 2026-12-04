@@ -2320,11 +2320,18 @@ and a started batch's file moves to the folder of started batches.
 The order is read as a number:
 a pass that sorted the names as text took `100-...` before `98-...` and `99-...`,
 which is what the queue held on 2026-12-02.
+Beside a held file a pass keeps two dotted files of its own,
+which a reader of the queue skips:
+one says that a pass is starting that entry,
+and one counts the starts of it that have failed.
+The folder of set-aside batches sits beside the waiting and started folders.
 
 ### `start-held-batches-at-the-writers-pace`
 
 `--waiting-folder`,
 `--started-folder`,
+`--set-aside-folder`,
+`--failed-starts-before-set-aside`,
 `--gate`,
 `--launcher`,
 `--runs-folder`,
@@ -2356,12 +2363,12 @@ which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
 and the launcher keeps its own machine-wide question.
 
 A start that fails ends its batch with one line naming it as not started and why,
-and the batch's file stays in the waiting folder,
+and the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,
 so the pass that follows takes the same batch again:
 
 ```text
 2026-12-02T09:00:00-05:00 starting the held batch a-round (the pool cut 0 run(s) in the last 15 minutes; ...)
-2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder
+2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder (3 of 7 failed starts)
 ```
 
 The reason is the launcher's own `FAILED TO START:` line when it printed one,
@@ -2372,6 +2379,94 @@ so neither the last line of a stack nor a lone closing brace is ever given as th
 A gate that could not answer is no gate:
 the pass holds the whole queue and says what the gate did,
 because a gate's silence is the one state a pass may never read as `yes`.
+
+An entry whose start fails again and again would then hold every entry behind it for ever,
+and on 2026-11-14 it did:
+the filling unit started nothing from 04:00:14 to 08:40:02 while fifty-seven entries stood behind one entry whose start failed at
+every pass (`doc/handover/agents-at-once-on-this-machine.md`).
+So a pass counts those failed starts,
+and once the count reaches `--failed-starts-before-set-aside` it moves the entry out of the queue into the folder of set-aside batches,
+in a file holding the held file's name,
+the batch's name,
+the reason the launcher gave last and how many failed starts it took:
+
+```text
+SET ASIDE: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); 7 failed start(s) of its file 98-a-round, which is now <runs-folder>/held/set-aside/98-a-round with that reason and that count, and nothing starts for it until a person moves it back
+```
+
+`--failed-starts-before-set-aside` is seven,
+which is seven passes of five minutes,
+thirty-five minutes.
+No record decides the number,
+so it is this round's own choice,
+and it rests on two records of this machine:
+a launcher the day-old cleaner had removed on 2026-12-02 was rebuilt inside the 32 minutes eleven rounds stood unstarted
+(`gh issue view 6893`),
+so a cause a person can mend is mended well inside this bound,
+and the incident of 2026-11-14 spent 04:00:14 to 08:40:02 on one entry,
+108 failed starts over 280 minutes,
+which this bound cuts to 35 minutes while the entries behind it go on.
+Nothing of the count needs a clock:
+what a failed start costs is one launcher run,
+and a pass takes the head of the queue at each of its passes,
+so the bound counts those runs.
+
+That set-aside file is the whole of what a person needs to decide what to do,
+and a person puts the entry back by moving its file into the waiting folder:
+a pass that finds a held file whose content is a set-aside record starts that record's batch and counts its failed starts from
+nothing.
+A set-aside entry costs the pass none of its pace,
+because the queue no longer holds it,
+so the entry behind it is started by that same pass;
+an entry whose start failed again still costs one,
+as it did before.
+
+Two passes given one waiting folder read the same queue,
+and until this claim nothing between the listing and the rename of a started batch's file held a held file against another pass:
+both passes took the same head,
+the second start was refused by the pool gate as `ALREADY RUNNING`,
+and the second pass's rename of a file the first had moved failed.
+So a pass claims a held file before it starts it,
+in a dotted file beside it which a reader of the queue skips,
+made by the one call the file system lets name a path once,
+which is the project's rule on concurrency
+(`AGENTS.md`,
+rule `NLK`),
+and it leaves one owner per item and no lock.
+That claim names the process that holds it and the tick the kernel started that process at,
+so a pass that meets a claim can tell a working holder from one that ended without finishing:
+
+```text
+the held file 98-a-round is claimed by the process 4194305, which is still running, so nothing is started for it this pass
+```
+
+A claim whose holder has gone is taken again,
+in one line that says so,
+which is the recorded adoption for the queue of runs
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`):
+
+```text
+the claim on the held file 98-a-round named the process 4194305, which is gone, so this pass took it again
+```
+
+The holder's start tick is what tells it from a later process the kernel gave the same number.
+The claim never moves the held file,
+so a pass killed between its claim and the launcher's return leaves the entry startable by the next pass,
+which says the holder is gone and starts that batch.
+A claim a pass cannot read is not one it takes,
+and the line names the file and why,
+because two passes starting one entry is the harm the claim is for and one entry waiting a pass longer is not:
+
+```text
+the claim on the held file 98-a-round (/w/.98-a-round.claim) could not be read (its content names no process number and start tick), so nothing is started for it: a claim this pass cannot read is not one it may take
+```
+
+An entry waiting on a claim like that one,
+or on a claim whose holder this pass cannot look at,
+costs the pass none of its pace either,
+so it is that entry which waits and only that entry:
+the entries behind it are started by the same pass,
+and every pass prints the line naming the file and why.
 
 `--pass-seconds` is 300,
 which is the unit's own five-minute timetable,
@@ -2958,6 +3053,117 @@ wrote /home/a/temp/agent/pi-runs/a-round-prompt.md (628 words) and /home/a/temp/
 
 A limit the caller leaves out is the launcher's own default,
 never a number this command invented.
+
+### `write-the-prompts-and-batches-of-a-file-of-briefs`
+
+`--briefs`,
+`--first-order`,
+`--waiting-folder`,
+`--frame-for-a-driver-host-round`,
+`--already-handled`,
+`--runs-folder`,
+`--provider`,
+and `--model`.
+
+A session that writes briefs writes them as one file,
+and this command is what turns that file into what starts each round:
+a prompt in the runs folder,
+a batch list of one entry,
+and,
+for a brief that waits on nothing,
+a held file in the queue of held batches at the next order.
+It starts nothing and merges nothing.
+
+A brief is one JSON object whose keys are exactly `kind`,
+`name`,
+`branch_type`,
+`title`,
+`body`,
+`report`,
+`files`,
+`waits_for`
+and `sized_as`.
+`kind` is `wrapper-rented` or `driver-host`,
+`branch_type` is one of `fix`,
+`feat`,
+`test`,
+`refactor`
+and `docs`,
+`body` begins `## What this is` and holds `## Your task` and `One thing:`,
+and `sized_as` is `fix with a control` or `cheapest safe change and one control`.
+The round's branch is its `branch_type` and its name,
+as `feat/a-round`.
+
+The frame follows the brief's kind.
+A `wrapper-rented` brief takes `wrapper-round-on-a-rented-machine`.
+Every `driver-host` brief takes the frame `--frame-for-a-driver-host-round` names,
+and that option is required as soon as the file holds one such brief:
+a read-only round and a round that changes a package are both on this workstation,
+and the brief's kind names neither,
+so a default would hand a read-only round a frame that lets it write.
+A frame name outside the three this package ships is refused.
+No machine prefix is inserted:
+a wrapper round's prefix stands in the brief's own `body`,
+and `next-free-machine-prefix` is how the session chooses one.
+
+Every brief of the file is checked before anything is written,
+so a file whose fourth brief is wrong writes no prompt for its first.
+A brief that fails a check gets one line naming the brief and the key or rule it failed,
+and the command exits nonzero with nothing written for it and nothing queued:
+
+```text
+/home/a/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
+```
+
+That line is one run's own of 2026-12-04,
+with the round's scratch folder written as `/home/a/temp/agent`,
+as the sections above write it.
+
+The checks are the brief's shape,
+the values each key reads,
+the three sentences its body carries,
+two briefs of one name,
+and the one rule that keeps two rounds off one file:
+no two briefs name one file unless the later one waits for the earlier,
+which is read from `files` and `waits_for`.
+A file whose later brief names a file its earlier brief names and does not wait for it writes nothing at all,
+and its line names both briefs:
+
+```text
+/home/a/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
+```
+
+A brief whose `waits_for` is empty is held at the next order:
+`--first-order` is the order the first of them takes,
+and the command prints the next free order as its last line.
+A brief that waits is written and not held,
+and its line names the rounds it waits for,
+because a hold is what releases it,
+and `hold-a-batch-until-every-named-round-has-merged` is the command the session runs once they have merged.
+`--already-handled` names a round whose brief the session has already written and held:
+nothing is written for it and it takes no order,
+so a session that adds a brief to the file runs the command again without writing the others twice.
+No day is typed into a batch list's name:
+it is `batch-of-<the day the command runs on>-<the round's name>.json`,
+and the held file's content is the round's name.
+The provider and the model are the virtual writer's unless `--provider` names another.
+
+```text
+a-round: prompt /home/a/temp/agent/pi-runs/a-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
+b-round: prompt /home/a/temp/agent/pi-runs/b-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
+c-round: prompt /home/a/temp/agent/pi-runs/c-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
+the next free order is 100
+```
+
+Those four lines are one run's own of 2026-12-04,
+with the round's scratch folder written as `/home/a/temp/agent`.
+
+A prompt and a batch list are written under a dotted name and renamed into place,
+as `write-a-prompt-and-its-batch-entry-from-a-frame` writes them,
+and a held file is written the same way by `holdBatch`.
+The session's further policies about a brief's wording stay the session's own:
+they are a judgement about prose,
+and this command is not their owner.
 
 ## Moving the session's queue from its scratch scripts to these commands
 

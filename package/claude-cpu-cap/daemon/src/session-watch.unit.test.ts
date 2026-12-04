@@ -8,6 +8,7 @@ import {
 import {
   BAD_AFTER_SAMPLES,
   CLEAR_AFTER_SAMPLES,
+  CLOCK_TICKS_PER_SECOND,
 } from './constants.ts';
 import { resolveSessionLimits, } from './paths.ts';
 import { MEMORY_TAKEN_METRIC, } from './session-alert-text.ts';
@@ -16,6 +17,7 @@ import {
   watchSessionsAndMemory,
 } from './session-watch.ts';
 import {
+  FIXTURE_CONTROLLING_TERMINAL,
   makeHost,
   notificationRecorder,
   recordingLogger,
@@ -82,6 +84,38 @@ function startTicksAgo(seconds: number,): number {
 }
 
 /**
+ How long the session of the recorded false positive has stood, in seconds: ten thousand, so a child that starts well after it
+ is still far older than the hook-run limit.
+ */
+const LATE_SERVER_SESSION_AGE_SECONDS = 10_000;
+
+/**
+ Seconds after its own session a child starts in the control of the recorded false positive: the language server that starts
+ late and sits idle, which the age test took for a hook run.
+ */
+const LATE_SERVER_SECONDS_AFTER_SESSION = 120;
+
+/**
+ How long the session of a fresh hook run has stood, in seconds: shorter than the hook-run limit, so a child of its own that
+ starts right after it can still be below that limit.
+ */
+const FRESH_SESSION_AGE_SECONDS = 20;
+
+/**
+ Seconds after its own session Claude Code starts a command hook in the control below, which is far below the 60 seconds the
+ replaced age test waited for.
+ */
+const HOOK_SPAWNED_SECONDS_AFTER_SESSION = 2;
+
+/**
+ Process id and start ticks of a session that has just started, with one fresh hook run under it.
+ */
+const FRESH_SESSION = {
+  pid: 4_000,
+  startTicks: startTicksAgo(FRESH_SESSION_AGE_SECONDS,),
+} as const;
+
+/**
  Writes a session with the two standing servers and the one tool command of an ordinary session and no hook run at all, the
  shape measured on this host.
 
@@ -116,7 +150,7 @@ async function writeSessionWithoutAHookRun({
       cgroupLeaf: SESSION_CGROUP_LEAF,
     },);
   },),);
-  // A tool command runs inside the tool cgroup, where Claude Code caps what it may hold.
+  // A tool command runs inside the tool cgroup, where Claude Code caps what it may hold, in a session of its own.
   await writeProcess({
     root,
     pid: session.pid + 3,
@@ -125,6 +159,7 @@ async function writeSessionWithoutAHookRun({
     startTicks: startTicksAgo(100,),
     residentKb: 4 * KIB_PER_MIB,
     cgroupLeaf: TOOL_CGROUP_LEAF,
+    leadsOwnSession: true,
   },);
 }
 
@@ -145,7 +180,7 @@ async function writeOrdinarySession({
     root,
     session,
   },);
-  // A hook run that started 9 990 s into the session and is 10 s old: judged by age, below the 30 s limit.
+  // A hook run that started 9 990 s into the session and is 10 s old, in a session of its own: below the 30 s limit.
   await writeProcess({
     root,
     pid: session.pid + 4,
@@ -154,6 +189,7 @@ async function writeOrdinarySession({
     startTicks: startTicksAgo(10,),
     residentKb: 30 * KIB_PER_MIB,
     cgroupLeaf: SESSION_CGROUP_LEAF,
+    leadsOwnSession: true,
   },);
 }
 
@@ -199,6 +235,7 @@ async function writePile({
         startTicks: startTicksAgo(ageSeconds,),
         residentKb: residentMib * KIB_PER_MIB,
         cgroupLeaf: SESSION_CGROUP_LEAF,
+        leadsOwnSession: true,
       },);
     },
   ),);
@@ -476,6 +513,106 @@ await describe({
       },
     },),
     it({
+      name: 'a stand-in child that starts 60 seconds or more after its session and sits idle is not a hook run',
+      fn: async function lateServerIsNotAHookRun() {
+        await using fixture = await makeFixture();
+        /**
+         A session ten thousand seconds old, and a server that started a hundred and twenty seconds into it and sits idle.
+         */
+        const session = {
+          pid: 5_000,
+          startTicks: startTicksAgo(LATE_SERVER_SESSION_AGE_SECONDS,),
+        };
+        await writeSessionWithoutAHookRun({
+          root: fixture.root,
+          session,
+        },);
+        await writeProcess({
+          root: fixture.root,
+          pid: session.pid + 9,
+          comm: 'node',
+          parentPid: session.pid,
+          startTicks: session.startTicks + (LATE_SERVER_SECONDS_AFTER_SESSION * CLOCK_TICKS_PER_SECOND),
+          residentKb: 40 * KIB_PER_MIB,
+          cgroupLeaf: SESSION_CGROUP_LEAF,
+        },);
+        await runPasses({
+          fixture,
+          passes: BAD_AFTER_SAMPLES,
+          limits: resolveSessionLimits({ CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '0', },),
+        },);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        // The idle server is outside the tool cgroup and old, and only the shape of how it was started keeps it out.
+        expect(fixture.l.messages.warn[0],).toContain('session-hook-run-age-s=0.0 (limit 0)',);
+        expect(fixture.l.messages.warn[0],).toContain('no hook run open',);
+        expect(fixture.l.messages.warn[0],).not.toContain('oldest hook run',);
+      },
+    },),
+    it({
+      name: 'a stand-in child started the way Claude Code starts a command hook is a hook run',
+      fn: async function freshHookRunIsOne() {
+        await using fixture = await makeFixture();
+        await writeSessionWithoutAHookRun({
+          root: fixture.root,
+          session: FRESH_SESSION,
+        },);
+        // The spawn shape: a session of its own, no controlling terminal, outside the tool cgroup, two seconds into the session.
+        await writeProcess({
+          root: fixture.root,
+          pid: FRESH_SESSION.pid + 9,
+          comm: 'node',
+          parentPid: FRESH_SESSION.pid,
+          startTicks: FRESH_SESSION.startTicks + (HOOK_SPAWNED_SECONDS_AFTER_SESSION * CLOCK_TICKS_PER_SECOND),
+          residentKb: 30 * KIB_PER_MIB,
+          cgroupLeaf: SESSION_CGROUP_LEAF,
+          leadsOwnSession: true,
+        },);
+        await runPasses({
+          fixture,
+          passes: BAD_AFTER_SAMPLES,
+          limits: resolveSessionLimits({ CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '0', },),
+        },);
+        /**
+         How old the hook run is when the pass reads it: the session's age less the seconds it started after the session.
+         */
+        const ageSeconds = FRESH_SESSION_AGE_SECONDS - HOOK_SPAWNED_SECONDS_AFTER_SESSION;
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain(`session-hook-run-age-s=${ageSeconds.toFixed(1,)} (limit 0)`,);
+        expect(fixture.l.messages.warn[0],).toContain(`oldest hook run ${String(ageSeconds,)} s (node)`,);
+        expect(fixture.l.messages.warn[0],).not.toContain('no hook run');
+      },
+    },),
+    it({
+      name: 'a child that leads a session of its own but holds a controlling terminal is not a hook run',
+      fn: async function sessionLeaderWithATerminalIsNotAHookRun() {
+        await using fixture = await makeFixture();
+        await writeSessionWithoutAHookRun({
+          root: fixture.root,
+          session: FRESH_SESSION,
+        },);
+        // The same child as the control above, except that it holds a terminal, which a command hook never does.
+        await writeProcess({
+          root: fixture.root,
+          pid: FRESH_SESSION.pid + 9,
+          comm: 'node',
+          parentPid: FRESH_SESSION.pid,
+          startTicks: FRESH_SESSION.startTicks + (HOOK_SPAWNED_SECONDS_AFTER_SESSION * CLOCK_TICKS_PER_SECOND),
+          residentKb: 30 * KIB_PER_MIB,
+          cgroupLeaf: SESSION_CGROUP_LEAF,
+          leadsOwnSession: true,
+          controllingTerminal: FIXTURE_CONTROLLING_TERMINAL,
+        },);
+        await runPasses({
+          fixture,
+          passes: BAD_AFTER_SAMPLES,
+          limits: resolveSessionLimits({ CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '0', },),
+        },);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain('no hook run open',);
+        expect(fixture.l.messages.warn[0],).not.toContain('oldest hook run',);
+      },
+    },),
+    it({
       name: 'a host without the tool cgroup says in its alert line that no hook run can be told',
       fn: async function hostCannotTellInTheAlertLine() {
         await using fixture = await makeFixture();
@@ -503,7 +640,7 @@ await describe({
       },
     },),
     it({
-      name: 'a child whose cgroup line cannot be read is named as not told',
+      name: 'a child whose identity cannot be read is named as one the watcher cannot tell, never as a hook run',
       fn: async function unreadableChildCgroupLine() {
         await using fixture = await makeFixture();
         await writeSessionWithoutAHookRun({
@@ -511,7 +648,7 @@ await describe({
           session: ORDINARY_SESSION,
         },);
         /**
-         A child that started 9 950 s into the session, late enough to be a hook run, whose `cgroup` file is gone.
+         A child that started in a session of its own, the way a command hook is started, whose `cgroup` file is gone.
          */
         const unreadablePid = ORDINARY_SESSION.pid + 9;
         await writeProcess({
@@ -522,6 +659,7 @@ await describe({
           startTicks: startTicksAgo(50,),
           residentKb: 30 * KIB_PER_MIB,
           cgroupLeaf: SESSION_CGROUP_LEAF,
+          leadsOwnSession: true,
         },);
         await rm(join(
           fixture.root,
@@ -651,7 +789,7 @@ await describe({
       },
     },),
     it({
-      name: 'a host without the tool cgroup judges no hook run by its age, and says so once',
+      name: 'a host without the tool cgroup judges no hook run, and says so once',
       fn: async function cannotTellTurnsTheAgeTestOff() {
         await using fixture = await makeFixture();
         // Without the cgroup Claude Code runs a session's commands in, a tool command cannot be told from a hook run.

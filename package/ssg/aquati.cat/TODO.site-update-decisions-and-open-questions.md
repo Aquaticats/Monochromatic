@@ -797,15 +797,24 @@ Fastly or the server.
   a Pi writer drafts them on the branch `feat/ssg-aquati-cat-case-study-drafts`,
   and nothing is published until the owner corrects them.
 
+- 2026-12-04T09:58:00-05:00:
+  run 47352311833 published the stripped photos (the live `slinky.a70444ae86.jpg` reads no metadata with `exiv2 -pa`),
+  and run 47354208183 published commit `ed76c9991c`,
+  where the Using MDX page stops calling the site "this Astro theme"
+  (a leftover from the template it was copied from) in English,
+  Catalan and Chinese;
+  the live `/en/mdx` reads "on this site".
+
 - Where the work stands,
-  2026-12-04T09:25:00-05:00:
-  build `2026.12.04.140949-76b73849ba12` is live on all five names,
-  with no college image.
-  Run 47352311833 publishes `5f4f402c65` (photo originals without camera data).
+  2026-12-04T09:58:00-05:00:
+  build `2026.12.04.144236-ed76c9991c1d` is live on all five names.
   Open:
-  the lint findings (Pi unit `pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`);
-  the case-study drafts (Pi unit `pi-ssg-aquati-cat-case-study-drafts`),
-  then the owner's corrections,
+  the lint findings (Pi unit `pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`,
+  worktree `.claude/worktrees/pi-ssg-aquati-cat-lint-warnings-and-markdown-breaks`),
+  to review and merge when its unit ends;
+  the case-study drafts (Pi unit `pi-ssg-aquati-cat-case-study-drafts`,
+  branch `feat/ssg-aquati-cat-case-study-drafts`),
+  to show the owner for corrections before anything is published,
   then the Catalan copies;
   the owner retires the seed a week after the first publish (runbook step 20).
 
