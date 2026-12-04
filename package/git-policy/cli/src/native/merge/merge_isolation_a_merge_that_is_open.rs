@@ -92,7 +92,7 @@ impl AnOpenMerge {
         return self
             .unmerged_paths
             .iter()
-            .any(|held| held.as_slice() == path);
+            .any(|held| return held.as_slice() == path);
     }
 }
 

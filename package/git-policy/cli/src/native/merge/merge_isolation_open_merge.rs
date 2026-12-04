@@ -144,7 +144,7 @@ fn the_unmerged_paths(session: &Session) -> Vec<Vec<u8>> {
             continue;
         };
         let path: &[u8] = &field[tab + 1..];
-        if path.is_empty() || paths.iter().any(|held| held.as_slice() == path) {
+        if path.is_empty() || paths.iter().any(|held| return held.as_slice() == path) {
             continue;
         }
         paths.push(path.to_vec());
