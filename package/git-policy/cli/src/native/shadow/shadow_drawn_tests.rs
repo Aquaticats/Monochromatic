@@ -460,9 +460,11 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
 /// which is the boot a command that stopped ran in.
 const A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN: &str = "018e7a1c4d5b6f708192a3b4c5d6e7f8";
 
-/// A made-up machine identity a control gives its own host through the seam,
-/// so that a reading that names another boot can be compared with this host's own
-/// on every host the controls run on.
+/// What:
+///  A made-up machine identity a control gives its own host through the seam.
+/// Why:
+///  A reading that names another boot is compared with this host's own only where both name one machine,
+///  so a control states the machine it runs on instead of reading one the host may not have.
 const A_MACHINE_THIS_CONTROL_GIVES_THE_HOST: &str = "0123456789abcdef0123456789abcdef";
 
 /// The wall reading `back` before now,
@@ -576,7 +578,8 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
 ///  which is the state the gate's container met on 2026-12-04.
 ///  The seam gives this thread the empty identity such a host reads,
 ///  so the control holds on every host:
-///  a tree nobody holds stays one bound longer and is then removed, so nothing is lost,
+///  a tree nobody holds stays one bound longer and is then removed,
+///  so nothing is lost,
 ///  and the bound is what takes it and never a comparison the host cannot make.
 #[test]
 fn a_tree_of_another_boot_on_a_host_with_no_machine_identity_goes_by_its_renewal_alone() {
