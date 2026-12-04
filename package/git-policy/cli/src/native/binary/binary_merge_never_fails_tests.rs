@@ -27,6 +27,7 @@
 use super::commit::{
     git_text,
     remove_settled,
+    run_commit,
     wrapped_commit,
 };
 use super::held_lock_support::{
@@ -42,8 +43,13 @@ use super::merge_isolation::{
 };
 use super::support::{
     Fixture,
+    Observed,
     fixture,
     git,
+    observe,
+    repository,
+    run_direct,
+    run_wrapped,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{
@@ -1374,4 +1380,578 @@ fn the_scan_sees(
     return seen.holders.iter().any(|holder| {
         return holder.pid == i64::from(pid);
     });
+}
+
+/// What:
+///  The variable that shortens the wait a merge makes for a merge another command left open,
+///  so a control of what a held merge does reaches that bound in a moment instead of a minute.
+/// Why:
+///  The shipped bound is `MERGE_LOCK_CEILING`, and three controls of the owner's own commands would pay it each;
+///  a build without the `test-only-switches` feature answers nothing to this variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// command.env('CLI_GIT_TEST_ONLY_OPEN_MERGE_CEILING_MS', '1200')
+/// ```
+const OPEN_MERGE_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_OPEN_MERGE_CEILING_MS";
+
+/// The milliseconds that switch is set to in a control:
+/// long enough that the wait is a real wait,
+/// short enough that three of them cost a few seconds.
+const OPEN_MERGE_CEILING_MILLIS: &str = "1200";
+
+/// What:
+///  A repository whose `main` and `other` both change `one.txt` and `two.txt`,
+///  so a merge of `other` stops on a conflict in both and can be left open,
+///  whose `feature` changes `free.txt`,
+///  which neither of them touches,
+///  and whose `clash` changes `one.txt` and `two.txt` from `main`'s side,
+///  so a merge of it conflicts with `main` alone.
+/// Why:
+///  The state this file's new controls are about is a merge that stopped on a conflict and was left open,
+///  and a merge of a branch that does not conflict is what a person asks for in that checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCheckoutWhereOtherConflicts(fixture): PathBuf;
+/// ```
+fn a_checkout_where_other_conflicts(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    for file in ["one.txt", "two.txt", "free.txt"] {
+        std::fs::write(repo.join(file), format!("{file} base\n")).expect("file");
+        git(fixture, repo.as_path(), &["add", "--", file]);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "other"],
+    );
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} other\n")).expect("file");
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("free.txt"), b"free.txt feature\n").expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=feature work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} main\n")).expect("file");
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main work"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "clash"],
+    );
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} clash\n")).expect("file");
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=clash work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    return repo;
+}
+
+/// What:
+///  The merge of `other` stopped on its conflict and left open,
+///  as the session that owns it leaves it.
+/// Why:
+///  This is the state the whole control is about,
+///  and native Git makes it without the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runDirect(fixture, repo, ['merge','--no-edit','other']).code).toBe(1);
+/// ```
+fn leave_the_merge_of_other_open(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let merged: Observed = run_direct(fixture, repo, &["merge", "--no-edit", "other"]);
+    assert_eq!(
+        merged.code,
+        Some(1),
+        "the merge of other stops on its conflict: {}",
+        String::from_utf8_lossy(merged.stderr.as_slice())
+    );
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the stopped merge writes MERGE_HEAD"
+    );
+}
+
+/// What:
+///  Every byte the open merge holds:
+///  its `MERGE_HEAD`,
+///  the index with its conflict stages,
+///  the two conflicted files,
+///  and the status the checkout reports.
+/// Why:
+///  A control that says the open merge was left exactly as it was compares this reading before and after,
+///  and the index is read as bytes because that is where the unmerged entries are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOpenMergesState(fixture, repo): string[]; // [MERGE_HEAD, index, one.txt, two.txt, status]
+/// ```
+fn the_open_merges_state(
+    fixture: &Fixture,
+    repo: &Path,
+) -> Vec<String> {
+    let git_dir: PathBuf = repo.join(".git");
+    let mut kept: Vec<String> = Vec::new();
+    for path in ["MERGE_HEAD", "index"] {
+        let bytes: Vec<u8> = std::fs::read(git_dir.join(path)).expect("a file of the open merge");
+        kept.push(format!("{path}: {}", hex_of(bytes.as_slice())));
+    }
+    for path in ["one.txt", "two.txt"] {
+        let bytes: Vec<u8> = std::fs::read(repo.join(path)).expect("a conflicted file");
+        kept.push(format!("{path}: {}", hex_of(bytes.as_slice())));
+    }
+    kept.push(format!(
+        "status: {}",
+        git_text(
+            fixture,
+            repo,
+            &["--no-optional-locks", "status", "--porcelain=v1"],
+        )
+    ));
+    return kept;
+}
+
+/// The bytes of `bytes` as hexadecimal,
+/// so a comparison prints both readings.
+fn hex_of(bytes: &[u8]) -> String {
+    let mut text: String = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        text.push_str(format!("{byte:02x}").as_str());
+    }
+    return text;
+}
+
+/// What:
+///  The person concludes the open merge with real Git,
+///  which is what the owner of that merge does.
+/// Why:
+///  A control of a second merge that waited for the first one needs the first one to conclude the way its owner does;
+///  the conflict stages go with `git add` and the merge commit with `git commit`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function concludeTheOpenMerge(fixture, repo) { git(['add','--','one.txt','two.txt']); git(['commit','--quiet','--no-edit']); }
+/// ```
+fn conclude_the_open_merge(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} resolved\n")).expect("file");
+    }
+    git(fixture, repo, &["add", "--", "one.txt", "two.txt"]);
+    git(fixture, repo, &["commit", "--quiet", "--no-edit"]);
+}
+
+/// What:
+///  A merge asked for while another merge is open in the same checkout waits for that merge,
+///  and lands on the head that merge made.
+/// Why:
+///  Native Git refuses such a merge at once with `error: Merging is not possible because you have unmerged files.`,
+///  `fatal: Exiting because of an unresolved conflict.` and status 128,
+///  and the owner's bar is that nothing other processes do ends a merge the person typed with a nonzero status
+///  (`SPEC.md`, "Merges and commits never fail").
+///  The merge that concludes inside the wait is the case where the second merge runs on the new head,
+///  so its first parent is the merge commit the first one became.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await runActingOnLine(command, 'waits for the merge that is already open', () => concludeTheOpenMerge());
+/// expect(ended.code).toBe(0); expect(parents(HEAD)[0]).toBe(parents(await revParse('HEAD^'))[0]);
+/// ```
+#[test]
+fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made() {
+    let fixture: Fixture = fixture("merge-open-waits-and-lands");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    let ended: Ended = run_acting_on_line(
+        &mut command,
+        "waits for the merge that is already open in this checkout",
+        &mut || {
+            conclude_the_open_merge(&fixture, repo.as_path());
+        },
+    );
+    assert_eq!(
+        ended.code,
+        Some(0),
+        "the merge of feature lands: {}",
+        ended.stderr
+    );
+    assert!(
+        ended
+            .stderr
+            .contains("waits for the merge that is already open in this checkout"),
+        "the person was told what it waited for: {}",
+        ended.stderr
+    );
+    let landed: Vec<String> = parents(&fixture, repo.as_path());
+    assert_eq!(landed.len(), 2, "the merge of feature is a merge commit");
+    assert_eq!(
+        landed[1], feature,
+        "its second parent is the branch it names"
+    );
+    let below: Vec<String> = parents_of(&fixture, repo.as_path(), landed[0].as_str());
+    assert_eq!(
+        below.len(),
+        2,
+        "the merge it landed on is the merge of other"
+    );
+    assert!(!repo.join(".git/MERGE_HEAD").exists());
+    assert_eq!(
+        records_in(
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
+        ),
+        Vec::<PathBuf>::new()
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "a merge that landed needs no side ref"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge whose wait for the open one ends first saves its result on a side ref,
+///  exits 0,
+///  says in one sentence that it is held and behind what,
+///  leaves the open merge byte for byte,
+///  and lands when that merge is concluded.
+/// Why:
+///  This is the behaviour the owner's answer gives a merge that meets a lock another program holds,
+///  applied to the other thing another process does to the checkout
+///  (`SPEC.md`, "Merges and commits never fail"):
+///  the branch has not moved,
+///  nothing of the held merge is in the checkout,
+///  and the next git command finishes it once that merge is concluded.
+///  The open merge is a person's resolution in progress:
+///  its `MERGE_HEAD`,
+///  its unmerged index entries and the files it left conflicted are compared before and after the held merge's whole
+///  command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saved = await wrapped(['merge','--no-ff','--no-edit','feature']); expect(saved.code).toBe(0); expect(theState()).toEqual(before);
+/// git(['merge','--continue','--no-edit']); await wrapped(['status']); expect(await revParse('HEAD')).toEqual(side);
+/// ```
+#[test]
+fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byte() {
+    let fixture: Fixture = fixture("merge-open-saved");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let saved: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+    assert_eq!(saved.code, Some(0), "the held merge exits 0: {said}");
+    assert!(
+        said.contains("the merge that is already open in this checkout has not concluded"),
+        "the line names the merge that holds it: {said}"
+    );
+    assert!(
+        said.contains("so this merge is saved on refs/cli-git/kept/"),
+        "the line names where the merge is: {said}"
+    );
+    assert!(
+        said.contains("is still open after") && said.contains("seconds"),
+        "the wait's bound says what it found: {said}"
+    );
+    let side: String = side_ref_of(&said);
+    let held_parents: Vec<String> = parents_of(&fixture, repo.as_path(), side.as_str());
+    assert_eq!(
+        held_parents.len(),
+        2,
+        "the saved commit is the merge it was asked for"
+    );
+    assert_eq!(held_parents[1], feature);
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    // The owner of the open merge concludes it with their own command.
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} resolved\n")).expect("file");
+    }
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "one.txt", "two.txt"],
+    );
+    let continued: Observed = run_direct(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--continue", "--no-edit"],
+    );
+    assert_eq!(
+        continued.code,
+        Some(0),
+        "the open merge is concluded by its owner: {}",
+        String::from_utf8_lossy(continued.stderr.as_slice())
+    );
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    // The next command in the worktree lands the held merge.
+    let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        looked.code,
+        Some(0),
+        "the command that lands it exits 0: {}",
+        String::from_utf8_lossy(looked.stderr.as_slice())
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        side,
+        "the held merge is the branch"
+    );
+    assert_eq!(
+        parents_of(&fixture, repo.as_path(), side.as_str()),
+        vec![concluded, feature],
+        "it landed on the head the open merge made"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "the side ref goes when the merge lands"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  An open merge that is aborted lets the held merge land.
+/// Why:
+///  `git merge --abort` is the other way the owner of an open merge ends it,
+///  and the held merge's record must survive it and land on the branch the abort left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saved = await wrapped(['merge','--no-ff','--no-edit','feature']); const side = sideRefOf(saved);
+/// runDirect(['merge','--abort']); await wrapped(['status']); expect(await revParse('HEAD')).toEqual(side);
+/// ```
+#[test]
+fn an_aborted_open_merge_lets_the_held_merge_land() {
+    let fixture: Fixture = fixture("merge-open-aborted");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let saved: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+    assert_eq!(saved.code, Some(0), "the held merge exits 0: {said}");
+    let side: String = side_ref_of(&said);
+    let aborted: Observed = run_direct(&fixture, repo.as_path(), &["merge", "--abort"]);
+    assert_eq!(
+        aborted.code,
+        Some(0),
+        "the open merge is aborted: {}",
+        String::from_utf8_lossy(aborted.stderr.as_slice())
+    );
+    assert!(!repo.join(".git/MERGE_HEAD").exists());
+    let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(looked.code, Some(0));
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        side,
+        "the held merge is the branch"
+    );
+    assert_eq!(
+        parents_of(&fixture, repo.as_path(), side.as_str())[0],
+        main,
+        "it landed on the branch the abort left"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("free.txt")).expect("the feature's file"),
+        "free.txt feature\n"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A `git commit` that concludes the open merge still concludes it,
+///  and the held merge lands after it.
+/// Why:
+///  The commit is the third way the owner of an open merge ends it,
+///  and the recovery every command runs must not install the held merge under it:
+///  a branch that moved under a merge in progress would make that merge's commit carry the held one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saved = await wrapped(['merge','--no-ff','--no-edit','feature']); git(['add','--','one.txt','two.txt']);
+/// expect((await wrappedCommit(['commit','--message=concluded'])).code).toBe(0); expect(await revParse('HEAD')).not.toEqual(side);
+/// await wrapped(['status']); expect(await revParse('HEAD')).toEqual(side);
+/// ```
+#[test]
+fn a_commit_that_concludes_the_open_merge_concludes_it_and_the_held_merge_lands_after() {
+    let fixture: Fixture = fixture("merge-open-committed");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let saved: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+    assert_eq!(saved.code, Some(0), "the held merge exits 0: {said}");
+    let side: String = side_ref_of(&said);
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} resolved\n")).expect("file");
+    }
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "one.txt", "two.txt"],
+    );
+    let committed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=concluded"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "the commit that concludes the open merge is made: {}",
+        String::from_utf8_lossy(committed.stderr.as_slice())
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the merge concluded"
+    );
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    assert_ne!(concluded, side, "the held merge did not land under it");
+    let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(looked.code, Some(0));
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        side,
+        "the held merge is the branch"
+    );
+    assert_eq!(
+        parents_of(&fixture, repo.as_path(), side.as_str())[0],
+        concluded,
+        "it landed on the head the commit made"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A second merge whose own conflict no resolver settles still stops,
+///  even though it waited for the merge that was open.
+/// Why:
+///  `SPEC.md` keeps that refusal:
+///  "a content conflict no resolver settles (the merge stops with the conflict recorded)".
+///  The conflict here is the second merge's own,
+///  against `main`,
+///  and Git records it in the worktree the way it does without the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await runActingOnLine(command, 'waits for the merge that is already open', () => concludeTheOpenMerge());
+/// expect(ended.code).toBe(1); expect(exists('.git/MERGE_HEAD')).toBe(true); expect(read('one.txt')).toContain('<<<<<<<');
+/// ```
+#[test]
+fn a_second_merge_with_a_conflict_of_its_own_still_stops() {
+    let fixture: Fixture = fixture("merge-open-second-conflicts");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "clash"],
+    );
+    let ended: Ended = run_acting_on_line(
+        &mut command,
+        "waits for the merge that is already open in this checkout",
+        &mut || {
+            conclude_the_open_merge(&fixture, repo.as_path());
+        },
+    );
+    assert_eq!(
+        ended.code,
+        Some(1),
+        "the second merge stops on its own conflict: {}",
+        ended.stderr
+    );
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the conflict is recorded in the checkout"
+    );
+    assert!(
+        std::fs::read_to_string(repo.join("one.txt"))
+            .expect("the conflicted file")
+            .contains("<<<<<<<"),
+        "Git wrote its markers for the person"
+    );
+    remove_settled(&fixture);
 }
