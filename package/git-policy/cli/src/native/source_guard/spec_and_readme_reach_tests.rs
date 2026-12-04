@@ -74,8 +74,8 @@ const REACH_PASSAGES: &[ReachPassage] = &[
     },
     ReachPassage {
         topic: "the boot and shutdown units",
-        in_spec: "#### The boot and shutdown units, built and reached by no command",
-        in_readme: "#### The boot and shutdown units, built and reached by no command",
+        in_spec: "#### The boot and shutdown units, and the one root mode that writes them",
+        in_readme: "#### The boot and shutdown units, and the one root mode that writes them",
     },
     ReachPassage {
         topic: "the private-propagation step",
