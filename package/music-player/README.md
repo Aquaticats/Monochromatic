@@ -387,7 +387,7 @@ so a strip at the hinge stays empty.
 
 ## What works today
 
-Version `0.1.13` ships a Slint desktop application and a Jetpack Compose Android application.
+Version `0.1.14` ships a Slint desktop application and a Jetpack Compose Android application.
 They provide corresponding product behaviour through separate platform implementations and share true-peak metering.
 Their platform UIs,
 storage access and audio output remain native to each platform.
@@ -702,7 +702,7 @@ Pre-release builds are attached to the GitHub releases of
 [`Aquaticats/Monochromatic`](https://github.com/Aquaticats/Monochromatic/releases),
 because this package still lives in that repository.
 Look for a release titled `Music Player <version> (pre-release)` with a tag named `music-player-v<version>`;
-the latest one is `music-player-v0.1.13`.
+the latest one is `music-player-v0.1.14`.
 The same page lists releases of other packages.
 If it lists no Music Player release yet,
 [build from source](#build-from-source).
