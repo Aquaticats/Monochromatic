@@ -416,7 +416,7 @@ Branch `feat/pi-plugin-rate-limit-fallback-the-router-passes-over-a-member-too-s
 over the branch that carried "The writer's members become the reviewer's",
 unapproved and non-final.
 
-## Neuralwatt's standard pool is open again, just before the flex pool, until `flex-10` is live (owner, recorded 2026-12-04T08:59:14-05:00)
+## Neuralwatt's standard pool is open again, just before the flex pool (owner, 2026-12-04T08:59:14-05:00)
 
 The owner wrote,
 in the coordinating session on 2026-12-04:
