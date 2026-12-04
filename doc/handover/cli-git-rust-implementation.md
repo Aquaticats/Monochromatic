@@ -10352,77 +10352,126 @@ and a copy that ended always leaves its record.
       and the watcher's alert words as `fce2e6f675`.
       The `cargo-shadow` cleanup service is on since 2026-12-03T22:17:06-05:00 by the owner's answer;
       its first pass has not been read against the dry run's list.
-      The owner's ask of 2026-12-03 is issue 6908,
-      a `git merge` that Git refused beside another session's open merge in the main checkout.
-      The round's first run was held by the merge lane,
-      and its second run merged as `12ec8b3ece`;
-      the issue stays open.
-      Such a merge now waits up to `MERGE_LOCK_CEILING`,
+    - State at 2026-12-04T05:56:05-05:00.
+      The owner answered the session's questions on the morning of 2026-12-04;
+      each answer is in the decision record of the owner's answers,
+      `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+      with the chosen option's text whole,
+      under the headings that carry that date.
+      Issue 6908,
+      the owner's ask of 2026-12-03,
+      a `git merge` that Git refused beside another session's open merge in the main checkout:
+      merged as `12ec8b3ece`,
+      its printed sentences corrected as `be9e099352`,
+      and the issue stays open.
+      Such a merge waits up to `MERGE_LOCK_CEILING`,
       then is saved on a side ref with exit 0,
       and the next git command lands it once the open merge is aborted.
-      Three endings still leave it out of the branch:
-      the open merge is concluded instead,
-      the second merge changes paths the open merge holds unmerged,
-      or it is a fast-forward;
-      a draft of the questions on them is with a gate reader before it goes to the owner.
-      A round queued first in line corrects two printed sentences of this work
-      (one says the saved merge lands after a conclusion,
-      which is true after an abort only).
+      By the owner's answers a saved merge is merged again once the open merge is concluded
+      (its round is queued),
+      a merge typed with other options waits first and is then passed on
+      (its round runs),
+      and the refusal for the same paths and Git's refusal of a fast-forward stay.
       The wrapper's `0.6.1-alpha.61` is published
-      (written at 2026-12-04T01:23:56-05:00):
-      dry run 47279621299,
+      (dry run 47279621299,
       release run 47279825447,
-      tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` at `7ef41e4e31`,
-      with an archive for each of the two Linux targets and a checksum file;
-      an alpha is not sent to crates.io.
-      The daily update installs it on this machine,
-      and the gate runs after the release.
-      The commit service rebuild of issue 6386 is cut again from a table of what each round truly waits for:
-      the first round merged as `9594600752`,
-      the second is running,
-      the rounds that wait for nothing run beside it,
-      and the session's task on the rebuild holds each round's waits
-      and what a clean dry merge does not catch.
-      Briefs for the round tools of issue 6893 are written:
-      those that wait for nothing are queued,
-      and the others wait for one merge each.
-      A docs round moves from scratch into the repository the surveys,
-      gate reads and reports that the decisions of 2026-12-02 and 2026-12-03 rest on.
-      A read-only round checks the open issues that a merge is said to have met,
-      line by line,
-      and drafts each closing comment;
-      the session closes none without that evidence.
-      Neither merge lane has an owner at this moment;
-      each gets one when a round of its kind finishes,
-      and a recurring job of the session's scheduler starts a turn every fifteen minutes while it is idle
-      (`doc/troubleshooting/claude-code-opus-5-premature-turn-end.md`,
-      the sighting of 2026-12-03,
-      says why).
+      tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` at `7ef41e4e31`)
+      and installed on this machine by moving its lock row alone,
+      commit `942e25663f`;
+      the gate after the release is queued as a round.
+      The nightly toolchain update has landed nothing since 2026-12-01:
+      one tool's lookup fails,
+      and `mpm-shadow update` writes no lock when any lookup fails.
+      Issue 6917 holds it,
+      with the session's choice and the owner's veto open:
+      hold the failed tool,
+      move the rest,
+      and give that outcome a status of its own;
+      its round is queued,
+      and a round for the daily update's reading of that status follows it.
+      The commit service rebuild of issue 6386:
+      merged are `9594600752`,
+      the process note as `d6c43b2950`,
+      a newer release kept as `3e3b80e4af`,
+      and the first commit that starts its service with no service manager as `1e5bf31a0a`;
+      the rounds that waited for that last merge are queued,
+      and the session's task on the rebuild holds each round's waits.
+      The round tools of issue 6893:
+      merged are the start gate that counts running rounds against a ceiling as `1696dfa3ea`
+      and the next free machine prefix as `1f6d073492`;
+      the brief that waited for the prefix is queued.
+      The driver's round on issue 6425 merged as `fb10e5fa23`.
+      Nobody has run the whole `source_guard` module or the layout lint on `main` since `6a2ecdda93`:
+      every wrapper merge after it ran them on its own branch,
+      and several landed on trees nobody built.
+      A round runs them on `main`'s tip and mends what a list or a placement mends,
+      and a green run of both on the release's tip is a condition of the wrapper's next alpha.
+      Issue 6358,
+      the cost of a commit of thousands of files:
+      a round's four mends merged as `4530203451`,
+      and three of the four shapes are still outside the rule.
+      One item is large in all three,
+      the pass that reads every candidate's bytes before the commit lands;
+      its round is queued.
+      By the page's own figures no single item brings the shape with a correction pass inside,
+      so whether that shape gets more mends or the rule changes for it goes to the owner after that round.
+      Issue 574,
+      the name policy:
+      the owner pointed at the lint rule `no-low-information-symbol-description`,
+      and chose its classifier without the repetition test,
+      with no word list;
+      the build round runs,
+      and it reports which names that programs make the policy would refuse before it merges.
+      Issue 6321:
+      a short list of programs whose hidden processes do not keep a landed worktree,
+      beginning with the screen locker;
+      the build round runs.
+      Hooks of this repository's Claude Code plugins:
+      a hook that makes no progress is ended,
+      by the watcher of `package/claude-cpu-cap/daemon`;
+      the first round makes the watcher's test for a hook run exact and measures real hook runs,
+      it ends nothing,
+      and the window and the number of bytes go to the owner with its figures;
+      a second round then builds the ending.
+      Pi moved to 1.8.0 in the daily update of 2026-12-04,
+      and the type checks of several packages fail on it
+      (issues 6909 to 6916);
+      the round that mends them was ended by a provider's answer and is started again.
+      That answer,
+      `The model did not begin responding in time. Please retry.`,
+      ended two runs within a second of each other;
+      `doc/troubleshooting/pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md` holds it,
+      and a plugin round is queued so that it ends no run.
+      Of the open issues a merge was said to have met,
+      a line-by-line check found two met,
+      6298 and 6438,
+      both closed;
+      the others stay open with a comment each.
+      Both merge lanes have an owner,
+      and the shadow tools have theirs.
+      The two units that start queued rounds and start ended ones again were renewed on 2026-12-04,
+      each under its own name;
+      each ends by its bound three days after its start,
+      and the session's task on them holds the command.
+      The `cargo-shadow` cleanup's first pass is still not read against the dry run's list.
     - Owed next,
       in this order:
-      confirm that the daily update installed the wrapper's `0.6.1-alpha.61` and run one real command through it;
-      put to the owner what the round on issue 6908 leaves a choice,
-      once the gate read of the draft is in;
-      read the first pass of the `cargo-shadow` cleanup against the dry run's list;
-      queue each round of the commit service rebuild and of the round tools as its waits merge;
-      read the read-only rounds still running
-      (the cost-dismissal hook;
-      the issues said to be met) and act on each;
-      and the dialog the routing of open issues of 2026-12-04 says is owed
-      (issues 574,
-      6313,
-      6321,
-      6377,
-      6805,
-      6839,
-      6276,
-      6401,
-      6357,
-      6359,
-      6360,
-      the leftovers of issues 6286,
-      6383 and 6428,
-      and the decisions the survey of issue 6381 names).
+      act on each merge owner's report and queue what a merge makes ready;
+      when the two rounds on issue 6908 have merged,
+      release the wrapper's next alpha,
+      install it by moving its lock row alone,
+      and close the issue with the evidence;
+      when the watcher's round has merged,
+      have its drafted question read by a gate reader and put the two values to the owner;
+      when the round on issue 6917 has merged,
+      brief the daily update's reading of the new status;
+      read the first pass of the `cargo-shadow` cleanup;
+      brief one small `mvm` round for the sentence `run_in_vm` owes when its machine is gone;
+      draft the questions still owed
+      (where the wrapper's gate runs,
+      the parked proposals,
+      the turn-on of the cost-dismissal hook);
+      and have the release of `0.6.1-alpha.61` read once the lanes' backlog is down.
     The gate's verdict,
     recorded at 2026-12-02T09:33:39-05:00:
     green.

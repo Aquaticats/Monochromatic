@@ -505,6 +505,11 @@ pub(crate) fn a_message_is_already_here(reader: &mut BufReader<UnixStream>) -> b
 /// nothing else is waited for.
 /// Why:
 ///   The single service of the earlier releases is replaced by one service per worktree.
+/// Who is asked is the caller's decision and never this function's:
+/// a client keeps a service whose release is at least as new as its own,
+/// and asks only a lesser one,
+/// or one whose release text it cannot order,
+/// to leave (`service_release_order.rs`).
 /// It is asked politely first,
 /// in the
 ///  protocol version it announced,

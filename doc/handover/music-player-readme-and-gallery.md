@@ -41,43 +41,68 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
 
 ## Next actions
 
-1.  The desktop notice sits a fixed 96 px above the window's bottom edge
-    (`FeedbackOverlay` in `desktop-app/ui/app_window.slint`),
-    which on the narrow window puts it on the deck's mode control (the deck is 287 px tall there),
-    against D29's "16dp owner separation".
-    Round `music-player-desktop-notice-floats-above-the-deck-2026-12-04`,
-    on branch `fix/music-player-desktop-app-notice-floats-16px-above-the-deck`,
-    confirms it in the running app,
-    places the notice 16 px above the deck on the narrow window and 16 px above the list on the unfolded one,
-    and tests both.
-    After it merges,
+1.  The notice floats 16 px above whatever owns the bottom edge in both apps on main:
+    the desktop fix merged as `edba39a2fc`
+    (on the narrow window the card had ended 191 px inside the 287 px deck),
+    the Android fix as `f23d09ed22` with its review's cases and README corrections as `8b9869f56d`.
+    The gallery's Android images come from the fixed build (`b2534c88c4`);
+    its desktop notice images still show the old placement until next action 2's recapture.
+    Both fixes reach users only with the next music player release.
+2.  The owner answered the notice colour question at 2026-12-04T05:04:11-05:00 with "Inverse colours (Recommended)",
+    recorded in D8:
+    the Undo and notice pill takes the inverse surface colour,
+    its text the inverse on-surface colour and its action the inverse primary colour.
+    Round `music-player-notice-pill-inverse-colours-2026-12-04`
+    (unit `pi-music-player-notice-pill-inverse-colours-2026-12-04`,
+    branch `feat/music-player-apps-notice-pill-takes-the-inverse-surface-colours`)
+    built it in both apps;
+    its draft report measured the pill in the running desktop app at 12.765 to 1 against the list in light mode
+    and 16.765 to 1 in dark mode,
+    where the raised surface gave 1.228 and 1.278.
+    It leaves one red test in each app:
+    the theme sweep finds the `Undo` label under the pressed layer below AA 4.5 for some accents,
+    worst 4.387 to 1 (dark scheme,
+    accent `#008758`),
+    because the round tinted the action's hover and pressed layer with the inverse on-surface colour,
+    as the round's brief asked.
+    Material 3's snackbar tints that layer with the label's own colour:
+    Compose's `Snackbar.kt` provides `LocalContentColor provides actionContentColor` around the action,
+    and `SnackbarTokens` give the action label `InversePrimary` in every state.
+    At the default accent that raises the pressed pair from 4.535 to 5.017 to 1 in dark mode
+    and from 5.098 to 5.679 to 1 in light mode,
+    so the next step is to run the sweep with a label-coloured layer
+    and,
+    if every accent holds,
+    make that change on the branch in both apps.
+    The round also drew the pill's focus ring in the pill's neutral text pair,
+    because D117's `primary` ring reaches only 1.725 to 1 and 1.362 to 1 on the pill;
+    the owner answered at 2026-12-04T06:11:56-05:00 with "Accent ring,
+    inverse primary (Recommended)",
+    recorded in D117:
+    on the pill the near ring takes the inverse primary and the outer ring the inverse surface,
+    a change the branch still needs in both apps.
+    No gallery image shows a focused pill,
+    so the ring does not change the recapture.
+    Round `music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`
+    (unit `pi-music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`,
+    started 2026-12-04T06:15:57-05:00 on the same branch and worktree)
+    makes both changes,
+    shows the changed guards failing first,
+    runs the sweeps,
+    and samples the focused ring in the running desktop app.
+    After the branch merges,
     the coverage worktree merges main,
-    recaptures the desktop sessions that show the `copy`,
-    `details` and `trash` views,
-    re-encodes their images and refreshes their README links as next action 4 says;
-    main's writer of `doc/captures.md` now wraps the list with `monochromatic-lint --stdin --fix`
+    recaptures the sessions that show the `copy`,
+    `details` and `trash` views on both platforms
+    (the Android ones from a debug APK built from main,
+    because `capture:android` installs the APK it finds and builds none),
+    re-encodes their images with `avif -- --only`,
+    refreshes their README links as next action 4 says,
+    and is then removed;
+    main's writer of `doc/captures.md` wraps the list with `monochromatic-lint --stdin --fix`
     (`src/captures-document.ts`,
     merged as `f93a862da9`),
-    so the recaptured list comes out passing `markdown/semantic-line-breaks` the way the committed one does.
-    The Android fix (`f23d09ed22`),
-    the gallery images from its build (`b2534c88c4`),
-    and the placement cases and README corrections its review asked for (`8b9869f56d`) are on main.
-    Both fixes reach users only with the next music player release.
-2.  The notice's colour is the owner's question,
-    asked on 2026-12-04:
-    D8 says "a small dark pill",
-    and no record names a colour role.
-    `FeedbackOverlay.kt` picks `surfaceContainerHigh` for Undo and notices,
-    which `PlayerTheme.kt` maps to `surfaceHigh`:
-    `#E8E7EE` in the light scheme and `#1E1F25` in the dark one,
-    so the pill is pale in the light scheme;
-    the desktop overlay uses the same token.
-    Material 3's own snackbar takes `InverseSurface` as its container
-    (`SnackbarTokens.kt` in androidx),
-    which is dark in the light scheme and light in the dark one.
-    The question tool's call went unanswered and timed out at 2026-12-04T04:13:09-05:00,
-    which reads as no answer,
-    so the question is asked again.
+    so the regenerated list passes `markdown/semantic-line-breaks` as the committed one does.
 3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
     waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
     unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag

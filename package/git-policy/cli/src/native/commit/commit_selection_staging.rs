@@ -225,15 +225,28 @@ fn stage_items(
     //  subtracting elements from reading as every path.
     let names_a_pattern: bool = patterns.iter().any(names_a_path);
     if !named_files.is_empty() {
-        let mut arguments: Vec<OsString> = vec![OsString::from("add"), OsString::from("--")];
+        // What: the same elements reach Git as one NUL-separated standard input stream instead of one argument each.
+        // Why:  a named selection of 20,000 files is 20,000 words on one command line, which the operating system
+        //  copies into the child and Git reads back as pathspecs; the stream carries them once, and Git refuses a
+        //  pathspec argument beside a pathspec file (`fatal: '--pathspec-from-file' and pathspec arguments cannot be
+        //  used together`), so the subtracting elements ride in the same stream and narrow it exactly as they did on
+        //  the command line (`commit_selection_staging_tests.rs`, the stage's exclusions).
+        let mut pathspecs: Vec<u8> = Vec::new();
         for name in &named_files {
-            arguments.push((*name).clone());
+            pathspecs.extend_from_slice(name.as_encoded_bytes());
+            pathspecs.push(0);
         }
         for exclusion in &exclusions {
-            arguments.push((*exclusion).clone());
+            pathspecs.extend_from_slice(exclusion.as_encoded_bytes());
+            pathspecs.push(0);
         }
-        private_git_with_modes(context, cwd, indexes, arguments.as_slice())
-            .map_err(explain_a_git_failure)?;
+        stage_named_files(
+            context,
+            cwd,
+            indexes,
+            named_files.as_slice(),
+            pathspecs.as_slice(),
+        )?;
     }
     // A directory or a pattern stages the tracked paths it matches (`--update`), never a file nothing staged. The start is
     //  skipped when the only elements left would read as every path and the caller named the exact files instead: their
@@ -291,6 +304,50 @@ fn stage_patterns(
             output.stderr.as_slice(),
             WrittenPathspecs::Elements(patterns),
         )
+    {
+        return Err(SelectionStagingFailure::PathspecMatchesNothing(refused));
+    }
+    checked_from(outcome, request.arguments.as_slice()).map_err(explain_a_git_failure)?;
+    return Ok(());
+}
+
+/// What:
+///  Stages the named files from one NUL-separated pathspec stream,
+///  and reports Git's refusal of one that matches nothing as the caller's input error.
+/// Why:
+///  The elements are the caller's own,
+/// so a refusal keeps the class and the wording the same start with the elements on its command line gave
+///  (`stage_patterns`),
+/// and every other failure keeps the class it had with the remedy the ignored-path refusal adds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(['add', '--pathspec-from-file=-', '--pathspec-file-nul'], { index: commitIndex, input: pathspecs })
+/// ```
+fn stage_named_files(
+    context: &GitContext,
+    cwd: &Path,
+    indexes: &CaptureIndexes,
+    named: &[&OsString],
+    pathspecs: &[u8],
+) -> Result<(), SelectionStagingFailure> {
+    let arguments: Vec<OsString> = ["add", "--pathspec-from-file=-", "--pathspec-file-nul"]
+        .iter()
+        .map(OsString::from)
+        .collect();
+    let mut request: GitRequest = caller_pathspec_request(
+        context,
+        cwd,
+        arguments.as_slice(),
+        Some(indexes.commit_index.as_path()),
+        Some(indexes.object_directory.as_path()),
+    );
+    request.input = Some(pathspecs.to_vec());
+    let outcome: std::io::Result<GitOutput> = run_git(context, &request);
+    if let Ok(output) = outcome.as_ref()
+        && !output.succeeded()
+        && let Some(refused) =
+            pathspec_matching_nothing(output.stderr.as_slice(), WrittenPathspecs::Elements(named))
     {
         return Err(SelectionStagingFailure::PathspecMatchesNothing(refused));
     }

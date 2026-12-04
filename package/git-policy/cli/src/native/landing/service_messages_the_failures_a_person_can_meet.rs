@@ -135,14 +135,6 @@ pub enum ClientFailure {
     },
     /// The platform cannot start the service on demand.
     NoActivation(Platform),
-    /// Nothing was listening for this worktree's commit service and no service manager answered to start one,
-    /// where this session names a runtime directory and a program,
-    /// so the account is not shown to be one without user services.
-    NoServiceAndNoManager {
-        /// The program a service manager would start,
-        /// which this command never starts itself and which a limit on open files can keep from loading at all.
-        program: String,
-    },
     /// An exchange with the user service manager ran out of the time it was given,
     /// which says nothing about whether the manager is there.
     ManagerDidNotAnswer {

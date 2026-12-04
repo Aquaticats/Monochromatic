@@ -227,6 +227,7 @@ pub fn wake_the_service(
     let Some(Route {
         address,
         provision: host,
+        ..
     }) = route_from_environment(context.real_git.as_path(), git_dir)
     else {
         return Err(String::from(

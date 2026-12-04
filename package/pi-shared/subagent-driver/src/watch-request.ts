@@ -41,6 +41,13 @@ export type WatchRequest = {
   readonly workLeftRunning?: () => Promise<readonly string[]>;
 
   /**
+   How long the reads of the work the run left running may fail before the run ends as one the driver could not read that work
+   of, in milliseconds. A caller that names none gets the span the shipped constant holds, which is what every run started by a
+   launcher has; a control names a shorter one, so no test waits out the span a real run gets.
+   */
+  readonly unreadableWorkMilliseconds?: number;
+
+  /**
    The bound each of the three answers a run waits for while Pi starts is given, in milliseconds. A caller that names none gets the
    shipped bound, which is what every run started by a launcher has.
    */

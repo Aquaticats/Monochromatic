@@ -40,15 +40,23 @@ use crate::service_client_settings_and_watches::{
     ManagerAnswer,
     ManagerWatch,
 };
-/// The line a service greets with.
+/// The line a service greets with,
+/// and the reading of a line a service's client sent.
 use crate::service_protocol::{
+    ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
+    decode_client,
     encode_service,
 };
 use crate::service_server::Bind;
-use std::io::Write;
+/// Reading the lines a stand-in service's client sends,
+/// and writing its greeting.
+use std::io::{
+    BufRead,
+    Write,
+};
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{
     SocketAddr,
@@ -1620,6 +1628,486 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 !rendered.contains("no answer"),
                 "and never that it gave no answer: {rendered}"
             );
+        },
+    );
+}
+
+/// What:
+/// How long a stand-in service of another release waits for a line of the client it greeted,
+/// before it closes that connection and takes the next one.
+/// Why:
+/// A client that keeps a service writes nothing on the connection,
+/// so the read that proves no ask came has an end of its own;
+/// and a service that kept the connection open for the length of a control
+/// would answer the next connection only when the client closed the first one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_LINE_WAIT = 500; // ms
+/// ```
+const NO_LINE_WAIT: Duration = Duration::from_millis(500);
+
+/// What:
+/// The release text this build's own release is followed by:
+/// the same major number,
+/// raised by one.
+/// Why:
+/// A typed text such as `0.6.1-alpha.99` stops being the newer one the day this build passes it,
+/// so a control that turns red for a version bump would be a control nobody trusts;
+/// the numbers decide the order,
+/// so one higher major number is newer than any text this build can be.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aNewerRelease = () => `${Number(RELEASE.split('.')[0]) + 1}.0.0`;
+/// ```
+fn a_newer_release() -> String {
+    let major_text: &str = RELEASE
+        .split('.')
+        .next()
+        .expect("a release text begins with its major number");
+    let major: u64 = major_text.parse().expect("the major number is a number");
+    return format!("{}.0.0", major + 1);
+}
+
+/// What:
+/// The smallest release text this program's order can read,
+/// which is older than every release this build can be.
+/// Why:
+/// The older direction needs a text the numbers prove lesser,
+/// whatever this build's own numbers are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anOlderRelease = () => '0.0.0';
+/// ```
+fn an_older_release() -> String {
+    assert_ne!(
+        RELEASE, "0.0.0",
+        "this control needs a build above the smallest release text there is"
+    );
+    return String::from("0.0.0");
+}
+
+/// What:
+/// The settings of a client that asks no service manager about the service at `socket`,
+/// because a control's stand-in service is already listening there.
+/// Why:
+/// These controls are about the release a service announces and not about the manager,
+/// so nothing is asked of a manager,
+/// and a state of the manager can never answer for the client's decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// reachConfig({ address: socket, startWatch: undefined, startWait })
+/// ```
+fn settings_beside_a_service_of_another_release(
+    socket: &str,
+    start_wait: Duration,
+) -> ClientConfig {
+    return ClientConfig {
+        address: Bind::Abstract(String::from(socket)),
+        activation: Activation::Managed,
+        start_wait,
+        heartbeat_silence: Duration::from_millis(200),
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: Duration::from_secs(5),
+        withdraw_ceiling: Duration::from_secs(5),
+        waiting_notice_after: Duration::from_secs(60),
+        extra_wait: Duration::from_secs(1),
+        start_ceiling: Duration::from_secs(5),
+    };
+}
+
+/// What:
+/// A stand-in commit service of another release for one control:
+/// it greets every connection with the release a control's own rule names,
+/// and it keeps every line the client sent on that connection.
+/// Why:
+/// The ask this round is about is one line on the connection,
+/// so a control reads it where the service reads it,
+/// never through a count of the client's own making;
+/// and the rule is asked what to greet with after each connection,
+/// which is how a control lets the service that leaves give the next connection to this release's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aServiceOfAnotherRelease(listener, (heard) => heard.includes('retire') ? RELEASE : '0.0.0');
+/// // service.heard holds every line the clients sent, in order
+/// ```
+fn a_service_of_another_release(
+    listener: UnixListener,
+    greeting: impl Fn(&[String]) -> String + Send + 'static,
+) -> (
+    std::sync::Arc<std::sync::atomic::AtomicBool>,
+    std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    std::thread::JoinHandle<()>,
+) {
+    // What:
+    // The flag a control sets to end the serving thread,
+    // shared with it.
+    // Why:
+    // A thread that outlived its control would answer connections for a test that is over.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finished = { value: false };
+    // ```
+    let finished: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let serving_finished: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::clone(&finished);
+    // What:
+    // Every line the client sent,
+    // in the order the service read them.
+    // Why:
+    // This is the measurement a control asserts on:
+    // an empty list is an ask that never happened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heard = { lines: [] };
+    // ```
+    let heard: std::sync::Arc<std::sync::Mutex<Vec<String>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let serving_heard: std::sync::Arc<std::sync::Mutex<Vec<String>>> =
+        std::sync::Arc::clone(&heard);
+    let serving = std::thread::spawn(move || {
+        let _set = listener.set_nonblocking(true);
+        let began: std::time::Instant = std::time::Instant::now();
+        // Thirty seconds is the bound of the thread and not of the control's claim:
+        // a control that ended leaves it by the
+        // flag,
+        // and one whose client hung ends here.
+        while !serving_finished.load(std::sync::atomic::Ordering::Relaxed)
+            && began.elapsed() < Duration::from_secs(30)
+        {
+            match listener.accept() {
+                Ok((stream, _address)) => {
+                    serve_one_connection(stream, &greeting, serving_heard.as_ref());
+                }
+                Err(_nothing_yet) => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
+    });
+    // What:
+    // The three things a control reads and ends:
+    // the flag,
+    // the lines,
+    // and the thread.
+    // Why:
+    // A tuple of three names the thread's own end without a type nobody else reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { finished, heard, serving };
+    // ```
+    return (finished, heard, serving);
+}
+
+/// What:
+/// Greets one connection with the release the control's rule names,
+/// then keeps every line the client sends on it until the client closes or the read's own bound ends.
+/// Why:
+/// A greeting is what a service says first,
+/// so it is written before anything is read,
+/// and the read that follows is the one place a retire can be seen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serveOneConnection(stream, greeting, heard) {
+///   stream.write(encodeWelcome(greeting(heard.lines)) + '\n');
+///   stream.setTimeout(NO_LINE_WAIT);
+///   for (const line of readLines(stream)) heard.lines.push(line);
+/// }
+/// ```
+fn serve_one_connection(
+    mut stream: UnixStream,
+    greeting: &impl Fn(&[String]) -> String,
+    heard: &std::sync::Mutex<Vec<String>>,
+) {
+    let release: String = {
+        let so_far: std::sync::MutexGuard<'_, Vec<String>> = heard.lock().expect("heard");
+        greeting(so_far.as_slice())
+    };
+    let mut line: String = encode_service(&ServiceMessage::Welcome {
+        version: PROTOCOL_VERSION,
+        release: Some(release),
+    });
+    line.push('\n');
+    let _sent = stream.write_all(line.as_bytes());
+    let _timeout = stream.set_read_timeout(Some(NO_LINE_WAIT));
+    let mut reader: std::io::BufReader<UnixStream> = std::io::BufReader::new(stream);
+    loop {
+        let mut said: String = String::new();
+        match reader.read_line(&mut said) {
+            // The client closed the connection:
+            // nothing else will come.
+            Ok(0) => return,
+            Ok(_read) => {
+                let said_line: String = said.trim_end_matches('\n').to_string();
+                heard.lock().expect("heard").push(said_line);
+            }
+            // The read's bound ended,
+            // or the connection was reset:
+            // either way this connection says nothing more.
+            Err(_ended_or_silent) => return,
+        }
+    }
+}
+
+/// What:
+/// How many of the lines a stand-in service read are the client's ask to leave.
+/// Why:
+/// The ask is a line of this crate's own protocol,
+/// so a control reads it through the decoder the service itself reads,
+/// and no control spells the wire text a producer writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asksToLeave = (heard) => heard.filter((line) => decodeClient(line)?.type === 'retire').length;
+/// ```
+fn asks_to_leave(heard: &[String]) -> usize {
+    return heard
+        .iter()
+        .filter(|line| {
+            return decode_client(line).as_ref() == Ok(&ClientMessage::Retire);
+        })
+        .count();
+}
+
+/// What:
+/// A client keeps a commit service of a release at least as new as its own,
+/// and asks it to leave not once.
+/// Why:
+/// A service of a newer release is the better program,
+/// and it is running:
+/// asking it to leave exits it,
+/// the account's manager starts the newer program again,
+/// and the older client asks again,
+/// which is a changeover spending a commit on a program that was there and better.
+/// A service is asked to leave only when it is known to be the older program,
+/// so the ask is read where the service reads it:
+/// the connection holds no retire line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aServiceOfAnotherRelease(listener, () => aNewerRelease());
+/// const reader = await reachCurrent(config); expect(reader).toBeDefined();
+/// expect(service.heard).toEqual([]); expect(trace.retiresSent).toBe(0);
+/// ```
+#[test]
+fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once",
+        || {
+            let socket: String = address("client-reach-newer-release-kept");
+            let listener: UnixListener =
+                listen_at(socket.as_str()).expect("the newer service listens");
+            let newer: String = a_newer_release();
+            let greeted: String = newer.clone();
+            let (finished, heard, serving) =
+                a_service_of_another_release(listener, move |_heard| {
+                    return greeted.clone();
+                });
+            let settings: ClientConfig = settings_beside_a_service_of_another_release(
+                socket.as_str(),
+                Duration::from_secs(1),
+            );
+            let mut notices: Vec<u8> = Vec::new();
+            let mut announced: bool = false;
+            let mut trace: crate::commit_timing::ReachTrace =
+                crate::commit_timing::ReachTrace::default();
+            let reader = reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
+                .expect("a service of a newer release is kept, so this command is served");
+            drop(reader);
+            let said: String = String::from_utf8_lossy(notices.as_slice()).into_owned();
+            assert_eq!(
+                trace.answered_by.as_deref(),
+                Some(newer.as_str()),
+                "the newer service served this command: {trace:?}"
+            );
+            assert_eq!(
+                trace.retires_sent, 0,
+                "and this command asked nothing to leave: {trace:?}"
+            );
+            assert_eq!(
+                trace.releases_seen,
+                vec![newer.clone()],
+                "one greeting was read, and it named the newer release: {trace:?}"
+            );
+            let sent: Vec<String> = heard.lock().expect("heard").clone();
+            assert_eq!(
+                asks_to_leave(sent.as_slice()),
+                0,
+                "the newer service read no ask to leave: {sent:?}"
+            );
+            assert!(
+                !said.contains("Updating the commit service"),
+                "and the person was told nothing of an update: {said:?}"
+            );
+            finished.store(true, std::sync::atomic::Ordering::Relaxed);
+            serving.join().expect("the stand-in service's thread");
+        },
+    );
+}
+
+/// What:
+/// A client replaces a commit service of an older release,
+/// and its own service serves the command afterwards.
+/// Why:
+/// A service older than this build is the one case where asking it to leave is right,
+/// because it is the program whose faults this release was installed to remove;
+/// and the direction is what a control reads:
+/// a rule that keeps any service it cannot place keeps this one too,
+/// and a machine that installs a release then goes on being served by the old program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aServiceOfAnotherRelease(listener, (heard) => heard.includes('retire') ? RELEASE : anOlderRelease());
+/// expect(await reachCurrent(config)).toBeDefined(); expect(service.heard).toEqual(['retire']);
+/// expect(trace.answeredBy).toBe(RELEASE);
+/// ```
+#[test]
+fn a_client_replaces_a_service_of_an_older_release() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_client_replaces_a_service_of_an_older_release",
+        || {
+            let socket: String = address("client-reach-older-release-replaced");
+            let listener: UnixListener =
+                listen_at(socket.as_str()).expect("the older service listens");
+            let older: String = an_older_release();
+            let older_greeting: String = older.clone();
+            let (finished, heard, serving) =
+                a_service_of_another_release(listener, move |so_far| {
+                    // What:
+                    // A service that read the ask has left,
+                    // and the program this release installs answers next.
+                    // Why:
+                    // That is the state the control is about:
+                    // the ask went out,
+                    // the old program went,
+                    // and the command is
+                    // served by this release.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return asksToLeave(so_far) > 0 ? RELEASE : olderGreeting;
+                    // ```
+                    if asks_to_leave(so_far) > 0 {
+                        return String::from(RELEASE);
+                    }
+                    return older_greeting.clone();
+                });
+            let settings: ClientConfig = settings_beside_a_service_of_another_release(
+                socket.as_str(),
+                Duration::from_secs(2),
+            );
+            let mut notices: Vec<u8> = Vec::new();
+            let mut announced: bool = false;
+            let mut trace: crate::commit_timing::ReachTrace =
+                crate::commit_timing::ReachTrace::default();
+            let reader = reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
+                .expect("the older service is asked to leave and this release's program serves the command");
+            drop(reader);
+            let sent: Vec<String> = heard.lock().expect("heard").clone();
+            assert_eq!(
+                asks_to_leave(sent.as_slice()),
+                1,
+                "the older service read the ask, and one ask reached it: {sent:?}"
+            );
+            assert_eq!(
+                trace.retires_sent, 1,
+                "this command asked one service to leave: {trace:?}"
+            );
+            assert_eq!(
+                trace.answered_by.as_deref(),
+                Some(RELEASE),
+                "and this release's own service served it: {trace:?}"
+            );
+            assert_eq!(
+                trace.releases_seen,
+                vec![older.clone(), String::from(RELEASE)],
+                "the older greeting came first and this release's answer second: {trace:?}"
+            );
+            let said: String = String::from_utf8_lossy(notices.as_slice()).into_owned();
+            assert_eq!(
+                said.matches("Updating the commit service").count(),
+                1,
+                "the person is told of the update once: {said:?}"
+            );
+            finished.store(true, std::sync::atomic::Ordering::Relaxed);
+            serving.join().expect("the stand-in service's thread");
+        },
+    );
+}
+
+/// What:
+/// A service whose release text this build cannot order is asked to leave,
+/// and the person is told why it is not kept.
+/// Why:
+/// A text that cannot be ordered is not proven newer,
+/// so the old answer stands and the service is asked to leave;
+/// keeping a service whose version cannot be read is how a broken service outlives its fix.
+/// The sentence names the text the service announced and this build's own,
+/// so a reader of a slow or failed commit knows which two texts could not be compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aServiceOfAnotherRelease(listener, () => 'another-release');
+/// expect(await reachCurrent(config)).toEqual({ otherRelease: true }); expect(service.heard).toContain('retire');
+/// ```
+#[test]
+fn a_service_of_another_release_is_asked_to_retire() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_service_of_another_release_is_asked_to_retire",
+        || {
+            let socket: String = address("client-reach-other-release-asked");
+            let listener: UnixListener =
+                listen_at(socket.as_str()).expect("the service of another release listens");
+            let unreadable: String = String::from("another-release");
+            let greeted: String = unreadable.clone();
+            let (finished, heard, serving) =
+                a_service_of_another_release(listener, move |_heard| {
+                    return greeted.clone();
+                });
+            let settings: ClientConfig = settings_beside_a_service_of_another_release(
+                socket.as_str(),
+                Duration::from_millis(300),
+            );
+            let mut notices: Vec<u8> = Vec::new();
+            let mut announced: bool = false;
+            let mut trace: crate::commit_timing::ReachTrace =
+                crate::commit_timing::ReachTrace::default();
+            let failure: ClientFailure =
+                reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
+                    .expect_err("a service that will not leave ends the command");
+            assert_eq!(failure, ClientFailure::OtherRelease);
+            let sent: Vec<String> = heard.lock().expect("heard").clone();
+            assert!(
+                asks_to_leave(sent.as_slice()) == sent.len() && !sent.is_empty(),
+                "every line this service read was the ask to leave: {sent:?}"
+            );
+            assert!(
+                trace.retires_sent >= 1,
+                "the command asked a service it does not keep to leave: {trace:?}"
+            );
+            let said: String = String::from_utf8_lossy(notices.as_slice()).into_owned();
+            assert_eq!(
+                said.matches("is not proven newer").count(),
+                1,
+                "the person is told once that the service is not proven newer: {said:?}"
+            );
+            assert!(
+                said.contains(unreadable.as_str()) && said.contains(RELEASE),
+                "and reads both texts, the one announced and this build's own: {said:?}"
+            );
+            finished.store(true, std::sync::atomic::Ordering::Relaxed);
+            serving.join().expect("the stand-in service's thread");
         },
     );
 }

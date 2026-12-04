@@ -25,12 +25,14 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  CEILING_ROUNDS,
   CUT_LINE_AGE_SECONDS,
   CUT_TEXTS,
   CUT_WINDOW_SECONDS,
   cutsInWindow,
   mayStartThisPass,
   resumeLoopIsActive,
+  roundsRunningNow,
   summariesInWindow,
   waitingRoundsOf,
   whyLineOf,
@@ -43,21 +45,39 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync = promisifyExecFile(execFile,);
 
 /**
+ The count of rounds running at which the gate refuses a held batch: its default, and the count the record of 2026-12-02 states the
+ session's own tools hold (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`, "What a day
+ of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00"). Twenty here is the ceiling the controls name, not a claim
+ that twenty is this machine's cap.
+ */
+const ROUNDS_AT_THE_CEILING = 20;
+
+/**
+ The answer a manager that cannot reach its bus prints, captured from a manager on this machine
+ (`start-pi-run-in-a-worktree.unit.test.ts` writes it as its own stand-in's answer; `depot-snapshot-mise-cache.md` records a
+ session's probe printing it).
+ */
+const NO_BUS_ANSWER = 'Failed to connect to bus: No such file or directory';
+
+/**
  A runs folder and a resume log of the test's own, with a stand-in `systemctl` beside them.
 
- @param request - the summaries to write, the log's lines, and whether the stand-in says the resume loop is active
+ @param request - the summaries to write, the log's lines, whether the stand-in says the resume loop is active, how many rounds its
+ listing holds, and what it complains about instead of listing them
 
  @returns the folders and files, and how to remove them
 
  @example
  ```ts
- await using folder = await makeFolder({ summaries: [{ name: 'a-1', ageSeconds: 10, modelError: '' }], logLines: [], loopActive: true },);
+ await using folder = await makeFolder({ summaries: [{ name: 'a-1', ageSeconds: 10, modelError: '' }], logLines: [], loopActive: true, roundsRunning: 3, listingProblem: '', },);
  ```
  */
 async function makeFolder({
   summaries,
   logLines,
   loopActive,
+  roundsRunning = 0,
+  listingProblem = '',
 }: {
   readonly summaries: readonly {
     readonly name: string;
@@ -66,6 +86,8 @@ async function makeFolder({
   }[];
   readonly logLines: readonly string[];
   readonly loopActive: boolean;
+  readonly roundsRunning?: number;
+  readonly listingProblem?: string;
 }): Promise<{
   readonly path: string;
   readonly runs: string;
@@ -106,10 +128,35 @@ async function makeFolder({
   const log = join(path, 'resume.log',);
   await writeFile(log, `${logLines.join('\n',)}\n`,);
   /**
-   The stand-in manager, which answers the state the test gives it.
+   The stand-in manager, which answers the state and the listing the test gives it. A listing holds the columns `systemctl
+   list-units` prints, `pi-a.service loaded active running a`, which is the shape `roundsGoingOf` reads. An answer it cannot give is
+   the one a manager with no bus prints, `Failed to connect to bus: No such file or directory`, the text the stand-in of
+   `start-pi-run-in-a-worktree.unit.test.ts` answers with.
    */
   const systemctl = join(bins, 'systemctl',);
-  await writeFile(systemctl, `#!/usr/bin/env bash\nprintf '%s\\n' ${loopActive ? 'active' : 'inactive'}\n`,);
+  /**
+   The listing the stand-in prints, one quoted word per running round, so `printf` writes one line for each of them.
+   */
+  const listing = Array.from(
+    { length: roundsRunning, },
+    function line(_, index) {
+      return JSON.stringify(`pi-a-run-${String(index,)}.service loaded active running a run of the test`,);
+    },
+  ).join(' ',);
+  /**
+   What the stand-in answers a listing with: the listing, or the complaint of a manager it could not reach.
+   */
+  const listUnits = (listingProblem === '')
+    ? `printf '%s\\n' ${listing}`
+    : `printf '%s\\n' ${JSON.stringify(listingProblem,)} >&2\nexit 1`;
+  await writeFile(systemctl, [
+    '#!/usr/bin/env bash',
+    'case "$*" in',
+    `  *list-units*) ${listUnits} ;;`,
+    `  *) printf '%s\\n' ${loopActive ? 'active' : 'inactive'} ;;`,
+    'esac',
+    '',
+  ].join('\n',),);
   await chmod(systemctl, 0o700,);
   return {
     path,
@@ -278,12 +325,15 @@ await describe({
       name: mayStartThisPass.name,
       children: [
         it({
-          name: 'allows a batch only when the pool cut nothing, no cut round waits, and the resume loop answers',
+          name: 'allows a batch only when the pool cut nothing, no cut round waits, fewer rounds run than the ceiling, and the resume loop answers',
           fn: async () => {
-            expect(mayStartThisPass({ cuts: 0, waiting: 0, resumeLoopActive: true, },),).toBe(true,);
-            expect(mayStartThisPass({ cuts: 1, waiting: 0, resumeLoopActive: true, },),).toBe(false,);
-            expect(mayStartThisPass({ cuts: 0, waiting: 1, resumeLoopActive: true, },),).toBe(false,);
-            expect(mayStartThisPass({ cuts: 0, waiting: 0, resumeLoopActive: false, },),).toBe(false,);
+            expect(mayStartThisPass({ cuts: 0, waiting: 0, rounds: { running: 0, }, ceiling: CEILING_ROUNDS, resumeLoopActive: true, },),).toBe(true,);
+            expect(mayStartThisPass({ cuts: 0, waiting: 0, rounds: { running: CEILING_ROUNDS - 1, }, ceiling: CEILING_ROUNDS, resumeLoopActive: true, },),).toBe(true,);
+            expect(mayStartThisPass({ cuts: 1, waiting: 0, rounds: { running: 0, }, ceiling: CEILING_ROUNDS, resumeLoopActive: true, },),).toBe(false,);
+            expect(mayStartThisPass({ cuts: 0, waiting: 1, rounds: { running: 0, }, ceiling: CEILING_ROUNDS, resumeLoopActive: true, },),).toBe(false,);
+            expect(mayStartThisPass({ cuts: 0, waiting: 0, rounds: { running: CEILING_ROUNDS, }, ceiling: CEILING_ROUNDS, resumeLoopActive: true, },),).toBe(false,);
+            expect(mayStartThisPass({ cuts: 0, waiting: 0, rounds: { said: 'systemctl exited 1: Failed to connect to bus', }, ceiling: CEILING_ROUNDS, resumeLoopActive: true, },),).toBe(false,);
+            expect(mayStartThisPass({ cuts: 0, waiting: 0, rounds: { running: 0, }, ceiling: CEILING_ROUNDS, resumeLoopActive: false, },),).toBe(false,);
           },
         },),
       ],
@@ -292,14 +342,29 @@ await describe({
       name: whyLineOf.name,
       children: [
         it({
-          name: 'gives the count, the window in minutes, what the loop said, and whether it answers',
+          name: 'gives the count, the window in minutes, what the loop said, the rounds running and the ceiling, and whether it answers',
           fn: async () => {
             expect(whyLineOf({
               cuts: 2,
               windowSeconds: 900,
               said: 'the resume loop\'s last pass kept 1 of 3 cut round(s)',
+              rounds: { running: CEILING_ROUNDS, },
+              ceiling: CEILING_ROUNDS,
               resumeLoopActive: false,
-            },),).toBe('the pool cut 2 run(s) in the last 15 minutes; the resume loop\'s last pass kept 1 of 3 cut round(s); the resume loop is not answering',);
+            },),).toBe(`the pool cut 2 run(s) in the last 15 minutes; the resume loop's last pass kept 1 of 3 cut round(s); ${String(CEILING_ROUNDS,)} round(s) are running and the ceiling is ${String(CEILING_ROUNDS,)}; the resume loop is not answering`,);
+          },
+        },),
+        it({
+          name: 'says what the service manager answered when it gave no count, and the ceiling all the same',
+          fn: async () => {
+            expect(whyLineOf({
+              cuts: 0,
+              windowSeconds: 900,
+              said: 'the resume loop wrote no line about a cut round in its last pass',
+              rounds: { said: 'systemctl exited 1: Failed to connect to bus', },
+              ceiling: CEILING_ROUNDS,
+              resumeLoopActive: true,
+            },),).toBe(`the pool cut 0 run(s) in the last 15 minutes; the resume loop wrote no line about a cut round in its last pass; the rounds running could not be read (systemctl exited 1: Failed to connect to bus), and the ceiling is ${String(CEILING_ROUNDS,)}; the resume loop is active`,);
           },
         },),
       ],
@@ -333,6 +398,57 @@ await describe({
               },
               resumeUnit: 'resume-rounds.service',
             },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: roundsRunningNow.name,
+      children: [
+        it({
+          name: 'counts the pi- units of a running listing, asking the same question the pass asks',
+          fn: async () => {
+            /**
+             What the gate asked the manager, which is the listing and not a unit's state.
+             */
+            const asked: { readonly words: readonly string[] }[] = [];
+            expect(await roundsRunningNow({
+              run: async function lists(request,) {
+                asked.push({ words: request.words, },);
+                return {
+                  status: 0,
+                  stdout: 'pi-a.service loaded active running a\npi-b.service loaded active running b\nlaunch-c.service loaded active running c\n',
+                  stderr: '',
+                };
+              },
+            },),).toEqual({ running: 2, },);
+            expect(asked[0]?.words,).toContain('--user',);
+            expect(asked[0]?.words,).toContain('list-units',);
+            expect(asked[0]?.words,).toContain('--state=running',);
+          },
+        },),
+        it({
+          name: 'reads a manager that gave no listing as no count at all, with what it answered',
+          fn: async () => {
+            expect(await roundsRunningNow({
+              run: async function complains() {
+                return {
+                  status: 1,
+                  stdout: '',
+                  stderr: 'Failed to connect to bus: No such file or directory\n',
+                };
+              },
+            },),).toEqual({ said: 'systemctl exited 1: Failed to connect to bus: No such file or directory', },);
+            expect(await roundsRunningNow({
+              run: async function neverRan() {
+                return {
+                  status: -1,
+                  stdout: '',
+                  stderr: '',
+                  problem: 'spawn systemctl ENOENT',
+                };
+              },
+            },),).toEqual({ said: 'systemctl could not be run (spawn systemctl ENOENT)', },);
           },
         },),
       ],
@@ -387,6 +503,58 @@ await describe({
     describe({
       name: 'say-whether-a-held-batch-may-start-this-pass',
       children: [
+        it({
+          name: 'refuses a held batch while twenty rounds run, and names the count and the ceiling',
+          fn: async () => {
+            await using folder = await makeFolder({
+              summaries: [],
+              logLines: [],
+              loopActive: true,
+              roundsRunning: ROUNDS_AT_THE_CEILING,
+            },);
+            /**
+             What the gate printed.
+             */
+            const asked = await runTheGate({ folder, },);
+            expect(asked.stdout.split('\n',)[0],).toBe('no',);
+            expect(asked.stdout,).toContain(`${String(ROUNDS_AT_THE_CEILING,)} round(s) are running and the ceiling is ${String(ROUNDS_AT_THE_CEILING,)}`,);
+          },
+        },),
+        it({
+          name: 'allows a held batch while nineteen rounds run',
+          fn: async () => {
+            await using folder = await makeFolder({
+              summaries: [],
+              logLines: [],
+              loopActive: true,
+              roundsRunning: ROUNDS_AT_THE_CEILING - 1,
+            },);
+            /**
+             What the gate printed.
+             */
+            const asked = await runTheGate({ folder, },);
+            expect(asked.stdout.split('\n',)[0],).toBe('yes',);
+            expect(asked.stdout,).toContain(`${String(ROUNDS_AT_THE_CEILING - 1,)} round(s) are running and the ceiling is ${String(ROUNDS_AT_THE_CEILING,)}`,);
+          },
+        },),
+        it({
+          name: 'reads a service manager that did not answer as no answer this pass, never as no rounds run',
+          fn: async () => {
+            await using folder = await makeFolder({
+              summaries: [],
+              logLines: [],
+              loopActive: true,
+              listingProblem: NO_BUS_ANSWER,
+            },);
+            /**
+             What the gate printed.
+             */
+            const asked = await runTheGate({ folder, },);
+            expect(asked.stdout.split('\n',)[0],).toBe('no',);
+            expect(asked.stdout,).toContain('the rounds running could not be read',);
+            expect(asked.stdout,).toContain(NO_BUS_ANSWER,);
+          },
+        },),
         it({
           name: 'says yes and why when the pool cut nothing, no cut round waits and the resume loop answers',
           fn: async () => {

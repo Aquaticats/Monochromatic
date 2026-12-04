@@ -83,22 +83,26 @@ fn the_unmerged_paths(open: &AnOpenMerge) -> String {
 
 /// What:
 ///  The merge that is open in this checkout,
-///  as the subject of a sentence about it:
-///  the object names its `MERGE_HEAD` holds and the paths it left unmerged.
+///  as a thing a sentence can name:
+///  the object names its `MERGE_HEAD` holds and the paths it left unmerged,
+///  and nothing said about them,
+///  because each line that names it adds its own verb.
 /// Why:
-///   Three lines name this state:
+///   Two lines name this state:
 ///  the wait's own notice,
-///  the line a merge that is saved behind it ends on,
-///  and the wait's ceiling line,
-///  so the words that say which merge it is are written once.
+///  which says what it waits for,
+///  and the line a merge that is saved behind it ends on,
+///  which says that merge has not concluded,
+///  so the words that say which merge it is are written once,
+///  and neither line can put a clause where a thing belongs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theMergeThatIsOpen(open) { return `the merge that is already open in this checkout has not concluded (${heads}; ${paths})`; }
+/// function theMergeThatIsOpen(open) { return `the merge that is already open in this checkout (${heads}; ${paths})`; }
 /// ```
 pub(crate) fn the_merge_that_is_open(open: &AnOpenMerge) -> String {
     return format!(
-        "the merge that is already open in this checkout has not concluded ({heads}; {paths})",
+        "the merge that is already open in this checkout ({heads}; {paths})",
         heads = the_heads_named(open),
         paths = the_unmerged_paths(open)
     );
@@ -112,7 +116,12 @@ pub(crate) fn the_merge_that_is_open(open: &AnOpenMerge) -> String {
 ///  so the first line names the merge that stands,
 ///  its `MERGE_HEAD`,
 ///  its unmerged paths,
-///  and the end this wait has;
+///  the end this wait has,
+///  and what the next git command here does in each ending:
+///  lands the saved merge once the open one is aborted,
+///  and keeps it on its side reference,
+///  named,
+///  once the open one is concluded instead;
 ///  the repeat says the same in one clause,
 ///  because it comes every notice interval until the bound.
 ///
@@ -139,8 +148,10 @@ pub(crate) fn waits_for_the_open_merge(
     }
     return format!(
         "monochromatic-git-policy-cli: git merge {reference} waits for {held}. This waits until that merge is concluded or \
-         aborted, for at most {ceiling} seconds; after that, this merge is saved on a side reference and this command exits 0, \
-         and the next git command here finishes this merge once that one is concluded.\n",
+         aborted, for at most {ceiling} seconds; after that, this merge is saved on a side reference and this command exits 0. \
+         If that merge is aborted, the next git command here lands the saved merge and the side reference goes. If that merge \
+         is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command keeps it on its side \
+         reference and names that reference.\n",
         held = the_merge_that_is_open(open),
         ceiling = ceiling.as_secs()
     );

@@ -81,6 +81,8 @@ use crate::service_commit_request_of::{
 };
 /// The file a typed message is kept in when the commit cannot be made.
 use crate::service_commit_saved_message::keep_the_typed_message;
+/// Provisioning the service before the first submission.
+use crate::service_commit_starts_the_server::make_the_service_exist;
 use crate::service_commit_the_answers_of_the_service::{
     TheAnswerOfTheService,
     WhatTheServiceSaid,
@@ -100,8 +102,6 @@ use crate::service_prepare::{
     prepare,
 };
 use crate::service_protocol::CommitRequest;
-/// Provisioning the service before the first submission.
-use crate::service_provision::provision_when_needed;
 use crate::service_pruned::{
     content_was_removed,
     reach_service_phase,
@@ -301,9 +301,12 @@ pub fn service_commit<F: RepositoryFacts>(
         drop(clock);
         timing.end_build();
         reach_service_phase(Phase::ServicePrepared)?;
-        // The first commit that reaches the service sets up its socket activation, and only then: a commit that was
-        //  declined, blocked by a policy, or abandoned in the editor never needs it, and the manager starts the service.
-        the.provisioned = provision_when_needed(
+        // What: The first commit that reaches the service makes it exist, and only then.
+        // Why:  A commit that was declined, blocked by a policy, or abandoned in the editor never needs the service, so it
+        //       starts nothing. Where a manager may be asked, that manager provisions the units; where none may, the wrapper
+        //       starts the server itself (`service_commit_starts_the_server.rs`).
+        the.provisioned = make_the_service_exist(
+            the.host.as_ref(),
             the.provisioning.as_ref(),
             the.provisioned,
             &mut timing.provision,

@@ -176,9 +176,13 @@ pub fn hand_over_if_ahead(
         crate::transaction_phase::Phase::PushRecordWritten,
         None,
     );
+    // What: The push's hand-over asks a manager where one may be asked and starts no server of its own.
+    // Why:  A hand-over is not a commit: it wakes a service that is there for work the command already recorded, and the
+    //       round that makes a hand-over start a server on a machine with no manager is another round's.
     let Some(Route {
         address,
         provision,
+        ..
     }) = route_from_environment(watch.real_git(), watch.layout().git_dir.as_path())
     else {
         record_ending(

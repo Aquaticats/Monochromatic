@@ -154,6 +154,25 @@ pub fn serve(
 /// `serve`,
 /// inside the scope of the landing's state.
 fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext, &ServeSettings)) {
+    // What:
+    //  The note that names this process is written now that the address is bound,
+    //  and it is removed whichever way this run ends.
+    // Why:
+    //  A command that finds a service which holds its socket and answers nothing reads this note to end that process and
+    //  start a fresh one, and a note left by a service that ended would name a process that is not the service
+    //  (`service_server_pid_note_of_an_instance.rs`).
+    //  The note is dropped when the loop returns, and a stop removes it as one piece of the work the shutdown waits for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using note = keep(TheNoteOfThisRun.written(listener, settings.instance));
+    // ```
+    let _note_of_this_run =
+        crate::service_server_pid_note_of_an_instance::TheNoteOfThisRun::written(
+            &listener,
+            settings.instance.as_deref(),
+        )
+        .map(crate::service_server_pid_note_of_an_instance::kept_until_the_service_ends);
     let serving_since: Instant = Instant::now();
     let idle: Duration = settings.idle;
     // The identities of the requests their clients withdrew; a request with one of these is never landed.
