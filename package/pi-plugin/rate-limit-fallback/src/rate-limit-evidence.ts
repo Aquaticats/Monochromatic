@@ -10,6 +10,12 @@ import {
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { describeCaught, } from './error-class-name.ts';
 import {
+  answersWithSentence,
+  BACKEND_FAILURE_SENTENCE,
+  COMPLETION_FAILURE_SENTENCE,
+  NO_RESPONSE_IN_TIME_SENTENCE,
+} from './transient-provider-sentences.ts';
+import {
   digitsEnd,
   foldProviderText,
   HTTP_RATE_LIMIT_STATUS,
@@ -207,32 +213,29 @@ export function isSizeRefusal({ message, }: { readonly message: AssistantMessage
 }
 
 /**
- Refusal wordings in which a member says it could not complete the request at all, in the form a
- member on this machine answered with and Pi's own retry classifier reads as no retry at all.
-
- Capture: `"Completion request failed. Please try again."`, 46 characters, recorded in
- `doc/captures.md` under "A member's completion failure, quoted form", from three runs that ended on
- it on 2026-11-30. Every one came from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`, and no
- other error text appears in those sessions.
-
- The two quotation marks are the `openai` SDK's: a body whose `error` is a bare JSON string is
- stringified by `APIError.makeMessage`, and the failed response carried no status for it to print in
- front (`openai` 7.59.0 `core/error.mjs`; the frame is thrown by `core/streaming.mjs`). Pi keeps that
- message and reads no status in it, so a member that answers this way is one Pi cannot decide about:
- none of `RETRYABLE_PROVIDER_ERROR_PATTERN`'s phrases is in it (`@earendil-works/pi-ai`
- dist/utils/retry.js), which is why Pi ended those three rounds instead of repeating them.
-
- A wording in neither this list nor the readings above is not one of these: the request ends at the
- member that answered it, and `doc/captures.md` says how a new wording is added once a capture exists.
- */
-const COMPLETION_FAILURE_WORDINGS = ['completion request failed. please try again.',] as const;
-
-/**
  Whether a member answered that it could not complete the request, without saying why.
+
+ The sentence is one a member answers with when its own serving fails, so it lives with the other such
+ sentences in `transient-provider-sentences.ts`, with the day a run here first recorded it and the
+ capture it is quoted from. It is read anywhere in the answer, because no ordinary answer carries a
+ sentence that long with no status in it.
+
+ Capture: `"Completion request failed. Please try again."`, 46 characters, from five runs that ended on
+ it on 2026-11-30, every one from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`. The two
+ quotation marks are the `openai` SDK's: a body whose `error` is a bare JSON string is stringified by
+ `APIError.makeMessage`, and the failed response carried no status for it to print in front (`openai`
+ 7.59.0 `core/error.mjs`; the frame is thrown by `core/streaming.mjs`). Pi keeps that message and
+ reads no status in it, so a member that answers this way is one Pi cannot decide about: none of
+ `RETRYABLE_PROVIDER_ERROR_PATTERN`'s phrases is in it (`@earendil-works/pi-ai` dist/utils/retry.js),
+ which is why Pi ended those rounds instead of repeating them.
 
  Read after every refusal above, so a status the member stated outranks the sentence: a 500 whose body
  quotes it is a server error, a 429 is a rate limit, and a refusal for size is still a refusal for
  size. Folded, so a member that capitalizes it differently still reads.
+
+ A wording in no entry of that list, and in none of the readings above, is not one of these: the
+ request ends at the member that answered it, and `doc/captures.md` says how a sentence is added once a
+ capture exists.
 
  @param message - terminal assistant result, which never represents a successful reply here
 
@@ -244,23 +247,21 @@ const COMPLETION_FAILURE_WORDINGS = ['completion request failed. please try agai
  ```
  */
 export function isCompletionFailure({ message, }: { readonly message: FailureEvidence; },): boolean {
-  if (message.stopReason !== 'error')
-    return false;
-  /**
-   Case-folded refusal text, so a member that capitalizes it differently still reads.
-   */
-  const text = foldProviderText(message.errorMessage ?? '',);
-  return COMPLETION_FAILURE_WORDINGS.some(function statesCompletionFailure(wording,) {
-    return text.includes(wording,);
-  },);
+  return (message.stopReason === 'error')
+    && answersWithSentence({
+      text: message.errorMessage ?? '',
+      sentence: COMPLETION_FAILURE_SENTENCE,
+    },);
 }
 
 /**
- Refusal wording in which a member says its own inference backend failed.
+ Whether a member reported that its own inference backend failed, with no HTTP status in front.
+
+ The wording, its day and its capture live in `transient-provider-sentences.ts` with the other
+ sentences, and it is read anywhere in the answer for the reason the completion failure is.
 
  Capture: `"Error from inference backend: engine-core error: engine core reported fatal failure"`, 85
- characters, recorded in `doc/captures.md` under "A member's own backend failure, quoted form", from
- two runs that ended on it on 2026-12-03. Both came from
+ characters, from two runs that ended on it on 2026-12-03. Both came from
  `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`, both after part of an answer had been written
  (38 and 328 output tokens), and neither carried a status in front of it.
 
@@ -269,14 +270,6 @@ export function isCompletionFailure({ message, }: { readonly message: FailureEvi
  (`500 "Error from inference backend: 500 Internal server error"`, `doc/captures.md`, "A member's
  server error, quoted form"), and a message that opens with a status is read by that status, never by
  this wording.
-
- A wording in neither this list nor the readings above is not one of these: the request ends at the
- member that answered it, and `doc/captures.md` says how a new wording is added once a capture exists.
- */
-const BACKEND_FAILURE_WORDINGS = ['error from inference backend:',] as const;
-
-/**
- Whether a member reported that its own inference backend failed, with no HTTP status in front.
 
  This is the member's own breakdown rather than the request's own fault: a provider documents a request
  fault with a status, so a 400, a 401, a 403, a 404, a 413 or a 422 is the member's answer about the
@@ -318,9 +311,40 @@ export function isBackendFailure({
   const text = foldProviderText(message.errorMessage ?? '',);
   if (leadingStatus(text,) !== 0)
     return false;
-  return BACKEND_FAILURE_WORDINGS.some(function statesBackendFailure(wording,) {
-    return text.includes(wording,);
+  return answersWithSentence({
+    text: message.errorMessage ?? '',
+    sentence: BACKEND_FAILURE_SENTENCE,
   },);
+}
+
+/**
+ Whether a member answered that it did not begin responding in time.
+
+ The sentence, its day and its capture live in `transient-provider-sentences.ts` with the other
+ sentences, and it is read as the whole answer: the sentence is a provider's stock one, this
+ repository's own records hold it word for word, and a member asked to read those records may quote it.
+ An answer that carries it inside a longer text is that text, so it is the member's answer to this
+ request and ends the request at that member.
+
+ That reading is also what keeps a status out of it: an answer that opens with a 400 or a 429 is not
+ this sentence, so a provider that documents the request's own fault still ends the request there, and
+ the order below reads a 429 or a server error before this sentence even when the body quotes it.
+
+ @param message - terminal assistant result, which never represents a successful reply here
+
+ @returns whether the pool may hand the request to the next member
+
+ @example
+ ```ts
+ isNoResponseInTimeFailure({ stopReason: 'error', errorMessage: 'The model did not begin responding in time. Please retry.' }); // true
+ ```
+ */
+export function isNoResponseInTimeFailure({ message, }: { readonly message: FailureEvidence; },): boolean {
+  return (message.stopReason === 'error')
+    && answersWithSentence({
+      text: message.errorMessage ?? '',
+      sentence: NO_RESPONSE_IN_TIME_SENTENCE,
+    },);
 }
 
 /**

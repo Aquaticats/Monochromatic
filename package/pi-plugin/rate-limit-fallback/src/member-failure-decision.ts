@@ -37,6 +37,7 @@ import {
   hasOpenAiPolicyOpening,
   isBackendFailure,
   isCompletionFailure,
+  isNoResponseInTimeFailure,
   isPolicyStop,
   isSizeRefusal,
   refusalReset,
@@ -253,10 +254,11 @@ function couldNotComplete({
 
  The order is the policy the README states: a policy stop first, then a 429, then a transient provider
  status, then a request that never reached the member, then a refusal for the request's size, and last
- a member that answered it could not complete the request at all, either in the record's completion
- sentence or by its own inference backend failing. A decision that moves on writes the observations the
- request needs later: the member a request nobody completed names, the size a member refused, and the
- answer the pool hands up when nothing else could be tried.
+ a member that answered it could not complete the request at all, in one of the sentences a member
+ answers with when its own serving fails: the record's completion sentence, its own inference backend
+ failing, and its answer that it did not begin responding in time. A decision that moves on writes the
+ observations the request needs later: the member a request nobody completed names, the size a member
+ refused, and the answer the pool hands up when nothing else could be tried.
 
  @param event - terminal event the member's stream produced
 
@@ -546,6 +548,22 @@ export async function failureDecision({
       observations,
       poolId,
       said: 'its own inference backend failed',
+    },);
+  }
+  // A member that did not begin responding in time is the same kind of answer: its serving raised a
+  // sentence with no status in it, so Pi's own retry reads nothing it may repeat and the run would
+  // end there. Before any output another member may answer the same transcript; after output the
+  // failure is worded for Pi's retry, as a completion failure's is.
+  if (isNoResponseInTimeFailure({ message, },)) {
+    signal?.throwIfAborted();
+    return couldNotComplete({
+      event,
+      label,
+      afterOutput,
+      capacity,
+      observations,
+      poolId,
+      said: 'did not begin responding in time',
     },);
   }
   // A terminal failure Pi may not re-ask elsewhere: the request ends at this member.

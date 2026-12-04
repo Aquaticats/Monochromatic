@@ -170,6 +170,30 @@ export { isCompletionFailure, } from './rate-limit-evidence.ts';
 export { isBackendFailure, } from './rate-limit-evidence.ts';
 
 /**
+ Whether one refusal is a member saying it did not begin responding in time, exported so the suites
+ drive the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { isNoResponseInTimeFailure, } from './rate-limit-evidence.ts';
+
+/**
+ The sentences one member answers with when its own serving fails, and the reading of each, exported so
+ the suites hold every capture to the sentence the pool reads rather than to a copy of it.
+
+ @internal
+ */
+export {
+  answersWithSentence,
+  BACKEND_FAILURE_SENTENCE,
+  COMPLETION_FAILURE_SENTENCE,
+  NO_RESPONSE_IN_TIME_SENTENCE,
+  TRANSIENT_PROVIDER_SENTENCES,
+  type SentenceReading,
+  type TransientProviderSentence,
+} from './transient-provider-sentences.ts';
+
+/**
  Whether one status is a member saying its account cannot pay for the request, exported so the suites
  drive the shipped reading rather than a copy of it.
 

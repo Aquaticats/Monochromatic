@@ -10,7 +10,13 @@ import {
   type AssistantMessageEvent,
 } from '@earendil-works/pi-ai';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
-import extension, { FAILED_REQUEST_HOLD_MS, } from '../dist/final/node/index.mjs';
+import extension, {
+  answersWithSentence,
+  FAILED_REQUEST_HOLD_MS,
+  isNoResponseInTimeFailure,
+  NO_RESPONSE_IN_TIME_SENTENCE,
+  TRANSIENT_PROVIDER_SENTENCES,
+} from '../dist/final/node/index.mjs';
 import { labelOf, REVIEWER_TARGETS, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   NO_RESPONSE_IN_TIME_TEXT,
@@ -75,6 +81,124 @@ await describe({
   // run one at a time.
   concurrency: 1,
   children: [
+    //region The reading
+
+    describe({
+      name: isNoResponseInTimeFailure.name,
+      children: [
+        it({
+          name: 'reads the sentence as the two runs recorded it',
+          fn: async () => {
+            expect(isNoResponseInTimeFailure({
+              message: {
+                stopReason: 'error',
+                errorMessage: NO_RESPONSE_IN_TIME_TEXT,
+              },
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reads it as the adapter reports a body whose error was an object',
+          fn: async () => {
+            // The recorded text carries no marks at all, and the adapter's message is the same text
+            // when the frame's `error` is a bare JSON string, so a member that answered from a stream
+            // shaped the other way reads the same.
+            expect(isNoResponseInTimeFailure({
+              message: {
+                stopReason: 'error',
+                errorMessage: `"${NO_RESPONSE_IN_TIME_TEXT}"`,
+              },
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reads it with the whitespace an answer can carry around it',
+          fn: async () => {
+            // Made up: no capture, and the boundary is that an answer's own line ending around the
+            // sentence is not another answer.
+            expect(isNoResponseInTimeFailure({
+              message: {
+                stopReason: 'error',
+                errorMessage: `\n  ${NO_RESPONSE_IN_TIME_TEXT}\n`,
+              },
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'does not read the sentence inside a longer answer about the run’s own work',
+          fn: async () => {
+            expect(isNoResponseInTimeFailure({
+              message: {
+                stopReason: 'error',
+                errorMessage: QUOTING_ANSWER,
+              },
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'does not read an answer that opens with a status, whatever it quotes',
+          fn: async () => {
+            // Made up: no capture; boundary is that a status a provider documents as the request's own
+            // fault decides what the answer is, as it does for every sentence beside this one.
+            expect(isNoResponseInTimeFailure({
+              message: {
+                stopReason: 'error',
+                errorMessage: `400 ${NO_RESPONSE_IN_TIME_TEXT}`,
+              },
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'does not read a successful message',
+          fn: async () => {
+            expect(isNoResponseInTimeFailure({
+              message: {
+                stopReason: 'stop',
+                errorMessage: NO_RESPONSE_IN_TIME_TEXT,
+              },
+            },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    it({
+      name: 'is the sentence the fixture quotes, in the list the pool reads',
+      fn: async () => {
+        // The fixture holds the capture with the capitals the provider wrote and the pool holds the
+        // folded wording, so the two are held to each other rather than typed twice.
+        expect(NO_RESPONSE_IN_TIME_SENTENCE.wording,).toBe(NO_RESPONSE_IN_TIME_TEXT.toLowerCase(),);
+        expect(TRANSIENT_PROVIDER_SENTENCES,).toContain(NO_RESPONSE_IN_TIME_SENTENCE,);
+        // Every sentence names the day a kept run first recorded it and where its capture is written.
+        // The day is held to the one shape this package writes by round-tripping it: a value that is not
+        // already `YYYY-MM-DD` does not come back from its own ISO string unchanged.
+        for (const sentence of TRANSIENT_PROVIDER_SENTENCES) {
+          expect(new Date(sentence.firstSeen,).toISOString(),).toContain(`${sentence.firstSeen}T`,);
+          expect(sentence.capture,).toContain('doc/captures.md',);
+        }
+      },
+    },),
+    it({
+      name: 'reads each sentence the way its own entry says',
+      fn: async () => {
+        // The two entries that are read anywhere still read a text that carries them, and the entry read
+        // as the whole answer does not: the reading is the entry's, not one rule for the list.
+        expect(answersWithSentence({
+          text: `a gateway relayed: ${NO_RESPONSE_IN_TIME_TEXT}`,
+          sentence: NO_RESPONSE_IN_TIME_SENTENCE,
+        },),).toBe(false,);
+        for (const sentence of TRANSIENT_PROVIDER_SENTENCES) {
+          if (sentence.reading !== 'anywhere in the answer')
+            continue;
+          expect(answersWithSentence({
+            text: `a gateway relayed: ${sentence.wording}`,
+            sentence,
+          },),).toBe(true,);
+        }
+      },
+    },),
+
+    //endregion The reading
+
     //region Before any output
 
     it({
@@ -286,7 +410,7 @@ await describe({
       fn: async function quotingAnswer() {
         const { provider, calls, options, } = await fixture({
           extension,
-          play({ model, options: member, }) {
+          play({ model, }) {
             return calls.length === FIRST_ATTEMPT
               ? immediate({
                 model,
