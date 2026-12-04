@@ -400,3 +400,29 @@ Not established:
 whether another version of Claude Code writes a call's message before its hook reads.
 The third round makes the block's answer the same in both orders,
 so the question stops mattering to it.
+
+## The watcher sees real hook runs, and its alert tells its states apart, recorded at 2026-12-03T22:58:58-05:00
+
+The round owed in the section on the watcher's positive control merged on 2026-12-03 as `fce2e6f675`.
+The alert line now gives each state its own words where it said "no hook run could be told" for all of them:
+a hook run seen,
+none open on a host that can tell,
+a host that cannot tell,
+and a child whose cgroup line cannot be read.
+
+The same round took one reading of the live host,
+read-only and with no load started:
+2,626 polls of the real process table over 150 seconds found 66 distinct processes that met the watcher's test for a hook run,
+each between 0.0 and 0.3 seconds old
+(61 of them `node`).
+So the test matches real hooks on this machine,
+and a hook that stays open past the limit of 30 seconds is what the age limit watches for.
+That is the sighting the positive control of 2026-12-03 did not give.
+
+The session restarted the user unit `claude-cpu-watch.service` at 2026-12-03T22:53:14-05:00,
+as `doc/runbook/claude-cpu-cap.md` says after a merge that changes the watcher;
+it is active and wrote its `WATCHER-STARTED` line.
+
+Not established:
+an alert from ordinary work,
+since none has fired by itself yet.
