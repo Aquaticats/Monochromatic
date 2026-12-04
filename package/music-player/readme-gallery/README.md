@@ -32,11 +32,19 @@ run as the package's tasks:
   drives the app with real keys and clicks,
   waits on the app's own state lines rather than on fixed sleeps,
   and writes one stripped PNG per view.
+  The library's CJK names are drawn by this machine's Noto CJK fonts.
 - `capture:android` starts one emulator per device as its own systemd user unit (headful, host GPU, from a private
   reflink copy of the owned AVD and a 360 dp phone AVD made from the installed system image), pushes the invented
   library into the guest, drives the debug build over adb by the app's own accessibility labels, crops each capture to
   the rectangle the platform's insets leave, and writes one stripped PNG per view.
 - `avif` searches the encoder settings of every PNG and writes the AVIF the README links to.
+
+The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
+"The generated library should have CJK,
+extra short names,
+and extra long names."
+Its loose tracks sit at ordinary levels,
+as the library answer of 2026-12-02T20:26:37-05:00 asked.
 
 ```sh
 # the release build the desktop capture drives, and the debug build the Android one drives
@@ -57,6 +65,33 @@ The AVIF files land in `package/music-player/asset/readme/`,
 the PNG captures and the records of what was measured in this package's `target/gallery/`,
 and the list of every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
+## What a capture may show
+
+The owner's capture answer of 2026-12-02T20:26:37-05:00 asks for a committed task per platform
+that builds the invented library,
+drives the app,
+captures,
+crops,
+strips the metadata and writes the PNGs into `package/music-player/asset/readme/`,
+and every image is viewed before it is committed.
+The rules below hold for every image the tasks write.
+
+- Only generated names and generated audio,
+  on disposable app state and storage,
+  never the owner's real library.
+- Every region of every image inspected,
+  with notifications,
+  account names,
+  host paths,
+  device identifiers and unrelated windows masked or removed.
+- Image metadata stripped,
+  and no audio captured.
+- The intended rendered state confirmed before each capture:
+  a finished input is not a finished frame.
+- A capture of the notification or the lock screen crops to the application-owned media card,
+  because the surface around it can carry a carrier name.
+- The nested compositor units and every emulator process ended after the captures.
+
 ## How wide each image is
 
 The owner's rule of 2026-12-02T20:37:56-05:00 is that every image holds at least three of its own pixels for each CSS
@@ -65,6 +100,8 @@ GitHub's README column is at most 1012 CSS px wide,
 so a window that may fill the column is captured at the smallest compositor scale that reaches 3036 pixels across,
 and a window narrower than that is shown at a third of its pixel width,
 which the capture list states for each of its images.
+The scale is the compositor's own `--scale`,
+not the app's `SLINT_SCALE_FACTOR`.
 
 ## The AVIF settings
 
@@ -77,6 +114,10 @@ and `avif-search.ts` walks the search.
 The measurement the search is designed around,
 and the settings it lands on for crisp text,
 are recorded in `doc/captures.md`.
+The rule stays as written:
+scoring at display size instead would discard the detail the three-pixel capture exists for.
+The encoder is `avifenc` of the system `libavif` package,
+as the desktop runner already depends on the system ImageMagick.
 
 Measured on 2026-12-03 over the gallery's 34 captures,
 correcting the count an earlier commit message gave (14 lossless and 20 lossy):
@@ -114,6 +155,18 @@ the same phone in landscape by the emulator's own `rotate`,
 and the Fold half-opened in tabletop posture by `adb emu posture 2`,
 whose committed state is read back from `dumpsys device_state`,
 because `cmd device_state print-state` prints the state's identifier rather than its name.
+The owned AVD is `Pixel_9_Pro_Fold`,
+the one the SDK lists;
+the phone is a `Nexus 5` device definition on the installed system image.
+
+No tablet and no Android desktop windowing are captured,
+no macOS and no Windows capture is committed either,
+and the desktop side is the standard two-pane window,
+the narrow window,
+an ultrawide window,
+a portrait monitor and the smallest window the app allows
+(owner's devices and windows answer of 2026-12-02T20:39-05:00,
+picked at 2026-12-02T20:48:41-05:00).
 
 The tabletop views are E3's own visual check,
 and the layout is on main:

@@ -652,6 +652,11 @@ before touching the picker:**
 Settled presentation:
  **D31**.
 
+The navigation precedent the design weighed:
+ [MusicBee's library navigation elements](https://musicbee.fandom.com/wiki/Library_Navigation_Elements),
+ [Roon's folder browsing](https://blog.roonlabs.net/folder-browsing/) and
+ [foobar2000's Facets](https://www.foobar2000.org/components/view/foo_facets).
+
 ### D18. Transport block layout (revised 2026-09-04; volume row removed by D20)
 Centred on the half's axis:
  title and subtitle centred;
@@ -842,6 +847,9 @@ the rows past the hinge pause and then jump.
 (Clarified by the session on 2026-12-03,
 after a round read the earlier wording as moving only the drawn text,
 which left a text over its neighbour's row and away from its own tap target.)
+Asked on 2026-12-03 for the tabletop captures,
+the human answered "Build E3,
+then capture".
 Built on Android in `20710fb077` (2026-12-03):
 the strip is as tall as the gap from the band's bottom edge to the crossing row's highest text,
 and the deck moves its groups whole.
@@ -5309,3 +5317,67 @@ test,
 capture or release step covers audio focus after a call,
 on Android or desktop,
 and no brief or plan lists it as open.
+
+### D141. The README sells the app first and repeats no component README (2026-12-02)
+
+The README's audience is people deciding whether to try the app,
+and they come first
+(answered through the question tool on 2026-12-02T20:28:53-05:00).
+The first screen holds a short pitch,
+a hero image,
+a few highlights and a link to the downloads;
+the gallery follows,
+then the detailed behaviour,
+with build,
+architecture and contributing last.
+Length is not a limit:
+"The README has no length limits,
+but we shouldn't duplicate stuff either."
+(answered 2026-12-02T20:33:28-05:00).
+So product behaviour lives in the package's `README.md`,
+exhaustive commands and implementation detail in the component READMEs,
+linked rather than repeated,
+and the README never repeats what a component README holds.
+The gallery covers every user-visible state at least once,
+with the strongest views first and no separate gallery page
+(same time,
+"No length limits."),
+about 45 images per colour scheme
+(answered 2026-12-02T21:13:15-05:00).
+No staleness check is added:
+the capture tasks are run again when someone notices the gallery is out of date
+(answered 2026-12-02T20:28:53-05:00).
+The gallery shows the committed applications only,
+never a Claude Design export,
+and the README states the availability as under active development,
+with pre-release downloads and a build from source,
+without implying that the repository extraction in `doc/planning/music-player-repository-extraction.md` has happened.
+
+The answer that started this work named two app weak spots and no more:
+the mode button whose label is cut to `Shuffle Ast…ale` (D135),
+and the Settings preview that picks a loose track whose Folder field reads `No value yet` (D137,
+D138).
+Any other weak spot gets its own decision
+(answered 2026-12-02T20:26:37-05:00).
+
+### D142. The gallery opens with a hero pair and shows every view in both colour schemes (2026-12-02T22:19:09-05:00)
+
+The human delegated the layout,
+answering the form `design/questions/readme-presentation.html`:
+"I'm delegating the full creative options to you,
+and don't omit anything."
+The session's picks,
+each keeping every view and both colour schemes in sight:
+the hero is the desktop window beside the Fold's cover display,
+following the reader's colour scheme through a `<picture>` (form option 1A);
+every view shows light and dark as two full-size images,
+stacked (2C),
+because a `<picture>` per view would hide one scheme from each reader and the human set no length limit;
+the narrow windows and phones show light and dark side by side near true size in one image (3B);
+and a row of three accents (`#4E5E8B`,
+`#2563EB`,
+`#0F766E`) shows the accent-derived theme (4A).
+The hero's `<picture>` needs `markdown/lfs-image-url` and `markdown/autofix` to read HTML images,
+which they do since `78673d8bf3`.
+Each image's window shape,
+setup and shown width are in `readme-gallery/doc/captures.md`.

@@ -284,6 +284,25 @@ Look at `gh release list --repo Aquaticats/Monochromatic`:
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
 
+### Failure modes a previous run met
+
+The 0.1.14 runs met these failures that no job name explains:
+
+- A committed file whose name holds a colon cannot be checked out on Windows.
+  Dry run 47217363381 failed at checkout on evidence files with colons in their names,
+  and they were renamed in `b608c23bb7`.
+- A path past 260 characters needs `core.longpaths true` before the checkout,
+  which every Windows job sets with `git config --global core.longpaths true`.
+  The same dry run failed at checkout without it.
+- The Android job's toolchain install made GitHub lookups without a token,
+  which the anonymous rate limit refuses.
+  `f32d472df3` fixed that lookup path.
+- `bundle:macos` read no version from the manifests,
+  which `f32d472df3` fixed as well,
+  and that fix corrected the release notes' tested-platform text too.
+- A desktop deck test that fixes its window width assumes Linux font metrics and fails on Windows.
+  The deck tests now measure each arrangement's width (`817bddc8d6`).
+
 ## Caches
 
 The build jobs restore cargo,
@@ -444,6 +463,12 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 Dry runs are not attested.
 
+The 0.1.14 release,
+published on 2026-12-03T20:15-05:00 by run 47237815617,
+holds all twelve files and `SHA256SUMS`.
+Its Linux x64 archive passed `sha256sum --check` against that file
+and `gh attestation verify --owner Aquaticats`.
+
 ## Platforms that are not tested
 
 The project has run only the Linux x86_64 build and the Android app on emulators.
@@ -456,5 +481,7 @@ on debug builds and not on the released
 files,
 and the release waits on it.
 No real Alpine machine has run them.
-No build has run on a real Android device.
+No released build has run on a real Android device other than the owner's Pixel 6,
+where 0.1.13 was installed while the targetSdk 37 check ran on 2026-12-02,
+and a debug build at targetSdk 37 was installed beside it on 2026-12-03.
 A bug report from one of these platforms is the first evidence about it.

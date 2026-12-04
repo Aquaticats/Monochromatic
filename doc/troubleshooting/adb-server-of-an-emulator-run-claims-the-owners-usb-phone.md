@@ -134,6 +134,15 @@ but the installed binary's exact source revision was not established.
   a server started this way must not list it,
   and the default server started afterwards must.
 
+## A run whose first read fails changes nothing on the phone
+
+One run of the targetSdk 37 device check lost the phone mid-run,
+when another round's adb server ended and took the device with it,
+and it left the phone's media volume at 0 with the test folder and the debug build still installed.
+The session restored all three by hand.
+The check script now stops before changing anything when its first read of the phone fails,
+so a run that cannot see the phone leaves it as it found it.
+
 ## What does not work
 
 - Stopping the round's server:
