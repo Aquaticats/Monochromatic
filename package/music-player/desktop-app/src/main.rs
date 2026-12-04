@@ -321,8 +321,10 @@ mod ui_overlays_model;
 #[path = "ui_layout_tests.rs"]
 mod ui_layout_tests;
 
-/// Window tests of where a feedback message floats: the owner separation above the deck on the folded layout and above
-/// the track pane on the unfolded one, and the boxes a message must not move (D29, D83).
+/// Window tests of where a feedback message floats:
+/// the owner separation above the deck on the folded layout,
+/// the separation above the track pane on the unfolded one,
+/// and the boxes a message must not move (D29 and D83).
 #[cfg(test)]
 #[path = "ui_overlay_placement_tests.rs"]
 mod ui_overlay_placement_tests;

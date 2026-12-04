@@ -1,4 +1,7 @@
-//! Window tests of where a feedback message floats and of what it must leave alone (D29, D83).
+//! Window tests of where a feedback message floats,
+//! and of what a message must leave alone.
+//! D29 puts a message's bottom edge one owner separation above whatever owns the bottom edge of the pane it floats over,
+//! and D83 forbids the message to resize the folder browser,
 //!
 //! What:
 //! each test builds the composed window on the testing backend,
@@ -147,7 +150,8 @@ type Box = (f32, f32, f32, f32);
 /// What:
 /// `element_of_type` finds the one visible element of a component type in the window.
 /// Why:
-/// the interior of `TransportDeck`, `TrackListPane` and `FeedbackOverlay` has no id at the call site,
+/// the interior of `TransportDeck`,
+/// `TrackListPane` and `FeedbackOverlay` has no id at the call site,
 /// and the type name is what the debug info carries.
 ///
 /// In TS you'd write (pseudocode):
@@ -339,8 +343,9 @@ fn layout_boxes(app: &AppWindow) -> Vec<(&'static str, Box)> {
 }
 
 /// What:
-/// `folded_window` builds the narrow window with the test library loaded, its first folder on screen and a notice
-/// showing.
+/// `folded_window` builds the narrow window with the test library loaded,
+/// its first folder on screen,
+/// and a notice showing.
 /// Why:
 /// both the placement test and the settling test need that state,
 /// and the library is what gives the track list rows and the deck its content height.

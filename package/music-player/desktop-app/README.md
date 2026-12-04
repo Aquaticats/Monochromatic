@@ -1713,6 +1713,35 @@ a message says to install `zenity` or to
 start the player
 with a folder on the command line.
 
+### Where a feedback message sits
+
+The transient messages (`ui/overlays.slint`) are the Copy filename and File details notices,
+the Move to trash Undo,
+and the two-line errors.
+They float over the list,
+not in a bar of its own (D29 and D83):
+content width,
+left aligned,
+and their bottom edge `Theme.feedback-owner-separation` (16 px) above the bottom edge of the list area they float over.
+That edge is read from the layout rather than fixed,
+because the two layouts own it differently.
+On the folded layout the transport deck owns the window's bottom edge and takes its own content height,
+so a message clears the deck's measured top edge and never covers the mode control;
+the deck grows when the mode control takes more rows or the text size grows,
+and a fixed offset would cover it exactly in those cases.
+On the unfolded layout the message stays over the track pane,
+whose bottom edge is the window's and whose track list owns it,
+so the 16 px sits below the last row.
+The overlay takes no part in either layout,
+so a message appearing,
+expiring or being dismissed moves neither the folder browser,
+the track viewport nor the deck,
+and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner or a later round has checked it against the running app.
+
 ## Session
 
 On exit the engine saves the Source Root path,

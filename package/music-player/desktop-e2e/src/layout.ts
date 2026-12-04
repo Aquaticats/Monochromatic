@@ -85,6 +85,20 @@ export const WIDE_POINTS = {
 } as const;
 
 /**
+ The distance between a feedback message's bottom edge and whatever owns the bottom edge of the pane it floats over.
+ Producer: `package/music-player/desktop-app/ui/theme.slint`, `Theme.feedback-owner-separation`, which D29 asks for
+ (16 dp, a logical pixel on the desktop).
+ */
+const TOAST_GAP_ABOVE_THE_PANE_PX = 16;
+
+/**
+ The height of one message card, in logical pixels.
+ Producer: `package/music-player/desktop-app/ui/overlays.slint`, the card's `height: max(48px, row.preferred-height)`, and a
+ one-line message stays at that 48 px floor.
+ */
+const TOAST_CARD_HEIGHT_PX = 48;
+
+/**
  Pointer targets of the click-through checks, in pixels of the wide window (1000 by 800, the track pane from x 500).
  */
 export const WIDE_CLICK_POINTS = {
@@ -107,11 +121,12 @@ export const WIDE_CLICK_POINTS = {
   ],
   /**
    A point on the body of a single-line toast at the bottom of the right pane, left of its text: the card starts 12 px
-   inside the pane and ends 96 px above the window bottom, 48 px tall. A track row sits under it.
+   inside the pane, is 48 px tall, and ends the feedback overlay's owner separation (16 px) above the track pane's
+   bottom edge, which is the window's (D29, D83). A track row sits under it.
    */
   toastBody: {
     x: 530,
-    y: 680,
+    y: WIDE_WINDOW.height - TOAST_GAP_ABOVE_THE_PANE_PX - TOAST_CARD_HEIGHT_PX / 2,
   },
 } as const;
 
