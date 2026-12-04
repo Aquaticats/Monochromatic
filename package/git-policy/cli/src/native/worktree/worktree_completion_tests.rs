@@ -1439,23 +1439,21 @@ fn the_installed_bytes_are_the_corrected_ones_and_the_tree_the_index_and_the_cop
     );
     // The base the commit of the corrected tree is made against.
     let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    for (name, _before, after) in corrections {
+        std::fs::write(repo.join(name), after).expect("the bytes the policy made");
+    }
     // What: the private index, which a policy pass leaves holding each correction's blob.
-    // Why:  the record and the landed tree are both read from it.
+    // Why:  the record and the landed tree are both read from it, and staging the corrected bytes
+    //       stores them, which is what the pass's own two writes do.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const [name, , after] of corrections) git(['update-index', '--cacheinfo', '100644', hashObjectWrite(after), name]);
+    // git(['add', '--', 'a.txt', 'b.txt']);
     // ```
-    for (name, _before, after) in corrections {
-        let blob: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
-            repo.as_path(),
-            root.join(format!("corrected-{name}")).as_path(),
-            after,
-        );
-        git(
-            repo.as_path(),
-            &["update-index", "--cacheinfo", "100644", blob.as_str(), name],
-        );
+    git(repo.as_path(), &["add", "--", "a.txt", "b.txt"]);
+    for (name, before, _after) in corrections {
+        std::fs::write(repo.join(name), before)
+            .expect("the copy the policy read, back in the worktree");
     }
     let context: GitContext = git_context();
     // What: the corrections as the pass hands them over, which is where the install's bytes come from now.
