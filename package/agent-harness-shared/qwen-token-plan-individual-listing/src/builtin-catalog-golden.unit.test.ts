@@ -9,7 +9,10 @@ import {
   qwenTokenPlanIndividualFacts,
 } from '../dist/final/node/index.mjs';
 
-import { piAiQwenTokenPlanIndividualCatalog, } from './test-fixtures/fixture.pi-ai-qwen-token-plan-individual-catalog.ts';
+import {
+  PI_AI_1_8_0_THINKING_LEVEL_VALUES,
+  piAiQwenTokenPlanIndividualCatalog,
+} from './test-fixtures/fixture.pi-ai-qwen-token-plan-individual-catalog.ts';
 
 /**
  Facts row one builtin id earns, or a thrown error when the curated table
@@ -32,7 +35,7 @@ await describe({
       name: 'fixture completeness',
       children: [
         it({
-          name: 'pins the fixture to the 10 rows the builtin catalog carries',
+          name: 'pins the fixture to the 10 rows pi-ai 1.5.2 shipped',
           fn: async () => {
             expect(Object.keys(piAiQwenTokenPlanIndividualCatalog))
               .toHaveLength(10);
@@ -54,9 +57,16 @@ await describe({
                 expect(factsRow.efforts).toBeUndefined();
                 return;
               }
+              // `piAiQwenTokenPlanIndividualCatalog` records pi-ai 1.5.2; the
+              // levels 1.8.0 moved are recorded beside it and applied here, so
+              // this comparison uses Pi's current values, not a withdrawn
+              // record.
               expect(expandQwenTokenPlanThinkingLevelMap({
                 efforts: factsRow.efforts ?? {},
-              })).toEqual(row.thinkingLevelMap);
+              })).toEqual({
+                ...row.thinkingLevelMap,
+                ...PI_AI_1_8_0_THINKING_LEVEL_VALUES[row.id],
+              });
             },
           });
         },
