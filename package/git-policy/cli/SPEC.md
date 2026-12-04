@@ -11953,8 +11953,7 @@ bounded by the same minute a held lock is waited for,
 and naming that merge,
 its `MERGE_HEAD` and the paths it left unmerged.
 A merge that concludes inside the wait lets the waiting one run on the head it made.
-One that outlasts the wait leaves the waiting merge saved beside the checkout exactly as a merge behind a live lock
-is:
+One that outlasts the wait leaves the waiting merge saved beside the checkout exactly as a merge behind a live lock is:
 the branch has not moved,
 nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,

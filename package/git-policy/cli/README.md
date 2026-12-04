@@ -5810,9 +5810,9 @@ The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute their second merge is saved beside the checkout,
-landing once they abort their own and staying on its side ref,
-named, once they conclude it.
+and after the minute their second merge is saved beside the checkout:
+it lands once they abort their own,
+and once they conclude it the side ref keeps it and the next command names it.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock
