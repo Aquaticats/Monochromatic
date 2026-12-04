@@ -38,13 +38,22 @@ use crate::recovery_error::{
 /// One added-path record,
 ///  which carries the bytes the worktree copy receives.
 use crate::transaction_journal::AddedPath;
+/// What:
+///  The check before the rename, which asks only the copy's identity.
+/// Why:
+///  The install is the only caller, so the crate reaches it rather than a name outside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { identityUnchanged } from './worktree_completion_file_inspection';
+/// ```
+use crate::worktree_completion_file_inspection::identity_unchanged;
 /// The look at one copy,
-///  and the check that it is still the one that was read.
+///  and the words it answers with.
 pub use crate::worktree_completion_file_inspection::{
     InstallResult,
     WorktreeFileIdentity,
     WorktreeFileState,
-    identity_unchanged,
     inspect_worktree_file,
     is_conflict_error,
 };
