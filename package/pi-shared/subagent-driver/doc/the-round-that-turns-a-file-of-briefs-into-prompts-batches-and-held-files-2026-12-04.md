@@ -375,9 +375,12 @@ and this command is not their owner.
 ````
 
 The section is rendered once with `pandoc --from=gfm --to=html5` and read:
-`the-readme-rendered/readme-2026-12-04-final-2.html` in the round's scratch folder,
+`keep/the-rendered-markdown/readme-2026-12-04.html` in the round's scratch folder,
 83 rendered lines of that section,
 whose last ones read `... they are a judgement about prose, and this command is not their owner.`
+This report is rendered the same way,
+into `keep/the-rendered-markdown/the-report-2026-12-04.html`,
+and read there.
 
 ## 9. The package's three tasks and their exit statuses
 
