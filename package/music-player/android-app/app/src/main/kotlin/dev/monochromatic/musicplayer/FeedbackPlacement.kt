@@ -89,6 +89,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 // import { useDensity } from "compose/ui/platform";
 // ```
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 
 // What:     `import androidx.compose.ui.unit.Density` is the type that converts between physical pixels and dp.
 // Why:      The conversion is kept in one value, so the size report divides by the same density the layout used.
@@ -170,6 +171,17 @@ internal val FEEDBACK_EDGE_INSET: Dp = 16.dp
 /** Share of the window width that the left pane takes on a creased unfolded screen. */
 private const val LEFT_PANE_SHARE: Float = 0.5f
 
+// What:     `internal const val FEEDBACK_OVERLAY_TAG: String = "feedback-overlay"` names the overlay's container.
+// Why:      The wiring tests measure that container to pin its width against the crease band (E2, D110), and the
+//           messages inside it are narrower than it because they keep their content width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_OVERLAY_TAG = "feedback-overlay";
+// ```
+/** Test tag of the overlay's floating container, whose width the crease rule sizes on the unfolded screen. */
+internal const val FEEDBACK_OVERLAY_TAG: String = "feedback-overlay"
+
 // What:     `@Composable internal fun Modifier.reportsDeckHeight(onHeight)` reports the height of the deck it is
 //           applied to after that deck has been placed.
 // Why:      The deck takes its content height, which follows the mode control's rows and the text size, so the overlay
@@ -217,8 +229,8 @@ internal fun Modifier.reportsDeckHeight(onHeight: (Dp) -> Unit): Modifier {
 // In TS you'd write (pseudocode):
 // ```ts
 // const FeedbackOverlayPlacement = ({ deckHeight, unfolded, crease, children }) => (
-//   <div style={{ position: "absolute", left: 0, bottom: deckHeight + 16, width: creased ? "50%" : "100%",
-//     paddingRight: creased ? clearance : 0, paddingLeft: 16, paddingRight: 16 }}>{children}</div>
+//   <div style={{ position: "absolute", left: 0, bottom: deckHeight + 16, padding: "0 16px",
+//     width: creased ? "50%" : "100%" }}>{children}</div>
 // );
 // ```
 /**
@@ -278,6 +290,7 @@ internal fun BoxScope.feedbackOverlayPlacement(
     // ```
     Box(
         modifier = width
+            .testTag(FEEDBACK_OVERLAY_TAG)
             .align(Alignment.BottomStart)
             .padding(
                 start = FEEDBACK_EDGE_INSET,

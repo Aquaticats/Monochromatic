@@ -777,8 +777,10 @@ private fun sampleFeedbackMessages(): List<FeedbackMessage> {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function SampleOverlayScene(props): UIElement { return
-//           <Player onDeckHeight={setDeckHeight}><OverlayPlacement deckHeight={deckHeight}>{feedback}</OverlayPlacement></Player>; }
+// function SampleOverlayScene(props): UIElement {
+//   return <Player onDeckHeight={setDeckHeight}>
+//     <OverlayPlacement deckHeight={deckHeight}>{feedback}</OverlayPlacement></Player>;
+// }
 // ```
 // What:     `private fun sampleTrashRecord(): TrashRecord` builds one Undo record over the second Camellia track.
 // Why:      The trash-undo scene shows the production message text for a real sample name, without touching any file.

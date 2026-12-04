@@ -343,8 +343,9 @@ private fun coverLayout(
             )
         }
         seamLine(color = seam)
-        // What:     `modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight)` measures the deck the overlay clears.
-        // Why:      The deck owns the page's bottom edge here, so its own height is the distance the messages lift (D29).
+        // What:     `modifier = Modifier.reportsDeckHeight(...)` measures the deck the overlay clears.
+        // Why:      The deck owns the page's bottom edge here, so its own height is the distance the messages lift
+        //           (D29).
         //
         // In TS you'd write (pseudocode):
         // ```ts

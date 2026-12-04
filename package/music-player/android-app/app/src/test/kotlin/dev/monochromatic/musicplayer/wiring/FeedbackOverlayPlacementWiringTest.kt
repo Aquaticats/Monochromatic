@@ -19,6 +19,33 @@ package dev.monochromatic.musicplayer.wiring
 // ```
 import android.content.Context
 
+// What:     `import androidx.compose.foundation.layout.Box` stacks the overlay over the page in these cases.
+// Why:      The crease case renders the overlay's own container, which needs a box to align itself in.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Box } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.Box
+
+// What:     `import androidx.compose.foundation.layout.fillMaxSize` gives that box the whole window.
+// Why:      The crease rule is half the window wide, so the box must be the window the case measures against.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { fillMaxSize } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.fillMaxSize
+
+// What:     `import androidx.compose.ui.Modifier` sizes that box.
+// Why:      The case draws the box with one modifier chain.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Modifier } from "compose/ui";
+// ```
+import androidx.compose.ui.Modifier
+
 // What:     `import androidx.compose.material3.MaterialTheme` wraps the host in the theme the app draws with.
 // Why:      A host rendered outside a theme reads no color roles, so its composables would draw default colors.
 //
@@ -65,6 +92,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 // ```
 import androidx.compose.ui.test.performClick
 
+// What:     `import androidx.compose.ui.test.onRoot` measures the window the cases draw in.
+// Why:      The crease case compares the message's right edge with half of the window's width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onRoot } from "compose/ui/test";
+// ```
+import androidx.compose.ui.test.onRoot
+
 // What:     `import androidx.compose.ui.test.getUnclippedBoundsInRoot` reports where a node was placed.
 // Why:      The cases compare the message's bottom edge with the deck's top edge, and the deck's and the list's own
 //           bounds before and after a message.
@@ -83,6 +119,15 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 // import type { Dp } from "compose/ui/unit";
 // ```
 import androidx.compose.ui.unit.Dp
+
+// What:     `import androidx.compose.ui.unit.dp` writes the deck height the crease case passes.
+// Why:      The crease case has no deck, so it passes zero as a dp value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { dp } from "compose/ui/unit";
+// ```
+import androidx.compose.ui.unit.dp
 
 // What:     `import androidx.compose.ui.unit.DpRect` is one node's placed box in dp.
 // Why:      The cases hold a deck's and a list's bounds from before a message and compare them with the bounds after.
@@ -111,6 +156,7 @@ import androidx.test.core.app.ApplicationProvider
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_DECK_GAP
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
+import dev.monochromatic.musicplayer.FEEDBACK_OVERLAY_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -120,11 +166,16 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.FeedbackKind
+import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
+import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.feedbackDismissDescription
+import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
+import dev.monochromatic.musicplayer.feedbackOverlay
+import dev.monochromatic.musicplayer.feedbackOverlayPlacement
 import dev.monochromatic.musicplayer.playerHost
 
 // What:     `import org.junit.*` brings in the assertions, the per-case setup and the test annotations.
@@ -135,6 +186,7 @@ import dev.monochromatic.musicplayer.playerHost
 // import { expect, beforeEach, test } from "test";
 // ```
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -194,7 +246,7 @@ class FeedbackOverlayPlacementWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // beforeEach(() => { saveTemplate("track rows", "$mi(ext)$"); saveAutoPlayOnSelect(false); SweepProgress.reset(); });
+    // beforeEach(() => { saveTemplate(TRACK_ROWS, EXTENSION_TEMPLATE); saveAutoPlayOnSelect(false); reset(); });
     // ```
     /** Saves the extension template for the track rows and clears the sweep progress. */
     @Before
@@ -251,7 +303,7 @@ class FeedbackOverlayPlacementWiringTest {
     private fun boundsOf(tag: String): DpRect =
         composeTestRule.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
-    // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a message.
+    // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a show.
     // Why:      D83 forbids a message from resizing the list, the folder browser or the deck, so every edge must stay
     //           where it was within the rounding slack.
     //
@@ -326,5 +378,57 @@ class FeedbackOverlayPlacementWiringTest {
         composeTestRule.waitForIdle()
         assertBoundsEqual("deck after the message left", deckBefore, boundsOf(TRANSPORT_DECK_TAG))
         assertBoundsEqual("track list after the message left", listBefore, boundsOf(TRACK_LIST_TAG))
+    }
+
+    // What:     `@Test fun theMessageEndsBeforeTheCrease()` checks that the overlay's container keeps the crease rule.
+    // Why:      The rule that sizes the overlay to the left pane moved from `feedbackOverlayWidth` into the placement,
+    //           and a message that crossed the band would be split by the fold (E2, D110). The two-line folder error
+    //           is the message that fills the container's width, so the case can tell the rule from its absence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("ends before the crease", () => {
+    //   render(<Box><OverlayPlacement unfolded crease><ErrorForAFolder/></OverlayPlacement></Box>);
+    //   expect(messageBounds().right).toBeAtMost(windowWidth / 2 - clearance);
+    // });
+    // ```
+    /** On a creased unfolded window the message ends before the left pane's crease clearance. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w891dp-h891dp-xxhdpi")
+    fun theMessageEndsBeforeTheCrease() {
+        /** Crease width the Fold reports for its inner display, in physical pixels. */
+        val creasePx: Float = 1_038f
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    feedbackOverlayPlacement(deckHeightDp = 0.dp, unfolded = true, creaseWidthPx = creasePx) {
+                        feedbackOverlay(
+                            messages = listOf(feedbackFolderOpenFailed()),
+                            onDismiss = { },
+                            onAction = { },
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Physical pixels per dp of the test display. */
+        val density: Float = composeTestRule.density.density
+        /** Distance the left pane keeps clear at its end edge. */
+        val clearance: PaneClearance = leftPaneClearance(creaseWidthPx = creasePx, density = density)
+        /** Bounds of the window the case drew, in dp. */
+        val windowBounds: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        /** Width of that window in dp, from its two horizontal edges. */
+        val windowWidth: Dp = windowBounds.right - windowBounds.left
+        /** Right edge of the container the overlay floats its messages in. */
+        val containerRight: Dp = boundsOf(FEEDBACK_OVERLAY_TAG).right
+        /** Right edge the crease leaves for the overlay: half the window, less the clearance. */
+        val paneRight: Float = (windowWidth.value / 2f) - clearance.endDp
+        assertEquals(
+            "the container's right edge, half the ${windowWidth.value} dp window less the crease clearance",
+            paneRight,
+            containerRight.value,
+            COVER_BOUND_SLACK_DP,
+        )
     }
 }

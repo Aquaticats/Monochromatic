@@ -490,7 +490,8 @@ are in
 
 ## The feedback overlay
 
-The transient feedback messages ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
+The transient feedback messages
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
 `Copy filename` and `File details` copies,
 the `Move to trash` Undo,
 and the two-line errors)
