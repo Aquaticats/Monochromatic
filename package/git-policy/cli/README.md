@@ -6859,13 +6859,15 @@ none is waited out or retried on the moved head yet:
   in this order:
   `git monochromatic-git-policy-cli service status`,
   which says whether this worktree's service answers and names the unit that serves it;
-  a restart of that one unit (`systemctl --user restart` and the name the status printed),
-  because a service that is running and answers nothing has stopped inside itself and no start brings it back;
+  `git monochromatic-git-policy-cli service stop`,
+  which asks this worktree's service to leave and ends one that does not,
+  because a service that is running and answers nothing has stopped inside itself,
+  and this failure is also what a fresh one that answers nothing gives;
   and the same commit again,
   which is safe because the request of the failed one is dropped rather than landed.
-  The steps name this worktree's own unit,
-  never the `@*` pattern of every service of the account,
-  because restarting them all stops the commits of every other worktree.
+  The step names this worktree's own service,
+  never every service of the account,
+  because stopping them all stops the commits of every other worktree.
   A service that wakes after the command ended makes no commit:
   the request it still holds is dropped,
   because the command on that connection is gone.
@@ -7486,7 +7488,7 @@ The commit service's landing thread waits for it,
 and a commit that waits behind it is told what the service is stuck in after a
 minute (`NEVER_ENDED_STEP_SLOW_AFTER`) and is withdrawn at its own `ANSWER_CEILING` with an error that names the write and the way out
 (`journalctl`,
-and a restart of the service when no program uses the repository).
+and the command that stops the service when no program uses the repository).
 A commit whose own batch is inside a write is told sooner,
 because its commit may be on the branch already:
 the service sends one line,
@@ -11573,7 +11575,6 @@ the program link the service unit runs at its top,
 and the removal of files an earlier release put in `~/.config/systemd/user`),
 and asks the manager only to reset a failed unit,
 start,
-restart a unit it already holds,
 stop and report a state.
 Nothing of this wrapper asks the manager to read every unit it holds:
 a reload holds the manager's own event loop for as long as it reads them,
@@ -11589,7 +11590,7 @@ a manager that does not answer leaves the units written and the commit going,
 a unit it holds at an old text or in a failed state is dropped,
 reset or started again,
 and no command tells a person to run anything by hand for it.
-A service that never greets is restarted once at the whole start ceiling,
+A service that never greets ends the wait at the whole start ceiling,
 and a commit that ends there names the journal command.
 
 - The first commit that needs the service sets up its socket activation itself,
@@ -11725,7 +11726,7 @@ and a commit that ends there names the journal command.
   and the next commit
   reaches the current one;
   if it does not exit,
-  the commit says so and names `systemctl --user restart cli-git.service`.
+  the commit says so and names `git monochromatic-git-policy-cli service stop`.
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
   and names the unit that serves it;
   it is a diagnostic only.
