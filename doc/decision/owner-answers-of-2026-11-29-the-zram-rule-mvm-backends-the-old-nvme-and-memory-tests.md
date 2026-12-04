@@ -7969,3 +7969,103 @@ whole:
 > Gives up:
 > another session that drafts a question for you has only the two existing rules,
 > which were missed here.
+
+## Three answers of the owner, recorded at 2026-12-04T05:48:50-05:00: a hook that makes no progress is ended, by the watcher
+
+On 2026-12-02 a hook of the cost-dismissal plugin read its whole log at every event and its runs filled the host's memory
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+Nothing of this repository ends a hook,
+and the owner's recorded answers on ending a process were given for the Git wrapper.
+A draft of the questions went through a gate read by Claude Sonnet,
+a second pass by the same vendor as the coordinating session and not an independent review,
+and three questions were asked through the question tool with the reader's corrected wording.
+
+### A hook of this repository's Claude Code plugins that makes no progress may be ended
+
+The owner chose the option labelled "`End it (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> when a hook run meets the test chosen in the question headed "Ends when",
+> the run and its descendants are stopped and one line names the session,
+> the process and why.
+> What it changes for good:
+> a first ending path in whichever program does it (the question headed "Who ends it"),
+> and window values measured before they ship.
+> What it gives up:
+> a legitimately slow hook is cut and its event's record is lost;
+> it is the first time this project ends a hook,
+> which differs from the answer that a person's Git hook is never ended (these hooks are this repository's own code;
+> say if you want the same rule).
+> Example,
+> measured:
+> one run of the cost-dismissal hook against the 318,906,348-byte log peaked at 846.1 MiB and a run against 2,000 lines at 17.6 MiB;
+> whether the 2026-12-02 runs had stopped making progress is not established (incident page,
+> "What is not established"),
+> so this option does not claim the pile would have been ended.
+
+### The watcher ends it
+
+The session ranked a launcher first,
+a launcher with the watcher second,
+the watcher third and the hook itself last.
+The owner chose the option labelled "`Watcher`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> `claude-cpu-watch.service` already lists every session's children every 2 seconds and tells a hook run by age and cgroup;
+> it would gain a read of `/proc/<pid>/io` and a signal.
+> What it changes for good:
+> the first signal path in a package whose README says "It ends no process and signals none";
+> no hook registration changes.
+> What it gives up:
+> its test for a hook run has a recorded false positive (a server that starts 60 seconds or more after its session reads as a hook run),
+> so an idle language server would show no progress and be ended unless that is fixed first;
+> it reads no command line,
+> so it cannot tell which hook a process is;
+> it signals a process it did not start.
+> Cost,
+> measured:
+> one pass 29.3 ms at the median against a control arm of 19.7 ms (ratio 1.49;
+> the README gives no range).
+> Example,
+> measured:
+> 66 processes met its hook-run test over a 150 second live reading,
+> 61 of them `node`;
+> what they were is not recorded,
+> so how many were hook runs is unknown.
+
+That text names the precondition itself:
+the watcher's test for a hook run is made exact before the watcher ends anything,
+so that a server which starts late and sits idle is never taken for a hook run.
+
+### A run is ended when it makes no progress
+
+The owner chose the option labelled "`No progress (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> a run is ended when it moves fewer than a stated number of bytes and uses no processor time within a stated window.
+> What it changes for good:
+> a window and a byte number,
+> measured on real hook runs before they ship;
+> the push default of 30 seconds is not a model,
+> its own comment says "no measurement or owner decision determines 30 seconds".
+> What it gives up:
+> a run that creeps along above the rate is left alone;
+> it is not established that the 2026-12-02 runs had stopped (they "slowed in swap and piled up"),
+> so this test alone does not promise that pile would have been ended.
+> Example,
+> measured:
+> in the watcher's 150 second live reading of four sessions every hook-start process was 0.0 to 0.3 seconds old when seen,
+> so a window of several seconds would not touch a hook that works;
+> the window is not measured.
+
+No value is decided by these answers.
+A window and a number of bytes are measured on real hook runs first and put to the owner with their figures.
