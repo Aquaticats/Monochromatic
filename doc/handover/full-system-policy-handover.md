@@ -295,14 +295,20 @@ Unprofiled development processes remain a residual risk.
   No AppArmor cache change was needed.
   See `doc/troubleshooting/via-webhid-hidraw-uaccess.md`.
 - Later on 2026-11-27,
-  Helium crashed with `ud2` on Best Buy's geolocation **Never allow** action.
-  Chromium's already-landed `c00e3e4c171cabbd92ebcf0c91ba9b19b8a35096` fix identifies the
-  embedded-prompt re-creation bug.
-  `--disable-features=GeolocationElement` avoids that path until Helium includes it;
-  the owner confirmed the action now completes without a crash.
-  Scoped `local/coredumpctl` and `local/coredumpctl_gdb` rules permit this incident's core extraction
-  and debugger mapping without adding `dac_override`.
-  See `doc/troubleshooting/helium-geolocation-never-allow-embedded-reprompt.md`.
+  Helium crashed with `ud2` on a retail site's geolocation **Never allow** action.
+  It crashed the same way on 2026-12-04,
+  so the embedded-prompt diagnosis and the `--disable-features=GeolocationElement` workaround
+  recorded here that day were wrong;
+  that flags file was deleted on 2026-12-04.
+  The cause is the enabled `helium://flags` entry `approximate-geolocation-permission`,
+  shown on a scratch copy of the owner's profile;
+  resetting it is the owner's open step.
+  AppArmor is not involved.
+  The scoped `local/coredumpctl` and `local/coredumpctl_gdb` rules for that incident's folder remain
+  and now match nothing,
+  because the folder is gone.
+  See `doc/troubleshooting/helium-approximate-geolocation-flag-crashes-on-location-prompt.md`
+  (renamed 2026-12-04 from `doc/troubleshooting/helium-geolocation-never-allow-embedded-reprompt.md`).
 
 ## Current-boot evidence
 
