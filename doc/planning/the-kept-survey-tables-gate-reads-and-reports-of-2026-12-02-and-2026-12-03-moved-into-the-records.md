@@ -351,11 +351,16 @@ a folder this run made beside the daemon package's README.
 One stands in `package/git-policy/cli/doc/`,
 where that package keeps its rounds' reports.
 
-The commits are `322a725728` (the files),
+The work landed in four commits,
+each named above by what it changed:
+`322a725728` (the files),
 `3f1ec0e301` (one index line),
 `ce5e4d9651` (two citations inside an index),
-`7c91e120d7` (the merge of `origin/main`),
-and `02077858f7` (one moved file's own line break).
+and `02077858f7` (one moved file's own line break),
+with `7c91e120d7` merging `origin/main` among them.
+The commit that adds this report,
+and the merge of `origin/main` after it,
+are the last two of the branch and are not named here.
 
 ## The records whose citation of a scratch path changed
 
