@@ -1530,3 +1530,228 @@ A verdict that crosses more than one window of request lines is the corrections 
 its pass reads 10,000 candidates in 157 windows of 64,
 and every wrapped round of it reports its 10,000-path correction pass,
 where `edits-20000` and `new-files-20000` cross 313 windows each.
+
+## 13. The one changed-path listing, measured on 2026-12-04T22:14:10+00:00
+
+Section 12 left one item of the candidate listing in place:
+"the candidate listing's two starts,
+`git ls-files` and `git diff-index` over the same 20,000 paths,
+5,694.0 ms together,
+which is not the pass's work and is left as it stands".
+A commit now lists its candidates with one listing of the index it staged,
+and this section measures that mend on the same harness and against the same judge.
+
+### The mend, and what it changes
+
+`CandidateRequest::StagedAtBase` used to start two listings,
+`git ls-files --stage -z --full-name` and
+`git diff-index --cached --raw -z --no-renames --no-abbrev`,
+each with one `:(top,literal)<path>` pathspec per changed path.
+Git pays for a name on its command line,
+and the survey's own probe put that cost at about 222 times for `ls-files` and 176 times for `diff-index`.
+
+One start answers both questions now:
+`git diff-index --cached --raw -z --no-renames --no-abbrev <base> -- :/`,
+whose raw records carry each changed path's mode,
+its object name and its status.
+The request carries the changed paths themselves and
+`CandidateStore::changed_records_at_base` keeps the records whose path the commit changes,
+so no name reaches a command line and each is compared byte for byte,
+where no pathspec mode can widen or empty the set.
+A deleted path is dropped, because the index holds no entry to judge,
+and the recorded base stays the tree compared with,
+`--no-renames` keeps a rename one deletion and one addition,
+and `--no-abbrev` keeps full object names.
+`SPEC.md`, section "Policy evaluation during preparation", says the same.
+
+### The machine, the build, and what ran
+
+One machine rented on OVHcloud,
+flavour `c3-16-flex`,
+made and destroyed by this round,
+with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`:
+`native:rented:check` exit 0,
+`native:rented:clippy` exit 0,
+and each run of the crate's controls with `--no-fail-fast`.
+
+The measured binary is one release build of the branch's tree inside the machine,
+kept as `/home/ubuntu/bins/one-listing`,
+digest `5b6ab1e3c991e6bc5b4569896c6ab1b0ba57e9e84f5c5a4e888c42e39246c605`,
+whose `--version` line reads `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git`.
+The tree it was built from is the branch's merge of `origin/main` `1fc710612a`.
+
+`run-the-one-listing-measurement.sh` beside this page is the one call the machine ran:
+the same `measure-every-shape-against-real-git.py`,
+four spread rounds and six paired rounds a shape,
+then the harness's own planted control.
+
+### The spread on unchanged input
+
+Both arms of the spread run the same built wrapper,
+so a difference between them is the harness's and the machine's.
+Each shape's four pair ratios,
+and the larger of its two arms' own ranges as a fraction of that arm's middle:
+
+- `edits-20000`:
+  1.0067,
+  1.0346,
+  0.9944,
+  1.0036,
+  middle 1.0052,
+  arms' ranges 3.02 and 3.69 percent;
+- `new-files-20000`:
+  1.0011,
+  1.0227,
+  0.9867,
+  0.9943,
+  middle 0.9977,
+  arms' ranges 1.20 and 2.81 percent;
+- `corrections-10000`:
+  1.0061,
+  0.9911,
+  0.9904,
+  1.0167,
+  middle 0.9986,
+  arms' ranges 1.99 and 1.52 percent;
+- `commit-a-4096`:
+  0.9398,
+  0.9033,
+  1.0122,
+  1.0309,
+  middle 0.9760,
+  arms' ranges 3.58 and 11.85 percent.
+
+So the harness's own noise on this machine is at most 3.7 percent on the three shapes of thousands of names
+and 11.9 percent on the `-a` shape both earlier visits found noisiest.
+No verdict below turns on a difference that small:
+the two shapes inside the rule sit under their limit by at least 0.60 and 0.83 of it,
+and `corrections-10000` sits over its limit by at least 2.02 times.
+
+### The paired rounds
+
+Every figure is that round's own,
+because the rule holds for each commit and not for a percentile.
+The limit column is `max(5,000 ms, 2 x native)` for that round,
+and "added over the limit" is that round's added time divided by its own limit.
+
+`edits-20000`,
+six rounds:
+
+- native 4,717.1 to 4,873.8;
+  wrapped 10,780.1 to 11,165.5;
+  added 5,906.3 to 6,393.9,
+  middle 6,270.0;
+  limit 9,434.2 to 9,747.6;
+  added over the limit 0.6059 to 0.6706,
+  middle 0.6590;
+  wrapped over native 2.2118 to 2.3413,
+  middle 2.3181;
+  **6 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+`new-files-20000`,
+six rounds:
+
+- native 6,974.0 to 7,043.6;
+  wrapped 18,396.2 to 18,972.1;
+  added 11,352.6 to 11,930.1,
+  middle 11,677.2;
+  limit 13,948.0 to 14,087.2;
+  added over the limit 0.8059 to 0.8471,
+  middle 0.8324;
+  wrapped over native 2.6118 to 2.6941,
+  middle 2.6647;
+  **6 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+`corrections-10000`,
+six rounds:
+
+- native 2,396.5 to 2,631.3;
+  wrapped 13,088.9 to 13,336.9;
+  added 10,579.8 to 10,705.6,
+  middle 10,687.9;
+  limit 5,000.0 to 5,262.6;
+  added over the limit 2.0196 to 2.1385,
+  middle 2.0819;
+  wrapped over native 5.0392 to 5.4617,
+  middle 5.1639;
+  **0 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds,
+  and every wrapped round reported its 10,000-path correction pass.
+
+`commit-a-4096`,
+six rounds:
+
+- native 751.1 to 825.1;
+  wrapped 1,269.0 to 1,351.6;
+  added 496.4 to 584.3,
+  middle 533.0;
+  limit 5,000.0 in every round;
+  added over the limit 0.0993 to 0.1169,
+  middle 0.1066;
+  wrapped over native 1.6137 to 1.7779,
+  middle 1.6620;
+  **6 of 6 rounds inside the rule**.
+- both arms landed one tree in 6 of 6 rounds.
+
+The harness's own planted control,
+which is never a figure for a shape:
+the `-a` route over two hundred files with 6,000 milliseconds planted in the wrapped arm,
+two spread and two paired rounds,
+added 6,058.0 and 6,083.6 against a limit of 5,000.0,
+so **0 of 2 rounds inside the rule**,
+which is what shows the judge reporting a round outside it.
+
+### What the mend bought, and what it did not
+
+Each shape's ratio against section 12's visit,
+both a middle over that visit's six rounds,
+the second measured on another machine and on the build before this mend:
+
+- `edits-20000`:
+  3.4277 became 2.3181,
+  and 0 of 6 rounds inside the rule became 6 of 6;
+- `new-files-20000`:
+  4.5827 became 2.6647,
+  and 0 of 6 became 6 of 6;
+- `corrections-10000`:
+  6.7377 became 5.1639,
+  and 0 of 6 stayed 0 of 6;
+- `commit-a-4096`:
+  2.8853 became 1.6620,
+  and 6 of 6 stayed 6 of 6.
+
+The steps this mend governs fell with it, each a middle over this visit's six rounds:
+`git ls-files` 4.0 ms and `git diff-index` 70.5 ms on `edits-20000`,
+where section 12's kept record named 2,331.0 and 3,363.0;
+4.5 and 47.5 ms on `corrections-10000`,
+where it named 917.5 and 1,153.0;
+8.0 and 35.0 ms on `commit-a-4096`.
+`new-files-20000` names neither start in its record,
+as section 12's reading found,
+because its listing is answered in this process:
+its `index` part,
+14,664.5 ms,
+holds building an index of forty thousand entries,
+and its `policies` part,
+869.5 ms,
+holds the listing and the byte pass.
+
+What `corrections-10000` still spends over its limit is not this listing:
+its `git add` 4,111.5 ms,
+`git hash-object` 1,623.5 ms,
+`git cat-file` 793.5 ms,
+`worktreeRecords` 1,676.5 ms and
+`afterLandingMs` 2,607.0 ms
+are the corrections' own staging, hashing, reading and installing,
+which section 12 named and left as they stand,
+and which no round of this page has mended yet.
+
+### What this visit did not run
+
+No whole-library run and no container gate:
+a round runs the modules it touched and the controls its brief names.
+The ZFS controls and the walk's controls were not run,
+and no policy, no candidate record and no verdict changed,
+so no shape's judgement was re-derived.
