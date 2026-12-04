@@ -298,7 +298,7 @@ fn two_starts_at_once_leave_one_service() {
     let (fixture, repo, runtime) = prepared("starts-race");
     let instance: String = instance_of(repo.join(".git").as_path());
     let address: Bind = address_of(runtime.as_path(), repo.as_path());
-    let server = git_policy_cli::service_server_start_by_the_wrapper::ServerToStart {
+    let server = git_policy_cli::service_server_start_what_a_start_needs::ServerToStart {
         address: address.clone(),
         directory: runtime.join(git_policy_cli::service_instance::SOCKET_DIRECTORY),
         runtime_dir: runtime.clone(),
@@ -316,7 +316,7 @@ fn two_starts_at_once_leave_one_service() {
     let second = std::thread::spawn(move || {
         return git_policy_cli::service_server_start_by_the_wrapper::start(&two);
     });
-    let outcomes: Vec<git_policy_cli::service_server_start_by_the_wrapper::StartAttempt> = vec![
+    let outcomes: Vec<git_policy_cli::service_server_start_what_a_start_needs::StartAttempt> = vec![
         first.join().expect("the first start ends"),
         second.join().expect("the second start ends"),
     ];
@@ -324,7 +324,7 @@ fn two_starts_at_once_leave_one_service() {
         outcomes.iter().any(|outcome| {
             return matches!(
                 outcome,
-                git_policy_cli::service_server_start_by_the_wrapper::StartAttempt::Greeted
+                git_policy_cli::service_server_start_what_a_start_needs::StartAttempt::Greeted
             );
         }),
         "one of the two starts greeted: {outcomes:?}"

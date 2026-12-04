@@ -45,12 +45,9 @@ use crate::service_client_listen_and_ask_to_retire::{
 };
 use crate::service_files_of_a_stopped_instance_note_beside_socket::note_worktree;
 use crate::service_server::Bind;
-use crate::service_server_log_file_of_an_instance as log_file;
 use crate::service_server_start_spawns_a_detached_process::{
     Detached,
-    argument,
     spawn,
-    text_argument,
 };
 use crate::service_server_start_what_a_start_needs::{
     ServerToStart,
@@ -65,9 +62,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// The ending of the marker the one command that starts a worktree's service creates.
-pub(crate) const STARTER_MARKER_ENDING: &str = ".starting";
 
 /// How often a wait looks for the service's greeting.
 pub(crate) const GREETING_POLL: Duration = Duration::from_millis(25);
@@ -328,6 +322,7 @@ pub(crate) fn answered(address: &Bind) -> bool {
 /// ```ts
 /// waitsForAGreeting(address, bound) // a greeting before the bound
 /// ```
+#[cfg(test)]
 pub(crate) fn waits_for_a_greeting(
     address: &Bind,
     bound: Duration,

@@ -1,6 +1,7 @@
 //! Controls of the paths one command derives for a worktree's service.
 
 use super::*;
+use crate::service_instance::socket_path;
 
 /// A host of this control's own,
 /// naming no folder and no program that exists.
@@ -33,8 +34,8 @@ fn a_host() -> ServiceHost {
 fn the_paths_are_the_ones_the_unit_used_to_name() {
     let host: ServiceHost = a_host();
     assert_eq!(
-        host.socket(),
-        PathBuf::from(format!("/run/user/1000/{SOCKET_DIRECTORY}/3f9a.sock"))
+        crate::service_server::address_text(&host.server().address),
+        format!("/run/user/1000/{SOCKET_DIRECTORY}/3f9a.sock")
     );
     assert_eq!(
         host.socket_directory(),
@@ -47,7 +48,7 @@ fn the_paths_are_the_ones_the_unit_used_to_name() {
             SERVICE_UNIT.current
         ))
     );
-    let server: crate::service_server_start_by_the_wrapper::ServerToStart = host.server();
+    let server: crate::service_server_start_what_a_start_needs::ServerToStart = host.server();
     assert_eq!(server.instance, "3f9a");
     assert_eq!(server.program, PathBuf::from("/bin/git"));
     assert_eq!(

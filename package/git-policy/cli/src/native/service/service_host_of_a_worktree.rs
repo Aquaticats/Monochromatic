@@ -26,12 +26,9 @@
 //! host.socket; host.journal; host.server;
 //! ```
 
-use crate::service_instance::{
-    SOCKET_DIRECTORY,
-    socket_path,
-};
+use crate::service_instance::SOCKET_DIRECTORY;
 use crate::service_journal_folder_of_an_instance::journal_of;
-use crate::service_server_start_by_the_wrapper::ServerToStart;
+use crate::service_server_start_what_a_start_needs::ServerToStart;
 use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{
     Path,
@@ -79,11 +76,6 @@ impl ServiceHost {
     ///  and a person told where a service's files are reads this folder.
     pub(crate) fn socket_directory(&self) -> PathBuf {
         return self.runtime_dir.join(SOCKET_DIRECTORY);
-    }
-
-    /// The address this worktree's service listens at.
-    pub(crate) fn socket(&self) -> PathBuf {
-        return socket_path(self.runtime_dir.as_path(), self.instance.as_str());
     }
 
     /// The folder this worktree's service keeps its journal in.

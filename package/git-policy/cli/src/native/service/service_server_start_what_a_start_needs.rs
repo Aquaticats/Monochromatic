@@ -20,10 +20,15 @@
 //! ```
 
 use crate::service_server::Bind;
-use std::path::{
-    Path,
-    PathBuf,
+use crate::service_server_log_file_of_an_instance as log_file;
+use crate::service_server_start_spawns_a_detached_process::{
+    argument,
+    text_argument,
 };
+use std::path::PathBuf;
+
+/// The ending of the marker the one command that starts a worktree's service creates.
+pub(crate) const STARTER_MARKER_ENDING: &str = ".starting";
 
 /// What one call to `start` came to.
 #[derive(Clone, Debug, Eq, PartialEq)]
