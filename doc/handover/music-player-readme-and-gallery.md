@@ -56,9 +56,13 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     D8 and D117 as amended on 2026-12-04;
     centred text `59047b2eb8`)
     and reach users only with the next music player release.
-    The focused ring on the pill has not been sampled in the running desktop app:
-    the round that changed it ended at its wall-clock limit first,
-    and the rendered tests read the ring's two bands.
+    The focused ring on the pill was sampled in the running release build afterwards
+    (`#BAC5EE` on the light mode pill,
+    7.48 to 1,
+    and `#455481` on the dark mode pill,
+    5.91 to 1;
+    `package/music-player/desktop-app/README.md`,
+    "What colour the pill takes").
 2.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
