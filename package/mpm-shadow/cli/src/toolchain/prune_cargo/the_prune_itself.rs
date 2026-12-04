@@ -381,9 +381,10 @@ pub fn prune_toolchain(
     }
     if !dry_run {
         // What: every repository-published crate's `current` is settled before anything is deleted.
-        // Why: a crate that keeps a version has the newest finished one, which is never one of the deletions
-        // below, so the link is moved to it; a crate that keeps none loses the link,
-        // because every version the link could name is about to go.
+        // Why: the version chosen below is the newest finished one among the versions the plan keeps,
+        // so it is never one of the deletions, and the link is moved to it;
+        // a crate that keeps none loses the link, because every version the link could name is about to go,
+        // which is the state a crate no lock names reaches.
         // Either way a run killed at any later point leaves a link that resolves or none at all.
         // What: the links this pass removed, so a failure on a later crate says what already went.
         // Why: no version directory has been removed yet, and the failure must not claim that nothing was.

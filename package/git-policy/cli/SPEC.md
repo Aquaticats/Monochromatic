@@ -4241,6 +4241,13 @@ A worktree whose branch a merge landed is removed by those same routes,
  so its birth time is the add's.
  A file system that records no birth time for it says nothing,
  and the worktree is then kept as it is kept when a process's own start cannot be read.
+ A hidden process whose kernel-shown program name is on the wrapper's short list of programs is gone past instead,
+ and the notice names the program and says the removal went on past a listed program:
+ the list holds `kscreenlocker_g`,
+ adding a program is a change to the wrapper and never a setting,
+ and it gives up that a listed program which really works in the worktree loses that folder
+ (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/native/worktree/worktree_process_inside.rs`,
+ issue 6321).
  A worktree the service keeps is named in a record under the common Git directory,
  `monochromatic-git-policy-cli/kept-worktree-notices`,
  which the next wrapper command in any worktree of that repository shows once,
@@ -12011,6 +12018,34 @@ neither creates a commit,
 so there is no merge for a side reference to keep,
 and that command still ends on Git's own refusal once the wait is over,
 with nothing changed.
+
+A merge typed with an option the wrapper passes to Git unchanged waits in that state too,
+which is the owner's answer of 2026-12-04
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A merge typed with an option the wrapper passes to Git waits for the open merge first").
+`merge_options.rs` forwards a strategy,
+`--squash`,
+`--no-commit`,
+`--ff-only`,
+`--edit`,
+an abbreviation Git accepts,
+a merge of several commits,
+and every other option it does not read,
+and such a command never becomes a merge this wrapper made.
+So it waits under the same bound and with the same lines as a merge the wrapper completes,
+and then the whole command is passed to native Git unchanged,
+with nothing saved and no side reference made for it:
+a merge that ends inside the wait lands as Git lands it on a free checkout,
+and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
+which beside a merge still open is Git's own refusal,
+with status 128,
+`error: Merging is not possible because you have unmerged files.`,
+`fatal: Exiting because of an unresolved conflict.` and nothing changed.
+A command on the merge that is open names no commit to merge,
+so `git merge --abort`,
+`git merge --continue` and `git merge --quit` reach native Git at once,
+as they do without the wait:
+a wait in front of them would make a person wait a minute to drop a merge they have decided against.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
