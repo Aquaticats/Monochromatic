@@ -200,7 +200,7 @@ export function residentOf({
 }
 
 /**
- One direct child of a session the age test judges a hook run, with what the pass read of it.
+ One direct child of a session the hook-run test judges a run, with what the pass read of it.
  */
 type HookCandidate = Readonly<{
   /**
@@ -285,12 +285,11 @@ export function readingOf({
       return entry !== undefined;
     },);
   /**
-   The children the age test judges hook runs, each with what the pass read of it and how long it has lived.
+   The children the hook-run test judges runs, each with what the pass read of it and how long it has lived.
    */
   const hookRuns: HookCandidate[] = [];
   /**
-   The children that started late enough to be a hook run and whose `cgroup` line could not be read, so none of their age was
-   judged.
+   The children that have the shape of a hook run and whose `cgroup` line could not be read, so none of them was judged.
    */
   let notClassified = 0;
   for (const child of children) {
@@ -365,7 +364,7 @@ export function readingOf({
 
  @param toolCgroupLeaf - last component of the tool cgroup's path
 
- @param notClassified - children that started late enough to be a hook run and whose `cgroup` line could not be read
+ @param notClassified - children that have the shape of a hook run and whose `cgroup` line could not be read
 
  @returns the state that left the session without a hook run
 
