@@ -68,6 +68,9 @@ export {
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
 export {
+  problemsOfTwoBriefsOnOneFile,
+} from './two-briefs-that-name-one-file.ts';
+export {
   CEILING_ROUNDS,
   CUT_LINE_AGE_SECONDS,
   CUT_TEXTS,

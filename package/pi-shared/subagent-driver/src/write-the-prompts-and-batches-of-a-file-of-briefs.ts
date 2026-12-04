@@ -45,6 +45,7 @@ import {
   requiredText,
 } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
+import { problemsOfTwoBriefsOnOneFile, } from './two-briefs-that-name-one-file.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
 /**
@@ -226,6 +227,16 @@ const read = briefsOfAFile({
  */
 const problems = [
   ...read.problems,
+  // A brief is checked against its neighbours only once every brief of the file could be read: a brief left out would silence the
+  // check that keeps two rounds off one file.
+  ...((read.problems
+    .length
+    === 0)
+    ? problemsOfTwoBriefsOnOneFile({
+      briefs: read.briefs,
+      file: briefsFile,
+    },)
+    : []),
   ...((frameGiven === '') ? [] : (isRoundFrameName(frameGiven,)
     ? []
     : [`--frame-for-a-driver-host-round names no frame this package has: it reads ${ROUND_FRAME_NAMES.join(', ',)}, and it was given "${frameGiven}".`])),
