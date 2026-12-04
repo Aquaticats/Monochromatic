@@ -1081,3 +1081,304 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
 }
 
 //endregion
+
+//region Every state a corrected copy can be in, judged and reported
+
+/// What:
+///  A commit name the fixture's gitlink entry holds.
+///  Nothing reads it: only the entry's mode decides what the record makes of the path.
+/// Why:
+///  `update-index --cacheinfo` wants a name of the right width, and a gitlink's own name is a commit's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_GITLINK_COMMIT = '1111111111111111111111111111111111111111';
+/// ```
+const A_GITLINK_COMMIT: &str = "1111111111111111111111111111111111111111";
+
+/// What:
+///  A named pipe at `path`, which the kernel makes with `mkfifo(2)`.
+/// Why:
+///   A copy that was a FIFO is one of the states a worktree copy can be in,
+///  and the install must judge it as a conflict without blocking on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkfifo(path, 0o600);
+/// ```
+fn make_a_named_pipe(path: &Path) {
+    use std::os::unix::ffi::OsStrExt as _;
+    // The path as the NUL-terminated bytes `mkfifo` reads.
+    let name: std::ffi::CString =
+        std::ffi::CString::new(path.as_os_str().as_bytes()).expect("no NUL in a fixture path");
+    // SAFETY: `name` is NUL-terminated and outlives the call.
+    let made: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
+    assert_eq!(made, 0, "a named pipe at {}", path.display());
+}
+
+/// What:
+///  Every state a corrected copy can be in is judged as it was,
+///  and the paths that are rewritten and the paths that conflict are the ones the person is told about.
+/// Why:
+///   The record and the install are the two places a state is judged,
+///  so a change to how the install reads the copy must leave both answers as they were:
+///  a symbolic link, a gitlink, a path with no settled entry, a missing copy,
+///  a hard-linked copy and a named pipe are each left alone and never rewritten.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // prepare nine paths in nine states; records === ['plain.txt', 'later.txt']; install reports one rewritten and one conflict
+/// ```
+#[test]
+fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
+    let root: PathBuf = fixture("worktree-completion-states");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    // What: the two copies that are records, each holding the bytes the correction replaced.
+    // Why:  one of them is edited after its record, so both lists the install answers are exercised.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(repo, 'plain.txt'), 'plain'); writeFileSync(join(repo, 'later.txt'), 'later');
+    // ```
+    let recorded: [(&str, &[u8]); 2] = [("plain.txt", b"plain"), ("later.txt", b"later")];
+    for (name, bytes) in recorded {
+        std::fs::write(repo.join(name), bytes).expect("a copy of a corrected path");
+    }
+    // A copy that already holds the corrected bytes is left alone, without a record.
+    std::fs::write(repo.join("done.txt"), b"done\n").expect("a completed copy");
+    // A copy an edit changed, a copy a link replaced, a copy shared with another name, and a pipe where a file was.
+    std::fs::write(repo.join("edited.txt"), b"an edit").expect("an edited copy");
+    std::fs::write(repo.join("linked-target.txt"), b"linked").expect("an edited copy");
+    std::os::unix::fs::symlink(repo.join("linked-target.txt"), repo.join("linked.txt"))
+        .expect("a symbolic link where a copy was");
+    std::fs::write(repo.join("hard.txt"), b"hard").expect("a shared copy");
+    std::fs::hard_link(repo.join("hard.txt"), repo.join("hard-other.txt")).expect("a second name");
+    make_a_named_pipe(repo.join("pipe.txt").as_path());
+    // What: the corrected blob of every path the private index points at.
+    // Why:  the record is made from the settled entry, so every path has one except the unmerged one and the gitlink.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const correctedOf = (name) => hashObjectWriteSync(`${name} corrected\n`);
+    // ```
+    let corrected_of = |name: &str| -> String {
+        return crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            repo.as_path(),
+            root.join(format!("corrected-{name}")).as_path(),
+            format!("{name} corrected\n").as_bytes(),
+        );
+    };
+    // What: the changed paths whose index entries hold a corrected blob.
+    // Why:  `plain.txt` and `later.txt` are the two whose copies still hold the bytes a correction replaced.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const correctionOf = (name, before) => ({ path: name, mode: 'regular', original: before, replacement: `${name} corrected\n` });
+    // ```
+    let mut changes: Vec<InstallChange> = Vec::new();
+    for (name, bytes) in recorded {
+        changes.push(InstallChange {
+            path: name.as_bytes().to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(bytes),
+            replacement: Rc::from(format!("{name} corrected\n").into_bytes()),
+        });
+    }
+    for name in [
+        "done.txt",
+        "edited.txt",
+        "linked.txt",
+        "hard.txt",
+        "pipe.txt",
+        "missing.txt",
+    ] {
+        changes.push(InstallChange {
+            path: name.as_bytes().to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(format!("{name} before").into_bytes()),
+            replacement: Rc::from(format!("{name} corrected\n").into_bytes()),
+        });
+    }
+    // The gitlink's correction: a submodule takes no corrected worktree copy at all.
+    changes.push(InstallChange {
+        path: b"sub".to_vec(),
+        mode: CandidateMode::Gitlink,
+        original: Rc::from(b"a gitlink".as_slice()),
+        replacement: Rc::from(b"a gitlink\n".as_slice()),
+    });
+    // A path the index has no settled entry for at all.
+    changes.push(InstallChange {
+        path: b"unsettled.txt".to_vec(),
+        mode: CandidateMode::Regular,
+        original: Rc::from(b"unsettled".as_slice()),
+        replacement: Rc::from(b"unsettled\n".as_slice()),
+    });
+    for (name, bytes) in recorded {
+        // What: the blob of the bytes the copy holds, written into the object store.
+        // Why:  a record names both blobs, and the store holds only what this control writes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // hashObjectWriteSync(bytes);
+        // ```
+        let _original: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            repo.as_path(),
+            root.join(format!("original-{name}")).as_path(),
+            bytes,
+        );
+        git(
+            repo.as_path(),
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                "100644",
+                corrected_of(name).as_str(),
+                name,
+            ],
+        );
+    }
+    // `done.txt` also holds a corrected entry, and so do the states whose copies are not files at all.
+    for name in [
+        "done.txt",
+        "edited.txt",
+        "linked.txt",
+        "hard.txt",
+        "pipe.txt",
+        "missing.txt",
+    ] {
+        git(
+            repo.as_path(),
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                "100644",
+                corrected_of(name).as_str(),
+                name,
+            ],
+        );
+    }
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            "160000",
+            A_GITLINK_COMMIT,
+            "sub",
+        ],
+    );
+    let context: GitContext = git_context();
+    let records: Vec<AddedPath> = selected_worktree_records(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        repo.join(".git").join("index").as_path(),
+        ObjectFormat::Sha1,
+        changes.as_slice(),
+    )
+    .expect("records");
+    // What: the paths the pass recorded, which are the two whose copies still held the bytes it replaced.
+    // Why:  a record is what makes the install touch a copy, so this list is the first of the two judgements.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(records.map((record) => record.path)).toEqual(['plain.txt', 'later.txt']);
+    // ```
+    let mut recorded_paths: Vec<Vec<u8>> = Vec::new();
+    for record in &records {
+        recorded_paths.push(record.path.clone());
+    }
+    assert_eq!(
+        recorded_paths,
+        vec![b"plain.txt".to_vec(), b"later.txt".to_vec()],
+        "only the copies that still hold the bytes their correction replaced are recorded"
+    );
+    // The edit that lands between the record and the install, which makes the second judgement a conflict.
+    std::fs::write(repo.join("later.txt"), b"an edit after the record").expect("the later edit");
+    let installed: InstallResult = install_added_worktree_files(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        records.as_slice(),
+        None,
+    )
+    .expect("install");
+    assert_eq!(
+        installed.rewritten,
+        vec![b"plain.txt".to_vec()],
+        "the one copy that still holds the bytes it replaced is rewritten"
+    );
+    assert_eq!(
+        installed.conflicted,
+        vec![b"later.txt".to_vec()],
+        "the copy edited after its record is reported as one that changed"
+    );
+    // What: every state's own answer, after the install has run over all of them.
+    // Why:  a copy the pass did not record must be left exactly as it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readFileSync(join(repo, 'done.txt'))).toEqual('done\n'); expect(isFifo(pipe)).toBe(true);
+    // ```
+    assert_eq!(
+        std::fs::read(repo.join("plain.txt")).expect("rewritten"),
+        b"plain.txt corrected\n",
+        "the recorded copy holds the corrected bytes"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("done.txt")).expect("left alone"),
+        b"done\n",
+        "a copy that already held the corrected bytes is left alone"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("edited.txt")).expect("left alone"),
+        b"an edit",
+        "a copy somebody edited is kept"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("later.txt")).expect("left alone"),
+        b"an edit after the record",
+        "the copy edited after its record is kept"
+    );
+    assert!(
+        std::fs::symlink_metadata(repo.join("linked.txt"))
+            .expect("the link")
+            .file_type()
+            .is_symlink(),
+        "a symbolic link where a copy was is left as a link"
+    );
+    {
+        use std::os::unix::fs::FileTypeExt as _;
+        assert!(
+            std::fs::symlink_metadata(repo.join("pipe.txt"))
+                .expect("the pipe")
+                .file_type()
+                .is_fifo(),
+            "a named pipe is left as a pipe"
+        );
+    }
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        assert_eq!(
+            std::fs::symlink_metadata(repo.join("hard.txt"))
+                .expect("the shared copy")
+                .nlink(),
+            2,
+            "a hard-linked copy keeps both of its names"
+        );
+    }
+    assert!(
+        !repo.join("missing.txt").exists(),
+        "a corrected path with no copy gets none"
+    );
+    assert!(
+        !repo.join("unsettled.txt").exists(),
+        "a path the index has no settled entry for gets no copy"
+    );
+    remove(root.as_path());
+}
+
+//endregion
