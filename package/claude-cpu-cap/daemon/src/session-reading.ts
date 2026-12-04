@@ -13,6 +13,10 @@
  child at all on a host whose tool cgroup directory does not exist, which is a host where a tool command would look like a hook
  run. A standing server that starts late reads as a hook run, which is the known false positive of this test.
 
+ A session with no judged hook run keeps which of those states it is in, so its alert line can tell that none is open from
+ that none could be told. Children whose `cgroup` line could not be read are named there only when no run was judged; beside a
+ judged run the line names the oldest one and says nothing of them.
+
  @module
  */
 
@@ -31,6 +35,7 @@ import {
 } from './process-table.ts';
 import type { SessionKind, } from './session-kinds.ts';
 import type {
+  HookRunReading,
   SessionLimits,
   SessionReading,
 } from './types.ts';
@@ -101,8 +106,21 @@ export function isOutsideToolCgroup({
 }
 
 /**
- Tells whether a direct child of a session can be judged a hook run: outside the tool cgroup, its `cgroup` line readable, and
- started after the session by the offset a standing server is not.
+ Why one direct child of a session is not judged a hook run, or that it is.
+
+ The conditions are tested in the order a child fails them first, so a pass can say what left a child out of the age test and
+ an alert line can say why a session has no hook run at all. A child that started before the offset is told so whatever its
+ `cgroup` line says, because a standing server is not a hook run at any cgroup.
+ */
+export type HookRunVerdict =
+  | 'hook-run'
+    | 'host-cannot-tell'
+    | 'started-too-soon'
+    | 'cgroup-line-unreadable'
+    | 'inside-tool-cgroup';
+
+/**
+ Reads why one direct child of a session is not judged a hook run, or that it is.
 
  @param entry - the child, as its `stat` line reported it
 
@@ -114,14 +132,14 @@ export function isOutsideToolCgroup({
 
  @param canTellHookRuns - whether this host has the tool cgroup at all
 
- @returns whether the child is judged by its age
+ @returns the first condition the child fails, or that it meets every one
 
  @example
  ```ts
- isHookRun({ entry: child, details, session, toolCgroupLeaf: 'claude-code-bash', canTellHookRuns: true, },); // true for a hook run 300 s into a session
+ hookRunVerdict({ entry: child, details, session, toolCgroupLeaf: 'claude-code-bash', canTellHookRuns: true, },); // 'hook-run'
  ```
  */
-export function isHookRun({
+export function hookRunVerdict({
   entry,
   details,
   session,
@@ -133,15 +151,18 @@ export function isHookRun({
   session: ProcessEntry;
   toolCgroupLeaf: string;
   canTellHookRuns: boolean;
-}>,): boolean {
-  if (!canTellHookRuns) return false;
+}>,): HookRunVerdict {
+  if (!canTellHookRuns) return 'host-cannot-tell';
+  if (((entry.startTicks - session.startTicks) / CLOCK_TICKS_PER_SECOND) < HOOK_RUN_START_OFFSET_SECONDS) {
+    return 'started-too-soon';
+  }
   // A cgroup line that could not be read says nothing about the process, so its age is never judged.
-  if (details.cgroupPath === ABSENT) return false;
+  if (details.cgroupPath === ABSENT) return 'cgroup-line-unreadable';
   if (!isOutsideToolCgroup({
     details,
     toolCgroupLeaf,
-  },)) return false;
-  return ((entry.startTicks - session.startTicks) / CLOCK_TICKS_PER_SECOND) >= HOOK_RUN_START_OFFSET_SECONDS;
+  },)) return 'inside-tool-cgroup';
+  return 'hook-run';
 }
 
 /**
@@ -267,19 +288,32 @@ export function readingOf({
    The children the age test judges hook runs, each with what the pass read of it and how long it has lived.
    */
   const hookRuns: HookCandidate[] = [];
+  /**
+   The children that started late enough to be a hook run and whose `cgroup` line could not be read, so none of their age was
+   judged.
+   */
+  let notClassified = 0;
   for (const child of children) {
     /**
      What the pass read of that child.
      */
     const detail = details.get(child.pid,);
     if (detail === undefined) continue;
-    if (!isHookRun({
+    /**
+     The first condition that child fails, or that it meets every one.
+     */
+    const verdict = hookRunVerdict({
       entry: child,
       details: detail,
       session,
       toolCgroupLeaf,
       canTellHookRuns,
-    },)) continue;
+    },);
+    if (verdict === 'cgroup-line-unreadable') {
+      notClassified += 1;
+      continue;
+    }
+    if (verdict !== 'hook-run') continue;
     hookRuns.push({
       entry: child,
       details: detail,
@@ -290,7 +324,7 @@ export function readingOf({
     });
   }
   /**
-   The oldest hook run, or nothing when none could be told.
+   The oldest hook run, or nothing when none was judged.
    */
   const [oldest,] = hookRuns.toSorted(function oldestFirst(
     left: HookCandidate,
@@ -299,7 +333,7 @@ export function readingOf({
     return right.ageSeconds - left.ageSeconds;
   },);
   /**
-   What the pass saw, before the hook run of a session that has one is added.
+   What the pass saw of the session.
    */
   const reading: SessionReading = {
     pid: session.pid,
@@ -314,27 +348,89 @@ export function readingOf({
       details,
       pids: outside,
     },),
+    hookRun: oldest === undefined
+      ? noHookRunOf({
+        canTellHookRuns,
+        toolCgroupLeaf,
+        notClassified,
+      },)
+      : oldestHookRunOf(oldest,),
   };
-  if (oldest === undefined) return reading;
+  return reading;
+}
+
+/**
+ Names the state of a session whose pass judged no hook run: none open, a host that cannot tell, or children never judged.
+
+ @param canTellHookRuns - whether this host has the tool cgroup at all
+
+ @param toolCgroupLeaf - last component of the tool cgroup's path
+
+ @param notClassified - children that started late enough to be a hook run and whose `cgroup` line could not be read
+
+ @returns the state that left the session without a hook run
+
+ @example
+ ```ts
+ noHookRunOf({ canTellHookRuns: true, toolCgroupLeaf: 'claude-code-bash', notClassified: 0, },); // { state: 'none-open' }
+ ```
+ */
+function noHookRunOf({
+  canTellHookRuns,
+  toolCgroupLeaf,
+  notClassified,
+}: Readonly<{
+  canTellHookRuns: boolean;
+  toolCgroupLeaf: string;
+  notClassified: number;
+}>,): HookRunReading {
+  if (!canTellHookRuns) {
+    return {
+      state: 'host-cannot-tell',
+      toolCgroupLeaf,
+    };
+  }
+  if (notClassified > 0) {
+    return {
+      state: 'children-not-classified',
+      children: notClassified,
+    };
+  }
+  return { state: 'none-open', };
+}
+
+/**
+ Reads what a pass saw of the oldest hook run it judged.
+
+ @param entry - the run, as its `stat` line reported it
+
+ @param details - what the pass read of the run
+
+ @param ageSeconds - how long the run has lived, in seconds
+
+ @returns the state of the session's hook runs, naming that run
+
+ @example
+ ```ts
+ oldestHookRunOf({ entry: child, details, ageSeconds: 300, },); // { state: 'oldest', pid: 4243, program: 'node', ageSeconds: 300 }
+ ```
+ */
+function oldestHookRunOf({
+  entry,
+  details,
+  ageSeconds,
+}: HookCandidate,): HookRunReading {
   /**
-   The process of the oldest hook run, what the pass read of it, and its age.
+   The program the run is, by its executable's base name, which is empty when the link could not be read.
    */
-  const {
-    entry,
-    details: hookDetails,
-    ageSeconds,
-  } = oldest;
-  /**
-   The program the hook run is, by its executable's base name, or the kernel's own name for it.
-   */
-  const program = hookDetails?.program ?? ABSENT;
+  const { program, } = details;
   return {
-    ...reading,
-    oldestHookRun: {
-      pid: entry.pid,
-      program: program === ABSENT ? entry.comm : program,
-      ageSeconds,
-    },
+    state: 'oldest',
+    pid: entry.pid,
+    program: program === ABSENT
+      ? entry.comm
+      : program,
+    ageSeconds,
   };
 }
 
@@ -387,9 +483,14 @@ export function valueOfKind({
 }>,): number {
   if (kind === 'processes') return reading.processes;
   if (kind === 'resident-memory') return reading.residentMib;
-  return reading.oldestHookRun
-    ?.ageSeconds
-    ?? 0;
+  /**
+   What the pass saw of the session's hook runs.
+   */
+  const { hookRun, } = reading;
+  // A session with no judged hook run reads 0, below every limit but a limit of 0: the positive control fires on it, and the
+  // alert line says which state left the session without a run, so the 0 is never read as a measurement of nothing.
+  if (hookRun.state !== 'oldest') return 0;
+  return hookRun.ageSeconds;
 }
 
 /**

@@ -163,6 +163,10 @@ What cannot be told is never judged by age and never alerts by age:
   which is a host where a tool command would itself read as a hook run.
   The pass says so once with `SESSION-WATCH-CANNOT-TELL`.
 
+A session's alert line names which of those states left it without a judged run,
+and says `no hook run open` when every child was judged and none was one;
+the three clauses stand in "What the owner sees".
+
 Two limits of that test are known:
 
 - a standing server that starts more than 60 seconds after its session reads as a hook run,
@@ -206,9 +210,20 @@ naming the session's process id,
 each kind that passed with its value and its limit,
 the descendant count,
 the summed resident memory,
-how many of them are outside the tool cgroup and the oldest hook run with its program.
+how many of them are outside the tool cgroup,
+and the hook runs:
+the oldest run judged with its program,
+or,
+when no run was judged,
+which of three states left it unjudged.
+Those three read `no hook run open`,
+`no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command`,
+and `no hook run told: the cgroup line of <n> children could not be read`.
 The lines below were produced by a pass of this package on this host at 2026-12-03T05:19:52Z with every limit at 0,
-which is the positive control:
+which is the positive control;
+its last clause is the wording before the change of 2026-12-03 that split those three states apart
+(commit `6fa32ccdcd`),
+and a pass of the code since that change reads one of the three clauses above in its place.
 
 ```text
 ALERT session 2028283 session-processes=16 (limit 0), session-resident-mib=226 (limit 0), session-hook-run-age-s=0.0 (limit 0); 16 descendants, 226 MiB resident, 2 of them outside the tool cgroup, no hook run could be told
