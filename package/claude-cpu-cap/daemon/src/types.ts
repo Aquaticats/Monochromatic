@@ -356,3 +356,34 @@ export type NotifyDesktop = (notification: Readonly<{
   title: string;
   body: string;
 }>) => void;
+
+/**
+ Which of the two things the watcher's hook-run watch does: name a run it would end, or end it.
+
+ The unit starts the watcher with the word in `CPU_WATCH_HOOK_RUN_MODE`, and the repository's unit file starts it in
+ `report`: the measurement of 2026-12-04 covered twenty minutes of one day, so a day of lines from every real session is read
+ before the word is changed to `end`.
+ */
+export type HookRunEndingMode =
+  | 'report'
+    | 'end';
+
+/**
+ The signal boundary the hook-run watch sends through, and the interval between two of its passes.
+
+ A test hands it one that records instead of sending, which is how every control runs on stand-in sessions.
+ */
+export type HookRunEnding = Readonly<{
+  /**
+   Whether a run that makes no progress is ended, or only named as one that would be.
+   */
+  mode: HookRunEndingMode;
+  /**
+   Milliseconds between two passes, which is the only clock the test has: the count of intervals it waits is measured in this.
+   */
+  intervalMs: number;
+  /**
+   Sends one signal to one process.
+   */
+  send: (request: Readonly<{ pid: number; signal: NodeJS.Signals }>) => void;
+}>;

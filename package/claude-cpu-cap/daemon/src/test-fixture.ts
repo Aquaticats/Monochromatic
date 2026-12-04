@@ -24,6 +24,7 @@ export {
   notificationRecorder,
   writeMeminfo,
   writeProcess,
+  writeProcessProgress,
   writeUptime,
 } from './test-fixture-processes.ts';
 
