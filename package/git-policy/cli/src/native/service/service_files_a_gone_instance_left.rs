@@ -28,7 +28,7 @@
 //! ```ts
 //! if (aServiceIsThere(runtimeDir, instance)) return;
 //! const claim = claim(socketPath(runtimeDir, instance)); if (!claim.held) return;
-//! for (const path of [notePath(runtimeDir, instance), socketPath(runtimeDir, instance)]) await rm(path);
+//! for (const path of [notePath(runtimeDir, instance), pidNote(socketDir, instance), socketPath(runtimeDir, instance)]) await rm(path);
 //! claim.release();
 //! ```
 
@@ -42,14 +42,16 @@ use std::path::PathBuf;
 
 /// What:
 ///  Removes the files that say an instance has a service once that service is gone:
-/// its note,
+/// the note that names its worktree,
+/// the note that names its process,
 /// its socket file,
 /// and the claim file a takeover of its address left.
 /// Why:
 ///   A service killed at any instruction leaves its socket file where it was,
 /// and a file that stays makes the survey count the instance again and the next sweep end it again.
 /// The worktree is gone,
-/// so nothing will make that address listen again.
+/// so nothing will make that address listen again,
+/// and a service removes the note that names its own process only as its run ends.
 ///  Nothing is removed while a service of the instance is still there,
 /// nor while a takeover of its address is in flight:
 /// a worktree made again while a survey was worked through is the same instance,
@@ -78,6 +80,17 @@ pub fn forget_stopped_instance(
     // const socket = socketPath(runtimeDir, instance);
     // ```
     let socket: PathBuf = socket_path(runtime_dir, instance);
+    // What: The note that names the process of this instance's service, beside the address.
+    // Why:  it is the one record a service removes only as its own run ends, so a killed service leaves it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processNote = pidNote(dirname(socket), instance);
+    // ```
+    let process_note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        socket.parent().unwrap_or(runtime_dir),
+        instance,
+    );
     // What: The one look that says whether a service of this instance is there now, with no wait.
     // Why:  a live service's address and note are its own to remove, and a survey is a look taken earlier.
     //
@@ -105,10 +118,10 @@ pub fn forget_stopped_instance(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'held': for (const path of [notePath(...), socket]) await rm(path); drop(taken);
+        // case 'held': for (const path of [notePath(...), processNote, socket]) await rm(path); drop(taken);
         // ```
         Ok(crate::service_address_takeover_claim::Claim::Held(taken)) => {
-            for path in [note_path(runtime_dir, instance), socket] {
+            for path in [note_path(runtime_dir, instance), process_note, socket] {
                 if let Err(error) = std::fs::remove_file(path.as_path())
                     && error.kind() != std::io::ErrorKind::NotFound
                 {
