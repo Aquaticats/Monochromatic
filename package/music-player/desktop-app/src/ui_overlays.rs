@@ -41,20 +41,21 @@ use crate::ui_files::{
 /// Imports the pure models of the overlays.
 use crate::ui_overlays_model::{
     Hold,
-    feedback_rows,
     first_run_view,
     visible_time_ms,
+};
+/// Imports the one model that carries the overlay's rows to the window.
+use crate::ui_overlays_rows::{
+    feedback_items,
+    publish_feedback_rows,
 };
 /// Imports the model builder and the state reader of the screen.
 use crate::ui_screen::{
     model_of,
     read_state,
 };
-/// Imports the window and the generated feedback row type.
-use crate::{
-    AppWindow,
-    FeedbackItem,
-};
+/// Imports the window the overlay is drawn in.
+use crate::AppWindow;
 
 /// What:
 /// `OverlayState` is the feedback queue,
@@ -342,17 +343,8 @@ fn expire(window: &AppWindow) {
 /// both sit above the track area,
 /// so they are projected from the same state read.
 pub(crate) fn project(window: &AppWindow) {
-    let rows = feedback_rows(&overlays().borrow().queue);
-    let mut items: Vec<FeedbackItem> = Vec::with_capacity(rows.len());
-    for row in rows {
-        items.push(FeedbackItem {
-            id: row.id.as_str().into(),
-            text: row.text.as_str().into(),
-            kind: row.kind,
-            action_label: row.action_label.as_str().into(),
-        });
-    }
-    window.set_feedback_items(model_of(items));
+    let items = feedback_items(&overlays().borrow().queue);
+    publish_feedback_rows(window, items);
     let first_run = read_state(first_run_view);
     window.set_first_run_state(if first_run.is_some() { 1 } else { 0 });
     if let Some(view) = first_run {
