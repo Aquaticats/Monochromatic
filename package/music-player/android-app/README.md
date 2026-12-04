@@ -206,6 +206,12 @@ They cover the Compose call sites that no pure function can reach:
   the outer edges of the control line up with the outer edges of the elapsed and total time labels,
   in one row the Shuffle segment takes exactly the width the other three segments leave after their shared edges,
   and every segment keeps its width when the mode moves.
+- where the feedback overlay floats (D29, D83),
+  in `FeedbackOverlayPlacementWiringTest` on the folded cover:
+  an Undo message's bottom edge sits 16 dp above the transport deck's top edge,
+  and the deck and the track viewport keep every edge while the message is shown and after it is dismissed.
+  Both cases failed on the placement that put the overlay at the page's bottom edge:
+  the message's bottom edge was 232 dp below the deck's top edge there.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
   a title that fits or fits nowhere keeps the word `Open`,
@@ -481,6 +487,40 @@ and the per-frame count of glyph pixels inside the band,
 are in
 [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
 (the round that took them is unapproved and non-final).
+
+## The feedback overlay
+
+The transient feedback messages
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
+`Copy filename` and `File details` copies,
+the `Move to trash` Undo,
+and the two-line errors)
+float over the list,
+not at the player's bottom edge (D29, D83).
+[`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
+the container is aligned to the bottom start edge of the page and padded
+16 dp above the transport deck's **measured** top edge,
+16 dp from the start and end edges,
+and the messages inside it stay at their content width and left alignment.
+The deck reports its own height through `Modifier.reportsDeckHeight`
+(`playerContent` hands it up),
+because the deck takes its content height:
+it grows when the mode control takes more rows or the text size grows,
+and a fixed offset would cover the mode control exactly in those cases.
+Above the deck,
+the `Undo` message used to cover the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
+the Fold's cover display.
+
+The container floats over the page and reserves nothing in it,
+so the deck,
+the track viewport and the folder browser keep their bounds when a message appears,
+expires or is dismissed (D83).
+On the first-run pane,
+which draws no deck,
+the overlay keeps the 16 dp bottom edge instead.
+On the unfolded screen with a crease it spans the left pane only, over that pane's folder list,
+and ends before the crease band (E2, D110),
+and its message hops whole past the tabletop band (E3).
 
 ## Keyboard and focus
 
