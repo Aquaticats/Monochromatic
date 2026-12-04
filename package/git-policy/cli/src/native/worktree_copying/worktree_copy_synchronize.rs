@@ -30,10 +30,7 @@ use crate::worktree_copy_error::{
 };
 use crate::worktree_copy_journal::create_journal;
 use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
-use crate::worktree_copy_notices::{
-    left_out_notices,
-    registration_changed,
-};
+use crate::worktree_copy_notices::registration_changed;
 use crate::worktree_copy_selection::CopySelection;
 use crate::worktree_copy_stage::{
     StagedSnapshot,
