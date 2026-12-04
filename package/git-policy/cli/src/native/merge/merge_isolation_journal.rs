@@ -73,13 +73,15 @@ pub const MERGE_INTENT_DIRECTORY: &str = MERGE_INTENT_FOLDER.current;
 
 /// Schema version of an intent record.
 ///  Version 2 adds the capture of the person's own work in the paths the merge changes;
-/// a record of version 1 holds none,
-/// and both are read.
-pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 2;
+/// version 3 adds the ref that was typed,
+/// which the next command merges again on a branch that moved;
+/// a record of an earlier version holds neither,
+/// and every version is read.
+pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 3;
 
 /// The versions an earlier release wrote,
 /// which this one still recovers.
-pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1];
+pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2];
 
 /// Suffix of an intent record's file name.
 const RECORD_SUFFIX: &str = ".json";
@@ -98,7 +100,7 @@ const SETTLED_SUFFIX: &str = "settled";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MergeIntent = { owner: TransactionOwner; repositoryRoot: string; targetRef?: string; oldOid: string; newOid: string; sideRef?: string };
+/// type MergeIntent = { owner: TransactionOwner; repositoryRoot: string; targetRef?: string; oldOid: string; newOid: string; sideRef?: string; typedRef?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MergeIntent {
@@ -127,6 +129,20 @@ pub struct MergeIntent {
     /// or nothing for a merge whose paths held none of it
     /// (`merge_isolation_carry_parts.rs`).
     pub carried: Option<Capture>,
+    /// What:
+    ///  The full ref name the person typed,
+    ///  kept only when this merge was saved because another merge was open,
+    ///  and nothing for every other merge.
+    /// Why:
+    ///   A merge saved beside an open merge is one the next command may make again on the head that merge
+    ///  concludes at,
+    ///  and making it again means resolving the name the person typed as it points by then
+    ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    ///  "After the open merge is concluded,
+    ///  the next git command merges the typed branch again").
+    ///  A name that names no ref when the merge is saved is kept as nothing,
+    ///  so a `FETCH_HEAD` another fetch repoints is never merged again.
+    pub typed_ref: Option<String>,
 }
 
 /// What:
@@ -198,6 +214,9 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
     }
     if let Some(carried) = &intent.carried {
         writer.raw("carried", encode(carried).as_str());
+    }
+    if let Some(typed) = &intent.typed_ref {
+        writer.string("typedRef", typed.as_str());
     }
     return format!("{}\n", writer.finish());
 }
@@ -285,6 +304,11 @@ pub fn parse_merge_intent(bytes: &[u8]) -> Option<MergeIntent> {
         carried: match map.get("carried") {
             Some(value) => Some(decode(value)?),
             None => None,
+        },
+        // A record of a version before 3 holds none, and a merge it names is left where it was saved.
+        typed_ref: match string_field(&map, "typedRef") {
+            Some(name) if !name.is_empty() => Some(String::from(name)),
+            _ => None,
         },
     });
 }

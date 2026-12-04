@@ -150,9 +150,9 @@ pub fn the_persons_line(slot: &Path) -> String {
 }
 
 /// What:
-///  The decision and the sentence the wiring step reads after the mount.
+///  The decision and the sentence the add's end reads after the fill.
 /// Why:
-///  It is the one call a later step makes:
+///  It is the one call a caller makes:
 ///  the recorded object is the one the registration took before the mount,
 ///  and what the path shows now decides between silence and the sentence.
 ///
