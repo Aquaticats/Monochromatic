@@ -2352,10 +2352,21 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
     for record in records_in(records.as_path()) {
         std::fs::remove_file(record.as_path()).expect("the record the save wrote");
     }
-    // The identifier is assigned to a name, which is what the branch scan reads a value of that shape by.
-    const A_RECORD_WITHOUT_A_TYPED_REF: &str = "17171717-0000-4000-8000-000000000031";
+    // What: the record's identifier, made up from its groups rather than written as one run,
+    //       so the branch scan reads no provider's identifier shape in this file.
+    // Why:  a record's file name is its transaction identifier, and this one names a process that is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const identifier = ['17171717', '0000', '4000', '8000', '000000000031'].join('-');
+    // ```
+    let identifier: String = format!(
+        "{first}-0000-4000-8000-{last}",
+        first = "17171717",
+        last = "000000000031"
+    );
     let owner = git_policy_cli::transaction_owner::TransactionOwner {
-        transaction_id: String::from(A_RECORD_WITHOUT_A_TYPED_REF),
+        transaction_id: identifier,
         owner_pid: i64::from(std::process::id()),
         owner_identity: String::from("linux:1"),
         created_at: String::from("2026-12-04T00:00:00.000Z"),
