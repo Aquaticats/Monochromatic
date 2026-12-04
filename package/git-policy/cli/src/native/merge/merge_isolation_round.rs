@@ -352,8 +352,9 @@ pub(crate) fn attempt_round(
             .as_slice(),
     );
     // What: a merge whose own paths the merge that is open holds unmerged stops before the first write.
-    // Why:  those bytes are a resolution in progress: no layer of this command's carry may take them, and no later command
-    //       may write over them, so the one refusal `SPEC.md` allows here is taken with the paths named.
+    // Why:  those bytes are a resolution in progress: no layer of this command's carry may take them, so in this state the
+    //       merge can be neither carried nor held, and without this refusal it would be left to native Git, which ends it
+    //       with status 128 and its own conflict words (measured, `resume-binary-red-01` in the round's report).
     if let Some(open) = open_merge.as_ref()
         && let Some(line) =
             the_paths_the_open_merge_holds_refusal(reference.as_str(), open, incoming.as_slice())

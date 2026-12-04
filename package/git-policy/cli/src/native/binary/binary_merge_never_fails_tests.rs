@@ -2056,11 +2056,14 @@ fn a_second_merge_with_a_conflict_of_its_own_still_stops() {
 ///  with the paths, that merge and both ways to end it named,
 ///  and the open merge is left exactly as it was.
 /// Why:
-///  Holding this merge instead would write over the conflict stages the open merge keeps in the index
-///  and over the bytes someone is resolving in those paths,
-///  so the one refusal `SPEC.md` allows here is taken before the first write.
-///  The red arm is this control with that refusal taken out:
-///  it then fails on the state of the open merge, which is the work the refusal keeps.
+///  In this state the merge can be neither carried nor held:
+///  the carry refuses a path whose index holds conflict stages,
+///  because those bytes are a resolution in progress that no later command may write over,
+///  so a command with no refusal here falls through to native Git,
+///  which ends it with status 128 and its own conflict words.
+///  The red arm is this control with that refusal taken out,
+///  and it fails on the exit status for exactly that reason,
+///  while the merge that is open stands as it did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2101,10 +2104,15 @@ fn a_second_merge_whose_paths_the_open_merge_holds_is_refused_and_leaves_it_alon
         before,
         "the merge that is open stands byte for byte"
     );
+    let kept: Vec<String> = kept_refs(&fixture, repo.as_path());
+    let records: Vec<PathBuf> = records_in(
+        repo.join(".git/monochromatic-git-policy-cli-merges")
+            .as_path(),
+    );
     assert_eq!(
         ended.code,
         Some(2),
-        "the second merge is refused, not held: {said}"
+        "the second merge is refused, not held: {said}; kept {kept:?}; records {records:?}"
     );
     assert!(
         said.contains("git merge beside"),
@@ -2134,15 +2142,12 @@ fn a_second_merge_whose_paths_the_open_merge_holds_is_refused_and_leaves_it_alon
         "the branch did not move"
     );
     assert_eq!(
-        kept_refs(&fixture, repo.as_path()),
+        kept,
         Vec::<String>::new(),
         "no side reference keeps a merge that was refused"
     );
     assert_eq!(
-        records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path()
-        ),
+        records,
         Vec::<PathBuf>::new(),
         "no record was left for a merge that was refused"
     );
