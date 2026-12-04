@@ -11,6 +11,7 @@ import {
   runPiSession,
 } from './verify-pi-command-line-session.ts';
 import {
+  BACKEND_FAILURE_QUOTED,
   ENFORCED_CHARS,
   FAILING_AFTER_OUTPUT,
   SIZE_ARM_ENFORCED_CHARS,
@@ -64,13 +65,6 @@ const REFUSING_SIZE_AT_THE_HEAD = 'refuse-size-at-the-head';
  Above the bound, so the member refuses, and still one spawned argument.
  */
 const SIZE_PROMPT_SHARE_ABOVE_ENFORCED = 1.1;
-
-/**
- The recorded backend failure the head member reports after part of an answer, in the quoted form.
-
- Capture: 85 characters, `doc/captures.md` under "A member's own backend failure, quoted form".
- */
-const BACKEND_FAILURE_QUOTED = '"Error from inference backend: engine-core error: engine core reported fatal failure"';
 
 /**
  One prompt against one member behaviour.
@@ -312,8 +306,13 @@ export async function runAfterOutputRetryArm({
     `${name}: the member after the failing one answers the retried request`,
   );
   assert.ok(
-    answered.some(message => message.errorMessage
-      ?.includes(BACKEND_FAILURE_QUOTED,)),
+    answered.some(function answeredWithTheFrame(message,) {
+      /**
+       Failure text the failed attempt recorded, empty for an answer that has none.
+       */
+      const text = message.errorMessage ?? '';
+      return text.includes(BACKEND_FAILURE_QUOTED,);
+    },),
     `${name}: the failed attempt is recorded with the member's own sentence kept in the pool's wording`,
   );
   assert.deepEqual(

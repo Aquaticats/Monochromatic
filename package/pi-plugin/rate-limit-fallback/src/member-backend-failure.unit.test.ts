@@ -458,10 +458,13 @@ await describe({
         },
       },);
     },),
-    it({
-      name: 'still ends at the member before any output for a 400 and for a refused login',
-      fn: async function endsBeforeOutput() {
-        for (const text of [REQUEST_FAULT_400, REFUSED_LOGIN_401,]) {
+    ...([
+      ['a 400 a provider documents as the request’s own fault', REQUEST_FAULT_400,],
+      ['a refused login', REFUSED_LOGIN_401,],
+    ] as const).map(function requestFaultBeforeOutput([name, text,],) {
+      return it({
+        name: `still ends at the member before any output for ${name}`,
+        fn: async function endsBeforeOutput() {
           const { provider, calls, options, } = await fixture({
             extension,
             play({ model, }) { return immediate({ model, errorMessage: text, },); },
@@ -471,8 +474,8 @@ await describe({
           expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(HEAD,),],);
           expect(result.errorMessage,).toBe(text,);
           expect(isRetryableAssistantError(result,),).toBe(false,);
-        }
-      },
+        },
+      },);
     },),
 
     //endregion A request the provider says is at fault, which is never moved on

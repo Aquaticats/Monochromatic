@@ -229,12 +229,10 @@ export function completionFailureStream({
   exposed,
 }: FailedStreamFacts,): AssistantMessageEventStream {
   return failedAfterOutputStream({
-    ...{
-      model,
-      context,
-      ...(options === undefined ? {} : { options, }),
-      exposed,
-    },
+    model,
+    context,
+    ...(options === undefined ? {} : { options, }),
+    exposed,
     sentence: RECORDED_SENTENCE,
   },);
 }
