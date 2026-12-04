@@ -429,6 +429,207 @@ function liveSessionRowsOf({
   };
 }
 
+//region The order a harness writes its transcript
+
+/**
+ A content block of one assistant message written before that message's call, in the shape this machine's transcripts hold.
+
+ The signature and the words are made up: no session's text is copied here.
+ */
+const THINKING_BLOCK: Readonly<Record<string, unknown>> = { type: 'thinking', thinking: 'hmm', signature: 'made-up', };
+
+/**
+ A sentence of one assistant message written before that message's call, in the shape this machine's transcripts hold.
+
+ The words are made up: no session's text is copied here.
+ */
+const SENTENCE_BLOCK: Readonly<Record<string, unknown>> = { type: 'text', text: 'waiting for it', };
+
+/**
+ The order a harness writes a call's own assistant message in, against the moment that call's `PreToolUse` hook reads the transcript.
+
+ A live session of Claude Code 2.1.335 was measured on 2026-12-03 to write the message after the hook read:
+ nothing of the call's own message stood in the file when the hook ran, and 0.05 s later the message's thinking row,
+ its sentence and its `tool_use` row did.
+ */
+type WriteOrder = 'message written after the hook reads' | 'message written before the hook reads';
+
+/**
+ Both orders a harness can write a transcript in, for the controls that must pass in either one.
+ */
+const WRITE_ORDERS: readonly WriteOrder[] = ['message written after the hook reads', 'message written before the hook reads',];
+
+/**
+ The rows one call's own assistant message leaves, in the order the file holds them:
+ the blocks written before the call, then its `tool_use` row, every one of them carrying that message's id.
+
+ Each block stands in a row of its own, which is how this machine's transcripts of 2026-12-03 held them.
+
+ @param id - `tool_use_id` of the call
+
+ @param tool - tool name
+
+ @param input - tool input
+
+ @param blocks - blocks the message wrote before the call, in the order it wrote them
+
+ @returns those rows, the call's own last
+
+ @example
+ ```ts
+ ownMessageRowsOf({ id: 'toolu_1', tool: 'Bash', input: { command: 'cat done.txt' }, blocks: [THINKING_BLOCK, SENTENCE_BLOCK] });
+ ```
+ */
+function ownMessageRowsOf({
+  id,
+  tool,
+  input,
+  blocks,
+}: {
+  readonly id: string;
+  readonly tool: string;
+  readonly input: Record<string, unknown>;
+  readonly blocks: readonly Readonly<Record<string, unknown>>[];
+},): readonly object[] {
+  /**
+   Id the harness gives every row of this one message.
+   */
+  const messageId = `msg-${id}`;
+  return [
+    ...blocks.map(function rowOfBlock(block: Readonly<Record<string, unknown>>,): object {
+      return { type: 'assistant', message: { id: messageId, content: [block,], }, };
+    },),
+    { type: 'assistant', message: { id: messageId, content: [{ type: 'tool_use', id, name: tool, input, },], }, },
+  ];
+}
+
+/**
+ Runs one call, writing its own message into the transcript in the order the harness of the test uses.
+
+ @param thread - thread the call belongs to
+
+ @param order - whether the message is written before this call's hook reads the transcript or after it
+
+ @param tool - tool name
+
+ @param input - tool input
+
+ @param id - `tool_use_id`
+
+ @param blocks - blocks this call's message wrote before the call
+
+ @returns what the handler answered to the call
+
+ @example
+ ```ts
+ await runCall({ thread, order: 'message written before the hook reads', tool: 'Bash', input: { command: 'cat done.txt' }, id: 'first', blocks: [] });
+ ```
+ */
+async function runCall({
+  thread,
+  order,
+  tool,
+  input,
+  id,
+  blocks,
+}: {
+  readonly thread: Thread;
+  readonly order: WriteOrder;
+  readonly tool: string;
+  readonly input: Record<string, unknown>;
+  readonly id: string;
+  readonly blocks: readonly Readonly<Record<string, unknown>>[];
+},): Promise<GuardrailOutput> {
+  if (order === 'message written before the hook reads')
+    await appendRows(thread, ownMessageRowsOf({ id, tool, input, blocks, },),);
+  return await hook({ thread, tool, input, id, },);
+}
+
+/**
+ Runs two identical calls of a thread whose transcript is written in one of the two orders a harness can use.
+
+ Between the first call's own rows and the second call's own rows stand the given rows,
+ which is where an entry that lets the second call through has to stand.
+
+ @param order - order the harness writes each call's own message in
+
+ @param between - rows written after the first call's own rows and before the second call's own rows
+
+ @param firstBlocks - blocks the first call's message wrote before the call
+
+ @param secondBlocks - blocks the second call's message wrote before the call
+
+ @param tool - tool of both calls
+
+ @param input - input of both calls
+
+ @returns both calls' answers and the thread they share
+
+ @example
+ ```ts
+ const { second } = await identicalCallsInOrder({ order: 'message written after the hook reads', between: [] });
+ ```
+ */
+async function identicalCallsInOrder({
+  order,
+  between,
+  firstBlocks = [],
+  secondBlocks = [],
+  tool = 'Bash',
+  input = { command: 'cat done.txt', },
+}: {
+  readonly order: WriteOrder;
+  readonly between: readonly object[];
+  readonly firstBlocks?: readonly Readonly<Record<string, unknown>>[];
+  readonly secondBlocks?: readonly Readonly<Record<string, unknown>>[];
+  readonly tool?: string;
+  readonly input?: Record<string, unknown>;
+},): Promise<{ readonly first: GuardrailOutput; readonly second: GuardrailOutput; readonly thread: Thread; }> {
+  /**
+   Thread both calls belong to.
+   */
+  const thread = await freshThread();
+  /**
+   What the handler answered to the first call.
+   */
+  const first = await runCall({ thread, order, tool, input, id: 'first', blocks: firstBlocks, },);
+  // In the live order the first call's own message is written after its hook read, so it opens the added bytes.
+  // In the other order it was written before that read and stands in the transcript already.
+  await appendRows(thread, [
+    ...(order === 'message written after the hook reads'
+      ? ownMessageRowsOf({ id: 'first', tool, input, blocks: firstBlocks, },)
+      : []),
+    ...hookRecordsOf('first', tool,),
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'first', content: 'ok', },], }, },
+    ...between,
+  ],);
+  /**
+   What the handler answered to the second call.
+   */
+  const second = await runCall({ thread, order, tool, input, id: 'second', blocks: secondBlocks, },);
+  return { first, second, thread, };
+}
+
+/**
+ Rows that stand between two identical calls and carry something of the conversation, so the second call goes through.
+
+The shapes are made up in the shapes this machine's transcripts hold: no session's text is copied here.
+ */
+const ROWS_STANDING_BETWEEN: readonly { readonly name: string; readonly rows: readonly object[]; }[] = [
+  { name: 'a message of the user', rows: [{ type: 'user', message: { content: 'hello', }, },], },
+  {
+    name: 'a task notification',
+    rows: [
+      { type: 'queue-operation', operation: 'enqueue', },
+      { type: 'attachment', attachment: { type: 'queued_command', commandMode: 'task-notification', }, },
+      { type: 'user', origin: { kind: 'task-notification', }, message: { content: 'x', }, },
+    ],
+  },
+  { name: 'another call and its result', rows: ownRowsOf('elsewhere', 'Read', { file_path: '/z', },), },
+];
+
+//endregion The order a harness writes its transcript
+
 /**
  Rows that carry something of the conversation, and are entries between two calls,
  each one found in this machine's transcripts on 2026-12-02 by a survey that printed kinds and counts and no text.
@@ -568,6 +769,77 @@ await describe({
             expect(
               deniedAsPoll(await secondCallAfter([],),),
             ).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call after the first call`s own thinking block, in the order a live session writes the transcript',
+          fn: async () => {
+            /**
+             The second call's answer, whose added bytes open with the first call's own thought and then its call.
+             */
+            const { second, } = await identicalCallsInOrder({
+              order: 'message written after the hook reads',
+              between: [],
+              firstBlocks: [THINKING_BLOCK,],
+            },);
+            expect(deniedAsPoll(second,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call after the first call`s own sentence, in the order a live session writes the transcript',
+          fn: async () => {
+            /**
+             The second call's answer, whose added bytes open with the first call's own sentence and then its call.
+             */
+            const { second, } = await identicalCallsInOrder({
+              order: 'message written after the hook reads',
+              between: [],
+              firstBlocks: [SENTENCE_BLOCK,],
+            },);
+            expect(deniedAsPoll(second,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call whose own row was written before its hook read the transcript, with nothing between',
+          fn: async () => {
+            /**
+             The second call's answer, whose added bytes end with that call's own `tool_use` row.
+             */
+            const { second, } = await identicalCallsInOrder({
+              order: 'message written before the hook reads',
+              between: [],
+            },);
+            expect(deniedAsPoll(second,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call whose added bytes hold neither call`s own row, which is denied and named once on standard error',
+          fn: async () => {
+            /**
+             Thread the two calls belong to.
+             */
+            const thread = await freshThread();
+            using onStandardError = stderrCapture();
+            using onStandardOutput = stdoutCapture();
+            await hook({ thread, tool: 'Bash', input: { command: 'cat done.txt', }, id: 'first', },);
+            // The first call's aftermath was written, and its own message never was.
+            await appendRows(thread, [
+              ...hookRecordsOf('first', 'Bash',),
+              { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'first', content: 'ok', },], }, },
+            ],);
+            /**
+             What the handler answered to the second call.
+             */
+            const output = await hook({ thread, tool: 'Bash', input: { command: 'cat done.txt', }, id: 'second', },);
+            expect(deniedAsPoll(output,),).toBe(true,);
+            // One line says the previous call's own row stands in neither place, and it is on standard error.
+            expect(onStandardError.lines.filter(function namesTheMissingRow(line: string,): boolean {
+              return line.includes('neither the added bytes nor before them',);
+            },),).toHaveLength(1,);
+            // Standard output carries the hook's answer and nothing else.
+            expect(onStandardOutput.lines.filter(function namesTheMissingRow(line: string,): boolean {
+              return line.includes('neither the added bytes nor before them',);
+            },),).toHaveLength(0,);
           },
         },),
         it({
@@ -892,6 +1164,53 @@ await describe({
               ),
             ).toBe(false,);
           },
+        },),
+        describe({
+          name: 'an identical call in either order a harness writes its transcript in',
+          children: [
+            ...WRITE_ORDERS.flatMap(function controlsForOneOrder(order: WriteOrder,) {
+              return ROWS_STANDING_BETWEEN.map(function controlForOneEntry({ name, rows, }: { readonly name: string; readonly rows: readonly object[]; },) {
+                return it({
+                  name: `after ${name}, with that call's message written ${order.slice('message written '.length,)}`,
+                  fn: async () => {
+                    /**
+                     The second call's answer, with that entry standing between the two calls' own rows.
+                     */
+                    const { second, } = await identicalCallsInOrder({ order, between: rows, },);
+                    expect(isDenied(second,),).toBe(false,);
+                  },
+                },);
+              },);
+            },),
+            it({
+              name: 'after a sentence of this call`s own message, with the message written before the hook reads',
+              fn: async () => {
+                /**
+                 The second call's answer, whose own message wrote a sentence before this call.
+                 */
+                const { second, } = await identicalCallsInOrder({
+                  order: 'message written before the hook reads',
+                  between: [],
+                  secondBlocks: [SENTENCE_BLOCK,],
+                },);
+                expect(isDenied(second,),).toBe(false,);
+              },
+            },),
+            it({
+              name: 'after a thinking block of this call`s own message, with the message written before the hook reads',
+              fn: async () => {
+                /**
+                 The second call's answer, whose own message thought before this call.
+                 */
+                const { second, } = await identicalCallsInOrder({
+                  order: 'message written before the hook reads',
+                  between: [],
+                  secondBlocks: [THINKING_BLOCK,],
+                },);
+                expect(isDenied(second,),).toBe(false,);
+              },
+            },),
+          ],
         },),
         it({
           name: 'an identical call whose own row carries another call as well (two identical calls made at the same moment)',
