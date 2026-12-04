@@ -28058,7 +28058,7 @@ anchored at the top of the worktree and read as itself,
 and the query turns off a caller's `--literal-pathspecs`,
 which would otherwise make the magic a path.
 A form that names no tree writes `HEAD`'s content,
-which is why a form that names none is read as `HEAD`.
+so the guard reads `HEAD`'s tree for it.
 A word `git ls-tree` does not list is a `fact-unavailable` finding that names the word,
 Git's own line about it,
 and the opt-out,
