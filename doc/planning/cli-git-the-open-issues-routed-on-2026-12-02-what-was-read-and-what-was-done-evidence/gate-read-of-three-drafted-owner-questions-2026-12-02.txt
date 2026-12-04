@@ -1,0 +1,664 @@
+# Gate read of three drafted owner questions: issues 6286, 574 and 492
+
+Status: a second pass by a Claude Sonnet reader who did not write the draft.
+Not final, not an independent review (the same vendor as the coordinating session), and it decides nothing for the owner.
+Read-only: no file of the repository, no branch, no commit, no build and no test was touched.
+
+Draft read: `keep/questions-for-the-owner.md` of the survey scratch folder, "How to read a section" and the sections of issues 6286, 574 and 492.
+Heads read: `origin/main` was `f567db1f02` at the first fetch and `f9b2614c77` at the last,
+because `origin/main` advanced while I read (I infer: the checkout's auto-push).
+Age checks: the path-limited `git log` over the subject files was re-run at `f9b2614c77` (the final head);
+`git diff --stat f567db1f02 origin/main` over every cited file shows changes only in `package/git-policy/cli/README.md`, `package/git-policy/cli/SPEC.md`, one `mise.toml` description (the gate image task) and a block appended after line 6958 of the owner-answers decision file;
+the README and SPEC line numbers below are the final head's, and the cited lines of the decision file, the questions file (header at 13-19, the 6286 paragraph at 2647 still stand), the planning pages, `AGENTS.md` and the other files are unchanged.
+Of the commits after `1a9604afbb` (2026-12-02T18:56:39-05:00) none contains the subject words except `1a9604afbb` itself, which is the coordinator's note about this read.
+A "statement" below is one checkable claim of the draft: a date, a who, a where, a quotation, a count or a mechanism.
+
+## Verdicts
+
+- 6286 first question (how the proof's control arm gets its harm): `ASK WITH CORRECTIONS`.
+- 6286 second question (whether the arms meet an earlier release's unit text): `DO NOT ASK` (rests on reading rule `SZ2` as reaching a gap in a proof; otherwise `ASK WITH CORRECTIONS`).
+- 574 first part (where the check runs): `ASK WITH CORRECTIONS`.
+- 574 second part (which names count as understood): `DO NOT ASK`.
+- 574 third part (block or warn): `ASK WITH CORRECTIONS`.
+- 492 first part (does the wrapper get a post-push stage): `DO NOT ASK` (rests on reading rules `SZ1` and `SZ3` as reaching an enhancement request; otherwise `ASK WITH CORRECTIONS`).
+- 492 second part (error or warning): `DO NOT ASK`.
+- 492 third part (network behaviour and skips): `DO NOT ASK`.
+
+## Findings that cut across the parts
+
+### The owner's sizing rule is newer than every source the draft rests on and is cited nowhere in it
+
+`AGENTS.md` rules `SZ1`, `SZ2` and `SZ3` were added by `51dfad6d2d` at 2026-12-02T00:28:44-05:00.
+They hold the owner's answer "By likelihood and harm (Recommended)" of 2026-12-02T00:25:50-05:00
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6354-6440`),
+given after his word at 2026-12-02T00:22:48-05:00:
+"You're choosing to build build and build for edge cases of edge cases instead of dealing with these edge cases of edge cases
+with effort matched to their rareness." (same file, line 6362).
+The rules, quoted:
+
+> `SZ1`: Size a remedy to its state: one a real run met, or that loses work, gets a fix with a control;
+> one nobody has met and that loses nothing gets one stated sentence, never a round.
+> `SZ2`: A state nobody has met that could lose work gets the cheapest change that makes it safe (keep or refuse) and one control:
+> no page of alternatives, no measurement.
+> `SZ3`: Before a finding becomes an issue or a round, say whether a real run has met its state and what is lost when it is.
+
+The draft's sections on 6286, 574 and 492 were written without applying that test.
+The test decides the second question of 6286 and the first part of 492 (and so the other two parts of 492),
+and it does not decide 6286's first question or the parts of 574, where a real run met the state (it only leaves the hook's extra reach in 574, which no run met, to a stated sentence).
+
+### The header of the questions file says which choices the session makes itself
+
+`doc/handover/questions-for-the-owner.md:13-19` quotes the owner:
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+and says the file holds only choices that are destructive, reach outside this machine, or where the likely pick is unclear.
+Where a section below ends in `DO NOT ASK` because a record selects an option, that option is non-destructive and the adoption is open to the owner's veto.
+
+## 1. Issue 6286, first question: how the proof's control arm gets its harm
+
+### Verdict
+
+`ASK WITH CORRECTIONS`: one count is stale (this checkout's `.cache` holds eight release folders, not two),
+and no record chooses among the three designs, which differ in what a published proof shows (the owner's pick is unclear).
+
+### Facts
+
+Twenty-one statements CONFIRMED against `origin/main`, among them:
+`systemd_dbus.rs:23-28` ("`Reload` is deliberately absent" and why); `bin/service-manager-proof.ts:428-434` (both refusals);
+the planning page `doc/planning/git-wrapper-reload-proofs-control-arm-without-a-pre-remedy-release.md`
+lines 7-9 (needs the owner's pick), 112-148 (why no held release can make the arm pass), 185-228 (Option A and its cons),
+238-267 (B), 271-319 (C), 360-393 (ranking C, A, B, and D before A);
+`doc/handover/questions-for-the-owner.md:2647-2664` (pending);
+the issue's wording "Include a positive failure control for the original behavior." (issue 6286, "Required outcome and verification").
+Also read and agreeing: the pre-remedy release assets exist (`gh release view` answers one x86_64 archive each for
+`0.6.1-alpha.13`, `0.6.1-alpha.14` and `0.6.1-alpha.19`; the last is 10,921,701 bytes, as the page says),
+and `ef1bbc27b6` (2026-11-12T09:44:57-05:00) is first held by `0.6.1-alpha.20` (`git tag --contains` over the wrapper tags).
+
+WRONG:
+
+- Option 2, "What it changes for good": "two release binaries beside the two the checkout's `.cache` already holds".
+  The page says two (`...control-arm...md:201-202`) as of 2026-11-27, when `.cache` held `0.6.1-alpha.47` and `0.6.1-alpha.48`.
+  Today `.cache/wrapper-release-0.6.1-alpha.47` to `0.6.1-alpha.54` stand (eight folders; my `ls` of 2026-12-02),
+  and the installed toolchain holds `0.6.1-alpha.57`.
+  None is a pre-remedy release, so the question's premise stands.
+
+UNSOURCED: none.
+The draft's "What I could not source" says issue 6587 was not read:
+it is CLOSED (2026-11-27T15:14:45Z) and its comment of 2026-11-27T14:15:01Z says
+"`test:service-manager`'s control arm needs a release from before the remedy of 2026-11-12, and no release this host holds is one".
+
+### Age check
+
+- The planning page: proposal "written 2026-11-27T10:05:00-05:00" (its own text, line 4), committed in `cf63755309` at 2026-11-27T09:49:07-05:00, last touched by `0ee9fc6acb` at 2026-11-27T10:09:38-05:00.
+  The pending paragraph of the questions file came with `77f448281a` at 2026-11-27T10:18:06-05:00, inside the section
+  "Open: four choices the release passes of 2026-11-27 left" (recorded 2026-11-27T09:40:05-05:00), after its "Picks made, veto open" list.
+  It is an open choice (the options are listed, ranked C > A > B, and no pick is marked), not a pick.
+- Since then `git log --no-merges` shows no commit that changed `bin/service-manager-proof.ts`, `service-manager-machine.ts`, `service-manager-desktop.ts`,
+  the page or `doc/planning/git-wrapper-reload-remedy.md`.
+  One commit touched the task: `918d8287fd` (2026-12-02T09:49:59-05:00) changed only the first step of both proof tasks in `package/git-policy/cli/mise.toml`
+  from a bare `cargo build` to `node bin/native-build-fresh.ts`. It does not touch the control arm.
+- The owner's answer of 2026-11-30 "Keep as it is (Recommended)" on who may point the commit service's link
+  (`doc/decision/owner-answers-of-2026-11-29-...md:2977-2995`, recorded 2026-11-30T07:38:03-05:00) post-dates the page.
+  It removes the page's last con of Option A (provisioning from a program that is not the account's install, page lines 229-234),
+  and `d88b7c0cf2` (2026-11-30T10:27:57-05:00) makes such a program print one line when it moves the link.
+  The draft left that con out, so nothing in it is now stale; the corrected text says the obstacle is gone.
+- The owner's direction of 2026-11-12 ("Progressively enhance": no enhancement writes a unit file or asks for a reload,
+  `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:132-143`) is older than the page and agrees with the remedy.
+  If it is finished, it would retire the units this proof tests; I did not establish how far it is built (README still has the proofs section).
+- Issue 6286: OPEN, labels `bug`, `needs-triage`, `difficulty:hard`, last updated 2026-11-12T13:17:43Z, three comments, none after 2026-12-02T06:00-05:00.
+- `SZ1` applies and selects a fix with a control (a real run, 2026-11-27, met the failing arm); it does not choose among the designs.
+
+### Options and ranking
+
+Distinct, each with its mechanism, what it changes for good and gives up, and a concrete example.
+The second question is kept apart. Every adjacent pair has a reason and the reasons are about delivery, not build effort.
+One point for the owner to see plainly: Option 1 is the only one of the three that never runs the original code,
+while the issue's wording asks for a control "for the original behavior"; the draft says so in its ranking and the corrected text keeps it.
+
+### Packages
+
+All three options change `package/git-policy/cli` only (`bin/` proof scripts, `mise.toml`, README).
+Option 2 also puts two binaries in the checkout's `.cache/` (not a package).
+All inside the session's packages.
+
+### The question as the owner should read it
+
+Question text:
+
+The Git wrapper no longer asks the shared user service manager to reload, the act that ended the desktop session on 2026-11-12. Its proof, `test:service-manager`, needs one arm to show that a reload ends a stand-in for the desktop, or the other arm's "no reload" proves nothing. No release this host holds asks for a reload any more, so that arm fails every run. The issue asks for "a positive failure control for the original behavior". How should that arm get its harm?
+
+#### Option 1: Plant one reload, one machine (Recommended)
+
+How it works:
+`test:service-manager` runs one machine instead of two,
+the migration of this branch's release over a machine the installed release provisioned.
+After the desktop stand-in is up, the proof itself asks the manager for one manager-wide reload,
+requires that the stand-in and its target end, starts them again,
+and then measures the steps as it does now, counting reloads after the planted one.
+What it changes for good:
+the proof (its docblock and its judgement), the task's description in `package/git-policy/cli/mise.toml` and the README section "The two service-manager proofs";
+`--harm-seed-wrapper` is dropped; about half of the task's time and memory goes with the second machine.
+What it gives up:
+a real release no longer reproduces the harm on each run, and no original code runs;
+the printed report gains a step whose subject is the fixture, which a reader must not take for something the wrapper did.
+Example:
+the run prints a step for the planted reload and the stand-in ending,
+then "the manager was asked to re-read its units 0 time(s) during this arm's steps" for the release under test
+(that sentence is from the run of 2026-11-27; the planted step's own name is not chosen yet).
+
+#### Option 2: Fetch two older releases
+
+How it works:
+the arm runs a published release from before the remedy (the page names `0.6.1-alpha.13` to seed the machine and a later pre-remedy release for the arm,
+and shows `0.6.1-alpha.19` as the example it would fetch with `gh release download`),
+so code that asked for the reload does so on every run.
+What it changes for good:
+two release binaries kept in the checkout's `.cache/` (it holds eight post-remedy release folders today),
+and a network fetch or a copy by hand on every host that runs the task.
+The owner's answer of 2026-11-30 lets a program that is not the install point the commit service's link, so that is no obstacle.
+What it gives up:
+it freezes 2026-11-13's code, stops running if the assets are ever removed, keeps two machines of about 1,500 units each,
+and whether those builds' commit path works in this host's gate image is unmeasured.
+Example:
+the arm's release asks the manager to read every unit, the stand-in ends,
+and the proof passes only because code that once did it did it again.
+
+#### Option 3: A stand-in asks the manager
+
+How it works:
+the `main` arm runs a small program of the proof's own that makes the scenario's commits with real Git
+and calls `org.freedesktop.systemd1.Manager.Reload` at the point the old code did.
+What it changes for good:
+a second implementation of the commit path inside the test, and `--harm-seed-wrapper` stops meaning anything.
+What it gives up:
+it proves the fixture and nothing about a release, the arm's second job is gone, and the second machine and its 1,500 units stay.
+Example:
+the stand-in's call ends the desktop stand-in and the proof passes with no wrapper release involved.
+
+#### Ranking
+
+Option 1 > Option 2 > Option 3.
+Option 1 over Option 2 because it re-measures on every run, on the machine that measures the remedy,
+that a reload still ends the stand-in, with no binary to keep and no asset to lose;
+Option 2's extra evidence (old code asking) repeats a fact recorded on 2026-11-13 (reloads of 304 ms and 308 ms each ended the stand-in,
+`doc/planning/git-wrapper-reload-remedy.md:404-417`) that cannot recur with any release in use, on builds unmeasured in this host's gate image.
+Option 2 over Option 3 because only Option 2 lets original code be the party that fails, which is the issue's own wording;
+Option 3 proves the fixture and adds a second implementation of what the test measures.
+
+## 2. Issue 6286, second question: whether the arms meet an earlier release's unit text
+
+### Verdict
+
+`DO NOT ASK`: `SZ2` selects the cheapest change that makes this state safe, which is the draft's Option 1 (the fixture writes a recorded earlier unit text),
+and the page itself calls that "the cheapest way to close it" (`...control-arm...md:327`).
+
+### Facts
+
+Seven statements CONFIRMED (page lines 150-172 and 321-358: the arms meet only the text their own release writes; Option D mechanism, gives-up and example;
+"it works with any of options A, B and C" at 350-351; the `0.6.1-alpha.13` and `0.6.1-alpha.14` forms at 162-169 and 335-337, also recorded in `doc/planning/git-wrapper-reload-remedy.md:404-417`).
+
+WRONG:
+
+- Option 2, "(only with Option 2 of the first question)", "it needs the same two release binaries as that option",
+  and the ranking's "only if the first question picks the two-release option, so it is not available otherwise".
+  The proof takes `--seed-wrapper <path>` for the migration arm and its docblock says
+  "A machine here can carry any of the templates an earlier release left: `0.6.1-alpha.13`'s ... or `0.6.1-alpha.14`'s, and a proof run names the build of each it wants that arm to meet"
+  (`bin/service-manager-proof.ts:26-29`, flag read at line 147).
+  So one pre-remedy release as the seed would give the migration arm an earlier text under any answer to the first question that keeps that arm (all three do).
+  The page's own Option A pros say the same (lines 211-213: "a pre-remedy seed writes the text the branch build must migrate from").
+  The need is one release, not two, and it is not tied to Option 2 of the first question.
+  Whether that seed's commit path works in this host's gate image is unmeasured (page lines 225-227).
+- "either answer to the first leaves the second open" contradicts the draft's own Option 2 (a two-release answer closes it) and the page's lines 211-213.
+  The page reads the same way against itself (lines 211-213 against 323-325).
+
+UNSOURCED: none beyond the above.
+Not a fact but a defect of form: Option 1 bundles an undecided sub-choice (the `0.6.1-alpha.14` form, the `0.6.1-alpha.13` form, or both);
+the page lists both and ranks neither (lines 335-337 and 411-413).
+
+### Age check
+
+Same page and same dates as the first question: nothing changed after 2026-11-27T10:09:38-05:00 in the proof files or the page.
+Rules newer than the page: `SZ2` (2026-12-02T00:28:44-05:00).
+Whether a real run has met this state: no record shows a branch build mishandling an earlier template.
+The remedy was measured against both earlier texts on 2026-11-13 and passed (`git-wrapper-reload-remedy.md:404-417`),
+and after `0.6.1-alpha.20` no release writes another text (page lines 143-148, measured).
+What could be lost if it were met: a manager-wide reload on the first commit after an upgrade, the act that ended the desktop session on 2026-11-12, so `SZ2`'s "could lose work" holds.
+
+### What the record selects
+
+Option 1 (the page's D): one fixture step, one control, no binary, no network.
+The sub-choice of which recorded form to write is small; the session can pick one (or both) and record it, open to the owner's veto
+(`QGR`, and the header of the questions file).
+This rests on reading `SZ2` as reaching a gap in a proof; if the coordinator reads `SZ2` as limited to product behaviour, the question is `ASK WITH CORRECTIONS`
+with three options: the fixture writes a recorded earlier text (Recommended; available whatever the first answer is);
+one pre-remedy release seeds the migration arm (needs one binary and the unmeasured gate-image fact); and leaving the gap;
+ranking 1 > 2 > 3 on the page's own reasons (a fixed historical text is as good as the release that wrote it, `...md:388-390`).
+
+### Packages
+
+`package/git-policy/cli` only.
+
+## 3. Issue 574, first part: where the check runs
+
+### Verdict
+
+`ASK WITH CORRECTIONS`: the question has two wrong dates, one unsourced attribution, an example that is already refused by another policy,
+a "shared checker" whose mechanism the sources do not state, and a hook whose work lands outside the session's packages.
+
+### Facts
+
+Fourteen statements CONFIRMED, among them: the names and the abbreviation (issue 574 body, "Problem"); "flagged ... renamed";
+the rate "0.1% of sessions or fewer" and "The owner believes a deterministic check is better for this failure mode" (issue, "Owner's position");
+the comment of 2026-11-23T10:13:54Z ("Defer until alpha.11 (Recommended)" ... "research options for this issue with concrete examples, then ask the owner");
+the issue's three mechanisms and their command lists; the triage comment of 2026-10-20T19:40:50Z with "a pi equivalent";
+ten policies in the registry (`policy_registry.rs:45-76` for the variants, `147-230` for the rows) and none reads a name for its meaning;
+the round-4 quotation `doc/planning/git-wrapper-open-issues-round-4.md:141-142`;
+alpha.11 shipped (published 2026-11-12T00:59:38Z, which is 2026-11-11T19:59:38-05:00).
+
+WRONG:
+
+- "On 2026-09-26 an agent named branches and worktrees ...": 2026-09-26 is the date of the rename
+  (`doc/handover/cli-git-concurrent-commits.md:224-226`: "first created as `ccc-locks`/`ccc-push` ... renamed on 2026-09-26"; the issue's "(2026-09-26, handover ...)" sits beside the rename).
+  The sources do not date the naming.
+- "On 2026-11-23 you deferred this until wrapper release `0.6.1-alpha.11`": the owner's answer is of 2026-11-11T16:35-05:00
+  (`doc/decision/wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md:120` heading, and lines 172-177:
+  "Issues #492, #574, #1717, #3796 and #630, whose options are not yet researched: "Defer until alpha.11 (Recommended)"").
+  2026-11-23 is the date of the issue comment that records it (and of the move of that old-handover text into the record).
+  Alpha.11 shipped about three and a half hours after the answer, the same evening.
+- The draft's search note "I searched `doc/decision/` ... for 'non-descriptive', 'short-form', 'name checker' and 'descriptive name' and found no decision":
+  the one decision record that names #574 is the deferral above, which none of those words reach.
+  There is still no recorded decision on the design itself (I searched `doc/decision`, `doc/planning`, the questions file, `AGENTS.md` and the package's `SPEC.md` and README for the subject's words).
+- "`rg -n -i 'descriptive|allowlist' package/git-policy/cli/src` finds only the tool-cache allowlist of `invocation/effective_target.rs` ... (my re-run of the issue's own search)":
+  the search finds 27 files (`git grep -c`), among them `command/rule_linked_worktree.rs`, `conflict/discard_audit_record.rs`, `zfs_compatibility_gate/mod.rs` and merge-test corpora;
+  none concerns a name's meaning (`descriptive` hits once, in `zfs_mounted_dataset/mounted_dataset_refusal.rs:167`, about a message).
+  Issue 574 contains no search command, so "the issue's own search" has no source here.
+  The conclusion (no policy reads a name) holds.
+- Option 1 example: "`git switch -c ccc-e2e-slice2` through the wrapper is checked by the policy".
+  `branch-worktree-only` is a built-in at default `error` and already rejects `git branch <name>`, `git checkout -b` and `git switch -c`
+  (`command/rule_branch_worktree.rs:3-13`; `policy_registry.rs:164-171`; the repository's `monochromatic-git-policy-cli.config.jsonc` does not turn it off).
+  That command is refused whatever it is called; Option 2's example ("refused or warned at once") has the same flaw.
+  The names that can still reach the wrapper arrive by `git worktree add` (and `worktree move`), so the examples should use `git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2`.
+- "one checker (a small function over name segments), called by a wrapper policy ... and by a PreToolUse hook": the issue says only "a shared name checker used by both".
+  The wrapper is a Rust executable (`package/git-policy/cli/src/native/`) and the existing hook is TypeScript (`package/claude-code-plugin/guardrail/src/index.ts`),
+  so one function cannot serve both; the issue and the draft do not say how the rule is shared (the hook running the wrapper's check, or two implementations reading one allowlist file are the two shapes I can see; this is my reading, not a source).
+- Ranking: "the only one that covers both the Git callers and the commands that make a name without Git" and the Option 2 gives-up line "names made without Git (a scratch folder, `mkdir`)":
+  the issue's hook is "on Bash commands that create branches or worktrees", and the triage comment says "covering shell redirection and bare git";
+  whether `mkdir` is covered is not stated anywhere I read.
+- Option 3 gives-up: "Pi agents ... made the kind of name the issue is about": the issue says "an agent"; the handover that records the rename mentions a Claude Code session of that day (line 232) and a "slice 2 subagent" (line 87), and never Pi.
+  Which harness made the names is unsourced.
+- Option 1 gives-up: "the hook only covers the sessions that load it (see the section for issue 6276)": rests on the draft's own section, which I only skimmed (lines 521-630) and did not re-verify.
+  UNSOURCED here.
+
+### Age check
+
+- The owner's position (the issue, written 2026-09-26): "no rule was added" in `AGENTS.md`.
+  Since then `AGENTS.md` gained `GBN` (`a380f54cb2`, 2026-11-02T21:20:31-05:00: branch names `<type>/<scope>-<subject>`, never a bare counter),
+  `MKY` and `VGW` (2026-11-04: every file and folder name understood by someone who knows only `git commit` and `git push`),
+  and `SFN` (`e4fed3aa62`, 2026-11-13T10:40:40-05:00: scratch folders named for what they hold and when).
+  So the premise "no rule" is out of date for branch, folder and scratch names; whether those rules changed the 0.1% is not measured (and `AGENTS.md` still has no rule about private abbreviations as such).
+- The deferral: 2026-11-11T16:35-05:00 (above).
+  The round-4 record (written 2026-11-10T03:14:11-05:00, re-checked 2026-11-11 at `fc9f7f5f4b`, `...old-branches-judged-2026-11-11.md:621-624`) says the policies read no name.
+  Since 2026-11-10 only `57bf0918fc` (2026-11-26, formatting) and `07eb1d86ba` (2026-11-27, option shapes moved) touched `rule_branch_worktree.rs`, `policy_registry.rs` or `policy_trigger.rs`; none changes what a policy reads.
+- The issue comment says "the latest is 0.6.1-alpha.44"; the latest published wrapper release today is `0.6.1-alpha.60` (published 2026-12-02T14:23:43Z). A stale quotation, not a wrong one.
+- Issue 574: OPEN, labels `enhancement`, `ready-for-human`, last updated 2026-11-23T10:13:54Z, no comment after 2026-12-02T06:00-05:00; no commit on `origin/main` since then touches the policy folder, the rule, `AGENTS.md` or the guardrail package.
+- `SZ1` applies: a real run met the state (2026-09-26), and it lost no work, so it gets a fix with a control; it does not by itself choose the surface,
+  but the hook's extra reach (names made without Git) is a state no recorded run met, which `SZ1` leaves to one stated sentence (see the ranking).
+
+### Options and ranking
+
+The three options are distinct, each states a mechanism of sorts, and each has an example (the examples need the correction above).
+The separable parts are kept apart, except that the third part's answer differs by surface (see its section).
+The draft's top rank rests on a reach the sources do not state (names made without Git).
+The sizing test asked once: has a recorded run met a name the wrapper policy could not have seen? None is recorded:
+the names of 2026-09-26 were branch and worktree names, which a policy on `worktree add` and the three branch commands sees.
+So the corrected question puts "(Recommended)" on the wrapper policy alone and ranks the hook's extra reach second.
+The draft's order (policy plus hook first) is not kept anywhere in this file.
+
+### Packages
+
+- Corrected Option 1 (wrapper policy only): `package/git-policy/cli` (a new policy, registry row, SPEC and README), inside the session's packages.
+- Corrected Option 2 (policy plus hook): the same, and the hook in `package/claude-code-plugin/guardrail` (or its shared analyzer in `package/agent-harness-shared/shell-command-analyzer`): the hook's work lands outside the session's packages.
+- Corrected Option 3 (hook only): `package/claude-code-plugin/guardrail` only, outside the session's packages.
+- In the draft's numbering the policy-plus-hook option is 1 and the wrapper-only option is 2.
+- A Pi equivalent of the hook, if wanted, would be in `package/pi-plugin` (inside); the wrapper policy already reaches Pi agents because they run Git through the wrapper.
+
+### The question as the owner should read it
+
+Question text:
+
+Issue 574 asks for a deterministic check against branch and worktree names with an abbreviation nobody can expand (`ccc` for "cli-git concurrent commits", renamed on 2026-09-26). On 2026-11-11 you deferred it until wrapper release 0.6.1-alpha.11, which shipped that evening; the issue records your rate as 0.1% of sessions or fewer. The wrapper's ten policies read no name for its meaning, and `branch-worktree-only` already refuses `git branch`, `git checkout -b` and `git switch -c` and points at `git worktree add -b`. Where should the check run?
+
+#### Option 1: Wrapper policy only (Recommended)
+
+How it works:
+a new wrapper policy (Rust, in the Git wrapper) checks the name segments of `worktree add` and `worktree move`, and of the three branch-creating commands the issue lists,
+so every caller of Git that goes through the wrapper is covered, Claude Code and Pi alike.
+What it changes for good:
+the policy (registry row, SPEC, README) and its allowlist, in one package.
+What it gives up:
+names made without Git are not checked, and neither is Git run around the wrapper.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` in a Pi agent or a Claude Code session is flagged at `ccc` (the finding's wording is not written yet).
+
+#### Option 2: Wrapper policy plus hook
+
+How it works:
+the same policy, and a `PreToolUse` hook (TypeScript, in the Claude Code guardrail plugin) on Bash commands that create branches or worktrees;
+the issue's triage comment of 2026-10-20 words the hook's reach as "shell redirection and bare git".
+How the two share one rule is not stated by the issue: a Rust binary and a Node hook cannot call one function,
+so the round must choose between the hook running the wrapper's check and two implementations reading one allowlist file.
+What it changes for good:
+the policy, the hook, and the shared allowlist.
+What it gives up:
+two places to maintain, one of them in another package and language;
+the hook covers only Claude Code sessions that load it.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` typed in a Claude Code Bash call is flagged by the hook before it runs, and by the policy if it reaches the wrapper.
+
+#### Option 3: Claude Code hook only
+
+How it works:
+only Bash commands in Claude Code sessions that load the hook are checked.
+What it changes for good:
+the hook, in the guardrail plugin.
+What it gives up:
+Pi agents, people at a terminal and every other caller of the wrapper are not covered; the sources do not say which harness made the names of 2026-09-26.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` in a Pi agent is not checked.
+
+#### Ranking
+
+Option 1 > Option 2 > Option 3.
+Option 1 over Option 2 because both flag every Git-made branch and worktree name for every wrapper caller, which is the state a real run met on 2026-09-26;
+Option 2's hook adds only what the triage comment calls "shell redirection and bare git", for which no run is recorded (the issue says other surfaces "can adopt it later"), at the price of a second package and language.
+Option 2 over Option 3 because it contains Option 1's reach and the hook's; Option 3 misses every caller that is not a Claude Code session loading the hook.
+
+## 4. Issue 574, second part: which names count as understood
+
+### Verdict
+
+`DO NOT ASK`: it is not ready, because the dictionary the first option needs is not picked (a dependency choice) and the false-positive rate of either vocabulary on this repository's real names is unmeasured;
+it is ready once a candidate word list is named with its source, license and size, and the segments of this repository's existing branch and worktree names flagged under each vocabulary have been counted.
+
+### Facts
+
+Four statements CONFIRMED: the must-pass tokens (`fix`, `feat`, `e2e`, `ci`, version-like; issue "Open questions");
+Option 1 is the issue's first mechanism word for word (dictionary words, repository vocabulary of package names, directory names and existing branch segments, an explicit allowlist);
+"a dictionary to ship or find (none is named in the issue)"; Option 2 is "this survey's addition", as the draft says.
+
+UNSOURCED:
+
+- Example: "`ccc-e2e-slice2` is flagged at `ccc` and `slice2` passes as a word and a number": the issue says "name segments" and states no rule for splitting letters from digits.
+- Ranking: "a check that stops ordinary names costs more than a 0.1% failure saves, by the owner's own argument about rules":
+  the issue's argument is about the token cost of an `AGENTS.md` rule; carrying it to the false-positive cost of a check is the draft's extrapolation.
+  The draft says it measured no false-positive rate, which is true and is the gap.
+
+### Age check
+
+Same dates as the first part. No decision record speaks of a dictionary; `doc/decision/forbidden-strings-fuzzing.md:130` and the `cspell-gitignore` pages use the word for other things.
+The issue's mechanism text is from 2026-09-26 and has not been revised.
+
+### Why not ask
+
+Option 2 is an addition nobody proposed, so the real choice (the issue's own first mechanism, with a dictionary) is not a choice between two things.
+What the owner would actually have to decide is which dictionary, a dependency pick the draft names as open ("none is named in the issue"; rule `GXD` asks for each dependency to be picked first),
+and the false-positive count is measurable from this repository's own refs and `.claude/worktrees/` names without the owner (`QF1`).
+`SZ1` applies (a real run met the state) and asks for a fix with a control, which needs the check's behaviour on real names.
+
+### Packages
+
+The check's code lands in `package/git-policy/cli` (a Rust dependency or a shipped list); a hook-side copy, if Part 1 picks it, in `package/claude-code-plugin/guardrail` (outside the session's packages).
+
+## 5. Issue 574, third part: block or warn
+
+### Verdict
+
+`ASK WITH CORRECTIONS`: "exit status 2" is wrong for the wrapper (an error finding exits 1) and the live question is the new policy's default severity, not block or warn; ask it after the first part, because the hook has no severity and answers by its own convention.
+
+### Facts
+
+Three statements CONFIRMED: the refusal "names the segment and says how to proceed" (the wrapper's findings carry a message; `cli-git-policies-platform.md:646`);
+"the wrapper's usual opt-out" (`--no-enforce-<policy-id>`, `doc/decision/cli-git-policies-platform.md:324-334`; `package/git-policy/cli/SPEC.md:101-152`);
+`warn` runs the command and prints findings (`cli-git-policies-platform.md:259`).
+
+WRONG:
+
+- Option 1: "refuse with exit status 2 ... the same pattern as the wrapper's other refusals".
+  The wrapper's error findings exit 1: "exit `1` means one or more error findings; exit `2` means trust, config, plugin, patch, transaction, or engine failure"
+  (`doc/decision/cli-git-policies-platform.md:653-662`; `package/git-policy/cli/SPEC.md:20056-20064` (20009-20017 at the first head): "`1` means final error findings; `2` means usage, config, patch, transaction, or engine failure"),
+  and the owner's answer of 2026-11-30T17:35:58-05:00 for the next refusing policy chose "a JSON finding with exit status 1"
+  (`doc/decision/owner-answers-of-2026-11-29-...md:4141-4145`).
+  The issue's own "exit 2" (a question in the issue) matches a Claude Code hook's blocking convention, not the wrapper's policies.
+- Omission: the platform gives every policy a severity `off`, `warn` or `error`, per repository in `monochromatic-git-policy-cli.config.jsonc`
+  (`cli-git-policies-platform.md:252-262`, `policy_registry.rs:12-32`), and a per-policy default and `off_unless_listed` (`policy_registry.rs:97-122`).
+  So block or warn is already a repository setting; what is open is the default the new policy ships with.
+
+UNSOURCED:
+
+- Option 2 gives-up: "the owner's wish for a deterministic stop": the issue says "deterministic check" and lists block or warn as open ("Whether the check blocks with exit `2` or warns").
+
+### Age check
+
+The issue's open question (2026-09-26) and the triage comment (2026-10-20) are older than the owner's answer of 2026-11-30T17:35:58-05:00 on the shape of a new refusing policy
+(`...md:4132-4155`: an ordinary policy with a severity, `--no-enforce-worktree-place` directly after `add`, a JSON finding, exit status 1, "A repository that does not turn the rule on is refused nothing").
+That shape is for the worktree-place rule (issue 6313, nothing built yet); it is a precedent for this one, not a decision on it.
+Registry and trigger files unchanged in substance since 2026-11-10 (see part 1).
+`SZ1` applies: a fix with a control.
+
+### Options and ranking
+
+Corrected below. The draft's two options (refuse, warn) are the corrected Options 2 and 3.
+Option 1, "only where listed", is this reader's addition, drawn from the registry's `off_unless_listed` and the owner's answer for the worktree rule; it moves the recommendation from the draft's (refuse), and the coordinator may keep the draft's if it judges the addition out of scope.
+
+### Packages
+
+`package/git-policy/cli` (registry row with its default severity).
+The hook's behaviour, if Part 1 includes one, lands in `package/claude-code-plugin/guardrail` (outside the session's packages).
+
+### The question as the owner should read it
+
+Question text:
+
+When the wrapper's new name check meets a segment it cannot expand, how should it treat the finding? Every wrapper policy already has a severity: `error` refuses the command with exit status 1 and a report, `warn` runs it and prints the finding, and `off` skips it; a repository sets it in `monochromatic-git-policy-cli.config.jsonc`, and `--no-enforce-<policy-id>` skips one policy for one command. What is open is the severity the new policy ships with, and whether a repository that does not list it is refused anything.
+
+#### Option 1: Error, only where listed (Recommended; this reader's addition)
+
+How it works:
+the policy is optional (`off_unless_listed`), like the optional policies this repository already lists; this repository's settings file lists it at `error`.
+What it changes for good:
+one registry row and one line in this repository's settings file.
+What it gives up:
+a repository that does not list it gets no check.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` exits 1 with a finding naming `ccc`; the same command in a repository that does not list the policy runs.
+
+#### Option 2: Error, in every repository
+
+How it works:
+the policy is built in with default `error`, as `branch-worktree-only` is;
+a repository may set `warn` or `off`, and one command may carry `--no-enforce-<policy-id>`.
+What it changes for good:
+one registry row, no settings line.
+What it gives up:
+every repository the wrapper serves meets a refusal on a name the check flags, including a wrong flag, without having asked for a naming rule.
+Example:
+the same command exits 1 in every repository that does not turn the policy off.
+
+#### Option 3: Warn only
+
+How it works:
+the policy's default is `warn`: the command runs and a finding names the segment.
+What it gives up:
+the stop the issue's "deterministic check" suggests; an agent can read the line and go on.
+Example:
+`git worktree add -b ccc-e2e-slice2 ../ccc-e2e-slice2` runs and prints a finding naming `ccc`.
+
+#### Ranking
+
+Option 1 > Option 2 > Option 3.
+Option 1 over Option 2 because both stop a flagged name in this repository, and listing makes the rule a choice per repository,
+as the optional policies and the owner's answer for the worktree rule do ("A repository that does not turn the rule on is refused nothing"),
+while Option 2 refuses names in repositories that never asked.
+Option 2 over Option 3 because a refusal is the deterministic stop the issue's owner position names and a warning is a reminder an agent can skip.
+
+## 6. Issue 492, first part: does the wrapper get a post-push stage at all
+
+### Verdict
+
+`DO NOT ASK`: `SZ1` and `SZ3` select the draft's Option 1 (keep the check a task, state the limit in one sentence where its users meet it, close the issue as a stated limit),
+because no record shows a real run met the state (a Worker URL that fails after a landed push) and nothing is lost when it is,
+and the draft's Option 2 cannot be built as worded, since the wrapper has no plugins.
+
+### Facts
+
+Ten statements CONFIRMED, among them: the consumer's command at `package/config/lfs-r2-worker/README.md:183`;
+`rg`/`git grep` of `.github/` finds no workflow naming `markdown-urls`;
+the design record's sentence `doc/planning/lfs-readme-image-rendering.md:272-273`;
+the trigger set (`policy_trigger.rs:15` is the pseudocode comment; the Rust enum at lines 49-61 has the same five variants);
+the positive control quotation (`...image-rendering.md:347-350`);
+the runbook names the command (`doc/runbook/lfs-r2-worker.md:607`);
+the issue's three open design points and its proposal sentences; no decision record in `doc/decision`, the questions file, `AGENTS.md` or the wrapper's SPEC and README names a post-push stage.
+
+WRONG:
+
+- "The check that every image URL in the repository's Markdown answers `200`": the task checks Worker object URLs of the form `<oid>/<path>`:
+  status 200, an `image/*` type, the URL oid equal to the pointer's, and `Content-Length` equal to the pointer size (`README.md:186-189`; task text `mise.toml:314`).
+- "and a consumer now exists": the task was added by `acf2af0e33` at 2026-09-06T17:36:07-04:00, the day issue 492 was filed (2026-09-06T19:45:01Z),
+  and a run is recorded the same day (`...image-rendering.md:340-346`).
+  The triage comment of 2026-10-20 ("the consumer ... does not exist ... no Worker URL check task or code is in the repository") was wrong when written.
+  The comment's body is dated 2026-10-20 and its timestamp is 2026-10-21T00:41:48Z (local 2026-10-20T20:41:48-04:00); the draft's "2026-10-21" is the UTC date.
+- "The only recorded run of the check is green": a second run is recorded, also green: 2026-10-15, "`26/26 Worker object URLs verified`" (`doc/handover/music-player-readme-and-gallery.md:281-283`).
+  "No run has ever failed it" still holds (apart from the planted control).
+- Option 2: "a sixth trigger ... with plugin policies that cannot change the commit or the push outcome (the issue's own proposal)":
+  the wrapper has no plugins. `package/git-policy/cli/SPEC.md:19-23` ("The TypeScript implementation (authoring API, plugins, trust registry ...) is retired", last commit `f4fc1fa213`, 2026-10-13T16:51:40-04:00),
+  `SPEC.md:312` ("Every policy is compiled into the wrapper; no configuration loads code, and there are no plugins"), `SPEC.md:480` and README line 6625 (6612 at the first head; the `plugins` and `trust` keys are refused).
+  The issue's "trusted post-push plugin policies" and its acceptance criterion "the same trust model as the other plugin stages" describe the retired design (issue written 2026-09-06; the planning record's "Round 3 decisions" of 2026-09-06 speak of a "pre-forward plugin policy" that "ships inside the trusted config artifact").
+  A post-push stage would be a compiled-in policy, and the Worker URL check is a TypeScript mise task in `package/config/lfs-r2-worker`;
+  so the stage would have to re-implement the check in Rust or spawn the task, which the draft does not say.
+- Ranking and Option 2 gives-up: "makes the wrapper a network client": the wrapper already links an in-process HTTPS client
+  (`package/git-policy/cli/Cargo.toml:128-135`: `hyper`, `hyper-util`, `hyper-rustls`, adopted by the owner on 2026-11-07, "Adopt tokio, do not adopt ureq, use the `hyper` set of https libs.").
+  The cost is a new use of it, not a new client.
+- Ranking: "the issue says nothing is lost but a misleading line until someone runs the check": not in issue 492 or its comments. UNSOURCED.
+- Option 1 example: "a push of a README with an image whose object upload failed lands": the objects are uploaded by the git-lfs pre-push hook (issue 492, "Context"),
+  and a failed upload ended the push in the one recorded case (`doc/troubleshooting/lfs-r2-worker-error-1102.md`: "git-lfs treats the 503 as fatal ... so a push died part way").
+  The sources show no way for a landed push to lack its objects, so the example shows a state they do not support.
+
+### Age check
+
+- The issue: filed 2026-09-06T19:45:01Z; comments 2026-10-20T19:36:22Z and 2026-10-21T00:41:48Z (agent triage; the "defaults to adopt" are agent proposals, not an owner answer);
+  deferred by the owner on 2026-11-11T16:35-05:00 (`doc/decision/wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md:172-177`); recorded in a comment of 2026-11-23T10:13:52Z.
+- The owner's decision "Post-push verification is a mise check task now; a post-push policy stage is tracked in issue #492" is "Answered by the user on 2026-09-06" (`...image-rendering.md:262-273`), before the plugins were retired (2026-10-13) and before the stage's design could mean what it says.
+- The CI-coverage audit of 2026-10-16 excludes the task on purpose: "Checks already deployed account-owned Worker objects, not the immutable source artifact. Live resource/account boundary is excluded."
+  (`doc/audit/depot-complete-ci-accounting-2026-10-16.evidence.json:22968-22969`), which fits "nothing runs it".
+- `SZ1` and `SZ3` and the owner's answer of 2026-12-02T00:25:50-05:00 post-date all of it.
+- Since the draft (2026-12-02T06:00-05:00) no commit touched `package/git-policy/cli/src/native/policy`, `package/config/lfs-r2-worker`, the runbook or the planning record.
+  Issue 492: OPEN, labels `enhancement`, `ready-for-human`, last updated 2026-11-23T10:13:52Z.
+
+### What the record selects
+
+The state: a Worker URL in a landed README commit does not answer 200 with its pointer's oid and size.
+Has a real run met it? I found none. What I searched: `doc/` for `markdown-urls` (all hits listed above), for README, gallery and image together with 404 or broken (only the 2026-09-03 gallery breakage, below),
+`doc/troubleshooting/lfs-r2-worker-error-1102.md` (upload batches failed with 503; no image read failed), and `.github/` (no workflow).
+One real broken-README state exists in the records: on 2026-09-03 all 25 gallery images of the music-player README were broken (`...image-rendering.md:70-71`),
+but through the link form GitHub resolved (the media endpoint), a cause the `markdown/autofix` rewrite removed before the check existed; not a Worker URL that failed.
+What is lost if it were met: a README image that does not render until a later push or a Worker fix; no work.
+So `SZ1` gives the draft's Option 1: nothing built, one stated sentence where its users meet it (the runbook and the Worker README already name the command), and the issue closes as a stated limit.
+The owner has the veto; this rests on applying `SZ1` and `SZ3` to a feature request (labelled `enhancement`).
+If the coordinator reads them as limited to findings of reviews, the question is `ASK WITH CORRECTIONS` and needs at least these corrections: the plugin retirement, the existing HTTPS client,
+the task's date, the Worker-URL scope, the second run, the unsourced sentence, and an example that does not contradict the pre-push hook.
+
+### Options and ranking
+
+The draft's two options are distinct and the ranking has a reason, but its reasons need the corrections above.
+Option 2 as worded is impossible (no plugins); a version that stands would be a compiled-in post-push policy whose check is written in Rust or spawns the mise task.
+
+### Packages
+
+Option 1: none (a sentence in the runbook or the Worker README, `package/config/lfs-r2-worker`, outside the session's packages).
+Option 2: `package/git-policy/cli` (a new trigger, a policy, SPEC and README) and the check in `package/config/lfs-r2-worker` (outside the session's packages).
+
+## 7. Issue 492, second part: error or warning
+
+### Verdict
+
+`DO NOT ASK`: it matters only if the first part builds the stage, and the record selects not building it; and if it were built, the wrapper already has a precedent that answers most of it.
+
+### Facts
+
+Three statements CONFIRMED (the issue's open point "error-level (exit `2`) or warning-only, since the push already happened"; Option 1 and Option 2 as readings of it; the ranking's logic that a failure status for a done push misleads a caller).
+
+UNSOURCED or inconsistent:
+
+- Both examples (`git push` exits 0 or exits 2 after the branch is on the remote) describe a typed push.
+  The issue's proposal is "a post-push stage to the auto-push path", and the auto-push is made by the commit service after a commit,
+  with its own retry plan (`package/git-policy/cli/README.md:455`: "The commit service's push retry plan ... tries the auto-push again by itself");
+  no foreground command waits on it, so there is no exit status to set; its findings would reach a person through a printed notice or the service's record.
+  The draft does not say which push it means.
+- Option 2 "a command that reports failure for a push that succeeded" is described as a cost; the platform already does it for commits:
+  "If a commit lands and a post-commit policy or engine failure follows, cli-git returns `2`, leaves the commit intact, blocks auto-push, and emits a landed-commit event ... Callers must not retry the commit blindly"
+  (`doc/decision/cli-git-policies-platform.md:664-670`; `package/git-policy/cli/README.md:6586` (6573 at the first head)).
+  So error-level after landing is a recorded pattern, not a novelty, and the caller's risk the draft names is the one that event exists for.
+
+### Age check
+
+Same as the first part. The platform decision is older than the draft's sources and unchanged.
+
+### What the record selects
+
+Moot while the first part stays at Option 1. If the stage is ever built, the existing pattern (exit `2` and a landed event for a landed commit, `warn` available as a repository severity) is the starting point,
+and the question would be asked then with the typed-push and auto-push cases separated.
+
+### Packages
+
+`package/git-policy/cli`.
+
+## 8. Issue 492, third part: network behaviour and skips
+
+### Verdict
+
+`DO NOT ASK`: it matters only if the stage is built, and it bundles five separable choices (dry-run skip, no-Markdown skip, timeouts, offline behaviour, opt-out) that the issue's own triage lists as agent defaults, with values that `LQM` says need a measurement or an owner decision.
+
+### Facts
+
+Five statements CONFIRMED (the five defaults quoted from the triage comment; the draft's `LQM` citation; Option 2 as the draft's own variant; the closed trigger set; the OpenSnitch limit "none is recorded").
+
+UNSOURCED or inconsistent:
+
+- Option 1 adds "an opt-out environment variable" beside the wrapper's established opt-outs:
+  `--no-enforce-<policy-id>` for one command and severity `off` for a repository (`doc/decision/cli-git-policies-platform.md:324-334`; `SPEC.md:101-152`).
+  A new environment variable is a fourth mechanism the draft does not weigh.
+- "These three parts must not share one option set": true, and this part's own Option 1 is itself five parts; "Adopt the triage comment's defaults" is one answer to five questions, which hides "both, in this order".
+- The network side: a wrapper that makes an HTTPS call after a push would be a program the host's firewall may prompt for (the repository's rules `OSW`, `OSQ` and `GPW` about firewall denies and prompts), which the draft names as unrecorded; correct.
+
+### Age check
+
+The defaults come from the triage comment of 2026-10-20T20:41:48-04:00, an agent's, not the owner's.
+The wrapper's own HTTPS client dates from 2026-11-07 (`Cargo.toml:128-135`).
+Nothing changed since the draft.
+
+### What the record selects
+
+Nothing to select while no stage exists; the choices come back, one at a time, if the owner reopens the first part.
+
+### Packages
+
+`package/git-policy/cli`.
+
+## What I did not read or could not check, and why
+
+- Draft sections other than the three: only the section of issue 6276 (lines 521 to 630) was skimmed, for the claim about the hook; its facts were not re-verified.
+- Issues `AQU-553` and `AQU-473` (the Linear mirrors named in issues 574 and 492): not reachable from here.
+  The owner's words behind the issue 574 position exist only as the issue's text, which is agent-written under his account; the "who" of its second sentence cannot be settled.
+- `package/claude-code-plugin/guardrail/src/index.ts` and the shell-command analyzer: not read; so what a hook can cover (shell redirection, `mkdir`) and how it would share a rule with a Rust policy are unsettled.
+- `.claude/settings.local.json` and other settings files: not read (not needed, and others' files).
+- No test, proof or build ran: I could not confirm that `test:service-manager` still ends in the quoted failure on today's head; the page (2026-11-27), the README section and the proof's source (lines 428-434) all say it does.
+- `doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md` and `doc/handover/plasma-session-reload-investigation.md`: not read; the issue, the code's own doc comment and the planning pages were enough for the facts the question rests on.
+- How far the owner's direction of 2026-11-12 (the commit service needs no service manager; no enhancement writes a unit file or asks for a reload) is built: not established.
+  If it is finished, the units this proof tests go away and the first question of 6286 changes with it.
+  The plan page that decision names (`doc/planning/cli-git-commit-service-without-a-service-manager.md`) is not on `origin/main`.
+- Page lines 282-284 (a planted reload that does not end the stand-in fails the run) and 310-313 (a harmless reload would pass for the same reason a real release would) read differently; I did not resolve them.
+- False-positive rates of any name check, and the choice of any dictionary: not measured and not chosen; both are measurable from this repository's refs and worktree names.
+- Whether Pi agents or Claude Code made the `ccc` names: not sourced.
+- Whether any real run has met a failing Worker URL after a landed push: my searches are listed under part 6; they are not a proof of absence.
+- `git-lfs`'s own pre-push behaviour: read only through the 1102 record, not run.
+- A few of my later shell commands began with a `cd` into the scratch folder instead of `cd /home/user/Monochromatic &&` (the ones that checked the review file, patched it and removed three scratch copies of records); none touched the repository.
+- The counts and tags of release assets were read through `gh release view` and `git tag` (read-only); nothing was posted to GitHub.
