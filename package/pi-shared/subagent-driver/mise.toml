@@ -168,6 +168,10 @@ run = "node src/list-running-pi-runs-with-their-turns.ts"
 description = "Print the Pi runs that ended since a time, oldest first, each with the reason its summary gives, the status Pi left with and the head of its last message"
 run = "node src/list-runs-that-ended-since.ts"
 
+[tasks."report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer"]
+description = "Count the context each answer of a Claude Code transcript read, one line per transcript, or with --mark-tokens wait, bounded, until a transcript's newest answer has read more than that mark"
+run = "node src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts"
+
 [tasks."wait-for-a-unit-to-become-active"]
 description = "Wait, bounded, until a systemd user unit is active, then say whether it came up and what it was doing if it did not"
 run = "node src/wait-for-a-unit-to-become-active.ts"

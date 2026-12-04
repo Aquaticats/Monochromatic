@@ -418,7 +418,7 @@ await describe({
             /**
              The stop's own text.
              */
-            const message = (caught as Error).message;
+            const {message} = (caught as Error);
             expect(message,).toContain('no-such-transcript.jsonl',);
             expect(message,).toContain('ENOENT',);
             expect(message,).toContain('no such file or directory',);

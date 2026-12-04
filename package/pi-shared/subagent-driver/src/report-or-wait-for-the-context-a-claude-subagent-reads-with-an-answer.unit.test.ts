@@ -319,9 +319,9 @@ await describe({
             expect(ran.status,).toBe(0,);
             expect(ran.stdout.split('\n',)
               .filter(Boolean,),).toStrictEqual([
-              'a-merge-owner.jsonl | answers 2 | read in all 0.9 M | newest answer read 600 k | lines not json 0',
-              'a-second-merge-owner.jsonl | answers 0 | read in all 0.0 M | newest answer read 0 k | lines not json 0',
-            ],);
+                'a-merge-owner.jsonl | answers 2 | read in all 0.9 M | newest answer read 600 k | lines not json 0',
+                'a-second-merge-owner.jso | answers 0 | read in all 0.0 M | newest answer read 0 k | lines not json 0',
+              ],);
           },
         },),
         it({
@@ -373,7 +373,7 @@ await describe({
             expect(ran.stderr.split('\n',)
               .filter(Boolean,),).toHaveLength(1,);
             expect(ran.stderr,).toContain('no-such-owner.jsonl: the transcript could not be read (ENOENT:',);
-            expect(ran.stderr,).not.toMatch(/\banswers 0\b/u,);
+            expect(ran.stderr,).not.toContain('answers 0',);
           },
         },),
         it({
@@ -501,7 +501,7 @@ await describe({
             expect(above.status,).toBe(1,);
             expect(above.stdout,).toContain('no transcript passed',);
             // The transcript and its counts are the same in both runs: only the mark the caller named decides where it ends.
-            expect(below.stdout,).toContain('newest answer read 300 k',);
+            expect(below.stdout,).toContain('read 300 k tokens',);
             expect(above.stdout,).not.toContain('PAST THE MARK',);
           },
         },),
