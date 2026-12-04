@@ -232,11 +232,8 @@ pub(crate) fn report_landing(
     let _flushed = notes.flush();
     // The corrections a policy made reach the worktree once the commit has landed, as the earlier landing did.
     install_added_worktree_files(
-        invocation.context,
-        invocation.cwd,
         ready.repository.as_path(),
         ready.worktree_records.as_slice(),
-        Some(native_inputs.capture.layout.object_directory.as_path()),
     )
     .map_err(message_stop)?;
     return Ok(());

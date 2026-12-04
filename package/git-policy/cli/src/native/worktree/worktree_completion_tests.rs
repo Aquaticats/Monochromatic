@@ -45,13 +45,14 @@ fn record(
     intended: &[u8],
     git_mode: &str,
 ) -> AddedPath {
+    // The name of the blob the worktree copy holds, which the record keeps beside its bytes.
     let original_oid: String = hash(repo, original);
-    let intended_oid: String = hash(repo, intended);
     return AddedPath {
         path: path.as_bytes().to_vec(),
         git_mode: String::from(git_mode),
         original_oid,
-        intended_oid,
+        original: Rc::from(original),
+        intended: Rc::from(intended),
     };
 }
 
@@ -197,10 +198,7 @@ fn replacement_needs_the_exact_original() {
     else {
         panic!("expected the original");
     };
-    assert!(
-        replace_worktree_file(file.as_path(), b"new", "100755", b"old", &identity)
-            .expect("replace")
-    );
+    assert!(replace_worktree_file(file.as_path(), b"new", &identity).expect("replace"));
     assert_eq!(std::fs::read(&file).expect("replaced"), b"new");
     assert_eq!(
         std::fs::metadata(&file)
@@ -217,15 +215,10 @@ fn replacement_needs_the_exact_original() {
     };
     std::fs::write(&file, b"old").expect("old again");
     chmod(file.as_path(), 0o751);
-    assert!(
-        !replace_worktree_file(file.as_path(), b"new", "100755", b"old", &stale).expect("stale")
-    );
+    assert!(!replace_worktree_file(file.as_path(), b"new", &stale).expect("stale"));
     assert_eq!(std::fs::read(&file).expect("kept"), b"old");
     std::fs::write(&file, b"edited").expect("edited");
-    assert!(
-        !replace_worktree_file(file.as_path(), b"new", "100755", b"old", &identity)
-            .expect("edited")
-    );
+    assert!(!replace_worktree_file(file.as_path(), b"new", &identity).expect("edited"));
     assert_eq!(std::fs::read(&file).expect("kept"), b"edited");
     // No prepared file is left behind.
     for entry in std::fs::read_dir(&canonical).expect("list") {
@@ -241,8 +234,6 @@ fn replacement_needs_the_exact_original() {
         replace_worktree_file(
             canonical.join("missing").join("a").as_path(),
             b"new",
-            "100644",
-            b"old",
             &identity
         )
         .is_err()
@@ -279,14 +270,8 @@ fn completion_rewrites_only_originals() {
         ),
         record(repo.as_path(), "gone.txt", b"before", b"after\n", "100644"),
     ];
-    let result: InstallResult = install_added_worktree_files(
-        &context,
-        repo.as_path(),
-        repo.as_path(),
-        records.as_slice(),
-        None,
-    )
-    .expect("install");
+    let result: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     assert_eq!(result.rewritten, vec![b"fix.txt".to_vec()]);
     assert_eq!(
         result.conflicted,
@@ -301,16 +286,8 @@ fn completion_rewrites_only_originals() {
         b"user edit"
     );
     assert_eq!(
-        install_added_worktree_files(&context, repo.as_path(), repo.as_path(), &[], None)
-            .expect("nothing"),
+        install_added_worktree_files(repo.as_path(), &[]).expect("nothing"),
         InstallResult::default()
-    );
-    // An object Git cannot supply fails the completion.
-    let mut missing: AddedPath = records[0].clone();
-    missing.intended_oid = String::from("0000000000000000000000000000000000000001");
-    assert!(
-        install_added_worktree_files(&context, repo.as_path(), repo.as_path(), &[missing], None)
-            .is_err()
     );
     remove(root.as_path());
 }
@@ -745,13 +722,7 @@ mod a_commit_reads_each_corrected_copy_once {
         ) {
             Ok(records) => {
                 said.push_str(format!("{}\n", records.len()).as_str());
-                match install_added_worktree_files(
-                    context,
-                    repository_root,
-                    repository_root,
-                    records.as_slice(),
-                    None,
-                ) {
+                match install_added_worktree_files(repository_root, records.as_slice()) {
                     Ok(result) => {
                         said.push_str(format!("{arm}: install ok\n").as_str());
                         for path in &result.rewritten {
@@ -1038,14 +1009,8 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     let edit: &[u8] = b"an edit made while the commit completed";
     std::fs::write(repo.join("kept.txt"), edit).expect("the edit");
     let _before: Vec<String> = crate::diagnostic_log::take_lines_written();
-    let result: InstallResult = install_added_worktree_files(
-        &context,
-        repo.as_path(),
-        repo.as_path(),
-        records.as_slice(),
-        None,
-    )
-    .expect("install");
+    let result: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     // What: the lines this thread said during the install.
     // Why:  the person reads them on standard error, and this is the record a control can read.
     //
@@ -1298,14 +1263,8 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
     );
     // The edit that lands between the record and the install, which makes the second judgement a conflict.
     std::fs::write(repo.join("later.txt"), b"an edit after the record").expect("the later edit");
-    let installed: InstallResult = install_added_worktree_files(
-        &context,
-        repo.as_path(),
-        repo.as_path(),
-        records.as_slice(),
-        None,
-    )
-    .expect("install");
+    let installed: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     assert_eq!(
         installed.rewritten,
         vec![b"plain.txt".to_vec()],
@@ -1550,14 +1509,8 @@ fn the_installed_bytes_are_the_corrected_ones_and_the_tree_the_index_and_the_cop
     );
     git(repo.as_path(), &["update-ref", "HEAD", commit.as_str()]);
     git(repo.as_path(), &["read-tree", commit.as_str()]);
-    let installed: InstallResult = install_added_worktree_files(
-        &context,
-        repo.as_path(),
-        repo.as_path(),
-        records.as_slice(),
-        None,
-    )
-    .expect("install");
+    let installed: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     let mut rewritten: Vec<Vec<u8>> = Vec::new();
     for (name, _before, _after) in corrections {
         rewritten.push(name.as_bytes().to_vec());

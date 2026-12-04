@@ -4,15 +4,19 @@
 //! whether it still holds the original bytes,
 //! the
 //!  landed bytes or something else,
+//!  whether it is still the copy that was read,
 //! and the result of installing every added path.
 //! Why:
 //!  A copy is replaced only while it still holds the original bytes,
 //! so every replacement starts from an inspection that
-//!  reads through an open descriptor and never follows a link.
+//!  reads through an open descriptor and never follows a link,
+//!  and the check before the replacement compares the copy's identity,
+//!  because its bytes were read a moment earlier.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const state = inspectWorktreeFile({ path, original, landed }); // 'original' | 'landed' | 'changed' | 'missing'
+//! const same = identityUnchanged(path, state.identity);
 //! ```
 
 use std::io::Read;
@@ -227,6 +231,52 @@ pub fn open_nonblocking(destination: &Path) -> std::io::Result<std::fs::File> {
 }
 
 /// What:
+///  Whether the entry is a plain file with exactly one name,
+///  read from metadata that did not follow a link.
+/// Why:
+///   A directory,
+///  a symbolic link,
+///  a device,
+///  a named pipe and a copy shared with another name are all kept rather than replaced,
+///  and both of this file's readings ask that one question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plain = (metadata) => metadata.isFile() && metadata.nlink === 1;
+/// ```
+fn is_a_plain_file_with_one_name(entry: &std::fs::Metadata) -> bool {
+    return entry.file_type().is_file() && link_count(entry) == 1;
+}
+
+/// What:
+///  Whether the copy at `destination` still has exactly the identity an earlier reading took.
+/// Why:
+///   The replacement is ready beside the copy when this is asked,
+///  and the copy is the one that was read only while its kind,
+///  its link count and its six recorded fields are the same,
+///  which answers without reading a byte of it a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const same = async (path, identity) => identityOf(await lstat(path)) === identity;
+/// ```
+pub fn identity_unchanged(
+    destination: &Path,
+    identity: &WorktreeFileIdentity,
+) -> std::io::Result<bool> {
+    if !directory_is_canonical(destination)? {
+        return Ok(false);
+    }
+    // The entry the path names now, read without following a link.
+    let entry: std::fs::Metadata = std::fs::symlink_metadata(destination)?;
+    if !is_a_plain_file_with_one_name(&entry) {
+        return Ok(false);
+    }
+    // The tail expression states the one comparison this reading makes.
+    return Ok(identity_of(&entry) == *identity);
+}
+
+/// What:
 ///  Classify a worktree copy as original,
 ///  intended or conflict.
 /// Why:
@@ -272,15 +322,14 @@ pub fn inspect_or_fail(
         return Ok(WorktreeFileState::Conflict);
     }
     let entry: std::fs::Metadata = std::fs::symlink_metadata(destination)?;
-    if !entry.file_type().is_file() || link_count(&entry) != 1 {
+    if !is_a_plain_file_with_one_name(&entry) {
         return Ok(WorktreeFileState::Conflict);
     }
     let mut handle: std::fs::File = open_nonblocking(destination)?;
     let opened: std::fs::Metadata = handle.metadata()?;
     let opened_identity: WorktreeFileIdentity = identity_of(&opened);
     let entry_identity: WorktreeFileIdentity = identity_of(&entry);
-    if !opened.file_type().is_file()
-        || link_count(&opened) != 1
+    if !is_a_plain_file_with_one_name(&opened)
         || entry_identity.device != opened_identity.device
         || entry_identity.inode != opened_identity.inode
     {

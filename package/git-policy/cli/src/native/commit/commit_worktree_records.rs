@@ -36,6 +36,8 @@ use crate::worktree_completion::{
 };
 use std::collections::BTreeMap;
 use std::path::Path;
+/// `Rc<T>` is a shared handle to bytes the pass made, which no reader may change.
+use std::rc::Rc;
 
 /// What:
 ///  The pathspec magic every corrected path is named with.
@@ -269,7 +271,9 @@ pub fn settled_entry(
 /// Why:
 ///   A partially staged edit cannot be replaced by a commit correction;
 /// the installer re-checks before replacing.
-///  Every correction of the pass is read with one index listing and no per-file Git start.
+///  Every correction of the pass is read with one index listing and no per-file Git start,
+///  and each record carries the pass's own two byte strings,
+///  so nothing is read from the object store after the landing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,7 +343,8 @@ pub fn selected_worktree_records(
             path: change.path.clone(),
             git_mode: String::from(git_mode),
             original_oid,
-            intended_oid: entry_oid.clone(),
+            original: Rc::clone(&change.original),
+            intended: Rc::clone(&change.replacement),
         });
     }
     return Ok(records);

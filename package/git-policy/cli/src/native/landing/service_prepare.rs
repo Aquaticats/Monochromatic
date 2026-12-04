@@ -311,7 +311,6 @@ pub fn prepare<F: RepositoryFacts>(
         let base_tree: String = base_tree_of(context, cwd, setup.base.as_str())?;
         if base_tree == intended {
             return normalized(
-                invocation,
                 &setup.capture,
                 setup.base.as_str(),
                 &candidate_paths,

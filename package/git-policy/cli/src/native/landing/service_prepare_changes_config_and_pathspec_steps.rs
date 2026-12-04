@@ -24,7 +24,6 @@ use crate::commit_no_change::{
     no_change_message,
 };
 use crate::commit_transaction::{
-    CommitInvocation,
     TransactionResult,
     TransactionStop,
     failed,
@@ -302,7 +301,6 @@ pub(crate) fn the_pathspec_file(
 ///  corrected files are reconciled with the base,
 /// and the command says so and exits 1.
 pub(crate) fn normalized(
-    invocation: &CommitInvocation<'_>,
     capture: &InvocationCapture,
     base: &str,
     committed: &[Vec<u8>],
@@ -322,16 +320,11 @@ pub(crate) fn normalized(
             code.word()
         )));
     }
-    let completion = match install_added_worktree_files(
-        invocation.context,
-        invocation.cwd,
-        capture.layout.repository_root.as_path(),
-        records,
-        Some(capture.layout.object_directory.as_path()),
-    ) {
-        Ok(done) => done,
-        Err(error) => return Err(TransactionStop::Message(error.0)),
-    };
+    let completion =
+        match install_added_worktree_files(capture.layout.repository_root.as_path(), records) {
+            Ok(done) => done,
+            Err(error) => return Err(TransactionStop::Message(error.0)),
+        };
     let mut summary: Vec<PolicyEvent> =
         events_with_summary(events.clone(), *passes, changed_paths.as_slice());
     summary.push(PolicyEvent::CoreFinding {

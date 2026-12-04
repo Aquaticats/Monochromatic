@@ -98,7 +98,8 @@ fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original(
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(records[0].path, b"a.txt");
     assert_eq!(records[0].git_mode, "100644");
-    assert_ne!(records[0].original_oid, records[0].intended_oid);
+    assert_eq!(records[0].original.as_ref(), b"one");
+    assert_eq!(records[0].intended.as_ref(), b"one\n");
     remove(root.as_path());
 }
 
@@ -308,13 +309,6 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
     std::fs::write(repo.join("a.txt"), b"old").expect("a");
     git(repo.as_path(), &["add", "--", "A.txt", "a.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=both"]);
-    let upper: String = String::from_utf8_lossy(
-        git(repo.as_path(), &["rev-parse", ":A.txt"])
-            .stdout
-            .as_slice(),
-    )
-    .trim()
-    .to_string();
     let corrected: String = {
         let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
         command
@@ -341,6 +335,31 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
             "a.txt",
         ],
     );
+    // What: `A.txt`'s entry names the blob `a.txt` held before the correction.
+    // Why:  a lookup that resolved the case-variant entry would then see the original's own blob,
+    //       record nothing, and fail the count below, so the control keeps its teeth whatever the listing's order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // git(['update-index', '--cacheinfo', '100644', original_blob, 'A.txt']);
+    // ```
+    let original: String = String::from_utf8_lossy(
+        git(repo.as_path(), &["rev-parse", "HEAD:a.txt"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--cacheinfo",
+            "100644",
+            original.as_str(),
+            "A.txt",
+        ],
+    );
     let mut icase: GitContext = context();
     icase
         .overlay
@@ -359,14 +378,16 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
         }],
     )
     .expect("records");
-    assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(
-        records[0].intended_oid, corrected,
-        "the record names the blob committed for a.txt"
+        records.len(),
+        1,
+        "the record is made for the path it asked about: {records:?}"
     );
-    assert_ne!(
-        records[0].intended_oid, upper,
-        "the record must not name A.txt's blob"
+    assert_eq!(records[0].path, b"a.txt");
+    assert_eq!(
+        records[0].intended.as_ref(),
+        b"old\n",
+        "the record carries the bytes the correction made for a.txt"
     );
     remove(root.as_path());
 }
@@ -475,13 +496,14 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
         starts[0].starts_with("ls-files --stage -z --full-name -- "),
         "the one start is the index listing: {starts:?}"
     );
-    // Every path is still answered: the record the completion step reads names both blobs of each correction.
+    // Every path is still answered: the record the completion step reads carries both byte strings of each correction.
     for (position, name) in names.iter().enumerate() {
         assert_eq!(records[position].path, name.as_bytes());
         assert_eq!(records[position].git_mode, "100644");
         assert_eq!(
-            records[position].intended_oid, corrected[position],
-            "the record names the blob the index holds for {name}"
+            records[position].intended.as_ref(),
+            format!("{name} without a newline\n").as_bytes(),
+            "the record carries the bytes the index holds for {name}"
         );
         assert_eq!(
             records[position].original_oid,
@@ -544,7 +566,6 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     )
     .expect("records");
     assert_eq!(records.len(), 1, "{records:?}");
-    assert_eq!(records[0].intended_oid, corrected);
     assert_eq!(
         records[0].original_oid,
         crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
