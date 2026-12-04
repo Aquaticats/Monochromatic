@@ -278,7 +278,7 @@ impl CandidateStore {
     /// ```ts
     /// async changedRecordsAtBase(paths: Buffer[]): Promise<CandidateRecord[]>
     /// ```
-    pub fn changed_records_at_base(
+    pub(crate) fn changed_records_at_base(
         &mut self,
         paths: &[Vec<u8>],
     ) -> Result<Vec<CandidateRecord>, CandidateError> {
