@@ -814,7 +814,8 @@ Fastly or the server.
   135 findings in 13 `src/content` MDX pages,
   which `monochromatic-lint` reports over the folder and the package's `lint` task does not run;
   the lint plugin's warning that `task.ts` sits in no TypeScript project,
-  so the readonly-parameter rule reads that file without types;
+  so the readonly-parameter rule reads that file without types,
+  which is filed as issue 6918 because every package leaves its `task.ts` out the same way;
   the lint brief's test of "`monochromatic-lint <file>` exits 0" was wrong,
   because warnings leave the exit status at 0 by design unless `--max-warnings` is passed
   (`package/linter/monochromatic-lint/README.md`,
@@ -832,7 +833,6 @@ Fastly or the server.
   then the Catalan copies;
   the MDX findings,
   once the drafts merge;
-  the `task.ts` project warning;
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
