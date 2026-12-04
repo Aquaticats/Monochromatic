@@ -16,13 +16,28 @@ use std::time::{
 };
 
 /// How long a control looks between two asks whether its stand-in still runs:
-/// a poll of the control's own, never the code's promise.
+/// a poll of the control's own,
+/// never the code's promise.
 const A_LOOK: Duration = Duration::from_millis(10);
 
 /// The instance these controls write a note for:
-/// a worktree's own name, as `service_instance.rs` makes one,
+/// a worktree's own name,
+/// as `service_instance.rs` makes one,
 /// here one the controls make up because no worktree of the run is named.
 const INSTANCE: &str = "3f9a";
+
+/// What:
+///  How long a control waits for the stand-in it started to end.
+/// Why:
+///   A sleeping program the door signalled ends at once,
+///  and this is far past that moment,
+///  so only a program the kernel never ended reaches it and is left to the reaper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000;
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// What:
 ///  How long a control gives a wrongly sent signal to land before it says the stand-in still runs.
@@ -58,7 +73,8 @@ fn a_process_to_end() -> Child {
 }
 
 /// What:
-///  The note one process's own number and birth identity make, beside `directory`.
+///  The note one process's own number and birth identity make,
+///  beside `directory`.
 /// Why:
 ///   The control writes the note the service would write,
 ///  so the door is asked exactly what a command finds beside a service's address.
@@ -162,10 +178,14 @@ fn still_running_after(
 }
 
 /// What:
-///  The service the note names, and that this command started, is ended through the kernel's handle for it.
+///  The service the note names,
+///  and that this command started,
+///  is ended through the kernel's handle for it.
 /// Why:
-///  The review of `567ae37198` (finding 4): a signal by number after a birth check can reach a process that took the number.
-///  The door makes a descriptor for the process while the identity is read, and the signal travels through it.
+///  The review of `567ae37198` (finding 4):
+///  a signal by number after a birth check can reach a process that took the number.
+///  The door makes a descriptor for the process while the identity is read,
+///  and the signal travels through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +210,8 @@ fn the_service_the_note_names_is_ended_through_the_handle() {
     // ```ts
     // const ended = await service.wait();
     // ```
-    let ended: std::process::ExitStatus = service.wait().expect("the process ends");
+    let ended: std::process::ExitStatus =
+        wait_within(service, A_CHILD_ENDS_WITHIN).expect("the process ends inside the bound");
     assert_eq!(
         std::os::unix::process::ExitStatusExt::signal(&ended),
         Some(libc::SIGKILL),
@@ -201,7 +222,8 @@ fn the_service_the_note_names_is_ended_through_the_handle() {
 /// What:
 ///  A service the note names but this command did not start is left alone.
 /// Why:
-///  The review of `567ae37198` (finding 3): a manager's fallback ended whichever service the shared note named,
+///  The review of `567ae37198` (finding 3):
+///  a manager's fallback ended whichever service the shared note named,
 ///  and a delayed scope of another command's start can be the one that bound the address.
 ///
 /// In TS you'd write (pseudocode):
@@ -231,15 +253,18 @@ fn a_service_this_command_did_not_start_is_left_alone() {
         Ended::Sent,
         "the control ends its own process, which is what proves the window above held a live one"
     );
-    let _ended: std::io::Result<std::process::ExitStatus> = service.wait();
+    let _ended: std::process::ExitStatus =
+        wait_within(service, A_CHILD_ENDS_WITHIN).expect("the process ends inside the bound");
 }
 
 /// What:
 ///  A service the kernel refuses a handle for is not signalled at all.
 /// Why:
-///  The review of `567ae37198` (finding 4): the proof and the signal are two operations, and the descriptor is what closes
-///  the interval. A door that fell back to the number would end this process, so its survival is the control that the
-///  signal travels through the descriptor.
+///  The review of `567ae37198` (finding 4):
+///  the proof and the signal are two operations,
+///  and the descriptor is what closes the interval.
+///  A door that fell back to the number would end this process,
+///  so its survival is the control that the signal travels through the descriptor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,14 +300,18 @@ fn a_service_without_a_handle_is_not_signalled() {
         Ended::Sent,
         "the handle is made once the refusal is spent"
     );
-    let _ended: std::io::Result<std::process::ExitStatus> = service.wait();
+    let _ended: std::process::ExitStatus =
+        wait_within(service, A_CHILD_ENDS_WITHIN).expect("the process ends inside the bound");
 }
 
 /// What:
-///  A note that names no living process is gone, and the process that now holds its number is not signalled.
+///  A note that names no living process is gone,
+///  and the process that now holds its number is not signalled.
 /// Why:
-///  The note outlives a killed service, and a number it names can belong to another process.
-///  The kernel's answer for a member that is not there is `Gone`, and the successor is untouched.
+///  The note outlives a killed service,
+///  and a number it names can belong to another process.
+///  The kernel's answer for a member that is not there is `Gone`,
+///  and the successor is untouched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,13 +343,14 @@ fn a_note_that_names_no_living_process_is_gone() {
         still_running_after(&mut successor, A_SIGNAL_WOULD_HAVE_LANDED),
         "the process that holds the number is not the one the note named, and is not signalled"
     );
-    // What: `kill()` ends the control's own successor, and `let _ended = ...` drops the wait's answer on purpose.
-    // Why: the child must not outlive the control, and its end is the fixtures' business after this.
+    // What: `kill()` ends the control's own successor, and `wait_within` reaps it inside `A_CHILD_ENDS_WITHIN`.
+    // Why: the child must not outlive the control, and a wait without a bound is what the package's guard refuses.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // successor.kill(); await successor.wait();
+    // successor.kill(); waitWithin(successor, A_CHILD_ENDS_WITHIN);
     // ```
     let _killed = successor.kill();
-    let _ended: std::io::Result<std::process::ExitStatus> = successor.wait();
+    let _ended: std::process::ExitStatus =
+        wait_within(successor, A_CHILD_ENDS_WITHIN).expect("the successor ends inside the bound");
 }

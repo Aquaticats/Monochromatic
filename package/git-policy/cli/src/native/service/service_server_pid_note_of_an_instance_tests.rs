@@ -8,7 +8,8 @@
 use super::*;
 
 /// The instance these controls write a note for:
-/// a worktree's own name, as `service_instance.rs` makes one,
+/// a worktree's own name,
+/// as `service_instance.rs` makes one,
 /// here one the controls make up because no worktree of the run is named.
 const INSTANCE: &str = "3f9a";
 
@@ -24,6 +25,29 @@ const SOCKET_NAME_ROOM: usize = 2;
 /// one byte,
 /// so the path one socket address carries keeps that byte and the separator before it for the socket itself.
 const SOCKET_NAME: &str = "s";
+
+/// How many writers meet at one note in a round of `two_writes_of_one_note_at_once_both_succeed`:
+/// the two services of one instance a worktree made again can have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WRITERS = 2;
+/// ```
+const WRITERS: usize = 2;
+
+/// What:
+///  How long a writer waits for its go message,
+///  and the control for both ready messages.
+/// Why:
+///   Far past the few microseconds this needs,
+///  so only a control that lost a message reaches it,
+///  and it is the control's own bound and no promise of the code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_MEETING = 30_000;
+/// ```
+const A_MEETING: Duration = Duration::from_secs(30);
 
 /// How many pairs of writes meet in `two_writes_of_one_note_at_once_both_succeed`:
 /// a few rounds,
@@ -49,7 +73,8 @@ fn socket_folder() -> PathBuf {
     );
 }
 
-/// What this process's own number is, as a note holds it.
+/// What this process's own number is,
+/// as a note holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +136,8 @@ fn the_note_names_the_process_that_wrote_it() {
 /// Why:
 ///   The kernel gives a number back after the process that held it ended,
 ///  so a note a killed service left names whatever holds the number now unless the birth is compared.
-///  This is the comparison the ending makes, and the two facts it compares are the note's own text and the kernel's record.
+///  This is the comparison the ending makes,
+///  and the two facts it compares are the note's own text and the kernel's record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,12 +182,16 @@ fn text_that_is_not_a_note_names_nothing() {
 }
 
 /// What:
-///  Two writes of one note at once both succeed, and the note names one of the two processes.
+///  Two writes of one note at once both succeed,
+///  and the note names one of the two processes.
 /// Why:
-///  The review of `567ae37198` (finding 2), measured here through the pruning control of two services started at once:
+///  The review of `567ae37198` (finding 2),
+///  measured here through the pruning control of two services started at once:
 ///  every write took the same `<instance>.pid.writing` before its rename,
 ///  so one write renamed the other's file away and the other's rename failed with `ENOENT`,
 ///  which the service then reported as an address it could not keep.
+///  Both writers reach their write before either is let go,
+///  so the meeting is the state of the test and not a chance this host's scheduler gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,43 +209,94 @@ fn two_writes_of_one_note_at_once_both_succeed() {
     // for (let round = 0; round < WRITE_ROUNDS; round++) { … }
     // ```
     for round in 0..WRITE_ROUNDS {
-        // What: `Barrier::new(2)` is a gate exactly two threads stand at, and `Arc` hands it to both of them.
-        // Why: the two writes then start as close to at once as this machine lets them, which is the state the note must survive.
+        // What:
+        //  `mpsc::channel::<()>()` is a one-way queue of messages, here of a message that carries nothing;
+        //  `Sender` is the writing end and `Receiver` the reading one.
+        // Why:
+        //  A message is how this control says "I am at the write" and "go",
+        //  and both of those are waits with a bound of their own, which a gate of threads does not give.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gate = new Barrier(2);
+        // const [readySender, readyReader] = new Channel<void>();
         // ```
-        let barrier: Arc<std::sync::Barrier> = Arc::new(std::sync::Barrier::new(2));
-        // What: `Vec<JoinHandle<std::io::Result<()>>>` is an owned list of the threads' handles, each answering what its write answered.
-        // Why: the control reads both writes' answers, so a write that failed is the control's failure and not thread noise.
+        let (ready, said_ready): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
+            std::sync::mpsc::channel();
+        // What: `Vec` is an owned growable list, here of one "go" message's writing end for each writer.
+        // Why: each writer reads its own queue, so neither can take the other's message.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const threads: Promise<Result>[] = [];
+        // const letsGo: Sender<void>[] = [];
+        // ```
+        let mut lets_go: Vec<std::sync::mpsc::Sender<()>> = Vec::new();
+        // What: `Vec<JoinHandle<std::io::Result<()>>>` is the list of the writers' handles, each answering what its write answered.
+        // Why: the control reads both writes' own answers, so a write that failed is the control's failure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const writers: Promise<Result>[] = [];
         // ```
         let mut threads: Vec<std::thread::JoinHandle<std::io::Result<()>>> = Vec::new();
-        for _writer in 0..2 {
-            // What: `Arc::clone` is a second handle to the same gate, and `note.clone()` is this thread's own path.
-            // Why: both writers must stand at one gate and write one file name.
+        for _writer in 0..WRITERS {
+            // What: `channel::<()>()` makes this writer's own "go" queue, and `let_go` is its writing end.
+            // Why: the test thread releases each writer on its own queue, so one message cannot wake both.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const gate = barrier; const written = note;
+            // const [letGo, going] = new Channel<void>();
             // ```
-            let gate: Arc<std::sync::Barrier> = Arc::clone(&barrier);
-            let written: PathBuf = note.clone();
-            // What: `thread::spawn` starts one thread, `move` takes the two handles into it, and `gate.wait()` blocks at the barrier.
-            // Why: the write must run beside the other one, which a thread of the control's own is what makes it.
+            let (let_go, going): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
+                std::sync::mpsc::channel();
+            lets_go.push(let_go);
+            // What: `clone()` gives this writer its own handle to the one "ready" queue, and `note.clone()` its own path.
+            // Why: both writers say they are ready on one queue, which is what the test thread counts.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // threads.push(async () => { await gate.wait(); return write(written, process.pid); });
+            // const said = ready; const written = note;
+            // ```
+            let said: std::sync::mpsc::Sender<()> = ready.clone();
+            let written: PathBuf = note.clone();
+            // What:
+            //  `thread::spawn` starts one thread, `move` takes the three handles into it,
+            //  `send(())` offers the ready message and `recv_timeout` waits for the go message at most `A_MEETING`.
+            // Why:
+            //  The writer stands at its write when it sends, so both are at the write before either goes on.
+            //  A bound on the wait means a go message that never comes fails this control instead of holding it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // writers.push(async () => { said.send(); await going.receive(A_MEETING); return write(written, process.pid); });
             // ```
             threads.push(std::thread::spawn(move || {
-                gate.wait();
+                said.send(()).expect("the ready message");
+                let _go: Result<(), std::sync::mpsc::RecvTimeoutError> =
+                    going.recv_timeout(A_MEETING);
                 return write(written.as_path(), own_pid());
             }));
+        }
+        for _writer in 0..WRITERS {
+            // What: `recv_timeout` reads one ready message, or gives up at `A_MEETING`.
+            // Why: the releases below are what makes the two writes meet, so both must be standing first.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await saidReady.receive(A_MEETING);
+            // ```
+            said_ready
+                .recv_timeout(A_MEETING)
+                .expect("a writer says it is at the write inside the bound");
+        }
+        for let_go in lets_go {
+            // What: `send(())` releases that writer; `let _sent = ...` drops its answer on purpose.
+            // Why: a writer that already gave up needs no release, and the control's own failures are read from the joins.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // letGo.send();
+            // ```
+            let _sent: Result<(), ()> = let_go.send(());
         }
         for thread in threads {
             // What: `join()` waits for the thread, `expect` gives its answer or ends the control, and `result` is what its write answered.
@@ -244,7 +325,8 @@ fn two_writes_of_one_note_at_once_both_succeed() {
 ///   The serving loop writes it once it has the address and drops its guard on every ending of the loop,
 ///  so a worktree whose service exited leaves no note to look at,
 ///  and a run that serves no instance (a development run) writes none at all.
-///  The address is the listener's own, not a path the writer guessed.
+///  The address is the listener's own,
+///  not a path the writer guessed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

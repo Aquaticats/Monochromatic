@@ -11,7 +11,9 @@
 //! the kernel reuses numbers,
 //! and ending a stranger because it inherited the number would be a defect nobody would find.
 //! The birth identity is the repository's own answer to that
-//! (`process/process_identity.rs`: the start tick from `/proc/<pid>/stat`, field 22),
+//! (`process/process_identity.rs`:
+//!  the start tick from `/proc/<pid>/stat`,
+//!  field 22),
 //! which is the fact `process/process_tree.rs` reads as `TreeMember::started`
 //! and the fact a pidfd is made beside (`process/member_signalled_through_its_pidfd.rs`),
 //! and every lock in this program already records an owner this way.
@@ -24,8 +26,10 @@
 //! the serving loop drops `TheNoteKept` when it returns,
 //! and a stop removes it as one piece of the unfinished work the shutdown waits for,
 //! because a stop ends the process by its signal and runs no destructor of that loop.
-//! A service the kernel ended at once (`SIGKILL`, an out-of-memory kill) leaves its note,
-//! and the ending reads the note's birth identity, finds that the number names another process or none,
+//! A service the kernel ended at once (`SIGKILL`,
+//!  an out-of-memory kill) leaves its note,
+//! and the ending reads the note's birth identity,
+//!  finds that the number names another process or none,
 //! and sends nothing.
 //!
 //! In TS you'd write (pseudocode):
@@ -69,9 +73,11 @@ use crate::process_identity::{
     current_birth_identity,
 };
 /// What:
-///  `UnixListener` is the listening end of a unix socket, the object a service accepts on.
+///  `UnixListener` is the listening end of a unix socket,
+///  the object a service accepts on.
 /// Why:
-///   The note is written beside the address the process bound, and the listener is what says which address that is.
+///   The note is written beside the address the process bound,
+///  and the listener is what says which address that is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +85,8 @@ use crate::process_identity::{
 /// ```
 use std::os::unix::net::UnixListener;
 /// What:
-///  `Path` is a borrowed filesystem path of raw bytes, `PathBuf` an owned one;
+///  `Path` is a borrowed filesystem path of raw bytes,
+///  `PathBuf` an owned one;
 ///  the siblings a reader might expect are `CString` and `&[u8]`.
 /// Why:
 ///  The note is named by a borrowed folder and taken over as an owned path when it is written.
@@ -93,12 +100,14 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///  `Arc` is a reference-counted handle the threads share, `AtomicBool` a boolean any thread may set at once,
+///  `Arc` is a reference-counted handle the threads share,
+///  `AtomicBool` a boolean any thread may set at once,
 ///  and `Ordering` the strength of that access;
 ///  the siblings a reader might expect are `Rc` (one thread only) and `AtomicUsize`.
 /// Why:
 ///  The note is removed by whichever comes first,
-///  the serving loop's own end or the shutdown's removal at a stop, and exactly one of them removes the file.
+///  the serving loop's own end or the shutdown's removal at a stop,
+///  and exactly one of them removes the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,11 +123,13 @@ use std::sync::{
 
 /// What:
 ///  `begin_unfinished_work` counts one piece of work the service's shutdown waits for,
-///  `Unfinished` is that count, given back when it is dropped,
+///  `Unfinished` is that count,
+///  given back when it is dropped,
 ///  `RefusedWhileStopping` is the refusal of work that may not begin after a stop,
 ///  and `is_noticing` says whether this process has a shutdown at all.
 /// Why:
-///  A stop ends the process by its signal, so the note is removed as one piece of that work instead of a destructor.
+///  A stop ends the process by its signal,
+///  so the note is removed as one piece of that work instead of a destructor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,9 +144,11 @@ use crate::stop_of_the_service_noticed_by_its_children::{
 
 /// What:
 ///  The ending of the note that names an instance's process:
-///  the last characters of its file name, after the instance.
+///  the last characters of its file name,
+///  after the instance.
 /// Why:
-///   The note sits in the folder of the address, beside the socket and beside the journal's files,
+///   The note sits in the folder of the address,
+///  beside the socket and beside the journal's files,
 ///  so this ending is what tells a command which of them names the process.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +161,8 @@ pub(crate) const PID_NOTE_ENDING: &str = ".pid";
 ///  How many bytes of a note are read:
 ///  a process number of at most eleven characters,
 ///  one space,
-///  a birth identity (the shipped spelling is `linux:` and at most twenty digits, and the platform inspectors'
-/// own spellings are longer),
+///  a birth identity (the shipped spelling is `linux:` and at most twenty digits,
+///  and the platform inspectors' own spellings are longer),
 ///  and the line feed.
 /// Why:
 ///  A file longer than a note is not a note this program wrote,
@@ -162,11 +175,13 @@ pub(crate) const PID_NOTE_ENDING: &str = ".pid";
 const LONGEST_NOTE_BYTES: u64 = 128;
 
 /// What:
-///  One running commit service, as its note names it:
+///  One running commit service,
+///  as its note names it:
 ///  the process number the service had,
 ///  and the birth identity that proves the number still names that process.
 /// Why:
-///  Those two facts are the whole note: a number alone is reused by the kernel,
+///  Those two facts are the whole note:
+///  a number alone is reused by the kernel,
 ///  and an identity alone names no process a caller could end.
 ///
 /// In TS you'd write (pseudocode):
@@ -176,14 +191,17 @@ const LONGEST_NOTE_BYTES: u64 = 128;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct ServerProcess {
     /// What:
-    ///  `i32` is the signed 32-bit integer a process number is kept in, which `libc::pid_t` also is;
-    ///  the siblings a reader might expect are `u32`, `i64` and `String`.
+    ///  `i32` is the signed 32-bit integer a process number is kept in,
+    ///  which `libc::pid_t` also is;
+    ///  the siblings a reader might expect are `u32`,
+    ///  `i64` and `String`.
     /// Why:
     ///  The process calls of this crate take a number in this width,
     ///  and `u32` would need a checked conversion at every one of them.
     pub(crate) pid: i32,
     /// What:
-    ///  `String` is an owned heap-allocated text buffer, whose sibling `&str` borrows the bytes of another one.
+    ///  `String` is an owned heap-allocated text buffer,
+    ///  whose sibling `&str` borrows the bytes of another one.
     /// Why:
     ///  The identity outlives the bytes the note was read from,
     ///  and a borrowed slice into those bytes would dangle once the read's buffer is gone.
@@ -191,9 +209,11 @@ pub(crate) struct ServerProcess {
 }
 
 /// What:
-///  The note of one instance, beside its socket.
+///  The note of one instance,
+///  beside its socket.
 /// Why:
-///  Every reader and writer of the note asks for it here, so the file's name is decided once.
+///  Every reader and writer of the note asks for it here,
+///  so the file's name is decided once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,7 +241,8 @@ pub(crate) fn path(
 ///  and one line feed.
 /// Why:
 ///  A service removes its note only while the file still holds this text,
-///  so the text it will write is also the text it compares later (`TheNoteOfThisRun`, in this file).
+///  so the text it will write is also the text it compares later (`TheNoteOfThisRun`,
+///  in this file).
 ///  A comparison of the two strings is the proof that the file is that service's and not a later server's.
 ///
 /// In TS you'd write (pseudocode):
@@ -257,7 +278,8 @@ pub(crate) fn text(pid: i32) -> Result<String, ProcessIdentityError> {
 ///  a note written in place could be read while it holds half a number,
 ///  which names a process that is not the one serving.
 ///  A platform without an identity source writes nothing and answers no failure:
-///  no command could trust a note it made, and serving does not depend on one.
+///  no command could trust a note it made,
+///  and serving does not depend on one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,12 +397,17 @@ fn next_note_number() -> u64 {
 }
 
 /// What:
-///  The text of the file at `path`, or nothing when it is not a regular file or cannot be read.
+///  The text of the file at `path`,
+///  or nothing when it is not a regular file or cannot be read.
 /// Why:
-///  The path can be a named pipe, which a plain read waits on for ever
-///  (the review of `e347be3115`, part one, finding 3),
-///  so the read opens it so it cannot block, refuses every file that is not a regular one, and stops at
-///  `LONGEST_NOTE_BYTES`.
+///  The path can be a named pipe,
+///  which a plain read waits on for ever
+///  (the review of `e347be3115`,
+///  part one,
+///  finding 3),
+///  so the read opens it so it cannot block,
+///  refuses every file that is not a regular one,
+///  and stops at `LONGEST_NOTE_BYTES`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,7 +437,8 @@ fn read_text(path: &Path) -> Option<String> {
 }
 
 /// What:
-///  The note's text as the server it names, or nothing when it is not there.
+///  The note's text as the server it names,
+///  or nothing when it is not there.
 /// Why:
 ///  A caller that ends a service reads the note once and then proves the process,
 ///  so the text and the file's absence are one answer here.
@@ -489,11 +517,13 @@ pub(crate) fn remove(note: &Path) {
 }
 
 /// What:
-///  The note this process wrote, and the text that proves the file is still its own.
+///  The note this process wrote,
+///  and the text that proves the file is still its own.
 /// Why:
 ///  The service removes its note only while the file still holds the text it wrote:
 ///  a second service of one instance (a worktree made again while an earlier service still ends)
-///  writes its own note over this one, and that note is the second service's to remove.
+///  writes its own note over this one,
+///  and that note is the second service's to remove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -504,7 +534,8 @@ pub(crate) struct TheNoteOfThisRun {
     path: PathBuf,
     /// The exact text this process wrote into it.
     text: String,
-    /// Whether it was removed already, so the two ways it goes remove the file once.
+    /// Whether it was removed already,
+    /// so the two ways it goes remove the file once.
     removed: AtomicBool,
 }
 
@@ -620,7 +651,9 @@ impl TheNoteOfThisRun {
     }
 
     /// What:
-    ///  Removes the note, once, and only while the file still holds the text this process wrote.
+    ///  Removes the note,
+    ///  once,
+    ///  and only while the file still holds the text this process wrote.
     /// Why:
     ///   A note another service wrote over this one is that service's to remove,
     ///  and a note a person put there is not this program's at all.
@@ -662,11 +695,14 @@ impl TheNoteOfThisRun {
 }
 
 /// What:
-///  The note of this run, kept for as long as the run lasts.
+///  The note of this run,
+///  kept for as long as the run lasts.
 /// Why:
-///   The loop that serves drops it when it returns, which is every ending of the loop,
+///   The loop that serves drops it when it returns,
+///  which is every ending of the loop,
 ///  and the shutdown's own work removes the note when a stop ends the process before that drop can run.
-///  Both are one call of `remove`, which unlinks the file once.
+///  Both are one call of `remove`,
+///  which unlinks the file once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -685,9 +721,11 @@ impl Drop for TheNoteKept {
 }
 
 /// What:
-///  Keeps the note for the whole run, and asks for its removal when a stop is told.
+///  Keeps the note for the whole run,
+///  and asks for its removal when a stop is told.
 /// Why:
-///   A stop ends the process by its signal, so no destructor of the serving loop runs then
+///   A stop ends the process by its signal,
+///  so no destructor of the serving loop runs then
 ///   (`service_server_shutdown_after_a_stop.rs`),
 ///   and a service that was stopped must leave no note that names a process that is not there.
 ///   The removal is one piece of the unfinished work the shutdown waits for,
@@ -727,13 +765,15 @@ pub(crate) fn kept_until_the_service_ends(note: TheNoteOfThisRun) -> TheNoteKept
 }
 
 /// What:
-///  Counts one piece of unfinished work of the service's runtime, which removes the note when a stop is told.
+///  Counts one piece of unfinished work of the service's runtime,
+///  which removes the note when a stop is told.
 /// Why:
 ///   The shutdown ends the process by the signal after the work in flight has settled or its bound has passed
 ///   (`process/stop_of_the_service_noticed_by_its_children.rs`),
 ///   so a removal counted there runs before the process goes and is waited for within that bound.
-///   A process that never prepared to notice a stop (a development run, or a control that serves on a thread of its own)
-///   has no shutdown to wait for this work, and its note goes with the loop's own end alone.
+///   A process that never prepared to notice a stop (a development run,
+///  or a control that serves on a thread of its own) has no shutdown to wait for this work,
+///  and its note goes with the loop's own end alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

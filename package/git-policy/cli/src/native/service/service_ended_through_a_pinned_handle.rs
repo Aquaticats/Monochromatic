@@ -6,19 +6,24 @@
 //!   Reading a process's birth identity and sending its signal are two operations,
 //! and the kernel may give the number to another process between them,
 //! so a signal by number after a proof still lands on whatever holds the number when the call runs
-//! (the review of `567ae37198`, finding 4).
+//! (the review of `567ae37198`,
+//!  finding 4).
 //!  A pidfd is made while the number is proven to name the note's process,
 //! and the signal travels through that descriptor,
 //! which the kernel keeps pointed at that process for good;
 //! a number that was reused is a number the descriptor never named.
 //!  The second question is whose service this is:
-//! a manager's fallback, having seen no greeting, used to end whichever service the shared note named,
+//! a manager's fallback,
+//!  having seen no greeting,
+//!  used to end whichever service the shared note named,
 //! which can be another command's service that binds between the two starts
-//! (the review of `567ae37198`, finding 3).
+//! (the review of `567ae37198`,
+//!  finding 3).
 //!  So a caller that ends a service only because it started one says which process it started,
 //! and a service the note names that is not that process is left alone.
 //!  A caller whose ending is the person's own command or a removed worktree names no process,
-//! and ends the service the note proves, which is the service of that worktree.
+//! and ends the service the note proves,
+//!  which is the service of that worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,7 +52,8 @@
 ///  `path` names an instance's note beside its socket,
 ///  and `read` gives the note's answer or nothing.
 /// Why:
-///   The ending reads one note and proves one process, so it asks the note's own module for both.
+///   The ending reads one note and proves one process,
+///  so it asks the note's own module for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,9 +65,11 @@ use crate::service_server_pid_note_of_an_instance::{
     read as read_note,
 };
 /// What:
-///  `Path` is a borrowed filesystem path of raw bytes; its sibling `PathBuf` owns the same bytes.
+///  `Path` is a borrowed filesystem path of raw bytes;
+///  its sibling `PathBuf` owns the same bytes.
 /// Why:
-///  The folder the note sits in is lent by the caller, and the ending keeps nothing of it.
+///  The folder the note sits in is lent by the caller,
+///  and the ending keeps nothing of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,9 +97,11 @@ use crate::member_signalled_through_its_pidfd::{
     PinnedMember,
 };
 /// What:
-///  `TreeMember` is one process as the tree reader names it: its number and the start time the kernel recorded for it.
+///  `TreeMember` is one process as the tree reader names it:
+///  its number and the start time the kernel recorded for it.
 /// Why:
-///  A descriptor is made for a member, and the note's two facts are spelled into one.
+///  A descriptor is made for a member,
+///  and the note's two facts are spelled into one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,9 +115,12 @@ use crate::process_tree::TreeMember;
 /// Why:
 ///   Four answers must stay apart:
 /// the signal was taken;
-/// the process was already gone, so nothing was sent;
-/// nothing could be proven, so nothing was sent and nothing is known;
-/// and the service is not the one this command started, so it was left alone.
+/// the process was already gone,
+///  so nothing was sent;
+/// nothing could be proven,
+///  so nothing was sent and nothing is known;
+/// and the service is not the one this command started,
+///  so it was left alone.
 ///  A caller that records a stop records it only for `Sent`.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,14 +131,17 @@ use crate::process_tree::TreeMember;
 pub(crate) enum Ended {
     /// The kernel took the signal for the process the note names.
     Sent,
-    /// No process the note names is there any more, so nothing was sent.
+    /// No process the note names is there any more,
+    /// so nothing was sent.
     Gone,
-    /// Nothing was sent, and nothing is known about the service:
+    /// Nothing was sent,
+    /// and nothing is known about the service:
     /// the note could not be read as one this program wrote,
     /// the kernel refused a handle,
     /// or the platform has no handle to give.
     Unproven,
-    /// The note names a service this command did not start, which is left alone.
+    /// The note names a service this command did not start,
+    /// which is left alone.
     NotOurs,
 }
 
@@ -136,7 +152,8 @@ pub(crate) enum Ended {
 ///   A service the note proves is the service of that worktree,
 /// and a caller that started one itself passes the number it started,
 /// so another command's service is never the one ended
-/// (the review of `567ae37198`, findings 3 and 4).
+/// (the review of `567ae37198`,
+///  findings 3 and 4).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,7 +226,8 @@ pub(crate) fn end_the_service_the_note_names(
 }
 
 /// What:
-///  The process a note names, as the tree reader names a member:
+///  The process a note names,
+///  as the tree reader names a member:
 ///  its number and the start tick its birth identity holds.
 /// Why:
 ///   The descriptor is made for a member,
@@ -246,13 +264,17 @@ fn member_of_a_note(service: &ServerProcess) -> Option<TreeMember> {
 }
 
 /// What:
-///  The signal, sent through the descriptor the kernel made for the note's process.
+///  The signal,
+///  sent through the descriptor the kernel made for the note's process.
 /// Why:
 ///   The descriptor is the only handle a number cannot outlive:
-///  it names one process, and `pidfd_send_signal` reaches that process or fails
-///  (the review of `567ae37198`, finding 4).
+///  it names one process,
+///  and `pidfd_send_signal` reaches that process or fails
+///  (the review of `567ae37198`,
+///  finding 4).
 ///  A descriptor the kernel refused is no reason to signal by number:
-///  the proof and the signal would be two operations again, which is the interval a descriptor closes.
+///  the proof and the signal would be two operations again,
+///  which is the interval a descriptor closes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,7 +366,8 @@ fn answer_of(delivered: Delivered) -> Ended {
 ///   A platform without a pidfd has no handle to tie a signal to the process,
 /// and a signal by number after a birth check is the interval a descriptor exists to close,
 ///  so nothing is sent and nothing is concluded.
-///  This program ships on Linux, where the descriptor is the answer.
+///  This program ships on Linux,
+///  where the descriptor is the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
