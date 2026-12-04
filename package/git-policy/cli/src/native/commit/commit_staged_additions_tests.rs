@@ -398,20 +398,45 @@ fn index_text(
     index: &Path,
     arguments: &[&str],
 ) -> String {
-    let output: std::process::Output = std::process::Command::new(REAL_GIT)
-        .current_dir(repo)
-        .env("GIT_INDEX_FILE", index)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(arguments)
-        .output()
-        .expect("a real Git reading of one index file");
-    assert!(
-        output.status.success(),
-        "git {arguments:?} failed: {}",
-        String::from_utf8_lossy(output.stderr.as_slice())
+    // The query's words, as the operating system text a start takes.
+    let words: Vec<OsString> = arguments
+        .iter()
+        .map(|word| {
+            return OsString::from(*word);
+        })
+        .collect();
+    // The two configuration variables a fixture Git needs, and the index file this reading is of.
+    let environment: Vec<(OsString, OsString)> = vec![
+        (
+            OsString::from("GIT_INDEX_FILE"),
+            index.as_os_str().to_os_string(),
+        ),
+        (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+        (
+            OsString::from("GIT_CONFIG_GLOBAL"),
+            OsString::from("/nonexistent-global-config"),
+        ),
+    ];
+    // The bounded wait the fixture's own bound ends, so no reading of an index holds a test open.
+    let answer = crate::test_support::real_git_within(
+        Path::new(REAL_GIT),
+        Some(repo),
+        environment.as_slice(),
+        words.as_slice(),
+        None,
+        crate::test_support::FIXTURE_GIT_BOUND,
     );
-    return String::from_utf8(output.stdout).expect("UTF-8 Git output");
+    assert_eq!(
+        answer.ending,
+        crate::test_support::QueryEnding::Itself,
+        "the Git reading {arguments:?} did not answer within its bound"
+    );
+    assert!(
+        answer.output.status.success(),
+        "git {arguments:?} failed: {}",
+        String::from_utf8_lossy(answer.output.stderr.as_slice())
+    );
+    return String::from_utf8(answer.output.stdout).expect("UTF-8 Git output");
 }
 
 /// One counted-cleaning repository:
