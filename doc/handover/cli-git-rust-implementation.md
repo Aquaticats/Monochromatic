@@ -10449,6 +10449,12 @@ and a copy that ended always leaves its record.
       the others stay open with a comment each.
       Both merge lanes have an owner,
       and the shadow tools have theirs.
+      The loop that starts ended rounds again starts only rounds a provider's answer ended:
+      its helper for a round whose branch conflicts with `main` was deleted by the scratch sweep,
+      the loop logged nothing about it,
+      and a placeholder stands in its place since 2026-12-04.
+      Such a round is started again by the session by hand when a merge lane holds it,
+      until the driver package has a command for it with a stated rule for which rounds it may start.
       The two units that start queued rounds and start ended ones again were renewed on 2026-12-04,
       each under its own name;
       each ends by its bound three days after its start,
