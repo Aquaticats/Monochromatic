@@ -8238,3 +8238,46 @@ and the owner's later words,
 decide what stays.
 If a real run meets a pass that stands still,
 that state gets its fix then.
+
+## The session's determination of 2026-12-04T10:10:34-05:00: a failed start never makes the entries behind it wait
+
+Unapproved and non-final.
+A determination of a value,
+made under the owner's instruction of 2026-12-04T08:44:17-05:00
+(the section of this page on magic numbers);
+the owner may overturn it.
+
+The merge `b25c1adb47` gave the driver's command that starts held batches a count:
+after seven failed starts of one held file a pass sets the file aside,
+and until then the entries behind it wait
+(`FAILED_STARTS_BEFORE_SET_ASIDE` in `package/pi-shared/subagent-driver/src/start-held-batches-at-the-writers-pace.ts`).
+Its own comment says "No record decides the number,
+so it is this round's own".
+
+The determination:
+no count.
+A pass whose start of an entry fails goes on to the entry behind it in the same pass.
+The entry that failed keeps its file,
+its place and the count of its failed starts,
+is tried again on the next pass,
+and each pass names it with the reason its launcher gave.
+Nothing is set aside for failing.
+
+Why this and not the count:
+
+- The harm the count bounded is entries waiting behind one whose start fails.
+  Issue 6425 records of 2026-11-14 that
+  "the machine ran no agent for two hours and forty minutes with fifty-seven entries standing".
+  The count cuts such a wait to seven passes;
+  going on in the same pass cuts it to none.
+- The count was sized so that an outage of the launcher itself sets nothing aside
+  (on 2026-12-02 eleven rounds stood unstarted for 32 minutes,
+  issue 6893).
+  With no count nothing is set aside however long such an outage lasts.
+- A held file's order is a priority and never a dependency:
+  an entry that needs another's merge is not placed in the queue before that merge.
+  So starting the entry behind a failing one breaks no order anything relies on.
+
+What it gives up:
+an entry whose start can never succeed is tried on every pass until someone mends or removes it,
+and its line is printed each time.
