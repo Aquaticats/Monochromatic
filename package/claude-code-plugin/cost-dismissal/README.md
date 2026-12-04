@@ -50,6 +50,255 @@ and never contacts a provider.
 One JSONL line per event at
 `~/.local/state/monochromatic/cost-dismissal/shadow.jsonl`,
 overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG` for tests.
+Two writers resolve that path in a function named `shadowLogPath`:
+`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:156`
+which joins `homedir()`,
+`.local`,
+`state`,
+`monochromatic`,
+`cost-dismissal`,
+and `shadow.jsonl`,
+and the same function in the Pi extension:
+`package/pi-plugin/cost-dismissal/src/index.ts:331`
+which joins the same six parts.
+
+### What writes it
+
+Two writers append to that file,
+and `main` holds the source of both.
+
+- The Claude Code handler writes from `appendShadowRecord`
+  (`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:350`),
+  which `mkdir`s the folder at `:359`,
+  `appendFile`s one line at `:392`,
+  and runs under the cross-process lock of `log-lock.ts` in the same folder.
+  `package/claude-code-plugin/source/src/handler/cost-dismissal/index.ts:186`
+  which calls it for every event the handler is given.
+  `CostDismissalInput` at `:68` names the three events:
+  `PreToolUse`,
+  `PostToolUse` and `Stop`,
+  and each record carries the event that produced it (`:167`).
+- The Pi extension writes from `createShadowWriter`'s `append`
+  (`package/pi-plugin/cost-dismissal/src/index.ts:422`),
+  which `mkdir`s at `:437`,
+  `appendFile`s at `:441`,
+  and records the events `tool_call` (`:611`),
+  `tool_result` (`:626`),
+  and `turn_end` (`:640`),
+  where `message_end` (`:570`) folds a finished message's prose and writes nothing.
+
+Claude Code reaches those events itself.
+When the hook is on,
+the plugin's manifest names the entry file once for each of the three events,
+with `async: true`,
+so a session's own tool calls and turn ends start the writer,
+and nothing has to force an event.
+The manifest now holds `"hooks": {}`,
+because `06267488ab` turned the hook off on 2026-12-02 by the owner's word,
+so no event starts the Claude Code writer on this machine today.
+Pi reaches the Pi events the same way:
+`recordCostDismissals`
+(`package/pi-plugin/cost-dismissal/src/index.ts:508`) registers four handlers:
+one on `message_end`,
+which folds a message into the session's state and writes nothing,
+and three that write a record,
+on `tool_call`,
+`tool_result` and `turn_end`.
+Pi fires them on the session's own messages,
+tool calls and turn end.
+Its default export `piCostDismissal` at `:673` registers nothing today,
+so turning that writer on is calling `recordCostDismissals` from it.
+
+A third package declares itself a writer of the same file,
+`package/dsh-plugin/cost-dismissal`,
+whose `README.md` says "both write one shared log".
+`main` tracks no implementation of it,
+and neither log counted below holds a record of its events,
+so this record says what it declares and nothing about what it does.
+
+### What one record costs
+
+Measured on 2026-12-04 by the program below,
+over two logs this machine holds:
+the one at the path,
+and the one a session renamed aside by hand on 2026-12-02,
+which the incident page's "What was done" records:
+`shadow.jsonl.set-aside-2026-12-02T22-00-because-its-whole-read-took-846-mib-per-hook`,
+which this record calls the set-aside log from here on.
+
+```sh
+# run from any folder: the two logs this machine holds, as arguments
+node --input-type=module -e '
+import { createReadStream, statSync } from "node:fs";
+import { createInterface } from "node:readline";
+const WRITERS = new Map([
+  ["PreToolUse", "claude-code"], ["PostToolUse", "claude-code"], ["Stop", "claude-code"],
+  ["tool_call", "pi"], ["tool_result", "pi"], ["turn_end", "pi"],
+  ["tools/pre-execute", "deepseek-harness"], ["tools/result", "deepseek-harness"],
+  ["agent/turn-stopping", "deepseek-harness"],
+]);
+for (const path of process.argv.slice(1)) {
+  const fileBytes = statSync(path).size;
+  const counted = { count: 0, bytes: 0, smallest: Infinity, largest: 0,
+    withAHit: 0, bytesWithAHit: 0, withNoHit: 0, bytesWithNoHit: 0 };
+  const byWriter = new Map([["claude-code", 0], ["pi", 0], ["deepseek-harness", 0], ["unrecognised", 0]]);
+  const byEvent = new Map();
+  const sessions = new Set();
+  let earliest = null, latest = null;
+  for await (const line of createInterface({ input: createReadStream(path), crlfDelay: Infinity })) {
+    const size = Buffer.byteLength(line) + 1;
+    counted.count += 1;
+    counted.bytes += size;
+    counted.smallest = Math.min(counted.smallest, size);
+    counted.largest = Math.max(counted.largest, size);
+    const record = JSON.parse(line);
+    byEvent.set(record.hookEvent, (byEvent.get(record.hookEvent) ?? 0) + 1);
+    const writer = WRITERS.get(record.hookEvent) ?? "unrecognised";
+    byWriter.set(writer, byWriter.get(writer) + 1);
+    if (typeof record.sessionId === "string") sessions.add(record.sessionId);
+    if (typeof record.time === "string") {
+      earliest = earliest === null || record.time < earliest ? record.time : earliest;
+      latest = latest === null || record.time > latest ? record.time : latest;
+    }
+    if (Array.isArray(record.hits) && record.hits.length > 0) {
+      counted.withAHit += 1;
+      counted.bytesWithAHit += size;
+    } else {
+      counted.withNoHit += 1;
+      counted.bytesWithNoHit += size;
+    }
+  }
+  console.log(JSON.stringify({ path, measuredNow: new Date().toISOString(), fileBytes, ...counted,
+    bytesPerRecord: Math.round((10 * counted.bytes) / counted.count) / 10,
+    percentOfBytesWithAHit: Math.round((10000 * counted.bytesWithAHit) / fileBytes) / 100,
+    percentOfBytesWithNoHit: Math.round((10000 * counted.bytesWithNoHit) / fileBytes) / 100,
+    bytesPerRecordWithAHit: Math.round((10 * counted.bytesWithAHit) / counted.withAHit) / 10,
+    bytesPerRecordWithNoHit: Math.round((10 * counted.bytesWithNoHit) / counted.withNoHit) / 10,
+    distinctSessions: sessions.size, earliestRecordTime: earliest, latestRecordTime: latest,
+    recordsByWriter: Object.fromEntries(byWriter), recordsByEvent: Object.fromEntries(byEvent),
+  }, null, 2));
+}
+' \
+  ~/.local/state/monochromatic/cost-dismissal/shadow.jsonl \
+  ~/.local/state/monochromatic/cost-dismissal/shadow.jsonl.set-aside-2026-12-02T22-00-because-its-whole-read-took-846-mib-per-hook
+```
+
+- The set-aside log holds 1,597,436 records in 318,906,348 bytes,
+  199.6 bytes a record on average,
+  135 the smallest and 917 the largest,
+  written between 2026-11-17T18:15:57.487Z and 2026-12-03T02:58:18.752Z,
+  by 1,786 sessions.
+- 1,592,019 of those records carry no hit and hold 317,420,835 bytes:
+  99.53 percent of the file's bytes,
+  at 199.4 bytes a record.
+  The 5,417 records that carry a hit hold 1,485,513 bytes,
+  0.47 percent,
+  at 274.2 bytes a record.
+- By writer the Claude Code handler appended 276,771 records:
+  `PreToolUse` 141,405,
+  `PostToolUse` 133,707,
+  and `Stop` 1,659.
+  The Pi extension appended 1,320,665:
+  `tool_call` 446,650,
+  `tool_result` 446,229,
+  and `turn_end` 427,786.
+  The DeepSeek Harness plugin appended none.
+- The log at the path,
+  counted in the same run,
+  holds 8,095 records in 1,473,163 bytes at 182.0 bytes a record,
+  135 the smallest and 357 the largest,
+  from 2026-12-03T02:58:18.170Z to 2026-12-03T07:09:12.848Z.
+  Of those 26 carry a hit in 6,954 bytes,
+  and 8,069 carry none in 1,466,209 bytes,
+  99.53 percent of its bytes.
+
+### Nothing rotates or trims it
+
+Each writer only makes the folder and appends.
+A search of the two writers for every call that writes,
+removes,
+renames or truncates,
+finds `mkdir(` and `appendFile(` in each of them,
+and the lock module answers two calls of its own:
+`package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts`
+which makes `<log>.lock` with `mkdir(lockPath)` at `:213`,
+and removes it with `rmdir(lockPath)` at `:155`.
+That directory is the lock,
+never the log.
+
+```sh
+# run from the repository root
+rg --line-number --no-heading \
+  'appendFile\(|mkdir\(|unlink\(|rename\(|truncate\(|copyFile\(|rmdir\(|writeFile\(' \
+  package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts \
+  package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts \
+  package/pi-plugin/cost-dismissal/src/index.ts
+```
+
+The two readers `main` holds never write to it,
+and the file on disk agrees with both:
+the set-aside log still holds every record the writers appended,
+from 2026-11-17T18:15:57.487Z to 2026-12-03T02:58:18.752Z,
+and the log at the path takes over at that moment.
+A session moved the old file aside by hand,
+nothing had removed a record before that,
+and nothing has removed one since.
+
+### What a trim costs, and the choice that is open
+
+Nothing in `main`'s code reads a record older than the last 512.
+The Claude Code reader declares its window here:
+`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts`:
+`SHADOW_TAIL_BYTES` at `:61` is one MiB,
+`SEEN_LOG_LINES` at `:51` is 512,
+and `:321` takes the last `SEEN_LOG_LINES` of the lines the tail gave.
+The Pi seed keeps the log's last `SEEN_LOG_BYTES`,
+which `package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts:33` declares to hold that same window.
+So dropping records past the window costs the hook no dedup key.
+
+What such a trim destroys is the dataset the log exists for,
+which "Why three hook events" states:
+"Each observation is tagged with its event
+and kept once per event type,
+so the log holds the intent view,
+the completion view,
+and the residual view of the same hit,
+joinable on the block hash."
+It also lets a hit be recorded twice:
+past the window the writer no longer remembers it,
+so an old transcript re-scanned records it again.
+
+The choice is open and the owner's.
+The incident page's "What is open",
+`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`
+which holds the options and the open question,
+states:
+"The log's growth:
+a line for every event,
+for hits only,
+or a size at which it is rotated.
+This is a question for the owner and has not been asked."
+Each option costs what the count above measured:
+
+- A line for every event,
+  the shape today:
+  99.53 percent of the file's bytes sit in 1,592,019 records that carry no hit,
+  and nothing reads them past the last 512.
+  In the log at the path the same shape holds:
+  99.53 percent of 1,473,163 bytes sit in 8,069 records that carry no hit.
+- A line for hits only:
+  5,417 records holding 1,485,513 bytes would stay,
+  0.47 percent of the set-aside file,
+  and the 1,592,019 events that carried no hit would go,
+  which is the count that says what share of events carries one.
+- A size at which it is rotated:
+  the file reached 318,906,348 bytes over 1,597,436 records,
+  between 2026-11-17T18:15:57.487Z and 2026-12-03T02:58:18.752Z,
+  and a cut at any size loses every record older than it,
+  the 5,417 records that carry a hit among them.
+
+This record states what each option costs and picks none of them.
+A bound adopted later cites these numbers (`AGENTS.md` rule `LQM`).
 
 ## Pattern
 

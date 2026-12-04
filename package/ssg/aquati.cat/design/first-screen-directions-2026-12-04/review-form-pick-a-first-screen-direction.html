@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aquati.cat first screen: pick a direction</title><link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light dark; --bg: #fdf8ff; --fg: #1d1530; --muted: #5a5068; --line: #ddd3e8; --card: #f3eafb; --accent: #4e318f; --on-accent: #fff; --focus: #0066cc; font-family: system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg: #120c1f; --fg: #ece6f5; --muted: #b9b0c6; --line: #3a3150; --card: #1d1530; --accent: #bf97e3; --on-accent: #1a1030; --focus: #6db3f2; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.55; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.8rem; margin: 8px 0 8px; }
+h2 { margin: 40px 0 8px; }
+.direction h2 { margin-top: 0; }
+.lead { max-width: 75ch; }
+.direction { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 20px 0; background: var(--card); }
+.shots { display: grid; grid-template-columns: 3fr 1fr; gap: 12px; align-items: start; }
+.shots figure { margin: 0; }
+.shots img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; display: block; }
+.shots .desk { max-height: 560px; overflow: auto; border-radius: 8px; }
+figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pc ul { margin: 4px 0 0; padding-left: 20px; }
+.tag { font-weight: 700; }
+.tag.pro::before { content: "+ "; }
+.tag.con::before { content: "\2212  "; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 16px 0; padding: 12px 16px; }
+legend { font-weight: 700; padding: 0 6px; }
+label.choice { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+label.choice:hover { background: var(--card); }
+label.choice input { width: 22px; height: 22px; accent-color: var(--accent); }
+textarea { width: 100%; min-height: 120px; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+button { min-height: 48px; min-width: 48px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#out { white-space: pre-wrap; background: var(--card); border: 1px dashed var(--line); border-radius: 8px; padding: 12px; min-height: 48px; }
+#status { font-weight: 700; margin-left: 12px; }
+@media (max-width: 760px) { .shots, .pc { grid-template-columns: 1fr; } }
+</style></head><body><main>
+<p class="lead"><strong>Purpose.</strong> You chose the first screen, the case studies and the visual design as what is not good enough, for employers. This form shows three built directions for the English home page, which becomes what <code>aquati.cat/</code> opens on. Each is a working HTML prototype using the site's own colours, font and text, shown at 1280 pixels in the light scheme and at 390 pixels (a phone) in the dark scheme.</p>
+<p class="lead"><strong>What changed in all three.</strong> The header gains text links to Work, About and Resume (each target at least 48 pixels), the role line is split into the role and a smaller stack line (your resume's words, unchanged), four projects lead, and every other post moves to one list below. Xinyan Chen's card is a placeholder: I will show a screenshot of her site only after you tell me she agreed.</p>
+<p class="lead"><strong>How to answer.</strong> Pick below, press <em>Copy my answers</em>, and paste the text into the chat; or answer the same questions in the chat's question box.</p>
+<h1>Three directions</h1>
+<section class="direction" aria-labelledby="h-A"><h2 id="h-A">A. Work-first column</h2><p>One centred column. The first screen holds your role line, the stack line, one sentence about you, and two buttons (See my work, Resume). Below it, four selected projects run as wide rows, picture left and text right, each with a link to its case study. The rest of the posts follow as a plain list.</p>
+<div class="shots"><figure class="desk"><img src="screenshots/direction-a-work-first-column--1280px-light.png" alt="Direction A at 1280 pixels, light scheme, whole page"><figcaption>1280 px, light, whole page (scrolls)</figcaption></figure>
+<figure><img src="screenshots/direction-a-work-first-column--390px-dark.png" alt="Direction A at 390 pixels, dark scheme, first screen"><figcaption>390 px, dark, first screen</figcaption></figure></div>
+<div class="pc"><div><span class="tag pro">Pros</span><ul><li>Reads in the order a recruiter asks: who, what, proof.</li><li>Each project gets room for a one-sentence result, so the case study does not have to sell it.</li><li>Closest to today’s site, so the change is mostly content and markup, and every page keeps working on a phone.</li></ul></div><div><span class="tag con">Cons</span><ul><li>The least visual of the three: the first screen is all text.</li><li>Four rows make a long page before the list.</li></ul></div></div>
+<p>Also built: <a href="direction-a-work-first-column.html">the live prototype</a>, and screenshots at 1280 px dark and 390 px light in <code>screenshots/</code>.</p></section>
+<section class="direction" aria-labelledby="h-B"><h2 id="h-B">B. Split with a fixed introduction</h2><p>On a wide screen the left third holds your role, the sentence about you, the Resume button and your contact links, and stays in place while the right two thirds scroll a two-by-two grid of project cards. On a phone it stacks into one column.</p>
+<div class="shots"><figure class="desk"><img src="screenshots/direction-b-split-with-a-fixed-introduction--1280px-light.png" alt="Direction B at 1280 pixels, light scheme, whole page"><figcaption>1280 px, light, whole page (scrolls)</figcaption></figure>
+<figure><img src="screenshots/direction-b-split-with-a-fixed-introduction--390px-dark.png" alt="Direction B at 390 pixels, dark scheme, first screen"><figcaption>390 px, dark, first screen</figcaption></figure></div>
+<div class="pc"><div><span class="tag pro">Pros</span><ul><li>Contact and Resume stay on screen the whole time on a desktop.</li><li>Shows all four projects in the first screen on a 1280-pixel display.</li><li>Feels like an app dashboard, which suits a front-end developer.</li></ul></div><div><span class="tag con">Cons</span><ul><li>On a phone the introduction and links push the work below the first screen.</li><li>The fixed column needs care with zoom and short windows: past 200% zoom it has to stop being fixed.</li><li>Card text is smaller, so each project gets less said.</li></ul></div></div>
+<p>Also built: <a href="direction-b-split-with-a-fixed-introduction.html">the live prototype</a>, and screenshots at 1280 px dark and 390 px light in <code>screenshots/</code>.</p></section>
+<section class="direction" aria-labelledby="h-C"><h2 id="h-C">C. Image-led gallery</h2><p>A full-width band in your brand gradient (lavender to deep purple) carries the role line in large type and the two buttons. Below it a two-by-two gallery of large project pictures, each captioned with role and title only; the description lives on the case study.</p>
+<div class="shots"><figure class="desk"><img src="screenshots/direction-c-image-led-gallery--1280px-light.png" alt="Direction C at 1280 pixels, light scheme, whole page"><figcaption>1280 px, light, whole page (scrolls)</figcaption></figure>
+<figure><img src="screenshots/direction-c-image-led-gallery--390px-dark.png" alt="Direction C at 390 pixels, dark scheme, first screen"><figcaption>390 px, dark, first screen</figcaption></figure></div>
+<div class="pc"><div><span class="tag pro">Pros</span><ul><li>The most visual and the most “designer”: the brand colours and the pictures do the talking.</li><li>The first screen reads as one confident statement.</li></ul></div><div><span class="tag con">Cons</span><ul><li>It needs a strong picture for every featured project: today Morph Apply has none and the client site needs her permission, so two of four tiles are placeholders.</li><li>Captions only: a recruiter has to open each project to learn what you did.</li><li>White text on the gradient’s light end needs a contrast check before it ships (the band’s top-left is the weakest point).</li></ul></div></div>
+<p>Also built: <a href="direction-c-image-led-gallery.html">the live prototype</a>, and screenshots at 1280 px dark and 390 px light in <code>screenshots/</code>.</p></section>
+<h2>My ranking</h2><p class="lead">Ranking: A > C > B. A beats C because every project already has the words A needs, while C needs a strong picture for each project and two of the four have none today. C beats B because on a phone, where many recruiters first open a link, B puts the work below the first screen and C does not.</p>
+<form id="answers" onsubmit="return false">
+<fieldset><legend>1. Which direction should the home page take?</legend>
+<label class="choice"><input type="radio" name="direction" value="A. Work-first column" checked> A. Work-first column (Recommended)</label><label class="choice"><input type="radio" name="direction" value="B. Split with a fixed introduction"> B. Split with a fixed introduction</label><label class="choice"><input type="radio" name="direction" value="C. Image-led gallery"> C. Image-led gallery</label>
+<label class="choice"><input type="radio" name="direction" value="None of these (say why below)"> None of these (say why below)</label></fieldset>
+<fieldset><legend>2. Which projects lead the page? Pick up to four.</legend>
+<label class="choice"><input type="checkbox" name="featured" value="Portfolio site for Xinyan Chen (client work)" checked> Portfolio site for Xinyan Chen (client work)</label><label class="choice"><input type="checkbox" name="featured" value="Music player for desktop and Android" checked> Music player for desktop and Android</label><label class="choice"><input type="checkbox" name="featured" value="Monochromatic, the open-source monorepo" checked> Monochromatic, the open-source monorepo</label><label class="choice"><input type="checkbox" name="featured" value="Morph Apply, a job tracker redesign (design lead)" checked> Morph Apply, a job tracker redesign (design lead)</label><label class="choice"><input type="checkbox" name="featured" value="DONE: to-do list app (full UX lifecycle)"> DONE: to-do list app (full UX lifecycle)</label><label class="choice"><input type="checkbox" name="featured" value="Link vs Button quiz (accessibility)"> Link vs Button quiz (accessibility)</label><label class="choice"><input type="checkbox" name="featured" value="Portfolio website (Bootstrap, 2025)"> Portfolio website (Bootstrap, 2025)</label><label class="choice"><input type="checkbox" name="featured" value="Magicbread.ca fictional bakery"> Magicbread.ca fictional bakery</label></fieldset>
+<fieldset><legend>3. Anything else: what you want changed, kept or tried.</legend><textarea name="notes" aria-label="Anything else"></textarea></fieldset>
+<button type="button" id="copy">Copy my answers</button><span id="status" role="status"></span>
+<p>Your answers, as they will be copied:</p><div id="out" aria-live="polite"></div>
+</form>
+<script>
+const form = document.getElementById('answers');
+const out = document.getElementById('out');
+function answerText() {
+  const data = new FormData(form);
+  const featured = data.getAll('featured');
+  return ['First screen: ' + data.get('direction'), 'Featured: ' + (featured.length ? featured.join('; ') : 'none picked'), 'Notes: ' + (String(data.get('notes') || '').trim() || 'none')].join('\n');
+}
+function render() { out.textContent = answerText(); }
+form.addEventListener('input', render);
+form.addEventListener('change', function limitFour(event) {
+  const boxes = [...form.querySelectorAll('input[name="featured"]')];
+  if (boxes.filter((b) => b.checked).length > 4 && event.target.name === 'featured') { event.target.checked = false; document.getElementById('status').textContent = 'Four at most: untick one first.'; }
+  render();
+});
+document.getElementById('copy').addEventListener('click', async function copyAnswers() {
+  const status = document.getElementById('status');
+  try { await navigator.clipboard.writeText(answerText()); status.textContent = 'Copied. Paste it into the chat.'; }
+  catch (error) { status.textContent = 'Copying was refused (' + error.name + '): select the text below and copy it by hand.'; }
+});
+render();
+</script>
+</main></body></html>

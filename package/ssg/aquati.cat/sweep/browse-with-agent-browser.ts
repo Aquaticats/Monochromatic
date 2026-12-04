@@ -149,16 +149,15 @@ export async function runBrowserCommand(command: BrowserCommand,): Promise<Brows
   );
 
   /**
-   The process's exit status, which the answer is judged by.
+   The process's exit status, which the answer is judged by, settled once the process ends.
    */
-  const closed = new Promise<number>(function resolveOnClose(resolve,) {
-    child.once(
-      'close',
-      function settle(exitCode,) {
-        resolve(exitCode ?? (-1),);
-      },
-    );
-  },);
+  const closed = Promise.withResolvers<number>();
+  child.once(
+    'close',
+    function settle(exitCode,) {
+      closed.resolve(exitCode ?? (-1),);
+    },
+  );
   /**
    The command's deadline, which ends the process when it passes.
    */
@@ -172,7 +171,7 @@ export async function runBrowserCommand(command: BrowserCommand,): Promise<Brows
   );
   childInput.end(command.standardInput,);
   return {
-    exitCode: await closed,
+    exitCode: await closed.promise,
     stdout: collectedOutput.join('',),
     stderr: collectedError.join('',),
     endedAtDeadline: deadline.aborted,

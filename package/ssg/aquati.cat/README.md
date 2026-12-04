@@ -64,8 +64,7 @@ They are derived from git history at build time in `src/lib/git-dates.ts`:
    from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
-Open Graph article metadata exposes `article:published_time` and
-`article:modified_time`,
+Open Graph article metadata exposes `article:published_time` and `article:modified_time`,
  and RSS feeds use git-derived `updated` dates
 for item `<pubDate>` plus channel `<pubDate>` and `<lastBuildDate>`.
 
@@ -74,10 +73,8 @@ Legacy `date`,
  or `updated` frontmatter fields are ignored
 for rendering.
  When present,
- the build compares their calendar date against
-the corresponding git-derived date and logs a warning if they diverge.
-This preserves git history as the source of truth while surfacing stale
-hand-authored metadata during migrations.
+ the build compares their calendar date against the corresponding git-derived date and logs a warning if they diverge.
+This preserves git history as the source of truth while surfacing stale hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
 A commit bumps `updated` only when it changed the file's content:
@@ -103,8 +100,7 @@ so the query drops it and its date never reaches `updated`.
 
 ### Caching
 
-Resolved dates are persisted in `.cache/build-manifest.json` alongside
-the current `HEAD` commit SHA.
+Resolved dates are persisted in `.cache/build-manifest.json` alongside the current `HEAD` commit SHA.
  On the next build,
  if `HEAD` has not moved,
 cached dates are reused without re-spawning `git log`.
@@ -140,16 +136,14 @@ One certificate covers both names.
 The hostname was `aws.aquati.cat` until 2026-10-09.
 The independently deployed function,
 verification results,
-and rollback boundary are documented in
-[`cloudfront/README.md`](cloudfront/README.md).
+and rollback boundary are documented in [`cloudfront/README.md`](cloudfront/README.md).
 The site build does not deploy this CloudFront function.
 DNS and certificate authority records for both names are in
 [`doc/troubleshooting/aws-cloudfront-mirror.md`](../../../doc/troubleshooting/aws-cloudfront-mirror.md).
 
 ## Images
 
-Each photo lives under `src/content/` as a raster source paired with an AVIF counterpart
-of the same basename.
+Each photo lives under `src/content/` as a raster source paired with an AVIF counterpart of the same basename.
  `mise run format:images` scans for any raster format sharp can decode
 (PNG,
  JPEG,
@@ -163,13 +157,11 @@ of the same basename.
  PFM,
  EXR,
  HDR;
- see `RASTER_GLOB` in
-`src/image/format.ts`) and generates missing AVIFs via `src/image/convert.ts`.
+ see `RASTER_GLOB` in `src/image/format.ts`) and generates missing AVIFs via `src/image/convert.ts`.
 
 Both the source raster and its AVIF are copied to `dist/` and fingerprinted independently.
 Pages reference the AVIF for transfer efficiency;
- the source stays reachable under
-its fingerprinted URL so readers who want the original
+ the source stays reachable under its fingerprinted URL so readers who want the original
 (for download,
  print,
  or closer inspection) can retrieve it directly.
@@ -179,8 +171,7 @@ When committing an AVIF source by hand,
 `yuv444p` balloons file size with no perceivable benefit for photographic content:
 `winter-tree.avif` was originally shipped at `yuv444p` quality 100 and was 2.2 MB
 for a 2048x1365 image;
- re-encoding at CRF 28 yuv420p produced a 385 KB file with no
-visible quality loss.
+ re-encoding at CRF 28 yuv420p produced a 385 KB file with no visible quality loss.
 
 ## Fonts
 
@@ -194,17 +185,12 @@ Four variable woff2 fonts ship with the site:
    icon font
 
 The full upstream files live in `fonts-source/` (committed,
- not copied to
-`dist/`).
+ not copied to `dist/`).
  `mise run format:fonts` reads each upstream file,
- scans
-`src/**/*.{ts,mdx,md}` for the characters actually in use,
- runs each font
-through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
+ scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
+ runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
 (harfbuzz subset) → `woff2-encode-wasm` (WOFF2 re-encode) pipeline,
- and
-writes the result to `public/` where `build:site` picks it up as a regular
-static asset.
+ and writes the result to `public/` where `build:site` picks it up as a regular static asset.
  Variable axes (`wght`,
  `opsz`,
  `FILL`,
@@ -213,8 +199,7 @@ static asset.
 Subsetting is **not** part of `build`.
  It takes a few seconds and its input
 (source files + upstream fonts) changes infrequently,
- so it is a format
-task run on demand.
+ so it is a format task run on demand.
  Re-run `format:fonts` when:
 
 - you add an `icon('name')` call for a new Material Symbols icon
@@ -222,15 +207,13 @@ task run on demand.
   that need to render in Inter or Inter Italic
 - you replace an upstream font in `fonts-source/`
 
-The subsetted `public/*.woff2` files are the artifacts the site ships and
-are committed alongside source.
+The subsetted `public/*.woff2` files are the artifacts the site ships and are committed alongside source.
 
 ### Material Symbols
 
 Icons render by **PUA codepoint**,
  not by ligature.
- A site-local helper
-at `src/lib/icon/icon.ts` resolves a ligature name (e.g. `'info'`) to
+ A site-local helper at `src/lib/icon/icon.ts` resolves a ligature name (e.g. `'info'`) to
 the single-codepoint string it maps to in the upstream Material Symbols
 codepoints table (`src/lib/icon/material-symbols-outlined.codepoints`,
 one `name hex` pair per line):
@@ -247,23 +230,16 @@ h({
 
 Rendering by codepoint (rather than letting the browser shape a ligature
 from the icon name) is what makes tight subsetting possible:
- harfbuzz's
-layout closure would otherwise retain every icon whose name can be
+ harfbuzz's layout closure would otherwise retain every icon whose name can be
 spelled from the letters present in source,
- which is essentially the
-whole font.
+ which is essentially the whole font.
  With PUA codepoints as input,
- only the specific glyphs
-requested are retained;
- the subsetted icon font is a few KB regardless
-of how many icons the upstream font provides.
+ only the specific glyphs requested are retained;
+ the subsetted icon font is a few KB regardless of how many icons the upstream font provides.
 
-`format:fonts` enumerates icons in use by scanning source for the
-literal pattern `icon('NAME')`.
- Keep call-site arguments as string
-literals (never `icon(variable)`) so the regex picks them up.
- An
-unknown icon name throws at `format:fonts` time.
+`format:fonts` enumerates icons in use by scanning source for the literal pattern `icon('NAME')`.
+ Keep call-site arguments as string literals (never `icon(variable)`) so the regex picks them up.
+ An unknown icon name throws at `format:fonts` time.
 
 ## Asset fingerprinting
 
@@ -341,46 +317,66 @@ before each fingerprinting run.
 ## Owner answers of 2026-11-10
 
 - Asked which colours the quiz verdicts should use (issue 1540),
-  the owner answered at
-  2026-11-10T08:16:10-05:00:
+  the owner answered at 2026-11-10T08:16:10-05:00:
   "Green and red tokens (Recommended)".
-  So the held branch
-  `fix/ssg-aquati-cat-ready-bugs` lands as it stands.
+  So the held branch `fix/ssg-aquati-cat-ready-bugs` lands as it stands.
 
 ## The quiz verdict and the callout accents, built 2026-12-03
 
-Unapproved and non-final: a round built the design's step 6
-(`DESIGN.site-update-of-2026-12.md`, "Contrast and a second channel")
-and measured it; the owner has declared none of it complete.
+Unapproved and non-final:
+a round built the design's step 6
+(`DESIGN.site-update-of-2026-12.md`,
+"Contrast and a second channel") and measured it;
+the owner has declared none of it complete.
 
 A picked quiz option names its verdict twice over:
 the theme's `--color-ok` or `--color-err` hue,
 and the locale's own word beside a Material Symbols check or close icon,
 hidden until the option is picked.
-`QuestionRadio` and `QuestionCheckbox` take the page locale the way
-`CalloutAlert` does, bound by `createMdxComponents`.
+`QuestionRadio` and `QuestionCheckbox` take the page locale the way `CalloutAlert` does,
+bound by `createMdxComponents`.
 
 Each callout kind sets a `--callout-accent` from a theme token
 and widens the leading border its prose styles already draw.
 The tip and caution callouts reuse the quiz's verdict tokens,
 so one green and one red mean the same thing site-wide,
-and note, important and warning name tokens of their own.
+and note,
+important and warning name tokens of their own.
 
 Measured through `agent-browser` on a build served locally at 2026-12-03,
 as WCAG 2.1 contrast against the rendered surface for normal-size text:
 
-- Verdict label, light scheme: right 4.72:1, wrong 6.09:1.
-- Verdict label, dark scheme: right 11.86:1, wrong 7.47:1.
-- Callout indicator, light scheme:
-  note 6.31:1, tip 4.72:1, important 6.68:1, warning 6.67:1, caution 6.09:1.
-- Callout indicator, dark scheme:
-  note 11.46:1, tip 11.86:1, important 7.82:1, warning 12.38:1, caution 7.47:1.
-- Post card date: 3.34:1 before and 5.40:1 after in the light scheme;
+- Verdict label,
+  light scheme:
+  right 4.72:1,
+  wrong 6.09:1.
+- Verdict label,
+  dark scheme:
+  right 11.86:1,
+  wrong 7.47:1.
+- Callout indicator,
+  light scheme:
+  note 6.31:1,
+  tip 4.72:1,
+  important 6.68:1,
+  warning 6.67:1,
+  caution 6.09:1.
+- Callout indicator,
+  dark scheme:
+  note 11.46:1,
+  tip 11.86:1,
+  important 7.82:1,
+  warning 12.38:1,
+  caution 7.47:1.
+- Post card date:
+  3.34:1 before and 5.40:1 after in the light scheme;
   8.90:1 before and 7.26:1 after in the dark.
 - Reference value the same probe reports for pure red on the light surface:
-  3.76:1, the figure the 2026-12-02 survey gives,
+  3.76:1,
+  the figure the 2026-12-02 survey gives,
   so the probe shows a failure as well as a pass.
 
 The post card's tag links still read `--color-subtle`
 and still measure 3.34:1 in the light scheme;
-the design does not name them, so they are left open.
+the design does not name them,
+so they are left open.

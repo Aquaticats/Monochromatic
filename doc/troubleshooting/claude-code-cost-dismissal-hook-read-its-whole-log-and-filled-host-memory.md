@@ -346,8 +346,18 @@ or `no hook run told: the cgroup line of <n> children could not be read`
 `hookRunText`).
 The second is the state a person reads as nothing stuck;
 the third is a host where a tool command cannot be told from a hook run;
-the fourth is a child that started 60 seconds or more after its session whose `cgroup` file could not be read,
+the fourth is a child in a session of its own,
+the way Claude Code starts a command hook,
+whose `cgroup` file could not be read,
 which `readTextOrEmpty` answers for a file that is gone and for one with no `0::` line.
+The fourth's shape is what a round of 2026-12-04 found (it replaced an age test,
+which read any child that started 60
+seconds or more after its session as a hook run and would also have read a late server so);
+the package README's "What a hook run is,
+and what a pass does when it cannot tell" is the current statement,
+and the page beside it,
+`package/claude-cpu-cap/daemon/doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`,
+is the measurement behind it.
 Three controls ask each state for its own words and were red first,
 on the one sentence `no hook run could be told` (commit `15704b8c82`).
 The clause's value is still 0 when no run was judged,
@@ -574,3 +584,38 @@ since no settings file names the hook any more;
 and the log's growth,
 the item "The log's growth" under "What is open",
 is untouched.
+
+## The Pi extension's seed reads the log's tail, and its whole read is measured, recorded at 2026-12-04T02:12:00-05:00
+
+The Pi extension of the same name (`package/pi-plugin/cost-dismissal`) seeded its seen set from the whole log too,
+and the reading above of what its loads cost was a gap this section closes.
+Its seed now reads the log's last 512 KiB,
+and drops a partial leading record,
+which is `readShadowLogTail` in `package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts`.
+The bound holds the 512 records the Claude Code `cccd` handler's `SEEN_LOG_LINES` window keeps,
+at the largest record measured in the set-aside log,
+which is 917 bytes.
+
+Measured by the same round on planted reflink copies of that set-aside log,
+one load of the built entry with a stand-in host that registers the four handlers and fires one `tool_call`,
+and the peak read from the child's own `process.resourceUsage().maxRSS`:
+
+- 318,906,348 bytes gave 862.1 MiB before the change,
+  60.7 to 62.6 MiB after it in four readings;
+- 2,000 records gave 65.3 MiB before,
+  60.8 to 61.8 MiB after.
+
+So a load of that log held about 862 MiB,
+close to the 846.1 MiB a Claude Code hook run of the same log peaked at,
+and the gap between the arms is about 400 times the run-to-run spread the after readings show.
+
+What the window costs,
+stated in the seed's own doc and in the package's README:
+a hit recorded before it is forgotten,
+so an event that carries it again records it a second time.
+
+Two things this record leaves where they stand:
+the record a call carrying no hit appends,
+which the owner's growth question covers,
+and turning the Pi extension on again,
+which is a later round.

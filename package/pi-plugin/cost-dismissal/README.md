@@ -37,6 +37,21 @@ overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG`
 and written beside the Claude Code `cccd` hook
 and the DeepSeek Harness `cost-dismissal` plugin.
 
+## What the writer reads back
+
+Each process keeps one seen set,
+and seeds it once from the shared log's tail:
+the last 512 KiB.
+That window holds the 512 records the Claude Code `cccd` handler of the same log reads back,
+`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts` holds that handler,
+and `src/shadow-log-tail.ts` holds the bound and the measurement that set it.
+
+The window costs one thing:
+a hit recorded before it is forgotten,
+so an event that carries it again records it a second time.
+Nothing rotates or prunes the log,
+so the oldest records are the ones a run forgets first.
+
 ## Installation
 
 Add this package to global pi settings at `~/.pi/agent/settings.json`:

@@ -824,6 +824,51 @@ On `addr=0x8`: `SyncMapEntry` holds `m` then `mu`, so a nil receiver puts the mu
 offset 8, which matches the fault address and line 128 of `ChangeIf`.
 ```
 
+## This package's lint runs of 2026-12-04, and one reading retracted
+
+While a round added a file to `package/claude-code-plugin/bash-output-filter/src/`,
+the package's `lint:oxlint` task failed with this document's panic three runs in a row.
+Each failed run still printed `Found 0 warnings and 0 errors`,
+and the wrapper refused the run,
+which is the shape the wrapper exists for.
+
+A first reading of that was wrong,
+and is retracted here:
+it held that a third file with a top-level `await` in one package's `src` made the panic certain,
+and that starting the new module through a `-e` script avoided it.
+Five rounds of two arms,
+interleaved,
+one run each,
+the same task each time:
+
+- `src` holding three files with a top-level `await`:
+  4 of 5 runs panicked.
+- `src` holding two,
+  the round's file moved away:
+  4 of 5 runs panicked.
+
+The arms that showed 5 of 5 against 0 of 4 were the spread of an intermittent failure,
+not a difference between them
+(`AGENTS.md` rules `QNB` and `QPC`).
+Two more readings agree:
+
+- Removing the package's `.cache/typescript/tsconfig.tsbuildinfo` before each run
+  left 2 of 3 runs clean and 1 panicked,
+  so the build-info cache is not the trigger either.
+- `mise run //package/toml-edit/core.fuzz:lint:oxlint` linted 32 files
+  of a package whose `src` holds 7 unit test files,
+  each with `await describe(...)` at its top level,
+  in one run with no panic,
+  and that run printed `Found 0 warnings and 0 errors` after 26.3 s.
+
+So no consumer-side shape tried here keeps the server alive,
+which is what "What does not work" above says.
+The round kept the plain program shape the repository uses elsewhere,
+and made the bundle check the first step of this package's `lint`,
+so a run that dies here still reported what it was asked about.
+Each arm above is one run of that task,
+and the counts are the round's own measurement of the day.
+
 ## Related records
 
 - `doc/troubleshooting/typescript-go-tuple-type-panic.md` records a different TypeScript

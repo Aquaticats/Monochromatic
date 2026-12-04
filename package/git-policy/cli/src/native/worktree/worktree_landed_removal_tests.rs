@@ -32,6 +32,7 @@ use crate::push_failure_notice::{
 use crate::service_work::Verdict;
 use crate::shadow_pool::pool_root_for;
 use crate::test_support::{
+    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     REAL_GIT,
     age,
     an_empty_process_table,
@@ -41,6 +42,7 @@ use crate::test_support::{
     git_text,
     remove,
     repository,
+    saying_its_program_is,
     shown_notices,
 };
 use crate::worktree_added_by_the_wrapper::record;
@@ -1390,8 +1392,10 @@ fn a_landed_worktree_with_a_hidden_process_inside_stays() {
     let landed: Landed = a_repository_with_a_worktree("landed-hidden-process");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
+    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is,
+    // and its program's name is one the wrapper's list of hidden programs does not hold.
     let table: PathBuf = a_table_with_one_process(&landed, 4343, None, 1_000, 100_000);
+    saying_its_program_is(table.as_path(), 4343, A_HIDDEN_PROGRAMS_UNLISTED_NAME);
     let registered_before: RegisteredBefore = registrations_now(&landed);
     let before: String = head_of(landed.main.as_path());
     git(
@@ -1426,8 +1430,141 @@ fn a_landed_worktree_with_a_hidden_process_inside_stays() {
         sweep.kept[0].why
     );
     assert!(
+        sweep.kept[0].why.contains(A_HIDDEN_PROGRAMS_UNLISTED_NAME),
+        "the notice names the program: {}",
+        sweep.kept[0].why
+    );
+    assert!(
         sweep.kept[0].why.contains("hides its working folder"),
         "{}",
+        sweep.kept[0].why
+    );
+    assert!(landed.worktree.exists(), "the worktree stays");
+}
+
+/// What:
+///  A landed worktree whose only claimant is a hidden process the program's list holds is removed,
+///  and the notice says the removal went on past a listed program and names it.
+/// Why:
+///   The state recorded twice on 2026-11-20:
+///  a merge that landed a branch left that branch's worktree standing while the screen was locked,
+///  because the KDE screen locker belongs to this account,
+///  hides its working folder,
+///  and started after the worktree was made (issue 6321).
+///  The owner's answer of 2026-12-04 is that the wrapper keeps a short list of programs whose hidden processes do not
+///  keep a worktree,
+///  and that the notice says the removal went on past a listed program rather than that the program is outside.
+///  The kernel keeps fifteen characters of a program's name,
+///  so the entry is `kscreenlocker_g` and the fixture writes the program's whole name.
+#[test]
+fn a_landed_worktree_whose_hidden_process_is_a_listed_program_is_removed_past_it() {
+    let landed: Landed = a_repository_with_a_worktree("landed-hidden-listed");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, None, 1_000, 100_000);
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    let before: String = head_of(landed.main.as_path());
+    git(
+        landed.main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+    );
+    let after: String = head_of(landed.main.as_path());
+    let context: crate::transaction_git::GitContext = git_context();
+    let place: LandedPlace<'_> = place_of(
+        &landed,
+        &context,
+        &registered_before,
+        table.as_path(),
+        landed.common.as_path(),
+    );
+    let sweep: LandedSweep =
+        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    assert!(
+        sweep.kept.is_empty(),
+        "a listed program does not keep the worktree: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "the landed worktree is removed, here or by the service: {sweep:?}"
+    );
+    let said: String = crate::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
+    assert!(
+        said.contains("`kscreenlocker_g`"),
+        "the notice names the program the kernel shows: {said}"
+    );
+    assert!(
+        said.contains("went on past a listed program"),
+        "the notice says the removal went on past a listed program: {said}"
+    );
+    assert!(
+        !said.contains("is outside it"),
+        "the notice never says the program is outside the worktree: {said}"
+    );
+    assert_eq!(
+        let_the_service_finish(&sweep, &landed),
+        vec![Verdict::Done],
+        "the service's own removal of it succeeds"
+    );
+    assert!(!landed.worktree.exists(), "the worktree directory is gone");
+}
+
+/// What:
+///  A landed worktree whose claimant really is working in it stays,
+///  whatever the program's name is.
+/// Why:
+///  The list narrows one answer about a process the kernel hides,
+///  and a working folder this account can read is not that answer:
+///  a program standing in the worktree is working there,
+///  and the whole point of the sweep is that no worktree a person's program is in goes.
+///  The name is the screen locker's,
+///  so a rule that matched the list before it read where the process stands would remove this worktree.
+#[test]
+fn a_landed_worktree_with_a_listed_process_working_inside_stays() {
+    let landed: Landed = a_repository_with_a_worktree("landed-listed-inside");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let table: PathBuf =
+        a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()), 1_000, 100);
+    saying_its_program_is(table.as_path(), 4343, "kscreenlocker_greet");
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    let before: String = head_of(landed.main.as_path());
+    git(
+        landed.main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+    );
+    let after: String = head_of(landed.main.as_path());
+    let context: crate::transaction_git::GitContext = git_context();
+    let place: LandedPlace<'_> = place_of(
+        &landed,
+        &context,
+        &registered_before,
+        table.as_path(),
+        landed.common.as_path(),
+    );
+    let sweep: LandedSweep =
+        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    assert!(
+        sweep.removed.is_empty() && sweep.handed_over.is_empty(),
+        "nothing is removed while a program works there: {sweep:?}"
+    );
+    assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
+    assert!(
+        sweep.kept[0].why.contains("process 4343 is working in it"),
+        "the reason says the process works there: {}",
         sweep.kept[0].why
     );
     assert!(landed.worktree.exists(), "the worktree stays");
@@ -2245,12 +2382,14 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
         table.as_path(),
         landed.common.as_path(),
     );
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
         &outer,
         registered.as_slice(),
         &LinuxOperations,
+        &mut Vec::new(),
     );
     assert_eq!(
         std::fs::read(changed.as_path()).expect("the changed file is still there"),
@@ -2419,12 +2558,14 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         table.as_path(),
         landed.common.as_path(),
     );
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
         &outer,
         registered.as_slice(),
         &stand,
+        &mut Vec::new(),
     );
     let came_to: String = match &examined {
         Examined::Removed => String::from("removed"),
@@ -2506,12 +2647,14 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         table.as_path(),
         landed.common.as_path(),
     );
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
         &outer,
         registered.as_slice(),
         &LinuxOperations,
+        &mut Vec::new(),
     );
     // The removal is Git's own read of every tracked file of the worktree, so the sweep records it and returns, and the
     //  service's call is where the worktree goes. The snapshot of the records it holds is taken before that record is

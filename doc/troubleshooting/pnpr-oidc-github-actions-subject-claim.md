@@ -354,6 +354,34 @@ and
 none covers GitHub OIDC subject claims,
 so no exemption applies.
 
+## The same rewrite at the aquati.cat site publisher's AWS role (2026-12-04T07:59:37-05:00)
+
+The aquati.cat publish workflow's `aws` job
+(`.github/workflows/site-publish.yml`,
+run 47337251580)
+failed at `aws-actions/configure-aws-credentials` twelve times,
+then gave up:
+
+```text
+Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity
+```
+
+The role `aquaticats-aquati-cat-site-publisher` trusted the name-only subject
+`repo:Aquaticats/Monochromatic:ref:refs/heads/main`,
+written from GitHub's general OIDC reference without reading this repository's customization,
+which still answered `"use_immutable_subject":true` with the same `sub_claim_prefix` on 2026-12-04.
+AWS compares `token.actions.githubusercontent.com:sub` under `StringEquals`,
+so the minted `repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main` never matched.
+
+The fix pins the minted subject in the trust policy,
+keeping `aud` and `job_workflow_ref` as they were
+(`aws iam update-assume-role-policy --role-name aquaticats-aquati-cat-site-publisher`).
+AWS's IAM user guide lists `token.actions.githubusercontent.com:job_workflow_ref` among the GitHub condition keys,
+so that condition is evaluated and not silently unmet.
+Any new trust for a GitHub workflow in this repository takes its subject from
+`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub`,
+never from the name-only example in GitHub's reference.
+
 ## Next action
 
 The trust fix landed alone as commit `fd2890ba0d`,

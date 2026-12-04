@@ -855,13 +855,21 @@ await describe({
 
              The field of this reader's own record is called `words`, so this control reads no line of itself.
              */
-            const found = /^\s*program: (.*),$/u.exec(line);
-            if (found === null)
+            const field = 'program: ';
+            /**
+             The comma a field's line ends with.
+             */
+            const ending = ',';
+            /**
+             The line without the spaces before its first word.
+             */
+            const trimmed = line.trimStart();
+            if ((!trimmed.startsWith(field)) || (!trimmed.endsWith(ending)))
               return;
             named.push({
               file: name,
               line: at + 1,
-              words: found[1] ?? '',
+              words: trimmed.slice(field.length, trimmed.length - ending.length),
             },);
           },);
         }

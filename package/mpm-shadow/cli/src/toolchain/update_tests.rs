@@ -41,11 +41,23 @@ use super::scope::{
     EnvMap,
     Scope,
 };
+use super::sync::{
+    LockPolicy,
+    run_sync_with,
+};
 use super::update::{
     OutcomeKind,
     UpdateReport,
     format_update_report,
     run_update,
+    run_update_for,
+};
+use super::update_named_tests::VITE_URL;
+use crate::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    NOT_FOUND_EXIT_CODE,
+    THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+    USAGE_EXIT_CODE,
 };
 
 pub(super) const NPM_URL: &str = "https://registry.npmjs.org/wrangler";
@@ -251,28 +263,28 @@ fn check_reports_movement_without_writing_or_starting_anything() {
 }
 
 #[test]
-fn a_failed_lookup_writes_nothing_and_names_the_url() {
+fn a_first_update_holds_the_tool_whose_lookup_failed_and_writes_the_rows_it_resolved() {
     let (_directory, scope, env) = registry_scope();
     let http = FakeHttp::new();
     serve_registries(&http, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
     http.fail(PYPI_URL, "timed out");
     let report =
         run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
-    assert!(report.has_failures());
-    assert!(!report.wrote);
+    assert!(!report.has_failures(), "{:?}", report.outcomes);
+    assert!(report.has_holds(), "{:?}", report.outcomes);
+    assert!(report.wrote, "the three tools that answered are written");
+    let lock = read_lock(&scope);
     assert!(
-        !scope.lock_file.exists(),
-        "no lock is written when any lookup failed"
+        lock.tool("pipx:slopo").is_none(),
+        "a held tool the lock had no row for gets none"
     );
+    assert_eq!(lock.tool("cargo:fd-find").expect("fd").version, "10.5.0");
     let text = format_update_report(&report, false);
     assert!(
-        text.contains(&format!("failed    pipx:slopo  {PYPI_URL}: timed out")),
+        text.contains(&format!("held      pipx:slopo  {PYPI_URL}: timed out")),
         "{text}"
     );
-    assert!(
-        text.contains("toolchain.lock.json was not written"),
-        "{text}"
-    );
+    assert!(text.contains("wrote toolchain.lock.json"), "{text}");
 }
 
 #[test]
@@ -392,8 +404,8 @@ fn a_brand_new_downloaded_tool_is_just_a_new_plan_entry() {
 fn auto_sync_rig() -> (tempfile::TempDir, Scope, EnvMap, FakeHttp, FakeRunner) {
     let (directory, scope, env) = sample_scope_on_disk();
     let plan = "{ \"schemaVersion\": 1, \"tools\": {
-      \"node\": { \"request\": \"node@1.2.3\", \"route\": \"archive\", \"bins\": [\"node\", \"npm\", \"npx\"] },
       \"pnpm\": { \"request\": \"github:pnpm/pnpm@1.2.3\", \"route\": \"archive\", \"bins\": [\"pnpm\"] },
+      \"node\": { \"request\": \"node@1.2.3\", \"route\": \"archive\", \"bins\": [\"node\", \"npm\", \"npx\"] },
       \"npm:wrangler\": { \"request\": \"npm:wrangler@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"wrangler\", \"bins\": [\"wrangler\"] }
     } }";
     fs::write(&scope.plan_file, plan).expect("write the plan");
@@ -512,8 +524,9 @@ fn a_failed_npm_lookup_of_a_missing_locked_tool_syncs_the_missing_tools_then_ret
 fn a_second_failure_is_final_and_says_the_lookup_was_made_twice() {
     let (_directory, scope, env, http, runner) = auto_sync_rig();
     http.fail(NPM_URL, "connection reset");
+    let before = fs::read_to_string(&scope.lock_file).expect("read the lock");
     let report = run_update(&scope, &env, &runner, &http, &linux(), false).expect("a report");
-    assert!(report.has_failures());
+    assert!(report.has_holds(), "{:?}", report.outcomes);
     assert_eq!(
         http.requests()
             .iter()
@@ -522,15 +535,29 @@ fn a_second_failure_is_final_and_says_the_lookup_was_made_twice() {
         2
     );
     match outcome_of(&report, "npm:wrangler") {
-        OutcomeKind::Failed {
+        OutcomeKind::Held {
             reason,
         } => {
             assert!(reason.contains("looked up twice"), "{reason}");
             assert!(reason.contains(NPM_URL), "{reason}");
         }
-        other => panic!("expected a failure, found {other:?}"),
+        other => panic!("expected a hold, found {other:?}"),
     }
-    assert!(!report.wrote);
+    assert!(
+        !report.wrote,
+        "nothing moved, so the lock the row already describes is not written again"
+    );
+    assert_eq!(
+        fs::read_to_string(&scope.lock_file).expect("read the lock"),
+        before
+    );
+    assert_eq!(
+        read_lock(&scope)
+            .tool("npm:wrangler")
+            .expect("wrangler")
+            .version,
+        "4.0.0"
+    );
 }
 
 #[test]
@@ -564,7 +591,7 @@ fn an_installed_tool_whose_lookup_fails_is_not_synced() {
         1,
         "no retry for an installed tool"
     );
-    assert!(report.has_failures());
+    assert!(report.has_holds());
 }
 
 #[test]
@@ -644,3 +671,537 @@ fn an_update_does_not_publish_over_a_plan_that_changed_while_it_ran() {
 }
 
 //endregion update
+
+//region a held tool whose plan entry this run could not resolve
+
+#[test]
+fn a_held_tool_whose_plan_entry_changed_keeps_the_row_the_lock_holds_and_the_plan_stays_ahead() {
+    let (_directory, scope, env) = super::update_named_tests::locked_scope();
+    let before = read_lock(&scope);
+    let plan = fs::read_to_string(&scope.plan_file).expect("read the plan");
+    fs::write(
+        &scope.plan_file,
+        plan.replace("\"npm:wrangler@latest\"", "\"npm:wrangler@next\""),
+    )
+    .expect("move the request this run cannot resolve");
+    let http = FakeHttp::new();
+    // Every other tool answers exactly what the lock holds, so nothing but the held tool could move.
+    serve_registries(&http, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
+    http.fail(NPM_URL, "timed out");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
+    assert!(!report.has_failures(), "{:?}", report.outcomes);
+    assert!(report.has_holds(), "{:?}", report.outcomes);
+    let after = read_lock(&scope);
+    assert_eq!(
+        row_text(&after, "npm:wrangler"),
+        row_text(&before, "npm:wrangler"),
+        "the held row is the lock's own bytes, its declaration included"
+    );
+    assert_eq!(
+        after
+            .tool("npm:wrangler")
+            .expect("wrangler")
+            .declaration
+            .request
+            .range,
+        "latest",
+        "the new request is not written against the old version"
+    );
+    assert!(
+        !report.wrote,
+        "nothing else moved, so the lock the lock already holds is not written again"
+    );
+    assert_eq!(
+        report.the_status_of_the_work(false),
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+        "a held tool is reported even on a night where nothing moved"
+    );
+    let text = format_update_report(&report, false);
+    assert!(text.contains("held      npm:wrangler"), "{text}");
+    assert!(
+        text.contains("is already current (0 tools moved, 1 tools held)"),
+        "{text}"
+    );
+    // The plan is ahead of the lock, and every command that reads the pair says so instead of installing
+    // the old version under the new request.
+    let disagreement = super::agree::compare(
+        &super::plan::parse_plan(
+            ScopeKind::Repo,
+            &fs::read_to_string(&scope.plan_file).expect("read"),
+            "plan",
+        )
+        .expect("parses"),
+        &parse_lock(
+            ScopeKind::Repo,
+            &fs::read_to_string(&scope.lock_file).expect("read"),
+            "lock",
+        )
+        .expect("parses"),
+    );
+    assert_eq!(
+        disagreement.ids_needing_update(),
+        vec!["npm:wrangler".to_string()]
+    );
+}
+
+#[test]
+fn a_first_update_where_every_lookup_fails_writes_nothing_and_files_the_failures() {
+    let (_directory, scope, env) = registry_scope();
+    let http = FakeHttp::new();
+    http.fail(CRATES_URL, "connection refused");
+    http.fail(NPM_URL, "connection refused");
+    http.fail(PYPI_URL, "connection refused");
+    http.fail(RUST_URL, "connection refused");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
+    assert!(report.has_failures(), "{:?}", report.outcomes);
+    assert!(!report.has_holds(), "{:?}", report.outcomes);
+    assert!(
+        !scope.lock_file.exists(),
+        "a run where nothing could be resolved writes no lock at all"
+    );
+    assert_eq!(report.the_status_of_the_work(false), 1);
+    let text = format_update_report(&report, false);
+    assert!(
+        text.contains("4 lookups failed; toolchain.lock.json was not written"),
+        "{text}"
+    );
+}
+
+//endregion a held tool whose plan entry this run could not resolve
+
+//region a tool whose lookup fails and the row the lock keeps
+
+/// A plan of three tools,
+/// one of them a Node.js release read as four Linux archives,
+/// which is the shape issue 6917's night was held by.
+const NODE_PLAN: &str = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "node": { "request": "node@latest", "route": "archive", "bins": ["node", "npm", "npx"] },
+    "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "manager": "cargo", "packageId": "fd-find", "bins": ["fd"] },
+    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
+  },
+}
+"#;
+
+/// The failure issue 6917's journal holds for each night from 2026-12-01 to 2026-12-04,
+/// as the `node` lookup reported it (`toolchain-daily-update.service`).
+const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str =
+    "SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz";
+
+/// What:
+/// One Node.js release as the network answers it:
+/// `https://nodejs.org/dist/index.json` listing `version` as the newest stable release,
+/// and that release's two `SHASUMS256.txt` files,
+/// in the shape `parse_shasums` reads them (a 64-character digest,
+/// two spaces and the file name;
+/// `update_rust_node.rs`,
+/// `parse_shasums`),
+/// with the unofficial musl arm64 row left out unless `keep_musl_arm64` is set.
+/// Why:
+/// The withheld row is the state issue 6917 met four nights in a row:
+/// Node.js 26.14.0 published three of the four archives the plan names,
+/// so a plan asking for `node@latest` fails at that row.
+/// A body served first wins,
+/// so a test that serves two releases is read as the first one's index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serveNodeRelease(http: FakeHttp, version: string, keepMuslArm64: boolean): void
+/// ```
+fn serve_node_release(
+    http: &FakeHttp,
+    version: &str,
+    keep_musl_arm64: bool,
+) {
+    http.serve(
+        "https://nodejs.org/dist/index.json",
+        format!("[{{\"version\": \"v{version}\"}}]").as_bytes(),
+    );
+    let mut official: String = String::new();
+    let mut unofficial: String = String::new();
+    for arch in ["x64", "arm64"] {
+        official.push_str(&format!(
+            "{}  node-v{version}-linux-{arch}.tar.gz\n",
+            sha256_hex(format!("official-{arch}").as_bytes())
+        ));
+        if arch == "arm64" && !keep_musl_arm64 {
+            continue;
+        }
+        unofficial.push_str(&format!(
+            "{}  node-v{version}-linux-{arch}-musl.tar.gz\n",
+            sha256_hex(format!("musl-{arch}").as_bytes())
+        ));
+    }
+    http.serve(
+        &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
+        official.as_bytes(),
+    );
+    http.serve(
+        &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
+        unofficial.as_bytes(),
+    );
+}
+
+/// A disposable scope holding `NODE_PLAN` and no lock.
+fn node_scope() -> (tempfile::TempDir, Scope, EnvMap) {
+    let (directory, scope, env) = super::fixtures::sample_scope_on_disk();
+    fs::write(&scope.plan_file, NODE_PLAN).expect("write the plan");
+    fs::remove_file(&scope.lock_file).expect("start without a lock");
+    return (directory, scope, env);
+}
+
+/// The first update of `node_scope`,
+/// which resolves every tool and writes the lock.
+fn node_scope_with_a_lock() -> (tempfile::TempDir, Scope, EnvMap) {
+    let (directory, scope, env) = node_scope();
+    let http = FakeHttp::new();
+    serve_node_release(&http, "26.14.0", true);
+    serve_registries(&http, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
+    let report = run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false)
+        .expect("the first update");
+    assert!(report.wrote);
+    return (directory, scope, env);
+}
+
+/// The text of one tool's row,
+/// rendered as a lock of its own:
+/// the lock writer's own bytes for that row.
+fn row_text(
+    lock: &Lock,
+    id: &str,
+) -> String {
+    return render_lock(&Lock {
+        tools: vec![lock.tool(id).expect("the row").clone()],
+    });
+}
+
+#[test]
+fn a_failed_lookup_holds_that_tool_at_its_row_and_the_others_move_and_the_lock_is_written() {
+    let (_directory, scope, env) = node_scope_with_a_lock();
+    let before = read_lock(&scope);
+    let second = FakeHttp::new();
+    serve_node_release(&second, "26.14.0", false);
+    serve_registries(&second, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false).expect("a report");
+    assert!(!report.has_failures(), "{:?}", report.outcomes);
+    assert_eq!(
+        outcome_of(&report, "node"),
+        &OutcomeKind::Held {
+            reason: THE_ROW_THE_NIGHT_COULD_NOT_FIND.to_string()
+        }
+    );
+    assert_eq!(
+        outcome_of(&report, "cargo:fd-find"),
+        &OutcomeKind::Updated {
+            old_version: "10.5.0".to_string(),
+            new_version: "10.6.0".to_string()
+        }
+    );
+    assert!(report.wrote, "the lock is written with the held row kept");
+    let after = read_lock(&scope);
+    assert_eq!(
+        row_text(&after, "node"),
+        row_text(&before, "node"),
+        "the held row is byte for byte what it was"
+    );
+    assert_eq!(after.tool("cargo:fd-find").expect("fd").version, "10.6.0");
+    let text = format_update_report(&report, false);
+    assert!(
+        text.contains(&format!(
+            "held      node  {THE_ROW_THE_NIGHT_COULD_NOT_FIND}"
+        )),
+        "{text}"
+    );
+    let last: &str = text.lines().last().expect("a last line");
+    assert!(
+        last.contains("wrote toolchain.lock.json") && last.contains("1 tools held"),
+        "{last}"
+    );
+}
+
+#[test]
+fn a_run_that_held_a_tool_ends_with_a_status_of_its_own() {
+    assert_ne!(
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE, 0,
+        "0 means nothing was held"
+    );
+    assert_ne!(
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE, 1,
+        "1 means nothing was written"
+    );
+    assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, USAGE_EXIT_CODE);
+    assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, EXEC_FAILED_EXIT_CODE);
+    assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, NOT_FOUND_EXIT_CODE);
+
+    let (_directory, scope, env) = node_scope_with_a_lock();
+    let second = FakeHttp::new();
+    serve_node_release(&second, "26.14.0", false);
+    serve_registries(&second, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
+    let held =
+        run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false).expect("a report");
+    assert!(held.has_holds());
+    assert_eq!(
+        held.the_status_of_the_work(false),
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE
+    );
+
+    // A run that held nothing and a run that wrote nothing keep their own statuses.
+    let (_held_nothing, quiet_scope, quiet_env) = node_scope_with_a_lock();
+    let quiet_http = FakeHttp::new();
+    serve_node_release(&quiet_http, "26.14.0", true);
+    serve_registries(&quiet_http, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
+    let nothing = run_update(
+        &quiet_scope,
+        &quiet_env,
+        &FakeRunner::new(),
+        &quiet_http,
+        &linux(),
+        false,
+    )
+    .expect("a report");
+    assert!(!nothing.has_holds());
+    assert_eq!(nothing.the_status_of_the_work(false), 0);
+
+    let (_named, named_scope, named_env) = node_scope_with_a_lock();
+    let failing = FakeHttp::new();
+    serve_node_release(&failing, "26.14.0", false);
+    serve_registries(&failing, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
+    let named = run_update_for(
+        &named_scope,
+        &named_env,
+        &FakeRunner::new(),
+        &failing,
+        &linux(),
+        false,
+        &["node".to_string()],
+    )
+    .expect("a report");
+    assert_eq!(named.the_status_of_the_work(false), 1);
+
+    // `outdated` keeps its own contract: a movement and a failure each end it 1.
+    let (_outdated, outdated_scope, outdated_env) = node_scope_with_a_lock();
+    let moving = FakeHttp::new();
+    serve_node_release(&moving, "26.14.0", true);
+    serve_registries(&moving, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
+    let movement = run_update(
+        &outdated_scope,
+        &outdated_env,
+        &FakeRunner::new(),
+        &moving,
+        &linux(),
+        true,
+    )
+    .expect("a report");
+    assert_eq!(movement.the_status_of_the_work(true), 1);
+    let unreadable = FakeHttp::new();
+    serve_node_release(&unreadable, "26.14.0", false);
+    serve_registries(&unreadable, "10.5.0", "4.156.0", "0.9.0", "2026-10-30");
+    let failed = run_update(
+        &outdated_scope,
+        &outdated_env,
+        &FakeRunner::new(),
+        &unreadable,
+        &linux(),
+        true,
+    )
+    .expect("a report");
+    assert!(failed.has_failures());
+    assert_eq!(failed.the_status_of_the_work(true), 1);
+}
+
+#[test]
+fn a_named_update_of_the_tool_whose_lookup_fails_writes_nothing_and_names_it_as_failed() {
+    let (_directory, scope, env) = node_scope_with_a_lock();
+    let before = fs::read_to_string(&scope.lock_file).expect("read the lock");
+    let http = FakeHttp::new();
+    serve_node_release(&http, "26.14.0", false);
+    serve_registries(&http, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
+    let report = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &http,
+        &linux(),
+        false,
+        &["node".to_string()],
+    )
+    .expect("a report");
+    assert!(report.has_failures(), "{:?}", report.outcomes);
+    assert!(!report.wrote);
+    assert_eq!(
+        fs::read_to_string(&scope.lock_file).expect("read the lock"),
+        before
+    );
+    let text = format_update_report(&report, false);
+    assert!(
+        text.contains(&format!(
+            "failed    node  {THE_ROW_THE_NIGHT_COULD_NOT_FIND}"
+        )),
+        "{text}"
+    );
+    assert!(
+        text.contains("1 lookups failed; toolchain.lock.json was not written"),
+        "{text}"
+    );
+    assert_eq!(report.the_status_of_the_work(false), 1);
+}
+
+#[test]
+fn a_held_tool_the_lock_has_no_row_for_gets_no_row_and_the_others_still_move() {
+    let (_directory, scope, env) = node_scope_with_a_lock();
+    let plan = fs::read_to_string(&scope.plan_file).expect("read the plan");
+    fs::write(
+        &scope.plan_file,
+        plan.replace(
+            "    \"node\":",
+            "    \"npm:vite\": { \"request\": \"npm:vite@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"vite\", \"bins\": [\"vite\"] },\n    \"node\":",
+        ),
+    )
+    .expect("add a new entry");
+    let http = FakeHttp::new();
+    serve_node_release(&http, "26.14.0", true);
+    serve_registries(&http, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
+    http.fail(VITE_URL, "connection reset");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
+    assert!(!report.has_failures(), "{:?}", report.outcomes);
+    assert_eq!(
+        outcome_of(&report, "npm:vite"),
+        &OutcomeKind::Held {
+            reason: format!("{VITE_URL}: connection reset")
+        }
+    );
+    assert!(report.wrote);
+    let after = read_lock(&scope);
+    assert!(
+        after.tool("npm:vite").is_none(),
+        "no row is invented for a tool the lock never held"
+    );
+    assert_eq!(after.tool("node").expect("node").version, "26.14.0");
+    assert_eq!(after.tool("cargo:fd-find").expect("fd").version, "10.6.0");
+    let text = format_update_report(&report, false);
+    assert!(
+        text.contains(&format!("held      npm:vite  {VITE_URL}: connection reset")),
+        "{text}"
+    );
+    assert!(text.contains("1 tools held"), "{text}");
+}
+
+/// A plan of two `cargo-binstall` crates,
+/// one of which a registry answer moves.
+const TWO_CRATES_PLAN: &str = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "manager": "cargo", "packageId": "fd-find", "bins": ["fd"] },
+    "cargo:fastmod": { "request": "cargo:fastmod@latest", "route": "cargo-binstall", "manager": "cargo", "packageId": "fastmod", "bins": ["fastmod"] },
+  },
+}
+"#;
+
+const FASTMOD_URL: &str = "https://crates.io/api/v1/crates/fastmod";
+
+/// A disposable scope holding `TWO_CRATES_PLAN` and no lock.
+fn two_crate_scope() -> (tempfile::TempDir, Scope, EnvMap) {
+    let (directory, scope, env) = super::fixtures::sample_scope_on_disk();
+    fs::write(&scope.plan_file, TWO_CRATES_PLAN).expect("write the plan");
+    fs::remove_file(&scope.lock_file).expect("start without a lock");
+    return (directory, scope, env);
+}
+
+/// Serves the two crates' newest stable versions.
+fn serve_two_crates(
+    http: &FakeHttp,
+    fd: &str,
+    fastmod: &str,
+) {
+    http.serve(
+        CRATES_URL,
+        format!("{{\"crate\": {{\"max_stable_version\": \"{fd}\"}}}}").as_bytes(),
+    );
+    http.serve(
+        FASTMOD_URL,
+        format!("{{\"crate\": {{\"max_stable_version\": \"{fastmod}\"}}}}").as_bytes(),
+    );
+}
+
+#[test]
+fn an_install_after_a_run_that_held_a_tool_asks_for_the_row_the_lock_keeps() {
+    let (_directory, scope, env) = two_crate_scope();
+    let first = FakeHttp::new();
+    serve_two_crates(&first, "10.5.0", "2.0.0");
+    let wrote = run_update(&scope, &env, &FakeRunner::new(), &first, &linux(), false)
+        .expect("the first update");
+    assert!(wrote.wrote);
+
+    let second = FakeHttp::new();
+    serve_two_crates(&second, "10.6.0", "2.0.0");
+    second.fail(FASTMOD_URL, "connection reset");
+    let held =
+        run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false).expect("a report");
+    assert!(held.has_holds(), "{:?}", held.outcomes);
+    assert!(
+        held.wrote,
+        "the moved tool is written with the held row kept"
+    );
+    let after_update = fs::read_to_string(&scope.lock_file).expect("read the lock");
+    run_lock(&scope, LockMode::Check).expect("the plan and the written lock agree");
+
+    // The install that follows resolves nothing, and asks the manager for the version the held row names.
+    let http = FakeHttp::new();
+    let runner = FakeRunner::new();
+    let toolchain_root: PathBuf = scope.toolchain_root.clone();
+    runner.on(
+        "cargo binstall",
+        Box::new(move |request: &super::runner::RunRequest| {
+            let at: usize = request
+                .args
+                .iter()
+                .position(|argument| return argument == "--root")
+                .expect("a --root argument");
+            let into: PathBuf = PathBuf::from(&request.args[at + 1]);
+            assert!(
+                into.starts_with(&toolchain_root),
+                "the install target is inside the disposable toolchain root"
+            );
+            for name in ["fd", "fastmod"] {
+                write_executable(&into.join(name));
+            }
+        }),
+    );
+    let report = run_sync_with(&scope, &env, &runner, &http, &linux(), LockPolicy::Resolve)
+        .expect("the install converges");
+    assert!(
+        report.resolved.is_empty(),
+        "nothing is re-resolved: {:?}",
+        report.resolved
+    );
+    assert_eq!(
+        fs::read_to_string(&scope.lock_file).expect("read the lock"),
+        after_update,
+        "the install writes no lock of its own"
+    );
+    assert!(http.requests().is_empty(), "the install looks nothing up");
+    let lines: Vec<String> = runner.lines();
+    let for_fastmod: Vec<&String> = lines
+        .iter()
+        .filter(|line| return line.contains("fastmod"))
+        .collect();
+    assert_eq!(for_fastmod.len(), 1, "{lines:?}");
+    assert!(
+        for_fastmod[0].contains("--version 2.0.0 fastmod"),
+        "the held tool installs at the version its row kept: {}",
+        for_fastmod[0]
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|line| return line.contains("--version 10.6.0 fd-find")),
+        "the moved tool installs at its new version: {lines:?}"
+    );
+}
+
+//endregion a tool whose lookup fails and the row the lock keeps

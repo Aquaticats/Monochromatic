@@ -1733,6 +1733,17 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    never the birth time of the worktree's own folder,
    which a snapshot keeps from the subvolume it was taken from:
    a worktree made as a snapshot therefore does not read as old as the checkout it came from;
+   a process this account cannot see into whose kernel-shown program name is on the wrapper's short list is gone past
+   instead of keeping the worktree,
+   and the notice names the program and says the removal went on past a listed program rather than that the program is
+   outside the worktree:
+   the list holds `kscreenlocker_g`,
+   the KDE screen locker,
+   which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+   adding a program is a change to the wrapper and never a setting,
+   and the list gives up that a listed program which really works in the worktree loses that folder,
+   that nothing measures the screen locker never does,
+   and that any program whose first 15 characters match also matches;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -5890,6 +5901,39 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   or nothing to merge),
   whose result a side reference cannot keep:
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+- A merge typed with an option the wrapper passes to Git unchanged waits too:
+  a strategy,
+  `--squash`,
+  `--no-commit`,
+  `--ff-only`,
+  `--edit`,
+  an abbreviation Git accepts,
+  a merge of several commits,
+  and every other option `src/native/merge/merge_options.rs` does not read.
+  That is the owner's answer of 2026-12-04
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "A merge typed with an option the wrapper passes to Git waits for the open merge first"):
+  the wrapper waits for the open merge first,
+  naming what it waits for,
+  and then passes the whole command to native Git unchanged.
+  It waits under the same bound and with the same lines as a merge the wrapper completes,
+  and nothing of it is saved,
+  so the ending differs in one way:
+  a merge that ends inside the wait lands as Git lands it on a free checkout,
+  which is what the person asked for,
+  and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
+  which beside a merge still open is Git's own refusal,
+  with status 128,
+  `error: Merging is not possible because you have unmerged files.`,
+  `fatal: Exiting because of an unresolved conflict.` and nothing changed.
+  No side reference and no record keep such a command,
+  because the wrapper never made its merge.
+- A command on the merge that is open does not wait for it:
+  `git merge --abort`,
+  `git merge --continue`,
+  and `git merge --quit` name no commit to merge,
+  so they reach native Git at once,
+  as they do without the wait.
 
 The wrapper cannot tell whose merge is open.
 A live process,

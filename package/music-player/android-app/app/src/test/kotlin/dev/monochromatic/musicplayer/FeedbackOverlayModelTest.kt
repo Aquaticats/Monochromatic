@@ -7,6 +7,24 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     Imports from `androidx.compose.material3` bring in the color scheme the overlay reads its roles from.
+// Why:      The pill's colours are Material roles, so the test builds the same scheme the app hands to Compose.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ColorScheme } from "material3";
+// ```
+import androidx.compose.material3.ColorScheme
+
+// What:     Imports from `androidx.compose.ui.graphics` bring in the Color type the roles are held as.
+// Why:      The three colours of a message are compared as whole values, not as channel numbers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Color } from "compose/ui";
+// ```
+import androidx.compose.ui.graphics.Color
+
 // What:     Imports from `dev.monochromatic.musicplayer.core` bring in the feedback kind type.
 // Why:      The dismiss label tests enumerate the kinds the overlay draws.
 //
@@ -15,6 +33,10 @@ package dev.monochromatic.musicplayer
 // import { FeedbackKind } from "core/FeedbackQueue";
 // ```
 import dev.monochromatic.musicplayer.core.FeedbackKind
+import dev.monochromatic.musicplayer.core.FocusRingPlacement
+import dev.monochromatic.musicplayer.core.Srgb8
+import dev.monochromatic.musicplayer.core.ThemePalette
+import dev.monochromatic.musicplayer.core.deriveRoles
 
 // What:     Imports from JUnit bring in the assertions and the test annotation.
 // Why:      Each helper outcome is compared with an explicit expected value.
@@ -128,6 +150,118 @@ class FeedbackOverlayModelTest {
     fun zeroLinesRejected() {
         assertThrows(IllegalArgumentException::class.java) {
             feedbackExceedsTextLimit(lineCount = 0, hasVisualOverflow = false)
+        }
+    }
+
+    /** Roots the colour tests derive: the baseline, a vivid blue and a gray. */
+    private val roots: List<Srgb8?> = listOf(
+        null, Srgb8.fromRgbInt(0x6060C0), Srgb8.fromRgbInt(0x808080),
+    )
+
+    // What:     `theUndoAndNoticePillTakeTheInverseRoles` compares the pill's three colours with the scheme's inverse roles.
+    // Why:      D8 as amended on 2026-12-04 says the pill takes the inverse surface, its text the inverse on-surface and
+    //           its Undo action the inverse primary, in both appearances and under every accent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the pill takes the inverse roles", () => { ... });
+    // ```
+    /** Confirms the Undo and notice pill draws the theme's inverse surface, on-surface and primary. */
+    @Test
+    fun theUndoAndNoticePillTakeTheInverseRoles() {
+        for (root in roots) {
+            /** Roles derived from this root. */
+            val palette: ThemePalette = deriveRoles(root)
+            for (dark in listOf(true, false)) {
+                /** Material scheme of this appearance, as the app builds it. */
+                val scheme: ColorScheme = playerColorScheme(palette, dark)
+                for (kind in listOf(FeedbackKind.UNDO, FeedbackKind.NOTICE)) {
+                    /** Colours the overlay gives this kind. */
+                    val colors: FeedbackColors = feedbackColors(kind, scheme)
+                    assertEquals("$kind dark=$dark container for ${root?.toHex()}", scheme.inverseSurface, colors.container)
+                    assertEquals("$kind dark=$dark content for ${root?.toHex()}", scheme.inverseOnSurface, colors.content)
+                    assertEquals("$kind dark=$dark action for ${root?.toHex()}", scheme.inversePrimary, colors.action)
+                }
+            }
+        }
+    }
+
+    // What:     `theErrorMessageKeepsItsErrorContainer` compares the error message's colours with the error roles.
+    // Why:      D83 keeps the two-line error message on its error container, and this change covers the pill only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the error message keeps its container", () => { ... });
+    // ```
+    /** Confirms the error message keeps the error container and the content on it. */
+    @Test
+    fun theErrorMessageKeepsItsErrorContainer() {
+        for (root in roots) {
+            /** Roles derived from this root. */
+            val palette: ThemePalette = deriveRoles(root)
+            for (dark in listOf(true, false)) {
+                /** Material scheme of this appearance, as the app builds it. */
+                val scheme: ColorScheme = playerColorScheme(palette, dark)
+                /** Colours the overlay gives an error message. */
+                val colors: FeedbackColors = feedbackColors(FeedbackKind.ERROR, scheme)
+                /** The three colours D83 asks for. */
+                val expected: List<Color> = listOf(
+                    scheme.errorContainer, scheme.onErrorContainer, scheme.onErrorContainer,
+                )
+                assertEquals("error dark=$dark for ${root?.toHex()}", expected, listOf(colors.container, colors.content, colors.action))
+            }
+        }
+    }
+
+    // What:     `thePillRingsInsideItsEdgeInTheInversePair` pins where the pill's focus ring is drawn and in which roles.
+    // Why:      D117's pair in `primary` reaches only 1.73 to 1 on the light pill, so the ring must be the pill's own
+    //           surface pair drawn inside the control, where every pixel of it lies on the pill.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the pill rings inside its edge in the inverse pair", () => { ... });
+    // ```
+    /** Confirms the pill's controls draw the inverse ring pair inside their edge and the error keeps the theme's pair. */
+    @Test
+    fun thePillRingsInsideItsEdgeInTheInversePair() {
+        for (kind in listOf(FeedbackKind.UNDO, FeedbackKind.NOTICE)) {
+            /** Ring settings of this kind. */
+            val ring: FeedbackRing = feedbackRing(kind)
+            assertEquals("$kind ring placement", FocusRingPlacement.INSIDE, ring.placement)
+            assertEquals("$kind ring colours", FocusRingColors.INVERSE, ring.colors)
+        }
+        /** Ring settings of the error message. */
+        val errorRing: FeedbackRing = feedbackRing(FeedbackKind.ERROR)
+        assertEquals(FocusRingPlacement.OUTSIDE, errorRing.placement)
+        assertEquals(FocusRingColors.SURFACE, errorRing.colors)
+    }
+
+    // What:     `theInverseRingPairIsTheInversePrimaryNearAndThePillAroundIt` resolves the two named ring pairs.
+    // Why:      D117 as amended on 2026-12-04 gives the pill's controls the inverse primary near and the inverse surface
+    //           around it, and a test of the name alone cannot see which roles a name resolves to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the inverse ring pair", () => { ... });
+    // ```
+    /** Confirms the inverse pair is the inverse primary near and the inverse surface around it, in both appearances. */
+    @Test
+    fun theInverseRingPairIsTheInversePrimaryNearAndThePillAroundIt() {
+        for (root in roots) {
+            /** Roles derived from this root. */
+            val palette: ThemePalette = deriveRoles(root)
+            for (dark in listOf(true, false)) {
+                /** Material scheme of this appearance, as the app builds it. */
+                val scheme: ColorScheme = playerColorScheme(palette, dark)
+                /** The pair the pill's controls draw. */
+                val inverse: FocusRingRolePair = focusRingRolePair(FocusRingColors.INVERSE, scheme)
+                assertEquals("inverse near ring dark=$dark for ${root?.toHex()}", scheme.inversePrimary, inverse.near)
+                assertEquals("inverse outer ring dark=$dark for ${root?.toHex()}", scheme.inverseSurface, inverse.outer)
+                /** The pair every other control draws. */
+                val surface: FocusRingRolePair = focusRingRolePair(FocusRingColors.SURFACE, scheme)
+                assertEquals("surface near ring dark=$dark for ${root?.toHex()}", scheme.primary, surface.near)
+                assertEquals("surface outer ring dark=$dark for ${root?.toHex()}", scheme.onPrimary, surface.outer)
+            }
         }
     }
 }

@@ -8,8 +8,10 @@
  without them does syncing stay stopped. The alert's advice depends on which case it is.
 
  Bisync names both files after both paths of the pair (`bilib.SessionName` at rclone
- `v1.76.0`), so the listings of another local folder paired with `garage:files/Plain`
- belong to a different pair and say nothing about this home's.
+ `v1.76.0`). The sync unit's local side is an inline hasher remote over `%h/Plain`,
+ whose part of the name carries no folder, so the files are found by the home's own
+ bisync working folder; the listings the pair left while its local side was the
+ folder itself have other names and say nothing about the current pair.
 
  @module
  */
@@ -20,7 +22,26 @@ import { join, } from 'node:path';
 /**
  Path1 of the pair, as the sync unit names it.
  */
-const GARAGE_PAIR_PATH = 'garage:files/Plain';
+export const GARAGE_PAIR_PATH = 'garage:files/Plain';
+
+/**
+ Path2 of the pair, as the sync unit writes it, `%h` and all.
+
+ An inline hasher remote over the home's `Plain`: bisync compares sizes and MD5s, and
+ the overlay keeps the local MD5s between runs
+ (doc/troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md).
+ */
+export const LOCAL_PAIR_PATH_IN_UNIT = ':hasher,remote=%h/Plain,hashes=md5:';
+
+/**
+ The name rclone gives that inline remote, `{options}` standing for the hash of its
+ options.
+
+ rclone names a remote built from a connection string after its backend with the hash
+ of its options in braces, as `:hasher{el5ju}:` (rclone `v1.76.0`, measured with
+ `rclone bisync` on a local pair on 2026-12-04); the session name drops the braces.
+ */
+const LOCAL_PAIR_REMOTE_NAME = ':hasher{options}:';
 
 /**
  Characters bisync writes as `_` in a session name.
@@ -110,7 +131,7 @@ function canonicalPath(path: string,): string {
   const first = characters.findIndex(function isContent(character,) {
     return !PATH_SEPARATORS.has(character,);
   },);
-  /* v8 ignore next 2 -- @preserve: the only caller appends `Plain`, so the path always holds a non-separator */
+  /* v8 ignore next 2 -- @preserve: both callers pass a constant that holds a non-separator */
   if (first === (-1)) return '';
   /**
    Index of the last character that is not a separator.
@@ -170,36 +191,27 @@ function stripHexString(path: string,): string {
  Derives the two backup-listing names bisync writes for this home's pair.
 
  Bisync's session name joins both paths of the pair with `..`: the Garage path
- `garage:files/Plain` and the local folder the sync unit passes, `%h/Plain`
- (`bilib.SessionName` at rclone `v1.76.0`). On this PC that gives
- `garage_files_Plain..home_user_Plain`, and both `.lst-old` files carry it.
-
- @param home - home folder whose `Plain` is the local side of the pair
+ `garage:files/Plain` and the inline hasher remote the sync unit passes
+ (`bilib.SessionName` at rclone `v1.76.0`). That gives
+ `garage_files_Plain.._hasher_` in every home, and both `.lst-old` files carry it.
 
  @returns the exact `.path1.lst-old` and `.path2.lst-old` names
 
  @example
  ```ts
- backupListingNames({ home: '/home/user', },);
- // { path1: 'garage_files_Plain..home_user_Plain.path1.lst-old', path2: '...path2.lst-old' }
+ backupListingNames();
+ // { path1: 'garage_files_Plain.._hasher_.path1.lst-old', path2: '...path2.lst-old' }
  ```
  */
-export function backupListingNames({ home, }: Readonly<{ home: string; }>,): BackupListingNames {
+export function backupListingNames(): BackupListingNames {
   /**
    Path1 of the pair, as it appears in the session name.
    */
   const garagePath = canonicalPath(GARAGE_PAIR_PATH,);
   /**
-   Local folder of the pair, as the sync unit names it.
-   */
-  const localPath = join(
-    home,
-    'Plain',
-  );
-  /**
    Local side of the pair, as it appears in the session name.
    */
-  const localSession = stripHexString(canonicalPath(localPath,),);
+  const localSession = stripHexString(canonicalPath(LOCAL_PAIR_REMOTE_NAME,),);
   /**
    Session name of this home's pair, without a listing suffix.
    */
@@ -249,7 +261,7 @@ export async function backupListingsExist({ home, }: Readonly<{ home: string; }>
   /**
    The two names this home's pair leaves behind.
    */
-  const wanted = backupListingNames({ home, },);
+  const wanted = backupListingNames();
   return {
     exist: names.includes(wanted.path1,)
       && names.includes(wanted.path2,),

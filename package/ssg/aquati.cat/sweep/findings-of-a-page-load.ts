@@ -10,6 +10,9 @@
  - a text run whose contrast falls below what its font size needs is a finding, where a run of 24
    px or more, or 18.66 px or more in bold, needs 3.0:1 and every other run needs 4.5:1, which is
    the survey's own reading of WCAG 1.4.3 and what its `lowContrast` records carry in `needed`;
+ - an image the browser could not decode is a finding, because a file whose bytes no decoder reads
+   (a Git LFS pointer, as the publish of 2026-12-04 served for every image) answers 200 and logs
+   nothing, so no other rule here sees it;
  - an uncaught page error, a console message logged at `error`, and a request to the swept build
    that answered neither 2xx nor 3xx are findings;
  - a page whose viewport width or colour scheme is not the arm's is a finding, because the load
@@ -41,6 +44,7 @@ export type FindingKind =
     | 'scheme-mismatch'
     | 'overflow'
     | 'contrast'
+    | 'broken-image'
     | 'page-error'
     | 'console-error'
     | 'internal-request'
@@ -87,6 +91,7 @@ export const KIND_ORDER: readonly FindingKind[] = [
   'scheme-mismatch',
   'overflow',
   'contrast',
+  'broken-image',
   'page-error',
   'console-error',
   'internal-request',
@@ -104,6 +109,7 @@ export const FATAL_KINDS: ReadonlySet<FindingKind> = new Set<FindingKind>([
   'scheme-mismatch',
   'overflow',
   'contrast',
+  'broken-image',
   'page-error',
   'console-error',
   'internal-request',
@@ -113,6 +119,16 @@ export const FATAL_KINDS: ReadonlySet<FindingKind> = new Set<FindingKind>([
  Marks a request that never answered, which no status number can stand for.
  */
 const ABSENT_STATUS: unique symbol = Symbol('sweep request that never answered',);
+
+/**
+ The lowest status a served request answers with, which opens the 2xx class of RFC 9110 section 15.
+ */
+const FIRST_SUCCESS_STATUS = 200;
+
+/**
+ The lowest status that opens a class no served request answers with: 4xx and 5xx are failures.
+ */
+const FIRST_FAILED_STATUS = 400;
 
 /**
  How many offenders one overflow finding names.
@@ -128,7 +144,7 @@ const OFFENDERS_PER_FINDING = 4;
  */
 function servedStatus({ status, }: { readonly status: number | typeof ABSENT_STATUS; },): boolean {
   if (status === ABSENT_STATUS) return false;
-  return (status >= 200) && (status < 400);
+  return (status >= FIRST_SUCCESS_STATUS) && (status < FIRST_FAILED_STATUS);
 }
 
 /**
@@ -261,6 +277,15 @@ function findingsOfRecord({
         detail: contrastDetail({ reading, },),
       },);
     }
+    for (const image of metrics.brokenImages) {
+      findings.push({
+        ...shared,
+        kind: 'broken-image',
+        fatal: true,
+        detail: `image \`${image.source}\` did not decode (${image.reason}), so a visitor sees its `
+          + `alternative text \`${image.alternative}\` in its place`,
+      },);
+    }
     for (const duplicate of metrics.duplicateNames) {
       findings.push({
         ...shared,
@@ -295,7 +320,7 @@ function findingsOfRecord({
     /**
      The status the request ended on, or the marker of one that never answered.
      */
-    const status = request.status === undefined ? ABSENT_STATUS : request.status;
+    const status = request.status ?? ABSENT_STATUS;
     if (servedStatus({ status, },)) continue;
     findings.push({
       ...shared,

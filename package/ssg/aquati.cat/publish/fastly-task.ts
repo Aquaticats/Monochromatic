@@ -24,6 +24,7 @@ import {
   resolve,
 } from 'node:path';
 
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import spawn from 'nano-spawn';
 
 import { readSiteBuildManifest, } from '../src/build/site-build-manifest-read.ts';
@@ -177,6 +178,20 @@ const BUILD_FIELD_DIGITS = [
 ] as const;
 
 /**
+ The separator that follows one field of a build id: a dot after each date field, and the hyphen before the
+ commit. The last field, the commit, is followed by nothing, and no caller asks about it.
+
+ @param index - position of the field among {@link BUILD_FIELD_DIGITS}
+
+ @returns the separator written after that field
+ */
+function separatorAfterField(index: number,): string {
+  return index < (BUILD_FIELD_DIGITS.length - 2)
+    ? BUILD_ID_DATE_SEPARATOR
+    : BUILD_ID_COMMIT_SEPARATOR;
+}
+
+/**
  Whether a word is the build id the workflow's `version` job stamps: the year,
  the month and the day in digits, the clock in digits, then the commit's own hex
  digits, with a dot between the date fields and a hyphen before the commit.
@@ -195,20 +210,41 @@ function isStampedBuild({
   readonly value: string;
 },): boolean {
   /**
-   How many digits the fields hold together.
+   Where each field starts, and where the word ends after the last one: every earlier field and the separator
+   after each of them come first.
    */
-  let digitCount = 0;
-  for (const digits of BUILD_FIELD_DIGITS) digitCount += digits;
+  const fieldStarts = BUILD_FIELD_DIGITS.map(function startOf(
+    _digits,
+    index,
+  ) {
+    return BUILD_FIELD_DIGITS.slice(
+      0,
+      index,
+    )
+      .reduce(
+      function addEarlierField(
+        sum: number,
+        earlier,
+        earlierIndex,
+      ) {
+        return sum
+          + earlier
+          + separatorAfterField(earlierIndex,)
+            .length;
+      },
+      0,
+      );
+  },);
   /**
-   How long a word of that shape is, with its separators.
+   How long a word of that shape is: where the commit field starts, plus its digits.
    */
-  const totalLength = digitCount + (BUILD_FIELD_DIGITS.length - 1);
+  const totalLength = nonNullishOrThrow(fieldStarts.at(-1,),) + BUILD_COMMIT_DIGITS;
   if (value.length !== totalLength) return false;
-  /**
-   Where the field being read starts.
-   */
-  let at = 0;
   for (const [index, digits,] of BUILD_FIELD_DIGITS.entries()) {
+    /**
+     Where this field starts.
+     */
+    const at = nonNullishOrThrow(fieldStarts[index],);
     /**
      The characters this field may hold: digits, and hex digits alone in the
      commit field, which is the last one.
@@ -225,21 +261,12 @@ function isStampedBuild({
       allowed,
     },);
     if (!isField) return false;
-    at += digits;
     /**
      Whether this field is followed by a separator, which the last one is not.
      */
     const isLast = index === (BUILD_FIELD_DIGITS.length - 1);
     if (isLast) break;
-    /**
-     The separator this field must be followed by: a dot after each date field,
-     and the hyphen before the commit.
-     */
-    const separator = index < (BUILD_FIELD_DIGITS.length - 2)
-      ? BUILD_ID_DATE_SEPARATOR
-      : BUILD_ID_COMMIT_SEPARATOR;
-    if (value[at] !== separator) return false;
-    at += 1;
+    if (value[at + digits] !== separatorAfterField(index,)) return false;
   }
   return true;
 }

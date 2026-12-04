@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction C: image-led gallery</title><link rel="icon" href="data:,"><link rel="stylesheet" href="shared.css"><style>
+.band { background: linear-gradient(135deg, var(--primary-light), var(--primary-dark)); color: #fff; padding: 72px 24px 64px; }
+.band .inner { max-width: 1200px; margin: 0 auto; }
+.band .eyebrow { color: rgb(255 255 255 / 85%); }
+.band h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; margin: 0 0 20px; max-width: 18ch; letter-spacing: -0.03em; }
+.band p { font-size: 1.15rem; max-width: 56ch; margin: 0 0 28px; }
+.band .button.primary { background: #fff; color: #2a1650; border-color: #fff; }
+.band .button.secondary { color: #fff; border-color: #fff; }
+.band .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+main { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+h2 { font-size: 1.5rem; margin: 48px 0 16px; }
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.shot { position: relative; display: block; border-radius: var(--radius); overflow: hidden; color: inherit; text-decoration: none; background: var(--color-surface); }
+.shot img, .shot .tile-text { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: top; border-radius: 0; }
+.shot .caption { padding: 14px 16px 16px; }
+.shot h3 { margin: 2px 0 0; font-size: 1.15rem; }
+.shot:hover h3 { text-decoration: underline; }
+@media (max-width: 760px) { .gallery { grid-template-columns: 1fr; } .band { padding: 48px 16px 40px; } main { padding: 0 16px; } }
+</style></head>
+<body><header class="site-header">
+  <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,1 31,16 16,31 1,16" fill="#bf97e3"/><polygon points="16,1 31,16 16,16" fill="#d9c0f0"/><polygon points="1,16 16,16 16,31" fill="#8f63c9"/></svg><span class="label">Aquaticat</span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="#work" aria-current="page">Work</a>
+    <a href="#about">About</a>
+    <a href="#resume">Resume</a>
+    <a href="#lang" class="icon" aria-label="Switch language"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></a>
+    <a href="#theme" class="icon" aria-label="Invert theme"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></a>
+  </nav>
+</header><section class="band"><div class="inner"><p class="eyebrow">Aquaticat</p><h1>Front-End Developer · UI/UX Designer</h1><p class="stack">TypeScript, Rust, AI Coding-Agent Tooling</p><p>I design interfaces and build them. I graduated in April 2026 from an Interactive Media Design program in Ontario, and I am looking for work, in Ontario or remote.</p>
+<div class="actions"><a class="button primary" href="#work">See my work</a><a class="button secondary" href="#resume">Resume (PDF)</a></div></div></section>
+<main><h2 id="work">Selected work</h2><div class="gallery"><a class="shot" href="#"><div class="tile-text" role="img" aria-label="Placeholder for a screenshot of Xinyan Chen's site, shown only with her permission">Xinyan Chen's site<br><small style="font-weight:500;font-size:0.9rem">(screenshot with her permission)</small></div><div class="caption"><p class="role">Client work · 2026 · design to code</p><h3>Portfolio site for a product designer</h3></div></a>
+<a class="shot" href="#"><img src="../../../../music-player/asset/readme/android-player-phone-360-light.avif" alt="The music player on an Android phone, playing a track" loading="eager"><div class="caption"><p class="role">Personal product · 2026 · Slint, Jetpack Compose, Rust</p><h3>Music player for desktop and Android</h3></div></a>
+<a class="shot" href="#"><img src="monochromatic-repository-on-github-1280.png" alt="The Monochromatic repository's page on GitHub" loading="eager"><div class="caption"><p class="role">Lead maintainer · 2024 to now · TypeScript, Rust</p><h3>Monochromatic, an open-source monorepo</h3></div></a>
+<a class="shot" href="#"><div class="tile-text" role="img" aria-label="Morph Apply">Morph Apply</div><div class="caption"><p class="role">Design lead · team project · Figma</p><h3>Morph Apply, a job tracker redesign</h3></div></a></div>
+<h2>Writing, quizzes and experiments</h2><ul class="more-list"><li><a href="#"><span>Link vs Button: tricky questions</span><span>quiz</span></a></li><li><a href="#"><span>DONE: to-do list app</span><span>UX case study</span></a></li><li><a href="#"><span>Portfolio website</span><span>case study</span></a></li><li><a href="#"><span>Magicbread.ca fictional bakery</span><span>design</span></a></li><li><a href="#"><span>Guess the tagline</span><span>quiz</span></a></li><li><a href="#"><span>Resources for learning front-end</span><span>list</span></a></li><li><a href="#"><span>Photos and other experiments</span><span>6 posts</span></a></li></ul></main><footer>Prototype of a first-screen direction for aquati.cat, 2026-12-04. Links go nowhere.</footer></body></html>
