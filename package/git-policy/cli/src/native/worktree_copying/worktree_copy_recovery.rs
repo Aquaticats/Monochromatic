@@ -235,9 +235,9 @@ fn recover_transaction(
     //       was written.
     // Why: the installation keeps a destination entry something wrote after that instant, and nothing else records it
     //       once the copy's own end settles the claim.
-    let claim: Option<crate::worktree_copy_stage_claim::StageClaim> =
+    let named_claim: Option<crate::worktree_copy_stage_claim::StageClaim> =
         crate::worktree_copy_stage_claim::claim_naming_stage(common_dir, stage_container.as_path());
-    let claim_moment: Option<std::time::SystemTime> = match claim.as_ref() {
+    let claim_moment: Option<std::time::SystemTime> = match named_claim.as_ref() {
         Some(named) => crate::worktree_copy_stage_claim::claim_moment(named.path.as_path()),
         None => None,
     };
@@ -256,7 +256,7 @@ fn recover_transaction(
     // The add's claim names the stage this journal filled, and a kill between the journal's creation and the claim's
     // release leaves both; the journal's own end settles the claim, so no copy finished here leaves a claim naming a
     // stage that is gone.
-    if let Some(claim) = claim {
+    if let Some(claim) = named_claim {
         match outcome {
             // The copy is made, so the add is complete and its records go.
             Outcome::Installed(_) => claim.settle()?,
