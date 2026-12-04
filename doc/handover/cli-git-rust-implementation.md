@@ -10364,9 +10364,8 @@ and a copy that ended always leaves its record.
       Briefs for the round tools of issue 6893 are written:
       those that wait for nothing are queued,
       and the others wait for one merge each.
-      A docs round moves the surveys,
-      gate reads and reports that the decisions of 2026-12-02 and 2026-12-03 rest on
-      from scratch into the repository.
+      A docs round moves from scratch into the repository the surveys,
+      gate reads and reports that the decisions of 2026-12-02 and 2026-12-03 rest on.
       A read-only round checks the open issues that a merge is said to have met,
       line by line,
       and drafts each closing comment;
@@ -10388,8 +10387,7 @@ and a copy that ended always leaves its record.
       queue each round of the commit service rebuild and of the round tools as its waits merge;
       read the read-only rounds still running
       (the cost-dismissal hook;
-      the issues said to be met)
-      and act on each;
+      the issues said to be met) and act on each;
       and the dialog the routing of open issues of 2026-12-04 says is owed
       (issues 574,
       6313,
