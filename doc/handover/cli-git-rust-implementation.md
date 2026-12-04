@@ -10316,9 +10316,14 @@ and a copy that ended always leaves its record.
       The dry run of the `cargo-shadow` cleanup still runs,
       and the service stays off until its whole list is checked by script.
     - State at 2026-12-04T00:42:08-05:00.
-      Every source guard on `main` is green:
-      the ledger round merged as `6a2ecdda93`,
-      and the whole `source_guard` module ran 271 of 271 on its final tree.
+      The whole `source_guard` module ran 271 of 271 on the final tree of the ledger round,
+      merged as `6a2ecdda93`.
+      No one has run it on `main` since:
+      the two merges after it (`919530577a`,
+      `33cf2f3438`) each ran it on a branch that still held the one red guard,
+      and the session's read of their diff finds no child start added to a test file and no ledger line changed.
+      The round on issue 6908 is read against a guard log on a tree that holds `33cf2f3438`,
+      and the wrapper's next alpha waits for that log.
       Merged in the night of 2026-12-03 to 2026-12-04,
       besides that:
       the guardrail's block of polls as `de99949b14`,

@@ -23,6 +23,40 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+## Veto open: the two dependency alerts for `cross-spawn` stay open until Pi's packages move (recorded 2026-12-04T00:57:13-05:00)
+
+GitHub lists two open alerts on the default branch,
+both for the npm package `cross-spawn` in `pnpm-lock.yaml`:
+`GHSA-ghv9-86vm-4v8m`,
+critical,
+a command injection on Windows when a batch file is started,
+and `GHSA-m6qr-m48x-3xhh`,
+high,
+an argument injection on Windows.
+Both name Windows only,
+and both are fixed in `cross-spawn` 7.1.0.
+The lockfile resolves 7.0.6.
+No workspace package names `cross-spawn` itself.
+It arrives through `@earendil-works/pi-coding-agent` 1.7.0 and `@earendil-works/pi-mcp` 1.7.0,
+which each ask for exactly 7.0.6,
+and through `@malept/cross-spawn-promise` 2.0.0,
+which asks for `^7.0.1`;
+each was read with `pnpm view <package> dependencies.cross-spawn` on 2026-12-04.
+So a refresh of the lockfile lifts only the last of the three.
+The first two move when Pi's packages are released with the newer version,
+or when this repository overrides the version for its own install.
+
+The session left the lockfile as it is.
+That keeps the alerts open and changes nothing on this machine,
+which runs Linux and cannot reach either fault.
+An override would close the alerts.
+It would also make Pi's packages run a `cross-spawn` they did not ask for,
+make every checkout need an install,
+and make the plugin rebuild fail between the lockfile's commit and that install.
+An override changes this repository's own install only:
+whoever installs a package this repository publishes still gets the version Pi's packages ask for.
+Saying nothing keeps the lockfile as it is.
+
 ## Veto open: two things rounds of the shadow tools built their own way, each for the owner to keep or change (recorded 2026-12-01T20:58:38-05:00)
 
 Each is built and merged as described,
