@@ -85,6 +85,34 @@ pub struct RecordCheckoutRequest {
 }
 
 /// What:
+///  The checkout one `write-boot-units` invocation writes the route's boot and
+///  shutdown units for,
+///  and the two things the person may ask for instead of the whole write:
+///  the texts printed and nothing written,
+///  or a replacement of a file another writer left.
+/// Why:
+///  The mode writes the units of one checkout,
+///  the plan's texts are the release's,
+///  and a file that already stands is left alone unless the person asks for
+///  the replacement,
+///  so the three values are the whole request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WriteBootUnits = { checkout: '/home/user/Monochromatic', print: false, replace: false };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WriteBootUnitsRequest {
+    /// The checkout the route's record proved,
+    /// whose path the units' lines name.
+    pub checkout: PathBuf,
+    /// Whether the texts are printed and nothing is written.
+    pub print: bool,
+    /// Whether a file another writer left is written over.
+    pub replace: bool,
+}
+
+/// What:
 ///  The nested dataset one `mount-path-descendant` invocation mounts.
 /// Why:
 ///   The dataset names the work and the record names the checkout it is placed
@@ -148,6 +176,10 @@ pub enum HandlerMode {
     /// one nested dataset mounted at its own mountpoint beneath the recorded
     /// checkout.
     MountPathDescendant(MountPathDescendantRequest),
+    /// `write-boot-units`:
+    /// the route's boot and shutdown units written at the paths systemd reads,
+    /// or printed and nothing written.
+    WriteBootUnits(WriteBootUnitsRequest),
     /// `--help`.
     Help,
     /// `--version`.
