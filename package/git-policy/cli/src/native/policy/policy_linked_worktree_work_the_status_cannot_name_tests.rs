@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // expect(refuseWorkTheStatusCannotName({ facts, command: 'ResetHard', region: ['--hard', 'topic'] })).toBeDefined();
+//! // expect(refusedByScriptedFacts({ command: 'ResetHard', region: ['--hard', 'topic'] })).toBeDefined();
 //! ```
 
 /// The refusal under test.
@@ -21,8 +21,12 @@ use super::{
     refuse_work_the_status_cannot_name,
 };
 /// The engine's outcome,
-///  which says whether a finding was given.
-use crate::policy_engine::PolicyOutcome;
+///  its finding,
+///  and the failure a question Git did not answer becomes.
+use crate::policy_engine::{
+    PolicyFinding,
+    PolicyOutcome,
+};
 /// The scripted provider of repository facts.
 use crate::policy_test_support::{
     ScriptedFacts,
@@ -48,23 +52,60 @@ fn a_hard_reset() -> Vec<OsString> {
 }
 
 /// What:
-///  Whether an outcome is the policy's rejection,
-///  which is the one code every refusal of this policy carries.
+///  One form's refusal, asked of a scripted provider in the main worktree.
+///  `&mut ScriptedFacts` lends the script so its answers and its question log can be read afterwards.
+/// Why:
+///  Every arm asks the same question with a different script,
+///  and one helper keeps each arm to its own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = refusedByScriptedFacts({ facts, command: 'ResetHard', region: ['--hard', 'topic'] });
+/// ```
+fn refused_by_scripted_facts(
+    facts: &mut ScriptedFacts,
+    command: GuardedCommand,
+    region: &[OsString],
+) -> Option<PolicyOutcome> {
+    let location = main_worktree("/r", "");
+    return refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
+        facts,
+        command,
+        region,
+        location: &location,
+        seen: &[],
+    });
+}
+
+/// What:
+///  Whether one finding carries the code every refusal of this policy uses.
 /// Why:
 ///  The sentence, the code and the audit line are what make this the same refusal a person meets for every
 ///  other form.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const rejected = (outcome) => outcome.findings.some((one) => one.code === LINKED_WORKTREE_REQUIRED_CODE);
+/// const isTheRefusal = (finding: PolicyFinding) => finding.code === LINKED_WORKTREE_REQUIRED_CODE;
+/// ```
+fn is_the_refusal(finding: &PolicyFinding) -> bool {
+    return finding.code == LINKED_WORKTREE_REQUIRED_CODE;
+}
+
+/// What:
+///  Whether an outcome is the policy's rejection.
+/// Why:
+///  A rejection carries the one finding with the policy's own code,
+///  and a failure carries none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rejected = (outcome: PolicyOutcome) => outcome.kind === 'findings' && outcome.findings.some(isTheRefusal);
 /// ```
 fn is_a_rejection(outcome: &PolicyOutcome) -> bool {
     let PolicyOutcome::Findings(findings) = outcome else {
         return false;
     };
-    return findings
-        .iter()
-        .any(|one| one.code == LINKED_WORKTREE_REQUIRED_CODE);
+    return findings.iter().any(is_the_refusal);
 }
 
 /// What:
@@ -75,88 +116,89 @@ fn is_a_rejection(outcome: &PolicyOutcome) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unavailable = (outcome) => outcome.kind === 'failed';
+/// const unavailable = (outcome: PolicyOutcome) => outcome.kind === 'failed';
 /// ```
 fn is_a_failure(outcome: &PolicyOutcome) -> bool {
     return matches!(outcome, PolicyOutcome::Failed { .. });
 }
 
 /// What:
+///  Whether the scripted provider was asked one question,
+///  named by the prefix its log records.
+/// Why:
+///  A form that writes no marked entry and reaches no submodule must ask nothing,
+///  and a refusal must have asked the question it rests on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asked = (facts: ScriptedFacts, prefix: string) => facts.asked.some((one) => one.startsWith(prefix));
+/// ```
+fn asked(
+    facts: &ScriptedFacts,
+    prefix: &str,
+) -> bool {
+    for one in &facts.asked {
+        if one.starts_with(prefix) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  A change behind a mark is refused,
 ///  the same form with nothing behind a mark is not,
-///  and the question is asked only for the marks the form writes over.
+///  and the question is asked only for the forms that write a marked entry.
 /// Why:
 ///  The status the policy measured lists nothing in this state,
 ///  so without this question the form would run and the bytes would be gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(refuseWorkTheStatusCannotName(request)).toBeDefined();
+/// expect(refusedByScriptedFacts({ facts, command: 'ResetHard', region: ['--hard', 'topic'] })).toBeDefined();
 /// ```
 #[test]
 fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
-    let location = main_worktree("/r", "");
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.behind_a_mark = Ok(HiddenChanges {
+    let region: Vec<OsString> = a_hard_reset();
+    let mut marked: ScriptedFacts = scripted_facts();
+    marked.behind_a_mark = Ok(HiddenChanges {
         assume_unchanged: vec![String::from("f.txt")],
         skip_worktree: Vec::<String>::new(),
     });
-    let region: Vec<OsString> = a_hard_reset();
-    let outcome: Option<PolicyOutcome> =
-        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-            facts: &mut facts,
-            command: GuardedCommand::ResetHard,
-            region: region.as_slice(),
-            location: &location,
-            seen: &[],
-        });
-    let Some(given) = outcome else {
+    let behind_a_mark: Option<PolicyOutcome> =
+        refused_by_scripted_facts(&mut marked, GuardedCommand::ResetHard, region.as_slice());
+    let Some(hidden_outcome) = behind_a_mark else {
         panic!("a change behind a mark is refused");
     };
-    assert!(is_a_rejection(&given), "the policy's own code: {given:?}");
     assert!(
-        facts
-            .asked
-            .iter()
-            .any(|one| one.starts_with("behind-a-mark:")),
+        is_a_rejection(&hidden_outcome),
+        "the policy's own code: {hidden_outcome:?}"
+    );
+    assert!(
+        asked(&marked, "behind-a-mark:"),
         "the question was asked: {:?}",
-        facts.asked
+        marked.asked
     );
     // Nothing behind a mark leaves the form to the questions that follow.
     let mut free: ScriptedFacts = scripted_facts();
-    let outcome: Option<PolicyOutcome> =
-        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-            facts: &mut free,
-            command: GuardedCommand::ResetHard,
-            region: region.as_slice(),
-            location: &location,
-            seen: &[],
-        });
-    assert!(outcome.is_none(), "a free path is no finding");
-    // A clean that deletes untracked files writes over no marked entry, so it asks nothing about them.
+    let free_outcome: Option<PolicyOutcome> =
+        refused_by_scripted_facts(&mut free, GuardedCommand::ResetHard, region.as_slice());
+    assert!(free_outcome.is_none(), "a free path is no finding");
+    // A clean deletes untracked files and writes over no marked entry, so it asks nothing about them.
     let mut clean: ScriptedFacts = scripted_facts();
-    let outcome: Option<PolicyOutcome> =
-        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-            facts: &mut clean,
-            command: GuardedCommand::Clean,
-            region: region.as_slice(),
-            location: &location,
-            seen: &[],
-        });
-    assert!(outcome.is_none());
+    let clean_outcome: Option<PolicyOutcome> =
+        refused_by_scripted_facts(&mut clean, GuardedCommand::Clean, region.as_slice());
+    assert!(clean_outcome.is_none());
     assert!(
-        clean
-            .asked
-            .iter()
-            .all(|one| !one.starts_with("behind-a-mark:")),
+        !asked(&clean, "behind-a-mark:"),
         "a form that writes no marked entry asks nothing: {:?}",
         clean.asked
     );
 }
 
 /// What:
-///  A submodule whose own worktree holds a tracked change is refused when the region asks for the recursion,
-///  when the configuration turns it on,
+///  A submodule whose own worktree holds a tracked change is refused when the region asks for the recursion
+///  and when the configuration turns it on,
 ///  and never when the region turned it off or the form cannot reach a submodule.
 /// Why:
 ///  The outer status is quiet in this state,
@@ -164,16 +206,15 @@ fn a_change_behind_a_mark_is_refused_and_a_free_path_is_not() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(refuseWorkTheStatusCannotName(request)).toBeDefined();
+/// expect(refusedByScriptedFacts({ facts, command: 'ResetHard', region: ['--hard', '--recurse-submodules', 'topic'] })).toBeDefined();
 /// ```
 #[test]
 fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
-    let location = main_worktree("/r", "");
     let holding: Vec<SubmoduleWork> = vec![SubmoduleWork {
         path: String::from("sub"),
         changes: vec![String::from("s.txt")],
     }];
-    for (region, configured, refused) in [
+    for (words, configured, refused) in [
         (vec!["--hard", "--recurse-submodules", "topic"], false, true),
         (vec!["--hard", "topic"], true, true),
         (vec!["--hard", "topic"], false, false),
@@ -186,25 +227,18 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
         let mut facts: ScriptedFacts = scripted_facts();
         facts.submodule_work = Ok(holding.clone());
         facts.submodule_recursion = Ok(configured);
-        let words: Vec<OsString> = region.iter().map(OsString::from).collect();
+        let region: Vec<OsString> = words.iter().map(OsString::from).collect();
         let outcome: Option<PolicyOutcome> =
-            refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-                facts: &mut facts,
-                command: GuardedCommand::ResetHard,
-                region: words.as_slice(),
-                location: &location,
-                seen: &[],
-            });
+            refused_by_scripted_facts(&mut facts, GuardedCommand::ResetHard, region.as_slice());
         assert_eq!(
             outcome.is_some(),
             refused,
-            "{region:?} configured={configured}"
+            "{words:?} configured={configured}"
         );
-        if refused {
-            let given: PolicyOutcome = outcome.expect("a refusal");
+        if let Some(given) = outcome {
             assert!(is_a_rejection(&given), "{given:?}");
             assert!(
-                facts.asked.iter().any(|one| one == "submodule-work"),
+                asked(&facts, "submodule-work"),
                 "the submodules were asked: {:?}",
                 facts.asked
             );
@@ -213,18 +247,12 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
     // A form that reaches no submodule asks nothing about one, whatever its region says.
     let mut detached: ScriptedFacts = scripted_facts();
     detached.submodule_work = Ok(holding);
-    let words: Vec<OsString> = vec![OsString::from("--force"), OsString::from("--all")];
-    let outcome: Option<PolicyOutcome> =
-        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-            facts: &mut detached,
-            command: GuardedCommand::Remove,
-            region: words.as_slice(),
-            location: &location,
-            seen: &[],
-        });
-    assert!(outcome.is_none());
+    let region: Vec<OsString> = vec![OsString::from("--force"), OsString::from("--all")];
+    let detached_outcome: Option<PolicyOutcome> =
+        refused_by_scripted_facts(&mut detached, GuardedCommand::Remove, region.as_slice());
+    assert!(detached_outcome.is_none());
     assert!(
-        detached.asked.iter().all(|one| one != "submodule-work"),
+        !asked(&detached, "submodule-work"),
         "a form that reaches no submodule asks nothing: {:?}",
         detached.asked
     );
@@ -239,47 +267,36 @@ fn a_submodules_change_is_refused_only_for_a_form_that_recurses() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(refuseWorkTheStatusCannotName(request)?.kind).toBe('fact-unavailable');
+/// expect(refusedByScriptedFacts({ facts, command: 'ResetHard', region: ['--hard', 'topic'] })?.kind).toBe('failed');
 /// ```
 #[test]
 fn a_question_git_did_not_answer_is_the_policys_own_failure() {
-    let location = main_worktree("/r", "");
     let region: Vec<OsString> = a_hard_reset();
     let mut unread: ScriptedFacts = scripted_facts();
     unread.behind_a_mark = Err(String::from(
         "Git could not read the entries the index marks hide",
     ));
-    let outcome: Option<PolicyOutcome> =
-        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-            facts: &mut unread,
-            command: GuardedCommand::ResetHard,
-            region: region.as_slice(),
-            location: &location,
-            seen: &[],
-        });
-    let Some(given) = outcome else {
+    let unread_outcome: Option<PolicyOutcome> =
+        refused_by_scripted_facts(&mut unread, GuardedCommand::ResetHard, region.as_slice());
+    let Some(unread_answer) = unread_outcome else {
         panic!("a failed question stops the form");
     };
     assert!(
-        is_a_failure(&given),
-        "a failed question is its own answer: {given:?}"
+        is_a_failure(&unread_answer),
+        "a failed question is its own answer: {unread_answer:?}"
     );
-    // The recursion the configuration would decide is read only through the same rule.
+    // A configuration Git did not answer stops the form the same way.
     let mut unanswered: ScriptedFacts = scripted_facts();
     unanswered.submodule_recursion = Err(String::from(
         "Git could not read the submodule recursion of the configuration",
     ));
-    let words: Vec<OsString> = a_hard_reset();
-    let outcome: Option<PolicyOutcome> =
-        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
-            facts: &mut unanswered,
-            command: GuardedCommand::ResetHard,
-            region: words.as_slice(),
-            location: &location,
-            seen: &[],
-        });
-    let Some(given) = outcome else {
+    let unanswered_outcome: Option<PolicyOutcome> = refused_by_scripted_facts(
+        &mut unanswered,
+        GuardedCommand::ResetHard,
+        region.as_slice(),
+    );
+    let Some(unanswered_answer) = unanswered_outcome else {
         panic!("a configuration Git did not answer stops the form");
     };
-    assert!(is_a_failure(&given), "{given:?}");
+    assert!(is_a_failure(&unanswered_answer), "{unanswered_answer:?}");
 }

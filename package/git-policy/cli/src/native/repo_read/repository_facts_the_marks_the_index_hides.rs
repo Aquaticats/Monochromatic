@@ -33,6 +33,9 @@ use crate::rule_worktree_dirty::{
     IGNORED_PATHS_QUERY_BYTES,
     nul_separated_paths,
 };
+/// The three byte questions this reading and the submodule reading share:
+///  a tab,
+///  a space and a newline.
 /// The marks one form writes over.
 use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The one entry of a `git ls-files --stage -v -z` answer this reading keeps.
@@ -125,13 +128,13 @@ fn marked_entries(listing: &[u8]) -> Result<Vec<MarkedEntry>, String> {
     let mut entries: Vec<MarkedEntry> = Vec::<MarkedEntry>::new();
     for path in nul_separated_paths(listing) {
         // The header is every byte before the first tab, so a path may hold any byte at all.
-        let Some(tab) = path.iter().position(|byte| *byte == b'\t') else {
+        let Some(tab) = path.iter().position(is_tab) else {
             return Err(String::from(
                 "monochromatic-git-policy-cli could not read the listing of the index entries: an entry holds no path",
             ));
         };
         let header: &[u8] = &path[..tab];
-        let mut fields = header.split(|byte| *byte == b' ');
+        let mut fields = header.split(is_space);
         let (Some(mark), Some(mode), Some(object), Some(stage), None) = (
             fields.next(),
             fields.next(),
@@ -384,7 +387,7 @@ fn hashed(
     if !answer.success {
         return Err(failed(&answer, "the objects the worktree holds"));
     }
-    let mut lines = answer.stdout.split(|byte| *byte == b'\n');
+    let mut lines = answer.stdout.split(is_newline);
     let mut compared: Vec<bool> = Vec::<bool>::with_capacity(chunk.len());
     for entry in chunk {
         let Some(line) = lines.next() else {
@@ -441,6 +444,46 @@ pub(super) fn failed(
         .trim()
         .to_string();
     return format!("Git could not read {fact}: {detail}");
+}
+
+/// What:
+///  Whether a byte ends an entry's header and begins its path.
+/// Why:
+///  `git ls-files --stage -v -z` prints four fields and a tab before every path,
+///  and a named function keeps the scan free of a closure that returns nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTab = (byte: number) => byte === 0x09;
+/// ```
+pub(super) fn is_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
+}
+
+/// What:
+///  Whether a byte separates two fields of an entry's header.
+/// Why:
+///  The mark, the mode, the object and the stage are separated by single spaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isSpace = (byte: number) => byte === 0x20;
+/// ```
+pub(super) fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
+}
+
+/// What:
+///  Whether a byte ends one line of an answer that is not `-z` separated.
+/// Why:
+///  `git hash-object` prints one object name per line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNewline = (byte: number) => byte === 0x0a;
+/// ```
+fn is_newline(byte: &u8) -> bool {
+    return *byte == b'\n';
 }
 
 /// What:

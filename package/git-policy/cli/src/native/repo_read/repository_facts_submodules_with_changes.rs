@@ -34,6 +34,8 @@ use crate::repository_facts_git_provider::GitFacts;
 ///  and one path as a text prints it.
 use crate::repository_facts_the_marks_the_index_hides::{
     failed,
+    is_space,
+    is_tab,
     native_path,
     text,
 };
@@ -87,13 +89,13 @@ fn recorded_submodules(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
     }
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     for record in nul_separated_paths(answer.stdout.as_slice()) {
-        let Some(tab) = record.iter().position(|byte| *byte == b'\t') else {
+        let Some(tab) = record.iter().position(is_tab) else {
             return Err(String::from(
                 "monochromatic-git-policy-cli could not read the listing of the index entries: an entry holds no path",
             ));
         };
         let header: &[u8] = &record[..tab];
-        let mut fields = header.split(|byte| *byte == b' ');
+        let mut fields = header.split(is_space);
         let (Some(mode), Some(_object), Some(stage), None) =
             (fields.next(), fields.next(), fields.next(), fields.next())
         else {
