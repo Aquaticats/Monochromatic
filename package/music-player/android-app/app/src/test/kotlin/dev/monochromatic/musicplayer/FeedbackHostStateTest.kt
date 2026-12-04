@@ -30,6 +30,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.runBlocking
 
+// What:     `private const val FOUR_SECONDS_MS: Long = 4_000L` is the default visible time the queue gives a message.
+// Why:      The platform-timeout cases compare against it, so the accepted default is stated once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FOUR_SECONDS_MS = 4000;
+// ```
+/** Default visible time in milliseconds of a message, before any platform adjustment. */
+private const val FOUR_SECONDS_MS: Long = 4_000L
+
+// What:     `private const val TEN_SECONDS_MS: Long = 10_000L` is a longer timeout the platform can recommend.
+// Why:      Android's `Time to take action` setting offers 10 seconds as its first longer choice, so a host that follows
+//           it must keep the pill for that whole time.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEN_SECONDS_MS = 10_000;
+// ```
+/** Longer visible time in milliseconds that the platform's accessibility timeout can recommend. */
+private const val TEN_SECONDS_MS: Long = 10_000L
+
 // What:     `class FeedbackHostStateTest` checks that the host shows, dismisses, and expires messages on the clock it
 //           is given.
 // Why:      The host is the one place where producers, the overlay, and the expiry effect meet, so its state is checked
@@ -156,6 +177,14 @@ class FeedbackHostStateTest {
         assertNull(host.queue.nextExpiryMs())
     }
 
+    /** Returns a notice message with the given id and no action. */
+    private fun noticeMessage(id: String): FeedbackMessage = FeedbackMessage(
+        id = id,
+        text = "Notice $id",
+        kind = FeedbackKind.NOTICE,
+        actionLabel = null,
+    )
+
     // What:     `fun folderOpenFailedIsErrorWithoutAction` checks the folder error message.
     // Why:      The folder error is a plain error with no button, and its text must be present.
     //
@@ -170,5 +199,100 @@ class FeedbackHostStateTest {
         assertEquals(FeedbackKind.ERROR, message.kind)
         assertNull(message.actionLabel)
         assertTrue(message.text.isNotBlank())
+    }
+
+    // What:     `fun aLongerRecommendedTimeoutLengthensThePillOnly` checks the platform's timeout reaches the pill.
+    // Why:      D8 as amended on 2026-12-04 makes the Undo and notice pill follow the system accessibility timeout, and
+    //           D83 keeps the two-line error message on its own fixed time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a longer recommended timeout lengthens the pill", () => { ... });
+    // ```
+    /** Confirms a longer platform timeout lengthens an Undo message and leaves an error on its default time. */
+    @Test
+    fun aLongerRecommendedTimeoutLengthensThePillOnly() {
+        nowMs = 0L
+        val host = FeedbackHostState(
+            clockMs = { nowMs },
+            recommendedTimeoutMs = { _, _ -> TEN_SECONDS_MS },
+        )
+        host.showFeedback(undoMessage("undo-a"))
+        assertEquals(TEN_SECONDS_MS, host.queue.nextExpiryMs())
+        host.dismiss("undo-a")
+        host.showFeedback(errorMessage("error-a"))
+        assertEquals(FOUR_SECONDS_MS, host.queue.nextExpiryMs())
+    }
+
+    // What:     `fun theRecommendedTimeoutIsAskedWithWhetherThePillOffersAnAction` checks what the host asks.
+    // Why:      Material 3's snackbar host asks with the content a message carries: text and an icon always, and the
+    //           control only when the message has an action, so a host that asked for a control on a notice would read a
+    //           longer timeout than the platform means.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the platform is asked with the pill's own content", () => { ... });
+    // ```
+    /** Confirms the platform is asked once per pill with the default time and whether it offers an action. */
+    @Test
+    fun theRecommendedTimeoutIsAskedWithWhetherThePillOffersAnAction() {
+        /** Each original time and action flag the host asked the platform with, in order. */
+        val asked: MutableList<Pair<Long, Boolean>> = mutableListOf()
+        val host = FeedbackHostState(
+            clockMs = { nowMs },
+            recommendedTimeoutMs = { originalMs, hasAction ->
+                asked += originalMs to hasAction
+                originalMs
+            },
+        )
+        host.showFeedback(undoMessage("undo-a"))
+        host.showFeedback(noticeMessage("notice-a"))
+        host.showFeedback(errorMessage("error-a"))
+        assertEquals(listOf(FOUR_SECONDS_MS to true, FOUR_SECONDS_MS to false), asked)
+    }
+
+    // What:     `fun anIndefiniteRecommendedTimeoutKeepsThePill` checks the platform's "indefinite" answer.
+    // Why:      `getRecommendedTimeoutMillis` answers `Int.MAX_VALUE` when the user asked for no timeout, which the
+    //           Compose wrapper hands on as `Long.MAX_VALUE`; the pill must then stay until it is dismissed rather than
+    //           overflow its expiry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("an indefinite timeout keeps the pill", () => { ... });
+    // ```
+    /** Confirms an indefinite platform timeout keeps the pill visible with a saturated expiry until dismissed. */
+    @Test
+    fun anIndefiniteRecommendedTimeoutKeepsThePill() {
+        nowMs = 0L
+        val host = FeedbackHostState(
+            clockMs = { nowMs },
+            recommendedTimeoutMs = { _, _ -> Long.MAX_VALUE },
+        )
+        host.showFeedback(noticeMessage("notice-a"))
+        assertEquals(Long.MAX_VALUE, host.queue.nextExpiryMs())
+        assertEquals(listOf("notice-a"), host.queue.expire(nowMs = Long.MAX_VALUE - 1L).visible().map { it.id })
+        host.dismiss("notice-a")
+        assertNull(host.queue.nextExpiryMs())
+    }
+
+    // What:     `fun aHeldPillKeepsItsPlaceAndStartsOverOnRelease` checks the host's pause of D8's amendment.
+    // Why:      The overlay reports the pill in use by id, and the host is where that report meets the queue's clock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a held pill keeps its place and starts over on release", () => { ... });
+    // ```
+    /** Confirms a held pill asks for no expiry, survives its time, and gets the whole time again on release. */
+    @Test
+    fun aHeldPillKeepsItsPlaceAndStartsOverOnRelease() {
+        nowMs = 0L
+        val host = FeedbackHostState(clockMs = { nowMs })
+        host.showFeedback(undoMessage("undo-a"))
+        host.hold("undo-a")
+        assertNull(host.queue.nextExpiryMs())
+        nowMs = TEN_SECONDS_MS
+        assertEquals(listOf("undo-a"), host.queue.expire(nowMs).visible().map { it.id })
+        host.release("undo-a")
+        assertEquals(TEN_SECONDS_MS + FOUR_SECONDS_MS, host.queue.nextExpiryMs())
     }
 }
