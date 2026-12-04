@@ -425,13 +425,28 @@ and anything on AWS, Fastly or the server.
   and the owner reported `readlink` printing nothing,
   which the origin's answer shows did not stop `current` from naming the new build.
 
-- Where the work stands, 2026-12-04T07:18:55-05:00: everything but the server is set up and tested,
-  the publish workflow passed a dry run on a GitHub runner, and the release-age exemption for `@fastly/js-compute` 4.4.2 is gone (lock unchanged).
-  Open, in order: the owner runs the corrected "Before the first publish" from the runbook on the server and says so
-  (the key block may already be done; the updater block onward is new);
-  then the session dispatches the first publish (`dry-run=false`), the owner approves the `release` job,
-  enables the timer and starts the service once,
-  and the session runs steps 17 to 19 (CloudFront switch with the two managed policies, the Fastly domain move, the four-name check).
+- 2026-12-04T08:15:11-05:00, steps 17 to 19 done by the session, on build `2026.12.04.124636-e3b3f06f8575`:
+  - Step 17: the live CloudFront distribution now has the bucket origin through the OAC,
+    `Managed-CachingOptimized`, `Managed-AllViewerExceptHostHeader`, the function `aquaticats-aquati-cat-site-clean-url`,
+    one 404 entry mapped to `/404.html`, and compression; status `Deployed`.
+    What it replaced, for a rebuild if the saved copy is gone:
+    one custom origin `aquati.cat` (id `caddy-aquati-cat`), cache policy `4cc15a8a-d715-48a4-82b8-cc0b614638fe`,
+    origin request policy `216adef6-5c7f-47e4-b989-5492eafa07d3`, viewer-request function `AquatiCat-OriginHost`,
+    no error responses, compression on.
+    The saved configuration and its ETag sit outside the repository, because they name the account.
+  - The check task's first run on the AWS names read `site-build.json` as 403:
+    the distribution's web ACL (`AWSManagedRulesCommonRuleSet`, rule `NoUserAgent_HEADER`) blocks requests with no `User-Agent`,
+    and the task sent none; commit `46fc3002f5` makes it send one.
+  - Step 18: `fastly.aquati.cat` is an account-level Fastly domain; one `fastly domain update` moved it to the Compute service.
+    `mirror.fastly.aquati.cat` stays on the VCL service, which answers from the origin.
+  - Step 19: `publish:verify` on all four names exited 0, with 46 `ok` lines and no `FAILED` line.
+  - The run's own `verify` job failed, as the runbook expects for a first publish, on the two AWS names only.
+
+- Where the work stands, 2026-12-04T08:15:11-05:00: the first publish is live on all four names (build `2026.12.04.124636-e3b3f06f8575`),
+  each checked by `publish:verify`.
+  Open: the owner retires the seed a week after the first publish (runbook step 20);
+  whether `mirror.fastly.aquati.cat` moves to the Compute service too is the owner's choice;
+  the owner reported `readlink /srv/aquati.cat/releases/current` printing nothing, which step 20's check reads, so it is asked again.
 
 ## Found while building
 
