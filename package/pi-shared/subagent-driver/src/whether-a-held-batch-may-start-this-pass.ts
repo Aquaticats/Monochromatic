@@ -91,6 +91,25 @@ export const CUT_TEXTS: readonly string[] = [
 ];
 
 /**
+ Says whether the error a run ended on is one of the two a pass counts a cut by, which is the one test a cut is told by: the
+ provider's own text, wherever it stands in the error.
+
+ @param modelError - the error a run ended on, or an empty string for a run that named none
+
+ @returns whether the pool cut that run
+
+ @example
+ ```ts
+ const cut = cutByItsError({ modelError: '429: {"message":"You\'ve hit your concurrent flex request limit"}' },);
+ ```
+ */
+export function cutByItsError({ modelError, }: { readonly modelError: string },): boolean {
+  return CUT_TEXTS.some(function refuses(wanted,) {
+    return modelError.includes(wanted,);
+  },);
+}
+
+/**
  What one pass of the starter asks its gate for.
  */
 export type GateRequest = {
@@ -174,9 +193,7 @@ export function cutsInWindow({
        The error the run ended on, which is empty when it ended on none.
        */
       const error = summary.modelError ?? '';
-      return CUT_TEXTS.some(function refuses(wanted,) {
-        return error.includes(wanted,);
-      },);
+      return cutByItsError({ modelError: error, },);
     },)
     .length;
 }

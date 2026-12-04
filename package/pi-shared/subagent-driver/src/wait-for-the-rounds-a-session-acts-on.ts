@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  `wait-for-the-rounds-a-session-acts-on`: waits, bounded, for the rounds a session must act on, and prints one line for each that
- came true, naming the round it fired for. See `README.md` for the four item kinds.
+ came true, naming the round it fired for. See `README.md` for the kinds of item it reads.
 
  Agent messages do not wake a session after a turn has ended, so what it must act on is waited for by one bounded command that ends
  at a terminal state. It starts, stops and merges nothing.
@@ -24,12 +24,17 @@ import {
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { endingOfANewestRun, } from './ending-of-a-rounds-newest-run.ts';
 import { optionIn, } from './option-in.ts';
 import {
   requiredNonNegativeSeconds,
   requiredPositiveNumber,
 } from './required-option-values.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
+import {
+  attemptsOfARun,
+  isThere,
+} from './newest-finished-run-of-a-name.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import {
@@ -367,6 +372,35 @@ const ending = await waitForTheRounds({
         },
         0,
       );
+    },
+    endingOf: async function endingOfTheNewestRun(name,) {
+      /**
+       The newest run folder of that round, which is the attempt that says where the round stands.
+       */
+      const newest = (await attemptsOfARun({
+        runsFolder,
+        runName: name,
+      },)).at(0,);
+      if (newest === undefined) {
+        return {};
+      }
+      /**
+       The summary that run left, when it left one.
+       */
+      const summaryPath = join(
+        runsFolder,
+        newest.folder,
+        SUMMARY_FILE_NAME,
+      );
+      // A round whose newest run has not ended has nothing to answer, even though an earlier run of it finished: its own name is
+      // the round resumed, and the summary of the run before it says where the round stood then, not now.
+      if (!await isThere(summaryPath,)) {
+        return {};
+      }
+      return endingOfANewestRun({
+        summaryShown: await readOrdinaryFile(summaryPath,),
+        summaryPath,
+      },);
     },
   },
   boundSeconds,

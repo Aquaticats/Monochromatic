@@ -3850,6 +3850,28 @@ This replaces the
   no
   accent and its neutral pair conflicts with D118.
 
+Amended 2026-12-04 by the owner's answer of 2026-12-04T06:11:56-05:00
+("Accent ring,
+inverse primary (Recommended)"):
+on the Undo and notice pill,
+which takes the inverse surface colour (D8 as amended 2026-12-04),
+the near ring takes the inverse primary role,
+the accent colour the pill's Undo label takes,
+and the outer ring the inverse surface role,
+the pill's own colour.
+On that pill the `primary` ring reaches only 1.725 to 1 in light mode and 1.362 to 1 in dark mode,
+under the 3 to 1 the focus ring tests hold the near ring to on every surface,
+while the inverse primary holds at least 4.5 to 1 on the pill at rest for every accent the theme tests sweep.
+The options put beside it were the pill's neutral text pair
+(the inverse on-surface near and the inverse surface outer),
+which passes 3 to 1 but carries no accent,
+the reason this record turned Chromium's ring down,
+and keeping `primary` and `on-primary`,
+which fails 3 to 1 on the pill.
+The widths,
+the shapes,
+the focus-only rule and the no-fill rule stand.
+
 ### D118. Grays are always accented unless the root color is completely neutral (2026-10-12)
 
 The human decided that every gray the app draws carries the accent's hue,
