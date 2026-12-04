@@ -48,6 +48,7 @@ so `command -v` finds nothing,
 and the helper `systemd-pull` comes in the separate package `systemd-container`:
 
 ```sh
+sudo apt update
 sudo apt install --yes systemd-container
 ls -l /usr/lib/systemd/systemd-sysupdate /usr/lib/systemd/systemd-pull
 /usr/lib/systemd/systemd-sysupdate --version | head -1
@@ -57,6 +58,9 @@ curl --location --silent --output /dev/null --write-out '%{http_code}\n' https:/
 **Expect** two lines beginning `-rwxr-xr-x`,
 then `systemd 255` or newer,
 then `200`.
+`apt` may also upgrade `systemd` itself,
+because `systemd-container` needs the same build;
+that is normal.
 
 The transfer file,
 the service and the timer,
@@ -73,6 +77,7 @@ sudo curl --fail --location --create-dirs --output /etc/sysupdate.d/70-aquati.ca
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.service $B/server-files-for-sysupdate/aquati.cat-sysupdate.service
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.timer $B/server-files-for-sysupdate/aquati.cat-sysupdate.timer
 sudo systemctl daemon-reload
+sudo mkdir --parents /srv/aquati.cat/releases
 sudo /usr/lib/systemd/systemd-sysupdate list
 ```
 
@@ -605,7 +610,8 @@ Repeat this step after any OS upgrade.
     Ubuntu 24.04 is one:
     its `systemd` package ships that file at `systemd 255 (255.4-1ubuntu8.19)`,
     so `command -v` prints nothing there and the `ls` line prints the file
-    (the owner's server, 2026-12-04,
+    (the owner's server,
+    2026-12-04,
     and an `ubuntu:24.04` container the same day).
     Write the path you saw into your values file as `<sysupdate path>`.
     Exit if the version is below 251:
@@ -616,8 +622,14 @@ Repeat this step after any OS upgrade.
 2.  Install and check the signing programs.
     `systemd-sysupdate` runs `systemd-pull` for every download,
     and Debian and Ubuntu ship it in the separate package `systemd-container`
-    (Ubuntu 24.04's file list: `systemd-container: /usr/lib/systemd/systemd-pull`, measured 2026-12-04),
-    so on those run `sudo apt install --yes systemd-container` first.
+    (Ubuntu 24.04's file list:
+    `systemd-container: /usr/lib/systemd/systemd-pull`,
+    measured 2026-12-04),
+    so on those run `sudo apt update` and `sudo apt install --yes systemd-container` first.
+    That package needs `libsystemd-shared` at its own exact build
+    (Ubuntu 24.04:
+    `libsystemd-shared (= 255.4-1ubuntu8.19)`),
+    so on a server behind on updates `apt` upgrades `systemd` with it.
     Then check `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
     Expected:
     `/usr/bin/gpg`,
@@ -726,12 +738,17 @@ with `<sysupdate path>` in `ExecStart`.
     Expected:
     no output.
 5.  Prove the updater reads the transfer file and reaches GitHub:
-    `sudo <sysupdate path> list`.
+    `sudo mkdir --parents /srv/aquati.cat/releases`,
+    then `sudo <sysupdate path> list`.
+    The folder must exist first
+    (step 6 seeds it):
+    without it systemd 255 answers `Failed to resolve '/srv/aquati.cat/releases' (relative to '/'): No such file or directory`.
     Expected while no release exists:
     it ends nonzero,
     with a line ending `releases/latest/download/SHA256SUMS failed with code 404.`;
     `No transfer definitions found.` means the file is missing or its name does not end in `.conf`.
-    Measured on systemd 255 (Ubuntu 24.04, in a container) against this exact file on 2026-12-04.
+    Measured on systemd 255 (Ubuntu 24.04,
+    in a container) against this exact file on 2026-12-04.
     This check fetches,
     because systemd 255 has no `--offline`
     (it answers `unrecognized option '--offline'`).
@@ -952,7 +969,7 @@ after an agent has proven the same trust shape on a throwaway one.
           "Condition": {
             "StringEquals": {
               "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-              "token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main",
+              "token.actions.githubusercontent.com:sub": "repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main",
               "token.actions.githubusercontent.com:job_workflow_ref":
                 "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"
             }
@@ -966,6 +983,13 @@ after an agent has proven the same trust shape on a throwaway one.
     The subject names the **branch** and not an environment,
     because the `aws` job carries no environment and therefore presents `ref:refs/heads/main`;
     a trust naming an environment would never match.
+    The subject carries the owner and repository IDs
+    because this repository has GitHub's immutable subject on
+    (`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers `"use_immutable_subject":true`);
+    the name-only `repo:Aquaticats/Monochromatic:ref:refs/heads/main` failed the first publish's `aws` job
+    with `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`
+    (run 47337251580, 2026-12-04;
+    `doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
 7.  Check the two AWS facts from the terminal:
     `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` and `aws iam list-open-id-connect-providers`.
     Expected:
@@ -1167,7 +1191,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     `--mirrors-only` is what lets that last line hold:
     this distribution is a mirror and not the origin,
     so the two assertions only the origin can pass
-    (its error page's `no-store`, and the `zstd` control)
+    (its error page's `no-store`,
+    and the `zstd` control)
     are left out,
     and every other assertion is still made.
     Without it the first `--base` is taken as the origin and those two lines fail.
@@ -1194,7 +1219,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     every `verify` line begins `ok `;
     the first answer is `404` with the not-found body and a `Cache-Control` header,
     whose value you write down;
-    the second names a `Content-Encoding` of `gzip` or `br`, or none,
+    the second names a `Content-Encoding` of `gzip` or `br`,
+    or none,
     which you also write down.
     A `FAILED ` line naming the status or the digest is a stop.
 10. Exit if the S3 origin refuses a forwarded `Host`:
@@ -1506,7 +1532,8 @@ so none of these steps runs again.
 
 1.  Read this first,
     because the first publish's `aws` job is where a stopped run shows.
-    That job runs, from the repository root of the runner:
+    That job runs,
+    from the repository root of the runner:
     ```sh
     task-run //package/ssg/aquati.cat:publish:aws -- \
       --build <build id> --bucket <vars.AWS_SITE_BUCKET> \
@@ -1933,7 +1960,8 @@ Do them in any order except where an item says otherwise.
   and `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`
   is the control that keeps the two agreeing.
   The task itself ran on this machine on 2026-12-03 against a stand-in `aws`
-  with the very command line the job builds (245 commands, no bucket touched).
+  with the very command line the job builds (245 commands,
+  no bucket touched).
 - **The Fastly certificate's carry-over.**
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.

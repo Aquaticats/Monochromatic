@@ -67,6 +67,10 @@ systemd 257 reads `.transfer` first and falls back to `.conf` only when no `.tra
 
 So a `.conf` name works on 255 and on 257 and later,
 as long as no `.transfer` file sits beside it.
+Measured on this host's `systemd 262 (262.2-1-arch)`:
+`systemd-sysupdate --definitions=<dir> list --offline` reads the `.conf` file,
+prints `As of v257, transfer definitions should have the '.transfer' extension.`,
+and exits 0.
 
 ### `--offline`: absent before 257, and 255's `list` always fetches
 
@@ -96,6 +100,9 @@ Ubuntu noble's `systemd` package holds `/usr/lib/systemd/systemd-sysupdate` ([fi
 and `systemd-container` holds `/usr/lib/systemd/systemd-pull` ([file list][ubuContainer]);
 `dpkg -S` in an `ubuntu:24.04` container with both installed printed
 `systemd: /usr/lib/systemd/systemd-sysupdate` and `systemd-container: /usr/lib/systemd/systemd-pull`.
+`systemd-container` depends on `libsystemd-shared (= 255.4-1ubuntu8.19)` (`apt-cache show systemd-container`),
+so on a server behind on updates,
+installing it upgrades `systemd` too.
 
 ### The keyring `systemd-pull` 255 hands to gpg
 
@@ -111,12 +118,15 @@ else the vendor keyring
 ```
 
 So on 255 the key must be at the `.gpg` name,
-in binary form (an armored file fails, measured under "Verification").
+in binary form (an armored file fails,
+measured under "Verification").
 
 ## Verification
 
 Version under test:
-`systemd 255.4-1ubuntu8.19`, `systemd-container 255.4-1ubuntu8.19`, `gpg 2.4.4-2ubuntu17.6`,
+`systemd 255.4-1ubuntu8.19`,
+`systemd-container 255.4-1ubuntu8.19`,
+`gpg 2.4.4-2ubuntu17.6`,
 in `docker.io/library/ubuntu:24.04` under rootless `podman run --privileged`,
 2026-12-04.
 The harness installs those packages,
@@ -166,6 +176,12 @@ systemd-container: /usr/lib/systemd/systemd-pull
 
 Works on 255:
 
+- A `url-file` transfer with `Verify=no` over `https://github.com/restic/restic/releases/latest/download`
+  (a real GitHub release,
+  through GitHub's own redirect):
+  `list` showed `0.20.0` as candidate,
+  and `update` printed `Successfully installed update '0.20.0'.`
+
 - `/etc/sysupdate.d/70-aquati.cat.conf` with the real source:
   `list` fetches and ends on
   `HTTP request to https://github.com/Aquaticats/aquati.cat-builds/releases/latest/download/SHA256SUMS failed with code 404.`
@@ -174,7 +190,9 @@ Works on 255:
   checked through `systemd-sysupdate --definitions=<dir> list` with a `url-file` source over `signature-check/`:
   exit 0 and `  VERSION INSTALLED AVAILABLE ASSESSMENT`.
 - A full `update` of a tar made as the release job makes it
-  (`tar --create --sort=name --owner=0 --group=0 --numeric-owner`, `sha256sum --binary`, `gpg --detach-sign`),
+  (`tar --create --sort=name --owner=0 --group=0 --numeric-owner`,
+  `sha256sum --binary`,
+  `gpg --detach-sign`),
   signed by a throwaway key:
   `Successfully installed update '2026.12.04.120000-abcdefabcdef'.`,
   `Updated symlink '/srv/aquati.cat/releases/current' → 'aquati.cat_2026.12.04.120000-abcdefabcdef'.`,
@@ -183,10 +201,14 @@ Works on 255:
 
 Fails on 255:
 
-- The same file named `70-aquati.cat.transfer`: `No transfer definitions found.`
-- `list --offline`: `unrecognized option '--offline'`.
-- An armored keyring at `/etc/systemd/import-pubring.gpg`: `DOWNLOAD INVALID: Signature verification failed.`
-- A newer build signed by another key: `gpg: Can't check signature: No public key`,
+- The same file named `70-aquati.cat.transfer`:
+  `No transfer definitions found.`
+- `list --offline`:
+  `unrecognized option '--offline'`.
+- An armored keyring at `/etc/systemd/import-pubring.gpg`:
+  `DOWNLOAD INVALID: Signature verification failed.`
+- A newer build signed by another key:
+  `gpg: Can't check signature: No public key`,
   then `DOWNLOAD INVALID: Signature verification failed.`;
   `current` stays on the installed build.
 
@@ -198,7 +220,8 @@ Fails on 255:
   so a server keeps one naming.
 - Install `systemd-container` on Debian and Ubuntu before the first download.
   Tradeoff:
-  it also installs `machinectl` and `systemd-nspawn`, unused here.
+  it also installs `machinectl` and `systemd-nspawn`,
+  unused here.
 - Check the definitions on 255 with `list` and expect the 404 for `SHA256SUMS` before any release exists.
   Tradeoff:
   the check needs the network,
@@ -206,25 +229,37 @@ Fails on 255:
 
 ## What does not work
 
-- `list --offline` on 255 and 256: the option does not exist.
-- `command -v systemd-sysupdate` to find the binary on Ubuntu: it is not on `PATH`;
+- `list --offline` on 255 and 256:
+  the option does not exist.
+- `command -v systemd-sysupdate` to find the binary on Ubuntu:
+  it is not on `PATH`;
   `ls -l /usr/lib/systemd/systemd-sysupdate` finds it.
 
 ## Upstream filing decision
 
 Nothing to file.
 
-1.  Upstream's fault: no.
+1.  Upstream's fault:
+    no.
     Each behavior is a release's design,
     and systemd 257 added `.transfer` with a `.conf` fallback and `--offline`.
-2.  Upstream can fix it: already changed in 257; Ubuntu 24.04 stays on 255.
-3.  Supported use case: yes, and current releases support it.
-4.  Contribution welcome: not checked; no filing is planned.
-5.  Likely fix: already done upstream.
-6.  Prototype: none needed.
+2.  Upstream can fix it:
+    already changed in 257;
+    Ubuntu 24.04 stays on 255.
+3.  Supported use case:
+    yes,
+    and current releases support it.
+4.  Contribution welcome:
+    not checked;
+    no filing is planned.
+5.  Likely fix:
+    already done upstream.
+6.  Prototype:
+    none needed.
 
 `.out-of-scope/` holds no systemd entry (checked 2026-12-04T07:18:55-05:00).
-No duplicate search was run, since no filing is planned.
+No duplicate search was run,
+since no filing is planned.
 
 [read255]: https://github.com/systemd/systemd/blob/db11bab38ccf1ed257f310d29070843d4c58ea01/src/sysupdate/sysupdate.c#L105-L128
 [read257]: https://github.com/systemd/systemd/blob/70bae7648f2c18010187c9cf20093155eaa26029/src/sysupdate/sysupdate.c#L230-L236
