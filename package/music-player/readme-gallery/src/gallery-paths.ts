@@ -36,6 +36,16 @@ export const PACKAGE_ROOT: string = join(
 );
 
 /**
+ The repository's root, three levels above this package, where the linter finds the configuration of every path.
+ */
+export const REPOSITORY_ROOT: string = join(
+  PACKAGE_ROOT,
+  '..',
+  '..',
+  '..',
+);
+
+/**
  The desktop app's folder, which holds its release binary.
  */
 export const APP_DIRECTORY: string = join(

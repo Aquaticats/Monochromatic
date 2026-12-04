@@ -74,6 +74,13 @@ so the crash-consent dialog an earlier emulator crash raises never stops it
 The AVIF files land in `package/music-player/asset/readme/`,
 the PNG captures and the records of what was measured in this package's `target/gallery/`,
 and the list of every capture in `package/music-player/readme-gallery/doc/captures.md`.
+The list is rendered one sentence to a line,
+then wrapped by the repository's own `monochromatic-lint --fix` on standard input
+(`src/captures-document.ts`),
+so it passes the `markdown/semantic-line-breaks` rule the repository sets to error;
+that fix only adds line breaks,
+which is why `capture:desktop`,
+`capture:android` and `avif` each check that the linter starts before they run.
 
 ## What a capture may show
 
