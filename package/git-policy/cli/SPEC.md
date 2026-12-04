@@ -113,6 +113,10 @@ for one command a person typed:
   does not move it aside and does not carry it:
   a copy is a thing the person makes,
   and the refusal says so where a copy would help.
+- A word that names no command goes to Git with autocorrection switched off,
+  so the command Git guessed under `help.autocorrect` never runs unguarded:
+  Git prints its own error and the suggestion naming the command it guessed,
+  and runs nothing.
 
 The rule reaches behaviour that is already released.
 Where an earlier release saved a copy and let the command run,
