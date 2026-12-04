@@ -220,7 +220,7 @@ export async function watchSessionsAndMemory({
   const canTellHookRuns = await pathExists(toolCgroupDir,);
   if ((!canTellHookRuns) && (!state.toldCannotTell)) {
     sl.info(
-      `SESSION-WATCH-CANNOT-TELL ${toolCgroupDir} does not exist, so no hook run is judged by its age on this host: `
+      `SESSION-WATCH-CANNOT-TELL ${toolCgroupDir} does not exist, so no hook run is judged on this host: `
         + 'every command a session starts runs outside that cgroup, and a tool command reads as a hook run',
     );
   }

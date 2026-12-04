@@ -37,6 +37,7 @@ export type StateMembers = Pick<
   | 'getFlag'
     | 'getSessionName'
     | 'setSessionName'
+    | 'appendUsage'
     | 'setLabel'
     | 'exec'
     | 'getActiveTools'
@@ -97,6 +98,14 @@ export function answerOrChange(
       recording.record({
         member: 'setSessionName',
         arguments: [name,],
+      },);
+    },
+    appendUsage: function appendUsage(
+      record: Parameters<ExtensionAPI['appendUsage']>[0],
+    ): void {
+      recording.record({
+        member: 'appendUsage',
+        arguments: [record,],
       },);
     },
     setLabel: function setLabel(
