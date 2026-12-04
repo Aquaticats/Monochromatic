@@ -103,7 +103,7 @@
     },
     "pnpm": {
       "request": "github:pnpm/pnpm@latest",
-      "version": "12.23.0",
+      "version": "12.26.0",
       "route": "bin-sourced",
       "bins": [
         "pn",
@@ -121,20 +121,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-linux-arm64.tar.gz",
-          "sha256": "dd03f7616625ff8f13d952f641f0864a2300d73d0a751a682737615bd9f9a7a2"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-arm64.tar.gz",
+          "sha256": "321767eb7939c3d09577fed77d1c0c1b0802b690000f301382ea0b9297e01c2e"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-linux-arm64-musl.tar.gz",
-          "sha256": "9b250672fd320ecd349510dc1ec60c3f1f21216b2b5dae637c2e228bf4f8fdd5"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-arm64-musl.tar.gz",
+          "sha256": "d90eb5287fe7adc27467d06388e2aafa37e3982de2ec4eaa08cd710b9b34b7b1"
         },
         "linux-x64": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-linux-x64.tar.gz",
-          "sha256": "b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-x64.tar.gz",
+          "sha256": "1b27412c9d86763b5722a6e563c34f894e9ddcfa8f613d8778a476633b4e4402"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-linux-x64-musl.tar.gz",
-          "sha256": "bd5ccafed63753322371d24b6676fe9a773ef5f9961d22ea225c1b287be28d57"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-x64-musl.tar.gz",
+          "sha256": "69a290bc5f10574bac61086b969c902f73d979c6a1d81070600ba95408cabbe8"
         }
       }
     },
@@ -261,7 +261,7 @@
     },
     "dprint": {
       "request": "github:dprint/dprint@latest",
-      "version": "0.65.0",
+      "version": "0.66.1",
       "route": "bin-sourced",
       "bins": [
         "dprint"
@@ -270,26 +270,26 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.65.0/dprint-aarch64-unknown-linux-gnu.zip",
-          "sha256": "804535e54f431674f5481725ba5d4718de0a7398d6abd33b899fd734f6d98062"
+          "url": "https://github.com/dprint/dprint/releases/download/0.66.1/dprint-aarch64-unknown-linux-gnu.zip",
+          "sha256": "eebbf3192819e8b35c1930ac0ce38f807960e25506984334a154fd5a3dfdcd99"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.65.0/dprint-aarch64-unknown-linux-musl.zip",
-          "sha256": "a427ef844b300d896b3f836706bb77d8df6b77f8f2627103c4a34ded94cf6ae1"
+          "url": "https://github.com/dprint/dprint/releases/download/0.66.1/dprint-aarch64-unknown-linux-musl.zip",
+          "sha256": "2f1178a8448b605736a105fabd7025421f6ddebe7096643502bf3fddaa7e2c8e"
         },
         "linux-x64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.65.0/dprint-x86_64-unknown-linux-gnu.zip",
-          "sha256": "d1aaf0c6d015931b860804eda5bf7fac9d29e2253351b7d6b0177e6b03a8776d"
+          "url": "https://github.com/dprint/dprint/releases/download/0.66.1/dprint-x86_64-unknown-linux-gnu.zip",
+          "sha256": "6cdca80d5a49a2782c08200a74bdb95579140365fef24dd7c48242d31c3d2991"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.65.0/dprint-x86_64-unknown-linux-musl.zip",
-          "sha256": "61707303f4305891fecffec1f92ec8243b07e9d3ba8a7e81f7543fc77fb0002d"
+          "url": "https://github.com/dprint/dprint/releases/download/0.66.1/dprint-x86_64-unknown-linux-musl.zip",
+          "sha256": "ef4015037160f1137120eb2e10f89350803bbf55dd055e3922a64762efb10d39"
         }
       }
     },
     "uv": {
       "request": "github:astral-sh/uv@latest",
-      "version": "0.13.10",
+      "version": "0.13.13",
       "route": "archive",
       "bins": [
         "uv",
@@ -299,20 +299,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "68174084fe40b6300361c5b2038066120dc62c92920c22a0f31f6fc74b066b57"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "f6eab0649a3544e687ef5ecacac27130054fbbb53251f9bc97302bd10cd95fbe"
         },
         "linux-x64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "5597970380083a340b7983af05a84824b4db1c62b7059c796935b7fd6dc95fd2"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "926d1122d4033fc7ff0d710d65430d98fdb2fad1fd527ee7fb78ad244910a271"
         }
       }
     },
@@ -458,7 +458,7 @@
     },
     "age": {
       "request": "github:FiloSottile/age@latest",
-      "version": "1.3.2",
+      "version": "1.4.0",
       "route": "archive",
       "bins": [
         "age",
@@ -473,29 +473,29 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-arm64.tar.gz",
-          "sha256": "6b8dc4333c53a5a57c9e5834e3a48f92605d7154014cd07269ff3327db5d37f4"
+          "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-arm64.tar.gz",
+          "sha256": "2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-arm64.tar.gz",
-          "sha256": "6b8dc4333c53a5a57c9e5834e3a48f92605d7154014cd07269ff3327db5d37f4"
+          "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-arm64.tar.gz",
+          "sha256": "2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436"
         },
         "linux-x64": {
-          "url": "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz",
-          "sha256": "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10"
+          "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz",
+          "sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz",
-          "sha256": "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10"
+          "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz",
+          "sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
         }
       }
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-11-30",
+      "version": "nightly-2026-12-04",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-11-30",
+      "packageId": "nightly-2026-12-04",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -509,7 +509,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-11-30"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-04"
       },
       "options": {
         "rustComponents": [
@@ -736,7 +736,7 @@
     },
     "cargo:monochromatic-pnpm-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.3-alpha.2",
+      "version": "0.1.3-alpha.4",
       "route": "archive",
       "bins": [
         "pnpm-shadow"
@@ -758,26 +758,26 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.2/monochromatic-pnpm-shadow-0.1.3-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "9e4eb01a16699a58ddbbe214d4b461071c39a1c855d058c5fa30913c0840441e"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.4/monochromatic-pnpm-shadow-0.1.3-alpha.4-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "8e6dad95410714b1fac88e6d920f9ab89a26feff04b10ce3ad8c11fb4f28548a"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.2/monochromatic-pnpm-shadow-0.1.3-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "9e4eb01a16699a58ddbbe214d4b461071c39a1c855d058c5fa30913c0840441e"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.4/monochromatic-pnpm-shadow-0.1.3-alpha.4-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "8e6dad95410714b1fac88e6d920f9ab89a26feff04b10ce3ad8c11fb4f28548a"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.2/monochromatic-pnpm-shadow-0.1.3-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "e5ae5b11fadecbadbbadd5967a21cc65592a9b0911764fb861c64301df18b319"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.4/monochromatic-pnpm-shadow-0.1.3-alpha.4-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "9221a28d71f77e498f873acf70fa5568c41c34c42a634b45cc3149ee88b13d62"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.2/monochromatic-pnpm-shadow-0.1.3-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "e5ae5b11fadecbadbbadd5967a21cc65592a9b0911764fb861c64301df18b319"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-pnpm-shadow-v0.1.3-alpha.4/monochromatic-pnpm-shadow-0.1.3-alpha.4-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "9221a28d71f77e498f873acf70fa5568c41c34c42a634b45cc3149ee88b13d62"
         }
       }
     },
     "cargo:monochromatic-search-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.2.3-alpha.2",
+      "version": "0.2.3-alpha.4",
       "route": "archive",
       "bins": [
         "search-shadow"
@@ -801,20 +801,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.2/monochromatic-search-shadow-0.2.3-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "28cecf9077f646dda7c05a642095dfc132211c069468cadababe0a2c8a5ba3b9"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.4/monochromatic-search-shadow-0.2.3-alpha.4-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "454ae3d330189e2112df2748a78df09bc847825369b7d8babbbdd21b68ea513a"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.2/monochromatic-search-shadow-0.2.3-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "28cecf9077f646dda7c05a642095dfc132211c069468cadababe0a2c8a5ba3b9"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.4/monochromatic-search-shadow-0.2.3-alpha.4-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "454ae3d330189e2112df2748a78df09bc847825369b7d8babbbdd21b68ea513a"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.2/monochromatic-search-shadow-0.2.3-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "106ad616ca07c22acd4dc7779440db0e4c17b50c6b5820bd54646053a3a57489"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.4/monochromatic-search-shadow-0.2.3-alpha.4-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "e77dd3bdebebc69d57aee651684341226f10da623567197e980912e91a64ab49"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.2/monochromatic-search-shadow-0.2.3-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "106ad616ca07c22acd4dc7779440db0e4c17b50c6b5820bd54646053a3a57489"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.4/monochromatic-search-shadow-0.2.3-alpha.4-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "e77dd3bdebebc69d57aee651684341226f10da623567197e980912e91a64ab49"
         }
       }
     },
@@ -1081,7 +1081,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.11.3",
+      "version": "1.11.4",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1092,20 +1092,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "083614471a69e15f147ba68c96fe1e3ea02e8efe38d6bcdb4606b5a37ab8758a"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "b87d2a5b98e3c489e290da7565173b9578f0bfdd0993b8dbba50396a92efabe8"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "083614471a69e15f147ba68c96fe1e3ea02e8efe38d6bcdb4606b5a37ab8758a"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "b87d2a5b98e3c489e290da7565173b9578f0bfdd0993b8dbba50396a92efabe8"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "36672279d05f093455f01fa5a2799a8cc2162a9195cbbb23f0f8d1107d0de497"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "36672279d05f093455f01fa5a2799a8cc2162a9195cbbb23f0f8d1107d0de497"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b"
         }
       }
     },
@@ -1410,7 +1410,7 @@
     },
     "opentofu": {
       "request": "github:opentofu/opentofu@latest",
-      "version": "1.13.10",
+      "version": "1.13.11",
       "route": "bin-sourced",
       "bins": [
         "tofu"
@@ -1419,26 +1419,26 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_arm64.tar.gz",
-          "sha256": "9dcdabf93c5209feaa35a7bb6d41f4d71b0880c4c4dfaf275d612f5b6facc28a"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_arm64.tar.gz",
+          "sha256": "f161e2190a1b1c743748bc73acb2a0d9f139e01334d10fbf5213ced0cf7484aa"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_arm64.tar.gz",
-          "sha256": "9dcdabf93c5209feaa35a7bb6d41f4d71b0880c4c4dfaf275d612f5b6facc28a"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_arm64.tar.gz",
+          "sha256": "f161e2190a1b1c743748bc73acb2a0d9f139e01334d10fbf5213ced0cf7484aa"
         },
         "linux-x64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz",
-          "sha256": "f606b6117ee03177374806d56d580bde7b512aff69f86d2b9f3148dced4ca375"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz",
+          "sha256": "a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz",
-          "sha256": "f606b6117ee03177374806d56d580bde7b512aff69f86d2b9f3148dced4ca375"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz",
+          "sha256": "a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44"
         }
       }
     },
     "hcloud": {
       "request": "github:hetznercloud/cli@latest",
-      "version": "1.71.0",
+      "version": "1.72.1",
       "route": "bin-sourced",
       "bins": [
         "hcloud"
@@ -1447,20 +1447,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/hetznercloud/cli/releases/download/v1.71.0/hcloud-linux-arm64.tar.gz",
-          "sha256": "78eea6ea143f99e57aa65394333df62cbf2a298d1a409c567a4321c269743494"
+          "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-linux-arm64.tar.gz",
+          "sha256": "679a7a1bf8b59d4a4c4228e0f9c7ef59c0f2e5e85fd9d12a52fba3687a89ff24"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/hetznercloud/cli/releases/download/v1.71.0/hcloud-linux-arm64.tar.gz",
-          "sha256": "78eea6ea143f99e57aa65394333df62cbf2a298d1a409c567a4321c269743494"
+          "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-linux-arm64.tar.gz",
+          "sha256": "679a7a1bf8b59d4a4c4228e0f9c7ef59c0f2e5e85fd9d12a52fba3687a89ff24"
         },
         "linux-x64": {
-          "url": "https://github.com/hetznercloud/cli/releases/download/v1.71.0/hcloud-linux-amd64.tar.gz",
-          "sha256": "ab14e964074ea61c9b103df852134833787da9df094ed6967f7bb0b588e7abc9"
+          "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-linux-amd64.tar.gz",
+          "sha256": "5b2fa697a333166b316444524d0e3763c9f94240d079acdef9519666c6a74a10"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/hetznercloud/cli/releases/download/v1.71.0/hcloud-linux-amd64.tar.gz",
-          "sha256": "ab14e964074ea61c9b103df852134833787da9df094ed6967f7bb0b588e7abc9"
+          "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-linux-amd64.tar.gz",
+          "sha256": "5b2fa697a333166b316444524d0e3763c9f94240d079acdef9519666c6a74a10"
         }
       }
     },
@@ -1492,7 +1492,7 @@
     },
     "npm:socket": {
       "request": "npm:socket@latest",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "route": "mpm-pnpm",
       "bins": [
         "socket",
@@ -1507,7 +1507,7 @@
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "version": "4.169.1",
+      "version": "4.171.0",
       "route": "mpm-pnpm",
       "bins": [
         "cf-wrangler",
@@ -1706,5 +1706,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:eb645e27b1de8ce1ece3a3c8882f0111e71ce3909a2a00740b1a29d15d517349"
+  "digest": "sha256:ca3f4342be296a1f19973c2b9226498a08f25543f3369076114a94abba877787"
 }

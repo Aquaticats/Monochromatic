@@ -83,9 +83,9 @@ const REACH_PASSAGES: &[ReachPassage] = &[
         in_readme: "#### The private-propagation step, built and reached by no command",
     },
     ReachPassage {
-        topic: "the shutdown pass the gate's `ExecStopPost` will run",
-        in_spec: "##### The shutdown pass, built and reached by no command",
-        in_readme: "#### The shutdown pass, built and reached by no command",
+        topic: "the shutdown pass the gate's stop line runs",
+        in_spec: "##### The shutdown pass the gate's stop line runs",
+        in_readme: "#### The shutdown pass the gate's stop line runs",
     },
     ReachPassage {
         topic: "Sanoid coverage and the space guard's scope",
