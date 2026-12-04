@@ -25,6 +25,16 @@
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 
+/// The words Git accepts alone as a command on the merge that is open:
+/// each acts on that merge rather than merging anything,
+/// so a wait in front of one would be a wait for the merge it is ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_OPEN_MERGES_OWN_COMMANDS = ['--abort', '--continue', '--quit'];
+/// ```
+const THE_OPEN_MERGES_OWN_COMMANDS: &[&[u8]] = &[b"--abort", b"--continue", b"--quit"];
+
 /// Whether the person asked for a merge commit even where a fast-forward is possible.
 ///
 /// In TS you'd write (pseudocode):
@@ -262,6 +272,71 @@ pub fn parse_merge_shape(region: &[OsString]) -> ParsedMerge {
         shape.message = Some(message);
     }
     return ParsedMerge::Supported(shape);
+}
+
+/// What:
+///  The whole command a person typed,
+///  `git merge` and the words after it,
+///  as one line names it,
+///  for the wait a command line this reader leaves to native Git waits in.
+/// Why:
+///   That wait names the command a person typed,
+///  and such a command line has no reference this reader could name;
+///  a line of `git merge` with no words at all is a merge of the branch's upstream too,
+///  so the name is built from the program word rather than only from the words after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const typed = ['git', 'merge', ...region].map((word) => lossyText(word)).join(' ');
+/// ```
+pub(crate) fn the_command_as_typed(region: &[OsString]) -> String {
+    // Each word as owned text, with bytes that are not text replaced; `Vec<String>` is the sibling of `Vec<&str>`,
+    //  which cannot hold text a command line built. The `git merge` the command is typed under comes first, because a
+    //  line holding no word of its own is still a merge.
+    let mut words: Vec<String> = Vec::with_capacity(region.len() + 1);
+    words.push(String::from("git merge"));
+    for word in region {
+        words.push(word.to_string_lossy().into_owned());
+    }
+    return words.join(" ");
+}
+
+/// What:
+///  Whether a command line this reader leaves to native Git is a command on the merge that is open:
+///  `git merge --abort`,
+///  `git merge --continue` or `git merge --quit`,
+///  which acts on that merge and must not wait for it.
+/// Why:
+///   Each of those three beside any other word is refused by Git before it does anything:
+///  `fatal: --abort expects no arguments`,
+///  status 129,
+///  and the open merge left exactly as it was.
+///  So a wait in front of either shape would make a person wait for a merge they are ending,
+///  or for a refusal the open merge has nothing to do with.
+///  Every other line Git reads as a merge waits,
+///  including a line that names no commit at all,
+///  which is how `git merge` and `git merge --ff-only` are typed,
+///  and such a line merges the branch's upstream;
+///  a malformed line pays the wait before native Git refuses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actsOnTheOpenMerge = region[0] === '--abort' || region[0] === '--continue' || region[0] === '--quit';
+/// ```
+pub(crate) fn acts_on_the_open_merge(region: &[OsString]) -> bool {
+    // The one word such a command starts with, as bytes; Git's own options are ASCII, so no other encoding can spell
+    //  one of them.
+    let Some(first) = region.first() else {
+        return false;
+    };
+    let word: &[u8] = first.as_encoded_bytes();
+    // The commands Git accepts on the merge that is open, each alone rather than beside a commit to merge.
+    for command in THE_OPEN_MERGES_OWN_COMMANDS {
+        if word == *command {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Option forms accepted,

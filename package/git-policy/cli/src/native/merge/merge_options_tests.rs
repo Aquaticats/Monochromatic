@@ -227,3 +227,75 @@ fn the_summary_switches_decide_the_diffstat_as_git_documents_them() {
         Some(true)
     );
 }
+
+/// What:
+///  A line that names a commit to merge,
+///  and a line that names none at all,
+///  are both a merge of a branch,
+///  and both wait for the merge another command left open;
+///  a command on the merge that is open acts on it,
+///  and does not wait for the merge it ends.
+/// Why:
+///   A wait in front of a command that ends the open merge would make a person wait for it,
+///  so the wait a command the wrapper passes to Git makes falls on every line but those three.
+///  `git merge --ff-only` and `git merge` name no commit and merge the branch's upstream
+///  (`git-merge(1)`),
+///  and beside an open merge native Git refused them at once,
+///  so a rule read from a word that does not start with a dash is the defect this control holds shut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(actsOnTheOpenMerge(['--ff-only'])).toBe(false)
+/// expect(actsOnTheOpenMerge([])).toBe(false)
+/// expect(actsOnTheOpenMerge(['--abort'])).toBe(true)
+/// ```
+#[test]
+fn only_a_command_on_the_open_merge_itself_never_waits_for_it() {
+    for words in [
+        vec!["feature"],
+        vec!["--ff-only", "feature"],
+        vec!["--squash", "feature"],
+        vec!["-s", "ours", "feature"],
+        vec!["--no-e", "feature"],
+        vec!["--no-commit", "--no-ff", "feature"],
+        vec!["feature", "second"],
+        vec!["--no-edit", "--", "feature"],
+        vec!["--ff-only"],
+        vec!["--squash"],
+        vec!["--no-commit"],
+        vec!["--edit"],
+        Vec::new(),
+    ] {
+        assert!(!acts_on_the_open_merge(&region(&words)), "{words:?}");
+    }
+    for words in [
+        vec!["--abort"],
+        vec!["--continue"],
+        vec!["--quit"],
+        vec!["--abort", "--ff-only"],
+    ] {
+        assert!(acts_on_the_open_merge(&region(&words)), "{words:?}");
+    }
+}
+
+/// What:
+///  The line the wait writes names the command as it was typed,
+///  `git merge` included.
+/// Why:
+///   A command line no shape of `merge_options.rs` reads has no reference to name,
+///  so a line that named one would name a commit the person did not type,
+///  and a line holding no word of its own is a merge of the upstream,
+///  whose name is the program word alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theCommandAsTyped(['--ff-only', 'feature'])).toBe('git merge --ff-only feature');
+/// ```
+#[test]
+fn the_command_is_named_as_it_was_typed() {
+    assert_eq!(
+        the_command_as_typed(&region(&["--ff-only", "feature"])),
+        "git merge --ff-only feature"
+    );
+    assert_eq!(the_command_as_typed(&region(&[])), "git merge");
+}
