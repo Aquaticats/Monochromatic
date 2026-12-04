@@ -50,15 +50,35 @@ use crate::{
 use anyhow::Result;
 
 /// What:
-///      Import the D-Bus connection and two variant types.
+///      Import `Borrow`, the standard-library trait that lends a reference to a value another
+///           type owns (its sibling `AsRef` lends a reference for reading through a
+///           conversion).
+/// Why:
+///       A method reply must hand back an owned `OwnedVariant`,
+///  and the extra wrapper of the
+///           deprecated `Read` method has to copy the variant out of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: TS references are ordinary values, not a trait.
+/// ```
+use std::borrow::Borrow;
+
+/// What:
+///      Import the D-Bus connection and three variant types.
 ///  `OwnedVariant` owns a
 ///           dynamically typed D-Bus value for method replies;
-///  `Variant` is the same wrapper
-///           for a value serialized immediately,
-///  here the signal body.
+///  `Variant` is
+///           the enum of every D-Bus type,
+///  holding one value,
+///  and the wrapper a value
+///           serialized immediately takes here,
+///  in the signal body.
 /// Why:
 ///       Portal settings travel as D-Bus variants,
-///  so a typed integer must be wrapped.
+///  so a typed integer must be wrapped,
+///  and the
+///           deprecated `Read` method wraps it twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,14 +218,72 @@ const _: () = {
             return self.read_setting(namespace, key);
         }
 
-        /// Serves standard XDG portal `Read` method.
+        /// Serves the deprecated XDG portal `Read` method.
+        ///
+        /// What:
+        ///      `Read` with the setting wrapped in a second variant.
+        /// Why:
+        ///      `xdg-desktop-portal` 1.22.1 answers `Read` with `v v u 1` for a color scheme
+        ///           while `ReadOne` answers `v u 1`,
+        ///  and libadwaita 1.10 unwraps both layers of the
+        ///           first (`adw-settings-impl-portal.c`);
+        ///  a client that finds only one layer there fails
+        ///           on a value that is not a variant.
         #[zbus(name = "Read")]
         fn read(
             &self,
             namespace: &str,
             key: &str,
         ) -> zbus::fdo::Result<OwnedVariant> {
-            return self.read_setting(namespace, key);
+            // What:     `self.read_setting(namespace, key)?` asks for the setting, and the `?`
+            //           hands a refusal straight back to the caller as a D-Bus failure. The
+            //           result holds one variant, which the line below wraps a second time.
+            // Why:      The setting's own value is what the extra wrapper has to hold.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const setting = this.readSetting(namespace, key); // throws on a refusal
+            // ```
+            let setting: OwnedVariant = self.read_setting(namespace, key)?;
+            // What:     `Borrow::borrow(&setting)` lends the borrowed `Variant` that lives inside
+            //           the owned `OwnedVariant`,
+            //           and `.clone()` copies that nested value because
+            //           `Variant::Variant` keeps the value it wraps in a `Box` it owns.
+            //           `Variant` is the enum of every D-Bus type (its siblings are the owned
+            //           `OwnedVariant` and the primitive types it holds).
+            // Why:      The extra wrapper below needs an owned copy of the setting's variant.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const settingValue = structuredClone(setting);
+            // ```
+            let setting_value: Variant<'static> =
+                <OwnedVariant as Borrow<Variant<'static>>>::borrow(&setting).clone();
+            // What:     `Variant::Variant(Box::new(setting_value))` builds a variant that holds
+            //           that variant,
+            //           so this method's `v` reply carries a variant inside a variant.
+            //           `Box<T>` is a single-owner heap cell (siblings: shared `Arc<T>` and
+            //           single-thread `Rc<T>`);
+            //           the nested value's size is not fixed, so it lives on the heap.
+            // Why:      A client that unwraps `Read`'s reply twice, as libadwaita does, then finds
+            //           the setting itself.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const doubled = { kind: 'variant', value: settingValue };
+            // ```
+            let doubled: Variant<'static> = Variant::Variant(Box::new(setting_value));
+            // What:     `.try_to_owned()` copies the borrowed nesting into the owned form a reply
+            //           needs,
+            //           and the `?` turns its refusal (a value holding a file descriptor
+            //           cannot be copied) into the D-Bus failure the caller receives.
+            // Why:      A method reply outlives this call, so the value cannot stay borrowed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return deepCopy(doubled); // throws when the value cannot be copied
+            // ```
+            return Ok(doubled.try_to_owned()?);
         }
 
         /// Serves standard XDG portal `ReadAll` method for appearance consumers.
