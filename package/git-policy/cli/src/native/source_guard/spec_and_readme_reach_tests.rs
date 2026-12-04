@@ -68,10 +68,12 @@ const REACH_PASSAGES: &[ReachPassage] = &[
         in_spec: "#### The forced arm, reached by two forces and ending the holders it names\n",
         in_readme: "The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.",
     },
+    // What:     the route's `doctor` checks, which `doctor` reaches now.
+    // Why:      The round that wired them says so in both documents, and a passage that went back to saying nothing reaches them is a finding.
     ReachPassage {
         topic: "the route's `doctor` checks",
-        in_spec: "#### The ZFS route's checks, built and reached by no command",
-        in_readme: "The route's checks are built in `src/native/health/doctor_zfs_route/`",
+        in_spec: "#### The ZFS route's checks\n",
+        in_readme: "and `doctor` reaches them in this release:",
     },
     ReachPassage {
         topic: "the boot and shutdown units",
