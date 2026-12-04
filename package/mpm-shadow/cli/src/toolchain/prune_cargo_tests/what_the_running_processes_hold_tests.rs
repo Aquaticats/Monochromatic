@@ -375,6 +375,62 @@ fn a_fixture_with_two_finished_copies() -> (Rig, PathBuf) {
     return (rig, root);
 }
 
+
+/// whose start is `the_distance_from_the_birth` seconds from `A_BIRTH_A_CONTROL_NAMES`.
+/// Why:
+/// The three cases of the comparison differ in two facts alone,
+/// when that process started and whether the version's birth can be read,
+/// so one builder states what each of them holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aScanWithAHiddenProcessStartedAt(theStart: number, birth: number | undefined) { ... }
+/// ```
+fn a_scan_with_a_hidden_process_started_at(
+    the_start: i64,
+    the_birth: Option<i64>,
+) -> super::super::prune_cargo::WhatTheRunningProcessesHold {
+    // What: one answer for a whole pass: no path any process holds, one process this run cannot describe whose
+    //  start is `the_start` seconds from the boot the control names, that boot, and the birth the control names.
+    // Why: it is every answer the comparison reads, named once, so the differences between the controls are the
+    //  facts each of them is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return aScanAControlNamed([], [theStart], A_BOOT_A_CONTROL_NAMES, birth === undefined ? undefined : birth);
+    // ```
+    return a_scan_a_control_named(
+        Vec::new(),
+        vec![Some(the_start)],
+        Some(A_BOOT_A_CONTROL_NAMES),
+        Some(the_birth),
+    );
+}
+
+/// What:
+/// A real child standing inside one version directory,
+/// two finished copies of the tool,
+/// and a `prune --toolchain` run.
+/// The copy the child stands in is still there,
+/// the other copy is gone,
+/// and the pass says it removed that one alone.
+/// Why:
+/// A removal unlinks the files the program is reading,
+/// so a build in progress fails and a working tool is gone;
+/// this is the state a real run met on 2026-11-13 (issue 6381),
+/// and no control on `main` drove it.
+/// This control is the rule's first half with nothing named by hand:
+/// the kernel reports the child's working folder inside the copy,
+/// and the pass reads that answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWithTwoFinishedCopies();
+/// using child = AProgramStandingIn.start(join(root, THE_TOOL, THE_VERSION_THE_CHILD_STANDS_IN, 'bin'));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(theCopyIsThere(root, THE_VERSION_THE_CHILD_STANDS_IN)).toBe(true);
+/// expect(theCopyIsThere(root, THE_OTHER_VERSION)).toBe(false);
+/// ```
 #[test]
 fn a_version_a_running_child_stands_in_stays() {
     // What: the fixture folder of this control, holding the toolchain root, two finished copies and the lock.
@@ -434,30 +490,3 @@ fn a_version_a_running_child_stands_in_stays() {
         "the program that stands in the held copy is alive while the pass judges it"
     );
 }
-
-/// What:
-/// A process this run cannot describe that started a minute before the version was born,
-/// two finished copies of the tool,
-/// and a `prune --toolchain` run that removes both copies.
-/// Why:
-/// This is the gap the owner accepted:
-/// "Age rule, gap accepted",
-/// for "every version kept for the hidden processes or something narrower"
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
-/// lines 18 to 20).
-/// A process that started before a version directory existed is taken not to have opened it,
-/// and the pass is allowed to delete it;
-/// the next pass judges whatever it holds again.
-/// The two times are named through the seam over what the scan read,
-/// because a process that hides its own record,
-/// and a start on either side of a version's birth,
-/// are states no fixture on this machine can make.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { rig, root } = aFixtureWithTwoFinishedCopies();
-/// using scan = readTheTableAs(aScanWithAHiddenProcessStartedAt(A_BIRTH_A_CONTROL_NAMES - THE_DISTANCE, A_BIRTH_A_CONTROL_NAMES));
-/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
-/// expect(removed).toHaveLength(THE_VERSIONS.length);
-/// expect(theCopyIsThere(root, THE_VERSIONS[0])).toBe(false);
-/// ```
