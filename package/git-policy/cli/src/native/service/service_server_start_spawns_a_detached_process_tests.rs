@@ -105,9 +105,7 @@ fn a_log_that_is_not_a_plain_file_is_refused() {
     let root: PathBuf = folder("pipe");
     let log: PathBuf = root.join("out.log");
     let made: std::io::Result<()> =
-        std::os::unix::net::UnixListener::bind(log.as_path()).map(|_socket| {
-            return ();
-        });
+        std::os::unix::net::UnixListener::bind(log.as_path()).map(|_socket| ());
     made.expect("a socket file where the log goes");
     let refused: std::io::Error = spawn(&Detached {
         program: PathBuf::from("/bin/true"),

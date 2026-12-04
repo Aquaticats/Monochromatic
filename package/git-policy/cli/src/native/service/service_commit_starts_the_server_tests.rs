@@ -29,7 +29,7 @@ fn folder(name: &str) -> PathBuf {
 /// ```ts
 /// const host = { runtimeDir: root, stateDir: join(root, 'state'), serviceBinary: '/bin/true', git: '/usr/bin/git', instance: '3f9a', gitDir: join(root, 'repo/.git') };
 /// ```
-fn host(root: &std::path::Path) -> ServiceHost {
+fn a_host(root: &std::path::Path) -> ServiceHost {
     return ServiceHost {
         runtime_dir: root.to_path_buf(),
         state_dir: root.join("state"),
@@ -54,7 +54,7 @@ fn a_worktree_with_no_route_starts_nothing() {
 #[test]
 fn a_service_already_made_is_not_made_again() {
     let root: PathBuf = folder("already-made");
-    let host: ServiceHost = host(root.as_path());
+    let host: ServiceHost = a_host(root.as_path());
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
     assert!(
         make_the_service_exist(Some(&host), None, true, &mut timing)
@@ -74,7 +74,7 @@ fn a_service_already_made_is_not_made_again() {
 #[test]
 fn a_start_that_sends_no_greeting_names_its_log() {
     let root: PathBuf = folder("no-greeting");
-    let host: ServiceHost = host(root.as_path());
+    let host: ServiceHost = a_host(root.as_path());
     let log: PathBuf = host.server().log();
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
     let refused: crate::commit_transaction::TransactionStop =

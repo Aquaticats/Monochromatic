@@ -12,7 +12,7 @@ use super::*;
 /// ```ts
 /// const host = { runtimeDir: '/run/user/1000', stateDir: '/home/a/.local/state', serviceBinary: '/bin/git', git: '/usr/bin/git', instance: '3f9a', gitDir: '/repo/.git' };
 /// ```
-fn host() -> ServiceHost {
+fn a_host() -> ServiceHost {
     return ServiceHost {
         runtime_dir: PathBuf::from("/run/user/1000"),
         state_dir: PathBuf::from("/home/a/.local/state"),
@@ -31,7 +31,7 @@ fn host() -> ServiceHost {
 ///  and the server a command starts is handed the same program and instance the route names.
 #[test]
 fn the_paths_are_the_ones_the_unit_used_to_name() {
-    let host: ServiceHost = host();
+    let host: ServiceHost = a_host();
     assert_eq!(
         host.socket(),
         PathBuf::from(format!("/run/user/1000/{SOCKET_DIRECTORY}/3f9a.sock"))

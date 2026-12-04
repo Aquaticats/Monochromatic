@@ -56,11 +56,11 @@ pub(crate) fn make_the_service_exist(
     // What: A route to a manager provisions, and a route to nothing but this program starts the server itself.
     // Why:  The two states are the route's own decision (`landing/service_route.rs`), so this function never reads the
     //       environment to decide between them, and a control hands in the one its route chose.
-    let Some(host) = host else {
+    let Some(service_host) = host else {
         return provision_when_needed(provisioning, provisioned, timing);
     };
     let began: std::time::Instant = std::time::Instant::now();
-    let made: Result<(), ClientFailure> = start_the_server(&host.server());
+    let made: Result<(), ClientFailure> = start_the_server(&service_host.server());
     *timing += began.elapsed();
     return match made {
         Ok(()) => Ok(true),

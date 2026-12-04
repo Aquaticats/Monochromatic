@@ -46,9 +46,6 @@ use std::time::{
     Instant,
 };
 
-/// How long a control waits for a service it asked to leave to stop answering.
-pub(super) const PATIENCE: Duration = Duration::from_secs(60);
-
 /// A repository with one committed file,
 /// edited,
 /// and a short runtime directory of its own.
