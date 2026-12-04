@@ -211,7 +211,8 @@ so no command's output size decides how much memory the filter holds.
 That bound is Claude Code's own read-back window read at run time from `BASH_MAX_OUTPUT_LENGTH`:
 its documented default of `30000` characters,
 raised by a session up to the documented ceiling of `150000`,
-times `4`, the most bytes one UTF-8 code point can take.
+times `4`,
+the most bytes one UTF-8 code point can take.
 The filter therefore holds `120000` bytes by default and `600000` at the ceiling,
 which covers every byte of the window the harness can keep,
 whatever text fills it.
