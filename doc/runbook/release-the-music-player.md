@@ -201,9 +201,10 @@ Check the license notices of a dry run:
 Every release carries the license notices of everything built into its programs
 (decision:
 `doc/decision/music-player-third-party-licenses.md`).
-The `notices` job writes the desktop file with `mise run //package/music-player/desktop-app:notices`;
-the Android job writes the APK's file with `mise run //package/music-player/android-app:notices`.
-Both run locally the same way,
+The `notices` job writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
+the Android job writes the APK's file with `task-run //package/music-player/android-app:notices`
+(`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
+Both run locally the same way through `mise run`,
 with network for `cargo fetch` and the repository's toolchain
 (`mise run toolchain:install` installs `cargo:cargo-about` from `toolchain.lock.json`).
 

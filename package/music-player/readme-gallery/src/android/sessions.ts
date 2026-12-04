@@ -24,16 +24,25 @@ import {
   deviceOf,
   SETUPS,
 } from './setups.ts';
-import type {
-  AndroidStep,
-  AndroidViewName,
+import {
+  type AndroidStep,
+  type AndroidViewName,
+  PLAY_TRACK,
+  PLAY_TRACK_QUERY,
+  playSteps,
+  seekSteps,
+  TRASH_TRACK_QUERY_SECOND,
+  TRASH_TRACK_SECOND,
 } from './steps.ts';
 import {
   emptySteps,
   mainDeviceSteps,
+  mediaCardSteps,
   playerAndSearchSteps,
   templateNoneSteps,
+  trashSteps,
 } from './steps-views.ts';
+import { shuffleFolderModeSteps, } from './steps-views-states.ts';
 
 /**
  The libraries an Android session opens: the gallery library, the loose-only library, and no library at all, which is
@@ -121,7 +130,10 @@ const SCHEMES_OF_THE_GALLERY = [
 
 /**
  Every session the Android capture runs, in order per device: the main device's every view in both schemes, then the
- player and Search on each other setup, then the main device's two library states.
+ player and Search on each other setup, then the two trash sessions, then the main device's two library states.
+
+ The trash sessions come after every other session that opens the pushed gallery library, because each moves one of its
+ files to the platform's trash, and before the sessions that swap the library.
 
  The library states come last on a device because reaching them costs a library push or a permission change, and every
  session before them needs the pushed gallery library.
@@ -150,6 +162,46 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
         },);
       },);
     },),
+  ...SCHEMES_OF_THE_GALLERY.map(function modeOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-mode-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: [
+        ...playSteps(),
+        ...seekSteps(),
+        { does: 'ensurePlaying', },
+        ...shuffleFolderModeSteps(),
+      ],
+    },);
+  },),
+  ...SCHEMES_OF_THE_GALLERY.map(function cardsOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-cards-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: mediaCardSteps(),
+    },);
+  },),
+  ...SCHEMES_OF_THE_GALLERY.map(function trashOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-trash-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: scheme === 'light'
+        ? trashSteps({
+          query: PLAY_TRACK_QUERY,
+          track: PLAY_TRACK,
+        },)
+        : trashSteps({
+          query: TRASH_TRACK_QUERY_SECOND,
+          track: TRASH_TRACK_SECOND,
+        },),
+    },);
+  },),
   ...SCHEMES_OF_THE_GALLERY.map(function templateOf(scheme,) {
     return session({
       label: `${MAIN_DEVICE_SETUP}-template-none-${scheme}`,
@@ -169,6 +221,14 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
     },);
   },),
 ];
+
+/**
+ The two step kinds that write one Android image: a shot of the app's own rectangle, and a shot of the media card the
+ platform draws for the app's session.
+
+ A record rather than a union of its own, because both steps name the view they shoot and nothing else a shot needs.
+ */
+type AndroidShotStep = Extract<AndroidStep, { readonly does: 'shot' | 'shootCard' }>;
 
 /**
  One image the Android capture produces: the view, the setup, the colour scheme, and the display it was shot from.
@@ -244,8 +304,8 @@ export function expectedAndroidImages(): readonly AndroidImage[] {
      */
     const own = SETUPS[entry.setup];
     return entry.steps
-      .filter(function isShot(step,): step is Extract<AndroidStep, { readonly does: 'shot' }> {
-        return step.does === 'shot';
+      .filter(function isShot(step,): step is AndroidShotStep {
+        return (step.does === 'shot') || (step.does === 'shootCard');
       },)
       .map(function imageOf(step,) {
         return {

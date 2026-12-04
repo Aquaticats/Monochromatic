@@ -32,6 +32,7 @@ import {
 import {
   LABEL_WAIT_MS,
   type LabelMatch,
+  MEDIA_CARD_DESCRIPTION_MARKER,
 } from './steps.ts';
 /**
  Waits for one label to appear in the app's accessibility tree.
@@ -153,7 +154,102 @@ export async function findLabel(
   },);
   if (found === undefined) {
     throw new CheckFailureError(
-      `session ${sessionLabel}: no node carries "${label.value}", so it cannot be tapped`,
+      `session ${sessionLabel}: no node carries "${label.value}", so it cannot be tapped; the tree holds`
+        + ` ${labelsOnScreen(nodes,)}`,
+    );
+  }
+  return found;
+}
+
+/**
+ Every label the tree shows, as one line a failure can name.
+
+ A tap that finds nothing is usually a label that changed or a screen that is not the one the step expected, and the
+ labels on screen are what tells those two apart; the list is bounded so a tree of several hundred nodes stays one line.
+
+ @param nodes - the tree as the app published it
+
+ @returns the distinct texts and descriptions, separated by `, `, or a sentence when the tree holds none
+
+ @example
+ ```ts
+ labelsOnScreen([node,]); // 'Move to trash, Cancel'
+ ```
+ */
+function labelsOnScreen(nodes: readonly UiNode[],): string {
+  /**
+   The labels, in tree order, without empty ones and without repeats.
+   */
+  const labels = [
+    ...new Set(nodes.flatMap(function wordsOf(node,): readonly string[] {
+      return [
+        node.text,
+        node.description,
+      ].filter(function isShown(text,): boolean {
+        return text !== '';
+      },);
+    },),),
+  ].slice(
+    0,
+    LABELS_NAMED_IN_A_FAILURE,
+  );
+  if (labels.length === 0)
+    return 'no label at all';
+  return labels.map(function quoted(text,): string {
+    return `"${text}"`;
+  },)
+    .join(', ',);
+}
+
+/**
+ How many labels a failed tap names, which is enough to recognise a screen without pasting a whole tree.
+ */
+const LABELS_NAMED_IN_A_FAILURE = 40;
+
+/**
+ Finds the media card the platform draws from the app's playback session.
+
+ The card is one node whose accessibility description reads `<track> is playing from <app>`
+ (`MEDIA_CARD_DESCRIPTION_MARKER`), and its bounds are the rectangle the capture keeps: everything else on a shade or a
+ lock screen belongs to the platform.
+
+ @param adb - the target that reaches the emulator
+
+ @param sessionLabel - the session's label, which a failure names
+
+ @returns the card's node, whose rectangle is the card
+
+ @throws CheckFailureError when no card is on screen, naming the labels that are
+
+ @example
+ ```ts
+ await findMediaCard({ adb, sessionLabel: 'fold-cover-cards-light', },);
+ ```
+ */
+export async function findMediaCard(
+  {
+    adb,
+    sessionLabel,
+  }: {
+    readonly adb: AdbTarget;
+    readonly sessionLabel: string;
+  },
+): Promise<UiNode> {
+  /**
+   The tree as the platform publishes it.
+   */
+  const nodes = await uiNodes({ target: adb, },);
+  /**
+   The card's node, which is the one whose description names the playing session.
+   */
+  const found = nodes.find(function isCard(node,): boolean {
+    return node.description
+      .includes(MEDIA_CARD_DESCRIPTION_MARKER,);
+  },);
+  if (found === undefined) {
+    throw new CheckFailureError(
+      `session ${sessionLabel}: no node describes a playing session, so the media card is not on screen; the tree`
+        + ` holds ${labelsOnScreen(nodes,)}`,
     );
   }
   return found;

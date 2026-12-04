@@ -1,0 +1,425 @@
+# Second-pass gate read of the plan for the commit service rebuild (issue 6386)
+
+Unapproved and non-final. This is a second-pass read made by a Claude Sonnet agent, a different model family from the
+plan's writer (a Pi run on DeepSeek) and the same family as the coordinating session, so it is not an independent review
+in the sense of the project's rule `IRW`. It changed nothing in the repository. Written 2026-12-02.
+
+Plan read: `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`
+at `main` tip `89a532f51f` (whole page, one round at a time). Branch read through `git show`, never checked out:
+`origin/refactor/git-policy-cli-commit-service-is-started-by-the-wrapper-itself-and-needs-no-service-manager`, tip `7683cdd75f`
+(committed 2026-11-16). Scratch copies of branch files sit beside this file's folder, not in the repository.
+
+## Findings that hold for the whole plan
+
+Drift. The plan gives two pairs of identical package trees: `1a9604afbb` and `c5a6301791` (`41aa63faaa...`), and
+`06267488ab` and `aac197c6b8` (`290683c70e...`), and it reports the moves between them itself. `aac197c6b8` is an ancestor of
+`main`'s tip; since it, 10 files of `package/git-policy/cli` changed and none of the paths the plan cites is among them
+(`git diff --name-only aac197c6b8 HEAD -- package/git-policy/cli`, then `git rev-list --count aac197c6b8..HEAD` per cited
+path). So no line the plan cites moved after its last re-read, and I withdraw any claim of staleness. The findings below do
+not rest on drift: they come from files the plan does not cite (callers of what D2 deletes, which existed at the base too:
+`worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs:50` imports the process file at `1a9604afbb`).
+What the plan names and that changed between its first base and `aac197c6b8`:
+`landing/service_messages_of_no_service_and_no_manager.rs` and its tests (95233498af), `process/a_service_unit_stopped_through_the_accounts_manager.rs`
+(c345754d4b), `binary/binary_service_provision_tests.rs`, `binary/binary_service_upgrade_tests.rs`,
+`binary/binary_service_upgrade_one_executable_tests.rs` and `source_guard/items_nameable_from_outside_release.txt`.
+Every line number I opened on `main` for rows `S1` to `S21` held
+(batches of about sixty lines: `service_route.rs:303,305,323,342`, `service_provision.rs:401`,
+`binary_service_no_manager_tests.rs:83,91,95,96`, `service_client_reach_service_tests.rs:657,974`,
+`binary_commit_when_the_service_stops_tests.rs:465,474,495,499,504,516`, `wait_ceilings.rs:580`,
+`service_server_socket_binding.rs:156,167`, `binary_service_upgrade_tests.rs:139`, and the rest of the batch).
+The decision's quoted lines hold word for word: `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`
+`:21-22`, `:94-100`, `:134-143`, `:180-187`. The SPEC sentences sampled for round E1 hold at `1a9604afbb` (`:13097`, `:14603`,
+`:15174`, `:15221`); E1 matches by text, as the plan says.
+
+The plan's section "The five details the earlier draft left for the owner" says the draft "stands in no repository record".
+Three of the five stand in `doc/handover/questions-for-the-owner.md:4527-4545` (grace period after `START_WAIT`, the claim
+file's name, a shorter bound for an alive-but-stopped service) and in issue 6386's second comment (which also holds details
+four and five). The plan's sizing answer for each is sound except detail 2, which is wrong (see round A1).
+
+The plan's file-sharing section reproduces: I parsed every `- Changes:` bullet (143 path rows) and found the same eleven
+cross-wave shared paths the plan lists and no path shared inside one wave. The two evidence files the plan names
+(`...-evidence/check-file-lists.ts.txt` and `check-file-lists-output.txt`) are not in the repository and not in the survey
+folder, so the plan's own check output could not be read; the recomputation above stands in for it. What the check cannot see
+and the plan does not list: (a) A1 deletes two files of `landing/`, so `landing/mod.rs` changes in A1, not only in D2;
+(b) `source_guard/items_nameable_from_outside_release.txt` is guarded by `source_guard/nothing_becomes_nameable_from_outside_tests.rs`,
+so any round whose binary control names `git_policy_cli::...` paths (the branch's `binary_service_starts_tests.rs:85,89` do)
+adds lines to it, against the plan's "written by round D2 alone"; (c) A1 needs a guard exception if question 1 is answered yes
+(see below).
+
+The plan's order has two waves that break the plan's own rule "no round of a wave is a prerequisite of another round of the
+same wave": A3 "Waits for A1's and A7's merges" and both are wave two; A5 "Waits for A1's, A3's and A4's merges" and A4 is
+wave three with A5.
+
+## Round A1: the command starts its worktree's server itself
+
+Verdict: DO NOT START as written (and not before the owner answers question 1 below, which the plan itself holds A1 for).
+What follows instead: a corrected A1 with A6's fallback folded in, and the takeover claim as a round of its own that merges
+first; both named below. The plan itself names the split it would take if A1 proved too large; with the corrections A1 is too
+large for one brief.
+
+Findings.
+- One task as the plan states it, too large once the corrections below are added (17 paths named).
+- The state is real on `main`: `landing/service_route.rs:342` refuses with `NoServiceAndNoManager`; control
+  `binary_service_no_manager_tests.rs:83-96` asserts exit 1. The owner's decision is the driver, plus issue 6815 and
+  `doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`.
+- The decision's line is older than later code only where noted below (rule `one program only`, guards of 2026-11-25).
+
+Corrections, exactly.
+1. The branch's controls cannot carry over unchanged because they assert other rounds' subjects: the branch's
+   `binary/binary_service_starts_tests.rs:83-85` (pid note and `is_still_the_process`, round A3), `:89-90`
+   (`real_git_record::record_file`, round A7), `:105-112` and `:145-147` (the note, to tell two services apart). A1's controls
+   must identify the service by its address and leave the note and record assertions to A3 and A7. The branch's start file
+   `service_server_start_by_the_wrapper.rs` also imports `service_server_pid_note_of_an_instance::PID_NOTE_ENDING` (line 34)
+   and defines `pid_note()` (line 142): the brief must say whether the base path reads the note (then the constant moves into
+   A1) or not. Its `end_the_service` call (line 308) sits inside `if scope_asked` (`:301-313`), which is C1's path, not A1's.
+   A1 also imports `crate::read_a_regular_file::read_regular_file` (line 659); `foundation/read_a_regular_file.rs` is a
+   branch-only file that no round of the plan creates (`rg read_a_regular_file` over the plan answers nothing; `main` has
+   none; `foundation/plain_file.rs` exists): A1 either adds it with `foundation/mod.rs` or uses the existing reader.
+2. Detail 2 of the plan ("no round builds a claim file; the address's own bind is the second arbiter") is contradicted by
+   the code and by a real run. `service/service_server_socket_binding.rs:147-150` says "Two services started on one path at
+   the same moment are the caller's to avoid", and `:171-172` is `remove_file(path)?; UnixListener::bind(path)`, which is not
+   one step. The branch's `service_address_takeover_claim.rs` top doc says two servers that both meet one stale file both
+   unlink and bind, "the second unlink removes the first's live socket file, and two live services are left for one
+   worktree ... (the review of `76a08c9fac` reproduced it with the built binary)". Survey row `S5` lists the test
+   `one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone`. On `main` no client starts a server, so the
+   state is unreachable today; A1 makes it reachable. Under `SZ1` a state a real run met that can leave two writers for one
+   worktree gets a fix with a control, not one sentence. Correction: a round of its own (call it A0) carries the takeover
+   claim (branch `service_address_takeover_claim.rs` and its seven tests, and the one-taker control) and changes
+   `service_server_socket_binding.rs`; it needs nothing from A1 and merges before A1. The plan's detail 2 is struck. Round
+   B1's own controls `a_gone_worktrees_instance_loses_its_claim_file_with_its_other_files` and `a_live_address_keeps_its_claim_file`
+   already assume the claim file exists, so the plan contradicts itself between detail 4 and B1's control list.
+3. A6's fallback belongs in A1. `main`'s control `binary_service_no_manager_tests.rs:91` removes `XDG_RUNTIME_DIR`, the
+   decision's Alpine proof leaves it unset, and `NoRoute::NoRuntimeDirectory` (`landing/service_route.rs:305`) refuses without
+   it, so the reversed control cannot go green, and the proof cannot pass, without the fallback folder. A6 as a later round
+   contradicts A6's own "Runs" line ("the fallback is the folder the Alpine proof of A1 used"). Fold A6 into A1 and drop it
+   as a round.
+4. If question 1 is answered yes, A1 must change `source_guard/no_self_invocation_rules_tests.rs` (the `ALLOWED` list at `:129`),
+   write the record, and correct `doc/planning/cli-git-no-self-invocation.md:49-61` ("The wrapper never starts its own
+   executable, whether as a child ..."). None is in A1's list. Add `landing/mod.rs` (the two deleted files) and the lines of
+   `items_nameable_from_outside_release.txt` that A1's binary controls need.
+5. The plan's "Seen on the way" says the `loginctl enable-linger` remedy goes with the state; the printed-program quoting added
+   on `main` since the base (95233498af) goes with the two deleted landing files. The reversed control `:83` is still the
+   right red-first control; no other correction.
+6. The `HOM` rule: the fallback folder under home must derive from the injected home; say so in the brief.
+
+## Round A2: the server's log has a cap, and the journal keeps the same lines beside it
+
+Verdict: START WITH CORRECTIONS (after A1).
+
+- One state with two parts (cap; tee of the journal sink to the plain file). Acceptable as one round.
+- The branch's `LOG_BYTES_KEPT: u64 = 4 * 1024 * 1024` (`service_server_log_file_of_an_instance.rs:41`) is a shipped limit.
+  Rule `LQM` asks a measurement or an owner decision beside the value; the plan applies `LQM` to refuse the grace period and
+  the claim file but is silent here. Correction: the brief requires the cap's reason to cite a measurement or the owner, else
+  the cap ships as the module's stated sentence only (no recorded run lost work to an uncapped file; `SZ1`).
+- Files: `service_server_log_file_of_an_instance*.rs` are created by A1 and changed here, the plan marks it (A1, A2 cross-wave,
+  A2 waits for A1). The journal files `service/journald_native*.rs` have no other round and no running round (searched the
+  running prompts).
+
+## Round A3: the pid note names the process, and only that process is ended
+
+Verdict: START WITH CORRECTIONS (after A1).
+
+- Remove "A7's merge" from A3's Waits for (A7 shares no file with A3 in the Changes lists; both are wave two), or move A3 to
+  wave three and say what file A7 owns that A3 needs. As written the page breaks its own wave rule.
+- Decide which of A3's pieces A1 carries (round A1, correction 1); the branch's start file uses `PID_NOTE_ENDING` and
+  `end_the_service`.
+- `service/service_server.rs` is also named by a running round: the prompt
+  of the round on issue 6426, in the runs' scratch tree, which no longer stands,
+  cites `service_server.rs:332,:349,:355,:417` for the service's exit; its change is `drain()` in
+  `service_durable_the_background_sync_thread.rs`, so a collision is possible, not certain. Check before A3 starts.
+- Any `pub` item A3's binary controls name needs a line in `items_nameable_from_outside_release.txt` (see whole-plan finding b).
+- A pid-reuse kill is a state that could lose another process; the plan's eight controls are in proportion (`SZ2`).
+
+## Round A4: `service stop`
+
+Verdict: START WITH CORRECTIONS (after A1 and A3).
+
+- One task. The state is real on `main`: the failure text sends a person to `systemctl --user restart`
+  (`landing/service_messages_what_a_failure_gives_a_person.rs:36,73`; control `:499` and `:516` of
+  `binary_commit_when_the_service_stops_tests.rs`).
+- "Must not touch" names `landing/service_client_listen_and_ask_to_retire.rs`; the file is `service/service_client_listen_and_ask_to_retire.rs`
+  (`rg --files` finds no `landing/` file of that name). Fix the path.
+- A5 waits for A4's merge, so A4 is wave three and A5 wave four (see A5).
+
+## Round A5: a commit whose service is frozen is served by a fresh one
+
+Verdict: START WITH CORRECTIONS (after A1, A3, A4).
+
+- Move A5 to its own wave after A4. Waves three and four then are: A4, B1, B2; A5 with C1.
+- The state is met by a real run (issue 6386 comment: a commit behind a silent service takes 10,164 ms and fails on `main`),
+  so a fix with a control is right (`SZ1`).
+- A5 removes `restart_unit` from `service/service_client_settings_and_watches.rs`, but that file also holds
+  `manager_watch_for(&ProvisionHost)` (`:286`, import `:20`), which D1 or D2 must remove and neither lists (see D1).
+- The wait-bound sentences for `S13` and `S21` are right as sentences (`SZ1`).
+
+## Round A6: a command with no runtime directory gets one under its home
+
+Verdict: DO NOT START as a round. What follows instead: its fallback folder is built inside A1 (round A1, correction 3).
+
+- The state is real (the decision's own Alpine proof has no runtime directory), and it is a prerequisite of A1's own proof, not a
+  follower of it: `binary_service_no_manager_tests.rs:91` removes `XDG_RUNTIME_DIR` and `landing/service_route.rs:305`
+  refuses without it. A6's "Runs" line already says A1's proof used the fallback.
+- `HOM`: the `~/.run/monochromatic-git-policy-cli` folder is derived from the injected home, never `/home`.
+- If the plan keeps A6 apart, A6 must merge before A1 and the three shared files (`landing/service_route.rs`,
+  `landing/service_commit_input_notes_and_embedded_commit.rs`, `service/service_host_of_a_worktree.rs`) change order in the
+  plan's list.
+
+## Round A7: the real Git the service runs is recorded beside its socket
+
+Verdict: START WITH CORRECTIONS (after A1).
+
+- The state: a unit-less service has no `ExecStart` line to carry the real Git, so the wrapper's fallback to the recorded Git
+  (`invocation/real_git_record.rs`, the incident behind `doc/planning/cli-git-no-self-invocation.md:828`) would find nothing.
+  Real and necessary before D1.
+- A7 "Removes" the unit-text reader (`real_git_record_tests.rs:114` becomes the record's bound control) in wave two, but
+  provisioning still writes unit files until D1 (wave six). Between those merges a machine whose service was started from an
+  earlier release's unit has its reader gone and no `<instance>.git` yet. Correction: move that removal to D2 (add
+  `invocation/real_git_record.rs` and its tests to D2's list), keep the reader in A7. `invocation/real_git_record.rs:45` also
+  imports `service_provision::{...}`, which D2 deletes.
+
+## Round B1: the sweep and the "is it gone" question read the service's own records
+
+Verdict: START WITH CORRECTIONS (after A3).
+
+- Three release files import modules D2 deletes and no round names them: `service/service_files_of_a_stopped_instance_note_beside_socket.rs`
+  (`:26-27`, `runtime_unit_dir`, `write_atomically`), `service/service_instances_with_units_and_their_survey.rs` (`:30`),
+  `service/service_own_socket_of_a_retire_that_served_nothing.rs` (`:33-34`, `Manager` and `systemd_dbus`). Add them to B1 or C2.
+- B1's controls name a claim file that detail 4 says does not exist; settle with A1's correction 2.
+- `management_service_stop_units_of_removed_worktrees.rs` and `worktree/worktree_removal_stops_units.rs` both import
+  `systemd_dbus` today; the plan says the commands "keep asking a manager of this session ... to stop a unit an earlier release
+  loaded" but names no client after D2. State which (the `systemctl --user stop` child that C2 uses, bounded) and that the guard
+  allows it.
+
+## Round B2: a newer service is kept and an older one replaced
+
+Verdict: START. It has no dependency and no running round names its files (searched the 22 running prompts); it can start now.
+
+- `service/service_client_listen_and_ask_to_retire.rs` has no commit since the plan's base; `service_release_order*.rs` are new.
+- Not found in B2's list: where "the server honours one ask per life" lives. The branch's `service/service_server.rs` changed
+  by +55/-15 against its merge base; if the one-ask rule is server side, B2 touches `service_server.rs` (A3's and, possibly,
+  the 6426 run's file). Name it in the brief.
+- Wave three is a mod.rs ordering choice, not a need.
+
+## Round B3: `service status` names another account's address
+
+Verdict: ONE SENTENCE.
+
+- No recorded run met a foreign holder of the address (searched `doc/troubleshooting`, `package/git-policy/cli/doc`), the loss is
+  a status word, and the code already says it: the doc of `asking` at
+  `package/git-policy/cli/src/native/landing/service_route_what_the_status_answers.rs:80` reads "a connection another
+  account's process took is no service of this command", and `:89-90` returns `Answered::Nothing` with the comment "or a
+  process of another account did, which is no service of this command". The sentence, for that file's doc and for `SPEC.md`
+  through E1: "`service status` reports an address that another account's process holds as one nothing answers at." Drop
+  the round and its three controls (`SZ1`, `SZ3`); a person who meets the foreign-holder state files it then.
+
+## Round C1: the manager is an enhancement of the base's start
+
+Verdict: START WITH CORRECTIONS (after A1 and A3).
+
+- The wait for the owner's answer to "Whether the enhancement may create a transient unit" can be dropped, on the record's
+  own reading, with the owner's veto open. `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:124-131`
+  names the very question put to the owner, "whether a manager may still be used when one is there (a transient unit, which
+  needs no unit file and so no reload, would give the service a cgroup of its own)"; `:132-134` says the owner answered
+  "Progressively enhance." about 10:45, "before it was asked" (those are the owner's only words); `:138-143` is the session's
+  reading ("no enhancement writes a unit file or asks for a reload"), and `:180-187` repeats it as "the recorded decision".
+  So the plan's "no owner answer says so in words" is right about the unit-file clause and wrong that the transient unit was
+  not the question: C1's brief states that it rests on the session's recorded reading with the owner's veto open. This is a
+  judgement; if the coordinating session prefers to ask, the question would have the plan's two options. I did not verify the
+  plan's claim that a transient unit "has no file anywhere" against systemd's own documents (rule `EXT`); the brief must not
+  repeat it unchecked.
+- Add A3 to its Waits for: the branch's scope path calls `end_the_service` (`service_server_start_by_the_wrapper.rs:308`) and
+  its control `a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other` (`:305`) needs the note.
+- The one-second extra and the two-second probe are shipped limits: `LQM` applies, and the plan's "a round that has neither
+  does not ship it" is right.
+- The state is met by a real run (the oomd reaping of the agent's cgroup), so a fix with controls is sized right.
+
+## Round C2: an earlier release's units are retired without provisioning
+
+Verdict: START WITH CORRECTIONS (after A1 and C1).
+
+- The "stays green" control `a_signed_commit_replaces_a_running_0_5_4_service_whose_program_was_deleted`
+  (`binary/binary_service_upgrade_tests.rs:139`) is in a file D2 deletes ("their subject is a unit text that no longer
+  exists"); the plan calls it both a C2 control that stays green and a file D2 removes. Name its new home before D2.
+- C2 stops a socket unit with `systemctl`; D2's guard text says it "refuses ... every start of `systemctl`". The branch passes
+  its own guard only because it spells the program through a constant (`STOP_PROGRAM`, `service_server_earlier_release_units.rs:44`)
+  while the needle is `Command::new("systemctl` (branch `no_start_at_login_tests.rs:53`). The guard must name the one allowed
+  stop, not rely on spelling.
+
+## Round D1: the paths that provisioned now ask the base
+
+Verdict: START WITH CORRECTIONS (when its wave comes).
+
+- Callers of `provision` and `ProvisionHost` missing from D1's list: `repair/package_repair_prewarm.rs:42`,
+  `repair/package_repair_relink.rs:68,277` (with their tests), `service/service_client_settings_and_watches.rs:20,286`,
+  `landing/service_route.rs:53,210,358` (A1 and A6 own that file; say which round removes `ProvisionHost` from `Route`),
+  `invocation/real_git_record.rs:45`. Find them with `rg 'service_provision::' package/git-policy/cli/src/native`.
+- D1's controls use `binary_commit_when_the_service_stops_tests.rs` (A5's file) and the worktree-removal control (B1's); add A5
+  and B1 to Waits for.
+
+## Round D2: provisioning, the unit templates and the D-Bus client are gone
+
+Verdict: DO NOT START as written. What follows: split into D2a and D2b, and correct the lists, as below.
+
+Findings.
+- D2 deletes `process/a_service_unit_stopped_through_the_accounts_manager.rs` and all of `service/systemd_dbus*`. That process file
+  is the forced removal's stop of a locked holder's own unit through the account's manager, an owner answer of 2026-11-23
+  ("Stop that unit (Recommended)", `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:51-76`),
+  built on 2026-11-27 (42f66aedfc), extended on 2026-11-29 (08f54480f1) and on 2026-12-02 (c345754d4b). It imports
+  `service::systemd_dbus::{Bus, CallError}` (`:40`), reads the manager's `ActiveState` (`:258`), and is called from
+  `worktree_clone_forced_removal/the_stops_the_act_makes.rs:33`, `the_stop_of_one_locked_unit.rs:40`, `the_seams_of_a_stop.rs:28`,
+  `the_sentences_of_the_stops.rs:30`, `the_units_tasks_ended_where_the_stop_did_not.rs:50`. No D2 list names any of them; the
+  plan never mentions the forced removal. The 2026-11-12 decision is older than this code and decides the commit service, not
+  this stop (`:180-187` says only that the branch removed "the manager watch"). Deleting the client breaks the build, and
+  the plan's guard `no_release_code_names_a_manager_member` would forbid the manager members that stop reads. The branch
+  (2026-11-16) predates all of it.
+- Release files that import deleted modules and are in no round: those named under B1, plus
+  `landing/earlier_service_journal_adopted.rs:53,74` and `service/service_address_of_a_worktree.rs:209` (documents naming deleted
+  files, which `source_guard/a_name_a_document_names_is_one_a_release_file_defines_tests.rs` reads), and the D1 list above.
+  `rg --files-with-matches 'service_provision|systemd_dbus' package/git-policy/cli/src/native` answers 88 files today.
+- A running round touches D2's `package/git-policy/cli/mise.toml`, `bin/service-manager-proof.ts` and the README proof section:
+  `git-policy-cli-issue-6286-the-reload-proof-plants-one-reload-on-one-machine-and-meets-an-earlier-releases-unit-text-prompt.md`
+  (lines 12 and 26). The plan's section on other work counted commits and did not search running prompts.
+- Size: 39 paths, 4,770 lines in the plan's count (not re-measured here).
+
+What follows instead. The accepted design fixes the forced removal's manager calls: the process file's header says "The design
+fixes the calls and the three answers that still refuse", and the design page's section "The locked holder, and the unit the
+wrapper may stop" (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:2272-2302`) asks the
+account's own manager (`GetUnit`) and stops through it; the owner's 2026-11-23 answer accepted the designs. So the D-Bus members
+that stop and the state read use stay, `zbus` stays in `Cargo.toml`, and the plan's "both `zbus` rows go" is wrong for D2.
+Split D2 into D2a and D2b. D2a: delete provisioning (`service_provision*`), the unit templates, the unit-text test support, the
+two landing messages and the provisioning binary tests, with the guard `no_release_code_writes_a_unit_or_starts_a_service_manager`.
+D2b: trim `service/systemd_dbus*` to the members the forced removal and `session_bus_path` need, rewrite the manager-member guard
+as an allow-list that names the forced-removal file, and leave `Cargo.toml` and `Cargo.lock` alone. Both list every referrer
+found by `rg --files-with-matches 'service_provision|systemd_dbus' package/git-policy/cli/src/native` (88 files today).
+No owner question is owed for this: two records decide it (the 2026-11-23 acceptance and its built code) against one that
+decides the commit service only (`:180-187` says the branch removed "the manager watch").
+
+## Round E1: the package's words say what the build does
+
+Verdict: START WITH CORRECTIONS (after every other round, as the plan says).
+
+- Sentence list sampled at the base: line numbers hold; matches by text, as the plan instructs. The sentence at
+  `SPEC.md:15562` ("the wrapper that starts its own service itself is another change, not this one") needs a decision
+  from question 1 before it can be rewritten either way.
+- Add to E1's list `doc/planning/cli-git-no-self-invocation.md:49-61`, README's "the wrapper never starts it" (quoted by
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6035-6036`) and, and
+  the sentences that say the wrapper names no manager (D2b keeps the forced removal's manager calls).
+- The README is the busiest page (301 commits since 2026-11-29 in the plan's count; not re-measured); E1 rebases first, as
+  the plan says.
+
+## Files two rounds would both change
+
+Cross-wave, as the plan lists (reproduced): `landing/service_commit_input_notes_and_embedded_commit.rs` (A1, A6, D1) and its
+tests (A6, D1); `landing/service_route.rs` and tests (A1, A6); `service/mod.rs` (A1, A3, B2, C1, C2, D2); `service/service_host_of_a_worktree.rs`
+and tests (A1, A6, C1); `service/service_server_log_file_of_an_instance.rs` and tests (A1, A2); `service/service_server_start_by_the_wrapper.rs`
+and tests (A1, C1, C2).
+
+Not in the plan's lists but shared once the corrections are made: `landing/mod.rs` (A1, D2); `source_guard/items_nameable_from_outside_release.txt`
+(A1, A3, A4, A7 as needed, and D2); `service/service_server.rs` (A3, possibly B2, and the running 6426 round's citations);
+`invocation/real_git_record.rs` (A7, D2); `service/service_client_settings_and_watches.rs` (A5, D1 or D2);
+`binary/binary_commit_when_the_service_stops_tests.rs` (A5, D1); `package/git-policy/cli/mise.toml` and
+`bin/service-manager-proof.ts` (D2 and the running round on issue 6286); `Cargo.toml` and `Cargo.lock` (D2b only).
+Files a round running on `main` today changes (search of the 22 running prompts for every file name the plan holds): only the
+two hits named above (6286 on `service-manager-proof.ts`; 6426 on `service_server.rs` and `service_provision_host_and_manager.rs`
+as citations). `SPEC.md` appears in ten running prompts; the plan gives it to E1 alone.
+
+## The order
+
+Can start now: B2. B3 is one sentence, not a round. A1 waits for the owner's answer to question 1; nothing else in the base
+starts before A1 except A0.
+
+After the owner answers question 1 with a yes:
+1. A0 (the takeover claim), then A1 with A6 folded in. B2 may run beside A0.
+2. Wave two: A2, A3 (without a wait for A7), A7. A7 needs only A1.
+3. Wave three: A4, B1, B2 (B2 may be earlier).
+4. Wave four: A5 (after A4), C1 (after A1 and A3; no owner wait).
+5. Wave five: C2.
+6. Wave six: D1 (after A5, A6, A7, B1, B2, C2).
+7. Wave seven: D2a, then D2b; both after the 6286 round is merged.
+8. Wave eight: E1.
+Missing dependency in the plan: C1 on A3; D1 on A5 and B1; A1 on A6 (folded in) and on the takeover claim (A0); D2 on the forced removal (D2b keeps its calls).
+If question 1 is answered no, A1 and everything after it do not start, and B1 loses its reason; B2 stands alone.
+
+## Questions for the owner
+
+One question is owed. The plan's second question ("Whether the enhancement may create a transient unit") is not put here: the
+record names that question and its answer (round C1 above), with the session's reading recorded and the veto open. A possible
+second question, whether the forced removal keeps its D-Bus client, is decided by the accepted design (round D2 above). Count: 1.
+
+Not decided by a record, checked: the carrier page of 2026-12-02 (`doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md`)
+adopted, with the owner's veto open, that the commit service does not carry the removal and that "the helper program and a second
+exception to the rule on a program starting itself are not offered" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6601-6606`;
+`doc/handover/questions-for-the-owner.md:3796-3808`); the one question left there is about the removal's shell
+(`:6608-6612`), and the three answers of 2026-12-02T03:27:12 (`1b41d0e50b`) are about the removal's own shell, the round on issue
+6884 and the VPN. None decides whether the wrapper may start its own executable for the commit service.
+
+### Question 1: whether the commit service may be started by the wrapper's own executable
+
+Corrections to the plan's question: its option 3 (a second installed program) is removed because the owner answered "One
+program only, ever" (decided 2026-11-23, `doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md:5-6,56-59`;
+`:87-89`: "A later wish for another shipped program, such as an askpass helper, meets this answer first"). Its sentence "Bazel's
+client starts its own executable" is not supported by the branch's own reading of Bazel (`doc/planning/cli-git-commit-service-without-a-service-manager.md`
+on the branch, lines 659-683: the client `posix_spawn`s a small helper; the helper calls `setsid()` and `execv`s the server,
+which is a JVM). The words "started, found, replaced and stopped by the wrapper itself" are the session's reading in the record
+(`:94-100`), not the owner's words; the owner's are "Remove systemd as a hard dependency. Bazel doesn't need it." (`:21-22`)
+and "Progressively enhance." (`:134`). The plan's "one exception ... beside the ZED hook's" understates the ask: the carrier
+page (`:1384-1393`) says it "would be the first time the wrapper starts its own executable", "the first exception to the rule's
+first clause", and that the rule "has been kept on four recorded occasions"; the ZED exception lets ZED start the wrapper and
+the wrapper starts nothing.
+
+- header: `Self start`
+- question: "On 2026-11-03 you said 'We should never invoke ourselves recursively. That's bad design. Audit, remove, and ban that
+  design aggressively.' The repository enforces it: the wrapper never starts its own executable, and a source guard fails any
+  release code that does, with one exception you gave on 2026-11-24 (the ZFS hook's file name, where ZED starts the wrapper and
+  the wrapper starts nothing). On 2026-11-12 you answered 'Remove systemd as a hard dependency. Bazel doesn't need it.' and
+  'Progressively enhance.'; the record reads that to mean the commit service is started, found, replaced and stopped by the
+  wrapper itself and works on a machine with no service manager, which you want proven in an Alpine container. The way the
+  branch does that is for a command to fork twice and run the wrapper's own file as the server, which is the first time the
+  wrapper would start its own executable. On 2026-11-23 you also answered 'One program only, ever', so a second program is not
+  an option. Ranking: one exception for the commit server beats forking without running the file again, because the server
+  would be a clean process instead of a forked copy of a threaded program, which the 2026-12-01 question said may call only
+  async-signal-safe functions until it runs a new program; forking beats keeping today's manager-only start, because today's
+  start gives no commit service on a machine with no service manager, which your 2026-11-12 answers aim to end. Which holds for
+  this one start?"
+- options:
+  1. label `One exception (Recommended)`. Description: how it works: the guard's `ALLOWED` list in
+     `source_guard/no_self_invocation_rules_tests.rs` gains one entry for the one file that runs the server, named by an
+     argument and never by the file name it was started as, a record says why, and `doc/planning/cli-git-no-self-invocation.md`
+     and the README sentence "the wrapper never starts it" are corrected. What it changes for good: the base can be built; the
+     rule keeps its force for every other file. What it gives up: the rule's first clause, for the first time. Example: on a
+     fresh Alpine container with no systemd, `git commit --message "fix typo"` makes the commit and `<instance>.sock` and
+     `<instance>.log` appear under the runtime folder (the branch's control
+     `a_first_commit_starts_the_service_itself_and_writes_no_unit_file`).
+  2. label `Fork, no exec`. Description: how it works: the command forks twice and the grandchild runs the server code from its
+     copy of the commit command, without running the file again; the guard stays as it is. What it changes for good: the rule
+     stands unedited. What it gives up: the server runs in a forked copy of a threaded program, the hazard the 2026-12-01
+     question named; I found no record of a run of this shape for the commit service. Example: the same
+     `git commit --message "fix typo"` in the same container; the guard test
+     `the_release_code_never_starts_the_wrapper_or_writes_shell_text` stays green with no new `ALLOWED` entry.
+  3. label `Keep today's start`. Description: how it works: nothing is rebuilt; the manager provisions the service, and a
+     machine with no manager refuses. What it changes for good: nothing; the rule stands. What it gives up: a commit service on a
+     machine with no service manager, so issue 6386's twelve states are not rebuilt and the 2026-11-12 answers stay unmet.
+     Example: the same `git commit --message "fix typo"` in the Alpine container exits 1 and prints "this commit was not made"
+     (`binary_service_no_manager_tests.rs:83-96`).
+
+## What I could not check, and why
+
+- The plan's own file-list check output and script (not in the repository or the survey folder).
+- Whether a transient `systemd-run --scope` unit leaves a file in the manager's transient directory (rule `EXT`: needs
+  systemd's documents; not fetched). It does not change any verdict.
+- The branch's controls by line (about forty names at about thirty branch lines): I opened `binary_service_starts_tests.rs:60-235`,
+  the log-file constants, the claim file's top doc, the branch's start file imports and `:290-330`, `no_start_at_login_tests.rs:100-198`,
+  and the branch design page lines 636-690; the rest I did not open.
+- Whether the race of correction 2 of round A1 loses work in a run today: the branch's doc says its review reproduced two
+  live services with the built binary; I did not run anything.
+- The 4,770-line count for D2, the 17 and 39 path counts, and the 301 and 348 commit counts for the two pages (not re-measured).
+- README sentences of round E1's list (only SPEC sentences sampled), and the list's coverage of every sentence in `SPEC.md`.
+- Whether `service_server.rs` is touched by B2's "one ask per life" and by the 6426 round (only prompt citations read).
+- Whether another running round changes a file by a name the plan spells differently (the search was by exact file name over
+  the prompts of the 22 runs whose drivers were alive when I looked).
+- The survey's Step 4 sizing sentences for `S10`, `S14` and `S23` (rounds A4, B2, C2): I read `S17` only; my `SZ` readings of A4, B2
+  and C2 rest on the code states (a person is sent to `systemctl --user restart`; a client of an older release asks a newer
+  service to leave; `main` has no order check), not on a recorded run.
+- Prompts of queued Pi runs and of runs whose driver was not alive when I looked: not searched (a search over today's prompts
+  was started and abandoned for output size).
+- Whether "one ask per life" is server side (B2) and whether A1's base path reads the pid note (branch `:34`, `:142`).

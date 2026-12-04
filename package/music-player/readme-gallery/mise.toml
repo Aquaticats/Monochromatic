@@ -43,7 +43,7 @@ description = "Capture every desktop gallery view from the release build in the 
 run = "node src/cli.ts capture"
 
 [tasks.avif]
-description = "Search avifenc settings per captured PNG and write the smallest AVIF scoring at least 90 in SSIMULACRA 2 into ../asset/readme"
+description = "Search avifenc settings per captured PNG and write the smallest AVIF scoring at least the owner's bar (SSIMULACRA2_THRESHOLD in src/avif-settings.ts) in SSIMULACRA 2 into ../asset/readme"
 run = "node src/cli.ts avif"
 
 [tasks.gallery]
