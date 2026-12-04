@@ -24,12 +24,12 @@ use super::fakes::Rig;
 use super::fakes_cargo::finish_install;
 use super::prune_cargo::{
     PresentVersion,
-    prune_toolchain,
     after_removing,
     named_by_all,
     named_versions,
     plan_prune,
     present_versions,
+    prune_toolchain,
 };
 use super::worktrees::worktree_lock_files;
 
@@ -171,7 +171,12 @@ fn a_finished_copy_of_a_repository_crate_stays_beneath_two_unfinished_names() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let finished: PathBuf = version_directory(&root, "monochromatic-lint", "0.4.4");
-    finish_install(&finished, "monochromatic-lint", "0.4.4", &["monochromatic-lint"]);
+    finish_install(
+        &finished,
+        "monochromatic-lint",
+        "0.4.4",
+        &["monochromatic-lint"],
+    );
     for newer in ["0.5.0", "0.6.0"] {
         an_unfinished_version(&root, "monochromatic-lint", newer);
     }
