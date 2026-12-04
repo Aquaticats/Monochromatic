@@ -165,12 +165,17 @@ and the added bytes themselves say it.
 
 The live order was measured on 2026-12-03 in a session of Claude Code 2.1.335:
 the hook read the transcript before the assistant's own message reached it,
-and at the first sample, 0.05 s after the hook's command began, 44,671 bytes had been added past the point the hook's record held,
-among them that message's thinking row, its sentence and its own `tool_use` row.
+and at the first sample,
+0.05 s after the hook's command began,
+44,671 bytes had been added past the point the hook's record held,
+among them that message's thinking row,
+its sentence and its own `tool_use` row.
 The probe sampled the file every 0.05 s from the command's start for six seconds.
 So in that order the added bytes begin with the first call's own message,
 and every row standing before that call's own `tool_use` row belongs to that message and is no entry:
-a thought written before the call, or a sentence, never lets the repeat through.
+a thought written before the call,
+or a sentence,
+never lets the repeat through.
 
 A harness that wrote the message before the hook read leaves that row behind the added bytes instead,
 and then every added row is judged by its kind.
@@ -187,7 +192,8 @@ the assistant's own message is not in the transcript when the hook reads it,
 so a sentence or a thought written in the same message as the repeated call cannot be seen,
 and the check denies that call.
 The project's owner decided this case on 2026-12-03 through the question tool,
-in the words "Deny it, state the limit (Recommended)":
+in the words "Deny it,
+state the limit (Recommended)":
 the block denies that call,
 and this page states the limit.
 The check waits for nothing and reads the transcript no second time.
@@ -223,16 +229,16 @@ These rows are entries,
 and any one of them lets the second call through:
 
 - a message of a person,
-  which is a `user` row whose blocks are not just this call's result,
+  which is a `user` row whose blocks are not just one of the two calls' results,
 - a task notification,
 - a queued command,
   whether the `queue-operation` row that queues it or the `queued_command` attachment that delivers it,
 - a sentence or a thinking block of the assistant,
-  which is an `assistant` row whose blocks are not all this call or its result,
+  which is an `assistant` row whose blocks are not all the two calls or their results,
 - another tool call or its result,
   in a `user`,
   `assistant` or `api-request-blob` row,
-- a record of a hook that ran for anything but this call's own `PreToolUse` and `PostToolUse`,
+- a record of a hook that ran for anything but the two calls' own `PreToolUse` and `PostToolUse`,
   which includes a `Stop` hook's record,
   a hook record naming another call,
   and a `stop_hook_summary` row,
