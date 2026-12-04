@@ -337,6 +337,13 @@ export {
 } from './report-of-a-run.ts';
 
 /**
+ The count of the machines a listing of rented machines holds, by the two-letter prefix of each machine's name against the
+ rounds running, and the lines the command `list-rented-machines-by-prefix-against-running-rounds` prints.
+ */
+export * from './machines-standing-by-prefix.ts';
+export * from './the-lines-a-machines-standing-count-prints.ts';
+
+/**
  A runs folder a test writes its own runs into, so no test reads the real one.
 
  @internal
