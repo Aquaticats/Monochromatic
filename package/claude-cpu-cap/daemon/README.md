@@ -351,7 +351,8 @@ across two of the watcher's own intervals in a row,
 so the only clock is the watcher's own interval
 (`HOOK_RUN_QUIET_INTERVALS` in `src/constants.ts`).
 The count of two cites the measurement of the progress real hook runs make on this host,
-1,011 real runs and one planted stand-in read every 20 ms for 20 minutes
+1,011 real hook runs and one planted stand-in that only sleeps,
+read every 20 ms for 20 minutes
 (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`):
 with one interval one of those 1,011 runs would have been ended,
 a `Stop` hook whose counters stood still for 2,010 ms before it finished its work,
