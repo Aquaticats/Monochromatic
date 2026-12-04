@@ -14,7 +14,9 @@ The owner declares completion.
 
 The worktree is `/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-the-launcher-finds-a-batch-list-whatever-day-it-was-written-on-shown-by-one-stand-in-round-started-from-a-file-of-briefs`,
 and the branch carries the same name.
-It was made from `main` at `2c049fcbce`.
+It was made from `main` at `2c049fcbce`,
+and `origin/main` moved twice while the round ran,
+so the branch tip carries two merges of it.
 No closing line for any issue is written:
 this round's task names no issue whose own check it passes.
 
@@ -186,11 +188,17 @@ and each log is kept under the name below in the round's scratch folder's `keep/
   The suite names read in it are `[start-batches-in-turn-and-say-which-rounds-did-not-start]`,
   `[a file of briefs, one pass of the starter and one start]`,
   `[batchListsCarrying]` and `[write-the-prompts-and-batches-of-a-file-of-briefs]`.
-- After `origin/main` was merged a second time,
-  `lint` and the whole unit suite were run again and both exited 0.
-  See `2026-12-04T194734Z-lint-after-the-merge.log` and `2026-12-04T195642Z-unit-suite-after-the-merge.log`,
-  the last of which holds 480 `[PASS]` lines,
+- `origin/main` moved twice while this round ran,
+  and after each move it was merged and the checks were run again,
+  so `lint` exited 0 twice more and the whole suite exited 0 twice more.
+  The first re-run is `2026-12-04T194734Z-lint-after-the-merge.log` and `2026-12-04T195642Z-unit-suite-after-the-merge.log`,
+  whose suite holds 480 `[PASS]` lines,
   no `[FAIL]` line and `Finished in 539.95s`.
+  The second,
+  on the tip that carries both merges,
+  is `2026-12-04T195831Z-lint-after-the-second-merge.log` and `2026-12-04T200852Z-unit-suite-after-the-second-merge.log`,
+  whose suite holds the same 480 `[PASS]` lines,
+  no `[FAIL]` line and `Finished in 560.09s`.
 - The two new test files and the new module's own test file were run alone first,
   red and green.
   See `2026-12-04T191206Z-red-on-main-launcher-tests.log`,
