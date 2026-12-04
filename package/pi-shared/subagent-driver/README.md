@@ -2477,6 +2477,99 @@ the session's own pause.
 A gate that cannot answer stops this command with a line:
 naming a batch a candidate on a gate's silence is how a batch is handed to another writer for no reason.
 
+### `next-free-machine-prefix`
+
+`--series`,
+`--runs-folder`,
+`--checkout-folder`,
+and `--also-used`,
+which a caller repeats for each prefix it names.
+
+A machine a wrapper round rents carries the prefix the session gave the round,
+and the project's rule for its name is the one every brief carries
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`):
+
+> Give every machine a name no round has used before:
+> a label that is gone when a branch is merged can stand again,
+> if a round gives a machine a name another round used before,
+> and six whole listings reached `main` on 2026-11-30 that way,
+> each passing a scan whose listing of live machines was empty at that moment.
+
+The sentence above is copied from that file,
+where it stands in the rule that a branch which rented a machine is scanned before every push.
+The session handed its prefixes out from a function of its own scratch folder until this command,
+and on 2026-12-02 it gave a round `xb`,
+which `main` printed as its own example label,
+so the branch scan read `main`'s example as a standing machine's name
+(`doc/handover/cli-git-rust-implementation.md`,
+the entry beginning "A machine prefix the session handed out").
+
+It prints the prefix alone on the first line,
+so a caller reads it with `head --lines=1`,
+and on the second one line naming how many prompts it read,
+how many prefixes it skipped and how many labels of `main`'s tree it skipped:
+
+```text
+uq
+504 prompt(s) read; 16 prefix(es) skipped; 39 label(s) of main's tree skipped
+```
+
+The three places a prefix is read from,
+and the shape each one is read by:
+
+- A prompt under the runs folder:
+  every file whose name ends `-prompt.md`,
+  read for the three ways a prompt names a prefix,
+  "begins `<two letters>-`",
+  "begin `<two letters>-`" and
+  "prefix `<two letters>-`".
+  A run folder of that name holds no prompt and is not read,
+  and a prompt that is gone by the time it is opened names nothing.
+- A label of `main`'s tree:
+  `git grep --extended-regexp '\b[a-z]{2}-r[0-9]+\b|--prefix [a-z]{2}-' origin/main`,
+  over the whole tree of `origin/main` and with no pathspec,
+  because a label stands in `AGENTS.md` or under `.agents/` as easily as under `package/`.
+  The session's own helper read `package` and `doc`,
+  which is narrower than the rule it serves.
+- `--also-used`,
+  which is how a machine whose prompt is gone is kept out of the walk,
+  and how a caller names a machine that still stands.
+  The three prefixes the session's helper carried by hand,
+  `uq`, `uy` and `yi`,
+  were machines standing on 2026-12-02:
+  no prefix is written into this command as a list,
+  and a caller names each such machine instead.
+
+A place that could not be read is one line naming what was read and what could not be,
+and a nonzero status:
+a tree nobody read is never "no label of that prefix".
+`git grep` answers `0` for a tree with labels and `1` for a tree without one,
+and `1` is also what it answers for a pathspec it cannot use,
+so the read gives no pathspec and checks `origin/main` first with
+`git rev-parse --verify --quiet origin/main`;
+any other status,
+and anything on either stream,
+is a stop.
+The checkout the read runs in is the seam this package already reads
+(`checkoutFolderOf`, `src/checkout-of-a-command.ts`),
+and the prompts folder is the runs folder the other commands of this package take.
+
+The order of the walk is the caller's,
+and no record of this repository decides it,
+so `--series` names the first letters in the order to walk them,
+each with the second half `a` to `z`.
+Its default,
+`uvwxyzabcdefghijklmnopqrst`,
+is the session's own habit and not a project decision:
+it is the order the helper the session hands its prefixes out from walked on 2026-12-03,
+`u` to `z` and then `a` to `t`,
+and the handover's line that the next free machine prefix is `up`
+is that walk's answer for the prefixes it had handed out by then
+(`doc/handover/cli-git-rust-implementation.md`, line 10504).
+A caller that wants another series names it,
+and a walk with no free prefix left is a refusal naming the series and the places that took every prefix,
+never a guess.
+
 ### `hold-a-batch-until-every-named-round-has-merged`
 
 `--order`,

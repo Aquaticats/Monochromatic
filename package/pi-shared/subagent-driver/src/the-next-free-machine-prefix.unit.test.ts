@@ -347,20 +347,30 @@ await describe({
           },
         },),
         it({
-          name: 'reads no prompt from a runs folder that is not there, which is not a folder it could not read',
+          name: 'refuses a runs folder that is not there, because a folder nobody read is never a folder holding no prompt',
           fn: async () => {
+            await using fixture = await makeRunsFolder('no-runs-folder',);
             /**
-             A path under a folder a test throws away, which holds nothing at all.
+             A path no folder stands at, under the folder this test throws away. A mistyped `--runs-folder` reads as this, and
+             every prefix a prompt under the real folder names would look free, so it is a stop rather than an empty answer.
              */
             const absent = join(
-              scratchRoot(),
-              'pi-machine-prefix-no-runs-folder-absent',
+              fixture.runs,
               'pi-runs',
             );
-            expect(await prefixesInTheRunsFolder(absent,),).toStrictEqual({
-              prompts: 0,
-              prefixes: new Set<string>(),
-            },);
+            /**
+             What was thrown, when anything was.
+             */
+            let caught: unknown;
+            try {
+              await prefixesInTheRunsFolder(absent,);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(MachinePrefixUnreadableError,);
+            expect((caught as Error).message,).toContain(absent,);
+            expect((caught as Error).message,).toContain('ENOENT',);
           },
         },),
         it({

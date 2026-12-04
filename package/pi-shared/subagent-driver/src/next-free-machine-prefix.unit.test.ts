@@ -348,7 +348,7 @@ await describe({
         const lines = ran.stdout.split('\n',);
         expect(lines[0],).toBe('uc',);
         expect(lines[1],).toBe(
-          '2 prompt(s) read; 6 prefix(es) skipped (2 named by a prompt, 2 held by a label of main\'s tree, 2 named as standing by the caller); 1 label(s) of main\'s tree',
+          '2 prompt(s) read; 2 prefix(es) skipped; 2 label(s) of main\'s tree skipped',
         );
         expect(lines,).toHaveLength(3,);
       },
@@ -372,8 +372,8 @@ await describe({
           name: 'another-round',
           text: 'The gate machine begin `ue-`.',
         },);
-        // `ua` to `ud` stand, which puts the walk's first free prefix on `ue` unless the prompts are read: two prompts naming `up-`
-        // and `ue-` then leave `uf`.
+        // `ua` to `ud` stand, so the walk reaches `ue` first, and a walk that read no prompt would hand out the very prefix a
+        // prompt names. Two prompts naming `up-` and `ue-` leave `uf`.
         const ran = await runTheCommand({
           folder,
           words: [
@@ -393,7 +393,7 @@ await describe({
         expect(prefix,).not.toBe('ue',);
         expect(prefix,).not.toBe('up',);
         expect(ran.stdout,).toContain('2 prompt(s) read',);
-        expect(ran.stdout,).toContain('2 named by a prompt',);
+        expect(ran.stdout,).toContain('5 prefix(es) skipped',);
       },
     },),
     it({
@@ -426,7 +426,7 @@ await describe({
         expect(prefix,).toBe('xc',);
         expect(prefix,).not.toBe('xb',);
         expect(prefix,).not.toBe('yc',);
-        expect(ran.stdout,).toContain('2 held by a label of main\'s tree',);
+        expect(ran.stdout,).toContain('2 label(s) of main\'s tree skipped',);
       },
     },),
     it({
@@ -450,7 +450,7 @@ await describe({
         },);
         expect(ran.status,).toBe(0,);
         expect(ran.stdout.split('\n',)[0],).toBe('ub',);
-        expect(ran.stdout,).toContain('1 named as standing by the caller',);
+        expect(ran.stdout,).toContain('1 prefix(es) skipped',);
       },
     },),
     it({
@@ -644,7 +644,7 @@ await describe({
           words: ['--help',],
         },);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout,).toBe('Usage: next-free-machine-prefix [--series=<letters>] [--runs-folder=<folder>] [--checkout-folder=<folder>]\n',);
+        expect(ran.stdout,).toBe('Usage: next-free-machine-prefix [--series=<letters>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--also-used=<prefix>]...\n',);
       },
     },),
   ],
