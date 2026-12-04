@@ -166,7 +166,10 @@ mod ui_layout_tests;
 mod ui_overlay_placement_tests;
 
 /// Rendered tests of the colours of the Undo and notice pill:
-/// its fill, its text and its action, read from the pixels in both schemes (D8, amended 2026-12-04).
+/// its fill,
+/// its text and its action,
+/// read from the pixels in both schemes (D8,
+/// amended 2026-12-04).
 #[cfg(test)]
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;

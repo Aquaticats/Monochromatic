@@ -79,9 +79,9 @@ pub(crate) fn roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
 /// `inverse_roles_of` gives the `inverse-on-surface` and `inverse-surface` roles of the window's current scheme as
 /// `[red, green, blue]` each.
 /// Why:
-/// the Undo and notice pill is the inverse surface (D8 as amended on 2026-12-04), and its controls draw the pill's own
-/// content color near and the pill's own fill around it, because `primary` reaches only 1.73 to 1 on the light pill and
-/// 1.36 to 1 on the dark one.
+/// the Undo and notice pill is the inverse surface (D8 as amended on 2026-12-04),
+/// and its controls draw the pill's own content color near and the pill's own fill around it,
+/// because `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one.
 pub(crate) fn inverse_roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
     let theme = rendered.app.global::<crate::Theme>();
     let (near, outer) = (
