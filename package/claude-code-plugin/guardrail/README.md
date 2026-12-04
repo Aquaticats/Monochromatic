@@ -119,6 +119,13 @@ the rows a tool call leaves by itself belong to that call.
 
 ### What is part of a call
 
+Two calls meet at this check:
+ the one the thread made before this one,
+ whose `tool_use_id` the record holds,
+ and the call being judged,
+ whose `tool_use_id` the hook input holds.
+ Both calls' own rows are no entry.
+
 A call's own rows are the three the owner named,
 and a survey of this machine's transcripts on 2026-12-02 found no others that belong to it:
 
@@ -149,6 +156,60 @@ one carrying the assistant's text or its thinking is an entry like any other.
 A record of a hook that names no call,
 which is what an asynchronous hook writes,
 is the call's own when its event is `PreToolUse` or `PostToolUse` and its tool is the call's tool.
+
+### The two calls, and the order the harness writes them in
+
+Which order the harness writes a call's own assistant message in decides where that call's own rows lie in the bytes added
+between two calls' hooks,
+and the added bytes themselves say it.
+
+The live order was measured on 2026-12-03 in a session of Claude Code 2.1.335:
+the hook read the transcript before the assistant's own message reached it,
+and at the first sample, 0.05 s after the hook's command began, 44,671 bytes had been added past the point the hook's record held,
+among them that message's thinking row, its sentence and its own `tool_use` row.
+The probe sampled the file every 0.05 s from the command's start for six seconds.
+So in that order the added bytes begin with the first call's own message,
+and every row standing before that call's own `tool_use` row belongs to that message and is no entry:
+a thought written before the call, or a sentence, never lets the repeat through.
+
+A harness that wrote the message before the hook read leaves that row behind the added bytes instead,
+and then every added row is judged by its kind.
+The row of the call being judged tells the two apart:
+it stands in the added bytes exactly when the harness wrote this call's message before this call's hook read.
+In either order this call's own row is no entry,
+so the same transcript answers the same way whichever order the harness uses,
+and what stands after the previous call's own row is read by "What an entry is" below.
+
+### The limit: a sentence in the same message as the repeated call
+
+In the order a live session writes,
+the assistant's own message is not in the transcript when the hook reads it,
+so a sentence or a thought written in the same message as the repeated call cannot be seen,
+and the check denies that call.
+The project's owner decided this case on 2026-12-03 through the question tool,
+in the words "Deny it, state the limit (Recommended)":
+the block denies that call,
+and this page states the limit.
+The check waits for nothing and reads the transcript no second time.
+The denial's own words say the transcript may lag behind what happened,
+and they name no way to make the same call pass.
+
+### When the check cannot place the previous call's row
+
+That row stands in the added bytes in one order and behind them in the other,
+and this call's own row in the same bytes proves which.
+The check cannot look behind the added bytes to prove it,
+because that scan has no bound.
+When neither row stands in the added bytes it writes one line on standard error,
+never on standard output,
+and judges every added row by its kind.
+That reading is the safe one:
+no row is taken for the previous call's message,
+no row is invented as an entry,
+a row that is an entry still lets the call through,
+and bytes that hold only the harness's bookkeeping still deny it.
+Bytes added between two calls that hold no row at all are the ordinary state of a transcript that did not grow,
+which is judged as nothing between the two calls and writes no line.
 
 ### What an entry is
 
@@ -208,11 +269,11 @@ Under this reading,
 6,501 of the 6,920 identical consecutive calls in those transcripts have nothing but the first call's own rows between them,
 so they are denied.
 
-Two identical calls made at the same moment,
-in one assistant message,
-are allowed:
-the one row between them carries both calls,
-so it names another call and is an entry.
+Two calls made at the same moment in one assistant message are allowed when the row that carries them names a call
+besides the two,
+which is an entry;
+two identical calls in one row are denied,
+because that row then names the two calls and nothing between them.
 A `Bash` call that differs only in its `description` is another call as well,
 because this block names a call by its tool and its whole input,
 and the description is part of that input.

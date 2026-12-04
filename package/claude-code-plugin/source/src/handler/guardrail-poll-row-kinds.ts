@@ -1,5 +1,5 @@
 /**
- Which transcript rows are an entry between two tool calls, and which belong to the call itself.
+ Which transcript rows are an entry between two tool calls, and which belong to the two calls themselves.
 
  The question this module answers is not "is this row part of the call" but "is this row an entry",
  because the other way round a row kind the harness adds later switches the block of polls off without a word.
@@ -10,6 +10,12 @@
  {@link ROW_BETWEEN_CALLS_UNSEEN} for it, so the caller can have a person classify that kind.
  Every list here was read off this project's transcripts of 2026-12-03,
  which held every kind named: kinds, keys and counts only, never a message's text.
+
+ Both calls that meet here own rows, and neither call's own row is an entry:
+ the call before this one, wherever the harness left its message,
+ and this call, whose own row stands in the added bytes when the harness writes its message before its hook reads.
+ {@link rowHoldsTheCallsToolUse} answers which row is a call's own,
+ and the module that reads the bytes added between the two calls asks it first.
 
  @module
  */
@@ -24,7 +30,7 @@ import { isReadonlyRecord, } from './guardrail-file-change.ts';
 type RowBetweenCalls = 'own' | 'entry' | 'unseen';
 
 /**
- Row that is part of the call being judged, and no entry.
+ Row that is part of one of the two calls that meet here, and no entry.
  */
 const ROW_BETWEEN_CALLS_OWN: RowBetweenCalls = 'own';
 
@@ -51,12 +57,17 @@ const REQUEST_ROW_TYPES: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ Row type of one message the assistant wrote, which is the row carrying its thinking block, its sentence or its call.
+ */
+const ASSISTANT_ROW_TYPE = 'assistant';
+
+/**
  Row types whose row carries one message of the conversation,
- which is no entry only when every block in it is the call or the call's result.
+ which is no entry only when every block in it is one of the two calls that meet here or a result of them.
  */
 const MESSAGE_ROW_TYPES: ReadonlySet<string> = new Set([
   'api-request-blob',
-  'assistant',
+  ASSISTANT_ROW_TYPE,
   'user',
 ],);
 
@@ -304,54 +315,64 @@ function attachmentOf(row: Readonly<Record<string, unknown>>,): unknown {
 }
 
 /**
- Reports whether one content block is the given call's own.
+ Reports whether one content block belongs to one of the two calls that meet here.
+
+ The two are the call before this one, whose own rows stand in the added bytes wherever it left them,
+ and this call, whose own rows stand there when the harness writes its message before its hook reads the transcript.
+ Every other call's block is another call, which is an entry.
 
  @param block - content block of a transcript row
 
- @param toolUseId - `tool_use_id` of the call being judged
+ @param toolUseIds - `tool_use_id`s of those two calls
 
- @returns whether the block is the call or the call's result
+ @returns whether the block is one of the two calls or a result of one
 
  @example
  ```ts
- blockIsOwnOf({ block: { type: 'tool_use', id: 'toolu_1' }, toolUseId: 'toolu_1' }); // true
+ blockIsOwnOf({ block: { type: 'tool_use', id: 'toolu_1' }, toolUseIds: ['toolu_0', 'toolu_1'] }); // true
  ```
  */
 function blockIsOwnOf({
   block,
-  toolUseId,
+  toolUseIds,
 }: {
   readonly block: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
+  readonly toolUseIds: readonly string[];
 },): boolean {
-  if (block.type === TOOL_USE_BLOCK_TYPE)
-    return block.id === toolUseId;
-  if (block.type === TOOL_RESULT_BLOCK_TYPE)
-    return block.tool_use_id === toolUseId;
+  if (block.type === TOOL_USE_BLOCK_TYPE) {
+    if ((typeof block.id) !== 'string')
+      return false;
+    return toolUseIds.includes(block.id,);
+  }
+  if (block.type === TOOL_RESULT_BLOCK_TYPE) {
+    if ((typeof block.tool_use_id) !== 'string')
+      return false;
+    return toolUseIds.includes(block.tool_use_id,);
+  }
   return false;
 }
 
 /**
- Reports whether every block a row holds is the given call's own,
+ Reports whether every block a row holds belongs to one of the two calls that meet here,
  which needs at least one block to be true.
 
  @param row - parsed transcript row
 
- @param toolUseId - `tool_use_id` of the call being judged
+ @param toolUseIds - `tool_use_id`s of those two calls
 
- @returns whether the row's content is nothing but that call and its result
+ @returns whether the row's content is nothing but those calls and their results
 
  @example
  ```ts
- blocksAreOwnOf({ row: { message: { content: [{ type: 'tool_result', tool_use_id: 'x' }] } }, toolUseId: 'x' });
+ blocksAreOwnOf({ row: { message: { content: [{ type: 'tool_result', tool_use_id: 'x' }] } }, toolUseIds: ['x', 'y'] });
  ```
  */
 function blocksAreOwnOf({
   row,
-  toolUseId,
+  toolUseIds,
 }: {
   readonly row: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
+  readonly toolUseIds: readonly string[];
 },): boolean {
   /**
    The row's content blocks.
@@ -362,7 +383,7 @@ function blocksAreOwnOf({
   for (const block of blocks) {
     if (!blockIsOwnOf({
       block,
-      toolUseId,
+      toolUseIds,
     },))
       return false;
   }
@@ -370,34 +391,80 @@ function blocksAreOwnOf({
 }
 
 /**
- Reports whether a hook record is the record of a hook that ran for the given call.
+ Reports whether one row is the row the assistant wrote for one call:
+ an `assistant` row holding that call's `tool_use` block.
+
+ That row is the one the added bytes are read around.
+ The previous call's such row opens them when the harness wrote its message after that call's hook read,
+ and it stands before them when the harness wrote it before.
+ This call's such row stands in them when the harness wrote this call's message before this call's hook read,
+ which is what tells the check that the previous call's row is behind it rather than nowhere.
+
+ An `api-request-blob` row carries a message as well,
+ and the blob of a request the previous call answered names that call's `tool_use` block too,
+ so only an `assistant` row answers this question:
+ a request blob stands where no one wrote a message, and reading it as the call's row
+ would leave the message's own thinking and sentence to be counted as entries.
+
+ @param row - parsed transcript row
+
+ @param toolUseId - `tool_use_id` of the call
+
+ @returns whether the row is that call's own `tool_use` row
+
+ @example
+ ```ts
+ rowHoldsTheCallsToolUse({ row: { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_1' }] } }, toolUseId: 'toolu_1' }); // true
+ ```
+ */
+function rowHoldsTheCallsToolUse({
+  row,
+  toolUseId,
+}: {
+  readonly row: Readonly<Record<string, unknown>>;
+  readonly toolUseId: string;
+},): boolean {
+  if (rowFieldOf({
+    row,
+    field: ROW_KIND_FIELD,
+  },) !== ASSISTANT_ROW_TYPE)
+    return false;
+  for (const block of contentBlocksOf(row,)) {
+    if ((block.type === TOOL_USE_BLOCK_TYPE) && (block.id === toolUseId))
+      return true;
+  }
+  return false;
+}
+
+/**
+ Reports whether a hook record is the record of a hook that ran for one of the two calls that meet here.
 
  A hook record names the call it ran for,
  and its event says whether it ran around a tool call or somewhere else,
  such as the end of a turn, whose record stands between two calls.
  A record of an asynchronous hook names no call id,
- so it is the call's own when its event is one of the call's and its tool is the call's.
+ so it is a call's own when its event is one of the call's and its tool is the call's.
 
  @param attachment - the attachment a row carries
 
- @param toolUseId - `tool_use_id` of the call being judged
+ @param toolUseIds - `tool_use_id`s of the two calls that meet here
 
- @param toolName - tool the call being judged names
+ @param toolName - tool those calls name
 
- @returns whether the record is of a hook run for that call
+ @returns whether the record is of a hook run for one of those calls
 
  @example
  ```ts
- hookRecordIsForCall({ attachment: { hookEvent: 'PreToolUse', toolUseID: 'x' }, toolUseId: 'x', toolName: 'Bash' });
+ hookRecordIsForCall({ attachment: { hookEvent: 'PreToolUse', toolUseID: 'x' }, toolUseIds: ['x', 'y'], toolName: 'Bash' });
  ```
  */
 function hookRecordIsForCall({
   attachment,
-  toolUseId,
+  toolUseIds,
   toolName,
 }: {
   readonly attachment: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
+  readonly toolUseIds: readonly string[];
   readonly toolName: string;
 },): boolean {
   /**
@@ -406,8 +473,8 @@ function hookRecordIsForCall({
   const {hookEvent} = attachment;
   if (((typeof hookEvent) !== 'string') || (!HOOK_EVENTS_FOR_A_CALL.has(hookEvent,)))
     return false;
-  if (attachment.toolUseID === toolUseId)
-    return true;
+  if ((typeof attachment.toolUseID) === 'string')
+    return toolUseIds.includes(attachment.toolUseID,);
   return (attachment.toolUseID === undefined) && (attachment.toolName === toolName);
 }
 
@@ -465,24 +532,24 @@ function kindNameOf(row: Readonly<Record<string, unknown>>,): string {
 
  @param row - parsed transcript row
 
- @param toolUseId - `tool_use_id` of the call being judged
+ @param toolUseIds - `tool_use_id`s of the two calls that meet here
 
- @param toolName - tool the call being judged names
+ @param toolName - tool those calls name
 
- @returns whether the row is the call's own, an entry, or a kind not seen before
+ @returns whether the row is one of those calls' own, an entry, or a kind not seen before
 
  @example
  ```ts
- attachmentRowBetweenCalls({ row: { attachment: { type: 'queued_command' } }, toolUseId: 'x', toolName: 'Bash' }); // 'entry'
+ attachmentRowBetweenCalls({ row: { attachment: { type: 'queued_command' } }, toolUseIds: ['x', 'y'], toolName: 'Bash' }); // 'entry'
  ```
  */
 function attachmentRowBetweenCalls({
   row,
-  toolUseId,
+  toolUseIds,
   toolName,
 }: {
   readonly row: Readonly<Record<string, unknown>>;
-  readonly toolUseId: string;
+  readonly toolUseIds: readonly string[];
   readonly toolName: string;
 },): RowBetweenCalls {
   /**
@@ -500,7 +567,7 @@ function attachmentRowBetweenCalls({
   if (HOOK_ATTACHMENT_TYPES.has(attachmentType,)) {
     return hookRecordIsForCall({
       attachment,
-      toolUseId,
+      toolUseIds,
       toolName,
     },)
       ? ROW_BETWEEN_CALLS_OWN
@@ -514,38 +581,54 @@ function attachmentRowBetweenCalls({
 }
 
 /**
- Reports what one transcript row is between the two calls being compared.
+ Reports what one transcript row is between the two calls being compared,
+ where those two calls are the one this check judges and the one the thread made before it.
 
  An entry is one of the six things a person or the harness puts in the conversation:
  a message of a person, a task notification, a queued command,
  a sentence or a thinking block of the assistant,
  another tool call or its result,
- and a record of a hook that ran for something other than this call.
+ and a record of a hook that ran for something other than the two calls.
  Everything else the harness writes is its own bookkeeping,
  and a kind this module does not know is no entry either.
 
+ Both calls' own rows are no entry, because either one can stand in the added bytes:
+ the previous call's message opens them when the harness wrote it after that call's hook read the transcript,
+ and this call's own row ends them when the harness wrote it before this call's hook read.
+
  @param row - parsed transcript row
+
+ @param previousToolUseId - `tool_use_id` of the call the thread made before this one
 
  @param toolUseId - `tool_use_id` of the call being judged
 
- @param toolName - tool the call being judged names
+ @param toolName - tool both calls name
 
- @returns whether the row is the call's own, an entry, or a kind not seen before
+ @returns whether the row is one of the two calls' own, an entry, or a kind not seen before
 
  @example
  ```ts
- rowBetweenCalls({ row: { type: 'data-flow-records' }, toolUseId: 'x', toolName: 'Bash' }); // 'own'
+ rowBetweenCalls({ row: { type: 'data-flow-records' }, previousToolUseId: 'w', toolUseId: 'x', toolName: 'Bash' }); // 'own'
  ```
  */
 function rowBetweenCalls({
   row,
+  previousToolUseId,
   toolUseId,
   toolName,
 }: {
   readonly row: Readonly<Record<string, unknown>>;
+  readonly previousToolUseId: string;
   readonly toolUseId: string;
   readonly toolName: string;
 },): RowBetweenCalls {
+  /**
+   The two calls that meet here, whose own rows are no entry wherever they stand in the added bytes.
+   */
+  const toolUseIds: readonly string[] = [
+    previousToolUseId,
+    toolUseId,
+  ];
   /**
    Row kind, which decides how the row is read.
    */
@@ -560,7 +643,7 @@ function rowBetweenCalls({
   if (MESSAGE_ROW_TYPES.has(type,)) {
     return blocksAreOwnOf({
       row,
-      toolUseId,
+      toolUseIds,
     },)
       ? ROW_BETWEEN_CALLS_OWN
       : ROW_BETWEEN_CALLS_ENTRY;
@@ -570,7 +653,7 @@ function rowBetweenCalls({
   if (type === ATTACHMENT_ROW_TYPE) {
     return attachmentRowBetweenCalls({
       row,
-      toolUseId,
+      toolUseIds,
       toolName,
     },);
   }
@@ -602,4 +685,5 @@ export {
   ROW_BETWEEN_CALLS_OWN,
   ROW_BETWEEN_CALLS_UNSEEN,
   rowBetweenCalls,
+  rowHoldsTheCallsToolUse,
 };

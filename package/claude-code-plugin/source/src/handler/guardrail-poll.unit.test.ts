@@ -800,6 +800,29 @@ await describe({
           },
         },),
         it({
+          name: 'two identical calls in one assistant row, which names nothing between them',
+          fn: async () => {
+            /**
+             Thread both calls belong to.
+             */
+            const thread = await freshThread();
+            /**
+             Input both calls carry.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            // One message asked for the same call twice, and the harness wrote both calls in one row.
+            await appendRows(thread, [
+              { type: 'assistant', message: { id: 'msg-both', content: [{ type: 'tool_use', id: 'first', name: 'Bash', input, }, { type: 'tool_use', id: 'second', name: 'Bash', input, },], }, },
+              ...hookRecordsOf('first', 'Bash',),
+              { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'first', content: 'ok', },], }, },
+            ],);
+            expect(
+              deniedAsPoll(await hook({ thread, tool: 'Bash', input, id: 'second', },),),
+            ).toBe(true,);
+          },
+        },),
+        it({
           name: 'an identical call whose own row was written before its hook read the transcript, with nothing between',
           fn: async () => {
             /**
@@ -1213,7 +1236,7 @@ await describe({
           ],
         },),
         it({
-          name: 'an identical call whose own row carries another call as well (two identical calls made at the same moment)',
+          name: 'an identical call after a row that carries another call as well',
           fn: async () => {
             expect(
               isDenied(await secondCallAfter([

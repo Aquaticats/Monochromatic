@@ -9,6 +9,13 @@
  so the check keeps one small record per thread
  and reads only the bytes the transcript gained since the previous call.
 
+ What those bytes hold depends on the order the harness writes its transcript in,
+ which the bytes themselves tell:
+ the previous call's own `tool_use` row opens them where the harness wrote that call's message after its hook read,
+ and this call's own row ends them where the harness wrote its message before this call's hook read.
+ Both cases answer the same call the same way, and the other module
+ names which rows stand before the previous call's own row and are no entry.
+
  @module
  */
 
@@ -31,6 +38,7 @@ import {
 } from './guardrail-poll-record.ts';
 import {
   DELTA_MAX_BYTES,
+  type PreviousCallRowStanding,
   rowsBetweenCalls,
 } from './guardrail-poll-transcript-delta.ts';
 
@@ -55,6 +63,11 @@ const SAFE_ID_CHARACTERS: ReadonlySet<string> = new Set([
  Folder name Claude Code gives a session's subagent transcripts, inside the session's folder.
  */
 const SUBAGENT_FOLDER_NAME = 'subagents';
+
+/**
+ Standing of the previous call's own `tool_use` row when the check finds it in neither place it can be.
+ */
+const WRITTEN_IN_NEITHER_PLACE: PreviousCallRowStanding = 'in-neither-place';
 
 /**
  What the denial says.
@@ -195,6 +208,43 @@ function warnAboutUnseenKinds({
 }
 
 /**
+ Writes one line to standard error when the check could not place the previous call's own `tool_use` row.
+
+ That row stands in the added bytes when the harness wrote the previous call's message after its hook read,
+ and behind them when it wrote the message before that read.
+ In neither place it is nowhere the check can see:
+ the transcript holds no row the check can read as the previous call's message,
+ so every added row is judged by its kind and none is taken for that message.
+ The line says so, and it is never on standard output,
+ which carries the hook's answer to the harness and nothing else.
+
+ The check cannot look behind the added bytes to prove where the row stands, because that scan has no bound;
+ this call's own row in the added bytes is what proves the other order, and without it the line is written.
+
+ @param previousToolUseId - `tool_use_id` of the call the thread made before this one
+
+ @param toolUseId - `tool_use_id` of the call being judged
+
+ @example
+ ```ts
+ warnAboutTheMissingPreviousCallRow({ previousToolUseId: 'toolu_0', toolUseId: 'toolu_1' });
+ ```
+ */
+function warnAboutTheMissingPreviousCallRow({
+  previousToolUseId,
+  toolUseId,
+}: {
+  readonly previousToolUseId: string;
+  readonly toolUseId: string;
+},): void {
+  loggerForPoll.warn(
+    `the previous call's own tool_use row stands in neither the added bytes nor before them:`
+      + ` no added row is read as ${previousToolUseId}'s own, and every one of them is judged by its kind`
+      + ` (judging ${toolUseId})`,
+  );
+}
+
+/**
  Judges one tool call, and keeps it as its thread's previous call.
 
  @param event - hook input of the call
@@ -267,19 +317,27 @@ async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise
       // A transcript that shrank was rewritten, and one that grew past the cap holds more than the call's own rows.
       && ((size - previous.transcriptBytes) <= DELTA_MAX_BYTES)) {
       /**
-       What stands between the previous call and this one, and which kinds this check has never seen.
+       What stands between the previous call and this one, which kinds this check has never seen,
+       and where the previous call's own row stands.
        */
       const {
         everyRowIsTheCallsOwn: onlyOwnRows,
         unseenKinds,
+        previousCallRowStanding,
       } = await rowsBetweenCalls({
         transcript,
         fromByte: previous.transcriptBytes,
         toByte: size,
-        toolUseId: previous.toolUseId,
+        previousToolUseId: previous.toolUseId,
+        toolUseId: event.tool_use_id,
         toolName: event.tool_name,
       },);
       everyRowIsTheCallsOwn = onlyOwnRows;
+      if (previousCallRowStanding === WRITTEN_IN_NEITHER_PLACE)
+        warnAboutTheMissingPreviousCallRow({
+          previousToolUseId: previous.toolUseId,
+          toolUseId: event.tool_use_id,
+        },);
       warnedKinds = warnAboutUnseenKinds({
         unseenKinds,
         alreadyWarned: warnedKinds,
