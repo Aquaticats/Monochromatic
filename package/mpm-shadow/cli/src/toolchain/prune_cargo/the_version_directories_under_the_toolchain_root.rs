@@ -101,15 +101,15 @@ use super::what_a_failed_run_says_it_removed::{
     after_removing,
     what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
-/// Imports the read of this account's processes,
-/// which keeps a version a running process holds or may hold.
-use super::what_the_running_processes_hold::WhatTheRunningProcessesHold;
 /// Imports what the known locks say about one tool's copies,
 /// and everything the passes of this command read them into.
 use super::what_the_known_locks_name::{
     NamedByTheLocks,
     NamedCopies,
 };
+/// Imports the read of this account's processes,
+/// which keeps a version a running process holds or may hold.
+use super::what_the_running_processes_hold::WhatTheRunningProcessesHold;
 
 /// Imports every tool directory under the toolchain root,
 /// which the prune lists once for this walk and the one over hidden names.

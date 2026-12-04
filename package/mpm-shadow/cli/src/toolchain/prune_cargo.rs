@@ -87,11 +87,11 @@ mod the_versions_on_disk;
 pub(crate) mod the_versions_the_pass_keeps;
 /// What a failed run says it has already removed.
 mod what_a_failed_run_says_it_removed;
+/// The cargo versions and release-archive tools the known locks name.
+mod what_the_known_locks_name;
 /// The one read of this account's own processes a pass makes,
 /// and what it keeps a version for.
 mod what_the_running_processes_hold;
-/// The cargo versions and release-archive tools the known locks name.
-mod what_the_known_locks_name;
 
 /// Re-exports the command `cli.rs` hands the parsed arguments to.
 pub use self::the_prune_command::run_prune_command;
@@ -119,6 +119,8 @@ pub(crate) use self::what_a_failed_run_says_it_removed::{
 /// which a locked worktree lost to another run is allowed to be missing from.
 #[cfg(test)]
 pub(crate) use self::what_the_known_locks_name::named_by_all;
+/// Re-exports what one lock's text names.
+pub use self::what_the_known_locks_name::named_versions;
 /// Re-exports the read of this account's processes,
 /// the answer a control names instead of this machine's table,
 /// and the guard that arms it,
@@ -129,5 +131,3 @@ pub(in crate::toolchain) use self::what_the_running_processes_hold::{
     a_scan_a_control_named,
     read_the_table_as,
 };
-/// Re-exports what one lock's text names.
-pub use self::what_the_known_locks_name::named_versions;

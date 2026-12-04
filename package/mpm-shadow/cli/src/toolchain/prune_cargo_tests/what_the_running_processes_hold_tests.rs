@@ -1,9 +1,13 @@
 //! What:
 //! The four controls of a version directory a running process holds:
-//! a real child standing inside one, whose version must stay,
-//! a process this run cannot describe that started before the version, which lets it go,
-//! one that started after it, which keeps it,
-//! and a version whose birth cannot be read, which stays.
+//! a real child standing inside one,
+//! whose version must stay,
+//! a process this run cannot describe that started before the version,
+//! which lets it go,
+//! one that started after it,
+//! which keeps it,
+//! and a version whose birth cannot be read,
+//! which stays.
 //! Why:
 //! A cleanup pass that deletes such a version unlinks the files a running program is reading,
 //! so a build in progress fails and a working tool is gone:
@@ -18,7 +22,8 @@
 //! That last clause is the gap the owner accepted
 //! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 18 to 20,
-//! "Age rule, gap accepted"),
+//! "Age rule,
+//! gap accepted"),
 //! and the second control is the one that carries it.
 //! Two of the four states cannot be made on this machine by a fixture,
 //! because a version directory's birth and a process's start are the kernel's to give,
@@ -48,6 +53,18 @@
 /// import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
+/// Imports what this file uses from `std::path`:
+/// the borrowed toolchain root and version directory it builds,
+/// and the owned paths it keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Path } from './path-types.ts';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the child process type and the calls that start it,
 /// give it its folder and end it.
 /// Why:
@@ -62,17 +79,6 @@ use std::process::{
     Child,
     Command,
     Stdio,
-};
-/// Imports what this file uses from `std::path`:
-/// the borrowed toolchain root and version directory it builds, and the owned paths it keeps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Path } from './path-types.ts';
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
 };
 
 /// Imports the marker an install writes last,
@@ -188,7 +194,8 @@ const A_LOCK_THAT_NAMES_NO_COPY_OF_THE_TOOL: &str = "{\"schemaVersion\":1,\"tool
 const A_BIRTH_A_CONTROL_NAMES: i64 = 1_000_000;
 
 /// What:
-/// The moment a control names as this machine's boot, in whole seconds of the wall clock.
+/// The moment a control names as this machine's boot,
+/// in whole seconds of the wall clock.
 /// Why:
 /// A process's start is read in seconds counted from the boot,
 /// so a control that names both times names a boot for them to be counted from,
@@ -339,7 +346,8 @@ fn a_finished_copy(
     // ```ts
     // writeCompleteMarker(directory, THE_TOOL, version, '0'.repeat(64));
     // ```
-    write_complete_marker(&directory, THE_TOOL, version, &"0".repeat(64)).expect("write the marker");
+    write_complete_marker(&directory, THE_TOOL, version, &"0".repeat(64))
+        .expect("write the marker");
 }
 
 /// What:
@@ -500,8 +508,7 @@ fn a_version_a_running_child_stands_in_stays() {
     // ```ts
     // const heldVersionDirectory = join(root, THE_TOOL, THE_VERSION_THE_CHILD_STANDS_IN);
     // ```
-    let held_version_directory: PathBuf =
-        root.join(THE_TOOL).join(THE_VERSION_THE_CHILD_STANDS_IN);
+    let held_version_directory: PathBuf = root.join(THE_TOOL).join(THE_VERSION_THE_CHILD_STANDS_IN);
     // What: the program standing inside that copy, ended when this control's body leaves.
     // Why: the kernel's answer about where a process stands is what the pass reads, so the process has to be real.
     //
@@ -509,9 +516,8 @@ fn a_version_a_running_child_stands_in_stays() {
     // ```ts
     // using standing = AProgramStandingIn.start(heldVersionDirectory);
     // ```
-    let standing: AProgramStandingIn = AProgramStandingIn::start(
-        &held_version_directory.join("bin"),
-    );
+    let standing: AProgramStandingIn =
+        AProgramStandingIn::start(&held_version_directory.join("bin"));
     // What: every path this run removed, which is the pass's own answer about what it deleted.
     // Why: the control needs both halves: the held copy stays, and the pass still deletes what it may.
     //
@@ -549,7 +555,8 @@ fn a_version_a_running_child_stands_in_stays() {
 /// and a `prune --toolchain` run that removes both copies.
 /// Why:
 /// This is the gap the owner accepted:
-/// "Age rule, gap accepted",
+/// "Age rule,
+/// gap accepted",
 /// for "every version kept for the hidden processes or something narrower"
 /// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 18 to 20).
