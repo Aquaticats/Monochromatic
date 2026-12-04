@@ -259,6 +259,40 @@ pub(crate) use crate::test_process_owner::spawn_owned;
 
 pub use fixture_executable::executable;
 
+/// Cutting the paths a fixture chose out of the text a control judges,
+/// shared with the unit tests.
+#[path = "../testing/text_without_the_paths_a_fixture_chose.rs"]
+mod text_without_the_paths_a_fixture_chose;
+
+pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
+
+/// What:
+///  The paths one fixture chose,
+///  which a control takes out of the text it judges.
+/// Why:
+///   The folder the fixture's tree stands in,
+///  and every folder its sockets stand in,
+///  are the paths a wrapper's sentence can carry without the wrapper having written any part of
+///  them;
+///  a word inside one of those decided a control on 2026-11-14
+///  (`testing/text_without_the_paths_a_fixture_chose.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = [fixture.root, ...fixture.socketFolders.madeFolders()];
+/// ```
+pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = vec![fixture.root.clone()];
+    paths.extend(
+        fixture
+            .socket_folders
+            .lock()
+            .expect("the fixture's socket folders")
+            .made_folders(),
+    );
+    return paths;
+}
+
 /// What:
 ///  Copy an executable through a child `cp` process,
 ///  keeping its mode.

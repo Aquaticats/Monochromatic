@@ -26,7 +26,7 @@ use crate::transaction_git::GitContext;
 use crate::work_item::WorkItem;
 use crate::worktree_added_by_the_wrapper::added_by_the_wrapper;
 use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_landed_registrations::Registration;
+use crate::worktree_landed_registrations::RegisteredWorktree;
 use crate::worktree_landed_removal_records::LandedPlace;
 use crate::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
 use crate::worktree_removal_second_look::{
@@ -107,7 +107,7 @@ fn remove_here_or_hand_over(
     place: &LandedPlace<'_>,
     told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
     operations: &dyn RemoveOperations,
-    one: &Registration,
+    one: &RegisteredWorktree,
 ) -> Attempt {
     let plan: RemovePlan = RemovePlan {
         target: one.worktree.clone(),
@@ -223,14 +223,14 @@ pub(crate) enum Examined {
 pub(crate) fn examine_and_remove(
     place: &LandedPlace<'_>,
     told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
-    one: &Registration,
-    registered: &[Registration],
+    one: &RegisteredWorktree,
+    registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
 ) -> Examined {
     if !added_by_the_wrapper(one.admin.as_path(), one.worktree.as_path()) {
         return Examined::Unproven;
     }
-    let inside: Vec<&Registration> = worktrees_inside(one.worktree.as_path(), registered);
+    let inside: Vec<&RegisteredWorktree> = worktrees_inside(one.worktree.as_path(), registered);
     if !inside.is_empty() {
         return Examined::Kept(nested_worktree_reason(inside.as_slice()));
     }

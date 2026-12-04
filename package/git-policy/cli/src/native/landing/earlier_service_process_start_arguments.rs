@@ -100,6 +100,42 @@ fn hold_of_journal_at(index: usize) -> Hold {
 }
 
 /// What:
+///  The folder a journal word names:
+///  the word itself when it is absolute,
+///  and the word read in the working folder of the program that carries it when it is relative,
+///  which `/proc/<pid>/cwd` gives for a program of this account.
+/// Why:
+///   A program started with a relative journal word keeps that word,
+///  and the folder it names is the one in the working folder that program was started in,
+///  not in the folder this command runs in.
+///  The kernel follows the link,
+///  so a link the program was started through is answered here too.
+///  A working folder that cannot be read (the program hid it,
+///  or ended while it was looked at) settles nothing about the folder the word names,
+///  so it comes back with what the kernel answered rather than as a word whose folder is gone:
+///  an open question must not start a second service on the journal (issue 6428's finding 19,
+///  whose first mend answered "gone" for a working folder nobody could read and left four settle
+///  controls failing).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = spelled.isAbsolute ? spelled : (readlinkSync(`${process}/cwd`) + '/' + spelled)
+/// ```
+#[cfg(unix)]
+fn folder_a_word_names(
+    process: &Path,
+    spelled: &Path,
+) -> Result<PathBuf, String> {
+    if spelled.is_absolute() {
+        return Ok(spelled.to_path_buf());
+    }
+    return match std::fs::read_link(process.join("cwd")) {
+        Ok(working) => Ok(working.join(spelled)),
+        Err(error) => Err(format!("its working folder could not be read ({error})")),
+    };
+}
+
+/// What:
 ///  Which earlier journal a journal word of a command line names:
 /// the instance's own (the first of the look's journals),
 /// the
@@ -120,9 +156,12 @@ fn hold_of_journal_at(index: usize) -> Hold {
 ///  and neither does a relative word whose working directory cannot be read:
 /// an open question must
 ///  not start a second service on the journal.
-/// An absolute word whose folder is not there is the one case that is settled without the folder:
+/// A word whose folder is not there,
+/// absolute or relative,
+/// is the one case that is settled without the folder:
 /// it is
-///  compared by the path it spells,
+///  compared by the path it names,
+///  read in the working folder of the program that carries it when the word is relative,
 /// and a folder that is not there holds no batch of this worktree,
 /// so the
 ///  word alone holds nothing back.
@@ -152,23 +191,33 @@ fn journal_word_names(
     }
     let spelled: &Path = Path::new(std::ffi::OsStr::from_bytes(word));
     let absolute: bool = spelled.is_absolute();
-    let resolved: PathBuf = if absolute {
-        spelled.to_path_buf()
-    } else {
-        names.process.join("cwd").join(spelled)
+    let resolved: PathBuf = match folder_a_word_names(names.process, spelled) {
+        Ok(named) => named,
+        Err(reason) => {
+            return JournalWord::Unsure {
+                word: word.to_vec(),
+                relative: !absolute,
+                reason,
+            };
+        }
     };
     let found = match std::fs::metadata(resolved.as_path()) {
         Ok(found) => found,
-        // An absolute word whose folder is not there names a folder that holds no batch now,
+        // A word whose folder is not there names a folder that holds no batch now,
         // and a starting earlier helper of the worktree is in that state until it makes its folder:
-        // the path it spells says whether it is one of this worktree's journals.
-        Err(error) if absolute && error.kind() == std::io::ErrorKind::NotFound => {
-            let named: PathBuf = match resolved_as_far_as_the_file_system_knows(spelled) {
+        // the path the word names says whether it is one of this worktree's journals.
+        // The word is a relative one too, and its folder is the one in the working folder of the program that
+        // carries it, which is `resolved` and never the spelling read from this command's own folder:
+        // a check that settled only absolute words answered "unsure" for a relative one whose folder went,
+        // and the settle command then held for as long as that program lived (issue 6428's finding 19).
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let named: PathBuf = match resolved_as_far_as_the_file_system_knows(resolved.as_path())
+            {
                 Ok(named) => named,
                 Err(unknown) => {
                     return JournalWord::Unsure {
                         word: word.to_vec(),
-                        relative: false,
+                        relative: !absolute,
                         reason: unknown.to_string(),
                     };
                 }

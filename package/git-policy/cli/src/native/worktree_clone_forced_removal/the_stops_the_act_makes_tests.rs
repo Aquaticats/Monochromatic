@@ -63,6 +63,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::TheActsJournal;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here_with_stops;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::the_line_to_run_again;
 use crate::worktree_clone_forced_removal::the_seams_of_a_stop::TheSeamsOfAStop;
 use crate::worktree_clone_forced_removal::the_stop_of_one_locked_unit::{
     TheStopsTheActMakes,
@@ -901,6 +902,105 @@ fn a_locked_unit_of_the_commands_own_unit_is_refused_by_name_and_nothing_is_stop
             refused.said
         );
     }
+}
+
+/// What:
+///  The refusal for a locked holder of the unit the command itself runs in,
+///  which names the holder and the line a person runs again,
+///  and stops nothing and ends nothing.
+/// Why:
+///  The owner's answer of 2026-12-02 has this refusal name the holder and the line,
+///  and the line is the one the refusal for the command's own shell prints,
+///  built by the same function from the slot this removal was asked for,
+///  so the two refusals say it one way
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  the section "A two-force removal stops and names its own shell").
+///  The command path answers this refusal with the status every unfinished removal ends on
+///  (`removal_command_path.rs`,
+///  `the_answer_of_a_stop`),
+///  so a command that meets the holder ends 1 with this sentence,
+///  and the stop is never asked for that unit.
+///  The refusal is made after the entry unmounted the clone and wrote the plan,
+///  so the sentence names the state the removal is in and no ending.
+///  The expected line is the act's own slot through the refusal's own code,
+///  and never a second spelling of the command in this test.
+#[test]
+fn a_locked_unit_of_the_commands_own_unit_names_the_line_to_run_again_and_stops_nothing() {
+    // What: the number and the start time this control makes up for the holder.
+    // Why:  the sentence names the holder by that pair, so the control reads its own value rather than a shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holderPid = 4242; const holderStarted = 9;
+    // ```
+    let the_holders_number: i32 = 4242;
+    let the_holders_start: u64 = 9;
+    let common: PathBuf = a_fixture_folder("a-locked-unit-of-the-commands-own-unit-line");
+    let stops: AStopThatRecords = AStopThatRecords {
+        asked: Cell::new(0),
+    };
+    let weighed: Vec<AHolderTheActWeighed> = vec![AHolderTheActWeighed {
+        spared: Some(SparedBy::RequesterUnit),
+        ..a_locked_unit_holder(the_holders_number, the_holders_start)
+    }];
+    let refused: AHolderItCannotEnd = end_here_with_stops(
+        &the_act(common.as_path()),
+        weighed.as_slice(),
+        &[],
+        &a_requester(),
+        false,
+        &stops,
+    )
+    .expect_err("a holder of the unit the command runs in refuses the act");
+    println!(
+        "the refusal of a locked holder of the command's own unit:\n{}",
+        refused.said
+    );
+    // What: the line this refusal owes a person, from the act's own slot through the function the refusal uses.
+    // Why:  a line typed a second time in the test would agree with a second spelling and not with what the refusal prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theLine = theLineToRunAgain(theAct.slot);
+    // ```
+    let the_line_a_person_runs: String = the_line_to_run_again(SLOT);
+    // What: every fact the sentence owes a person: the holder, its namespace, the copy, the half that spared it and the line.
+    // Why:  one loop reads the whole sentence, so a refusal that lost one of them fails at the part it lost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const part of [...]) assert(refused.said.includes(part));
+    // ```
+    for part in [
+        format!("process {the_holders_number} (watcher)").as_str(),
+        format!("mount namespace {A_HOLDER_NAMESPACE}").as_str(),
+        A_MOUNT_POINT,
+        "is a task of the unit",
+        "this command may not end the job that asked it",
+        "nothing was ended",
+        format!("and then run `{the_line_a_person_runs}` again.").as_str(),
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the refusal says {part}: {}",
+            refused.said
+        );
+    }
+    assert_eq!(
+        refused
+            .said
+            .matches(the_line_a_person_runs.as_str())
+            .count(),
+        1,
+        "the sentence holds the line once: {}",
+        refused.said
+    );
+    assert_eq!(stops.asked.get(), 0, "nothing was stopped");
+    assert!(
+        !refused.said.contains("this removal ended process"),
+        "no ending is named: {}",
+        refused.said
+    );
 }
 
 /// What:

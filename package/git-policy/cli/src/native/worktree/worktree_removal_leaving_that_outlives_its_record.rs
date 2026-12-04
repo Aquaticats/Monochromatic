@@ -401,15 +401,24 @@ pub(crate) fn read_the_leaving(bytes: &[u8]) -> Result<Leaving, String> {
 ///
 /// The words for a folder or a record that cannot be written,
 /// which are the reason no round will look at the leaving.
+///
+/// # Answers
+///
+/// `true` when this call is the one that queued the delete,
+/// and `false` when another command queued it first:
+/// the queue record's creation is the one step that decides which of two commands acted,
+/// so the count of attempts is written by the command that queued and by no other
+/// (issue 6428's finding 15).
 pub fn queue_the_delete_again(
     common_dir: &Path,
     leaving: &Leaving,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let work: PathBuf = work_directory(common_dir);
     let id: String = leaving.item.id();
     if requeue_after_giving_up(work.as_path(), id.as_str()) {
+        // The rename of the settled record is one step too: of two commands that try it, one moves the file.
         note_the_attempt(common_dir, leaving);
-        return Ok(());
+        return Ok(true);
     }
     let pending: PathBuf = state_directory(work.as_path(), PENDING);
     if let Err(error) = create_private_directory_all(pending.as_path()) {
@@ -422,13 +431,16 @@ pub fn queue_the_delete_again(
         tries: 0,
         ..leaving.item.clone()
     };
+    let mut queued_here: bool = false;
     match crate::private_storage::write_private_file_unsynced(
         pending.join(id.as_str()).as_path(),
         again.encode().as_bytes(),
     ) {
-        Ok(()) => {}
+        Ok(()) => queued_here = true,
         // Another command queued the same delete between this one's look and its write, which is the work this one owes done
-        // by that command.
+        // by that command:
+        // the queue record's exclusive creation is what decides it,
+        // and that command is the one whose count of attempts this queueing costs.
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
         Err(error) => {
             return Err(format!(
@@ -441,8 +453,11 @@ pub fn queue_the_delete_again(
         std::fs::remove_file(state_directory(work.as_path(), DONE).join(id.as_str()));
     let _settled_failed =
         std::fs::remove_file(state_directory(work.as_path(), FAILED).join(id.as_str()));
+    if !queued_here {
+        return Ok(false);
+    }
     note_the_attempt(common_dir, leaving);
-    return Ok(());
+    return Ok(true);
 }
 
 /// What:
@@ -453,6 +468,12 @@ pub fn queue_the_delete_again(
 ///  (`worktree_removal_leavings_a_command_queues_again.rs`).
 ///   A count that cannot be written costs one more attempt and nothing else,
 ///  which is why the queueing stands whether this write does.
+///  Only the command that created the queue record counts its queueing,
+///  so two commands at once no longer spend one attempt twice over (issue 6428's finding 15).
+///  The limit this leaves is one sentence:
+///  a service that claims the record between two commands' queueings lets the second write the count from
+///  the reading it took,
+///  so that one costs the budget nothing while it spends an attempt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

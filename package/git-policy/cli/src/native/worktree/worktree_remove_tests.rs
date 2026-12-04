@@ -15,7 +15,10 @@ use super::*;
 // ```ts
 // import type { RemovePlan } from '../worktree_command_facts';
 // ```
-use crate::fs_btrfs_ioctl::subvolume_create_at;
+use crate::fs_btrfs_ioctl::{
+    subvolume_create_at,
+    subvolume_id,
+};
 use crate::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,
@@ -58,13 +61,32 @@ fn served_plan(
     repo: &Path,
     plan: &RemovePlan,
 ) -> bool {
+    return outcome_plan(repo, plan) == RemoveOutcome::Removed;
+}
+
+/// What:
+///  How the wrapper's own removal of `plan` ended,
+///  which is the answer a control names when it asserts the removal was served.
+/// Why:
+///  `served` answers a yes or a no,
+///  and a no leaves a reader without the ending that was given instead:
+///  a removal that emptied around a volume and one that stayed with Git look the same from there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ending = outcomePlan(repo, plan);
+/// ```
+fn outcome_plan(
+    repo: &Path,
+    plan: &RemovePlan,
+) -> RemoveOutcome {
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     return remove_subvolume_worktree(&RemoveRequest {
         context: &git_context(),
         plan,
         common_dir: common_dir.as_path(),
         last_look: None,
-    }) == RemoveOutcome::Removed;
+    });
 }
 
 /// Whether the wrapper served the removal of `target` typed as its real path.
@@ -888,14 +910,24 @@ fn btrfs_a_pending_deletion_inside_a_worktree_is_taken_with_the_removal() {
         &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
     );
     let outer: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
-    let leftover: PathBuf = outer.join(".claude/worktrees/cli-git-deleting-000000000001f5f7");
-    std::fs::create_dir_all(
-        leftover
-            .parent()
-            .expect("the folder the leftover stands in"),
-    )
-    .expect("the folder a nested worktree stands in");
-    subvolume_create_at(leftover.as_path()).expect("a subvolume this program left for the service");
+    // This program's leftover is a subvolume whose name spells its own id, which is what makes it this program's: a
+    //  directory at a leaving name whose id its name does not spell is somebody else's and is refused with every other
+    //  volume (issue 6428's finding 10).
+    let unmade: PathBuf = outer.join(".claude/worktrees/not-yet-a-leaving-name");
+    std::fs::create_dir_all(unmade.parent().expect("the folder the leftover stands in"))
+        .expect("the folder a nested worktree stands in");
+    subvolume_create_at(unmade.as_path()).expect("a subvolume this program left for the service");
+    // The handle is dropped before the removal runs: this process would otherwise hold a file open inside the worktree, and
+    //  a removal refuses a worktree a process is working in, which is the second of its conditions.
+    let leftover_id: u64 = {
+        let held_leftover: std::fs::File =
+            std::fs::File::open(unmade.as_path()).expect("its handle");
+        subvolume_id(&held_leftover, unmade.as_path()).expect("its id")
+    };
+    let leftover: PathBuf = outer.join(".claude/worktrees").join(
+        crate::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name(leftover_id),
+    );
+    std::fs::rename(unmade.as_path(), leftover.as_path()).expect("the name a hand-over gives it");
     std::fs::write(
         leftover.join("tracked.txt"),
         b"a copy nobody owns any more\n",
@@ -905,11 +937,12 @@ fn btrfs_a_pending_deletion_inside_a_worktree_is_taken_with_the_removal() {
         age(outer.join(name).as_path());
     }
     git(outer.as_path(), &["update-index", "--refresh"]);
-    let removed: bool = served(&repo, &outer);
+    let outcome: RemoveOutcome = outcome_plan(&repo, &plan_for(outer.as_path()));
+    let removed: bool = outcome == RemoveOutcome::Removed;
     assert_eq!(
         removed,
         removal_allowed(root.as_path()),
-        "the removal is served exactly where the mount allows the destroy"
+        "the removal is served exactly where the mount allows the destroy, and it answered {outcome:?}"
     );
     if !removed {
         assert!(

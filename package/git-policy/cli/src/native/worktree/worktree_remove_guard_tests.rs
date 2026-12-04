@@ -32,6 +32,7 @@ use crate::test_support::{
     git_output,
     remove,
     repository,
+    spawn_owned_quiet,
 };
 use crate::worktree_clean::check_clean;
 // What:     `use crate::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
@@ -2337,6 +2338,133 @@ fn a_typed_unforced_removal_of_git_work_is_refused_and_the_forced_one_is_gits() 
         ),
         RemoveOutcome::LeftToGit,
         "a forced removal is handed to Git, which deletes what Git would keep"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree a process is working in is refused by the removal a person typed,
+///  and the words name that process.
+/// Why:
+///  A program that stood in the worktree keeps running with a folder that is gone,
+/// and the program fails the moment it opens a file,
+/// so the removal asks the table before it deletes anything
+///  (`worktree_process_inside.rs`).
+///  The helper is a `sleep` the control owns and ends,
+///  so the answer is one process of this control's own and no program of this machine's.
+///  Its end is waited for under `WAIT_FOR_A_HELPER_TO_END`,
+///  far beyond the moment a killed `sleep` takes.
+/// The longest this file waits for a helper it has killed to end,
+/// far beyond the moment a `SIGKILL`ed `sleep` takes,
+/// and short enough that a helper the kernel holds is a failure rather than a hang.
+const WAIT_FOR_A_HELPER_TO_END: std::time::Duration = std::time::Duration::from_secs(30);
+
+#[test]
+fn a_process_working_in_the_worktree_is_refused_by_its_number() {
+    let root: PathBuf = fixture("remove-guard-a-process-is-working-in-it");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let mut helper: std::process::Command = std::process::Command::new("sleep");
+    helper.arg("60").current_dir(worktree.as_path());
+    let mut child: std::process::Child =
+        spawn_owned_quiet(&mut helper).expect("a helper standing in the worktree");
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    let RemoveOutcome::Refused(said) = outcome else {
+        panic!("a removal a process is working in is refused, and this one answered {outcome:?}");
+    };
+    assert!(
+        said.contains(format!("process {} is working in it", child.id()).as_str()),
+        "the refusal names the process working in the worktree: {said}"
+    );
+    assert!(
+        said.contains("Nothing was removed"),
+        "the refusal says nothing was removed: {said}"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree stands with its files: {said}"
+    );
+    // The helper stood in the worktree for as long as the removal looked, and it ends here: a child this control started is
+    //  reaped by the control and by nothing else, under a ceiling of its own.
+    let _ended = child.kill();
+    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        WAIT_FOR_A_HELPER_TO_END,
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal names each ignored entry it is about to take,
+///  and a whole ignored directory is one entry and not one line per file.
+/// Why:
+///  The owner's answer of 2026-11-12T13:04:14 is that everything a person put into the worktree
+///  goes with it "and is logged",
+///  ignored files and whole ignored directories among them,
+///  and afterwards nothing else names them:
+///  the files are gone and no command can say what stood there.
+///  One entry per line is what makes the record readable,
+///  and one name for a whole directory is what keeps a `node_modules` from burying the one file a
+///  person wrote beside it.
+#[test]
+fn a_removal_names_each_ignored_entry_it_takes() {
+    let root: PathBuf = fixture("remove-guard-ignored-entries-named");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    std::fs::write(repo.join(".gitignore"), b"build/\n").expect("the ignore rule");
+    // The proof of cleanliness reads a file whose whole-second modification time is not older than the index's as one Git's
+    //  racy rule refuses, so the fixture writes the rule in the past, as it writes the tracked file.
+    age(repo.join(".gitignore").as_path());
+    git(repo.as_path(), &["add", ".gitignore"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the ignore rule"],
+    );
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    // A checkout writes the rule in the index's own second, and Git's racy rule then says its stat fields prove
+    //  nothing, so the fixture ages the rule as `clean_worktree` ages the tracked file and refreshes the index.
+    age(worktree.join(".gitignore").as_path());
+    git(worktree.as_path(), &["update-index", "--refresh"]);
+    std::fs::create_dir(worktree.join("build").as_path()).expect("the ignored directory");
+    std::fs::write(
+        worktree.join("build/output.bin"),
+        b"a file of the person's\n",
+    )
+    .expect("the file inside it");
+    // The fixture is what a merge's sweep meets: a worktree whose proof of cleanliness holds, so the removal is served and
+    //  not handed to Git. The refusal's own words say which state the fixture is in when it does not.
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let proof: Result<(), crate::worktree_clean_stat_verdicts::CleanRefusal> =
+        check_clean_for_a_removal(
+            &git_context(),
+            &TheWorktreeToProve {
+                root: worktree.as_path(),
+                git_dir: admin_of(repo.as_path(), "wt").as_path(),
+                common_dir: common_dir.as_path(),
+            },
+        );
+    assert!(proof.is_ok(), "the fixture's worktree is clean: {proof:?}");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(removed_here(&outcome), "the worktree went: {outcome:?}");
+    let log: PathBuf = common_dir.join("monochromatic-git-policy-cli-worktree-deletions.jsonl");
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the record names what the removal took");
+    assert!(
+        written.contains("\"takes\":\"build/\""),
+        "the record names the ignored directory it took: {written}"
+    );
+    assert!(
+        !written.contains("output.bin"),
+        "a whole ignored directory is one entry: {written}"
     );
     remove(root.as_path());
 }
