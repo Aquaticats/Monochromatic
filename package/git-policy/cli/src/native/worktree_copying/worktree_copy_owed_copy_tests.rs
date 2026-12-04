@@ -116,7 +116,8 @@ fn claim_path_of(root: &Path) -> PathBuf {
 /// What:
 ///  How far apart a control places a claim and the entries around it.
 /// Why:
-///  A filesystem may keep its moments to a coarse step, so the two instants a control compares are a minute apart and no
+///  A filesystem may keep its moments to a coarse step,
+///  so the two instants a control compares are a minute apart and no
 ///  rounding can make one look like the other.
 ///
 /// In TS you'd write (pseudocode):
@@ -129,7 +130,8 @@ const MOMENTS_APART_MILLIS: u64 = 60_000;
 ///  The moment the one claim an interrupted add left was written.
 /// Why:
 ///  Whether a destination entry was written before or after the copy was claimed is read from the claim file's own
-///  moment, and a control that places an entry around it names that moment rather than guessing it.
+///  moment,
+///  and a control that places an entry around it names that moment rather than guessing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +149,9 @@ fn claim_moment_of(common: &Path) -> std::time::SystemTime {
 /// What:
 ///  Sets the moment a file was last written.
 /// Why:
-///  No control can race a real program against a claim, so the control writes the moments the installation reads; the
-///  file's bytes stay exactly what the worktree holds.
+///  No control can race a real program against a claim,
+///  so the control writes the moments the installation reads;
+///  the file's bytes stay exactly what the worktree holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

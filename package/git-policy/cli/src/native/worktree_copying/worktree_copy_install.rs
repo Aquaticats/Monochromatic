@@ -153,7 +153,8 @@ pub struct Preflight {
 /// Why:
 ///   A write that landed after the claim is a program's work in a worktree whose copy was still owed,
 /// and the issue's open question is answered by keeping exactly those entries;
-/// a write that landed before it is part of the state the add found, and still stops the copy.
+/// a write that landed before it is part of the state the add found,
+///  and still stops the copy.
 /// A moment the filesystem does not report is no proof of a later write,
 /// so it answers no and that entry stops the copy as it does today.
 ///
@@ -175,7 +176,8 @@ fn written_after_the_claim(
 
 /// What:
 ///  Whether the destination entry is the same kind of thing as the staged one,
-/// though its bytes, mode or link text differ.
+/// though its bytes,
+///  mode or link text differ.
 /// Why:
 ///   A file kept where the stage needs a directory,
 /// or a directory kept where it needs a file,
@@ -212,7 +214,8 @@ fn holds_the_same_kind(
 /// The moment is the claim file's own modification time,
 /// and `worktree_copy_stage_claim::claim_moment` says why that record and not the stage's or the journal's;
 /// no moment at all keeps the older rule whole.
-/// An entry of another kind than the stage's is never kept, for the reason [`holds_the_same_kind`] gives.
+/// An entry of another kind than the stage's is never kept,
+///  for the reason [`holds_the_same_kind`] gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

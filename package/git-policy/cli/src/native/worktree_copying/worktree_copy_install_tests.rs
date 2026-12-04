@@ -225,7 +225,8 @@ fn installation_copies_every_entry_and_applies_modes() {
 /// What:
 ///  How far apart a control places a claim and the entries around it.
 /// Why:
-///  A filesystem may keep its moments to a coarse step, so the two instants a control compares are a minute apart and no
+///  A filesystem may keep its moments to a coarse step,
+///  so the two instants a control compares are a minute apart and no
 ///  rounding can make one look like the other.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,10 +238,13 @@ const MOMENTS_APART_MILLIS: u64 = 60_000;
 /// What:
 ///  Sets the moment a file was last written.
 /// Why:
-///  Whether the worktree wrote an entry before or after its copy was claimed is read from these moments, and no control
-///  can race a real program against a claim, so the control writes the moments itself.
+///  Whether the worktree wrote an entry before or after its copy was claimed is read from these moments,
+///  and no control
+///  can race a real program against a claim,
+///  so the control writes the moments itself.
 /// Gotcha:
-///  This changes the file's own moment and never its bytes, so the entry stays exactly what the worktree holds.
+///  This changes the file's own moment and never its bytes,
+///  so the entry stays exactly what the worktree holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

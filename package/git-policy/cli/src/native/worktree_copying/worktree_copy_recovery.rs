@@ -231,16 +231,14 @@ fn recover_transaction(
         ));
     }
     let stage_container: PathBuf = journal_for_snapshot.journal.stage_container.clone();
-    // What: the claim that names this copy's stage, looked up before the installation releases it, with the instant it
-    //       was written.
+    // What: the claim that names this copy's stage, with the instant it was written, read before the installation
+    //       releases it.
     // Why: the installation keeps a destination entry something wrote after that instant, and nothing else records it
     //       once the copy's own end settles the claim.
-    let named_claim: Option<crate::worktree_copy_stage_claim::StageClaim> =
-        crate::worktree_copy_stage_claim::claim_naming_stage(common_dir, stage_container.as_path());
-    let claim_moment: Option<std::time::SystemTime> = match named_claim.as_ref() {
-        Some(named) => crate::worktree_copy_stage_claim::claim_moment(named.path.as_path()),
-        None => None,
-    };
+    let (named_claim, claim_moment) = crate::worktree_copy_stage_claim::claim_moment_naming(
+        common_dir,
+        stage_container.as_path(),
+    );
     // What: what the stage says this copy left out, read before the copy's end removes the stage that holds the record.
     // Why: the command that staged is not the one that finishes the copy after a kill, and a copy that installed without
     // a word about an entry it could not read or could not hold tells the person less than the interrupted one would.
@@ -253,35 +251,27 @@ fn recover_transaction(
         ceiling,
         claim_moment,
     )?;
-    // The add's claim names the stage this journal filled, and a kill between the journal's creation and the claim's
-    // release leaves both; the journal's own end settles the claim, so no copy finished here leaves a claim naming a
-    // stage that is gone.
-    if let Some(claim) = named_claim {
-        match outcome {
-            // The copy is made, so the add is complete and its records go.
-            Outcome::Installed(_) => claim.settle()?,
-            // The installation ended, and the record of the unfilled worktree now names what is missing there, so the
-            // claim is released rather than marked complete.
-            Outcome::Ended(_) => claim.release()?,
-        }
-    }
     match outcome {
+        // The add's claim names the stage this journal filled, and a kill between the journal's creation and the
+        // claim's release leaves both: the copy's own end settles it here, and a copy that finished settles it complete
+        // while one that ended releases it, because the record of the unfilled worktree now names what is missing.
         Outcome::Installed(installed) => {
-            // What: the line naming the entries the worktree wrote after this copy claimed its stage, kept as they are.
-            // Why: this command finished a copy it did not start, so this is the only place the person learns that the
-            //  worktree holds its own version of those entries rather than the source's.
-            let mut notices: Vec<String> = crate::worktree_copy_notices::kept_notices(
-                journal_for_snapshot.journal.destination_root.as_path(),
-                journal_for_snapshot.journal.source_root.as_path(),
-                installed.kept.as_slice(),
-            );
-            notices.extend(crate::worktree_copy_notices::left_out_notices(
-                journal_for_snapshot.journal.source_root.as_path(),
-                &left,
-            ));
+            crate::worktree_copy_stage_claim::settled_by_the_copy(named_claim, true)?;
+            // What: the lines this finished copy says: the entries the worktree wrote after its claim and kept, and what
+            //       the staging left out.
+            // Why: this command finished a copy it did not start, so these lines are the only place the person learns
+            //       what the worktree holds and what it does not.
+            let notices: Vec<String> =
+                crate::worktree_copy_lines_of_a_finished_copy::the_lines_a_finished_copy_says(
+                    journal_for_snapshot.journal.destination_root.as_path(),
+                    journal_for_snapshot.journal.source_root.as_path(),
+                    &installed,
+                    &left,
+                );
             return Ok((true, notices));
         }
         Outcome::Ended(failure) => {
+            crate::worktree_copy_stage_claim::settled_by_the_copy(named_claim, false)?;
             let mut notices: Vec<String> = vec![format!(
                 "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named as one whose ignored files are missing, by every command in this repository, until it is removed or replaced.",
                 failure.0
