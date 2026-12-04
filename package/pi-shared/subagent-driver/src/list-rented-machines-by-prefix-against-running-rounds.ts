@@ -43,7 +43,6 @@ import {
   failedListingLineOf,
   listingLineOf,
   promptsFailedLineOf,
-  rentsNoMachineLineOf,
   roundsFailedLineOf,
   roundsLineOf,
   roundsNamingNoPrefixLineOf,
@@ -305,11 +304,6 @@ else {
       process.stdout
         .write(`${roundsNamingNoPrefixLineOf({ rounds: read.prefixes
           .roundsNamingNone, },)}\n`,);
-      for (const round of read.prefixes
-        .roundsNamingNone) {
-        process.stdout
-          .write(`${rentsNoMachineLineOf({ round, },)}\n`,);
-      }
     }
   }
 }

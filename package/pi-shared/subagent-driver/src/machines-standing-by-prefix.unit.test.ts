@@ -30,7 +30,6 @@ import {
   prefixesOfRoundsIn,
   prefixOfMachineName,
   promptsFailedLineOf,
-  rentsNoMachineLineOf,
   roundsFailedLineOf,
   roundsLineOf,
   roundsNamingNoPrefixLineOf,
@@ -538,18 +537,6 @@ await describe({
           fn: async () => {
             expect(roundsNamingNoPrefixLineOf({ rounds: ['a-round',], },),).toBe('rounds whose prompt names no machine prefix: 1',);
             expect(roundsNamingNoPrefixLineOf({ rounds: [], },),).toBe('rounds whose prompt names no machine prefix: 0',);
-          },
-        },),
-      ],
-    },),
-
-    describe({
-      name: rentsNoMachineLineOf.name,
-      children: [
-        it({
-          name: 'names one round that rents no machine',
-          fn: async () => {
-            expect(rentsNoMachineLineOf({ round: 'a-round', },),).toBe('  a-round rents no machine: its prompt names no prefix',);
           },
         },),
       ],

@@ -377,20 +377,4 @@ export function roundsNamingNoPrefixLineOf({ rounds, }: { readonly rounds: reado
   return `rounds whose prompt names no machine prefix: ${String(rounds.length,)}`;
 }
 
-/**
- Says one round that rents no machine, so that a round counted as naming no prefix is named too.
-
- @param round - the round's name
-
- @returns the line, indented under the count it belongs to
-
- @example
- ```ts
- const line = rentsNoMachineLineOf({ round: 'a-read-only-round' });
- ```
- */
-export function rentsNoMachineLineOf({ round, }: { readonly round: string },): string {
-  return `  ${round} rents no machine: its prompt names no prefix`;
-}
-
 //endregion The lines the command prints
