@@ -588,6 +588,16 @@ so the `Time to take action` setting's ten seconds or two minutes lengthens the 
 and the platform's answer for an indefinite timeout keeps it until the user dismisses it.
 The platform is asked on API 29 and later;
 an older device keeps the message's own time.
+On 2026-12-04 the debug build from the timer branch was checked on the Pixel 9 Pro Fold emulator image
+(`android-37.2`, a private copy of the AVD, the gallery's invented library),
+timing each Undo pill from the moment its dismiss control appeared in the accessibility tree until it left:
+with no accessibility timeout set the pill left after 4.7 s,
+and with both `accessibility_interactive_ui_timeout_ms` and `accessibility_non_interactive_ui_timeout_ms`
+set to 30000,
+which is what `Time to take action` at 30 seconds stores,
+it left after 29.0 s;
+one run of each arm,
+the settings deleted again after.
 
 [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
 reads both signals in composition,

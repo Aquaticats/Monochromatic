@@ -73,16 +73,28 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     starts over once both have left,
     and on Android follows a longer system accessibility timeout on API 29 and later.
     It reaches users only with the next music player release.
-    The pause is shown by window and Robolectric tests that failed first with the hold planted out;
-    on a device it is not shown yet:
-    an emulator check of the accessibility timeout runs from the branch's worktree
-    and writes `android-emulator-accessibility-timeout-check-2026-12-04.log`
-    in `~/temp/agent/music-player-apps-undo-pill-timer-pauses-while-in-use-2026-12-04-scratch/keep/`.
+    The pause is shown by window and Robolectric tests that failed first with the hold planted out,
+    and the accessibility timeout on the Pixel 9 Pro Fold emulator image
+    (4.7 s with no timeout set against 29.0 s at 30 s;
+    the Android README,
+    "How long the pill stays");
+    neither has been tried on a physical device.
     On API 26 to 28 the pill keeps its own 4 s,
     where Compose's wrapper that Material 3 calls keeps a message with a control until it is dismissed
     while touch exploration is on;
     following it there too is a proposal,
     not built.
+    A DeepSeek review of the merge (report in
+    `~/temp/agent/music-player-apps-undo-pill-timer-pause-review-2026-12-04-scratch/keep/report.md`)
+    read in Slint's repeater that every projection rebuilds the desktop's feedback cards,
+    so a pill held by the pointer through a projection may never be released once the pointer leaves,
+    and that a message shown again under the same id is not held again;
+    round `music-player-apps-pill-hold-survives-the-overlay-redrawing-its-cards-2026-12-04` measures both first
+    and fixes what reproduces.
+    Round `music-player-apps-pill-timer-tests-reach-the-platform-call-and-name-what-they-mirror-2026-12-04`
+    adds tests for `accessibilityRecommendedTimeoutMs`,
+    which no test calls yet,
+    and corrects two test-side claims the review found.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
