@@ -22,6 +22,7 @@ import {
   DISMISS_PREFIX,
   FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
+  MENU_DETAILS_ACTION,
   MENU_FIRST_ACTION,
   MODE_SHUFFLE_FOLDER_PREFIX,
   PANEL_SETTLE_MS,
@@ -35,34 +36,24 @@ import {
 } from './steps.ts';
 
 /**
- The steps of one notice a row menu action shows: hold the playing row, wait for the menu, tap the action, wait for the
- card's own dismiss control, shoot it, and dismiss it.
+ The steps of the File details notice: hold the playing row, wait for the menu, run its File details row, wait for the
+ card, shoot it, and let the card expire.
 
  The action is matched on the part of its label it starts with, because the File details row carries the track's true
  peak after its name (`"File details · -3.5 dBTP"`). The card is waited on by the dismiss description its kind carries,
- which names the kind rather than the message's wording, and it is then left to expire: a tap on the dismiss control
- after the shot raced the four seconds a card stays and found nothing.
+ and it is then left to expire: a tap on the dismiss control after the shot raced the four seconds a card stays.
 
- @param action - the menu row to run
-
- @param view - the view to shoot
+ Copy filename has no step set here because Android shows no message when a clipboard write succeeds: the row's only
+ message is its failure, which the inventory records as an error state the gallery does not show.
 
  @returns the steps, in order
 
  @example
  ```ts
- menuNoticeSteps({ action: MENU_DETAILS_ACTION, view: 'details', },);
+ detailsSteps();
  ```
  */
-export function menuNoticeSteps(
-  {
-    action,
-    view,
-  }: {
-    readonly action: string;
-    readonly view: 'copy' | 'details';
-  },
-): readonly AndroidStep[] {
+export function detailsSteps(): readonly AndroidStep[] {
   return [
     {
       does: 'longPress',
@@ -75,7 +66,7 @@ export function menuNoticeSteps(
     },
     {
       does: 'tap',
-      label: textContaining(action,),
+      label: textContaining(MENU_DETAILS_ACTION,),
     },
     {
       does: 'waitFor',
@@ -88,7 +79,7 @@ export function menuNoticeSteps(
     },
     {
       does: 'shot',
-      view,
+      view: 'details',
     },
     {
       does: 'wait',

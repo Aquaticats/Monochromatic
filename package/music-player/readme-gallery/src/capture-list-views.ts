@@ -62,7 +62,6 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   player: 'the playing library and its deck, with the seek position moved',
   paused: 'the deck paused, its centre control reading Play, with the playing track still selected',
   details: 'the File details notice over the library, naming the file, its size and its folder',
-  copy: 'the Copy filename notice over the library, naming the file it put on the clipboard',
   trash: 'the Undo message after the playing track\'s file was moved to the platform\'s trash',
   'mode-shuffle-folder':
     'the mode control with the Shuffle segment that carries the folder\'s name selected',
@@ -91,7 +90,6 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'player',
   'paused',
   'details',
-  'copy',
   'trash',
   'mode-shuffle-folder',
   'notification',

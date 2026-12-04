@@ -171,7 +171,8 @@ playing library on a setup other than the main device and `library` is the same 
 dismiss control whose description names its kind:
 
 - The File details notice — view `details`.
-- The Copy filename notice — view `copy`.
+- A successful Copy filename on Android shows no message at all (`PlayerHost.kt`, `attempt`, reports only a failure), so
+  the desktop's copy notice has no Android counterpart and no Android view shows one.
 - The Undo message after Move to trash — view `trash`.
 - An error message (`TrackActionFailure`, `LoadFailure`) — not captured, see below.
 - The analysis progress notification (`AnalysisNotification.kt`) — not captured: it is the platform's notification and
@@ -187,6 +188,11 @@ overlay draws.
 - The media notification, the media card the platform draws from the app's media session
   (`PlaybackService.kt`, `MediaSessionService`) — view `notification`.
 - The lock screen's media card, which is the same session drawn on the keyguard — view `lock-screen`.
+
+Both card views are cropped to the card's own rectangle, which the platform reports as one accessibility node whose
+description reads `<track> is playing from <app>`; everything else on the shade or the lock screen is the platform's and
+is not kept. The platform draws the card in its own container colour rather than the app's canvas, so the light and dark
+images of each are the same card.
 - The notification shade, the lock screen and the status and navigation bars as whole surfaces — not captured: they
   belong to the platform, and they can carry a carrier name or another app's notification, which the capture rules
   forbid.

@@ -44,7 +44,6 @@ export const ANDROID_VIEWS = [
   'player',
   'paused',
   'details',
-  'copy',
   'trash',
   'mode-shuffle-folder',
   'notification',
@@ -332,11 +331,6 @@ export const MENU_FIRST_ACTION = 'Start shuffle from here';
  `TrackMenuPopup.kt` draws.
  */
 export const MENU_DETAILS_ACTION = 'File details';
-
-/**
- The action of the row menu that copies a track's file name.
- */
-export const MENU_COPY_ACTION = 'Copy filename';
 
 /**
  The action of the row menu that moves a track's file to the trash.

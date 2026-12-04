@@ -136,12 +136,18 @@ so one step set works on every setup: `steps.ts` holds the vocabulary and the pl
 `steps-views.ts` the Settings, template and first-run steps,
 and `session.ts` turns each into a tap or a wait.
 
-## What is not here yet
+## What it needs from the guest
 
-`capture:android` has run end to end on this machine: 30 frames across the Fold's cover and inner displays, the
-whole-open inner display in tabletop posture, the 360 dp phone and that phone in landscape, in both colour schemes.
-The landscape frames cut the app's own header, because the app draws its header under the status bar there and the
-crop removes the measured status bar; the list states each file's crop.
+The captured app is whatever APK it is given: the task refuses a missing one and names the build task, so a stale APK is
+a stale frame set. Build `//package/music-player/android-app:build` first, and run
+`//package/music-player/android-app:notices` before it when the images should show the license notices rather than the
+note a development build carries.
 
-The task drives an APK the caller built: it refuses a missing one and names the build task, and it installs whatever
-that file holds, so a stale APK is a stale frame set. Build `//package/music-player/android-app:build` first.
+The capture turns the guest's lock screen on, because the media card is drawn there, and keeps the screen on while the
+guest charges; every session wakes the guest and dismisses the keyguard before it starts the app. The landscape frames
+cut the app's own header, because the app draws its header under the status bar there and the crop removes the measured
+status bar; the list states each file's crop.
+
+The media card is the platform's own drawing of the app's playback session, so both surfaces are cropped to the card the
+platform reports in its accessibility tree, not to the app's content rectangle: the list states the card's rectangle for
+those two files, and the platform draws the card in its own container colour.

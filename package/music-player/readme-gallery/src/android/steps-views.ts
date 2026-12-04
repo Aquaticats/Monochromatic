@@ -22,8 +22,6 @@ import {
   FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
   LICENSES_BACK,
-  MENU_COPY_ACTION,
-  MENU_DETAILS_ACTION,
   MENU_FIRST_ACTION,
   MENU_TRASH_ACTION,
   PANEL_SETTLE_MS,
@@ -38,7 +36,7 @@ import {
   type AndroidStep,
 } from './steps.ts';
 import {
-  menuNoticeSteps,
+  detailsSteps,
   pausedSteps,
   searchNoneSteps,
   shuffleFolderModeSteps,
@@ -406,14 +404,7 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     ...searchSteps(),
     ...settingsSteps(),
     ...licensesSteps(),
-    ...menuNoticeSteps({
-      action: MENU_DETAILS_ACTION,
-      view: 'details',
-    },),
-    ...menuNoticeSteps({
-      action: MENU_COPY_ACTION,
-      view: 'copy',
-    },),
+    ...detailsSteps(),
     ...shuffleFolderModeSteps(),
     ...pausedSteps(),
     ...searchNoneSteps(),
