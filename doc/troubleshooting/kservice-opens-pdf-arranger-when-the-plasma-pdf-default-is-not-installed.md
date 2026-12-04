@@ -1,7 +1,7 @@
 # KService 6.32.0 on Plasma 6.8.3: Dolphin opens PDFs in PDF Arranger when Okular is not installed
 
 Record pending owner review.
-Claude Code diagnosed and changed the default on 2026-12-04T10:07:00-05:00
+Claude Code diagnosed and changed the default on 2026-12-04T10:03:33-05:00
 and checked the result through KService's own lookup.
 Nobody has yet double-clicked a PDF in Dolphin since the change.
 
@@ -37,7 +37,7 @@ While building its database,
 KService reads every `mimeapps.list` and looks up each named app by desktop ID.
 An ID with no desktop file is logged and skipped,
 so the Okular line raises no app's rank
-([`kmimeassociations.cpp:118-126`][kmimeassociations-unknown]):
+([`kmimeassociations.cpp:118-127`][kmimeassociations-unknown]):
 
 ```cpp
 // src/sycoca/kmimeassociations.cpp
@@ -155,6 +155,16 @@ XDG_CONFIG_HOME="$PWD/fixture-config" XDG_CACHE_HOME="$PWD/fixture-cache" ./offe
 
 A second program printing only `KApplicationTrader::preferredService(argv[1])->storageId()`
 gave the first line of each listing in every state recorded here.
+A third printed the winning entry's `entryPath()` and `exec()` after the workaround:
+
+```text
+helium.desktop
+/home/user/.local/share/applications/helium.desktop
+/usr/bin/node /home/user/.local/lib/helium/launcher.ts %U
+```
+
+`kmimetypefinder /usr/share/doc/speexdsp/manual.pdf` printed `application/pdf`,
+so a real PDF on disk resolves to the type the default now covers.
 
 ### Types that open the intended app
 
@@ -262,7 +272,7 @@ Nothing to file.
 - No duplicate search ran,
   because there is no report to make.
 
-[kmimeassociations-unknown]: https://github.com/KDE/kservice/blob/db76d6a61922c2d2b6977615f7c148c17df53bac/src/sycoca/kmimeassociations.cpp#L118-L126
+[kmimeassociations-unknown]: https://github.com/KDE/kservice/blob/db76d6a61922c2d2b6977615f7c148c17df53bac/src/sycoca/kmimeassociations.cpp#L118-L127
 [kbuildservicefactory-preference]: https://github.com/KDE/kservice/blob/db76d6a61922c2d2b6977615f7c148c17df53bac/src/sycoca/kbuildservicefactory.cpp#L233
 [kbuildservicefactory-sort]: https://github.com/KDE/kservice/blob/db76d6a61922c2d2b6977615f7c148c17df53bac/src/sycoca/kbuildservicefactory.cpp#L320
 [kserviceoffer-order]: https://github.com/KDE/kservice/blob/db76d6a61922c2d2b6977615f7c148c17df53bac/src/services/kserviceoffer.cpp#L59-L76
