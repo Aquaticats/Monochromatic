@@ -876,25 +876,18 @@ fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_deletion(
     assert!(fs::metadata(&link).is_ok(), "and the link resolves");
 }
 
-/// Only an unfinished version survives because the other root forwards to it,
-/// and the link names the version this
-/// run deletes:
-/// the link must go rather than outlive its target,
-/// since an unfinished install is not something `current` may name.
+/// A link that names a version that is not there goes,
+/// because a run that judges the link at all may not leave it naming nothing:
+/// the crate keeps only versions whose install did not finish,
+/// so no finished version of it stays for the link to be moved to.
 #[test]
-fn prune_removes_a_link_that_names_its_own_deletion_when_only_an_unfinished_version_stays() {
+fn prune_removes_a_link_that_names_a_version_that_is_not_there() {
     let duo = Duo::new();
     fs::write(
         &duo.rig.scope.lock_file,
         "{\"schemaVersion\":1,\"tools\":{}}",
     )
     .expect("a lock that names nothing");
-    finish_install(
-        &version_directory(&duo.repository_root(), GIT_CRATE, "0.4.4"),
-        GIT_CRATE,
-        "0.4.4",
-        &[GIT_BIN],
-    );
     // 0.4.5 is still being written: its program is there and cargo's record is not, so it counts as unfinished.
     write_executable(
         &version_directory(&duo.repository_root(), GIT_CRATE, "0.4.5")
@@ -902,46 +895,34 @@ fn prune_removes_a_link_that_names_its_own_deletion_when_only_an_unfinished_vers
             .join(GIT_BIN),
     );
     symlink("0.4.4", current_link(&duo.repository_root(), GIT_CRATE))
-        .expect("current at the finished version");
-    fs::create_dir_all(duo.global_root().join("cargo").join(GIT_CRATE))
-        .expect("make the global crate directory");
-    symlink(
-        version_directory(&duo.repository_root(), GIT_CRATE, "0.4.5"),
-        current_link(&duo.global_root(), GIT_CRATE),
-    )
-    .expect("the global root forwards to the unfinished version");
+        .expect("current at a version that is not there");
     duo.list_own_worktree();
     prune_toolchain(&duo.rig.scope, &duo.rig.runner, &[], false).expect("pruned");
 
     let link = current_link(&duo.repository_root(), GIT_CRATE);
     assert!(
-        !version_directory(&duo.repository_root(), GIT_CRATE, "0.4.4").exists(),
-        "the finished version this run deletes goes"
-    );
-    assert!(
         version_directory(&duo.repository_root(), GIT_CRATE, "0.4.5").is_dir(),
-        "the forwarded unfinished version stays"
+        "the version whose install did not finish stays"
     );
     assert!(
         fs::symlink_metadata(&link).is_err(),
-        "the link names the deleted version and is not something an unfinished install may replace"
+        "the link names no version, and an unfinished install is not something it may name instead"
     );
 }
 
-/// A version the other root forwards to stays while a newer one is pruned,
+/// A version the other root forwards to stays while an older one is pruned,
 /// because no lock names the crate:
 /// `current` must name the newest version that stays,
-/// never the newest installed one,
 /// or a successful prune leaves it naming a directory it just removed.
 #[test]
-fn prune_points_current_at_the_newest_version_that_stays_not_the_newest_installed_one() {
+fn prune_points_current_at_the_newest_version_that_stays() {
     let duo = Duo::new();
     fs::write(
         &duo.rig.scope.lock_file,
         "{\"schemaVersion\":1,\"tools\":{}}",
     )
     .expect("a lock that names nothing");
-    for version in ["0.4.4", "0.4.5"] {
+    for version in ["0.4.4", "0.4.5", "0.4.6"] {
         finish_install(
             &version_directory(&duo.repository_root(), GIT_CRATE, version),
             GIT_CRATE,
@@ -949,7 +930,8 @@ fn prune_points_current_at_the_newest_version_that_stays_not_the_newest_installe
             &[GIT_BIN],
         );
     }
-    // The repository root runs 0.4.4, and the global root forwards to that link, so 0.4.4 is kept and 0.4.5 is not.
+    // The repository root runs 0.4.4, and the global root forwards to that link, so 0.4.4 is kept by the forward
+    // and the two newest names stay by the owner's answer.
     symlink("0.4.4", current_link(&duo.repository_root(), GIT_CRATE))
         .expect("current at the older version");
     fs::create_dir_all(duo.global_root().join("cargo").join(GIT_CRATE))
@@ -964,16 +946,12 @@ fn prune_points_current_at_the_newest_version_that_stays_not_the_newest_installe
 
     let link = current_link(&duo.repository_root(), GIT_CRATE);
     assert!(
-        !version_directory(&duo.repository_root(), GIT_CRATE, "0.4.5").exists(),
-        "the unnamed newer version is pruned"
-    );
-    assert!(
         version_directory(&duo.repository_root(), GIT_CRATE, "0.4.4").is_dir(),
         "the forwarded version stays"
     );
     assert_eq!(
         fs::read_link(&link).expect("a link"),
-        PathBuf::from("0.4.4"),
+        PathBuf::from("0.4.6"),
         "current names the newest version that stays"
     );
     assert!(fs::metadata(&link).is_ok(), "and the link resolves");
