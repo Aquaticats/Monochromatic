@@ -2339,7 +2339,7 @@ fn stage_the_resolution(
 ///  changing a path no other branch of the fixture touches,
 ///  so a `--ff-only` merge of it fast-forwards.
 /// Why:
-///  The three controls below are about a `git merge --ff-only` asked beside a merge another command left open,
+///  The three controls of this region are about a `git merge --ff-only` beside a merge another command left open,
 ///  and the ending the owner's decision promises is a merge that lands,
 ///  which a fast-forward is the plainest form of.
 ///
@@ -2354,10 +2354,18 @@ fn a_branch_ahead_of_the_branch(
 ) {
     git(fixture, repo, &["switch", "--quiet", "--create", name]);
     // The one file only this branch writes, so the fast-forward adds nothing another branch changed.
-    std::fs::write(repo.join(format!("{name}.txt")), format!("{name}.txt {name}\n")).expect("file");
+    std::fs::write(
+        repo.join(format!("{name}.txt")),
+        format!("{name}.txt {name}\n"),
+    )
+    .expect("file");
     // The message as one argument, because Git takes it as the value of `--message`.
     let message: String = format!("--message={name} work");
-    git(fixture, repo, &["commit", "--quiet", "--all", message.as_str()]);
+    git(
+        fixture,
+        repo,
+        &["commit", "--quiet", "--all", message.as_str()],
+    );
     git(fixture, repo, &["switch", "--quiet", "main"]);
 }
 
@@ -2393,12 +2401,13 @@ fn abort_the_open_merge(
 /// Why:
 ///  `merge_options.rs` forwards a `--ff-only` merge to native Git instead of completing it,
 ///  and native Git refuses every merge of a checkout that holds unmerged files at once,
-///  so this command ended with status 128 and Git's conflict words however soon the open merge ended
-///  (issue 6908).
-///  The owner's decision of 2026-12-04 makes the wrapper wait for the open merge first
-///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "A merge typed with an option the wrapper passes to Git waits for the open merge first").
-///  The red arm is this control without the wait, and it fails on the wait's first line,
+///  so this command ended with status 128 and Git's conflict words however soon the open merge ended,
+///  which is issue 6908.
+///  The owner's decision of 2026-12-04 makes the wrapper wait for the open merge first:
+///  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  section "A merge typed with an option the wrapper passes to Git waits for the open merge first".
+///  The red arm is this control without the wait,
+///  and it fails on the wait's first line,
 ///  which the command never writes while it ends at once.
 ///
 /// In TS you'd write (pseudocode):
@@ -2408,6 +2417,9 @@ fn abort_the_open_merge(
 /// ```
 #[test]
 fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
+    // The checkout that holds no open merge, which the last arm compares against; made before the binding below,
+    //  because that binding shadows the name of the function that makes a fixture.
+    let free_fixture: Fixture = fixture("merge-ff-only-free-checkout");
     let fixture: Fixture = fixture("merge-open-ff-only-waits");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     a_branch_ahead_of_the_branch(&fixture, repo.as_path(), "ahead");
@@ -2415,11 +2427,8 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
     let ahead: String = git_text(&fixture, repo.as_path(), &["rev-parse", "ahead"])
         .trim()
         .to_owned();
-    let mut command: Command = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--ff-only", "ahead"],
-    );
+    let mut command: Command =
+        wrapped_commit(&fixture, repo.as_path(), &["merge", "--ff-only", "ahead"]);
     let ended: Ended = run_acting_on_line(&mut command, THE_WAIT_LINE, &mut || {
         abort_the_open_merge(&fixture, repo.as_path());
     });
@@ -2445,13 +2454,16 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
     );
     // What Git itself makes of this command on a checkout that holds no open merge,
     //  so the control says the wait added nothing to the ending.
-    let free_fixture: Fixture = fixture("merge-ff-only-free-checkout");
     let free_repo: PathBuf = a_checkout_where_other_conflicts(&free_fixture);
     a_branch_ahead_of_the_branch(&free_fixture, free_repo.as_path(), "ahead");
     let free_ahead: String = git_text(&free_fixture, free_repo.as_path(), &["rev-parse", "ahead"])
         .trim()
         .to_owned();
-    let direct_merge: Observed = run_direct(&free_fixture, free_repo.as_path(), &["merge", "--ff-only", "ahead"]);
+    let direct_merge: Observed = run_direct(
+        &free_fixture,
+        free_repo.as_path(),
+        &["merge", "--ff-only", "ahead"],
+    );
     assert_eq!(
         direct_merge.code,
         Some(0),
@@ -2470,7 +2482,8 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
     );
     assert_eq!(
         records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges").as_path()
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
         ),
         Vec::<PathBuf>::new(),
         "and no record"
@@ -2485,14 +2498,16 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
 }
 
 /// What:
-///  The same `git merge --ff-only` asked beside an open merge that outlasts the wait
-///  is passed to Git unchanged once the wait ends,
-///  and ends as Git ends it there, with the checkout untouched.
+///  The same `git merge --ff-only` is asked beside an open merge that outlasts the wait,
+///  and it is passed to Git unchanged once the wait ends,
+///  ending as Git ends it there,
+///  with the checkout untouched.
 /// Why:
-///  The owner's decision says what a wait that outlasts the open merge gives up:
-///  "when the open merge outlasts the minute, the same refusal comes a minute later than it does today".
+///  The owner's decision gives up one thing when the open merge outlasts the minute:
+///  "the same refusal comes a minute later than it does today".
 ///  So this control compares the wrapper's ending with real Git's own on a checkout in the same state,
-///  and holds the checkout, the open merge and the refs to what they were.
+///  and holds the checkout,
+///  the open merge and the refs to what they were.
 ///  The wait is shortened by the switch the other controls of this file use,
 ///  so no control sleeps the shipping minute.
 ///
@@ -2504,6 +2519,9 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
 /// ```
 #[test]
 fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
+    // The checkout in the same state that real Git runs the command in; made before the binding below,
+    //  because that binding shadows the name of the function that makes a fixture.
+    let plain_fixture: Fixture = fixture("merge-open-ff-only-outlasts-direct");
     let fixture: Fixture = fixture("merge-open-ff-only-outlasts");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     a_branch_ahead_of_the_branch(&fixture, repo.as_path(), "ahead");
@@ -2512,11 +2530,8 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
     let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let mut command: Command = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--ff-only", "ahead"],
-    );
+    let mut command: Command =
+        wrapped_commit(&fixture, repo.as_path(), &["merge", "--ff-only", "ahead"]);
     command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
     let ended: Observed = observe(&mut command, b"");
     let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
@@ -2526,11 +2541,14 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
     );
     // The same command with real Git on a checkout in the same state,
     //  which is the answer the wrapper must add nothing to.
-    let plain_fixture: Fixture = fixture("merge-open-ff-only-outlasts-direct");
     let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
     a_branch_ahead_of_the_branch(&plain_fixture, plain_repo.as_path(), "ahead");
     leave_the_merge_of_other_open(&plain_fixture, plain_repo.as_path());
-    let theirs: Observed = run_direct(&plain_fixture, plain_repo.as_path(), &["merge", "--ff-only", "ahead"]);
+    let theirs: Observed = run_direct(
+        &plain_fixture,
+        plain_repo.as_path(),
+        &["merge", "--ff-only", "ahead"],
+    );
     let plain_said: String = String::from_utf8_lossy(theirs.stderr.as_slice()).into_owned();
     assert_eq!(
         ended.code, theirs.code,
@@ -2563,7 +2581,8 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
     );
     assert_eq!(
         records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges").as_path()
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
         ),
         Vec::<PathBuf>::new(),
         "and leaves no record"
@@ -2578,13 +2597,15 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
 }
 
 /// What:
-///  The same `git merge --ff-only` on a checkout that holds no open merge
-///  is handed to Git at once, with no wait and no line of its own.
+///  The same `git merge --ff-only` is typed on a checkout that holds no open merge,
+///  and it is handed to Git at once,
+///  with no wait and no line of its own.
 /// Why:
-///  A wait belongs to the state, not to the option:
+///  A wait belongs to the state and not to the option:
 ///  a checkout with no `MERGE_HEAD` has nothing to wait for,
 ///  so a wrapper that waited anyway would print a line about a merge that is not there.
-///  The shipping ceiling is a minute, so a wait here fails the control on its line alone
+///  The shipping ceiling is a minute,
+///  so a wait here fails the control on its line alone,
 ///  and never on the clock.
 ///
 /// In TS you'd write (pseudocode):
@@ -2602,11 +2623,7 @@ fn a_ff_only_merge_with_no_open_merge_is_forwarded_at_once_without_a_line() {
         .to_owned();
     let ended: Observed = run_commit(&fixture, repo.as_path(), &["merge", "--ff-only", "ahead"]);
     let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
-    assert_eq!(
-        ended.code,
-        Some(0),
-        "the fast-forward lands: {said}"
-    );
+    assert_eq!(ended.code, Some(0), "the fast-forward lands: {said}");
     assert!(
         !said.contains(THE_WAIT_LINE),
         "a checkout with no open merge gives this merge nothing to wait for: {said}"
