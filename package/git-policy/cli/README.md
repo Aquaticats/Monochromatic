@@ -176,6 +176,9 @@ Read-only commands,
    so the commit would land as a deletion of the whole checkout and report success
    (`SPEC.md`,
   "Private preparation").
+  Every read that builds what the commit lands asks at its own start,
+   so a copy taken after an earlier question is still refused by the read it was asked for,
+   whether the commit is built by the service or amends the branch's last commit.
   The service is started by the operating system on the first commit (socket activation),
    from the link above,
    so the release that last pointed it runs;
@@ -8823,6 +8826,8 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   under `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`:
   the gate image sets it because its fixture root is that tmpfs and never a ZFS dataset,
   `native:test:host:btrfs` sets it because its root is btrfs by definition,
+  the four rented actions set it because the root a rented machine prepares is its own btrfs filesystem,
+  never a ZFS dataset,
   and `native:test:host` leaves it unset,
   so on this ZFS host `fs_kind_tests::zfs_a_real_mount_answers_with_its_kind` reads a real dataset
   and elsewhere an unacknowledged run fails it rather than passing a control that never ran.
