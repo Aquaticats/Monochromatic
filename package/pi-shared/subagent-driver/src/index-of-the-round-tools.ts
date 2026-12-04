@@ -10,6 +10,50 @@
  */
 
 export {
+  type ClaimAttempt,
+  type ClaimHolder,
+  type ClaimHolderInFile,
+  type HeldFileClaim,
+  type HolderLiveness,
+  type LivenessReader,
+  ClaimOfAHeldFileError,
+  aProcessIsThere,
+  claimAHeldFile,
+  claimFileOfHeldFile,
+  claimHolderUnreadableLineOf,
+  claimStillHeldLineOf,
+  claimTakenOverLineOf,
+  claimUnreadableLineOf,
+  holderInAClaim,
+  holderOfThisProcess,
+  releaseTheClaim,
+  startTickInAProcessRecord,
+} from './a-claim-on-a-held-file.ts';
+export {
+  type FailedStarts,
+  type ReadFailedStarts,
+  batchInASetAsideRecord,
+  failedStartsFileOf,
+  failedStartsOf,
+  failedStartsUnreadableLineOf,
+  readsAsFailedStarts,
+  removedFailedStarts,
+  setAsideAHeldFile,
+  setAsideFileOf,
+  setAsideLineOf,
+  setAsideMovedBackLineOf,
+  wroteFailedStarts,
+} from './a-held-file-set-aside.ts';
+export {
+  type TextOfAFile,
+  parsedJSON,
+  textOfAFile,
+} from './text-of-a-file.ts';
+export {
+  type HeldBatchesOfOnePass,
+  startedTheHeldBatchesOfOnePass,
+} from './starting-the-held-batches-of-one-pass.ts';
+export {
   type HeldBatch,
   batchNameOfHeldFile,
   heldBatchesIn,
