@@ -7800,3 +7800,272 @@ whole:
 > Gives up:
 > when the open merge outlasts the minute,
 > the same refusal comes a minute later than it does today.
+
+## The owner's three answers recorded at 2026-12-04T05:41:43-05:00: the screen locker, and the name policy of issue 574
+
+Three questions went through the question tool after a gate read by Claude Sonnet of their draft,
+a second pass by the same vendor as the coordinating session and not an independent review.
+
+### Issue 6321: the wrapper keeps a short list of programs whose hidden processes do not keep a worktree
+
+While the screen is locked,
+a merge that lands a branch leaves the branch's worktree standing,
+because the KDE screen locker belongs to this account,
+hides its working folder and started after the worktree was made.
+The owner chose the option labelled "`Add a short list (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> next to the existing mount-table read,
+> the sweep reads the program name the kernel shows for a hidden process (`/proc/<pid>/comm`,
+> cut to 15 characters,
+> so the screen locker reads `kscreenlocker_g`);
+> a process whose name is on the wrapper's list is gone past instead of keeping the worktree.
+> The list starts with `kscreenlocker_g`.
+> The notice names the program and says the removal went on past a listed program,
+> not that it is outside (your 2026-11-15 wording).
+> The retry stays.
+> Stores for good:
+> one list of program names in the wrapper,
+> one more fact in the sweep's judgement,
+> one sentence each in the module doc and `SPEC.md`,
+> and controls for a listed program,
+> an unlisted one and a process that really is inside.
+> Adding a program is a change to the wrapper.
+> Gives up:
+> the rule that a process the wrapper cannot place keeps its worktree is narrowed for the listed programs,
+> so a listed program that really works in the worktree loses that folder;
+> nothing measures that the screen locker never does.
+> Any program whose first 15 characters match also matches.
+
+### Issue 574: the owner pointed at the repository's own lint rule where the session asked for a source of words
+
+The session asked which source of words a piece of a name must match to count as understood,
+with a published English list,
+the machine's dictionary and the repository's own words as the options.
+The owner chose none and wrote:
+
+> You should take a look at how our oxlint rule catches bad symbol descriptions.
+
+The rule is `no-low-information-symbol-description` of `package/oxlint-plugin/no-restricted-syntax`.
+Its own doc says how it judges:
+"The classifier is structural:
+word counts,
+casing,
+namespace shape,
+repetition,
+and a small set of grammar hooks (`no`,
+`not`,
+`because`,
+`ed`,
+`ing`).
+It uses no Shannon entropy,
+no global compression,
+and no broad vocabulary lists."
+The session had not looked for it before asking,
+against the rule that precedent in the repository is read before options are offered.
+What the session measured the same morning,
+by running that rule's classifier unchanged over every branch name of this repository:
+of 1,424 distinct names,
+670 pass,
+742 are refused for a repeated word,
+5 as a short phrase with no specificity marker,
+4 for a namespace with a short tail,
+and 3 for too few words.
+`feat/ccc-push`,
+the name issue 574 quotes,
+is refused for its short tail;
+`feat/ccc-push-retries-on-timeout` passes.
+What follows from that is put to the owner as its own question.
+
+### Issue 574: a stamp or a hash passes by a narrow rule of shape
+
+Asked for the case that pieces of a name are judged against words.
+The owner chose the option labelled "`Narrow rule (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> a piece passes without being a word if it is a date-time stamp of the shape `20261018T0503`,
+> or a run of 8 or more hexadecimal characters holding a digit.
+> Everything else is judged by the words.
+> Stores for good:
+> one stated shape with a control for each of the two.
+> Counted on the published list's allowlist (296 entries):
+> 133 need no entry,
+> 163 remain (145 words and 18 identifier-shaped pieces such as `utf8`,
+> `arm64`,
+> `step1`,
+> `5xx`,
+> which the rule refuses until listed).
+> The 8-character bound is a proposal with no measurement beside it;
+> your word is what it would cite,
+> and hashes of 4 and 5 characters (7 in this repository) are refused.
+> Gives up:
+> an abbreviation of 8 or more characters that happens to be hexadecimal and holds a digit still passes.
+
+Under a test that judges a name by its structure and matches no piece against words,
+this rule has nothing to pass;
+it stands for any part of the policy that does match words.
+
+## Two more answers of the owner, recorded at 2026-12-04T05:44:39-05:00: the name policy's test, and no new rule
+
+### Issue 574: the name policy judges a name by its structure, with the repetition test left out
+
+After the measurement of the lint rule's classifier over this repository's branch names,
+the session asked whether the name policy uses that classifier in place of any word list.
+The owner chose the option labelled "`Structure, no repetition test (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> the policy runs the lint rule's classifier on a branch or worktree name with the test for a repeated word left out,
+> and `main` and the release bot's branch `changeset-release/main` exempt by name.
+> No piece is matched against words,
+> so there is no word list,
+> no allowlist and nothing for a stamp rule to pass.
+> Stores for good:
+> one policy in the wrapper that follows the lint rule's thresholds (three words,
+> three distinct words,
+> a namespace tail of three words),
+> each stated beside the rule it comes from.
+> Measured on the 1,424 names:
+> 12 refused,
+> 10 beside the two exempt ones:
+> `bench/fs-B`,
+> `bench/fs-C`,
+> `cm-scanner-workflow`,
+> `fallow-wrap-prototype`,
+> `merge-review7`,
+> `simplify-gen-extends`,
+> `simplify-gen-includes`,
+> `simplify-includes-hand`,
+> `translation-repair`,
+> `trial/depot-20261015`.
+> Gives up:
+> an abbreviation nobody can expand passes when the name around it is long enough.
+
+The earlier answer for a narrow rule of shape has nothing to pass under this test and stays on record.
+
+### No new rule in `AGENTS.md` for questions to the owner
+
+The session proposed a new rule,
+that a question for the owner first names what the repository already runs for the same kind of judgement.
+The owner chose the option labelled "`Keep the rules as they are`",
+against the session's ranking.
+Its text,
+whole:
+
+> How it works:
+> `AGENTS.md` stays unchanged;
+> I add the step only to the form that question-drafting rounds follow and to their checker's prompt,
+> which live in scratch until the round tools move into the driver package.
+> Changes for good:
+> nothing in the repository.
+> Gives up:
+> another session that drafts a question for you has only the two existing rules,
+> which were missed here.
+
+## Three answers of the owner, recorded at 2026-12-04T05:48:50-05:00: a hook that makes no progress is ended, by the watcher
+
+On 2026-12-02 a hook of the cost-dismissal plugin read its whole log at every event and its runs filled the host's memory
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+Nothing of this repository ends a hook,
+and the owner's recorded answers on ending a process were given for the Git wrapper.
+A draft of the questions went through a gate read by Claude Sonnet,
+a second pass by the same vendor as the coordinating session and not an independent review,
+and three questions were asked through the question tool with the reader's corrected wording.
+
+### A hook of this repository's Claude Code plugins that makes no progress may be ended
+
+The owner chose the option labelled "`End it (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> when a hook run meets the test chosen in the question headed "Ends when",
+> the run and its descendants are stopped and one line names the session,
+> the process and why.
+> What it changes for good:
+> a first ending path in whichever program does it (the question headed "Who ends it"),
+> and window values measured before they ship.
+> What it gives up:
+> a legitimately slow hook is cut and its event's record is lost;
+> it is the first time this project ends a hook,
+> which differs from the answer that a person's Git hook is never ended (these hooks are this repository's own code;
+> say if you want the same rule).
+> Example,
+> measured:
+> one run of the cost-dismissal hook against the 318,906,348-byte log peaked at 846.1 MiB and a run against 2,000 lines at 17.6 MiB;
+> whether the 2026-12-02 runs had stopped making progress is not established (incident page,
+> "What is not established"),
+> so this option does not claim the pile would have been ended.
+
+### The watcher ends it
+
+The session ranked a launcher first,
+a launcher with the watcher second,
+the watcher third and the hook itself last.
+The owner chose the option labelled "`Watcher`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> `claude-cpu-watch.service` already lists every session's children every 2 seconds and tells a hook run by age and cgroup;
+> it would gain a read of `/proc/<pid>/io` and a signal.
+> What it changes for good:
+> the first signal path in a package whose README says "It ends no process and signals none";
+> no hook registration changes.
+> What it gives up:
+> its test for a hook run has a recorded false positive (a server that starts 60 seconds or more after its session reads as a hook run),
+> so an idle language server would show no progress and be ended unless that is fixed first;
+> it reads no command line,
+> so it cannot tell which hook a process is;
+> it signals a process it did not start.
+> Cost,
+> measured:
+> one pass 29.3 ms at the median against a control arm of 19.7 ms (ratio 1.49;
+> the README gives no range).
+> Example,
+> measured:
+> 66 processes met its hook-run test over a 150 second live reading,
+> 61 of them `node`;
+> what they were is not recorded,
+> so how many were hook runs is unknown.
+
+That text names the precondition itself:
+the watcher's test for a hook run is made exact before the watcher ends anything,
+so that a server which starts late and sits idle is never taken for a hook run.
+
+### A run is ended when it makes no progress
+
+The owner chose the option labelled "`No progress (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> a run is ended when it moves fewer than a stated number of bytes and uses no processor time within a stated window.
+> What it changes for good:
+> a window and a byte number,
+> measured on real hook runs before they ship;
+> the push default of 30 seconds is not a model,
+> its own comment says "no measurement or owner decision determines 30 seconds".
+> What it gives up:
+> a run that creeps along above the rate is left alone;
+> it is not established that the 2026-12-02 runs had stopped (they "slowed in swap and piled up"),
+> so this test alone does not promise that pile would have been ended.
+> Example,
+> measured:
+> in the watcher's 150 second live reading of four sessions every hook-start process was 0.0 to 0.3 seconds old when seen,
+> so a window of several seconds would not touch a hook that works;
+> the window is not measured.
+
+No value is decided by these answers.
+A window and a number of bytes are measured on real hook runs first and put to the owner with their figures.

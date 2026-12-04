@@ -404,12 +404,16 @@ impl RetryStart for Command {
 ///  The action a process had is read before such a call,
 ///  so it can go back after it.
 ///
+/// A caller outside this file reads the action before a replacement it makes itself:
+///  the commit service's own start forks and calls `execv` (`service_server_start_spawns_a_detached_process.rs`),
+///  and the scan that holds every file to putting the action back names that call too.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theActionInPlace(signal: number): Sigaction { return sigaction(signal, null); }
 /// ```
 #[cfg(unix)]
-fn the_action_in_place(signal: libc::c_int) -> libc::sigaction {
+pub(crate) fn the_action_in_place(signal: libc::c_int) -> libc::sigaction {
     // What: `std::mem::zeroed()` starts an all-zero action, which the read overwrites whole.
     // Why:  the call writes the action into this variable, so its first value never matters.
     // SAFETY: every field of `sigaction` is an integer or a set of signals, for which all zeroes are valid.
@@ -438,7 +442,7 @@ fn the_action_in_place(signal: libc::c_int) -> libc::sigaction {
 /// function putTheActionBack(signal: number, action: Sigaction): void { sigaction(signal, action, null); }
 /// ```
 #[cfg(unix)]
-fn put_the_action_back(
+pub(crate) fn put_the_action_back(
     signal: libc::c_int,
     action: &libc::sigaction,
 ) {

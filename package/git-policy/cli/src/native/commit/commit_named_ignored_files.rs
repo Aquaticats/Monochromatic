@@ -171,8 +171,14 @@ fn untracked_among<'named>(
         context.overlay.as_slice(),
         context.real_git.as_path(),
     );
+    // A pathspec mode in the environment moves what a listing matches and none of the structure this answer rests on,
+    //  and the question is asked once per named path when the reader declines here: the read tolerates a mode
+    //  (`repo_read_layout_beside_a_pathspec_mode.rs`).
     let layout: crate::repo_read_layout::RepoLayout =
-        crate::repo_read_layout::read_layout_in(cwd, overlay.as_slice())?;
+        crate::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes(
+            cwd,
+            overlay.as_slice(),
+        )?;
     // The prefix and the entries answer for one worktree, so the reading is used only where it found the worktree the
     // staging and `git add` work on. A spelling that differs costs one `check-ignore` start and no wrong answer.
     if layout.worktree_root != worktree_root {

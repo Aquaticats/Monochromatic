@@ -40,6 +40,14 @@
 #       below take their lines. No release code changed with them, so nothing here was published that a build of
 #       0.6.1-alpha.51 did not already publish.
 #
+# What changed on 2026-12-04, in the round that lets a commit start its own service: sixteen names joined
+#       the list and none left it. `landing::service_route` gained the field that names what starting the server
+#       itself needs (`Route::host`, of the published type `service::service_host_of_a_worktree struct ServiceHost`)
+#       and the field that reads `XDG_STATE_HOME`, and the start itself is published for the same reason
+#       `service::service_provision_host_and_manager` is: the executable's own control target, another crate,
+#       hands `ServerToStart` in and reads `start`'s answer. Everything else the three new files hold takes
+#       `pub(crate)`, because nothing outside this crate reads it.
+#
 # What changed on 2026-12-01, in the round that taught a landing to carry the stat data of the index a commit
 #       was staged through: two names joined the list and none left it, because a commit request and a journaled
 #       intent each name that index, and both types are read from outside this crate. The constant naming the file
@@ -97,6 +105,8 @@ foundation::wrapper_names_old_and_new const DATA_FOLDER
 invocation::effective_target struct ToolCacheDirectory
 invocation::entry fn run_process
 invocation::panic_notice fn install_payload_free_panic_hook
+landing::service_route field Route::host
+landing::service_route field RouteInputs::state_home
 lock::index_lock_evidence fn parse_pid_file_text
 policy::path_bytes fn os_from_path_bytes
 policy::policy_content enum LifecycleContent
@@ -110,10 +120,23 @@ repo_read::repository_location struct RepositoryLocation
 # integration target names that alias (`git_policy_cli::service_warm_request_control_window::PARK_VARIABLE`),
 # so the alias itself is what another crate reaches.
 service pub use service_warm_request::service_warm_request_control_window
+service::service_host_of_a_worktree struct ServiceHost
 service::service_main const EXIT_REFUSED
 service::service_main fn is_service_start
 service::service_main fn run
 service::service_main fn service_options
+service::service_server_start_by_the_wrapper fn start
+service::service_server_start_what_a_start_needs enum StartAttempt
+service::service_server_start_what_a_start_needs field ServerToStart::address
+service::service_server_start_what_a_start_needs field ServerToStart::directory
+service::service_server_start_what_a_start_needs field ServerToStart::git
+service::service_server_start_what_a_start_needs field ServerToStart::git_dir
+service::service_server_start_what_a_start_needs field ServerToStart::instance
+service::service_server_start_what_a_start_needs field ServerToStart::journal
+service::service_server_start_what_a_start_needs field ServerToStart::program
+service::service_server_start_what_a_start_needs field ServerToStart::runtime_dir
+service::service_server_start_what_a_start_needs fn ServerToStart::starter_marker
+service::service_server_start_what_a_start_needs struct ServerToStart
 worktree_clone_removal_proof_and_plan::removal_force struct RemovalForce
 worktree_clone_removal_proof_and_plan::removal_forced_acts field ForcedActs::lines
 worktree_clone_removal_proof_and_plan::removal_forced_acts field ForcedActs::the_unreadable_plan

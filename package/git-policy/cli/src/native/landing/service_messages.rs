@@ -90,10 +90,6 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
 /// which two refusals of a commit print.
 use crate::service_messages_what_a_failure_gives_a_person::the_built_commit_stands;
 
-// The words for a session that names a place and a program and still starts nothing live beside this file
-// (`service_messages_of_no_service_and_no_manager.rs`), because the rendering of every failure is at its line bound, and
-//  the arm below names their module rather than re-exporting them.
-
 /// What:
 ///  The text for a failure.
 /// Why:
@@ -131,16 +127,6 @@ pub fn render(failure: &ClientFailure) -> String {
         ClientFailure::NoActivation(platform) => format!(
             "This computer cannot start the commit service on demand, so this commit was not made. {} {NOTHING_CHANGED}",
             platform_remedy(*platform)
-        ),
-        // What: A session that names a place and a program, where nothing answered and no manager did either, is not
-        //       shown to be an account without user services, and the sentence says so instead.
-        // Why:  The sentence leads with the account's own way to a manager, because a manager this command could not ask is
-        //       what the state lacks; the limit on open files follows it as what a manager's own start of the program can
-        //       still meet (issue 6815).
-        ClientFailure::NoServiceAndNoManager {
-            program,
-        } => crate::service_messages_of_no_service_and_no_manager::no_service_and_no_manager(
-            program.as_str(),
         ),
         ClientFailure::ManagerDidNotAnswer {
             waited,

@@ -2615,6 +2615,103 @@ the session's own pause.
 A gate that cannot answer stops this command with a line:
 naming a batch a candidate on a gate's silence is how a batch is handed to another writer for no reason.
 
+### `next-free-machine-prefix`
+
+`--series`,
+`--runs-folder`,
+`--checkout-folder`,
+and `--also-used`,
+which a caller repeats for each prefix it names.
+
+A machine a wrapper round rents carries the prefix the session gave the round,
+and the project's rule for its name is the one every brief carries
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`):
+
+> Give every machine a name no round has used before:
+> a label that is gone when a branch is merged can stand again,
+> if a round gives a machine a name another round used before,
+> and six whole listings reached `main` on 2026-11-30 that way,
+> each passing a scan whose listing of live machines was empty at that moment.
+
+The sentence above is copied from that file,
+where it stands in the rule that a branch which rented a machine is scanned before every push.
+The session handed its prefixes out from a function of its own scratch folder until this command,
+and on 2026-12-02 it gave a round `xb`,
+which `main` printed as its own example label,
+so the branch scan read `main`'s example as a standing machine's name
+(`doc/handover/cli-git-rust-implementation.md`,
+the entry beginning "A machine prefix the session handed out").
+
+It prints the prefix alone on the first line,
+so a caller reads it with `head --lines=1`,
+and on the second one line naming how many prompts it read,
+how many prefixes it skipped and how many labels of `main`'s tree it skipped:
+
+```text
+uq
+504 prompt(s) read; 16 prefix(es) skipped; 39 label(s) of main's tree skipped
+```
+
+The three places a prefix is read from,
+and the shape each one is read by:
+
+- A prompt under the runs folder:
+  every file whose name ends `-prompt.md`,
+  read for the three ways a prompt names a prefix,
+  "begins `<two letters>-`",
+  "begin `<two letters>-`",
+  and "prefix `<two letters>-`".
+  A run folder of that name holds no prompt and is not read,
+  and a prompt that is gone by the time it is opened names nothing.
+- A label of `main`'s tree:
+  `git grep --extended-regexp '\b[a-z]{2}-r[0-9]+\b|--prefix [a-z]{2}-' origin/main`,
+  over the whole tree of `origin/main` and with no pathspec,
+  because a label stands in `AGENTS.md` or under `.agents/` as easily as under `package/`.
+  The session's own helper read `package` and `doc`,
+  which is narrower than the rule it serves.
+- `--also-used`,
+  which is how a machine whose prompt is gone is kept out of the walk,
+  and how a caller names a machine that still stands.
+  The three prefixes the session's helper carried by hand,
+  `uq`,
+  `uy` and `yi`,
+  were machines standing on 2026-12-02:
+  no prefix is written into this command as a list,
+  and a caller names each such machine instead.
+
+A place that could not be read is one line naming what was read and what could not be,
+and a nonzero status:
+a tree nobody read is never "no label of that prefix".
+`git grep` answers `0` for a tree with labels and `1` for a tree without one,
+and `1` is also what it answers for a pathspec it cannot use,
+so the read gives no pathspec,
+and checks that the branch is there first:
+`git rev-parse --verify --quiet origin/main`.
+Any other status,
+and anything on either stream,
+is a stop.
+The checkout the read runs in is the seam this package already reads
+(`checkoutFolderOf`,
+`src/checkout-of-a-command.ts`),
+and the prompts folder is the runs folder the other commands of this package take.
+
+The order of the walk is the caller's,
+and no record of this repository decides it,
+so `--series` names the first letters in the order to walk them,
+each with the second half `a` to `z`.
+Its default,
+`uvwxyzabcdefghijklmnopqrst`,
+is the session's own habit and not a project decision:
+it is the order the helper the session hands its prefixes out from walked on 2026-12-03,
+`u` to `z` and then `a` to `t`,
+and the handover's line that the next free machine prefix is `up`
+is that walk's answer for the prefixes it had handed out by then
+(`doc/handover/cli-git-rust-implementation.md`,
+whose state entry of 2026-12-03 names it).
+A caller that wants another series names it,
+and a walk with no free prefix left is a refusal naming the series and the places that took every prefix,
+never a guess.
+
 ### `hold-a-batch-until-every-named-round-has-merged`
 
 `--order`,
@@ -3228,6 +3325,107 @@ A launcher whose unit's state could not be read is never ended:
 a manager that could not be asked says nothing about the unit,
 and it is printed only when it is listed,
 not acted on.
+
+### `list-rented-machines-by-prefix-against-running-rounds`
+
+`--mvm`,
+the program the listing is read from,
+which must be named;
+`--backend`,
+the backend that program is asked for,
+which must be named;
+and `--runs-folder`,
+`~/temp/agent/pi-runs` by default.
+
+The command reads the listing the way a session does,
+`<mvm> --backend <backend> list`,
+through the package's own seam for running a program,
+so a stand-in program answers in a test,
+and it asks no provider anything by itself.
+
+```text
+# a stand-in listing program, a fixture runs folder, and this machine's real service manager
+listing exit 0 | machines standing: 3 | by two-letter prefix: vv:1 zz:2 | lines of another shape: 1 | lines on its error stream: 0
+rounds running: 23
+prefixes of running rounds: none
+machines whose prefix no running round names: vv zz
+  vv belongs to: cargo-shadow-cli-issue-6856-a-file-system-unmounted-between-a-trees-last-look-and-its-rename-is-no-longer-removed-or-what-is-left-is-stated
+  zz belongs to: no prompt names it
+rounds whose prompt names no machine prefix: 1
+```
+
+A rented machine bills by the second until it is destroyed,
+so a session counts what stands.
+The first line is the listing's own:
+its exit status,
+how many machines stand,
+how many rows carry each two-letter prefix,
+how many rows are of another shape,
+and how many lines the program wrote on its error stream.
+A row of another shape is a row this count does not know,
+such as a machine whose name carries no two-letter prefix,
+and it is said rather than read as a machine.
+A machine's prefix is the two letters its name begins with after the program's own `mvm-`.
+
+Then come the rounds going now,
+read from the service manager,
+and the prefixes those rounds' prompts name.
+A round's prefix is read out of the prompt its launcher handed it,
+from the words a brief writes it in:
+"a name that begins `yg-`",
+"its machines begin `xh-`" or "prefix `xh-`".
+A round whose prompt names no prefix rents no machine,
+and the last line counts those rounds as such.
+
+Then every prefix that stands while no running round names it,
+which is the state this command exists for:
+a round was killed,
+or its machine's round ended without a destroy that confirmed,
+and the listing is the only place that machine appears.
+Each such prefix carries the round whose prompt names it,
+or the words `no prompt names it`.
+
+The command prints no machine's name,
+no address and no identifier,
+no project,
+no account and no key:
+a count,
+the two letters of a prefix and a round's own name are all its lines carry.
+A listing kept as a file is what a branch scan reads as a place to mend,
+so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>` remains the way to see one round's own machines,
+and this command counts the rows of every round without naming one.
+
+A listing that ended nonzero is no count at all,
+and the command says so rather than printing a count of nothing:
+
+```text
+LISTING FAILED, NO COUNT | listing exit 1 | mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error: no machine was touched, nothing was created, deleted, started or copied, and the same command can be run again.
+```
+
+It carries the program's own line with the provider's project identifier masked as `/project/<project>`,
+prints no number of machines and no `0`,
+and exits nonzero.
+Reading the standard output alone and taking it for "no machine" is the defect this command must not repeat:
+on 2026-12-01 the wrapper's rented-machine driver read a listing that answered `500` that way,
+tried to make the machine it already had,
+and ended with `guest '<the round's machine>' already exists`
+(`package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+"Symptom").
+Issue 6829 is closed and carries the same state as its "Done means".
+
+Two more reads can fail,
+and each is said with no count rather than guessed at:
+
+```text
+ROUNDS FAILED, NO COUNT | systemctl could not list the Pi units: Failed to connect to bus: No such file or directory
+PROMPTS FAILED, NO COUNT | <the prompt's path> is not an ordinary file, so reading it would wait for a writer that may never come.
+```
+
+A manager that could not be asked says nothing about any round,
+so no prefix is read as claimed by a round that is running.
+A prompt that could not be read says nothing about the machine of its round either,
+so it is never read as a round that rents no machine.
+The command exits nonzero in each of these states.
 
 ### `list-running-pi-runs-with-their-turns`
 
