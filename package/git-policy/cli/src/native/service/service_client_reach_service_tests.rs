@@ -40,7 +40,8 @@ use crate::service_client_settings_and_watches::{
     ManagerAnswer,
     ManagerWatch,
 };
-/// The line a service greets with, and the reading of a line a service's client sent.
+/// The line a service greets with,
+/// and the reading of a line a service's client sent.
 use crate::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
@@ -50,7 +51,8 @@ use crate::service_protocol::{
     encode_service,
 };
 use crate::service_server::Bind;
-/// Reading the lines a stand-in service's client sends, and writing its greeting.
+/// Reading the lines a stand-in service's client sends,
+/// and writing its greeting.
 use std::io::{
     BufRead,
     Write,
