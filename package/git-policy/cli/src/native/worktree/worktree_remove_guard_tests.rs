@@ -2592,7 +2592,7 @@ fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
 ///  The fixture's nested repository points at a Git directory that has gone, which is the state a working copy is left in
 ///  by deleting the repository it was made from.
 #[test]
-fn a_removal_says_a_nested_repositorys_refs_cannot_be_read_and_goes_on() {
+fn a_removal_says_the_refs_of_a_nested_repository_cannot_be_read_and_goes_on() {
     let root: PathBuf = fixture("remove-guard-nested-repository-refs-unreadable");
     let (repo, worktree, common_dir): (PathBuf, PathBuf, PathBuf) =
         worktree_ignoring_a_folder(root.as_path(), "nested/\n");
