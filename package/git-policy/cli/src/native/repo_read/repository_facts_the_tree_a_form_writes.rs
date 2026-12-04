@@ -26,20 +26,13 @@ use crate::git_metadata::MetadataOutput;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repository_facts_git_provider::GitFacts;
-/// The directory the command runs in,
-///  which is where a word naming a path of the worktree is resolved.
-use crate::repository_location::effective_directory;
 /// The reading of one `git ls-tree` answer's NUL-separated paths.
 use crate::rule_worktree_dirty::nul_separated_paths;
-/// The worktree top of an identity.
-use crate::worktree_identity::worktree_root;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
     OsString,
 };
-/// `PathBuf` is an owned filesystem path of raw bytes.
-use std::path::PathBuf;
 
 /// What:
 ///  One `git ls-tree` answer:
@@ -188,14 +181,17 @@ fn tree_the_head_writes(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
 }
 
 /// What:
-///  Whether Git would read this word as a path of the worktree rather than as a tree.
+///  Whether Git reads this word as a path of the worktree rather than as a revision.
 ///  `bool` is true or false.
 /// Why:
 ///   `git checkout <path>` writes the index's entry at that path and reads no tree,
 ///  so refusing such a word would refuse a command Git runs;
-///  a word that names no entry of the worktree is the tree-ish Git either resolves or refuses.
-///  The location is one query the invocation usually asked already,
-///  so a cached answer costs no Git start.
+///  a word that names no path is the tree-ish Git either resolves or refuses.
+///  `git rev-parse` answers it in Git's own words:
+///  it prints an object name for a revision,
+///  and the word itself for a path of the working tree.
+///  One query is asked,
+///  and only where the listing already refused the word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,19 +201,19 @@ fn names_a_path_of_the_worktree(
     facts: &mut GitFacts,
     revision: &OsStr,
 ) -> bool {
-    // `let Ok(x) = ... else { return false; }` unwraps the location or answers no.
-    let Ok(location) = facts.location() else {
+    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
+    arguments.push(OsString::from("rev-parse"));
+    // `.to_os_string()` copies the word's bytes unchanged, so a name that is not UTF-8 reaches Git as it is.
+    arguments.push(revision.to_os_string());
+    // `let Ok(x) = ... else { return false; }` unwraps the answer or reads the word as no path.
+    let Ok(output) = facts.query(arguments, "whether a word names a path") else {
         return false;
     };
-    // `let Some(x) = ... else { return false; }` unwraps the worktree top or answers no.
-    let Some(root) = worktree_root(&location.identity) else {
+    if !output.success {
         return false;
-    };
-    let mut named: PathBuf = effective_directory(root, location.prefix.as_slice());
-    // `.push` appends the word unchanged, as the shell would have passed it to Git.
-    named.push(revision);
-    // `.is_ok()` is true when the entry stands there, a link included.
-    return named.symlink_metadata().is_ok();
+    }
+    // `.trim_ascii()` drops the line feed Git ends its answer with, and the bytes are compared unchanged.
+    return output.stdout.trim_ascii() == revision.as_encoded_bytes();
 }
 
 /// What:

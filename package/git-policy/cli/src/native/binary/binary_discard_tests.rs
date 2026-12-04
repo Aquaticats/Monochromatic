@@ -37,6 +37,7 @@ use super::support::{
     stub_manual_viewer,
     wrapped,
 };
+use git_policy_cli::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use git_policy_cli::rule_linked_worktree::GuardedCommand;
 use std::ffi::OsStr;
@@ -1341,12 +1342,26 @@ fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_it
             "topic",
         ],
     );
-    assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
-    assert!(
-        stderr_of(&observed).contains("local.env"),
-        "the refusal does not name the file it protects: {}",
+    // A question Git cannot answer stops the command with this crate's own engine-failure report,
+    //  the answer every unreadable repository fact gets, and never a clean worktree (`README.md`,
+    //  "A status Git cannot read stops the command instead of reading as clean").
+    assert_eq!(
+        observed.code,
+        Some(ENGINE_FAILURE_EXIT_CODE),
+        "{}",
         stderr_of(&observed)
     );
+    let said: String = stderr_of(&observed);
+    for named in [
+        "\"type\":\"engine-failure\"",
+        "\"code\":\"content-unavailable\"",
+        "`topic`",
+        "git ls-tree",
+        "`origin/topic`",
+        "--no-enforce-worktree",
+    ] {
+        assert!(said.contains(named), "{named} missing from {said}");
+    }
     assert_eq!(
         std::fs::read(found.linked.join("local.env")).expect("the person's ignored file"),
         person,
@@ -1458,6 +1473,36 @@ fn a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes() {
         !inner.exists(),
         "the clean left the repository where Git deletes it"
     );
+    remove(&fixture);
+}
+
+/// What:
+///  A `git checkout <path>` in a clean linked worktree still runs,
+///  and the file beside it is untouched.
+/// Why:
+///  Git reads that word as a path of the worktree and writes the index's entry at it,
+///  so the guard keeps reading `HEAD`'s tree for it as it always did;
+///  a reading that refused every word `git ls-tree` does not list would refuse this common command.
+///  The path case is why the guard asks Git whether the word names a path of the worktree.
+#[test]
+fn a_checkout_of_a_path_still_runs_where_the_guard_reads_head_s_tree_for_it() {
+    let fixture: Fixture = fixture("discard-checkout-of-a-path");
+    let repo: PathBuf = repository_with_ignored_work(&fixture, OsStr::new("repo"));
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    keep_ignored_work(linked.as_path());
+    let observed: Observed = run_wrapped(&fixture, linked.as_path(), &["checkout", "tracked.txt"]);
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
+    assert_eq!(
+        std::fs::read_to_string(linked.join("tracked.txt")).expect("the tracked file"),
+        "one\n"
+    );
+    assert!(ignored_work_survives(linked.as_path()));
     remove(&fixture);
 }
 
