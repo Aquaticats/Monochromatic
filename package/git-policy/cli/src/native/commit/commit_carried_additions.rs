@@ -16,7 +16,8 @@
 //! const entries = readIndex(commitIndex); entries.push(...carried); publish(writeIndex(entries));
 //! ```
 
-/// The whole file of an index, read into entries and written back:
+/// The whole file of an index,
+/// read into entries and written back:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
 use crate::index_full::{
@@ -27,6 +28,7 @@ use crate::index_full::{
 /// with the trailer the format's own checksum is.
 use crate::index_full_write::{
     Trailer,
+    checksum_of,
     write_full_index,
 };
 /// The in-process update's publication:
@@ -37,7 +39,8 @@ use crate::index_reset_publish::publish;
 /// The nine stat fields one index entry records,
 /// which is what a carried entry takes from the real index.
 use crate::index_stat::StatData;
-/// The name this step's own work is recorded under, and the note that records it.
+/// The name this step's own work is recorded under,
+/// and the note that records it.
 use crate::prepare_work_spans::{
     INDEX_CARRIED_WRITE,
     note_span,
@@ -54,11 +57,6 @@ use crate::repo_read_index::parse_index;
 use crate::repo_read_layout::ObjectFormat;
 /// The object-name length the file's trailer takes.
 use crate::repo_read_object::name_length;
-/// The SHA-1 and SHA-256 the trailer is computed with.
-use crate::subvolume_sha::{
-    sha1,
-    sha256,
-};
 /// The order two paths are compared in.
 use std::cmp::Ordering;
 /// `Path` is a borrowed filesystem path.
@@ -111,7 +109,8 @@ pub(crate) struct CarriedAddition {
 pub(crate) struct CarriedAdditions {
     /// The repository's object hash.
     pub(crate) format: ObjectFormat,
-    /// The entries to carry, in the order the selection spelled them.
+    /// The entries to carry,
+    /// in the order the selection spelled them.
     pub(crate) entries: Vec<CarriedAddition>,
 }
 
@@ -120,7 +119,8 @@ pub(crate) struct CarriedAdditions {
 ///  and answers whether the private index holds them now.
 /// Why:
 ///   The staging that runs next finds an unchanged file current by that record,
-///  which is one open, one read and one hash a file it no longer pays,
+///  which is one open,
+///  one read and one hash a file it no longer pays,
 ///  and a file whose bytes moved after it was staged still differs by its size or its times,
 ///  so the staging hashes it and the commit takes the worktree's bytes as native Git does.
 ///  A private index this process cannot read or write in the same shape declines,
@@ -181,11 +181,7 @@ fn write_additions(
     }
     let held: Vec<FullEntry> = std::mem::take(&mut index.entries);
     index.entries = with_carried(held, carried);
-    let hash: fn(&[u8]) -> Vec<u8> = if hash_length == 20 {
-        sha1_bytes
-    } else {
-        sha256_bytes
-    };
+    let hash: fn(&[u8]) -> Vec<u8> = checksum_of(additions.format);
     // Git reads a correct checksum whatever `index.skipHash` says, so the file always ends with its own.
     let Some(written) = write_full_index(&index, &hash, Trailer::Hashed) else {
         return false;
@@ -201,7 +197,8 @@ fn write_additions(
 ///  and no mark and no monitor's word.
 /// Why:
 ///   A carried path is a resolved entry the selection may restage,
-///  so it holds no intent-to-add, skip-worktree or assume-unchanged mark of its own,
+///  so it holds no intent-to-add,
+///  skip-worktree or assume-unchanged mark of its own,
 ///  and it is hashed by the staging rather than vouched for by a monitor.
 ///
 /// In TS you'd write (pseudocode):
@@ -271,32 +268,4 @@ fn with_carried(
         at_carried += 1;
     }
     return merged;
-}
-
-/// What:
-///  The SHA-1 of the index's bytes as the trailer `write_full_index` appends.
-/// Why:
-///   A repository whose object format is SHA-1 ends its index with SHA-1,
-///  and a reader of it trusts nothing else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sha1Bytes = (data: Uint8Array) => sha1(data);
-/// ```
-fn sha1_bytes(bytes: &[u8]) -> Vec<u8> {
-    return sha1(bytes).to_vec();
-}
-
-/// What:
-///  The SHA-256 of the index's bytes as the trailer `write_full_index` appends,
-///  the sibling `sha1_bytes` covers the other format.
-/// Why:
-///   A repository whose object format is SHA-256 ends its index with SHA-256.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sha256Bytes = (data: Uint8Array) => sha256(data);
-/// ```
-fn sha256_bytes(bytes: &[u8]) -> Vec<u8> {
-    return sha256(bytes).to_vec();
 }

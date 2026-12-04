@@ -454,7 +454,8 @@ fn a_pass_over_many_candidates_sends_their_request_lines_in_runs() {
 /// What:
 ///  The carry of a named selection of staged additions starts no `update-index` at all.
 /// Why:
-///  The carry used to hand Git one `--cacheinfo` per entry, in starts of 200 entries,
+///  The carry used to hand Git one `--cacheinfo` per entry,
+///  in starts of 200 entries,
 ///  and every one of those starts wrote entries with no stat data,
 ///  which made the staging that followed hash every carried file again.
 ///  The entries are written into the private index in process now,

@@ -439,11 +439,14 @@ struct Counted {
     added: Vec<String>,
 }
 
-/// A repository whose added `*.txt` files are each cleaned through a filter that appends one line to a counter per file
-/// it cleans, the line being the first line of the content it cleaned, with those files staged and an index file's own
-/// record of them.
+/// A repository whose added `*.txt` files are each cleaned through a filter,
+/// which appends one line to a counter per file it cleans,
+/// the line being the first line of the content it cleaned,
+/// with those files staged and a recorded index of them.
 /// Why a clean filter counts hashing:
-/// Git runs a clean filter only for content it reads, so a line in the counter is one file Git hashed, and the line names
+/// Git runs a clean filter only for content it reads,
+/// so a line in the counter is one file Git hashed,
+/// and the line names
 /// which bytes that path had when it was hashed.
 fn counted_repository(name: &str) -> Counted {
     let root: PathBuf = fixture(name);
@@ -514,7 +517,8 @@ fn counted_repository(name: &str) -> Counted {
 
 /// Move one file's modification and access times `seconds` into the past.
 /// Why:
-/// Git calls an entry racy when its record is as new as the index file, and a racy entry is hashed whatever it records,
+/// Git calls an entry racy when its record is as new as the index file,
+/// and a racy entry is hashed whatever it records,
 /// so a fixture that wants a recorded entry trusted gives its files an age.
 fn aged(
     repo: &Path,
@@ -570,9 +574,11 @@ fn stat_rows(listing: &str) -> Vec<String> {
     return rows;
 }
 
-/// Git hashes one carried addition whose bytes changed after it was staged, and none whose bytes did not.
+/// Git hashes one carried addition whose bytes changed after it was staged,
+/// and none whose bytes did not.
 /// Why:
-/// the carried entry records what the real index hashed, so the staging finds every unchanged file current.
+/// the carried entry records what the real index hashed,
+/// so the staging finds every unchanged file current.
 #[test]
 fn a_clean_filter_counts_only_the_paths_changed_since_they_were_staged() {
     let counted: Counted = counted_repository("staged-additions-cleaned-count");
@@ -613,7 +619,8 @@ path ({}), and it ran over these bytes: {}",
     remove(counted.root.as_path());
 }
 
-/// A carried entry records the stat data the real index recorded for it, so the file it describes is found current.
+/// A carried entry records the stat data the real index recorded for it,
+/// so the file it describes is found current.
 #[test]
 fn a_carried_entry_records_the_stat_data_the_real_index_recorded() {
     let counted: Counted = counted_repository("staged-additions-recorded-stat");
@@ -695,8 +702,9 @@ fn the_carried_entries_and_the_landed_tree_are_the_ones_the_real_index_holds() {
     remove(counted.root.as_path());
 }
 
-/// An addition staged under an ignore rule commits, and a named ignored file no index entry holds is the refusal's own
-/// input, with its code and both ways forward.
+/// An addition staged under an ignore rule commits,
+/// and a named ignored file that no index entry holds is the refusal's input,
+/// with its code and both ways forward.
 #[test]
 fn an_ignored_addition_commits_and_an_unstaged_one_is_refused_with_its_code() {
     let (root, repo, indexes, base) = scenario("staged-additions-ignored-both-ways");
@@ -775,8 +783,8 @@ fn worktree_object(
 
 /// An intent-to-add entry leaves the private index holding the worktree's bytes of the path it marks.
 /// Why:
-/// the mark carries no stat data and a reset alone would keep it, so the copy clears it before the reset writes the
-/// base's own entry there.
+/// the mark carries no stat data and a reset alone would keep it,
+/// so the copy clears it before the reset writes the base's own entry there.
 #[test]
 fn an_intent_to_add_entry_still_stages_the_named_file_from_the_worktree() {
     let (root, repo, indexes, base) = marked_repository("staged-additions-marked-intent-to-add");
@@ -831,7 +839,8 @@ fn a_skip_worktree_entry_still_stages_the_named_file_from_the_worktree() {
 
 /// A carried addition whose name holds a glob character stages under the caller's own literal pathspec mode.
 /// Why:
-/// the staging start carries the caller's pathspec words, and literal mode is the one that reads `*` as itself.
+/// the staging start carries the caller's pathspec words,
+/// and literal mode is the one that reads `*` as itself.
 #[test]
 fn a_carried_addition_whose_name_holds_a_glob_character_stages_under_literal_pathspecs() {
     let (root, repo, indexes, base) = scenario("staged-additions-literal-mode");
@@ -869,10 +878,11 @@ fn a_carried_addition_whose_name_holds_a_glob_character_stages_under_literal_pat
     remove(root.as_path());
 }
 
-/// A split index's staged addition is still carried, through Git's own listing, and the tree it writes is the real
-/// index's own.
+/// A split index's staged addition is still carried through Git's own listing,
+/// and the tree it writes is the real index's own.
 /// Why:
-/// the in-process reader declines a split index, because its own file holds only the entries added since the split.
+/// the in-process reader declines a split index,
+/// because its own file holds only the entries added since the split.
 #[test]
 fn a_split_index_carries_its_staged_addition_and_writes_the_same_tree() {
     let (root, repo, indexes, base) = marked_repository("staged-additions-split-index");

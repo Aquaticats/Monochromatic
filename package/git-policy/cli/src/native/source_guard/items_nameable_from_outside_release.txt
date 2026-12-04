@@ -3302,6 +3302,7 @@ index::index_full fn parse_full_index
 index::index_full struct FullEntry
 index::index_full struct FullIndex
 index::index_full_write enum Trailer
+index::index_full_write fn checksum_of
 index::index_full_write fn write_full_index
 index::index_reset fn reset_paths
 index::index_reset_file fn reset_index_file
