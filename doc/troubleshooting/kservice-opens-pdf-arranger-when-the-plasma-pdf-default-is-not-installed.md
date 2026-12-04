@@ -3,7 +3,7 @@
 Record pending owner review.
 Claude Code diagnosed and changed the default on 2026-12-04T10:03:33-05:00
 and checked the result through KService's own lookup.
-Nobody has yet double-clicked a PDF in Dolphin since the change.
+The owner double-clicked a PDF in Dolphin afterwards and reported at 2026-12-04T10:34:31-05:00 that it opened in Helium.
 
 ## Symptom
 
@@ -231,9 +231,9 @@ Tradeoffs:
   this fixes PDFs alone.
 - If `helium.desktop` disappears,
   KService skips the line and the alphabetical order returns without any message.
-- An app that Dolphin already has open may keep its old answer until KService notices the change;
-  the probe was a fresh process,
-  so a running Dolphin was not checked.
+- An app that Dolphin already has open may keep its old answer until KService notices the change.
+  The owner's double-click opened Helium,
+  but whether that Dolphin window was opened before or after the change was not recorded.
 
 ## What does not work
 
