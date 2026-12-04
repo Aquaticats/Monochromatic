@@ -48,6 +48,19 @@ fn folder(name: &str) -> PathBuf {
 }
 
 /// What:
+///  The longest a child of these controls is waited for once it has been asked to end.
+/// Why:
+///  The child is this control's own and has been killed,
+///  so the wait presents no risk of its own;
+///  the bound only keeps a child the kernel holds from holding the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000;
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
+
+/// What:
 ///  A stand-in for the manager's client program that records the words it was given,
 ///  and exits `status`.
 /// Why:
@@ -418,7 +431,11 @@ fn a_probe_whose_child_cannot_be_reaped_answers_within_its_bound() {
             told.send("the ending began");
         std::thread::sleep(Duration::from_secs(2));
         let _killed: std::io::Result<()> = child.kill();
-        let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+        let _reaped: std::io::Result<std::process::ExitStatus> =
+            crate::process::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                A_CHILD_ENDS_WITHIN,
+            );
     };
     let began: Instant = Instant::now();
     let answered: bool = probe_with(program.as_path(), Box::new(ended));

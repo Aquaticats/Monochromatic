@@ -49,6 +49,18 @@ fn folder(name: &str) -> PathBuf {
 const A_CONTROLS_OWN_WAIT: Duration = Duration::from_secs(1);
 
 /// What:
+///  The longest a child of these controls is waited for once it has been asked to end.
+/// Why:
+///  Each child here is the control's own and has been killed,
+///  so the bound only keeps a child the kernel holds from holding the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000;
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
+
+/// What:
 ///  A holder of this control's own,
 ///  in a process group and a session of its own,
 ///  which is what a process number the kernel has given to another command would name.
@@ -482,10 +494,18 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
     if stranger_running {
         let _killed: std::io::Result<()> = stranger.kill();
     }
-    let _reaped: std::io::Result<std::process::ExitStatus> = stranger.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        crate::process::child_waited_for_within_a_ceiling::wait_within(
+            stranger,
+            A_CHILD_ENDS_WITHIN,
+        );
     if !service_ended {
         let _also_killed: std::io::Result<()> = service.kill();
-        let _also_reaped: std::io::Result<std::process::ExitStatus> = service.wait();
+        let _also_reaped: std::io::Result<std::process::ExitStatus> =
+            crate::process::child_waited_for_within_a_ceiling::wait_within(
+                service,
+                A_CHILD_ENDS_WITHIN,
+            );
     }
     std::mem::forget(greeter);
     assert!(

@@ -533,6 +533,21 @@ pub(super) const ALLOWED: &[Allowed] = &[
               that awaits the greeting",
     },
     Allowed {
+        file: "service/service_server_start_through_the_manager.rs",
+        rule: "thread-start",
+        why: "the ending and reaping of a probe child the bound overtook, on a thread of its own so a child inside an \
+              uninterruptible call cannot hold the command; a job of the blocking pool replaces it when the commit's start is a \
+              task",
+    },
+    Allowed {
+        file: "service/service_server_start_through_the_manager.rs",
+        rule: "blocking-sleep",
+        why: "the pause between two looks at the probe child, on the synchronous commit command's own thread: the start runs \
+              where `provision` ran, no task awaits it, and the whole wait ends at `PROBE_WAIT` (2 s), which the control \
+              `a_probe_that_does_not_answer_in_time_is_no_manager` shows. The entry goes when the commit's start is a task that \
+              awaits the probe",
+    },
+    Allowed {
         file: "service/service_server_start_spawns_a_detached_process.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at the middle process, which forks and exits in a few system calls, and the pause of the \

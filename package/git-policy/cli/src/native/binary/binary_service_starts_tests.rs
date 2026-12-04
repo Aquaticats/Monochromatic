@@ -21,6 +21,7 @@
 //! ```
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -467,7 +468,23 @@ fn commit_with_a_manager_of_this_session(
         "DBUS_SESSION_BUS_ADDRESS",
         format!("unix:path={}", runtime.join("bus").display()),
     );
-    return command.output().expect("the wrapped commit runs");
+    // What: the commit is waited for under the bound every commit of this target carries, so a wrapper that never ends fails here and not at the run's own end.
+    // Why:  the command already runs under `/usr/bin/timeout`; this wait carries the same bound as its own ceiling.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, Duration.fromSecs(COMMIT_BOUND_SECONDS));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    return git_policy_cli::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        ceiling,
+    )
+    .expect("the wrapped commit runs");
 }
 
 /// What:
