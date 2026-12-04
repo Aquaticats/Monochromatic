@@ -62,6 +62,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
 };
+use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::write_the_finished_record;
 use std::sync::OnceLock;
 
 /// What:
@@ -184,7 +185,8 @@ fn the_ordered_removal(
             //  process this command started in place, and the plan the child rereads is the one the entry
             //  just wrote, so the order asks after the plan and before its first destroy.
             //  The refusals a read can make were made before the unmount instead, by the same arm's
-            //  `before_the_clone_leaves_its_slot`, so this ask meets a holder that appeared in between.
+            // `the_read_and_its_refusals_before_the_locks_answer`,
+            // so this ask meets a holder that appeared in between.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -351,6 +353,28 @@ impl TheRestOfTheRemoval for TheRestOfOneRemoval<'_> {
                 // report.set(done.lines());   // the second call would keep the first
                 // ```
                 let _kept: Result<(), Vec<String>> = self.report.set(done.lines());
+                // What: the record of this hand-over gains what the report it kept came to.
+                // Why: the child removed the binding the receipt's reader starts from,
+                // so the report reaches nobody afterwards unless the record the command wrote
+                // under this slot's name says work is left
+                // (round C7 of the unmount build plan; `the_record_of_a_handed_on_removal.rs`).
+                // The judgement is the report's own (`TheRemovalDone::names_something_a_person_has_to_do`),
+                // and no printed line of the report changes.
+                // A write that fails leaves the record the command wrote without a finish,
+                // so no later command of this slot names the report:
+                // the child has no terminal left to say it in,
+                // and the work itself stands in the lines file the report was filed in.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // writeTheFinishedRecord({ commonDir, slot, cloneGuid, namesWork: done.namesSomethingAPersonHasToDo() }).catch(() => {});
+                // ```
+                let _recorded: Result<(), String> = write_the_finished_record(
+                    self.input.entry.common_dir,
+                    self.input.entry.slot,
+                    self.entered.plan.facts.clone_guid,
+                    done.names_something_a_person_has_to_do(),
+                );
                 // What: the answer that the removal's last steps finished, in the value a receipt carries.
                 // Why:  the receipt's grammar has one word for a rest that finished, and the report travels
                 //  beside it rather than inside it.

@@ -182,6 +182,10 @@
 //!   the receipt the act's child filed,
 //!   read under the plan's own two identities,
 //!   and nothing stored.
+//! - `the_record_of_a_handed_on_removal.rs`:
+//!   the small record one handed-on removal leaves under its slot's name,
+//!   its two writes and its end,
+//!   and the one line a command prints from it.
 //! - `removal_completion_inputs.rs`:
 //!   everything one whole removal drives,
 //!   as named seams a control answers without a pool.
@@ -312,6 +316,7 @@ pub mod the_failed_acts_receipt_line;
 pub mod the_failed_acts_receipt_sentence;
 pub(crate) mod the_holder_refusals_before_the_unmount;
 pub mod the_lock_a_removal_refuses;
+pub(crate) mod the_record_of_a_handed_on_removal;
 pub(crate) mod the_scan_as_the_arm_asks_about_it;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;
