@@ -27,7 +27,9 @@ and the survey of issue 6373.
 
 These stood in the coordinating session's scratch folder,
 `kept-survey-tables-2026-12-02`,
-which the machine's daily cleaner empties a day after a file's last change.
+which the machine's daily cleaner empties a day after a file's last change
+(`AGENTS.md`,
+rule `SXD`).
 A docs run copied them here on 2026-12-04.
 They are other agents' readings and the session's working files,
 not requirements,
@@ -78,7 +80,7 @@ The reports of the rounds that turned the verdicts into briefs:
 
 The repository is public,
 so a file that is copied here is brought to the project's rule for what a push may hold
-(`AGENTS.md`,
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 "Committing",
 and the decision record `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "A destroyed machine's label may stay in evidence").
