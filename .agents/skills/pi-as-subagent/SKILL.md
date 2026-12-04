@@ -309,7 +309,8 @@ so such an agent keeps a brief of at most 1,500 words that a successor can work 
 and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
 (`mise run //package/pi-shared/subagent-driver:report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer`
 with `--mark-tokens=250000` reads that figure from a transcript and waits for it to pass;
-the command is where the script that read it until 2026-12-04 lives now, by issue 6876).
+the command is where the script that read it until 2026-12-04 lives now,
+by issue 6876).
 The record,
 with what the pools were doing that evening:
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

@@ -49,7 +49,8 @@ and the tests use one per wait inside a polling loop.
   then the next.
   A stop has to name the file it belongs to,
   and the lines have to keep the order the caller wrote its transcripts in,
-  so the lines are collected in one order and printed once, whole or not at all.
+  so the lines are collected in one order and printed once,
+  whole or not at all.
 - The test polling helpers (`src/drive-pi-subagent.unit.test.ts`,
   `src/connection-to-pi.unit.test.ts`,
   `src/record-of-pi-run.unit.test.ts`):

@@ -3151,7 +3151,8 @@ with a brief of at most 1,500 words for the successor:
 > which a script reads from the agent's transcript.
 
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-section "The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred, and the answer on who merges",
+section "The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred,
+and the answer on who merges",
 lines 6245 to 6248.)
 The page's own measurement of what the mark buys is at lines 6225 and 6226:
 "Had no answer read more than 250,000 tokens,
@@ -3190,7 +3191,8 @@ and a line that is not JSON is a write the transcript has not finished.
 With `--mark-tokens`,
 `--bound-seconds`,
 `--period-seconds`
-(120 by default, the session's own pause)
+(120 by default,
+the session's own pause)
 and the transcripts,
 it waits until one transcript's newest answer has read more than the mark,
 naming that transcript and its counts,
@@ -3217,7 +3219,8 @@ because a count of zero answers reads as an agent that has answered nothing:
 ```
 
 It reads token counts alone.
-No message's text is read out, kept or printed,
+No message's text is read out,
+kept or printed,
 and a line the parser refused is counted without the parser's own message,
 which quotes the text it could not read.
 A transcript holds every word a subagent read and wrote,
