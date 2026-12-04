@@ -3485,6 +3485,7 @@ invocation::entry_zfs_slot_commands fn before_a_prune
 invocation::entry_zfs_slot_commands fn before_a_repair
 invocation::entry_zfs_slot_commands fn move_refusal_of
 invocation::escape_hatch const BRANCH_WORKTREE_ESCAPE_HATCH
+invocation::escape_hatch const NAME_DESCRIPTION_ESCAPE_HATCH
 invocation::escape_hatch const WORKTREE_COPY_ESCAPE_HATCH
 invocation::escape_hatch const WORKTREE_ENFORCEMENT_ESCAPE_HATCH
 invocation::external_git_command fn alias_run_directory
