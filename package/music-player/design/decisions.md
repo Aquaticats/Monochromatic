@@ -245,7 +245,8 @@ Per the MD3 list spec (one-line 56,
  three-line 88).
  Line one is the track
 title;
- line two is `duration · true-peak` (e.g. `4:35 · −1.2 dBTP`),
+ line two is `duration · true-peak` (e.g.
+ `4:35 · −1.2 dBTP`),
  tabular numerals.
 Note added 2026-10-06:
  line two is now what the supporting-line template yields (D81),
@@ -820,7 +821,8 @@ this behaviour is Android-only by nature.
  and a posture-agnostic layout (tabletop-b).
 **Amended 2026-12-03 by the human.**
 Asked after a first build hid the text of the row on the hinge instead of moving the row,
-the human answered "Row hops the hinge, but only the edge of text avoids hinge",
+the human answered "Row hops the hinge,
+but only the edge of text avoids hinge",
 and chose "All text keeps off the hinge" over the track list only.
 So in tabletop posture a row hops past the hinge only when its text would touch the hinge band,
 and the clearance is measured from the text's edges:
@@ -878,6 +880,12 @@ The band is the platform's fold bounds widened to D110's 7.5 mm floor (110 px on
 because the platform reports the half-opened hinge as a line of no height:
 adopted from the first build,
 open to the human's veto.
+The human answered at 2026-12-03T21:00:36-05:00 through the question tool:
+"Keep 7.5 mm" for the band,
+and "Keep all four" for the smaller choices asked with it,
+two of which are E3's:
+the top bars stay above the hinge and never hop,
+and a folder-grid cell that the hinge crosses moves whole.
 
 ---
 
@@ -4270,7 +4278,8 @@ and ruled on its conflicts.
   giving `ylan`),
   the first recomposition at
   13 ms,
-  the effect that placed the caret at 22 ms and the recomposition showing it at 27 ms. A field fed a
+  the effect that placed the caret at 22 ms and the recomposition showing it at 27 ms.
+  A field fed a
   `TextFieldValue` can only take a new value at composition,
   one frame at the earliest,
   so no composition-based
@@ -5206,11 +5215,16 @@ so the deck still does not re-lay itself out while the person browses (D18).
 Applies to desktop and Android.
 Prototype captures:
 `questions/render/ui-fix/p360-cap0-full1-*.avif`.
+The Shuffle label always reserves room for the check mark,
+so its width never changes with the selected mode:
+kept by the human at 2026-12-03T21:00:36-05:00 ("Keep all four",
+asked through the question tool with three other veto-open choices).
 
 ### D136. The mode control spans the seek row, and in one row the Shuffle segment takes the width left (2026-12-02)
 
 The human answered option 2 of the same form with:
-"expand, but the outside of the modes selector should always align with the outside of 0:04 and 3:47".
+"expand,
+but the outside of the modes selector should always align with the outside of 0:04 and 3:47".
 So in every arrangement the mode control's outer left edge lines up with the outer left edge of the elapsed time label,
 and its outer right edge with the outer right edge of the total time label.
 In one row the Repeat,
@@ -5234,7 +5248,8 @@ The human answered on 2026-12-03 (asked through the question tool after the cros
 "Align only on its own row".
 So in very wide windows,
 where the transport buttons and the mode control share one line,
-that line stays as it was (the one-row control hugs its content beside the transport, D18),
+that line stays as it was (the one-row control hugs its content beside the transport,
+D18),
 and the edge alignment applies whenever the mode control has a row of its own.
 Applies to desktop and Android.
 
@@ -5278,12 +5293,17 @@ the label stays:
 asked on 2026-12-02T22:52-05:00,
 the human chose "Hide only if the title then fits" over hiding it whenever the title is cut.
 Applies to desktop and Android.
+On Android the folder button reads "Open" and keeps that word as its spoken name when the label hides:
+kept by the human at 2026-12-03T21:00:36-05:00 ("Keep all four",
+asked through the question tool with three other veto-open choices).
 
 ### D140. Audio focus after a phone call is out of scope (2026-12-03)
 
-The human, 2026-12-03,
+The human,
+2026-12-03,
 on the audio focus check after a phone call that the targetSdk 37 device runs had left for them:
-"not in scope, ever".
+"not in scope,
+ever".
 No check,
 test,
 capture or release step covers audio focus after a call,
