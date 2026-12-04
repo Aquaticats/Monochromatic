@@ -48,6 +48,12 @@
 #       hands `ServerToStart` in and reads `start`'s answer. Everything else the three new files hold takes
 #       `pub(crate)`, because nothing outside this crate reads it.
 #
+# What changed on 2026-12-04, in the round that makes the manager an enhancement of the base's start: one name
+#       joined the list and none left it. `service::service_server_start_what_a_start_needs` gained the field that
+#       names the manager's client program a start may ask (`ServerToStart::manager`), which is published because the
+#       executable's own control target builds a `ServerToStart` and says which manager that start is handed. Every
+#       other name the two new files hold takes `pub(crate)`, because nothing outside this crate reads it.
+#
 # What changed on 2026-12-01, in the round that taught a landing to carry the stat data of the index a commit
 #       was staged through: two names joined the list and none left it, because a commit request and a journaled
 #       intent each name that index, and both types are read from outside this crate. The constant naming the file
@@ -133,6 +139,7 @@ service::service_server_start_what_a_start_needs field ServerToStart::git
 service::service_server_start_what_a_start_needs field ServerToStart::git_dir
 service::service_server_start_what_a_start_needs field ServerToStart::instance
 service::service_server_start_what_a_start_needs field ServerToStart::journal
+service::service_server_start_what_a_start_needs field ServerToStart::manager
 service::service_server_start_what_a_start_needs field ServerToStart::program
 service::service_server_start_what_a_start_needs field ServerToStart::runtime_dir
 service::service_server_start_what_a_start_needs fn ServerToStart::starter_marker

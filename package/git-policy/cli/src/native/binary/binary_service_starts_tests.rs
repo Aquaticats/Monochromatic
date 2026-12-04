@@ -21,6 +21,7 @@
 //! ```
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -307,6 +308,7 @@ fn two_starts_at_once_leave_one_service() {
         journal: fixture.root.join("journal"),
         git: PathBuf::from("/usr/bin/git"),
         program: PathBuf::from(super::support::service_executable()),
+        manager: None,
     };
     let one = server.clone();
     let two = server.clone();
@@ -343,6 +345,258 @@ fn two_starts_at_once_leave_one_service() {
         written.matches("started release=").count(),
         1,
         "one server's lines are in the log, not two: {written}"
+    );
+    leave(&address, runtime.as_path(), &fixture);
+}
+
+/// What:
+///  A `systemd-run` stand-in for this control's fixture that records the words it was given
+///  and then does what `--scope` does:
+///  it runs the command after the `--`.
+/// Why:
+///  A control that needs this machine's manager cannot have one,
+///  and what the wrapper hands the manager is the whole subject:
+///  the probe's words and the service's own words after it.
+///  It is a stand-in written here and says so;
+///  the round's container run answers the same question with the real program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = join(fixture.root, 'manager-calls.txt'); writeStandIn(join(fixture.root, 'bin/systemd-run'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${record}'\nwhile [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done\n[ "$#" -gt 0 ] && shift\nexec "$@"\n`); return record;
+/// ```
+fn a_manager_that_runs_the_command(fixture: &Fixture) -> PathBuf {
+    // What: the file the stand-in appends every word list to.
+    // Why: the control reads it to see what the wrapper asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = join(fixture.root, 'manager-calls.txt');
+    // ```
+    let record: PathBuf = fixture.root.join("manager-calls.txt");
+    // What: the program's path, in the first folder of the command's `PATH`.
+    // Why: the wrapper finds the manager's client there and nowhere else in this fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = join(fixture.root, 'bin/systemd-run');
+    // ```
+    let program: PathBuf = fixture.root.join("bin/systemd-run");
+    std::fs::write(
+        program.as_path(),
+        format!(
+            "#!/bin/sh\n# The words this start asked the manager for.\nprintf '%s\\n' \"$*\" >> '{record}'\n# Past the `--`, the command the manager would run as its scope's own child.\nwhile [ \"$#\" -gt 0 ] && [ \"$1\" != \"--\" ]; do shift; done\n[ \"$#\" -gt 0 ] && shift\nexec \"$@\"\n",
+            record = record.display()
+        ),
+    )
+    .expect("the stand-in is written");
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the stand-in runs");
+    return record;
+}
+
+/// What:
+///  A `systemd-run` stand-in that records the words it was given and then never answers,
+///  as a manager re-reading its units does not.
+/// Why:
+///  The probe's bound is the only thing that ends such a wait,
+///  and what the control then proves is that the base's start ran instead.
+///  The stand-in `exec`s the sleep,
+///  so the child the probe ends is the sleep itself and nothing outlives the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = join(fixture.root, 'manager-calls.txt'); writeStandIn(join(fixture.root, 'bin/systemd-run'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${record}'\nexec sleep 30\n`); return record;
+/// ```
+fn a_manager_that_never_answers(fixture: &Fixture) -> PathBuf {
+    // What: the file the stand-in appends every word list to.
+    // Why: the control proves the probe was asked and the service was not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = join(fixture.root, 'manager-calls.txt');
+    // ```
+    let record: PathBuf = fixture.root.join("manager-calls.txt");
+    // What: the program's path, in the first folder of the command's `PATH`.
+    // Why: the wrapper finds the manager's client there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = join(fixture.root, 'bin/systemd-run');
+    // ```
+    let program: PathBuf = fixture.root.join("bin/systemd-run");
+    std::fs::write(
+        program.as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{record}'\n# The `exec` makes the sleep the probe's own child, so the bound's ending ends it.\nexec sleep 30\n",
+            record = record.display()
+        ),
+    )
+    .expect("the stand-in is written");
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the stand-in runs");
+    return record;
+}
+
+/// What:
+///  A commit whose command may ask a manager:
+///  the runtime directory is named,
+///  and the bus address lies inside it,
+///  which is what makes the manager this session's own.
+/// Why:
+///  The gate compares the bus socket's directory with the runtime directory,
+///  and nothing listens on that file:
+///  the stand-in interpreter never speaks the protocol.
+///  No bus of this machine is named or reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const command = wrappedCommit(fixture, repo, ['commit', '-m', 'subject', '--', 'a.txt']); command.env('XDG_RUNTIME_DIR', runtime); command.env('DBUS_SESSION_BUS_ADDRESS', `unix:path=${runtime}/bus`); return command.output();
+/// ```
+fn commit_with_a_manager_of_this_session(
+    fixture: &Fixture,
+    repo: &Path,
+    runtime: &Path,
+) -> Output {
+    let mut command: std::process::Command =
+        wrapped_commit(fixture, repo, &["commit", "-m", "subject", "--", "a.txt"]);
+    command.env("XDG_RUNTIME_DIR", runtime);
+    // What: an address inside the runtime directory, on a file nothing listens at.
+    // Why:  the gate reads the address's directory and never connects, so no bus is needed.
+    command.env(
+        "DBUS_SESSION_BUS_ADDRESS",
+        format!("unix:path={}", runtime.join("bus").display()),
+    );
+    // What: the commit is waited for under the bound every commit of this target carries, so a wrapper that never ends fails here and not at the run's own end.
+    // Why:  the command already runs under `/usr/bin/timeout`; this wait carries the same bound as its own ceiling.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, Duration.fromSecs(COMMIT_BOUND_SECONDS));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    return git_policy_cli::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        ceiling,
+    )
+    .expect("the wrapped commit runs");
+}
+
+/// What:
+///  With a manager of this session there,
+///  the server is started as a scope of it,
+///  and the commit lands.
+/// Why:
+///  This is the whole of what the enhancement gives:
+///  the service's cgroup is the scope's,
+///  so a kill under memory pressure in the command's own cgroup cannot end it,
+///  and the words prove the base's own service words travel inside the manager's.
+///  One service answers,
+///  which the log's single start line proves:
+///  the base did not start a second one beside the scope's.
+#[test]
+fn with_a_manager_of_this_session_the_service_is_started_as_its_scope() {
+    let (fixture, repo, runtime) = prepared("starts-through-the-manager");
+    let calls: PathBuf = a_manager_that_runs_the_command(&fixture);
+    let met: Instant = Instant::now();
+    let committed: Output =
+        commit_with_a_manager_of_this_session(&fixture, repo.as_path(), runtime.as_path());
+    assert!(
+        committed.status.success(),
+        "the commit lands through a scope: {}",
+        String::from_utf8_lossy(committed.stderr.as_slice())
+    );
+    assert_eq!(subject(&fixture, repo.as_path()), "subject");
+    let asked: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
+    assert!(
+        asked.contains("--user --scope"),
+        "the manager's own words are used: {asked}"
+    );
+    assert!(
+        asked.contains("-- /bin/true"),
+        "the probe comes first: {asked}"
+    );
+    assert!(
+        asked.contains("service run --path"),
+        "and the start it then makes carries the base's own service words: {asked}"
+    );
+    let address: Bind = address_of(runtime.as_path(), repo.as_path());
+    assert!(
+        the_address_is_there(&address),
+        "the service listens where the base says: {address:?}"
+    );
+    let log: PathBuf = the_log_beside(runtime.as_path(), repo.as_path());
+    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
+    assert_eq!(
+        written.matches("started release=").count(),
+        1,
+        "exactly one service started, the scope's, and the base started none beside it: {written}"
+    );
+    assert!(
+        met.elapsed() < Duration::from_secs(120),
+        "the whole start is bounded: {:?}",
+        met.elapsed()
+    );
+    leave(&address, runtime.as_path(), &fixture);
+}
+
+/// What:
+///  With a manager that does not answer in time,
+///  the result is exactly the base's:
+///  one server,
+///  the same files,
+///  one commit.
+/// Why:
+///  An enhancement that can fail a commit is not one;
+///  the probe's bound is what makes a busy manager
+///  (one re-reading its units answers after the reload,
+///  which took 139,770 ms once on this machine)
+///  cost a first commit at most `PROBE_WAIT` and nothing at all afterwards.
+///  What the command pays is the bound and nothing more,
+///  which the elapsed time states.
+#[test]
+fn with_a_manager_that_does_not_answer_in_time_the_base_starts_the_service() {
+    let (fixture, repo, runtime) = prepared("starts-manager-too-slow");
+    let calls: PathBuf = a_manager_that_never_answers(&fixture);
+    let began: Instant = Instant::now();
+    let committed: Output =
+        commit_with_a_manager_of_this_session(&fixture, repo.as_path(), runtime.as_path());
+    let took: Duration = began.elapsed();
+    assert!(
+        committed.status.success(),
+        "the commit lands with a manager that does not answer: {}",
+        String::from_utf8_lossy(committed.stderr.as_slice())
+    );
+    assert_eq!(subject(&fixture, repo.as_path()), "subject");
+    assert!(
+        took < Duration::from_secs(120),
+        "and within the command's own bound: {took:?}"
+    );
+    let asked: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
+    assert!(
+        asked.contains("-- /bin/true"),
+        "the probe was asked: {asked}"
+    );
+    assert!(
+        !asked.contains("service run"),
+        "the manager that did not answer was not asked to start the service: {asked}"
+    );
+    let address: Bind = address_of(runtime.as_path(), repo.as_path());
+    assert!(
+        the_address_is_there(&address),
+        "the address is the base's: {address:?}"
+    );
+    let log: PathBuf = the_log_beside(runtime.as_path(), repo.as_path());
+    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
+    assert_eq!(
+        written.matches("started release=").count(),
+        1,
+        "exactly one server started, and it is the base's: {written}"
     );
     leave(&address, runtime.as_path(), &fixture);
 }
