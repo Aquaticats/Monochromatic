@@ -102,8 +102,27 @@ The step:
    with no stored credential and no catalog network;
 4. holds the composed answer to the control,
    then to "a positive whole number on both halves";
-5. writes the pair into `src/pi-fallback-limits.generated.ts` through a rename,
+5. writes the pair into `src/pi-fallback-limits.generated.ts` through a partial file of its own,
+   named after its process and a random part and created exclusively,
+   then renamed over the module,
    with the text `src/render-pi-fallback-limits-module.ts` renders.
+
+Two runs of the step at once are ordinary,
+not rare:
+the package's `lint` starts a type check and a linter,
+and each of those runs the step.
+Each run's partial has a name of its own,
+so one run's rename never takes another's file away,
+and both runs end without an error whichever renames last.
+The text is the same for the same release,
+so which rename lands last decides nothing about what the module holds.
+A partial a killed run left behind is read by nobody,
+and no run removes it:
+the next run names its own partial and writes beside it,
+so the leftover stays in `src/` until someone removes it.
+It is ignored by Git,
+because this package's `.gitignore` ignores the module and every partial beside it.
+A run whose own rename fails removes its own partial before it throws.
 
 Nothing in the generated file is typed by a person.
 Its two numbers are the values the step read,
