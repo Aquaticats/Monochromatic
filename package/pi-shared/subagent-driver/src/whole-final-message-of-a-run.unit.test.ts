@@ -13,6 +13,7 @@ import { execFile, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -269,6 +270,44 @@ await describe({
         },);
         expect(ran.status,).toBe(1,);
         expect(ran.stderr,).toContain('never-run: no finished run in',);
+      },
+    },),
+    it({
+      name: 'names a summary that is not a JSON object, because the session it would name cannot be read from it',
+      fn: async () => {
+        await using folder = await makeFolder({ namesASession: true, },);
+        /**
+         The summary a tool other than the driver wrote, which is no JSON object at all.
+         */
+        await writeFile(join(folder.runFolder, 'summary.json',), 'not json',);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({ runFolder: folder.runFolder, },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stderr,).toContain('is not valid JSON',);
+      },
+    },),
+    it({
+      name: 'says a session that holds no assistant message ended with none to read',
+      fn: async () => {
+        await using folder = await makeFolder({ namesASession: true, },);
+        /**
+         The summary, which names the session file this test rewrites.
+         */
+        const summary = JSON.parse(await readFile(join(folder.runFolder, 'summary.json',), 'utf8',),) as {
+          sessionStats: { sessionFile: string }
+        };
+        /**
+         The session file Pi wrote, holding only its own start-up record and no message.
+         */
+        await writeFile(summary.sessionStats.sessionFile, `${JSON.stringify({ type: 'session', version: 1, },)}\n`,);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({ runFolder: folder.runFolder, },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr,).toContain('holds no assistant message',);
       },
     },),
     it({

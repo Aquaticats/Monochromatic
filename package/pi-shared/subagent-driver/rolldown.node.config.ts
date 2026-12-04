@@ -54,6 +54,13 @@ const config: NodeFlavorConfig = nodeConfig({
       './src/resume-one-ended-round-with-a-note-from-the-session.ts',
     'write-a-prompt-and-its-batch-entry-from-a-frame':
       './src/write-a-prompt-and-its-batch-entry-from-a-frame.ts',
+    // The three commands the coordinating session's remaining scratch helpers became on 2026-12-03, so no launcher of a
+    // session lives in a folder that expires (issue 6370).
+    'print-the-whole-final-message-of-a-run': './src/print-the-whole-final-message-of-a-run.ts',
+    'list-unmerged-branches-of-finished-rounds': './src/list-unmerged-branches-of-finished-rounds.ts',
+    'list-the-notes-a-run-was-sent-and-whether-pi-took-each':
+      './src/list-the-notes-a-run-was-sent-and-whether-pi-took-each.ts',
+    'send-a-note-to-each-run-named': './src/send-a-note-to-each-run-named.ts',
   },
 },);
 

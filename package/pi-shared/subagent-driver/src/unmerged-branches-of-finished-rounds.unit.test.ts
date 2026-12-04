@@ -91,8 +91,13 @@ async function makeFolder({
   ],);
   await Promise.all(promptedRounds.map(async function writePrompt(round,) {
     // The prompt of the round that names no branch writes no branch, which is the state the command names rather than lists.
-    await writeFile(join(runs, `${round}-prompt.md`,), `# ${round}\n\nWorktree \`/w\`, `
-      + (round === 'no-branch-round' ? 'made from `main`;' : `branch \`feat/${round}\`, made from \`main\`;`) + '\n',);
+    /**
+     The line the prompt writes, which names the branch of every round but the one that names none.
+     */
+    const branchLine = (round === 'no-branch-round')
+      ? 'made from `main`;'
+      : `branch \`feat/${round}\`, made from \`main\`;`;
+    await writeFile(join(runs, `${round}-prompt.md`,), `# ${round}\n\nWorktree \`/w\`, ${branchLine}\n`,);
   },));
   await Promise.all(finished.map(async function makeRun(round,) {
     /**
@@ -257,14 +262,19 @@ await describe({
         /**
          The resume's prompt, which names the same branch as the prompt it resumes.
          */
-        await writeFile(join(folder.runs, 'ended-unmerged-round-resume-2-a-note-prompt.md',), '# the resume\n\n'
-          + 'Worktree `/w`, branch `feat/ended-unmerged-round`, made from `main`;\n',);
+        await writeFile(join(folder.runs, 'ended-unmerged-round-resume-2-a-note-prompt.md',), [
+          '# the resume',
+          '',
+          'Worktree `/w`, branch `feat/ended-unmerged-round`, made from `main`;',
+          '',
+        ].join('\n',),);
         /**
          What the listing printed.
          */
         const ran = await runTheListing({ folder, },);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout.match(/UNMERGED: ended-unmerged-round/g,),).toHaveLength(1,);
+        expect(ran.stdout,).toContain('UNMERGED: ended-unmerged-round',);
+        expect(ran.stdout.split('UNMERGED: ended-unmerged-round',),).toHaveLength(2,);
         expect(ran.stdout,).toContain('1 of 1 finished rounds',);
       },
     },),
@@ -280,7 +290,7 @@ await describe({
          */
         await writeFile(join(folder.bins, 'git',), [
           '#!/usr/bin/env bash',
-          'if [ "$1" = "fetch" ]; then printf "%s\\n" "no such remote" >&2; exit 2; fi',
+          String.raw`if [ "$1" = "fetch" ]; then printf '%s\n' "no such remote" >&2; exit 2; fi`,
           `if [[ "$*" == *"feat/merged-round"* ]]; then printf '%s\\n' '${A_MERGE}'; exit 0; fi`,
           'exit 0',
         ].join('\n',),);

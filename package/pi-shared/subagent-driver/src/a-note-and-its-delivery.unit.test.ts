@@ -191,8 +191,20 @@ await describe({
         },);
         expect(sent.status,).toBe(0,);
         expect(sent.stdout,).toContain(`PUBLISHED: ${folder.run} a-note.txt`,);
-        expect(await readFile(join(folder.run, 'inbox', 'a-note.txt',), 'utf8',),).toBe(A_NOTE,);
-        expect(await readdir(join(folder.run, 'inbox',),),).toEqual(['a-note.txt',],);
+        /**
+         The note's path in the inbox, which is the file a run's driver reads.
+         */
+        const notePath = join(folder.run, 'inbox', 'a-note.txt',);
+        /**
+         The note the inbox holds under its own name.
+         */
+        const published = await readFile(notePath, 'utf8',);
+        expect(published,).toBe(A_NOTE,);
+        /**
+         Every entry the inbox holds, which is the note's own name and no dot name left behind.
+         */
+        const entries = await readdir(join(folder.run, 'inbox',),);
+        expect(entries,).toEqual(['a-note.txt',],);
       },
     },),
     it({
@@ -213,7 +225,11 @@ await describe({
         },);
         expect(sent.status,).toBe(1,);
         expect(sent.stderr,).toContain('holds no feed.jsonl',);
-        expect(await readdir(join(folder.run, 'inbox',),),).toEqual([],);
+        /**
+         The inbox the refused note left as it was.
+         */
+        const entries = await readdir(join(folder.run, 'inbox',),);
+        expect(entries,).toEqual([],);
       },
     },),
     it({
@@ -237,7 +253,11 @@ await describe({
         expect(sent.status,).toBe(1,);
         expect(sent.stdout,).toContain(`PUBLISHED: ${started.run} a-note.txt`,);
         expect(sent.stderr,).toContain(`${notStarted.run}: the note is not published:`,);
-        expect(await readfileOrNothing(join(notStarted.run, 'inbox', 'a-note.txt',),),).toBe('',);
+        /**
+         The inbox of the refused run, which the note never reached.
+         */
+        const refusedInbox = await readdir(join(notStarted.run, 'inbox',),);
+        expect(refusedInbox,).toEqual([],);
       },
     },),
     it({
@@ -272,7 +292,11 @@ await describe({
         },);
         expect(climbing.status,).toBe(1,);
         expect(climbing.stderr,).toContain('holds no "/"',);
-        expect(await readdir(join(folder.run, 'inbox',),),).toEqual([],);
+        /**
+         The inbox neither refused name left a file in.
+         */
+        const entries = await readdir(join(folder.run, 'inbox',),);
+        expect(entries,).toEqual([],);
       },
     },),
     it({
@@ -392,24 +416,3 @@ await describe({
     },),
   ],
 },);
-
-/**
- Reads a file, or answers empty text when it is not there.
-
- @param file - path to read
-
- @returns the file's text, or empty text
-
- @example
- ```ts
- const text = await readfileOrNothing('/runs/a-1/inbox/a-note.txt');
- ```
- */
-async function readfileOrNothing(file: string,): Promise<string> {
-  try {
-    return await readFile(file, 'utf8',);
-  }
-  catch {
-    return '';
-  }
-}
