@@ -3277,14 +3277,15 @@ fn a_ff_only_merge_with_no_open_merge_is_forwarded_at_once_without_a_line() {
 }
 
 /// What:
-///  A command word that is not UTF-8 text:
-///  `byte`, then `x`,
+///  A command word that is not UTF-8 text,
+///  which is one byte and then `x`,
 ///  as one argument of a Git start.
 /// Why:
 ///  `merge_options.rs` reads a word that does not start with a dash whether or not it is text,
 ///  and Git takes the word's own bytes,
 ///  so a control of a commit whose name is not text has to build the argument from bytes and cannot spell it.
-///  The value is made up: it stands for no program's output, only for a word a command line can hold.
+///  The value is made up,
+///  and it stands for no program's output but only for a word a command line can hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3302,12 +3303,14 @@ fn a_word_that_is_not_text(byte: u8) -> OsString {
 ///  prints the manual page and exits 0,
 ///  and the wrapper does not wait first.
 /// Why:
-///  A help request makes no merge: Git prints the page and changes nothing,
+///  A help request makes no merge,
+///  because Git prints the page and changes nothing,
 ///  and a person in the middle of a merge asks for exactly that to read what the next step is.
-///  Since the forwarded wait fell on every line Git reads as a merge, this form waited the minute where it answered at
-///  once before, which is the defect this control holds shut.
-///  The comparison is a checkout with no open merge,
-///  so the control says what the wrapper adds to Git's own answer, which is nothing.
+///  Since the forwarded wait fell on every line Git reads as a merge,
+///  this form waited the minute where it answered at once before,
+///  which is the defect this control holds shut.
+///  The control says what the wrapper adds to Git's own answer,
+///  and what it adds is nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3356,14 +3359,16 @@ fn a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait() {
 ///  asked while another merge is open in the same checkout,
 ///  waits for that merge to end and is then passed to Git as it was typed.
 /// Why:
-///  `merge_options.rs` reads such a word as the merge's commit, and `merge_isolation_round.rs` could not turn it into a
-///  text reference,
-///  so it was handed to Git before any wait and refused at once beside an open merge (measured: status 128 and Git's
-///  unmerged-files refusal, `keep/probe-a-commit-word-that-is-not-text.txt`).
+///  `merge_options.rs` reads such a word as the merge's commit,
+///  and `merge_isolation_round.rs` could not turn it into a text reference,
+///  so it was handed to Git before any wait and refused at once beside an open merge,
+///  which is status 128 and Git's unmerged-files refusal
+///  (`keep/probe-a-commit-word-that-is-not-text.txt`).
 ///  The owner's answer of 2026-12-04 makes every form of such a merge wait first,
 ///  and this is the one form whose word the wrapper cannot read.
 ///  On a free checkout Git refuses the word itself (`not something we can merge`),
-///  so the control asserts the wait and the pass-on, and compares the ending with real Git's in the same state.
+///  so the control asserts the wait and the pass-on,
+///  and compares the ending with real Git's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
