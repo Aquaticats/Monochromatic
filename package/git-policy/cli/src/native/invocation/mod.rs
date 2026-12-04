@@ -133,13 +133,15 @@ pub mod real_git;
 /// Wrapper self-exclusion for one PATH candidate.
 pub mod real_git_candidate;
 
-/// The real Git that the commit service's unit file records,
-/// read as the fallback when `PATH` offers none.
+/// The record of the real Git a worktree's commit service runs,
+/// beside the socket,
+/// and the unit text an earlier release's service records it in,
+/// both read as the fallback when `PATH` offers none.
 pub mod real_git_record;
 
 /// The one resolution of the real Git every start uses:
 /// `PATH`,
-/// then the Git the commit service's unit records.
+/// then the Git a record names.
 pub mod real_git_resolution;
 
 /// The marker every start of real Git carries:

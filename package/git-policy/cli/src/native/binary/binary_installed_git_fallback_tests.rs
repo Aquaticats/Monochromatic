@@ -27,6 +27,7 @@
 use super::support::{
     Fixture,
     Observed,
+    REAL_GIT,
     bounded,
     copy_executable,
     executable,
@@ -584,4 +585,119 @@ fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_keeps_the_sto
         );
     }
     remove(&fixture);
+}
+
+/// What:
+///  The one file beside this worktree's socket whose name ends `.git`,
+///  which is the record of the real Git the worktree's service runs.
+/// Why:
+///  The control's subject is a file that appears beside the address,
+///  so it finds that file the way a person would,
+///  rather than importing the name it is written under:
+///  a control that imported the name could not say that it found one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theRecordBeside(runtime, repo) // the entry of the instance folder whose name ends '.git'
+/// ```
+fn the_record_beside(
+    runtime: &Path,
+    repo: &Path,
+) -> PathBuf {
+    let instance: String =
+        git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
+    let folder: PathBuf = runtime.join(git_policy_cli::service_instance::SOCKET_DIRECTORY);
+    let mut found: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
+        .expect("the folder this worktree's service files sit in")
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .filter(|path| {
+            return path.to_string_lossy().ends_with(".git")
+                && path.to_string_lossy().contains(instance.as_str());
+        })
+        .collect();
+    assert_eq!(
+        found.len(),
+        1,
+        "one record beside the address, named after the instance: {found:?}"
+    );
+    return found.remove(0);
+}
+
+/// What:
+///  A commit starts this worktree's service,
+///  the service writes the real Git it runs beside its socket as `<instance>.git`,
+///  and a later command whose `PATH` offers no real Git reads that file back and runs the Git it names.
+/// Why:
+///  This is the whole move of row `S8`:
+///  the record of the real Git leaves the unit's `ExecStart` line and becomes the server's own file,
+///  because nothing provisions a unit once a command starts the service itself
+///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+///  the commit service is started by the wrapper itself).
+///  Nothing is started from the record but the Git it names:
+///  the wrapper starts that file as Git,
+///  and the record is never run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { fixture, repo, runtime } = prepared('record-beside-socket'); commit(fixture, repo, runtime);
+/// expect(readFileSync(theRecordBeside(runtime, repo), 'utf8').split('\n')[0]).toBe('/usr/bin/git');
+/// const later = runWithOnly(fixture, repo, [wrapperDirectory], runtime, ['--version']);
+/// expect(later.code).toBe(0); expect(later.stderr).toContain(notice); expect(later.stdout).toContain('git version');
+/// ```
+#[test]
+fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_command_reads_it_back()
+{
+    let (fixture, repo, runtime) = super::service_starts::prepared("record-beside-socket");
+    let committed: std::process::Output =
+        super::service_starts::commit(&fixture, repo.as_path(), runtime.as_path());
+    assert!(
+        committed.status.success(),
+        "the first commit starts the service itself: {}",
+        String::from_utf8_lossy(committed.stderr.as_slice())
+    );
+    let record: PathBuf = the_record_beside(runtime.as_path(), repo.as_path());
+    let written: String = std::fs::read_to_string(record.as_path())
+        .expect("the server writes the record of the real Git it runs beside the socket it bound");
+    assert_eq!(
+        written,
+        format!("{REAL_GIT}\n"),
+        "the record is one line, and its first line is the real Git's absolute path"
+    );
+    let wrapper_directory: PathBuf = fixture.root.join("bin");
+    let observed: Observed = run_with_only(
+        &fixture,
+        repo.as_path(),
+        &[wrapper_directory.as_path()],
+        runtime.as_path(),
+        &["--version"],
+    );
+    let text: String = words(&observed);
+    assert_eq!(observed.code, Some(0), "{text}");
+    // What: Git's own answer, compared with the answer the same Git gives when it is run directly.
+    // Why:  The record must name the real Git, and no version figure typed into this control can say that.
+    let directly: Observed = observe(
+        super::support::direct(&fixture)
+            .current_dir(repo.as_path())
+            .args(["--version"]),
+        b"",
+    );
+    assert!(
+        observed.stdout.starts_with(directly.stdout.as_slice()),
+        "the Git the record names answers the command, and the wrapper's own announcement follows it: {}",
+        output(&observed)
+    );
+    assert!(
+        text.starts_with(NOTICE_LEAD),
+        "the notice leads standard error: {text}"
+    );
+    assert!(
+        text.contains(record.to_string_lossy().as_ref()),
+        "the notice names the file it read: {text}"
+    );
+    let address: git_policy_cli::service_server::Bind =
+        super::service_starts::address_of(runtime.as_path(), repo.as_path());
+    super::service_starts::leave(&address, runtime.as_path(), &fixture);
 }
