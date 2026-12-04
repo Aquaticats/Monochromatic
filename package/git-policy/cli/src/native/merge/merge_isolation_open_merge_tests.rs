@@ -295,8 +295,9 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
     );
     assert!(
         text.contains(
-            "If that merge is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command \
-             keeps it on its side reference and names that reference."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
+             the side reference goes; if what you typed would conflict there, it keeps the saved merge on its side reference \
+             and names it."
         ),
         "the first line says what the next git command does after that merge is concluded: {text}"
     );
