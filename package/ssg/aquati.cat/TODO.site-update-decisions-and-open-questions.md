@@ -406,6 +406,13 @@ and anything on AWS, Fastly or the server.
   Design section "Corrections from the owner's Ubuntu 24.04 server";
   record `doc/troubleshooting/systemd-sysupdate-255-on-ubuntu-24-04-reads-only-conf-files.md`.
 
+- 2026-12-04T07:46:08-05:00, answered by the owner through the question tool:
+  "Everything matched. I'm just before "At the first publish"."
+  So the key check printed `Good signature`,
+  and the corrected updater, transfer, seed and Caddy blocks all matched their Expect lines on the server.
+  The session dispatched the first publish at that commit:
+  run 47337251580, commit `e3b3f06f85750093fdb2b9d63f7d6489252dc118`, `dry-run=false`.
+
 - Where the work stands, 2026-12-04T07:18:55-05:00: everything but the server is set up and tested,
   the publish workflow passed a dry run on a GitHub runner, and the release-age exemption for `@fastly/js-compute` 4.4.2 is gone (lock unchanged).
   Open, in order: the owner runs the corrected "Before the first publish" from the runbook on the server and says so
