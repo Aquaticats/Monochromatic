@@ -51,15 +51,18 @@ fn region_of(words: &[&str]) -> Vec<OsString> {
 /// ```
 #[test]
 fn a_silent_region_leaves_the_answer_to_the_configuration() {
-    for command in [
-        GuardedCommand::CheckoutPaths,
-        GuardedCommand::SwitchForce,
-        GuardedCommand::ResetHard,
-        GuardedCommand::ReadTree,
-        GuardedCommand::RestoreWorktree,
+    for (command, words) in [
+        (GuardedCommand::CheckoutPaths, vec!["topic"]),
+        (
+            GuardedCommand::SwitchForce,
+            vec!["--discard-changes", "topic"],
+        ),
+        (GuardedCommand::ResetHard, vec!["--hard", "topic"]),
+        (GuardedCommand::ReadTree, vec!["--reset", "-u", "topic"]),
+        (GuardedCommand::RestoreWorktree, vec!["--", "sub"]),
     ] {
         assert_eq!(
-            recursion_into_submodules(command, region_of(&["--hard", "-u", "topic"]).as_slice()),
+            recursion_into_submodules(command, region_of(words.as_slice()).as_slice()),
             RecursionIntoSubmodules::Silent,
             "{command:?}"
         );

@@ -199,7 +199,9 @@ fn a_recorded_submodule_that_is_not_checked_out_is_asked_nothing() {
 /// What:
 ///  The configuration question answers false when the key is absent,
 ///  true when the repository sets it,
-///  and a repository Git cannot read is a failure.
+///  false again when the repository turns it off,
+///  and an answer outside any repository too,
+///  because `git config --get` reads the global and system scopes there.
 /// Why:
 ///  Git recurses when `submodule.recurse` is true and the region says nothing
 ///  (measured with Git 2.56.1: `reset --hard other` then replaced a submodule's tracked edit),
@@ -221,12 +223,14 @@ fn the_configuration_answers_whether_the_recursion_is_on() {
     git(repo.as_path(), &["config", "submodule.recurse", "false"]);
     let mut refused: GitFacts = facts_for(repo.as_path());
     assert!(!submodule_recursion_is_on(&mut refused).expect("the key reads"));
+    // `git config --get` reads the global and system scopes outside a repository and exits 1 for a key
+    //  nothing sets, so a folder that is no repository is answered, never failed.
     let plain: PathBuf = root.join("plain-key");
     std::fs::create_dir(plain.as_path()).expect("a plain folder");
     let mut nowhere: GitFacts = facts_for(plain.as_path());
     assert!(
-        submodule_recursion_is_on(&mut nowhere).is_err(),
-        "a folder that is no repository answers with a failure"
+        submodule_recursion_is_on(&mut nowhere).is_ok(),
+        "a folder that is no repository still has an answer from the global scopes"
     );
     remove(root.as_path());
 }

@@ -240,12 +240,14 @@ fn a_read_tree_writes_only_with_update_and_a_checkout_index_only_in_the_worktree
         ),
         ASSUME_ONLY
     );
+    // `git read-tree` has no `--update` (measured with Git 2.56.1: `error: unknown option `update'`),
+    //  so a region that spells one is refused by Git and writes nothing.
     assert_eq!(
         marks_the_form_writes_over(
             GuardedCommand::ReadTree,
             region_of(&["--reset", "--update", "topic"]).as_slice()
         ),
-        ASSUME_ONLY
+        NOTHING
     );
     assert_eq!(
         marks_the_form_writes_over(
@@ -369,7 +371,8 @@ fn every_guarded_form_answers_for_an_empty_region() {
             | GuardedCommand::RestoreWorktree
             | GuardedCommand::SwitchForce
             | GuardedCommand::Remove
-            | GuardedCommand::Move => ASSUME_ONLY,
+            | GuardedCommand::Move
+            | GuardedCommand::CheckoutIndex => ASSUME_ONLY,
             _ => NOTHING,
         };
         assert_eq!(
