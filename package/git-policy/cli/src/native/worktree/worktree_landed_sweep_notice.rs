@@ -93,7 +93,8 @@ fn record_place(one: &HandedOverWorktree) -> String {
 ///  the words say the removal went on past a listed program,
 ///  never that the program is outside the worktree,
 ///  which is the wording the owner's answer of 2026-11-15 asked for (issue 6321).
-///  What the list gives up is in the same line, so the person can decide about that folder.
+///  What the list gives up is in the same line,
+///  so the person can decide about that folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

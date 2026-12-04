@@ -81,7 +81,8 @@ pub struct RemovedWorktree {
     /// each by the name the kernel shows for it,
     /// empty when it went past none.
     /// Private because it is only ever words for a person:
-    /// the notice a merge prints is the one reader, and nothing here decides what is removed.
+    /// the notice a merge prints is the one reader,
+    /// and nothing here decides what is removed.
     pub(crate) past_programs: Vec<String>,
 }
 

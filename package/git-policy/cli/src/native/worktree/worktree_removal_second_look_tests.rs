@@ -58,7 +58,8 @@ use std::time::{
 ///  Every control here asks what keeps a worktree or what lets it go,
 ///  and none of them is about the name of a program the walk went past,
 ///  so the ledger the answer collects is one this file never reads.
-///  The name is the module's own, so each control below reads the question as it always has.
+///  The name is the module's own,
+///  so each control below reads the question as it always has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -94,10 +94,12 @@ fn a_removed_worktree_says_an_ignored_directory_went_unread() {
 ///  naming the program as the kernel shows it,
 ///  and never says the program is outside the worktree.
 /// Why:
-///  The owner's answer of 2026-12-04: the notice names the program and says the removal went on past a listed program
+///  The owner's answer of 2026-12-04:
+///  the notice names the program and says the removal went on past a listed program
 ///  (issue 6321),
 ///  and the answer of 2026-11-15 is that the gap is said in those words rather than by calling such a process outside.
-///  What the list gives up is in the same line, so a person whose program really worked there reads what it cost.
+///  What the list gives up is in the same line,
+///  so a person whose program really worked there reads what it cost.
 #[test]
 fn a_removal_that_went_past_a_listed_program_names_it_and_says_so() {
     let sweep: LandedSweep = LandedSweep {

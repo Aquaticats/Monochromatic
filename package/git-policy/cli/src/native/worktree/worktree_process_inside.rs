@@ -79,8 +79,10 @@
 //!  and taken to be outside when it started before the worktree was made,
 //!  and the reason names the process when the answer is that it may be inside.
 //!  A hidden process whose kernel-shown name is on this program's own short list is gone past instead of keeping the
-//!  worktree, which is the one narrowing of that rule and what a locked screen needs
-//!  (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE`, issue 6321).
+//!  worktree,
+//!  which is the one narrowing of that rule and what a locked screen needs
+//!  (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE`,
+//!  issue 6321).
 //!  A worktree whose made time no record names is kept as well,
 //!  and its reason says that nothing shows when the worktree was made,
 //!  because that is not the same fact as a process younger than it,
@@ -205,10 +207,14 @@ pub fn process_working_inside(
 ///   The sweep that removes a landed worktree must tell a person it went on past a program whose hidden working
 ///  folder it could not read,
 ///  so the names of those programs come back with the answer:
-///  one line per name, in the order the walk met them, and a name once however many processes run it.
-///  A name is the kernel's own, cut to the fifteen characters it keeps,
+///  one line per name,
+///  in the order the walk met them,
+///  and a name once however many processes run it.
+///  A name is the kernel's own,
+///  cut to the fifteen characters it keeps,
 ///  so the line never carries an argument a person typed.
-///  Every other answer keeps the worktree here, which is the rule of a sweep that keeps one.
+///  Every other answer keeps the worktree here,
+///  which is the rule of a sweep that keeps one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,7 +335,8 @@ fn as_the_kernel_shows(name: &str) -> &str {
 ///  the KDE screen locker hides its working folder,
 ///  starts when the screen locks,
 ///  and is therefore younger than every worktree made before that,
-///  so it kept each of them (issue 6321, twice on 2026-11-20).
+///  so it kept each of them (issue 6321,
+///  twice on 2026-11-20).
 ///  The owner's answer of 2026-12-04 is this list:
 ///  a hidden process whose kernel-shown name is on it is gone past,
 ///  and the notice says the removal went on past a listed program rather than that the program is outside the worktree.

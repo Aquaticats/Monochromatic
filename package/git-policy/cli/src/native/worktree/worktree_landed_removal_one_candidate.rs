@@ -217,7 +217,8 @@ pub(crate) enum Examined {
 ///  exactly as `worktree_remove.rs` lets a control replace them for the person's own removal.
 ///  `past` collects the name the kernel shows for each listed program the proof went past,
 ///  which the sweep prints beside its line about this worktree (issue 6321):
-///  the proof reads the process table once, and a second walk for the words could meet a different table.
+///  the proof reads the process table once,
+///  and a second walk for the words could meet a different table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

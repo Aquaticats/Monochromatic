@@ -4243,7 +4243,8 @@ A worktree whose branch a merge landed is removed by those same routes,
  and the worktree is then kept as it is kept when a process's own start cannot be read.
  A hidden process whose kernel-shown program name is on the wrapper's short list of programs is gone past instead,
  and the notice names the program and says the removal went on past a listed program:
- the list holds `kscreenlocker_g`, adding a program is a change to the wrapper and never a setting,
+ the list holds `kscreenlocker_g`,
+ adding a program is a change to the wrapper and never a setting,
  and it gives up that a listed program which really works in the worktree loses that folder
  (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/native/worktree/worktree_process_inside.rs`,
  issue 6321).
