@@ -1494,14 +1494,23 @@ fn the_installed_bytes_are_the_corrected_ones_and_the_tree_the_index_and_the_cop
     // const landed = git(['write-tree']); git(['commit-tree', landed, '-p', base, '-m', 'corrected']); git(['update-ref', 'HEAD', commit]); git(['read-tree', commit]);
     // ```
     let landed: String = git_text(repo.as_path(), &["write-tree"]);
+    // What: the commit Git makes of the private index's tree,
+    // which takes its parent and its message with the only two words it has for them.
+    // Why:  `commit-tree` refuses the long forms of both, so these stay the words Git documents.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // git(['commit-tree', landed, '-p', base, '-m', 'the corrected bytes']);
+    // ```
     let commit: String = git_text(
         repo.as_path(),
         &[
             "commit-tree",
             landed.as_str(),
-            "--parent",
+            "-p",
             base.as_str(),
-            "--message=the corrected bytes",
+            "-m",
+            "the corrected bytes",
         ],
     );
     git(repo.as_path(), &["update-ref", "HEAD", commit.as_str()]);
