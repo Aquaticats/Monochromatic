@@ -108,6 +108,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -150,6 +151,16 @@ private const val DECK_CONTROLS_GROUP: Int = 2
 
 /** Outer vertical inset above the heading and below the mode control. */
 private val DECK_VERTICAL_PADDING: Dp = 16.dp
+
+// What:     `internal const val TRANSPORT_DECK_TAG: String = "transport-deck"` names the drawn deck for tests.
+// Why:      The wiring tests measure the deck's bounds to pin the feedback overlay's distance above it (D29).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TRANSPORT_DECK_TAG = "transport-deck";
+// ```
+/** Test tag of the transport deck's outer column, which is the box the overlay floats above. */
+internal const val TRANSPORT_DECK_TAG: String = "transport-deck"
 
 // What:     `private val DECK_GROUP_SPACING: Dp = 8.dp` names the gap between deck groups.
 // Why:      The accepted cover deck uses 8dp between heading, seek, transport, and mode groups.
@@ -1814,6 +1825,7 @@ fun transportDeck(
     val hop: TabletopRowHop by remember(hopBounds, tabletopBand) { derivedStateOf { hopBounds.hop(tabletopBand) } }
     Column(
         modifier = modifier
+            .testTag(TRANSPORT_DECK_TAG)
             .background(color = containerColor)
             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
             .windowInsetsPadding(WindowInsets.navigationBars)

@@ -9,6 +9,11 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `merge_isolation_a_merge_that_is_open.rs`:
+//!   the merge another command left open in this checkout:
+//!   the `MERGE_HEAD` it wrote,
+//!   the object names that file holds,
+//!   and the look a caller makes when it must not write under it.
 //! - `merge_isolation_recovery_place.rs`:
 //!   where recovery runs Git:
 //!   the real Git and its environment,
@@ -287,6 +292,10 @@
 //!   the values an isolated merge passes between its steps.
 //! - `merge_isolation_git_reads.rs`:
 //!   the questions an isolated merge asks Git and the terminal.
+//! - `merge_isolation_open_merge_words.rs`:
+//!   the sentences a person reads about the merge another command left open.
+//! - `merge_isolation_open_merge.rs`:
+//!   the bounded wait for that merge to conclude.
 //! - `merge_isolation_dirty_paths.rs`:
 //!   the paths a merge that writes or deletes them would discard.
 //! - `merge_isolation_editor.rs`:
@@ -914,6 +923,18 @@ pub mod merge_isolation_merge_tree;
 
 /// The questions an isolated merge asks Git and the terminal.
 pub mod merge_isolation_git_reads;
+
+/// The merge another command left open in this checkout:
+/// its `MERGE_HEAD`,
+/// the object names that file holds,
+/// and the look a caller makes when it must not write under it.
+pub mod merge_isolation_a_merge_that_is_open;
+
+/// The sentences a person reads about the merge another command left open in this checkout.
+pub mod merge_isolation_open_merge_words;
+
+/// The bounded wait for the merge another command left open to conclude.
+pub mod merge_isolation_open_merge;
 
 /// The ignored untracked files of the person's that stand at the paths a merge writes,
 /// which `git status` never lists.
