@@ -383,15 +383,20 @@ fn queue_the_delete_of_one_standing_leaving(
         ));
         return;
     }
-    if let Err(reason) = queue_the_delete_again(common_dir, leaving) {
-        answer.said.push(format!(
-            "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
-            named = target.display(),
-            operand_named = crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
-        ));
-        return;
+    match queue_the_delete_again(common_dir, leaving) {
+        // This command queued the delete, so it is the one whose queueing the record counts.
+        Ok(true) => answer.queued = true,
+        // Another command of the repository queued the same delete between this one's look and its write: that command's
+        // count is the one this attempt costs, and this one says nothing about it.
+        Ok(false) => {}
+        Err(reason) => {
+            answer.said.push(format!(
+                "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
+                named = target.display(),
+                operand_named = crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+            ));
+        }
     }
-    answer.queued = true;
 }
 
 /// Controls stay out of the release executable.
