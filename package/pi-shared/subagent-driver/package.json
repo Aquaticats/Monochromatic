@@ -36,6 +36,7 @@
     "start-held-batches-at-the-writers-pace": "dist/final/node/start-held-batches-at-the-writers-pace.mjs",
     "start-batches-in-turn-and-say-which-rounds-did-not-start": "dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs",
     "say-whether-a-held-batch-may-start-this-pass": "dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs",
+    "how-many-cut-rounds-to-resume-this-pass": "dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs",
     "name-held-batches-the-pool-refuses-past-one-pass": "dist/final/node/name-held-batches-the-pool-refuses-past-one-pass.mjs",
     "hold-a-batch-until-every-named-round-has-merged": "dist/final/node/hold-a-batch-until-every-named-round-has-merged.mjs",
     "wait-for-the-rounds-a-session-acts-on": "dist/final/node/wait-for-the-rounds-a-session-acts-on.mjs",
