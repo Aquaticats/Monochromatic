@@ -110,25 +110,25 @@ and the rows that have a shortcut show it.
 
 Copy filename puts the file name on the clipboard and says so over the track list.
 
-![The copy notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/237545559bfb3a6651f7c2f89a4d99e2d037dce179ea72c0b6e8dab605bf35b3/package/music-player/asset/readme/desktop-copy-two-pane-light.avif)
+![The copy notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d40ce82a9b57a9fd5470bf4147bf80faa3e0273049ef12b27f5adb5cb2b3e0f8/package/music-player/asset/readme/desktop-copy-two-pane-light.avif)
 
-![The copy notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/638a29d7e8aaea005f75b9fc7dd85e4dbe5cdd1d8dcab5e036c997ed5266a6fb/package/music-player/asset/readme/desktop-copy-two-pane-dark.avif)
+![The copy notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/eef21db969502c1dde8e078a2f01c23acf70d740da30c5a2c54d2340327b8d7a/package/music-player/asset/readme/desktop-copy-two-pane-dark.avif)
 
 File details reports the file's name,
 its size and the folders above it.
 
-![The file details notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/3ddbc9647c2786349f5cc55a5fbd6e7ba184d0fcc72a6ffabc64f2ce7dc638ae/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
+![The file details notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/260c3ff253c7ad17c840e772eb8b149620545ed761c3958cc2485d5d631f0fc1/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
 
-![The file details notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/13fb338a8c16da036290fb6ef4c2661afed3aed5faaf7e1e93ad3400e29daeb2/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+![The file details notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/8102f72e3554700d0535a6ecc88f29b81d11ebbc77d9b0071605784c71e1c07a/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
 
 Move to trash moves the file to the system trash,
 leaves the folder one track short and offers Undo;
 the deck stops,
 because the track it played is gone.
 
-![The Undo message after Move to trash in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/58c1a0ce41d8651393b85c59bec34a0dd5ca848622faae2082870bba89f47911/package/music-player/asset/readme/desktop-trash-two-pane-light.avif)
+![The Undo message after Move to trash in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/29b5efd637d3fa8d2625b0a6d65a1d626f3d9897e70a00861c068a4c226ab96b/package/music-player/asset/readme/desktop-trash-two-pane-light.avif)
 
-![The Undo message after Move to trash in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/10528f10854451026392a45003c8f90aa89c34bb3913aa8770d3f5df97f37cb1/package/music-player/asset/readme/desktop-trash-two-pane-dark.avif)
+![The Undo message after Move to trash in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/62f60a08ba9bd12e295967cf808b9a78653bb2af982f30d12ed450529d533c5a/package/music-player/asset/readme/desktop-trash-two-pane-dark.avif)
 
 #### Key hint badges
 
@@ -163,7 +163,7 @@ names the query and tells the reader what to try instead.
 
 ![Search with no results in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/b9eb24850477aeb80fa094cadcdd62425e8d25e883eb2a0879f6f6fb45fdbe09/package/music-player/asset/readme/desktop-search-none-two-pane-light.avif)
 
-![Search with no results in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/abeacfec1138258c99265168f821833d03acfa04d43f8519b2adfcf7df39b954/package/music-player/asset/readme/desktop-search-none-two-pane-dark.avif)
+![Search with no results in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/8b21855565b6b4dc2aab1c76855251851d33237bad1f457a9c6a58a8adb8a6b6/package/music-player/asset/readme/desktop-search-none-two-pane-dark.avif)
 
 #### Settings and templates
 
@@ -185,9 +185,9 @@ its own license,
 the Slint license and every library built into it,
 which `music-player --licenses` prints as one text.
 
-![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/3159132a9b8d66300658ab7f6b733e1d648096bc5ca8af3592a73372db06b890/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/4abc12859c678620ebcb4a3ecb7e04f8c40215c9c5bbc5c3070eb5605c2041de/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
 
-![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/5577c91605ca6f9c247958b886b7ea39dc3a18533ae2738b161c39594dccdcce/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
+![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/e11694914d41bb2272b1f54c0fba9882a0576138990ad1145cddcffcf3952c4b/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
 
 A window too narrow for two panes opens a template as a page of its own,
 with the same preview,
@@ -254,7 +254,7 @@ where a folder name wider than its cell is shortened with an ellipsis in its mid
 
 ![Search on a portrait monitor in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/ba3ecbb3e147d5ea70cfff890938ac2e9e15a39a5706407232151c25e70bc92c/package/music-player/asset/readme/desktop-search-portrait-light.avif)
 
-![Search on a portrait monitor in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/64f1cd5694755e3a0728efea23a1b099e2c7027d62c47bd38f07493d13610ddb/package/music-player/asset/readme/desktop-search-portrait-dark.avif)
+![Search on a portrait monitor in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/458340282b8c0adfc0c488aac8ab65f989290bc2d6533f95ed45c86cedfa5caa/package/music-player/asset/readme/desktop-search-portrait-dark.avif)
 
 #### The smallest window
 
@@ -342,12 +342,12 @@ and Move to trash in red with its trash icon.
 File details reports the file's name,
 its size and the folders above it.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/bf2dc1ef31de69592f6af29c5302b035971972ecbd734e76f832867df3d61dee/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The file details notice on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/01f85fc04a142ddbfd414b969029f37ac75c21d39e71a7902029c973d7a63438/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The file details notice on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/66dc4c23a2f2ea288f81e4899193e36e564cbc0dbc44a470c1a1c3983d6c5566/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The file details notice on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/811201d348ecbc65658ba4b8b4b8cae7fdec01276fea0f5448afb56781740617/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The file details notice on the cover display in dark appearance">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/07f159f693722259476bd3a6fa1b2af105609c96c43ae203beb89b7a207dd1bd/package/music-player/asset/readme/android-trash-fold-cover-light.avif" width="360" alt="The Undo message after Move to trash on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/3e06d1abd22489164c782d36a660ca1ee5ede7f07d094351387e0cbacf1ad5d7/package/music-player/asset/readme/android-trash-fold-cover-dark.avif" width="360" alt="The Undo message after Move to trash on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/8754f9f292d4d78710682b88b1a99f6814db3128efd385e72f69ea29ef92777a/package/music-player/asset/readme/android-trash-fold-cover-light.avif" width="360" alt="The Undo message after Move to trash on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/c5e5176e72b751a384eaa9246a7a29ee78e3defacebf4633c024a8a08c63c46a/package/music-player/asset/readme/android-trash-fold-cover-dark.avif" width="360" alt="The Undo message after Move to trash on the cover display in dark appearance">
 
 #### Search on the cover display
 
@@ -628,7 +628,7 @@ so a label keeps its width whichever mode is selected.
 The deck shows a play control while the track is paused,
 and the playing row stays selected.
 
-![The paused deck in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/9af750f12e4c112d86b739637a829444c060e09a5513555eb7389e3c55fb5c4a/package/music-player/asset/readme/desktop-paused-two-pane-light.avif)
+![The paused deck in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/57bb7404950b4f59f60bba068e8c8a6e10977107641a77808dc2fd00d76982b0/package/music-player/asset/readme/desktop-paused-two-pane-light.avif)
 
 ![The paused deck in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/48550f6ba8c8c05de33546870cfcf8990023e869d9d95e22e2df23684f5bba4a/package/music-player/asset/readme/desktop-paused-two-pane-dark.avif)
 
@@ -644,7 +644,7 @@ whose segment carries the folder's name:
 
 ![Shuffle the folder selected in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/83f16efe83c7c89f32968f28f1ea005c39fddf7cdc01f07c4cf6afef71a1f5f7/package/music-player/asset/readme/desktop-mode-shuffle-folder-two-pane-light.avif)
 
-![Shuffle the folder selected in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/f27b47936244c3aef98d03bf954724720b65d9fcb2c805a259724f8588fa7b0b/package/music-player/asset/readme/desktop-mode-shuffle-folder-two-pane-dark.avif)
+![Shuffle the folder selected in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/b825e46b9652102d8baeecff943e8435b2dcc1f8ffcf27618f0c1f9e8965eb52/package/music-player/asset/readme/desktop-mode-shuffle-folder-two-pane-dark.avif)
 
 Shuffle all:
 

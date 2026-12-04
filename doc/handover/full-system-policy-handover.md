@@ -295,7 +295,7 @@ Unprofiled development processes remain a residual risk.
   No AppArmor cache change was needed.
   See `doc/troubleshooting/via-webhid-hidraw-uaccess.md`.
 - Later on 2026-11-27,
-  Helium crashed with `ud2` on Best Buy's geolocation **Never allow** action.
+  Helium crashed with `ud2` on a retail site's geolocation **Never allow** action.
   It crashed the same way on 2026-12-04,
   so the embedded-prompt diagnosis and the `--disable-features=GeolocationElement` workaround
   recorded here that day were wrong;
