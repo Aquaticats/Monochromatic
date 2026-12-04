@@ -10449,18 +10449,22 @@ and a copy that ended always leaves its record.
       the others stay open with a comment each.
       Both merge lanes have an owner,
       and the shadow tools have theirs.
-      The pace ceiling for Pi rounds is 26 since 2026-12-04T07:14:38-05:00,
-      raised from 22 on that morning's readings:
-      21 to 22 rounds ran for over an hour with no cut by the writer pool,
-      and the plugin that waits a short window out is merged and loaded.
-      26 is the top of the range that set off the collapse of 2026-12-02,
-      which was before that plugin;
-      the watch of one hour after the change ended at 2026-12-04T08:14:46-05:00 with no cut by the pool:
-      26 rounds ran for most of it,
-      and of the runs that ended in that hour none ended on a cut or held a rate-limit error.
-      The next raise is by the same kind of reading,
-      when rounds wait at the ceiling again;
-      a cut sends the ceiling back to 22.
+      The pace ceiling for Pi rounds is 22.
+      It stood at 26 from 2026-12-04T07:14:38-05:00 to 2026-12-04T08:31:09-05:00,
+      raised on a morning's readings with no cut at 21 to 22 rounds.
+      A watch of one hour saw no cut;
+      two minutes after it ended,
+      at 08:16:40,
+      the pool cut one run with 25 to 26 rounds running
+      (every member held,
+      the window that ended first 2.4 hours away).
+      By the kept summaries,
+      of 111 runs that ended at a ceiling of 22 since 2026-12-02T23:38-05:00 none ended on a pool cut,
+      and of 4 that ended at 26 one did,
+      so the ceiling went back.
+      Why that run met every member held while the other rounds went on is not established;
+      the cut round waits for room under the ceiling,
+      because the resume loop's pace helper holds the same 22.
       The loop that starts ended rounds again starts only rounds a provider's answer ended:
       its helper for a round whose branch conflicts with `main` was deleted by the scratch sweep,
       the loop logged nothing about it,
