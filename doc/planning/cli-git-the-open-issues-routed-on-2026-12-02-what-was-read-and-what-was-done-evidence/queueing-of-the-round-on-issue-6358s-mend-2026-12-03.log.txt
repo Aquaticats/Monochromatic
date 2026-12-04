@@ -1,0 +1,2 @@
+git-policy-cli-issue-6358-the-three-commit-shapes-outside-the-rule-are-brought-inside-it-and-land-the-same-trees : 2037 words
+order 184 | aq | 2037 w | ok, queued
