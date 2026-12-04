@@ -209,8 +209,7 @@ KService's next lookup returned `helium.desktop` without a manual `kbuildsycoca6
 `package/browser-selector/desktop-app/mise.toml` uses the same command for the types its picker declares,
 after KDE opened Calibre for an `.html` file with no default set.
 
-The desktop ID `helium.desktop` resolves to the user's own
-`~/.local/share/applications/helium.desktop`,
+The desktop ID `helium.desktop` resolves to the user's own `~/.local/share/applications/helium.desktop`,
 which shadows the packaged entry and starts Helium through `~/.local/lib/helium/launcher.ts`
 (see [Helium window freezes](helium-window-freezes.md)).
 
@@ -252,7 +251,11 @@ Nothing to file.
   and the distribution lets that default exist without Okular installed;
   that is a packaging choice,
   not a KService bug.
-- Can upstream fix it, do they support the case, would they welcome it, will they fix it, has a fix been prototyped?
+- Can upstream fix it,
+  do they support the case,
+  would they welcome it,
+  will they fix it,
+  has a fix been prototyped?
   Not reached:
   with no defect,
   there is no change to propose.
