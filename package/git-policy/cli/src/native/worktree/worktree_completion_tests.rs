@@ -1382,3 +1382,221 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
 }
 
 //endregion
+
+//region The installed bytes, and the tree, the index and the copy that must agree
+
+/// What:
+///  The bytes `a.txt` holds before its correction, whose second line and whose end the correction changes.
+/// Why:
+///   A correction that only appended a newline would pass a reader that copied the file's head,
+///  so this copy's middle differs too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BEFORE = bytes('alpha\nBETA\ngamma');
+/// ```
+const A_BEFORE: &[u8] = b"alpha\nBETA\ngamma";
+
+/// What:
+///  The bytes `a.txt` holds after its correction: a lowercase second line and one final newline.
+/// Why:
+///  The installed copy must be exactly these, at the middle and at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_AFTER = bytes('alpha\nbeta\ngamma\n');
+/// ```
+const A_AFTER: &[u8] = b"alpha\nbeta\ngamma\n";
+
+/// What:
+///  The bytes `b.txt` holds before its correction, whose end is already canonical.
+/// Why:
+///   This copy proves that a correction changing only the middle of a file reaches the worktree,
+///  which a reader that rewrote only the last line would miss.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const B_BEFORE = bytes('x\ny\nz\n');
+/// ```
+const B_BEFORE: &[u8] = b"x\ny\nz\n";
+
+/// What:
+///  The bytes `b.txt` holds after its correction: the same end, and another middle.
+/// Why:
+///  The installed copy must be exactly these, and the tree, the index and the copy must agree on them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const B_AFTER = bytes('x\nY\nz\n');
+/// ```
+const B_AFTER: &[u8] = b"x\nY\nz\n";
+
+/// What:
+///  The installed bytes are the correction's,
+///  and the landed tree, the real index and the worktree copy agree on them.
+/// Why:
+///   The bytes now travel from the pass that made them,
+///  so a control must show that what the worktree receives is what the commit landed,
+///  over corrections that change the middle of a file as well as its end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // record; land the private index's tree; read the real index from the commit; install; expect write-tree === HEAD^{tree} === no diff
+/// ```
+#[test]
+fn the_installed_bytes_are_the_corrected_ones_and_the_tree_the_index_and_the_copy_agree() {
+    // What: the two corrections whose middles differ from the bytes they replace.
+    // Why:  one changes its end too, and the other keeps its end, so neither half is untested.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const corrections = [['a.txt', A_BEFORE, A_AFTER], ['b.txt', B_BEFORE, B_AFTER]];
+    // ```
+    let corrections: [(&str, &[u8], &[u8]); 2] =
+        [("a.txt", A_BEFORE, A_AFTER), ("b.txt", B_BEFORE, B_AFTER)];
+    assert_ne!(
+        &A_BEFORE[6..10],
+        &A_AFTER[6..10],
+        "the correction of a.txt changes a byte in the middle of the file"
+    );
+    assert_ne!(
+        &B_BEFORE[2..3],
+        &B_AFTER[2..3],
+        "the correction of b.txt changes a byte in the middle of the file"
+    );
+    assert_eq!(
+        B_BEFORE[B_BEFORE.len() - 1],
+        b'\n',
+        "b.txt already ends as the policy wants it, so only its middle is corrected"
+    );
+    let root: PathBuf = fixture("worktree-completion-bytes");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    for (name, before, _after) in corrections {
+        std::fs::write(repo.join(name), before).expect("the bytes the policy read");
+    }
+    git(repo.as_path(), &["add", "--", "a.txt", "b.txt"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the bytes before"],
+    );
+    // The base the commit of the corrected tree is made against.
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    // What: the private index, which a policy pass leaves holding each correction's blob.
+    // Why:  the record and the landed tree are both read from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [name, , after] of corrections) git(['update-index', '--cacheinfo', '100644', hashObjectWrite(after), name]);
+    // ```
+    for (name, _before, after) in corrections {
+        let blob: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            repo.as_path(),
+            root.join(format!("corrected-{name}")).as_path(),
+            after,
+        );
+        git(
+            repo.as_path(),
+            &["update-index", "--cacheinfo", "100644", blob.as_str(), name],
+        );
+    }
+    let context: GitContext = git_context();
+    // What: the corrections as the pass hands them over, which is where the install's bytes come from now.
+    // Why:  the record is made from this list, and a fallback read would show as a missing correction here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changes = corrections.map(([name, before, after]) => ({ path: name, mode: 'regular', original: before, replacement: after }));
+    // ```
+    let mut changes: Vec<InstallChange> = Vec::new();
+    for (name, before, after) in corrections {
+        changes.push(InstallChange {
+            path: name.as_bytes().to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(before),
+            replacement: Rc::from(after),
+        });
+    }
+    let records: Vec<AddedPath> = selected_worktree_records(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        repo.join(".git").join("index").as_path(),
+        ObjectFormat::Sha1,
+        changes.as_slice(),
+    )
+    .expect("records");
+    assert_eq!(
+        records.len(),
+        corrections.len(),
+        "every correction whose copy still holds its bytes is recorded: {records:?}"
+    );
+    // What: the landing, as real Git makes it: the private index's tree, a commit of it, and the real index from it.
+    // Why:  the three names the control compares are the commit's tree, the index's tree and the worktree's bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landed = git(['write-tree']); git(['commit-tree', landed, '-p', base, '-m', 'corrected']); git(['update-ref', 'HEAD', commit]); git(['read-tree', commit]);
+    // ```
+    let landed: String = git_text(repo.as_path(), &["write-tree"]);
+    let commit: String = git_text(
+        repo.as_path(),
+        &[
+            "commit-tree",
+            landed.as_str(),
+            "--parent",
+            base.as_str(),
+            "--message=the corrected bytes",
+        ],
+    );
+    git(repo.as_path(), &["update-ref", "HEAD", commit.as_str()]);
+    git(repo.as_path(), &["read-tree", commit.as_str()]);
+    let installed: InstallResult = install_added_worktree_files(
+        &context,
+        repo.as_path(),
+        repo.as_path(),
+        records.as_slice(),
+        None,
+    )
+    .expect("install");
+    let mut rewritten: Vec<Vec<u8>> = Vec::new();
+    for (name, _before, _after) in corrections {
+        rewritten.push(name.as_bytes().to_vec());
+    }
+    assert_eq!(
+        installed.rewritten, rewritten,
+        "every corrected copy is rewritten"
+    );
+    assert!(
+        installed.conflicted.is_empty(),
+        "no copy conflicts: {:?}",
+        installed.conflicted
+    );
+    for (name, _before, after) in corrections {
+        assert_eq!(
+            std::fs::read(repo.join(name)).expect("the installed copy"),
+            after,
+            "{name} holds exactly the bytes the correction made"
+        );
+    }
+    let index_tree: String = git_text(repo.as_path(), &["write-tree"]);
+    let head_tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    assert_eq!(
+        index_tree, landed,
+        "the real index the landing wrote holds the landed tree"
+    );
+    assert_eq!(
+        head_tree, landed,
+        "the commit that landed is the tree the private index held"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["status", "--porcelain", "--untracked-files=no"]
+        ),
+        "",
+        "the worktree copy, the index and HEAD agree on every byte"
+    );
+    remove(root.as_path());
+}
+
+//endregion
