@@ -11917,8 +11917,12 @@ is:
 the branch has not moved,
 nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,
-and the next git command in the worktree lands it once that merge is concluded or aborted.
-Until then no command installs it,
+and the next git command in the worktree lands it once that merge is aborted.
+A conclusion moves the branch,
+so a merge that is concluded instead cannot land as it was saved:
+that command keeps its commit on the side ref it was saved on and says where it is,
+which is the ending this specification already allows for a branch that moved under a command.
+Until the open merge ends no command installs it,
 because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 The merge that is open is never touched:
 its `MERGE_HEAD`,
@@ -11934,7 +11938,9 @@ The wrapper cannot tell whose merge is open:
 a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
-and after the minute their merge is saved beside the checkout and lands once they conclude their own.
+and after the minute their merge is saved beside the checkout,
+ready to land once they abort their own and kept on its side ref,
+named, once they conclude it.
 What that costs them is the minute and the lines of the wait.
 
 A command that cannot keep the merge on a side reference does not fail either:

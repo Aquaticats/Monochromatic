@@ -5742,7 +5742,7 @@ That is another process's unfinished change to the checkout,
 which the owner's bar covers (`SPEC.md`,
 "Merges and commits never fail"),
 so the wrapper reads the state before it reads anything else,
-in `src/native/merge/merge_isolation_open_merge_state.rs`,
+in `src/native/merge/merge_isolation_a_merge_that_is_open.rs`,
 and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
 
 - `MERGE_HEAD` standing with no other operation's marker beside it is a merge that has not concluded.
@@ -5763,8 +5763,12 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
 - One that outlasts the wait leaves the second merge saved on `refs/cli-git/kept/<n>` beside its record,
   exits 0 and says in one sentence that the merge is held and behind what,
   which is what "A merge saved for a later command" describes.
-  The next git command in the worktree lands it once that merge is concluded or aborted,
-  and no command installs it before then,
+  The next git command in the worktree lands it once that merge is aborted.
+  A merge that is concluded instead moves the branch,
+  so the saved merge cannot land as it was saved:
+  that command keeps its commit on the side ref it was saved on and names it,
+  the ending a branch that moved under a command already has.
+  No command installs it before the open merge ends,
   because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 - The merge that is open is never touched:
   its `MERGE_HEAD`,
@@ -5782,7 +5786,9 @@ The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute their second merge is saved beside the checkout and lands once they conclude their own.
+and after the minute their second merge is saved beside the checkout,
+landing once they abort their own and staying on its side ref,
+named, once they conclude it.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock
