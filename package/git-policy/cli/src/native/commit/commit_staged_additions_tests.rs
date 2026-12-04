@@ -353,10 +353,12 @@ fn quoted_elements_decode_every_escape() {
     assert_eq!(unquote_c_style(b"plain"), None);
 }
 
-/// A long selection is carried in several starts.
+/// A selection longer than one `update-index` start carries its additions whole,
+/// so the carry is no longer one start per 200 entries.
 #[test]
-fn a_long_selection_is_carried_in_chunks() {
+fn a_long_selection_is_carried_whole() {
     let (root, repo, indexes, base) = scenario("staged-additions-chunks");
+    // More entries than one `update-index` start takes, so a carry that still split itself would show here.
     let count: usize = ENTRIES_PER_START + 5;
     std::fs::create_dir(repo.join("many")).expect("many");
     for number in 0..count {
@@ -486,14 +488,16 @@ fn counted_repository(name: &str) -> Counted {
             .expect("an added file");
     }
     let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    // The indexes name files inside the repository, so they are made before the record takes the repository's own path.
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("commit.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
     return Counted {
         root,
         repo,
-        indexes: CaptureIndexes {
-            captured_index: repo.join(".git").join("captured.index"),
-            commit_index: repo.join(".git").join("commit.index"),
-            object_directory: repo.join(".git").join("objects"),
-        },
+        indexes,
         base,
         counter,
         added,
@@ -852,6 +856,41 @@ fn a_carried_addition_whose_name_holds_a_glob_character_stages_under_literal_pat
         staged_listing(repo.as_path(), indexes.commit_index.as_path())
             .contains(worktree_object(repo.as_path(), "star*.js").as_str()),
         "a name holding a glob character must stage as that name"
+    );
+    remove(root.as_path());
+}
+
+/// A split index's staged addition is still carried, through Git's own listing, and the tree it writes is the real
+/// index's own.
+/// Why:
+/// the in-process reader declines a split index, because its own file holds only the entries added since the split.
+#[test]
+fn a_split_index_carries_its_staged_addition_and_writes_the_same_tree() {
+    let (root, repo, indexes, base) = marked_repository("staged-additions-split-index");
+    std::fs::write(repo.join("extra.txt"), "extra\n").expect("extra");
+    git(repo.as_path(), &["add", "--", "extra.txt"]);
+    git(repo.as_path(), &["update-index", "--split-index"]);
+    assert_eq!(
+        selected(&repo, &indexes, &base, &["extra.txt"], None).expect("the addition stages"),
+        vec![String::from("extra.txt")]
+    );
+    let real: PathBuf = repo.join(".git").join("index");
+    assert_eq!(
+        staged_listing(repo.as_path(), indexes.commit_index.as_path()),
+        staged_listing(repo.as_path(), real.as_path()),
+        "the private index must hold the entries the real index holds"
+    );
+    let ours: String = write_private_tree(
+        &git_context(),
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        indexes.object_directory.as_path(),
+    )
+    .expect("the private tree");
+    assert_eq!(
+        ours,
+        index_text(repo.as_path(), real.as_path(), &["write-tree"]).trim(),
+        "the private index must write the tree the real index writes"
     );
     remove(root.as_path());
 }

@@ -38,6 +38,13 @@ fn is_zero_byte(byte: &u8) -> bool {
     return *byte == 0;
 }
 
+/// The record of one staged addition,
+///  which is the answer the additions question gives,
+///  with the stat data the real index recorded for it.
+use crate::commit_carried_additions::{
+    CarriedAddition,
+    CarriedAdditions,
+};
 /// The selection's own elements,
 ///  read as the paths one command line spells them.
 use crate::commit_selection_staging::{
@@ -45,9 +52,12 @@ use crate::commit_selection_staging::{
     pathspec_base,
     pattern_characters_are_literal,
 };
-/// The record of one staged addition,
-///  which is the answer the additions question gives.
-use crate::commit_staged_additions::StagedAddition;
+/// The whole index file reader,
+///  whose entries carry the stat data a carried addition takes.
+use crate::index_full::{
+    FullEntry,
+    parse_full_index,
+};
 /// The one read of an index file,
 ///  and the reasons it refuses.
 use crate::private_storage::{
@@ -64,8 +74,8 @@ use crate::repo_read_layout::RepoLayout;
 /// The same layout read beside an environment that sets a pathspec mode,
 ///  which none of the four mode variables can move.
 use crate::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes;
-/// The hexadecimal spelling an object name takes in an index-info record.
-use crate::repo_read_object::to_hex;
+/// The length of one object name in the repository's hash.
+use crate::repo_read_object::name_length;
 /// The context a question runs in:
 ///  the real Git and the caller's environment additions.
 use crate::transaction_git::GitContext;
@@ -111,6 +121,49 @@ fn entries_by_path(
     let mut held: BTreeMap<Vec<u8>, IndexEntry> = BTreeMap::new();
     for entry in entries {
         // The path is the key and the entry keeps its own copy, so the map answers a lookup and a caller reads the mode.
+        let path: Vec<u8> = entry.path.clone();
+        held.insert(path, entry);
+    }
+    return Some(held);
+}
+
+/// What:
+///  The entries one index file holds,
+///  each under its own path,
+///  with its stat data,
+/// and `None` when this reader cannot answer for that file.
+/// Why:
+///   The additions question answers with entries that a carry writes into the private index,
+///  and such an entry holds the stat data the real index recorded beside the mode and the object name;
+///  the same refusals as the reader beside this one apply,
+///  because a file this one reads differently would carry wrong content into a commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = fullEntriesByPath(index, layout.objectFormat); // Map<Buffer, FullEntry> | undefined
+/// ```
+fn full_entries_by_path(
+    index: &Path,
+    format: crate::repo_read_object_format::ObjectFormat,
+) -> Option<BTreeMap<Vec<u8>, FullEntry>> {
+    let bytes: Vec<u8> = match read_regular_file(index, INDEX_LIMIT_BYTES) {
+        Ok(bytes) => bytes,
+        Err(ReadRefusal::Missing) => Vec::new(),
+        Err(_) => return None,
+    };
+    // What: the refusals of the crate's other index reader come first: a split index, a sparse index and a required
+    //  extension this crate does not read.
+    // Why:  the whole-index reader keeps every extension it does not understand as one it may ignore, so a split index
+    //  reads there as the few entries its own file holds; asking the other reader first makes such a file a decline,
+    //  as it is today.
+    let Some(_whole) = parse_index(bytes.as_slice(), format) else {
+        return None;
+    };
+    // A file the whole-index reader does not read as Git writes one is a decline, and the `?` is that answer.
+    let index = parse_full_index(bytes.as_slice(), name_length(format))?;
+    let mut held: BTreeMap<Vec<u8>, FullEntry> = BTreeMap::new();
+    for entry in index.entries {
+        // The path is the key and the entry keeps its own copy, so the map answers a lookup and a caller reads its stat.
         let path: Vec<u8> = entry.path.clone();
         held.insert(path, entry);
     }
@@ -217,18 +270,20 @@ pub(crate) fn every_named_path_is_held(
 
 /// What:
 ///  The named paths the real index holds as additions against the base index,
+///  each with the stat data the real index recorded,
 ///  and `None` when this reader cannot answer.
 /// Why:
 ///  An addition is a path the base index holds no entry at and the real index does,
 ///  and the base index is the one this commit already reset to the base;
-///  each answer carries the mode and the object name the real index holds,
+///  each answer carries the mode,
+///  the object name and the stat data the real index holds,
 ///  which is what the carry writes into the private index before `git add` refreshes it.
 ///  A path at a merge stage is a decline:
 ///  the entry that stage holds is not the one a commit takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const base = entriesByPath(baseIndex, format); const held = entriesByPath(realIndex, format);
+/// const base = fullEntriesByPath(baseIndex, format); const held = fullEntriesByPath(realIndex, format);
 /// return spelled.filter((path) => held.get(path) && !base.has(path));
 /// ```
 pub(crate) fn additions_at_named_paths(
@@ -237,14 +292,16 @@ pub(crate) fn additions_at_named_paths(
     real_index: &Path,
     base_index: &Path,
     elements: &[&OsString],
-) -> Option<Vec<StagedAddition>> {
+) -> Option<CarriedAdditions> {
     let (layout, base) = layout_and_base(context, cwd)?;
     let literal: bool = pattern_characters_are_literal(context);
     let spelled: Vec<Vec<u8>> =
         spelled_named_paths(elements, base.as_path(), layout.prefix.as_slice(), literal)?;
-    let held: BTreeMap<Vec<u8>, IndexEntry> = entries_by_path(real_index, layout.object_format)?;
-    let based: BTreeMap<Vec<u8>, IndexEntry> = entries_by_path(base_index, layout.object_format)?;
-    let mut additions: Vec<StagedAddition> = Vec::new();
+    let held: BTreeMap<Vec<u8>, FullEntry> =
+        full_entries_by_path(real_index, layout.object_format)?;
+    let based: BTreeMap<Vec<u8>, FullEntry> =
+        full_entries_by_path(base_index, layout.object_format)?;
+    let mut entries: Vec<CarriedAddition> = Vec::new();
     for path in &spelled {
         let Some(entry) = held.get(path) else {
             continue;
@@ -253,17 +310,21 @@ pub(crate) fn additions_at_named_paths(
         // Why:  the first two are entries whose object a commit does not take as an addition, and Git's own listing
         //  words them differently; a null object name cannot be carried by an index-info record at all. Each falls back
         //  to the start that answered before.
-        if entry.stage != 0 || entry.extended != 0 || entry.id.iter().all(is_zero_byte) {
+        if entry.stage() != 0 || entry.extended != 0 || entry.id.iter().all(is_zero_byte) {
             return None;
         }
         if based.contains_key(path) {
             continue;
         }
-        additions.push(StagedAddition {
-            mode: format!("{:o}", entry.mode),
-            oid: to_hex(entry.id.as_slice()),
+        entries.push(CarriedAddition {
+            stat: entry.stat,
+            mode: entry.mode,
+            id: entry.id.clone(),
             path: path.clone(),
         });
     }
-    return Some(additions);
+    return Some(CarriedAdditions {
+        format: layout.object_format,
+        entries,
+    });
 }
