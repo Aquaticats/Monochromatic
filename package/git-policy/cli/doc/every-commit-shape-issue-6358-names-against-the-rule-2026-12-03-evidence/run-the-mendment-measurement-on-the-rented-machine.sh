@@ -2,8 +2,9 @@
 set -eu
 # package/git-policy/cli: one round's measurement of every commit shape issue 6358 names, inside its rented machine, on
 # the build this round's mends make. Called by its own path with plain words:
-#   `timeout 7200 mise exec -- mvm --backend ovh exec aq-r1 -- /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/doc/every-commit-shape-issue-6358-names-against-the-rule-2026-12-03-evidence/run-the-mendment-measurement-on-the-rented-machine.sh`
-# beside the tree a rented-machine call of this round pushed. Every deletion takes a path written out, never a variable.
+#   `timeout 6900 mise exec -- mvm --backend ovh exec aq-r1 -- /mnt/shared/run-the-mendment-measurement-on-the-rented-machine.sh`
+# after this file and the two harness scripts beside it were pushed into the machine's `/mnt/shared`, and beside the
+# tree a rented call of this round pushed. Every deletion takes a path written out, never a variable.
 
 # The whole transcript is written on the machine as well as streamed: on 2026-12-03 an ssh connection of a round timed
 # out after the harness had printed one line of its measurement, and everything after it was lost with the stream while
@@ -23,9 +24,10 @@ ulimit -n "$(ulimit -Hn)"
 RUNTIME=/home/ubuntu/rt
 REPOSITORY=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli
 BINARY=/home/ubuntu/git-policy-cli-rented/target/release/monochromatic-git-policy-cli
-EVIDENCE=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/doc/every-commit-shape-issue-6358-names-against-the-rule-2026-12-03-evidence
-MEASURE="$EVIDENCE/measure-every-shape-against-real-git.py"
-SUMMARIZE="$EVIDENCE/summarize-the-four-shapes.py"
+# The harness is pushed beside this script, because the tree a rented call pushes is the crate's own folder and not
+#  this package's documentation: the round copies the three files into the machine's shared folder before it runs this.
+MEASURE=/mnt/shared/measure-every-shape-against-real-git.py
+SUMMARIZE=/mnt/shared/summarize-the-four-shapes.py
 ROOT=/home/ubuntu/git-policy-cli-rented/mendment
 
 mkdir --parents "$RUNTIME"
