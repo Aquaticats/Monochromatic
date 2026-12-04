@@ -2394,7 +2394,8 @@ and the machine ran no agent for two hours and forty minutes with fifty-seven en
 (`gh issue view 6425`).
 The determination of 2026-12-04 is that no count sets an entry aside
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"The session's determination of 2026-12-04T10:10:34-05:00: a failed start never makes the entries behind it wait"):
+"The session's determination of 2026-12-04T10:10:34-05:00:
+a failed start never makes the entries behind it wait"):
 an entry whose start failed keeps its file,
 its place in the queue and the count of its failed starts,
 and every pass tries it again and names it with the reason its launcher gave.
