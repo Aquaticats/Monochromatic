@@ -46,6 +46,15 @@ const [REVIEWER_HEAD, REVIEWER_SECOND,] = REVIEWER_TARGETS;
 const FIRST_ATTEMPT = 1;
 
 /**
+ Clock reading the log case holds while it runs, whose millisecond field is `429`, so the time the
+ console sink prints before the pool's message carries those digits.
+
+ Made up: no capture; the boundary is that a logged time may carry the digits of a rate limit's
+ status while the pool's own wording names none.
+ */
+const MOVE_LOG_TIME = Date.UTC(2026, 11, 4, 21, 34, 9, 429,);
+
+/**
  An answer about this round's own work that quotes the recorded sentence inside it.
 
  Made up: no run recorded a member answering this, and the boundary is that the sentence is in it
@@ -251,6 +260,9 @@ await describe({
     it({
       name: 'warns about the move in words of its own, naming the member and the hold',
       fn: async function moveLog(ctx,) {
+        // The console sink prints the record's time before the message, so a clock whose millisecond
+        // field is 429 makes the whole line carry those digits while the wording names no status.
+        ctx.sinon.stub(Date, 'now',).callsFake(() => MOVE_LOG_TIME,);
         const warn = ctx.sinon.stub(console, 'warn',);
         const { provider, calls, options, } = await fixture({
           extension,
