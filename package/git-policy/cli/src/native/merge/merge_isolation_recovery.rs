@@ -1,6 +1,9 @@
 /// Running Git for the settle,
 /// on the runtime the caller runs on.
 use crate::lazy_runtime::run_on_runtime;
+/// Whether a merge another command left open stands in this checkout,
+/// which no saved merge may be installed under.
+use crate::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;
 /// The change one path of a merge makes,
 /// kept so the controls of the folder reach the name they had.
 #[cfg(test)]
@@ -207,6 +210,17 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
                 began,
             });
         }
+    }
+    // What: a saved merge is not installed while another merge is open in this checkout.
+    // Why:  the install writes the merge's paths into the index and the worktree and then moves the branch, and a branch that
+    //       moves under a merge in progress makes that merge's own commit silently carry this one. Nothing of this merge is in
+    //       the checkout, so the record stays and the next command after that merge is concluded finishes it.
+    if !any_in_index && !any_in_worktree && a_merge_is_open_in(&place.git_dir) {
+        return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false,
+        }));
     }
     // A merge that was saved on a side ref is finished even though nothing of it is in the checkout yet: the record with a side
     //  ref is what says the merge should land, not the checkout (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
