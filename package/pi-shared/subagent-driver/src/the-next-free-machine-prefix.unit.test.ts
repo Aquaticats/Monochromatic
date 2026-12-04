@@ -203,10 +203,8 @@ await describe({
               'xb',
               'zz',
             ]) {
-              expect(
-                isAPrefix(prefix,),
-                prefix,
-              ).toBe(true,);
+              // Each value is named by the loop, so a failure names the prefix that broke it.
+              expect(isAPrefix(prefix,),).toBe(true,);
             }
           },
         },),
@@ -222,10 +220,7 @@ await describe({
               'u1',
               'u-',
             ]) {
-              expect(
-                isAPrefix(value,),
-                value,
-              ).toBe(false,);
+              expect(isAPrefix(value,),).toBe(false,);
             }
           },
         },),
@@ -242,10 +237,7 @@ await describe({
               'u',
               'qa',
             ]) {
-              expect(
-                isASeries(series,),
-                series,
-              ).toBe(true,);
+              expect(isASeries(series,),).toBe(true,);
             }
           },
         },),
@@ -259,10 +251,7 @@ await describe({
               'u a',
               '1',
             ]) {
-              expect(
-                isASeries(series,),
-                series,
-              ).toBe(false,);
+              expect(isASeries(series,),).toBe(false,);
             }
           },
         },),
