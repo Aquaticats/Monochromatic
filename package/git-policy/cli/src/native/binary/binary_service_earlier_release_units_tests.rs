@@ -27,7 +27,6 @@ use super::commit::{
 use super::service_provision::{
     PATIENCE,
     finish,
-    finished_batches,
     prepared,
     subject,
 };
@@ -74,6 +73,20 @@ use std::time::{
 /// const MARKED = '# Written by the git wrapper for its commit service (cli-git-unit)\n[Unit]\nExecStart=/nonexistent/cli-git-native\n';
 /// ```
 const A_UNIT_FILE_OF_THE_EARLIER_RELEASE: &str = "# Written by the git wrapper for its commit service (cli-git-unit)\n[Unit]\nExecStart=/nonexistent/cli-git-native\n";
+
+/// What:
+///  The release text the earlier release's running program announces to this build's client.
+/// Why:
+///  It is older than every release of this build,
+///  which is the state an account that upgraded meets:
+///  a program of an earlier release still holds the address,
+///  and its own program is the one the upgrade deleted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AN_OLDER_RELEASE = '0.5.4';
+/// ```
+const AN_OLDER_RELEASE: &str = "0.5.4";
 
 /// What:
 ///  A program of this build's service,
@@ -153,29 +166,68 @@ fn a_stand_in_for_the_managers_client(
 }
 
 /// What:
-///  One wrapped commit with a runtime directory of this fixture and a bus address inside it that nothing listens at.
+///  One wrapped commit with a runtime directory of this fixture,
+///  a bus address inside it that nothing listens at,
+///  and the state folder of the fixture as the place its service keeps its journal.
 /// Why:
 ///   A session bus address whose socket is not there is a session whose manager this machine cannot provision through,
 ///  and the runtime directory is the one the environment named,
 ///  so the commit takes the wrapper's own start of its service and no provisioning.
+///  The state folder is where the service the wrapper starts writes its journal,
+///  which is the record that says which program landed the commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// commit.env({ XDG_RUNTIME_DIR: runtime, DBUS_SESSION_BUS_ADDRESS: `unix:path=${runtime}/bus` }).output();
+/// commit.env({ XDG_RUNTIME_DIR: runtime, XDG_STATE_HOME: state, DBUS_SESSION_BUS_ADDRESS: `unix:path=${runtime}/bus` }).output();
 /// ```
 fn a_commit(
     fixture: &Fixture,
     repo: &Path,
     runtime: &Path,
+    state: &Path,
 ) -> Output {
     let mut command: Command =
         wrapped_commit(fixture, repo, &["commit", "-m", "subject", "--", "a.txt"]);
     command.env("XDG_RUNTIME_DIR", runtime);
+    command.env("XDG_STATE_HOME", state);
     command.env(
         "DBUS_SESSION_BUS_ADDRESS",
         format!("unix:path={}", runtime.join("bus").display()),
     );
     return command.output().expect("the wrapped commit runs");
+}
+
+/// What:
+///  How many batches the service of this worktree finished,
+///  read from the journal folder this release's own units give an instance.
+/// Why:
+///   The service the wrapper starts writes there and the earlier release's program writes nowhere in it,
+///  so this count is the record of which program served the commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readdirSync(journalOf(join(state, 'monochromatic-git-policy-cli'), instance)).filter((f) => f.endsWith('.done')).length
+/// ```
+fn batches_this_release_landed(
+    state: &Path,
+    instance: &str,
+) -> usize {
+    let journal: PathBuf = git_policy_cli::service_journal_folder_of_an_instance::journal_of(
+        state
+            .join(git_policy_cli::wrapper_names_old_and_new::SERVICE_UNIT.current)
+            .as_path(),
+        instance,
+    );
+    return std::fs::read_dir(journal).map_or(0, |entries| {
+        return entries
+            .flatten()
+            .filter(|entry| {
+                return entry.path().extension().is_some_and(|extension| {
+                    return extension == git_policy_cli::service_journal::DONE_EXTENSION;
+                });
+            })
+            .count();
+    });
 }
 
 /// Waits for the process to exit by itself for at most `limit`.
@@ -256,14 +308,16 @@ fn a_signed_commit_replaces_a_running_0_5_4_service_whose_program_was_deleted() 
     }
     let words: PathBuf = runtime.join("stop-words.txt");
     let _client: PathBuf = a_stand_in_for_the_managers_client(&fixture, words.as_path(), &old);
-    let output: Output = a_commit(&fixture, &repo, runtime.as_path());
+    let state: PathBuf = fixture.root.join("state");
+    std::fs::create_dir_all(state.as_path()).expect("the state folder");
+    let output: Output = a_commit(&fixture, &repo, runtime.as_path(), state.as_path());
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(output.status.success(), "{stderr}");
     assert_eq!(subject(&fixture, &repo), "subject");
     assert_eq!(
-        finished_batches(&fixture),
+        batches_this_release_landed(state.as_path(), instance.as_str()),
         1,
-        "the worktree's own service landed it"
+        "the worktree's own service landed it, which the earlier release's program never writes"
     );
     assert!(
         git_text(&fixture, &repo, &["cat-file", "commit", "HEAD"])

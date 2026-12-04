@@ -304,18 +304,70 @@ fn the_socket_units_are_stopped_in_the_managers_own_words() {
     an_earlier_release_left(root.as_path(), instance);
     let record: PathBuf = root.join("words.txt");
     let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
-    let asked: bool = stop_units_with(
+    let stopped: Vec<String> = stop_units_with(
         client.as_path(),
         instance,
         Box::new(end_and_reap_off_the_path),
     );
-    assert!(asked, "the client answered that it stopped the units");
+    let said: String =
+        std::fs::read_to_string(record.as_path()).expect("the words the client was given");
+    let calls: Vec<&str> = said.lines().collect();
+    let expected: Vec<String> = stop_unit_names(instance)
+        .into_iter()
+        .map(|name| {
+            return format!("--user stop {name}");
+        })
+        .collect();
+    assert_eq!(
+        calls, expected,
+        "the client is given the manager's own words, one unit at a time"
+    );
+    assert_eq!(
+        stopped,
+        stop_unit_names(instance),
+        "every unit the client reported stopped is answered"
+    );
+}
+
+/// A unit the manager does not hold does not stop the units asked for after it.
+#[test]
+fn a_unit_the_manager_does_not_hold_does_not_stop_the_units_asked_for_after_it() {
+    let root: PathBuf = folder("one-unit-refused");
+    let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
+    an_earlier_release_left(root.as_path(), instance);
+    let record: PathBuf = root.join("words.txt");
+    // What: A stand-in for the manager's client that refuses the one call naming this release's own socket unit.
+    // Why:  A manager which never loaded that unit refuses that ask whole: measured on 2026-12-04 in a container whose
+    //       init is a manager, one call naming such a unit answered `Failed to stop ...: Unit ... not loaded.` with exit
+    //       status 5, and a call naming three units stopped none of them. The stand-in's status and words are a
+    //       stand-in's; the real manager's answer is the container's own log (`keep/manager-arms-container-run-4.log`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const body = "case \"$*\" in *" + socketUnitInstance(instance) + "*) exit 5 ;; esac; exit 0";
+    // ```
+    let our_own: String = socket_unit_instance(instance);
+    let body: String = format!("case \"$*\" in *{our_own}*) exit 5 ;; esac\nexit 0\n");
+    let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), body.as_str());
+    let stopped: Vec<String> = stop_units_with(
+        client.as_path(),
+        instance,
+        Box::new(end_and_reap_off_the_path),
+    );
     let said: String =
         std::fs::read_to_string(record.as_path()).expect("the words the client was given");
     assert_eq!(
-        said.trim_end(),
-        stop_arguments(instance).join(" "),
-        "the client is given the manager's own words for this worktree's socket units"
+        said.lines().count(),
+        stop_unit_names(instance).len(),
+        "every unit is asked for in a call of its own: {said}"
+    );
+    assert_eq!(
+        stopped,
+        vec![
+            earlier_socket_unit_instance(instance),
+            format!("{}.socket", SERVICE_UNIT.earlier),
+        ],
+        "the two units of the earlier release are stopped although this release's own was refused"
     );
 }
 
@@ -449,44 +501,38 @@ fn a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound() {
     let _finished: Result<(), _> = the_ending.recv_timeout(START_WAIT);
 }
 
-/// A command served by its own release removes no earlier release's unit file.
-#[test]
-fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
-    let root: PathBuf = folder("served-by-ours");
-    let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
-    an_earlier_release_left(root.as_path(), instance);
-    let units: PathBuf = runtime_unit_dir(root.as_path());
-    let socket: PathBuf = crate::service_instance::socket_path(root.as_path(), instance);
-    std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
+/// What:
+///  A stand-in service at this worktree's address that greets `connections` connections with `greeting`,
+///  and a server to start that is handed the manager's client `client`.
+/// Why:
+///   Both arms of the greeting question need the same stand-in and the same server,
+///  and only the greeting and the manager differ between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serving = greetTwice(socket, greeting);
+/// const server = { address: { path: socket }, runtimeDir: root, instance, manager: client, ... };
+/// ```
+fn a_service_that_greets(
+    socket: PathBuf,
+    greeting: String,
+    connections: usize,
+) -> std::thread::JoinHandle<()> {
     let listener: UnixListener = UnixListener::bind(socket.as_path()).expect("the address");
-    let greeting: String = format!(
-        "{}\n",
-        crate::service_protocol::encode_service(&ServiceMessage::Welcome {
-            version: crate::service_protocol::PROTOCOL_VERSION,
-            release: Some(String::from(RELEASE)),
-        })
-    );
-    // What: The stand-in service greets twice: once for the retirement's question about who answers, and once for the start's own look at the address.
-    // Why:  The start asks the address twice, and a service that served one connection would let the second look find nothing and start a program.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const serving = thread(() => { for (let i = 0; i < 2; i += 1) accept().write(greeting); });
-    // ```
-    let serving: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+    return std::thread::spawn(move || {
         // What: The listener is asked without waiting, so the thread ends at its own bound however many connections come.
         // Why:  A blocking accept on a connection that never comes is a control that hangs at its join.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // listener.setBlocking(false); while (served < 2 && elapsed() < START_WAIT) { accept().write(greeting); }
+        // listener.setBlocking(false); while (served < connections && elapsed() < START_WAIT) { accept().write(greeting); }
         // ```
         listener
             .set_nonblocking(true)
             .expect("a listener asked without waiting");
         let began: Instant = Instant::now();
         let mut served: usize = 0;
-        while served < 2 && began.elapsed() < START_WAIT {
+        while served < connections && began.elapsed() < START_WAIT {
             match listener.accept() {
                 Ok((mut stream, _peer)) => {
                     served += 1;
@@ -496,35 +542,105 @@ fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
             }
         }
     });
-    let record: PathBuf = root.join("words.txt");
-    let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
-    let server: ServerToStart = ServerToStart {
+}
+
+/// What:
+///  The greeting one release text announces,
+///  as this build's protocol writes it,
+///  or nothing where the release is not announced.
+/// Why:
+///   The release in a greeting is the one fact that decides whether a service is kept,
+///  and a release that announced none is the shape the real 0.5.4 program had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// greetingOf(undefined) // 'welcome ... release absent'
+/// ```
+fn a_greeting_of(release: Option<&str>) -> String {
+    return format!(
+        "{}\n",
+        crate::service_protocol::encode_service(&ServiceMessage::Welcome {
+            version: crate::service_protocol::PROTOCOL_VERSION,
+            release: release.map(String::from),
+        })
+    );
+}
+
+/// What:
+///  A server to start at this worktree's address,
+///  handed `client` as the manager of this session.
+/// Why:
+///  The start is what the retirement runs under,
+///  and the manager is the only fact either arm varies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const server = { address: { path: socket }, directory, runtimeDir: root, instance, manager: client, ... };
+/// ```
+fn a_server(
+    root: &Path,
+    instance: &str,
+    socket: PathBuf,
+    manager: PathBuf,
+) -> ServerToStart {
+    return ServerToStart {
         address: Bind::Path(socket),
         directory: root.join(crate::service_instance::SOCKET_DIRECTORY),
-        runtime_dir: root.clone(),
+        runtime_dir: root.to_path_buf(),
         instance: String::from(instance),
         git_dir: root.join("repo").join(".git"),
         journal: root.join("journal"),
         git: PathBuf::from("/usr/bin/git"),
         program: PathBuf::from("/bin/true"),
-        manager: Some(client),
+        manager: Some(manager),
     };
-    // What: The scope the start would ask for is never asked, because nothing of this address is missing.
-    // Why:  A manager's start here would be a second program on an address the stand-in service already holds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const asked = () => undefined;
-    // ```
+}
+
+/// What:
+///  Starts the server with the manager's start never asked,
+///  and answers what the start came to.
+/// Why:
+///  The scope would be a second program on an address the stand-in service already holds,
+///  so nothing about either arm depends on a manager's start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startSeamed(server, 500, () => undefined)
+/// ```
+fn a_start(server: &ServerToStart) -> StartAttempt {
     let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> =
         Box::new(|_program, _server| {
             return Ok(None);
         });
-    let attempt: StartAttempt = crate::service_server_start_by_the_wrapper::start_seamed(
-        &server,
+    return crate::service_server_start_by_the_wrapper::start_seamed(
+        server,
         Duration::from_millis(500),
         asked.as_mut(),
     );
+}
+
+/// A command served by its own release removes no earlier release's unit file.
+#[test]
+fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
+    let root: PathBuf = folder("served-by-ours");
+    let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
+    an_earlier_release_left(root.as_path(), instance);
+    let units: PathBuf = runtime_unit_dir(root.as_path());
+    let socket: PathBuf = crate::service_instance::socket_path(root.as_path(), instance);
+    std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
+    // What: Two connections are greeted: the retirement's question about who answers, and the start's own look.
+    // Why:  A service that served one connection would let the second look find nothing and start a program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const serving = aServiceThatGreets(socket, aGreetingOf(RELEASE), 2);
+    // ```
+    let serving: std::thread::JoinHandle<()> =
+        a_service_that_greets(socket.clone(), a_greeting_of(Some(RELEASE)), 2);
+    let record: PathBuf = root.join("words.txt");
+    let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
+    let server: ServerToStart = a_server(root.as_path(), instance, socket, client);
+    let attempt: StartAttempt = a_start(&server);
     assert_eq!(
         attempt,
         StartAttempt::AnotherCommandStartsIt,
@@ -542,4 +658,54 @@ fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
         "the note of this worktree stays where it is"
     );
     assert!(!record.exists(), "no stop was asked");
+}
+
+/// A service that announces no release is not proven newer,
+/// so its files go.
+#[test]
+fn a_service_that_announces_no_release_is_not_kept_and_its_files_go() {
+    let root: PathBuf = folder("no-release");
+    let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
+    an_earlier_release_left(root.as_path(), instance);
+    let units: PathBuf = runtime_unit_dir(root.as_path());
+    let socket: PathBuf = crate::service_instance::socket_path(root.as_path(), instance);
+    std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
+    // What: The greeting the real 0.5.4 program sent: this build's protocol answer with no release in it.
+    // Why:  A release this command cannot read is not proven newer, and the old answer stands: the service is replaced.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const serving = aServiceThatGreets(socket, aGreetingOf(undefined), 1);
+    // ```
+    let serving: std::thread::JoinHandle<()> =
+        a_service_that_greets(socket, a_greeting_of(None), 1);
+    let record: PathBuf = root.join("words.txt");
+    let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
+    let removed: Vec<PathBuf> = retire_the_earlier_release(&a_server(
+        root.as_path(),
+        instance,
+        crate::service_instance::socket_path(root.as_path(), instance),
+        client,
+    ));
+    let _joined: () = serving
+        .join()
+        .expect("the stand-in service ends at its bound");
+    for gone in [
+        units.join(earlier_socket_unit_instance(instance)),
+        earlier_socket_path(root.as_path(), instance),
+        note_path(root.as_path(), instance),
+    ] {
+        assert!(!gone.exists(), "{} is gone", gone.display());
+        assert!(
+            removed.contains(&gone),
+            "{} is named as removed",
+            gone.display()
+        );
+    }
+    let said: String =
+        std::fs::read_to_string(record.as_path()).expect("the manager's client was asked");
+    assert!(
+        said.contains(&earlier_socket_unit_instance(instance)),
+        "the earlier release's socket unit is asked for: {said}"
+    );
 }

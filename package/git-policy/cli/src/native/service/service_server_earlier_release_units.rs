@@ -1,111 +1,719 @@
 //! What:
-//!  The retirement of an earlier release's units,
-//!  as the controls beside this file ask for it and before its behaviour is written.
+//!  What this release does at the first service of another release a command meets:
+//!  the earlier release's own files go,
+//!  and the socket unit that holds this worktree's address is stopped through the manager's own client.
 //! Why:
-//!  The control of a behaviour is committed before the behaviour,
-//!  so this file holds each function the controls call with an empty answer,
-//!  and the commit after this one writes what each of them does.
-//!  A red run of the controls on this tree is the proof that they read the behaviour and not themselves.
+//!  An earlier release started the commit service from a unit,
+//!  and the manager's socket unit owns `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/<instance>.sock`
+//!  for as long as that unit is loaded.
+//!  A wrapper that starts its own server cannot bind a name that unit holds,
+//!  so a commit in the hours after an upgrade would be served by the old program for ever:
+//!  the manager starts the old service on every connection,
+//!  the client asks it to leave,
+//!  it exits,
+//!  and the manager starts it again on the next connection.
+//!  Removing the unit *file* does not free the name:
+//!  the manager keeps a loaded unit until it reads its units again,
+//!  and a reload is what this design refuses to ask for.
+//!  So two steps,
+//! and the second is the one that matters:
+//!  the files go (a plain unlink,
+//! which lets a later reload of the manager's own forget them,
+//! and costs nothing),
+//!  and the worktree's socket units are stopped with the manager's own program,
+//!  bounded,
+//!  and only when the start was handed a manager of this session.
+//!  A manager that cannot be asked,
+//!  or is not this session's,
+//!  leaves the old service serving:
+//!  the commit is still made,
+//!  the client says which release served it,
+//!  and the next command tries again.
+//!  Nothing here writes a unit file and nothing here asks for a reload.
+//!  A machine that provisions retires the earlier single service itself,
+//!  before it writes this release's two units
+//!  (`service_provision_earlier_service_retirement.rs`),
+//!  and that path is left exactly as it is:
+//!  this file is the base start's own answer,
+//!  for the machines where provisioning never runs.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // once, when this command met an earlier release's units and nothing of this build answered the address
+//! unlink(join(runtimeUnitDir, 'cli-git@' + instance + '.socket'));
+//! await bounded(() => systemctl('--user', 'stop', 'monochromatic-git-policy-cli@' + instance + '.socket'));
+//! ```
 
-use crate::service_server_start_what_a_start_needs::ServerToStart;
+/// What:
+///  `Path` is a borrowed file path,
+///  and `PathBuf` owns one.
+/// Why:
+///  Every path here is built from the runtime directory and handed to a removal that owns it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PathLike } from 'node:fs';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Child;
 
 /// What:
-///  The retirement an earlier release's start needs,
-///  which removes nothing and asks nothing until its commit.
+///  The tag every diagnostic of this file carries.
 /// Why:
-///  The start calls it before it looks at the address,
-///  and this empty answer is what the controls must refuse.
+///  A person who reads one line about an earlier release's files can find the code that wrote it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// retireTheEarlierRelease(server) // []
+/// const TAG = 'serviceEarlierReleaseUnits';
 /// ```
-pub(crate) fn retire_the_earlier_release(_server: &ServerToStart) -> Vec<PathBuf> {
-    return Vec::new();
+const TAG: &str = "serviceEarlierReleaseUnits";
+
+/// What:
+///  The one connection a client makes,
+///  the one line it reads,
+///  and the three answers that read can come to.
+/// Why:
+///  Whether a service of this build answers the address is one connection and one line,
+///  and the client's own reader is what makes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Heard, connect, listen } from './service_client_listen_and_ask_to_retire.js';
+/// ```
+use crate::service_client_listen_and_ask_to_retire::{
+    Heard,
+    connect,
+    listen,
+};
+/// What:
+///  The path of one instance's note,
+///  which names the worktree of that instance once the worktree is gone.
+/// Why:
+///  An earlier release wrote the same note under the same name,
+///  so it is this program's to remove here and to write again where the worktree is known.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { notePath } from './service_files_of_a_stopped_instance_note_beside_socket.js';
+/// ```
+use crate::service_files_of_a_stopped_instance_note_beside_socket::note_path;
+/// What:
+///  The names an earlier release gave one worktree's units and its socket,
+///  and the one socket file every worktree shared.
+/// Why:
+///  The names are the earlier release's,
+///  and the instance inside them is this worktree's,
+///  so the files this round removes are this worktree's own and never another worktree's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LEGACY_SOCKET_RELATIVE, earlierServiceUnitInstance, earlierSocketPath, earlierSocketUnitInstance } from './service_instance.js';
+/// ```
+use crate::service_instance::{
+    LEGACY_SOCKET_RELATIVE,
+    earlier_service_unit_instance,
+    earlier_socket_path,
+    earlier_socket_unit_instance,
+};
+/// What:
+///  What one service says when it answers,
+///  and the release this build announces.
+/// Why:
+///  The greeting carries the release that served it,
+///  which is the one fact that tells a service this build keeps from one it replaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RELEASE, ServiceMessage } from './service_protocol.js';
+/// ```
+use crate::service_protocol::{
+    RELEASE,
+    ServiceMessage,
+};
+/// What:
+///  The folder the manager reads one instance's unit files from.
+/// Why:
+///  An earlier release wrote its units there,
+/// and nothing outside the runtime directory is this command's to remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runtimeUnitDir } from './service_provision_host_and_manager.js';
+/// ```
+use crate::service_provision_host_and_manager::runtime_unit_dir;
+/// What:
+///  Whether a unit file's text carries one of this program's markers,
+///  and the removal that treats a file already gone as a removal someone else finished.
+/// Why:
+///  A file of the earlier release's name that carries no marker is somebody else's,
+///  and this release never removes a file it did not write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { carriesOwnMarker, removeSettled } from './service_provision_unit_file_ownership_and_writes.js';
+/// ```
+use crate::service_provision_unit_file_ownership_and_writes::{
+    carries_own_marker,
+    remove_settled,
+};
+/// What:
+///  Which of two release texts is the newer one.
+/// Why:
+///  A service of a newer release is a better program that is running,
+///  so the address it answers is left alone;
+///  the order is the client's own rule,
+///  borrowed here and never respelled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compare } from './service_release_order.js';
+/// ```
+use crate::service_release_order::compare;
+/// What:
+///  Where a worktree's service listens:
+///  a socket file,
+///  or the kernel's own name for it.
+/// Why:
+///  The greeting question is asked of the address the start was handed,
+///  and it never asks which kind it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Bind } from './service_server.js';
+/// ```
+use crate::service_server::Bind;
+/// What:
+/// What:
+///  How long one greeting is read before the service at the address is a service this command cannot read.
+/// Why:
+///  A listener that greets nothing must cost one bound and never the command's whole wait,
+///  and the number is the greeting's own constant and not one typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GREETING_READ } from './service_server_start_greeting.js';
+/// ```
+use crate::service_server_start_greeting::GREETING_READ;
+/// What:
+///  Starting this worktree's service,
+///  which is what was handed to this file:
+/// the address,
+///  the instance,
+///  the runtime directory,
+///  and the manager of this session the start may ask.
+/// Why:
+///  Everything the retirement decides comes from what the start already resolved,
+///  so this file reads no environment of its own and a control hands in exactly what it pins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ServerToStart } from './service_server_start_what_a_start_needs.js';
+/// ```
+use crate::service_server_start_what_a_start_needs::ServerToStart;
+/// What:
+///  The pair of unit name spellings this release writes and the earlier releases wrote.
+/// Why:
+///  One service's pair is the earlier release's alone,
+///  and this file names it through that pair instead of spelling the word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
+/// ```
+use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+
+/// What:
+///  The one stop this release makes of an earlier release's socket units,
+///  and the client it makes it with.
+/// Why:
+///  The asking is the stop module's business and the decision about who may be asked is this file's,
+///  so the stop is read from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endAndReapOffThePath, stopClientOfThisSession, stopUnitsWith } from './service_server_earlier_release_units_the_stop.js';
+/// ```
+use crate::service_server_earlier_release_units_the_stop::{
+    end_and_reap_off_the_path,
+    stop_client_of_this_session,
+    stop_units_with,
+};
+
+/// What:
+///  The retirement of an earlier release,
+/// for the start that is about to bind this worktree's address.
+/// Why:
+///   The order is the one that matters:
+///  a file that is gone cannot be loaded again,
+///  and the stop is what frees the address now,
+///  before the start asks whether anything holds it.
+///  Nothing at all happens on a machine where no earlier release left a file,
+///  which is every start after the first one on a machine this release installed:
+///  the files are read and nothing is asked,
+///  and no child is started.
+///  A service that answers the address with a release this build keeps is left serving,
+///  and its files are left where they are:
+///  that service is this release's own (or a newer one's),
+///  and a command served by it removes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// retireTheEarlierRelease(server) // the paths removed, for the record
+/// ```
+pub(crate) fn retire_the_earlier_release(server: &ServerToStart) -> Vec<PathBuf> {
+    // What: Nothing of an earlier release is there, so this function's whole answer is nothing.
+    // Why:  An ordinary start on a machine this release installed pays a few file questions and no child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!anEarlierReleaseIsThere(server.runtimeDir, server.instance)) return [];
+    // ```
+    if !an_earlier_release_is_there(server.runtime_dir.as_path(), server.instance.as_str()) {
+        return Vec::new();
+    }
+    // What: A service that greets with a release this build keeps is the better program and is left serving.
+    // Why:  The address is held by this release or a newer one, so the units an earlier release left are no key to
+    //       anything running, and removing them would be this command taking another program's files while it serves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (answeredByAReleaseThisBuildKeeps(server.address)) return [];
+    // ```
+    if a_service_this_build_keeps_answers(&server.address) {
+        return Vec::new();
+    }
+    // What: The manager's own client is looked for only where the start was handed a manager of this session, and only on this path.
+    // Why:  A stop is asked of the manager the start already proved is this session's own, and a machine with no such manager
+    //       pays no search of the search path for a program it may not ask.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const client = stopClientOfThisSession(server.manager);
+    // ```
+    let client: Option<PathBuf> = stop_client_of_this_session(server.manager.as_deref());
+    return retire_earlier_units(
+        server.runtime_dir.as_path(),
+        server.instance.as_str(),
+        client.as_deref(),
+    );
 }
 
 /// What:
-///  The removal of an earlier release's files and the stop of its socket units,
-///  which does neither until its commit.
+///  Removes what this program wrote of an earlier release,
+///  and asks `stop_client` to stop the socket units of this worktree.
 /// Why:
-///  The controls call this function directly for each file it may remove and each ask it may make.
+///   `stop_client` is the caller's answer about whether a manager of this session may be asked at all
+///  (`retire_the_earlier_release`),
+/// so this function asks nothing of a manager it was not handed,
+///  which is what keeps a command given a runtime directory of its own out of the account's manager (issue 6293).
+///  What goes is what this program is shown to have written:
+///  a unit file whose text carries one of its markers,
+///  the enabling links it made,
+///  the socket files its units left,
+///  and the note of this one instance.
+///  Everything else in those folders stays,
+///  and is named in a line when a removal was refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// retireEarlierUnits(runtimeDir, instance, client) // []
+/// retireEarlierUnits(runtimeDir, instance, client) // [...removed, ...]
 /// ```
 pub(crate) fn retire_earlier_units(
-    _runtime_dir: &Path,
-    _instance: &str,
-    _stop_client: Option<&Path>,
+    runtime_dir: &Path,
+    instance: &str,
+    stop_client: Option<&Path>,
 ) -> Vec<PathBuf> {
-    return Vec::new();
+    // What: The unit files this program wrote under the earlier names, and nothing of the same name it did not write.
+    // Why:  A file of one of these names that carries no marker is a person's or another program's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ours = earlierUnitFiles(runtimeDir, instance);
+    // ```
+    let ours: Vec<PathBuf> = earlier_unit_files(runtime_dir, instance);
+    // What: The socket files the earlier release's units left, which stay behind when a unit stops.
+    // Why:  A file that stays behind says nothing about whether the unit runs, and a socket file nothing listens at is what
+    //       this program wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sockets = earlierSocketFiles(runtimeDir, instance).filter(existsSync);
+    // ```
+    let sockets: Vec<PathBuf> = earlier_socket_files(runtime_dir, instance)
+        .into_iter()
+        .filter(|path| {
+            return path.exists();
+        })
+        .collect();
+    // What: Nothing of the files this program wrote is there, so nothing is removed.
+    // Why:  This is the ordinary start, and the one case a control names: a runtime directory without an earlier release does nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ours.length === 0 && sockets.length === 0) return [];
+    // ```
+    if ours.is_empty() && sockets.is_empty() {
+        return Vec::new();
+    }
+    // What: The removal runs from the unit files through the links, the socket files and this instance's note.
+    // Why:  The links and the note are files this program wrote beside them, and a file that is gone cannot be loaded again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = removeWhatThisProgramWrote([...ours, ...earlierLinks(runtimeDir, instance), ...sockets, ...noteOfThisInstance(runtimeDir, instance)]);
+    // ```
+    let mut removed: Vec<PathBuf> = remove_what_this_program_wrote(
+        ours.into_iter()
+            .chain(earlier_links(runtime_dir, instance))
+            .chain(sockets)
+            .chain(the_note_of_this_instance(runtime_dir, instance))
+            .collect(),
+    );
+    // What: The manager that is this session's own is asked to stop the socket units of this worktree, under the probe's bound.
+    // Why:  A loaded socket unit keeps the name bound, so the stop is what makes the address free now;
+    //       a stop that is not asked leaves the files gone and the old service serving, and the next command tries again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (client) removed.push(...stopUnitsWithTheManagersClient(client, instance));
+    // ```
+    if let Some(client) = stop_client {
+        let _asked: bool = stop_units_with(client, instance, Box::new(end_and_reap_off_the_path));
+    }
+    return removed;
 }
 
 /// What:
-///  The stop of this worktree's socket units through the manager's own client,
-///  which answers that nothing was asked until its commit.
+///  Whether an earlier release left a unit file,
+/// a socket file or an enabling link of this worktree's names.
 /// Why:
-///  The controls read the words the client is given and the bound the ask keeps.
+///   It is the one question that decides whether the retirement reads further,
+///  so the ordinary start pays a handful of file questions and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stopUnitsWith(client, instance, endAndReap) // false
+/// anEarlierReleaseIsThere(dir, instance) // any of the names exists
 /// ```
-pub(crate) fn stop_units_with(
-    _client: &Path,
-    _instance: &str,
-    _end_and_reap: Box<dyn FnOnce(Child) + Send>,
+fn an_earlier_release_is_there(
+    runtime_dir: &Path,
+    instance: &str,
 ) -> bool {
-    return false;
+    let names: Vec<String> = earlier_unit_names(instance);
+    let directory: PathBuf = runtime_unit_dir(runtime_dir);
+    for name in &names {
+        if directory.join(name).exists() {
+            return true;
+        }
+    }
+    return earlier_socket_files(runtime_dir, instance)
+        .iter()
+        .any(|path| {
+            return path.exists();
+        })
+        || earlier_links(runtime_dir, instance).iter().any(|path| {
+            return path.exists();
+        });
 }
 
 /// What:
-///  The words the manager's own client is given for one worktree,
-///  which are none until its commit.
+///  The unit file names an earlier release gave one worktree,
+///  and the pair it gave the account's one service.
 /// Why:
-///  A control holds the words the client was given to the manager's own name for a socket unit.
+///  They are the four names whose files this file may remove and whose socket units it may stop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stopArguments('3f9a') // []
+/// earlierUnitNames('3f9a') // ['cli-git@3f9a.socket', 'cli-git@3f9a.service', 'cli-git.socket', 'cli-git.service']
 /// ```
-pub(crate) fn stop_arguments(_instance: &str) -> Vec<String> {
-    return Vec::new();
+fn earlier_unit_names(instance: &str) -> Vec<String> {
+    return vec![
+        earlier_socket_unit_instance(instance),
+        earlier_service_unit_instance(instance),
+        format!("{}.socket", SERVICE_UNIT.earlier),
+        format!("{}.service", SERVICE_UNIT.earlier),
+    ];
 }
 
 /// What:
-///  The manager's own client to stop a unit with,
-///  which is none until its commit.
+///  The unit files among those names that carry one of this program's markers.
 /// Why:
-///  A control holds this answer to the two facts that say the manager is this session's own.
+///  Only a file this program wrote is this command's to remove,
+///  and the earlier releases' own unit texts carry the markers of the time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stopClientOfThisSession(manager) // undefined
+/// earlierUnitFiles(dir, instance) // the marked ones, as paths
 /// ```
-pub(crate) fn stop_client_of_this_session(_manager: Option<&Path>) -> Option<PathBuf> {
-    return None;
+fn earlier_unit_files(
+    runtime_dir: &Path,
+    instance: &str,
+) -> Vec<PathBuf> {
+    let directory: PathBuf = runtime_unit_dir(runtime_dir);
+    let mut marked: Vec<PathBuf> = Vec::new();
+    for name in earlier_unit_names(instance) {
+        let path: PathBuf = directory.join(name);
+        if !path.exists() {
+            continue;
+        }
+        // What: A file's text is read through a path that is a plain file, and anything else is left alone.
+        // Why:  A folder or a pipe of a unit's name is not a unit text this program wrote.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (statSync(path).isFile() && carriesOwnMarker(readFileSync(path, 'utf8'))) marked.push(path);
+        // ```
+        if let Ok(text) = crate::plain_file::read_plain_text(&path)
+            && carries_own_marker(text.as_str())
+        {
+            marked.push(path);
+        }
+    }
+    return marked;
 }
 
 /// What:
-///  What is done with a client the bound ended,
-///  which is nothing until its commit.
+///  The enabling links an earlier release made for its socket units,
+///  under the folder the manager reads links from.
 /// Why:
-///  The seam a control hands in stands in for this function,
-///  and the real one ends and reaps a child.
+///   A link whose target this file just removed is a dangling entry the manager logs an error about at its next start,
+///  and the link is this program's own by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function endAndReapOffThePath(child) {}
+/// earlierLinks(dir, instance) // [...sockets.target.wants/<name>]
 /// ```
-#[cfg(test)]
-pub(crate) fn end_and_reap_off_the_path(_child: Child) {}
+fn earlier_links(
+    runtime_dir: &Path,
+    instance: &str,
+) -> Vec<PathBuf> {
+    return [
+        earlier_socket_unit_instance(instance),
+        format!("{}.socket", SERVICE_UNIT.earlier),
+    ]
+    .into_iter()
+    .map(|name| {
+        return runtime_unit_dir(runtime_dir)
+            .join("sockets.target.wants")
+            .join(name);
+    })
+    .collect();
+}
+
+/// What:
+///  The socket files the earlier release's units leave behind,
+///  one per instance and the one every worktree shared.
+/// Why:
+///  A socket unit's file stays when the unit stops (measured with a throwaway unit),
+///  so a file of this name is this program's even when nothing listens there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// earlierSocketFiles(dir, instance) // [join(dir, 'cli-git', instance + '.sock'), join(dir, 'cli-git/service.sock')]
+/// ```
+fn earlier_socket_files(
+    runtime_dir: &Path,
+    instance: &str,
+) -> Vec<PathBuf> {
+    return vec![
+        earlier_socket_path(runtime_dir, instance),
+        runtime_dir.join(LEGACY_SOCKET_RELATIVE),
+    ];
+}
+
+/// What:
+///  The note of this instance,
+///  when the folder holds one whose name and text say it is this program's.
+/// Why:
+///   An earlier release wrote the same note under the same name,
+///  and the start writes it again after this retirement,
+///  so it is removed here with the files it names and restored where the worktree is known.
+///  A person's file of a note's name and their own text stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theNoteOfThisInstance(dir, instance) // [notePath] | []
+/// ```
+fn the_note_of_this_instance(
+    runtime_dir: &Path,
+    instance: &str,
+) -> Vec<PathBuf> {
+    let path: PathBuf = note_path(runtime_dir, instance);
+    // What: The note's text is read and held against the two forms this program writes: the bytes after `gitdirHex=`, or one absolute path.
+    // Why:  A name alone is not proof: a person's file may sit under a note's name in that folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readFileSync(path, 'utf8'); return isAGitDirectoryRecord(text) ? [path] : [];
+    // ```
+    let Ok(text) = crate::plain_file::read_plain_text(&path) else {
+        return Vec::new();
+    };
+    return if is_a_git_directory_record(text.as_str()) {
+        vec![path]
+    } else {
+        Vec::new()
+    };
+}
+
+/// What:
+///  Whether a note's text says which worktree the note belongs to:
+///  the bytes of the Git directory as hexadecimal after `gitdirHex=`,
+///  or,
+/// as the release before that wrote it,
+/// the path itself.
+/// Why:
+///  The text is what makes a file with a note's name this program's,
+///  so a file of that name holding a person's text is left where it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isAGitDirectoryRecord('gitdirHex=2f7265706f2f2e676974') // true
+/// ```
+fn is_a_git_directory_record(text: &str) -> bool {
+    let without_the_line_feed: &str = text.strip_suffix('\n').unwrap_or(text);
+    if let Some(hexadecimal) =
+        without_the_line_feed.strip_prefix(crate::path_bytes_in_records::GITDIR_HEX_PREFIX)
+    {
+        return !hexadecimal.is_empty()
+            && hexadecimal.len() % 2 == 0
+            && hexadecimal.bytes().all(|byte| {
+                return byte.is_ascii_hexdigit();
+            });
+    }
+    // One absolute path and nothing after it: a worktree's Git directory as the release before the bytes wrote it.
+    return without_the_line_feed.starts_with('/')
+        && !without_the_line_feed.contains('\0')
+        && !without_the_line_feed.contains('\n')
+        && without_the_line_feed.len() < 4096;
+}
+
+/// What:
+///  Removes each of these paths,
+///  and answers the ones that went.
+/// Why:
+///   Several commands retire at once without any lock,
+///  so two of them can read the same owned file and both remove it:
+///  the second one's removal finds nothing,
+///  and the cleanup it wanted is done.
+///  A removal that is refused for another reason is named and never fails a commit:
+///  a leftover file of an earlier release costs the next command a try,
+/// and a commit nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const path of paths) { if (rmSettled(path).ok) removed.push(path); else warn(TAG, path + ' cannot be removed'); }
+/// ```
+fn remove_what_this_program_wrote(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut removed: Vec<PathBuf> = Vec::new();
+    for path in paths {
+        match remove_settled(path.as_path()) {
+            Ok(()) => removed.push(path),
+            Err(_refused) => crate::diagnostic_log::warn(
+                TAG,
+                format!(
+                    "{} is a file of an earlier release and could not be removed, so the next command meets it again",
+                    path.display()
+                )
+                .as_str(),
+            ),
+        }
+    }
+    return removed;
+}
+
+/// What:
+///  Whether a service that answers this address is one this build keeps:
+///  a greeting whose release is at least as new as this build's.
+/// Why:
+///   A service of a newer release is the better program and it is running,
+///  so its files are left alone and its address is not taken from it
+///  (`service_release_order.rs`).
+///  A greeting this build cannot order is not proven newer,
+/// and the old answer stands:
+///  the service is asked to leave.
+///  Silence is a unit whose program is gone,
+/// which is the state this file is here for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// answeredByAReleaseThisBuildKeeps(address) // connect, read one greeting, compare its release with ours
+/// ```
+fn a_service_this_build_keeps_answers(address: &Bind) -> bool {
+    // What: A connection that is refused is an address nobody holds, so nothing is kept and the retirement goes on.
+    // Why:  The state to mend is the earlier release's files with nothing of this build answering.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let stream; try { stream = connect(address); } catch { return false; }
+    // ```
+    let Ok(stream) = connect(address) else {
+        return false;
+    };
+    // What: `set_read_timeout` bounds the one line read below, and its answer is not read.
+    // Why:  A listener that greets nothing must cost one bound and not the command's whole wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stream.setTimeout(GREETING_READ);
+    // ```
+    let _bounded: std::io::Result<()> = stream.set_read_timeout(Some(GREETING_READ));
+    let mut reader: std::io::BufReader<std::os::unix::net::UnixStream> =
+        std::io::BufReader::new(stream);
+    // What: The one line read is the greeting, and a message that is not a greeting is not a service this build keeps.
+    // Why:  Only `Welcome` carries the release, and anything else at this address answers nothing a commit can use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heard = listen(reader); if (heard.kind !== 'message' || heard.message.kind !== 'welcome') return false;
+    // ```
+    let Heard::Message(ServiceMessage::Welcome {
+        release,
+        ..
+    }) = listen(&mut reader)
+    else {
+        return false;
+    };
+    // What: A greeting with no release is a service of a release that never announced one, which is older than every release this build knows.
+    // Why:  Protocol 4's service answers that way, and it is exactly the program an upgrade replaced.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theirs = release; if (theirs === undefined) return false;
+    // ```
+    let Some(theirs) = release else {
+        return false;
+    };
+    // What: The two texts are ordered by the client's own rule, and only "at least as new" keeps the service.
+    // Why:  A text this build cannot order is not proven newer, and the old answer (replace it) stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const order = compare(theirs, RELEASE); return order === 'greater' || order === 'equal';
+    // ```
+    return matches!(
+        compare(theirs.as_str(), RELEASE),
+        Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+    );
+}
+
+/// What:
+///  What is done with the manager's client when the bound ended it,
+///  on a thread of its own.
+/// Why:
+///  A child inside an uninterruptible read or write cannot be ended by a signal until that call returns,
+///  and a wait for it on this path would wait for as long as that took.
+///  So the ending and the reaping happen off the command's path,
+///  which goes on without the client's answer.
+///  A thread that waits for ever is the price of a child that cannot be ended;
+///  it holds no lock and no descriptor of the command's,
+///  and it dies with the process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endAndReapOffThePath(child) { child.kill(); child.wait(); }
+/// ```
 
 /// Controls of the earlier release's units stay out of the release executable.
 #[cfg(test)]

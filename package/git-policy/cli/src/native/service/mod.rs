@@ -403,6 +403,11 @@
 //! - `service_server_start_greeting.rs`:
 //!   what a service answers on one connection,
 //!   and the two bounds of a look at it.
+//! - `service_server_earlier_release_units_the_stop.rs`:
+//!   the one stop an earlier release's retirement makes:
+//!   the manager's own client,
+//!   one call of it per socket unit of this worktree,
+//!   each child given what is left of one bound.
 //! - `service_server_earlier_release_units.rs`:
 //!   what this release does at the first service of another release a command meets:
 //!   the earlier release's own files go,
@@ -758,6 +763,12 @@ pub mod service_server_start_through_the_manager;
 /// What a service answers on one connection,
 /// and the two bounds of a look at it.
 pub mod service_server_start_greeting;
+
+/// The one stop an earlier release's retirement makes:
+/// the manager's own client,
+/// one call of it per socket unit of this worktree,
+/// each child given what is left of one bound.
+pub mod service_server_earlier_release_units_the_stop;
 
 /// What this release does at the first service of another release a command meets:
 /// the earlier release's own files go,
