@@ -332,13 +332,13 @@ pub(crate) const DESTINATION_SUFFIX: &str = ".add";
 /// and the journal is written after staging,
 /// so either of those would take a write that landed during staging for one that came before the copy.
 /// A claim file a command already released answers nothing,
-/// which keeps the older rule for every copy whose claim a command already released.
+/// which keeps the older rule for a copy whose claim a command already released.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const claimMoment = (claim: string) => statSync(claim, { throwIfNoEntry: false })?.mtime;
 /// ```
-pub fn claim_moment(claim: &Path) -> Option<std::time::SystemTime> {
+pub(crate) fn claim_moment(claim: &Path) -> Option<std::time::SystemTime> {
     return std::fs::metadata(claim).ok()?.modified().ok();
 }
 
