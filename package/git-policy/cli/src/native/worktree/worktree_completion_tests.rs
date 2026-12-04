@@ -407,13 +407,14 @@ mod a_commit_reads_each_corrected_copy_once {
     /// What:
     ///  The three corrected paths this control's fixture holds.
     /// Why:
-    ///   One path would not tell "one read per copy" from "one read for the whole install".
+    ///   One path would not tell "one read per copy" from "one read for the whole install",
+    ///  and a slice means no entry added or removed edits a count beside it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// const PATHS = ['a.txt', 'b.txt', 'c.txt'];
     /// ```
-    const PATHS: [&str; 3] = ["a.txt", "b.txt", "c.txt"];
+    const PATHS: &[&str] = &["a.txt", "b.txt", "c.txt"];
 
     /// What:
     ///  The variable that tells the child of this control the folder its two repositories and its logs sit in.

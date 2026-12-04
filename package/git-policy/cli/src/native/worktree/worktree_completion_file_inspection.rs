@@ -260,7 +260,7 @@ fn is_a_plain_file_with_one_name(entry: &std::fs::Metadata) -> bool {
 /// ```ts
 /// const same = async (path, identity) => identityOf(await lstat(path)) === identity;
 /// ```
-pub fn identity_unchanged(
+pub(crate) fn identity_unchanged(
     destination: &Path,
     identity: &WorktreeFileIdentity,
 ) -> std::io::Result<bool> {
