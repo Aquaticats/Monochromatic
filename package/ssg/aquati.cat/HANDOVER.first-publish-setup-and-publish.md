@@ -48,6 +48,7 @@ so `command -v` finds nothing,
 and the helper `systemd-pull` comes in the separate package `systemd-container`:
 
 ```sh
+sudo apt update
 sudo apt install --yes systemd-container
 ls -l /usr/lib/systemd/systemd-sysupdate /usr/lib/systemd/systemd-pull
 /usr/lib/systemd/systemd-sysupdate --version | head -1
@@ -57,6 +58,9 @@ curl --location --silent --output /dev/null --write-out '%{http_code}\n' https:/
 **Expect** two lines beginning `-rwxr-xr-x`,
 then `systemd 255` or newer,
 then `200`.
+`apt` may also upgrade `systemd` itself,
+because `systemd-container` needs the same build;
+that is normal.
 
 The transfer file,
 the service and the timer,
@@ -73,6 +77,7 @@ sudo curl --fail --location --create-dirs --output /etc/sysupdate.d/70-aquati.ca
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.service $B/server-files-for-sysupdate/aquati.cat-sysupdate.service
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.timer $B/server-files-for-sysupdate/aquati.cat-sysupdate.timer
 sudo systemctl daemon-reload
+sudo mkdir --parents /srv/aquati.cat/releases
 sudo /usr/lib/systemd/systemd-sysupdate list
 ```
 
@@ -617,7 +622,10 @@ Repeat this step after any OS upgrade.
     `systemd-sysupdate` runs `systemd-pull` for every download,
     and Debian and Ubuntu ship it in the separate package `systemd-container`
     (Ubuntu 24.04's file list: `systemd-container: /usr/lib/systemd/systemd-pull`, measured 2026-12-04),
-    so on those run `sudo apt install --yes systemd-container` first.
+    so on those run `sudo apt update` and `sudo apt install --yes systemd-container` first.
+    That package needs `libsystemd-shared` at its own exact build
+    (Ubuntu 24.04: `libsystemd-shared (= 255.4-1ubuntu8.19)`),
+    so on a server behind on updates `apt` upgrades `systemd` with it.
     Then check `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
     Expected:
     `/usr/bin/gpg`,
@@ -726,7 +734,11 @@ with `<sysupdate path>` in `ExecStart`.
     Expected:
     no output.
 5.  Prove the updater reads the transfer file and reaches GitHub:
-    `sudo <sysupdate path> list`.
+    `sudo mkdir --parents /srv/aquati.cat/releases`,
+    then `sudo <sysupdate path> list`.
+    The folder must exist first
+    (step 6 seeds it):
+    without it systemd 255 answers `Failed to resolve '/srv/aquati.cat/releases' (relative to '/'): No such file or directory`.
     Expected while no release exists:
     it ends nonzero,
     with a line ending `releases/latest/download/SHA256SUMS failed with code 404.`;

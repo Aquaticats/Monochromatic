@@ -67,6 +67,10 @@ systemd 257 reads `.transfer` first and falls back to `.conf` only when no `.tra
 
 So a `.conf` name works on 255 and on 257 and later,
 as long as no `.transfer` file sits beside it.
+Measured on this host's `systemd 262 (262.2-1-arch)`:
+`systemd-sysupdate --definitions=<dir> list --offline` reads the `.conf` file,
+prints `As of v257, transfer definitions should have the '.transfer' extension.`,
+and exits 0.
 
 ### `--offline`: absent before 257, and 255's `list` always fetches
 
@@ -96,6 +100,9 @@ Ubuntu noble's `systemd` package holds `/usr/lib/systemd/systemd-sysupdate` ([fi
 and `systemd-container` holds `/usr/lib/systemd/systemd-pull` ([file list][ubuContainer]);
 `dpkg -S` in an `ubuntu:24.04` container with both installed printed
 `systemd: /usr/lib/systemd/systemd-sysupdate` and `systemd-container: /usr/lib/systemd/systemd-pull`.
+`systemd-container` depends on `libsystemd-shared (= 255.4-1ubuntu8.19)` (`apt-cache show systemd-container`),
+so on a server behind on updates,
+installing it upgrades `systemd` too.
 
 ### The keyring `systemd-pull` 255 hands to gpg
 
@@ -165,6 +172,11 @@ systemd-container: /usr/lib/systemd/systemd-pull
 ### The fuller run against this repository's files
 
 Works on 255:
+
+- A `url-file` transfer with `Verify=no` over `https://github.com/restic/restic/releases/latest/download`
+  (a real GitHub release, through GitHub's own redirect):
+  `list` showed `0.20.0` as candidate,
+  and `update` printed `Successfully installed update '0.20.0'.`
 
 - `/etc/sysupdate.d/70-aquati.cat.conf` with the real source:
   `list` fetches and ends on
