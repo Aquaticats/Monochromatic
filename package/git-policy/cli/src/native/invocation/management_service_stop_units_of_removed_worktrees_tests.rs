@@ -14,6 +14,10 @@ use crate::service_instance::{
     instance_of,
     socket_path,
 };
+use crate::service_instance_fixture_test_support::{
+    Machine,
+    machine,
+};
 use crate::service_units_of_removed_worktrees::{
     note_path,
     record_worktree,
@@ -240,26 +244,22 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
 /// the command says so instead of reporting the instance ended.
 #[test]
 fn a_refused_stop_is_status_one_with_the_instance_and_the_reason() {
-    let world: World = world("stop-units-refused");
-    // The address of a service that is there, in place of the socket file the world wrote.
-    std::fs::remove_file(socket_path(
-        world.runtime.as_path(),
-        world.gone_instance.as_str(),
-    ))
-    .expect("the socket file the world wrote");
-    let _listening: std::os::unix::net::UnixListener = std::os::unix::net::UnixListener::bind(
-        socket_path(world.runtime.as_path(), world.gone_instance.as_str()),
-    )
-    .expect("a service that answers at the instance's address");
-    let (code, _stdout, stderr) = exit_parts(stop_units_action(&world.folders()));
+    let machine: Machine = machine("stop-units-refused");
+    let gone: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(gone.as_path());
+    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path())
+        .expect("the note of the worktree");
+    // The address of a service that is there, held by this control.
+    let _listening: std::os::unix::net::UnixListener = machine.listening_on(instance.as_str());
+    let (code, _stdout, stderr) = exit_parts(stop_units_action(&machine.folders()));
     assert_eq!(code, 1);
     assert!(
-        stderr.contains(world.gone_instance.as_str())
+        stderr.contains(instance.as_str())
             && stderr.contains("still answers")
             && stderr.contains("run the command again"),
         "{stderr}"
     );
-    remove(world.root.as_path());
+    remove(machine.root.as_path());
 }
 
 /// With no gone worktree the command says so and touches nothing.
@@ -292,7 +292,7 @@ fn doctor_counts_the_units_of_removed_worktrees_and_names_the_command() {
     let world: World = world("stop-units-note");
     let note: String = units_note(world.environment().as_slice());
     assert!(
-        note.contains("1 removed worktree are still set up")
+        note.contains("1 removed worktree is still there")
             && note.contains(NAMED_COMMAND)
             && note.contains("nothing was changed"),
         "{note}"
@@ -389,7 +389,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
     ];
     let note: String = units_note(environment.as_slice());
     assert!(
-        note.contains("1 removed worktree are still set up"),
+        note.contains("1 removed worktree is still there"),
         "the journal that no unit names is counted: {note}"
     );
     assert!(
