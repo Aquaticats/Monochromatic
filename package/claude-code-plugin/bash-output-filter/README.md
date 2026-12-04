@@ -388,3 +388,27 @@ The check that keeps this true is `check:bundle`,
 which `lint` runs before `lint:types` and `lint:oxlint`,
 so a commit that leaves the bundle behind fails the package's lint,
 and a lint run that dies in this machine's TypeScript panic still reported the bundle.
+
+## The rebuilt hook entry is live, recorded at 2026-12-04T10:57:51-05:00
+
+Unapproved and non-final.
+The merge `deedfc2d0c` put the rebuilt `bundle/node/index.mjs` on `main`,
+the file a session runs at each Bash call.
+The proof in the coordinating session,
+straight after the merge:
+
+- the hook entry in the checkout carries the SHA-256 the merge owner's logs hold,
+  beginning `9d48f8415d73`,
+  and the filter beside it is unchanged,
+  beginning `c03d6649653c`;
+- 40 copies of one line from one command with no pipe:
+  one line came back,
+  ending "(x40 repeated lines)",
+  as the proof of 2026-12-04T07:04:15-05:00 records for the entry before it;
+- the same 40 lines from a command that ends in `head`:
+  all 40 came back whole,
+  because the entry leaves alone a command that already filters its own output.
+
+The session's first probe was the second of these,
+and it read as a filter that no longer ran until the first was tried:
+a probe of this hook uses a command with no pipe.
