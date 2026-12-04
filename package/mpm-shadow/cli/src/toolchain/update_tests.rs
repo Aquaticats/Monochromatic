@@ -6,12 +6,6 @@
 use std::fs;
 use std::path::PathBuf;
 
-use crate::constants::{
-    EXEC_FAILED_EXIT_CODE,
-    NOT_FOUND_EXIT_CODE,
-    THE_UPDATE_HELD_TOOLS_EXIT_CODE,
-    USAGE_EXIT_CODE,
-};
 use super::error::ErrorKind;
 use super::fakes::{
     FakeHttp,
@@ -59,6 +53,12 @@ use super::update::{
     run_update_for,
 };
 use super::update_named_tests::VITE_URL;
+use crate::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    NOT_FOUND_EXIT_CODE,
+    THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+    USAGE_EXIT_CODE,
+};
 
 pub(super) const NPM_URL: &str = "https://registry.npmjs.org/wrangler";
 pub(super) const PYPI_URL: &str = "https://pypi.org/pypi/slopo/json";
@@ -551,7 +551,13 @@ fn a_second_failure_is_final_and_says_the_lookup_was_made_twice() {
         fs::read_to_string(&scope.lock_file).expect("read the lock"),
         before
     );
-    assert_eq!(read_lock(&scope).tool("npm:wrangler").expect("wrangler").version, "4.0.0");
+    assert_eq!(
+        read_lock(&scope)
+            .tool("npm:wrangler")
+            .expect("wrangler")
+            .version,
+        "4.0.0"
+    );
 }
 
 #[test]
@@ -675,10 +681,7 @@ fn a_held_tool_whose_plan_entry_changed_keeps_the_row_the_lock_holds_and_the_pla
     let plan = fs::read_to_string(&scope.plan_file).expect("read the plan");
     fs::write(
         &scope.plan_file,
-        plan.replace(
-            "\"npm:wrangler@latest\"",
-            "\"npm:wrangler@next\"",
-        ),
+        plan.replace("\"npm:wrangler@latest\"", "\"npm:wrangler@next\""),
     )
     .expect("move the request this run cannot resolve");
     let http = FakeHttp::new();
@@ -785,7 +788,8 @@ const NODE_PLAN: &str = r#"{
 
 /// The failure issue 6917's journal holds for each night from 2026-12-01 to 2026-12-04,
 /// as the `node` lookup reported it (`toolchain-daily-update.service`).
-const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str = "SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz";
+const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str =
+    "SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz";
 
 /// What:
 /// One Node.js release as the network answers it:
@@ -881,8 +885,8 @@ fn a_failed_lookup_holds_that_tool_at_its_row_and_the_others_move_and_the_lock_i
     let second = FakeHttp::new();
     serve_node_release(&second, "26.14.0", false);
     serve_registries(&second, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
-    let report = run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false)
-        .expect("a report");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false).expect("a report");
     assert!(!report.has_failures(), "{:?}", report.outcomes);
     assert_eq!(
         outcome_of(&report, "node"),
@@ -907,7 +911,9 @@ fn a_failed_lookup_holds_that_tool_at_its_row_and_the_others_move_and_the_lock_i
     assert_eq!(after.tool("cargo:fd-find").expect("fd").version, "10.6.0");
     let text = format_update_report(&report, false);
     assert!(
-        text.contains(&format!("held      node  {THE_ROW_THE_NIGHT_COULD_NOT_FIND}")),
+        text.contains(&format!(
+            "held      node  {THE_ROW_THE_NIGHT_COULD_NOT_FIND}"
+        )),
         "{text}"
     );
     let last: &str = text.lines().last().expect("a last line");
@@ -919,8 +925,14 @@ fn a_failed_lookup_holds_that_tool_at_its_row_and_the_others_move_and_the_lock_i
 
 #[test]
 fn a_run_that_held_a_tool_ends_with_a_status_of_its_own() {
-    assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, 0, "0 means nothing was held");
-    assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, 1, "1 means nothing was written");
+    assert_ne!(
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE, 0,
+        "0 means nothing was held"
+    );
+    assert_ne!(
+        THE_UPDATE_HELD_TOOLS_EXIT_CODE, 1,
+        "1 means nothing was written"
+    );
     assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, USAGE_EXIT_CODE);
     assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, EXEC_FAILED_EXIT_CODE);
     assert_ne!(THE_UPDATE_HELD_TOOLS_EXIT_CODE, NOT_FOUND_EXIT_CODE);
@@ -929,8 +941,8 @@ fn a_run_that_held_a_tool_ends_with_a_status_of_its_own() {
     let second = FakeHttp::new();
     serve_node_release(&second, "26.14.0", false);
     serve_registries(&second, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
-    let held = run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false)
-        .expect("a report");
+    let held =
+        run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false).expect("a report");
     assert!(held.has_holds());
     assert_eq!(
         held.the_status_of_the_work(false),
@@ -1026,7 +1038,9 @@ fn a_named_update_of_the_tool_whose_lookup_fails_writes_nothing_and_names_it_as_
     );
     let text = format_update_report(&report, false);
     assert!(
-        text.contains(&format!("failed    node  {THE_ROW_THE_NIGHT_COULD_NOT_FIND}")),
+        text.contains(&format!(
+            "failed    node  {THE_ROW_THE_NIGHT_COULD_NOT_FIND}"
+        )),
         "{text}"
     );
     assert!(
@@ -1052,8 +1066,8 @@ fn a_held_tool_the_lock_has_no_row_for_gets_no_row_and_the_others_still_move() {
     serve_node_release(&http, "26.14.0", true);
     serve_registries(&http, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
     http.fail(VITE_URL, "connection reset");
-    let report = run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false)
-        .expect("a report");
+    let report =
+        run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false).expect("a report");
     assert!(!report.has_failures(), "{:?}", report.outcomes);
     assert_eq!(
         outcome_of(&report, "npm:vite"),
@@ -1126,10 +1140,13 @@ fn an_install_after_a_run_that_held_a_tool_asks_for_the_row_the_lock_keeps() {
     let second = FakeHttp::new();
     serve_two_crates(&second, "10.6.0", "2.0.0");
     second.fail(FASTMOD_URL, "connection reset");
-    let held = run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false)
-        .expect("a report");
+    let held =
+        run_update(&scope, &env, &FakeRunner::new(), &second, &linux(), false).expect("a report");
     assert!(held.has_holds(), "{:?}", held.outcomes);
-    assert!(held.wrote, "the moved tool is written with the held row kept");
+    assert!(
+        held.wrote,
+        "the moved tool is written with the held row kept"
+    );
     let after_update = fs::read_to_string(&scope.lock_file).expect("read the lock");
     run_lock(&scope, LockMode::Check).expect("the plan and the written lock agree");
 
@@ -1180,7 +1197,9 @@ fn an_install_after_a_run_that_held_a_tool_asks_for_the_row_the_lock_keeps() {
         for_fastmod[0]
     );
     assert!(
-        lines.iter().any(|line| return line.contains("--version 10.6.0 fd-find")),
+        lines
+            .iter()
+            .any(|line| return line.contains("--version 10.6.0 fd-find")),
         "the moved tool installs at its new version: {lines:?}"
     );
 }
