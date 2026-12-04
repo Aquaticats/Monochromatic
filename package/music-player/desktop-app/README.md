@@ -1755,9 +1755,10 @@ so a keyboard user who tabs to `Undo` near the end still has the whole time to r
 Until that record the pill was hidden after its time whatever the user was doing.
 
 `ui/overlays.slint` reports the two signals from the card itself:
-its touch-area shield answers the pointer over the whole card,
-and its two `FocusStop`s report focus through their own gained and lost handlers,
-and an error card reports nothing.
+its touch-area shield answers the pointer over the message text and the empty space,
+the `Undo` and dismiss controls answer the part of the card each one covers,
+and the two `FocusStop`s report focus through their own gained and lost handlers;
+an error card reports nothing.
 The report reaches `wire_pill_hold` in `src/ui_overlays.rs`,
 which holds the message with `FeedbackQueue::hold` and times it again with `FeedbackQueue::release`.
 The stop lives on the queue's entry,
@@ -1766,8 +1767,9 @@ expired or replaced takes its stop with it,
 and a held message asks the expiry timer for no wake-up at all.
 `src/feedback_tests.rs` pins the pause,
 the restart and the untouched error message on exact clock values,
-and `src/ui_interaction_window_tests.rs` moves a real pointer over the drawn card and presses real `Tab` keys onto
-the pill's controls, then reads the expiry the window scheduled.
+and `src/ui_interaction_window_tests.rs` moves a real pointer over the drawn card,
+presses real `Tab` keys onto the pill's controls,
+and reads the expiry the window scheduled.
 
 #### What colour the pill takes
 

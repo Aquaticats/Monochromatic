@@ -1274,3 +1274,32 @@ fn a_pill_whose_undo_control_holds_focus_keeps_its_time_and_starts_it_over_when_
         "the whole visible time starts again once focus left, but it has {left} ms left"
     );
 }
+
+#[test]
+fn a_pill_under_the_pointer_on_its_own_controls_keeps_its_time() {
+    let (app, _host) = library_window(443.0, 900.0);
+    crate::ui_overlays::wire_pill_hold(&app);
+    crate::ui_overlays::show_undo(
+        &app,
+        "Moved 01 Waterloo.mp3 to the trash",
+        std::path::PathBuf::from("/nonexistent-library/Abba/01 Waterloo.mp3"),
+    );
+    advance(16);
+    // The pointer over a control of the pill is the pointer over the pill, so the time stops there too. The Undo label
+    // and the close glyph sit above the card's shield, so each of their own touch areas is asked.
+    for (id, what) in [
+        ("FeedbackOverlay::action-target", "the Undo control"),
+        ("FeedbackOverlay::dismiss-target", "the dismiss control"),
+    ] {
+        let control = elements(&app, id).pop().expect("the control is drawn");
+        let (x, y, width, height) = box_of(&control);
+        move_pointer(&app, LogicalPosition::new(x + width / 2.0, y + height / 2.0));
+        assert_eq!(
+            crate::ui_overlays::first_message_expires_in_ms(),
+            None,
+            "a pill under the pointer on {what} asks for no expiry"
+        );
+        leave_the_pill(&app);
+        stays_about(7_800, 8_200);
+    }
+}

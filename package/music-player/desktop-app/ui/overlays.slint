@@ -84,10 +84,18 @@ export component FeedbackOverlay inherits Rectangle {
 
             // True while keyboard focus is inside this card, which is true while one of its own controls holds focus.
             property <bool> focus-inside: false;
-            // True while the user is on the pill: the pointer is over the card, which the shield reports for the whole
-            // card including the area under its controls, or keyboard focus is inside it. An error card is never in use,
-            // so its own timing is untouched (D83).
-            property <bool> in-use: item.kind != 0 && (self.focus-inside || body-shield.has-hover);
+            // True while the pointer is on the card. A touch area takes the hover for itself, so the card's shield answers
+            // the text and the empty space, the action's own touch area answers the part it covers, and the dismiss
+            // control answers its own; together they are the whole pill.
+            property <bool> pointer-on: body-shield.has-hover || action-hover || dismiss-hover;
+            // Whether the pointer is over the Undo control. A message with no action draws no such control, so nothing
+            // here can be hovered.
+            in-out property <bool> action-hover: false;
+            // Whether the pointer is over the dismiss control.
+            in-out property <bool> dismiss-hover: false;
+            // True while the user is on the pill: the pointer is over any part of the card, or keyboard focus is inside
+            // it. An error card is never in use, so its own timing is untouched (D83).
+            property <bool> in-use: item.kind != 0 && (self.focus-inside || pointer-on);
             // Report each change to the caller, which stops or restarts the pill's visible time (D8 as amended on
             // 2026-12-04).
             changed in-use => {
@@ -165,6 +173,10 @@ export component FeedbackOverlay inherits Rectangle {
                             Focus.ring-visible = false;
                             root.action(item.id);
                         }
+                        // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
+                        changed has-hover => {
+                            card.action-hover = self.has-hover;
+                        }
                     }
                     action-stop := FocusStop {
                         label: "feedback-action";
@@ -214,6 +226,10 @@ export component FeedbackOverlay inherits Rectangle {
                         clicked => {
                             Focus.ring-visible = false;
                             root.dismiss(item.id);
+                        }
+                        // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
+                        changed has-hover => {
+                            card.dismiss-hover = self.has-hover;
                         }
                     }
                     dismiss-stop := FocusStop {
