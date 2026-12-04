@@ -26,8 +26,8 @@
 //! const answers = writePlan('/', plan, false); // [{ path, kind: 'wrote' | 'stands' }]
 //! ```
 
-use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use crate::checkout_boot_units::InstalledUnitFile;
+use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use crate::worktree_clone_mount_handler::write_boot_units_mode_refusals::WriteBootUnitsFailure;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

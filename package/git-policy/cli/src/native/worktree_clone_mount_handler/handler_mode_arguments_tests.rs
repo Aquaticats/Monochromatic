@@ -34,12 +34,12 @@ use super::{
     usage,
 };
 use crate::worktree_clone_mount_handler::handler_install_paths::version_line;
-use crate::worktree_clone_mount_handler::handler_mode_arguments::WriteBootUnitsRequest;
 use crate::worktree_clone_mount_handler::handler_install_paths::{
     ROOT_MODE_INSTALL_PATH,
     ZEDLET_INSTALL_PATH,
     root_modes_name,
 };
+use crate::worktree_clone_mount_handler::handler_mode_arguments::WriteBootUnitsRequest;
 use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH;
@@ -770,7 +770,9 @@ fn the_boot_units_row_names_every_act_the_person_keeps() {
     let rows: Vec<&str> = text
         .lines()
         .skip_while(|line| return !line.trim_start().starts_with("write-boot-units "))
-        .take_while(|line| return line.starts_with("  ") || line.starts_with("                       "))
+        .take_while(|line| {
+            return line.starts_with("  ") || line.starts_with("                       ");
+        })
         .collect();
     let row: String = rows.join(" ");
     for wanted in [

@@ -43,18 +43,15 @@ use super::write_boot_units_mode_writing::{
     what_each_file_needs,
     write_each,
 };
-use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::checkout_boot_units::InstalledUnitFile;
 use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
-use crate::checkout_boot_units::InstalledUnitFile;
+use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use rustix::process::geteuid;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// The words every file this mode writes is written under.
-pub const WRITE_BOOT_UNITS_MODE_WORD: &str = "write-boot-units";
 
 /// What:
 ///  Where one `write-boot-units` run reads and writes,

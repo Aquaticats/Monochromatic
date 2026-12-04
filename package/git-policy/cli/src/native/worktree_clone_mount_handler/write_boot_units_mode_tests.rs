@@ -24,19 +24,19 @@ use super::{
     WriteBootUnitsPlaces,
     run_with,
 };
-use crate::worktree_clone_mount_handler::write_boot_units_mode_refusals::WriteBootUnitsFailure;
-use crate::worktree_clone_mount_handler::write_boot_units_mode_writing::{
-    WhatOneFileNeeds,
-    write_one,
-    what_each_file_needs,
-    target_of,
-};
+use crate::checkout_boot_units::InstalledUnitFile;
 use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
-use crate::checkout_boot_units::InstalledUnitFile;
 use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
 use crate::worktree_clone_mount_handler::handler_mode_arguments::WriteBootUnitsRequest;
+use crate::worktree_clone_mount_handler::write_boot_units_mode_refusals::WriteBootUnitsFailure;
+use crate::worktree_clone_mount_handler::write_boot_units_mode_writing::{
+    WhatOneFileNeeds,
+    target_of,
+    what_each_file_needs,
+    write_one,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -160,7 +160,10 @@ fn plan_for(checkout: &Path) -> Vec<InstalledUnitFile> {
 }
 
 /// The file one plan path names under the fixture root.
-fn written(fixture: &Fixture, planned: &Path) -> PathBuf {
+fn written(
+    fixture: &Fixture,
+    planned: &Path,
+) -> PathBuf {
     return target_of(fixture.unit_root().as_path(), planned)
         .expect("every plan path is inside the unit folder");
 }
@@ -289,7 +292,10 @@ fn an_accepted_fact_set_writes_one_file_per_plan_entry_in_the_plans_order() {
         .iter()
         .map(|file| {
             return answer
-                .find(&format!("wrote: {}", written(&fixture, file.path.as_path()).display()))
+                .find(&format!(
+                    "wrote: {}",
+                    written(&fixture, file.path.as_path()).display()
+                ))
                 .expect("each written path stands in the answer");
         })
         .collect();
@@ -324,7 +330,10 @@ fn a_second_run_that_changes_nothing_says_every_file_stands() {
     );
     for file in &plan {
         assert!(
-            second.contains(&format!("stands: {}", written(&fixture, file.path.as_path()).display())),
+            second.contains(&format!(
+                "stands: {}",
+                written(&fixture, file.path.as_path()).display()
+            )),
             "each file stands: {second}"
         );
     }
@@ -484,8 +493,8 @@ fn a_checkout_the_record_does_not_name_is_refused() {
         print: false,
         replace: false,
     };
-    let failure: WriteBootUnitsFailure = write(&fixture, &request, true)
-        .expect_err("the record names another checkout");
+    let failure: WriteBootUnitsFailure =
+        write(&fixture, &request, true).expect_err("the record names another checkout");
     assert_eq!(
         failure,
         WriteBootUnitsFailure::NotTheRecordedCheckout {
@@ -516,11 +525,12 @@ fn a_checkout_the_record_does_not_name_is_refused() {
 fn a_machine_with_no_record_is_refused() {
     let fixture: Fixture = Fixture::new("no-record");
     std::fs::remove_file(fixture.record()).expect("the fixture record is removed");
-    let failure: WriteBootUnitsFailure = write(&fixture, &fixture.request(), true)
-        .expect_err("nothing records the checkout");
+    let failure: WriteBootUnitsFailure =
+        write(&fixture, &fixture.request(), true).expect_err("nothing records the checkout");
     let WriteBootUnitsFailure::NoRecord {
         path,
-    } = &failure else {
+    } = &failure
+    else {
         panic!("the record's absence, and this was {failure:?}");
     };
     assert_eq!(path, &fixture.record());
@@ -594,15 +604,12 @@ fn the_read_answers_write_for_a_missing_file_and_stand_for_this_builds_text() {
         path: Path::new(SYSTEM_UNIT_DIRECTORY).join("b.service"),
         text: String::from("[Unit]\nDescription=b\n"),
     };
-    let at: PathBuf = target_of(root.as_path(), standing.path.as_path())
-        .expect("a plan path inside the folder");
+    let at: PathBuf =
+        target_of(root.as_path(), standing.path.as_path()).expect("a plan path inside the folder");
     write_one(at.as_path(), standing.text.as_str()).expect("the standing file is written");
-    let needs: Vec<WhatOneFileNeeds> = what_each_file_needs(
-        root.as_path(),
-        &[missing.clone(), standing.clone()],
-        false,
-    )
-    .expect("one path nothing stands at is written and the other stands");
+    let needs: Vec<WhatOneFileNeeds> =
+        what_each_file_needs(root.as_path(), &[missing.clone(), standing.clone()], false)
+            .expect("one path nothing stands at is written and the other stands");
     assert_eq!(
         needs,
         vec![
