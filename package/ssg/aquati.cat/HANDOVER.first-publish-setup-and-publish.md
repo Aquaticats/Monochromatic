@@ -40,35 +40,51 @@ gpg --homedir "$(mktemp --directory)" --no-default-keyring --keyring ./k.pgp --v
 (a warning that the key is not certified is normal).
 
 The updater,
-its version,
-and its reach to GitHub's downloads:
+the download helper it runs,
+the version,
+and the reach to GitHub's downloads.
+On Ubuntu 24.04 the updater sits in `/usr/lib/systemd/` and not on `PATH`,
+so `command -v` finds nothing,
+and the helper `systemd-pull` comes in the separate package `systemd-container`:
 
 ```sh
-command -v systemd-sysupdate || ls -l /usr/lib/systemd/systemd-sysupdate
+sudo apt update
+sudo apt install --yes systemd-container
+ls -l /usr/lib/systemd/systemd-sysupdate /usr/lib/systemd/systemd-pull
 /usr/lib/systemd/systemd-sysupdate --version | head -1
 curl --location --silent --output /dev/null --write-out '%{http_code}\n' https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_checksums.txt
 ```
 
-**Expect** a path,
-`systemd 251` or newer,
-and `200`.
-If the path is not `/usr/lib/systemd/systemd-sysupdate`,
-tell the session before the next block.
+**Expect** two lines beginning `-rwxr-xr-x`,
+then `systemd 255` or newer,
+then `200`.
+`apt` may also upgrade `systemd` itself,
+because `systemd-container` needs the same build;
+that is normal.
 
 The transfer file,
 the service and the timer,
-then a check that they parse,
-with the timer left off until the first publish:
+then a check that the updater reads them and reaches GitHub,
+with the timer left off until the first publish.
+The transfer file's name ends in `.conf`,
+the only ending systemd 255 reads;
+the first line removes a `.transfer` copy,
+if an earlier version of these steps put one there:
 
 ```sh
-sudo curl --fail --location --create-dirs --output /etc/sysupdate.d/70-aquati.cat.transfer $B/server-files-for-sysupdate/70-aquati.cat.transfer
+sudo rm --force /etc/sysupdate.d/70-aquati.cat.transfer
+sudo curl --fail --location --create-dirs --output /etc/sysupdate.d/70-aquati.cat.conf $B/server-files-for-sysupdate/70-aquati.cat.conf
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.service $B/server-files-for-sysupdate/aquati.cat-sysupdate.service
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.timer $B/server-files-for-sysupdate/aquati.cat-sysupdate.timer
 sudo systemctl daemon-reload
-sudo /usr/lib/systemd/systemd-sysupdate list --offline
+sudo mkdir --parents /srv/aquati.cat/releases
+sudo /usr/lib/systemd/systemd-sysupdate list
 ```
 
-**Expect** `  VERSION INSTALLED AVAILABLE ASSESSMENT` and no error.
+**Expect** a line ending `releases/latest/download/SHA256SUMS failed with code 404.`:
+no release exists before the first publish,
+and that line shows the updater read the file and reached GitHub.
+`No transfer definitions found.` means the file is not in place.
 
 The seed,
 so the site never answers empty,
@@ -100,8 +116,7 @@ In the editor,
 delete the whole `aquati.cat { ... }` block
 and type in its place the one line `import /etc/caddy/aquati.cat.caddy`,
 then save (**Ctrl+O**,
-**Enter**)
-and quit (**Ctrl+X**).
+**Enter**) and quit (**Ctrl+X**).
 
 ```sh
 sudo caddy validate --config /etc/caddy/Caddyfile
@@ -117,19 +132,26 @@ and tell the session.
 
 ### At the first publish
 
-When the session says the run waits for your approval,
-approve it in GitHub
-(the run's **Review deployments**,
-tick **site-publish**,
-**Approve and deploy**),
-or type the one command the session gives you here with `!` in front.
-When the session says the release exists:
+Since 2026-12-04 a publish asks for no approval
+(the `site-publish` environment's required reviewer was removed at your request),
+so there is nothing to approve.
+When the session says the release exists,
+turn on the timer,
+install the release at once,
+and read which build the site serves:
 
 ```sh
 sudo systemctl enable --now aquati.cat-sysupdate.timer
+sudo systemctl start aquati.cat-sysupdate.service
+readlink /srv/aquati.cat/releases/current
 ```
 
-**Expect** a line beginning `Created symlink`.
+**Expect** a line beginning `Created symlink`,
+nothing from `start` (it can take a minute),
+and a name beginning `aquati.cat_2026` from `readlink`.
+If `start` answers `Job for aquati.cat-sysupdate.service failed`,
+run `sudo journalctl --unit aquati.cat-sysupdate.service --lines 30`
+and tell the session what it shows.
 
 ### A week after the first publish
 
@@ -146,8 +168,7 @@ then nothing.
 ### In 2028, before 2028-12-02 (issue #6907)
 
 The session makes a new key and updates the two files in `server-files-for-sysupdate/`;
-then repeat the key block under "Before the first publish"
-and tell the session,
+then repeat the key block under "Before the first publish" and tell the session,
 which publishes once at once.
 
 
@@ -198,8 +219,7 @@ these are the facts a visitor's browser and a check can see:
 
 On 2026-12-03 the owner granted the session the runbook's steps
 ("I'm granting you permission to do everything you wrote.",
-recorded in `TODO.site-update-decisions-and-open-questions.md`)
-and handed over access:
+recorded in `TODO.site-update-decisions-and-open-questions.md`) and handed over access:
 an `aws login` console session,
 a stored Fastly CLI token,
 and the publishing token of step 2,
@@ -227,8 +247,9 @@ because GitHub makes fine-grained tokens only there.
   16 and 20,
   and step 21's key copy,
   because no SSH access to the server is shared.
-- **The owner** gives each publish its one approval in step 14:
-  an approval made from the session with the owner's own account would empty that check.
+- **The owner** gave each publish its one approval in step 14 until 2026-12-04,
+  when the owner asked that publishes run without one ("Can you make everything like this auto approve?");
+  the `site-publish` environment now has no required reviewer and accepts runs from `main` only.
 - **The signing key.**
   The first try was stopped by an AppArmor denial,
   not by an agent's confinement:
@@ -581,19 +602,35 @@ Repeat this step after any OS upgrade.
     then a line beginning `systemd 251` or higher,
     with `+CURL` among its features.
     Some distributions keep the binary at `/usr/lib/systemd/systemd-sysupdate` and not on `PATH`.
+    Ubuntu 24.04 is one:
+    its `systemd` package ships that file at `systemd 255 (255.4-1ubuntu8.19)`,
+    so `command -v` prints nothing there and the `ls` line prints the file
+    (the owner's server,
+    2026-12-04,
+    and an `ubuntu:24.04` container the same day).
     Write the path you saw into your values file as `<sysupdate path>`.
     Exit if the version is below 251:
     upgrade the server's `systemd` first,
     and if it cannot be upgraded,
     stop and return to the session,
     because the alternative is a program of ours on the server and that route is ruled out.
-2.  Check the signing programs:
-    `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
+2.  Install and check the signing programs.
+    `systemd-sysupdate` runs `systemd-pull` for every download,
+    and Debian and Ubuntu ship it in the separate package `systemd-container`
+    (Ubuntu 24.04's file list:
+    `systemd-container: /usr/lib/systemd/systemd-pull`,
+    measured 2026-12-04),
+    so on those run `sudo apt update` and `sudo apt install --yes systemd-container` first.
+    That package needs `libsystemd-shared` at its own exact build
+    (Ubuntu 24.04:
+    `libsystemd-shared (= 255.4-1ubuntu8.19)`),
+    so on a server behind on updates `apt` upgrades `systemd` with it.
+    Then check `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
     Expected:
     `/usr/bin/gpg`,
     and one `-rwxr-xr-x` line for `systemd-pull`.
-    If either is missing,
-    install the `systemd` package its version needs and repeat this step.
+    If either is missing on another distribution,
+    install the package that ships it and repeat this step.
 3.  On your workstation,
     pick a release asset that exists,
     because the builds repository has none yet:
@@ -632,8 +669,10 @@ with `<sysupdate path>` in `ExecStart`.
 
 1.  Write the transfer file with `sudo` and your editor:
     ```ini
-    # /etc/sysupdate.d/70-aquati.cat.transfer
+    # /etc/sysupdate.d/70-aquati.cat.conf
     # Reads the site build from the builds repository's newest release.
+    # Named .conf because systemd 255 (Ubuntu 24.04) reads only .conf files from sysupdate.d (src/sysupdate/sysupdate.c:106 at v255),
+    # and later releases read .transfer files first and fall back to .conf when there are none (sysupdate.c:230-236 at v257).
     # Verify=yes checks SHA256SUMS.gpg against the system keyring, which step 3 wrote
     # under both names systemd reads.
     [Transfer]
@@ -653,7 +692,10 @@ with `<sysupdate path>` in `ExecStart`.
     ```
     Expected:
     the file exists and is readable by root,
-    for example `sudo ls --format=long /etc/sysupdate.d/70-aquati.cat.transfer`.
+    for example `sudo ls --format=long /etc/sysupdate.d/70-aquati.cat.conf`.
+    If an earlier version of this step wrote `/etc/sysupdate.d/70-aquati.cat.transfer`,
+    remove that file:
+    systemd 257 and later read `.transfer` files first and skip `.conf` while one is there.
 2.  Write the service,
     with the full path step 4 printed:
     ```ini
@@ -690,21 +732,28 @@ with `<sysupdate path>` in `ExecStart`.
     `sudo systemctl --no-ask-password daemon-reload`.
     Expected:
     no output.
-5.  Prove the transfer file parses,
-    without a network fetch:
-    `sudo <sysupdate path> --definitions=/etc/sysupdate.d list --offline`.
-    Expected:
-    the lines `Determining installed update sets…` and `  VERSION INSTALLED AVAILABLE ASSESSMENT`,
-    and nothing else,
-    with exit 0.
-    Measured on systemd 262 against this exact file on 2026-12-03.
+5.  Prove the updater reads the transfer file and reaches GitHub:
+    `sudo mkdir --parents /srv/aquati.cat/releases`,
+    then `sudo <sysupdate path> list`.
+    The folder must exist first
+    (step 6 seeds it):
+    without it systemd 255 answers `Failed to resolve '/srv/aquati.cat/releases' (relative to '/'): No such file or directory`.
+    Expected while no release exists:
+    it ends nonzero,
+    with a line ending `releases/latest/download/SHA256SUMS failed with code 404.`;
+    `No transfer definitions found.` means the file is missing or its name does not end in `.conf`.
+    Measured on systemd 255 (Ubuntu 24.04,
+    in a container) against this exact file on 2026-12-04.
+    This check fetches,
+    because systemd 255 has no `--offline`
+    (it answers `unrecognized option '--offline'`).
 6.  Optional,
     and an inference this step's own run settles:
     start the service once by hand with `sudo systemctl --no-ask-password start aquati.cat-sysupdate.service`,
     then read `sudo journalctl --unit aquati.cat-sysupdate.service --since=-5min --lines=40`.
     Expected while no release exists:
     it ends nonzero with a journal line beginning `HTTP request to` and ending `failed with code 404.`,
-    beside the line `Failed to retrieve image file. (Wrong URL?)`,
+    beside a line beginning `Failed to retrieve image file.`,
     and nothing installs.
     Measured on this machine on 2026-12-03 against the same transfer file and address.
 7.  Do not enable the timer.
@@ -915,7 +964,7 @@ after an agent has proven the same trust shape on a throwaway one.
           "Condition": {
             "StringEquals": {
               "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-              "token.actions.githubusercontent.com:sub": "repo:Aquaticats/Monochromatic:ref:refs/heads/main",
+              "token.actions.githubusercontent.com:sub": "repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main",
               "token.actions.githubusercontent.com:job_workflow_ref":
                 "Aquaticats/Monochromatic/.github/workflows/site-publish.yml@refs/heads/main"
             }
@@ -929,6 +978,14 @@ after an agent has proven the same trust shape on a throwaway one.
     The subject names the **branch** and not an environment,
     because the `aws` job carries no environment and therefore presents `ref:refs/heads/main`;
     a trust naming an environment would never match.
+    The subject carries the owner and repository IDs
+    because this repository has GitHub's immutable subject on
+    (`gh api repos/Aquaticats/Monochromatic/actions/oidc/customization/sub` answers `"use_immutable_subject":true`);
+    the name-only `repo:Aquaticats/Monochromatic:ref:refs/heads/main` failed the first publish's `aws` job
+    with `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`
+    (run 47337251580,
+    2026-12-04;
+    `doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md`).
 7.  Check the two AWS facts from the terminal:
     `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` and `aws iam list-open-id-connect-providers`.
     Expected:
@@ -1036,18 +1093,20 @@ Nothing live is published in this step.
     and `aws iam get-role-policy` names the five actions.
     The two reads are in the policy because the publish reads objects back after the prune and a rollback
     reads the `builds/` copies.
-7.  Create the environment the publish asks approval in:
+7.  Create the environment that holds the release token:
     open `https://github.com/Aquaticats/Monochromatic/settings/environments`,
     select **New environment**,
     type `site-publish`,
-    then under **Deployment protection rules** enable **Required reviewers**,
-    add your own account,
-    and leave **Prevent self-review** unchecked,
-    because you are the only approver.
-    Select **Save protection rules**.
+    leave **Required reviewers** off
+    (a publish asks no approval since 2026-12-04,
+    at the owner's request),
+    and under **Deployment branches and tags** choose **Selected branches and tags** and add the branch `main`,
+    so a workflow edited on another branch cannot reach the token.
     Expected:
     the environments list names `site-publish`,
-    and its page shows one required reviewer.
+    and its page shows one branch rule,
+    `main`,
+    and no required reviewer.
 
 #### Step 9. CloudFront: the throwaway distribution with the live policies
 
@@ -1130,8 +1189,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     `--mirrors-only` is what lets that last line hold:
     this distribution is a mirror and not the origin,
     so the two assertions only the origin can pass
-    (its error page's `no-store`, and the `zstd` control)
-    are left out,
+    (its error page's `no-store`,
+    and the `zstd` control) are left out,
     and every other assertion is still made.
     Without it the first `--base` is taken as the origin and those two lines fail.
     The two overrides are load bearing:
@@ -1157,7 +1216,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     every `verify` line begins `ok `;
     the first answer is `404` with the not-found body and a `Cache-Control` header,
     whose value you write down;
-    the second names a `Content-Encoding` of `gzip` or `br`, or none,
+    the second names a `Content-Encoding` of `gzip` or `br`,
+    or none,
     which you also write down.
     A `FAILED ` line naming the status or the digest is a stop.
 10. Exit if the S3 origin refuses a forwarded `Host`:
@@ -1334,9 +1394,9 @@ Every publish after the first runs this phase alone.
 
 **Runs in GitHub in the browser.**
 
-One approval prompt appears,
-on the `release` job,
-and it is the only one.
+No approval prompt appears:
+the `site-publish` environment has no required reviewer since 2026-12-04,
+at the owner's request.
 
 1.  Open `https://github.com/Aquaticats/Monochromatic/actions/workflows/site-publish.yml` and select **Run workflow**.
     Expected:
@@ -1356,25 +1416,20 @@ and it is the only one.
     Expected:
     a new run appears at the top of the list,
     and it starts with `version`.
-5.  Watch the run until the `release` job asks for approval.
+5.  Watch the run.
     Expected:
     `version`,
     `build` and `sweep` finish green,
-    the run shows a waiting approval for the `site-publish` environment,
-    and no other job has started.
-6.  Select **Review deployments**,
-    tick **site-publish**,
-    and select **Approve and deploy**.
-    Expected:
-    `release` starts,
-    then `wait-origin`,
+    then `release`,
+    `wait-origin`,
     `aws`,
-    `fastly` and `verify` in that order.
-7.  Read the `version` job's log and write the build id down as `<build id>`.
+    `fastly` and `verify` run in that order,
+    with no approval asked.
+6.  Read the `version` job's log and write the build id down as `<build id>`.
     Expected:
     one line shaped `build 2026.12.03.041500-4f3a1b2c9d0e`,
     and the same id on the `build` job's manifest step.
-8.  Read the `release` job's log.
+7.  Read the `release` job's log.
     Expected:
     a line shaped:
     ```text
@@ -1403,6 +1458,12 @@ Do this once the `release` job has finished and its release answers.
     Expected:
     at least one line reading `Created symlink` and naming `/etc/systemd/system/timers.target.wants/`,
     and no error.
+    Then install the release at once instead of waiting for a tick:
+    `sudo systemctl --no-ask-password start aquati.cat-sysupdate.service`,
+    then `readlink /srv/aquati.cat/releases/current`.
+    Expected:
+    the start prints nothing,
+    and `readlink` prints `aquati.cat_<build id>`.
 3.  Check it:
     `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` and
     `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer`.
@@ -1463,15 +1524,15 @@ so none of these steps runs again.
 
 1.  Read this first,
     because the first publish's `aws` job is where a stopped run shows.
-    That job runs, from the repository root of the runner:
+    That job runs,
+    from the repository root of the runner:
     ```sh
     task-run //package/ssg/aquati.cat:publish:aws -- \
       --build <build id> --bucket <vars.AWS_SITE_BUCKET> \
       --release-assets <the site-release-assets artifact's folder>
     ```
     and the three options are the three the task refuses to run without.
-    A log holding `UsageError: --bucket is required` or
-    `UsageError: --release-assets is required`
+    A log holding `UsageError: --bucket is required` or `UsageError: --release-assets is required`
     means the workflow and the task have drifted apart again:
     stop here and return to the session,
     because the fix belongs to `.github/workflows/site-publish.yml`
@@ -1549,9 +1610,23 @@ so the service holds this build's collection.
     and it is what Restore points the name back at.
 2.  Move `fastly.aquati.cat` from the VCL service to the Compute service of step 10,
     and confirm the certificate covers the name.
+    The name is an account-level domain (Fastly's Domains API),
+    linked to a service and not listed on any service version,
+    so the move is one call with no gap
+    (measured 2026-12-04:
+    the VCL service's active version 4 lists no domains):
+    ```sh
+    fastly domain list --fqdn fastly.aquati.cat --json
+    fastly domain update --domain-id <the id it printed> --service-id <Compute service id>
+    ```
     Expected:
-    the Compute service's **Domains** lists `fastly.aquati.cat`,
-    and the VCL service no longer does.
+    `SUCCESS: Updated domain 'fastly.aquati.cat'`,
+    and a second `fastly domain list` shows the Compute service's id.
+    `fastly domain update` takes no `--json`;
+    a run that passes one fails and leaves the domain where it was.
+    `mirror.fastly.aquati.cat` is a second domain on the VCL service;
+    the owner chose on 2026-12-04 to move it to the Compute service the same way,
+    so it no longer depends on the server.
     Whether the certificate carries over is not checked by anything before this step;
     the first `curl` of item 3 is
     where it is read.
@@ -1627,8 +1702,9 @@ Do this once `current` has served a real build for a week.
     because the block's root is the symlink.
     The seed goes because it holds one of the three `InstancesMax` slots until it is pruned as the oldest version.
 4.  Check what is left:
-    `sudo ls --format=long /srv/aquati.cat/releases` and
-    `sudo <sysupdate path> --definitions=/etc/sysupdate.d list --offline`.
+    `sudo ls --format=long /srv/aquati.cat/releases` and `sudo <sysupdate path> list`
+    (systemd 255 has no `--offline`,
+    so this fetches the newest release's manifest).
     Expected:
     only real `aquati.cat_*` directories and `current`,
     and no line naming the seed.
@@ -1784,7 +1860,7 @@ Do them in any order except where an item says otherwise.
   then remove the two unit files and the transfer file by their
   written paths (`/etc/systemd/system/aquati.cat-sysupdate.timer`,
   `/etc/systemd/system/aquati.cat-sysupdate.service`,
-  `/etc/sysupdate.d/70-aquati.cat.transfer`) and run `sudo systemctl --no-ask-password daemon-reload`.
+  `/etc/sysupdate.d/70-aquati.cat.conf`) and run `sudo systemctl --no-ask-password daemon-reload`.
   Expected:
   `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` prints the line for no matching timers.
 - **The server's Caddy block.**
@@ -1805,20 +1881,25 @@ Do them in any order except where an item says otherwise.
   with `gpg --import` of the revocation certificate and `gpg --keyserver` upload,
   and say so in the issue of step 3.
 - **The CloudFront switch.**
-  Send the saved configuration back with the saved ETag:
+  Send the saved configuration back with the distribution's current ETag
+  (the saved `etag.txt` named the configuration before step 17,
+  and step 17's own update replaced it,
+  so CloudFront refuses it with `PreconditionFailed`):
   ```sh
   cd cloudfront-before
-  aws cloudfront update-distribution --id <distribution id> --if-match "$(cat etag.txt)" \
+  aws cloudfront update-distribution --id <distribution id> \
+    --if-match "$(aws cloudfront get-distribution-config --id <distribution id> --query ETag --output text)" \
     --distribution-config file://distribution-config-before.json
   ```
   Expected:
   the call answers a new `ETag` and `Distribution.Status` reads `InProgress`,
   then `Deployed` within about fifteen minutes.
   Both AWS names then answer from their old origin again.
-  The `--if-match` is what makes this a rollback and not a race against another change.
+  The `--if-match` read just before the call is what makes this a rollback and not a race against another change.
 - **The Fastly switch.**
-  In the control panel,
-  point `fastly.aquati.cat` back at the VCL service's saved active version from step 18,
+  Point `fastly.aquati.cat` and `mirror.fastly.aquati.cat` back at the VCL service,
+  one call each:
+  `fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
   and confirm the certificate still covers the name.
   Expected:
   `curl --include https://fastly.aquati.cat/en/about` answers the page from the old service,
@@ -1880,15 +1961,15 @@ Do them in any order except where an item says otherwise.
 - **The two secrets of step 8's hand-over** are the first credentials an agent of this project is given.
   The mechanism named there is `aws sts assume-role`,
   and no run has used it for a site publish.
-- **The first publish's `aws` job** passes `publish:aws` the `--bucket` and
-  `--release-assets` the task requires,
+- **The first publish's `aws` job** passes `publish:aws` the `--bucket` and `--release-assets` the task requires,
   and the folder it hands over is the `site-release-assets` artifact the `release` job uploads.
   No run has dispatched that workflow,
   so the call is read from the file and from the tasks' own parsers,
   and `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`
   is the control that keeps the two agreeing.
   The task itself ran on this machine on 2026-12-03 against a stand-in `aws`
-  with the very command line the job builds (245 commands, no bucket touched).
+  with the very command line the job builds (245 commands,
+  no bucket touched).
 - **The Fastly certificate's carry-over.**
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.

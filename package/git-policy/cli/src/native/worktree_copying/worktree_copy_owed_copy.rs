@@ -19,9 +19,11 @@
 //! the copy costs what the source's ignored tree costs,
 //! and that
 //! command gains nothing from it.
-//! Nothing is overwritten:
-//! the installation accepts an exact entry and refuses a differing one,
-//! so a worktree that gained anything since the add is named rather than written into.
+//! Nothing the worktree holds is overwritten:
+//! the installation accepts an exact entry,
+//! keeps and names an entry something wrote there after the copy claimed its stage,
+//! and refuses a differing entry written there before that claim,
+//! so a worktree a program wrote into still gets its copy.
 //! A copy that cannot be made becomes the durable record of an unfilled worktree,
 //! which every later command names,
 //! rather than being staged again by each one.

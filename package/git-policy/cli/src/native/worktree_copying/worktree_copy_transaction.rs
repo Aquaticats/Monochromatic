@@ -19,7 +19,9 @@ use crate::diagnostic_log::debug;
 use crate::json_record::quote;
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_install::{
+    DestinationClaim,
     InstallRecorder,
+    Installed,
     install_snapshot,
 };
 use crate::worktree_copy_install_entry::InstalledPath;
@@ -44,6 +46,9 @@ use std::path::{
     Path,
     PathBuf,
 };
+// What: `SystemTime` is a moment as the operating system reports one, the shape a claim's own modification time has.
+// Why: this file hands the installer the moment this copy was claimed, and no other standard type spells a file time.
+use std::time::SystemTime;
 
 /// What:
 ///  The mutable durable state of one installation:
@@ -224,9 +229,10 @@ pub fn snapshot_from_journal(
 /// ```
 #[derive(Debug)]
 pub enum Outcome {
-    /// Every selected entry exists;
-    /// the count is the number this transaction created.
-    Installed(usize),
+    /// Every selected entry exists,
+    /// or the worktree holds it and wrote it after this copy was claimed;
+    /// the answer holds the count this transaction created and the entries it kept.
+    Installed(Installed),
     /// Installation failed after rollback;
     /// the journal and stage are removed.
     Ended(WorktreeCopyError),
@@ -273,16 +279,19 @@ impl SnapshotSource<'_> {
 /// and reports the latest journal.
 /// Why:
 ///   Resumption and first attempts share this path,
-/// so an interrupted run's records are always honored.
+/// so an interrupted run's records are always honored;
+/// `claim_moment` is the instant this copy claimed its stage,
+/// which the installation reads to keep an entry the worktree wrote after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function installRecorded({ pending, snapshot }): Promise<{ latest; result }>;
+/// async function installRecorded({ pending, snapshot, claimMoment }): Promise<{ latest; result }>;
 /// ```
 fn install_recorded(
     pending: PendingJournal,
     snapshot: &SnapshotSource<'_>,
     ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
+    claim_moment: Option<SystemTime>,
 ) -> Result<(PendingJournal, Outcome), WorktreeCopyError> {
     let opened = open_install_log(pending.journal.stage_container.as_path())?;
     let mut intended: BTreeSet<Vec<u8>> =
@@ -344,11 +353,15 @@ fn install_recorded(
             state.pending.owner_token().as_deref(),
         )?;
     }
-    let result: Result<usize, WorktreeCopyError> = install_snapshot(
+    let claim: DestinationClaim<'_> = DestinationClaim {
+        intended: &claimed,
+        moment: claim_moment,
+    };
+    let result: Result<Installed, WorktreeCopyError> = install_snapshot(
         staged.stage_root.as_path(),
         destination.as_path(),
         staged.entries.as_slice(),
-        &claimed,
+        claim,
         prior.as_slice(),
         &mut state,
         ceiling,
@@ -394,18 +407,22 @@ fn install_recorded(
 /// Why:
 ///   Only a journal that cannot be read or written stays behind,
 /// for inspection.
+/// `claim_moment` is the instant this copy claimed its stage,
+/// read from its claim file before that claim was released,
+/// and nothing where no claim names the stage.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function completeJournal({ pending, snapshot }): Promise<InstallationOutcome>;
+/// async function completeJournal({ pending, snapshot, claimMoment }): Promise<InstallationOutcome>;
 /// ```
 pub fn complete_journal(
     pending: PendingJournal,
     snapshot: &SnapshotSource<'_>,
     ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
+    claim_moment: Option<SystemTime>,
 ) -> Result<Outcome, WorktreeCopyError> {
     let started: std::time::Instant = std::time::Instant::now();
-    let (latest, outcome) = install_recorded(pending, snapshot, ceiling)?;
+    let (latest, outcome) = install_recorded(pending, snapshot, ceiling, claim_moment)?;
     let recorded: std::time::Duration = started.elapsed();
     remove_pending_journal(&latest)?;
     debug(

@@ -82,34 +82,32 @@ async function chooseFreePort(): Promise<number> {
    */
   const probe = createServer();
   /**
-   Resolves once the probe holds a port.
+   Settles once the probe holds a port.
    */
-  const bound = new Promise<void>(function resolveOnListen(resolve,) {
-    probe.once(
-      'listening',
-      function settle() {
-        resolve();
-      },
-    );
-  },);
+  const bound = Promise.withResolvers<void>();
+  probe.once(
+    'listening',
+    function settle() {
+      bound.resolve();
+    },
+  );
   probe.listen(
     0,
     '127.0.0.1',
   );
-  await bound;
+  await bound.promise;
   /**
    What the probe bound, which holds the port number.
    */
   const address = probe.address();
   /**
-   Resolves once the probe's port is free again.
+   Settles once the probe's port is free again.
    */
-  const released = new Promise<void>(function resolveOnClose(resolve,) {
-    probe.close(function settle() {
-      resolve();
-    },);
+  const released = Promise.withResolvers<void>();
+  probe.close(function settle() {
+    released.resolve();
   },);
-  await released;
+  await released.promise;
   if ((address === null) || ((typeof address) === 'string')) {
     throw new Error('the free-port probe answered no port',);
   }
@@ -175,6 +173,7 @@ async function waitForFirstAnswer({
    Why the last probe failed, which a thrown message carries.
    */
   const lastFailure = { text: '', };
+  /* oxlint-disable eslint/no-await-in-loop -- the loop is the wait: each probe reads the answer of the one before it, and the pause between them is what lets a started server come up */
   while (Date.now() < deadline) {
     try {
       /**
@@ -197,6 +196,7 @@ async function waitForFirstAnswer({
     }
     await wait(READINESS_PROBE_INTERVAL_MILLISECONDS,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   throw new Error(
     `caddy never answered ${baseUrl} within ${String(SERVER_START_DEADLINE_MILLISECONDS,)} ms: `
       + `${lastFailure.text}\n${standardErrorSoFar()}`,
@@ -226,9 +226,11 @@ async function stopServer({
    When the sweep stops waiting for a graceful end.
    */
   const giveUpAt = Date.now() + SERVER_STOP_DEADLINE_MILLISECONDS;
+  /* oxlint-disable eslint/no-await-in-loop -- the loop is the wait for the signal to be answered, which only the process can report, so the pause between two looks is the whole of its body */
   while ((child.exitCode === null) && (Date.now() < giveUpAt)) {
     await wait(SERVER_STOP_POLL_MILLISECONDS,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   if (child.exitCode === null) child.kill('SIGKILL',);
   await closed;
 }
@@ -241,6 +243,11 @@ async function stopServer({
  @param outDir - The folder the wrapper Caddyfile and Caddy's own state go in.
 
  @returns The served build.
+
+ @example
+ ```ts
+ await using served = await startServedBuild({ tree: 'dist', outDir: '.cache/sweep' });
+ ```
  */
 export async function startServedBuild({
   tree,
@@ -332,18 +339,19 @@ export async function startServedBuild({
     },
   );
   /**
-   Resolves when the server process has ended.
+   Settles when the server process has ended.
    */
-  const closed = new Promise<void>(function resolveOnClose(resolve,) {
-    child.once(
-      'close',
-      function settle() {
-        resolve();
-      },
-    );
-  },);
+  const closed = Promise.withResolvers<void>();
+  child.once(
+    'close',
+    function settle() {
+      closed.resolve();
+    },
+  );
   /**
    The server's standard error so far, for a failure's message.
+
+   @returns Everything the server has written to its error stream, as text.
    */
   function standardErrorSoFar(): string {
     return collectedError.join('',);
@@ -362,7 +370,7 @@ export async function startServedBuild({
   catch (error) {
     await stopServer({
       child,
-      closed,
+      closed: closed.promise,
     },);
     throw error;
   }
@@ -374,7 +382,7 @@ export async function startServedBuild({
     [Symbol.asyncDispose]: async function stopTheServer(): Promise<void> {
       await stopServer({
         child,
-        closed,
+        closed: closed.promise,
       },);
     },
   };

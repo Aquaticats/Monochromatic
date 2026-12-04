@@ -47,7 +47,7 @@ set -o pipefail && original_command 2>&1 | node filter.mjs && true
 - **Preserves exit codes**:
    `set -o pipefail` makes the pipeline report the original command's status
   rather than the filter's,
-   so a failure still reaches Claude Code while the filter reads the whole stream
+   so a failure still reaches Claude Code while the filter reads the stream
 - **Works with the pipe bug**:
    the sandbox's `< /dev/null` redirect
   lands on `true` (the last simple command),
@@ -109,6 +109,13 @@ The plugin is registered via `.claude-plugin/plugin.json`.
 It hooks into `PreToolUse` with a `Bash` matcher
 and `SessionStart` with a `startup` matcher.
 No manual configuration is needed beyond installing the plugin.
+
+`bundle/node/index.mjs` and `bundle/node/filter.mjs` are committed,
+because every session on this machine runs them straight from the checkout,
+and `mise run //package/claude-code-plugin/bash-output-filter:check:bundle` is what keeps them equal to their build:
+it runs this package's own build and fails,
+naming each file with the digest the commit holds and the digest the build writes,
+when a committed file under `bundle/node` differs from what that build writes.
 
 ## Blocking timeout
 
@@ -206,10 +213,38 @@ A filter-skipped command retains its original command text and still receives th
 All rewrites preserve the complete original input,
 including `description`.
 
-The filter reads stdin to EOF before emitting filtered text.
+The filter holds at most a stated number of bytes of a command's output,
+so no command's output size decides how much memory the filter holds.
+That bound is Claude Code's own read-back window read at run time from `BASH_MAX_OUTPUT_LENGTH`:
+its documented default of `30000` characters,
+raised by a session up to the documented ceiling of `150000`,
+times `4`,
+the most bytes one UTF-8 code point can take.
+The filter therefore holds `120000` bytes by default and `600000` at the ceiling,
+which covers every byte of the window the harness can keep,
+whatever text fills it.
+
+Everything the filter holds is filtered as the transformations above describe.
+Past the bound each chunk is written through unchanged as it arrives,
+waiting for a slow reader rather than buffering it,
+and one line on stderr names the bound and counts the bytes it forwarded:
+
+```text
+bash-output-filter: output passed the filter's 120000-byte bound, forwarding 228894 bytes after it unfiltered
+```
+
+The line goes to stderr because stdout carries the command's output.
+A session that raises the window only through the `bashOutputMaxChars` setting
+leaves the filter at the `BASH_MAX_OUTPUT_LENGTH` it sees or at the default,
+so bytes past the bound are forwarded unfiltered rather than lost.
+
+The bound comes from the harness's documented default and ceiling;
+no workload measurement set it.
+
+Below the bound the filter still reads stdin to EOF before emitting filtered text.
 A moved filtered command therefore has no filtered interim output,
 and a filtered command terminated at its foreground timeout can lose buffered diagnostics.
-The owner explicitly accepted this limitation.
+The owner explicitly accepted that limitation.
 
 ### Configuration
 
@@ -286,3 +321,94 @@ working-directory persistence,
 and startup-warning behavior.
 The full evidence and final **READY** review are recorded in
 [`doc/planning/claude-code-bash-blocking-timeout.md`](../../../doc/planning/claude-code-bash-blocking-timeout.md).
+
+## The filter's bound is live, recorded at 2026-12-04T07:04:15-05:00
+
+The merge `692360cf3c` rebuilt `bundle/node/filter.mjs`,
+the file every wrapped Bash call of a session runs:
+the filter now holds at most 120,000 bytes of a command's output and forwards the rest unfiltered.
+The merge owner rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and ran its piped checks against the rebuilt bundle,
+the branch's committed one and `main`'s,
+with none failing.
+The proof in the coordinating session,
+straight after the merge:
+
+- the filter in the checkout carries the SHA-256 the merge owner's logs hold;
+  it begins `c03d6649653c`;
+- 40 copies of one line,
+  under the bound:
+  one line came back,
+  ending "(x40 repeated lines)",
+  as before the merge;
+- 3,770 copies of one 32-byte line,
+  120,640 bytes,
+  just past the bound:
+  one line came back for the first 3,750 copies,
+  ending "(x3750 repeated lines)",
+  then the last 20 copies whole,
+  then one line on standard error,
+  `bash-output-filter: output passed the filter's 120000-byte bound, forwarding 640 bytes after it unfiltered`.
+
+The hook entry beside it,
+`bundle/node/index.mjs`,
+is byte for byte what `main` held before the merge.
+The merge owner found that a build of `main` alone writes a different `index.mjs`,
+33 bytes longer than the committed one:
+the committed hook entry is older than its own source,
+by a change this merge did not make,
+and a round takes that up.
+
+## The hook entry is what its source builds, recorded at 2026-12-04T08:59:34-05:00
+
+The round that took that up rebuilt `bundle/node/index.mjs` with the package's own `build:js:node` task,
+and committed what that build wrote,
+byte for byte.
+A build of the same tree writes the same file,
+`sha256 9d48f8415d73`;
+the committed one before it began `61b678545c01`,
+and was 33 bytes shorter.
+
+The difference is two tokens on one line:
+one more `tagged({ tag: 'literal-rm-paths' })` construction at load,
+which commit `0821a3a8a3` added to
+`package/agent-harness-shared/shell-command-analyzer/src/literal-rm-paths-a-file-call-adds.ts`
+while rebuilding the guardrail's bundle only.
+Neither bundle holds a function of that module,
+so no command is judged or wrapped differently:
+the round's 30 payload cases asked of the committed and the rebuilt entry,
+including the same Bash call twice in a row
+and one other call between two identical ones,
+answered byte for byte alike;
+so did the 23 commands those two entries wrapped,
+each run beside its twin.
+
+The check that keeps this true is `check:bundle`,
+which `lint` runs before `lint:types` and `lint:oxlint`,
+so a commit that leaves the bundle behind fails the package's lint,
+and a lint run that dies in this machine's TypeScript panic still reported the bundle.
+
+## The rebuilt hook entry is live, recorded at 2026-12-04T10:57:51-05:00
+
+Unapproved and non-final.
+The merge `deedfc2d0c` put the rebuilt `bundle/node/index.mjs` on `main`,
+the file a session runs at each Bash call.
+The proof in the coordinating session,
+straight after the merge:
+
+- the hook entry in the checkout carries the SHA-256 the merge owner's logs hold,
+  beginning `9d48f8415d73`,
+  and the filter beside it is unchanged,
+  beginning `c03d6649653c`;
+- 40 copies of one line from one command with no pipe:
+  one line came back,
+  ending "(x40 repeated lines)",
+  as the proof of 2026-12-04T07:04:15-05:00 records for the entry before it;
+- the same 40 lines from a command that ends in `head`:
+  all 40 came back whole,
+  because the entry leaves alone a command that already filters its own output.
+
+The session's first probe was the second of these,
+and it read as a filter that no longer ran until the first was tried:
+a probe of this hook uses a command with no pipe.

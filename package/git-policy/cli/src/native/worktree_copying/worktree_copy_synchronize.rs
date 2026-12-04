@@ -30,10 +30,7 @@ use crate::worktree_copy_error::{
 };
 use crate::worktree_copy_journal::create_journal;
 use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
-use crate::worktree_copy_notices::{
-    left_out_notices,
-    registration_changed,
-};
+use crate::worktree_copy_notices::registration_changed;
 use crate::worktree_copy_selection::CopySelection;
 use crate::worktree_copy_stage::{
     StagedSnapshot,
@@ -195,6 +192,11 @@ pub fn synchronize_created_worktree_noting(
     // the journal exists is published under the journal's own name instead, which is the name the command that finishes
     // that journal reads and removes.
     let claim_name: PathBuf = claim.path.clone();
+    // What: the instant this machine wrote this copy's claim on its stage, read before the claim is released below.
+    // Why: the installation keeps a destination entry something wrote after this moment, and the claim file is the only
+    //  record of it that is gone once the journal names the stage.
+    let claim_moment: Option<std::time::SystemTime> =
+        crate::worktree_copy_stage_claim::claim_moment(claim.path.as_path());
     // The registration is checked before the stage costs anything, so a worktree that was removed or replaced meanwhile
     // stops the copy before a byte is staged for it.
     if let Some(bound) = binding
@@ -287,7 +289,12 @@ pub fn synchronize_created_worktree_noting(
         return Err(ceiling.stopped_error());
     }
     let staged: StagedSnapshot = snapshot.clone();
-    let outcome: Outcome = complete_journal(pending, &SnapshotSource::Staged(&staged), ceiling)?;
+    let outcome: Outcome = complete_journal(
+        pending,
+        &SnapshotSource::Staged(&staged),
+        ceiling,
+        claim_moment,
+    )?;
     debug(
         "worktreeCopyTransaction",
         format!(
@@ -300,7 +307,8 @@ pub fn synchronize_created_worktree_noting(
         .as_str(),
     );
     return match outcome {
-        Outcome::Installed(copied) => {
+        Outcome::Installed(installed) => {
+            let copied: usize = installed.copied;
             // What: the record an earlier attempt at this same copy left under the claim's own name.
             // Why: the installation keeps its record under the journal's name and forgets that one when it completes,
             // so a record a failed attempt wrote under the claim's name would outlive a copy that succeeded and keep
@@ -318,8 +326,19 @@ pub fn synchronize_created_worktree_noting(
                     mount_table_unreadable: snapshot.mount_table_unreadable.clone(),
                 }
             };
-            for line in left_out_notices(source_root, &left) {
-                // The same writer and the same silence for every set.
+            // What: the lines this finished copy says: the entries the worktree wrote after its claim and kept, and what
+            //       the staging left out.
+            // Why: the copy finished, so no record of a missing file names those entries, and these lines are the one
+            //       place the person learns what the worktree holds and what it does not.
+            for line in
+                crate::worktree_copy_lines_of_a_finished_copy::the_lines_a_finished_copy_says(
+                    destination_root,
+                    source_root,
+                    &installed,
+                    &left,
+                )
+            {
+                // The same writer and the same silence for every line.
                 let _written = notice.write_all(line.as_bytes());
             }
             Ok(copied)

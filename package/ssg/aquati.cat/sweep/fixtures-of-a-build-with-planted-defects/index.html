@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>planted defects</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; font: 16px/1.4 sans-serif; background: #ffffff; color: #111111; }
+  #fixed-width-box { width: 900px; height: 20px; background: #cccccc; }
+  time { color: #999999; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #111111; color: #eeeeee; }
+    #fixed-width-box { background: #333333; }
+    time { color: #999999; }
+  }
+</style>
+</head>
+<body>
+<!--
+  A build with the sweep's three planted defects, which the control requires the sweep to catch:
+  a box 900px wide, which runs 580px past a 320px viewport and does not overflow a 1280px one;
+  a date at #999999 on #ffffff, which measures 2.85:1 where normal text needs 4.5:1 and passes in
+  the dark scheme, where the same colour sits on #111111; and
+  an image whose bytes are the Git LFS pointer the publish of 2026-12-04 served in place of
+  portfolio-website-homepage.avif, declared image/avif, which fails to decode in every arm. It is a
+  data URL so that no file matching the repository's LFS patterns enters the tree.
+-->
+<div id="fixed-width-box">a box 900px wide</div>
+<p>The date below is the second plant.</p>
+<time datetime="2026-12-03">3 December 2026</time>
+<p>The image below is the third plant.</p>
+<img src="data:image/avif;base64,dmVyc2lvbiBodHRwczovL2dpdC1sZnMuZ2l0aHViLmNvbS9zcGVjL3YxCm9pZCBzaGEyNTY6NTExZWQ5NWU5MDQ0MTdhNDg4MDM5OTVlNjBkM2FhZjA0OTI3MTQ2MDEyYzBmMGMxNzQ0ZjNjYzFiM2VkNzZiZQpzaXplIDExNDU0NAo=" alt="the homepage of the portfolio website">
+</body>
+</html>

@@ -7,6 +7,8 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   mkdtempDisposable,
   readFile,
+  stat,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -16,6 +18,9 @@ import { SIZE_DISMISSAL, } from './patterns.ts';
 import {
   appendShadowRecord,
   readRecordedKeys,
+  readShadowLogTail,
+  SEEN_LOG_LINES,
+  SHADOW_TAIL_BYTES,
   type CostDismissalRecord,
 } from './shadow-record.ts';
 
@@ -32,6 +37,12 @@ const SCRATCH = scratchDirectory.path;
  Hook events two concurrent observations can share.
  */
 const ONE_EVENT = 'pre_tool_use' as const;
+
+/**
+ Records a control plants beyond the de-duplication window,
+ so the oldest of them lies outside it.
+ */
+const RECORDS_BEYOND_THE_WINDOW = 8;
 
 /**
  Builds one shadow record carrying the given hits under one event.
@@ -99,6 +110,69 @@ async function readLogHits(logPath: string,): Promise<CostDismissalHit[]> {
     hits.push(...record.hits,);
   }
   return hits;
+}
+
+/**
+ Builds one record whose single hit names its place in a planted log.
+
+ @param index - Position of the record in the planted log
+
+ @returns the record to plant
+
+ @example
+ ```ts
+ plantableRecord(0);
+ ```
+ */
+function plantableRecord(index: number,): CostDismissalRecord {
+  return buildRecord({
+    hookEvent: ONE_EVENT,
+    hits: [{ pattern: SIZE_DISMISSAL, blockHash: `planted-block-${String(index,)}`, sentenceIndex: index, },],
+  },);
+}
+
+/**
+ Builds the de-duplication key the hit of one planted record carries.
+
+ @param index - Position of the record in the planted log
+
+ @returns the key `readRecordedKeys` answers for that record's hit
+
+ @example
+ ```ts
+ keyOfPlantedRecord(0);
+ ```
+ */
+function keyOfPlantedRecord(index: number,): string {
+  return `planted-block-${String(index,)}:${String(index,)}:${SIZE_DISMISSAL}:${ONE_EVENT}`;
+}
+
+/**
+ Writes records to a log as the writer writes its lines, without its lock.
+
+ @param options - Log to write and the records to write, in append order
+
+ @example
+ ```ts
+ await plantRecords({ logPath: '/scratch/planted.jsonl', records: [plantableRecord(0)] });
+ ```
+ */
+async function plantRecords(
+  {
+    logPath,
+    records,
+  }: {
+    readonly logPath: string;
+    readonly records: readonly CostDismissalRecord[];
+  },
+): Promise<void> {
+  await writeFile(
+    logPath,
+    records.map(function lineOf(record,) {
+      return `${JSON.stringify(record,)}\n`;
+    },).join('',),
+    'utf8',
+  );
 }
 
 await describe({
@@ -220,6 +294,113 @@ await describe({
         },),
 
         //endregion Sequential appends
+      ],
+    },),
+
+    describe({
+      name: readRecordedKeys.name,
+      children: [
+        it({
+          name: 'answers the last SEEN_LOG_LINES complete records and nothing before them',
+          fn: async () => {
+            /**
+             Log this control plants, holding more records than the window does.
+             */
+            const logPath = join(
+              SCRATCH,
+              'window.jsonl',
+            );
+            /**
+             Planted records, oldest first, each carrying one hit of its own.
+             */
+            const planted = Array.from(
+              { length: SEEN_LOG_LINES + RECORDS_BEYOND_THE_WINDOW, },
+              function plantedAt(_, index,) {
+                return plantableRecord(index,);
+              },
+            );
+            await plantRecords({ logPath, records: planted, },);
+            /**
+             Keys the read answered for the planted log.
+             */
+            const keys = await readRecordedKeys(logPath,);
+            /**
+             Key the oldest planted record carries, which the window does not reach.
+             */
+            const oldestKey = keyOfPlantedRecord(0,);
+            expect(keys.has(oldestKey,),)
+              .toBe(false,);
+            for (let index = RECORDS_BEYOND_THE_WINDOW; index < planted.length; index += 1) {
+              /**
+               Key of one record inside the window.
+               */
+              const windowKey = keyOfPlantedRecord(index,);
+              expect(keys.has(windowKey,),)
+                .toBe(true,);
+            }
+            expect(keys.size,)
+              .toBe(SEEN_LOG_LINES,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: readShadowLogTail.name,
+      children: [
+        it({
+          name: 'reads no more than the bound from a log larger than it',
+          fn: async () => {
+            /**
+             Log this control plants, larger than the byte bound.
+             */
+            const logPath = join(
+              SCRATCH,
+              'beyond-the-bound.jsonl',
+            );
+            /**
+             Bytes one planted record takes, which sets how many of them overflow the bound.
+             */
+            const recordBytes = Buffer.byteLength(
+              `${JSON.stringify(plantableRecord(0,),)}\n`,
+              'utf8',
+            );
+            /**
+             Records planted: twice the bound's worth, so the read must stop short of them all.
+             */
+            const recordCount = Math.ceil((SHADOW_TAIL_BYTES * 2) / recordBytes,);
+            /**
+             Planted records, oldest first.
+             */
+            const planted = Array.from(
+              { length: recordCount, },
+              function plantedAt(_, index,) {
+                return plantableRecord(index,);
+              },
+            );
+            await plantRecords({ logPath, records: planted, },);
+            expect((await stat(logPath,)).size,)
+              .toBeGreaterThan(SHADOW_TAIL_BYTES,);
+            /**
+             Tail the reader answered.
+             */
+            const tail = await readShadowLogTail({ logPath, },);
+            expect(tail.bytesRead,)
+              .toBeLessThanOrEqual(SHADOW_TAIL_BYTES,);
+            /**
+             Keys the read answered for the planted log.
+             */
+            const keys = await readRecordedKeys(logPath,);
+            /**
+             Key the oldest planted record carries, which the bound does not reach.
+             */
+            const oldestKey = keyOfPlantedRecord(0,);
+            expect(keys.has(oldestKey,),)
+              .toBe(false,);
+            expect(keys.size,)
+              .toBe(SEEN_LOG_LINES,);
+          },
+        },),
       ],
     },),
   ],

@@ -21,7 +21,7 @@
 //! ```
 
 /// The tree reading both facts share.
-use super::repository_facts_ignored_files::tree_paths;
+use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
 /// The captured-query runner's output type.
 use crate::git_metadata::MetadataOutput;
 /// The provider whose Git,
@@ -58,12 +58,8 @@ pub(super) fn untracked_files_the_tree_tracks(
     facts: &mut GitFacts,
     revision: &OsStr,
 ) -> Result<Vec<String>, String> {
-    let Some(tracked) = tree_paths(facts, revision)? else {
-        return Err(format!(
-            "monochromatic-git-policy-cli could not read the tree of {} , so the worktree's untracked files cannot be compared with the tree this command writes into.",
-            revision.to_string_lossy()
-        ));
-    };
+    // The revision the abort restores; a tree Git did not list is a failure that names the word and the opt-out.
+    let tracked: Vec<Vec<u8>> = tree_the_form_writes(facts, revision)?;
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
     }

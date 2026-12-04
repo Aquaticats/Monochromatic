@@ -28,6 +28,7 @@
     "print-the-final-report-of-the-newest-run-of-each-agent": "dist/final/node/print-the-final-report-of-the-newest-run-of-each-agent.mjs",
     "list-launchers-whose-unit-has-ended": "dist/final/node/list-launchers-whose-unit-has-ended.mjs",
     "remove-finished-worktrees": "dist/final/node/remove-finished-worktrees.mjs",
+    "report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer": "dist/final/node/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.mjs",
     "start-a-batch-in-its-own-unit": "dist/final/node/start-a-batch-in-its-own-unit.mjs",
     "write-a-brief-for-a-review": "dist/final/node/write-a-brief-for-a-review.mjs",
     "start-reviews-of-finished-branches": "dist/final/node/start-reviews-of-finished-branches.mjs",
@@ -35,13 +36,18 @@
     "start-held-batches-at-the-writers-pace": "dist/final/node/start-held-batches-at-the-writers-pace.mjs",
     "start-batches-in-turn-and-say-which-rounds-did-not-start": "dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs",
     "say-whether-a-held-batch-may-start-this-pass": "dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs",
+    "how-many-cut-rounds-to-resume-this-pass": "dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs",
     "name-held-batches-the-pool-refuses-past-one-pass": "dist/final/node/name-held-batches-the-pool-refuses-past-one-pass.mjs",
     "hold-a-batch-until-every-named-round-has-merged": "dist/final/node/hold-a-batch-until-every-named-round-has-merged.mjs",
     "wait-for-the-rounds-a-session-acts-on": "dist/final/node/wait-for-the-rounds-a-session-acts-on.mjs",
     "resume-one-ended-round-with-a-note-from-the-session": "dist/final/node/resume-one-ended-round-with-a-note-from-the-session.mjs",
     "write-a-prompt-and-its-batch-entry-from-a-frame": "dist/final/node/write-a-prompt-and-its-batch-entry-from-a-frame.mjs",
     "system-manager-guard-stand-in": "dist/final/node/system-manager-guard-stand-in.mjs",
-    "system-manager-guard-of-a-run": "dist/final/node/system-manager-guard-of-a-run.mjs"
+    "system-manager-guard-of-a-run": "dist/final/node/system-manager-guard-of-a-run.mjs",
+    "print-the-whole-final-message-of-a-run": "dist/final/node/print-the-whole-final-message-of-a-run.mjs",
+    "list-unmerged-branches-of-finished-rounds": "dist/final/node/list-unmerged-branches-of-finished-rounds.mjs",
+    "send-a-note-to-each-run-named": "dist/final/node/send-a-note-to-each-run-named.mjs",
+    "list-the-notes-a-run-was-sent-and-whether-pi-took-each": "dist/final/node/list-the-notes-a-run-was-sent-and-whether-pi-took-each.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

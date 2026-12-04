@@ -7,12 +7,17 @@
  the file holds now.
  Keeping that decision in one place is what makes two harnesses refuse the same
  changes.
+ A file larger than {@link GUARD_FILE_READ_MAX_BYTES} is not read,
+ so a change to it adds no finding:
+ the call goes through,
+ and one line names the file, its size and the bound.
  
  @module
  */
 
-import { homedir, } from 'node:os';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { pastTheGuardReadBoundNote, } from './guard-file-read.ts';
 import { literalRmPathFindingsAddedToScriptFile, } from './literal-rm-paths-added-to-script-file.ts';
 import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
 import {
@@ -20,6 +25,87 @@ import {
   type TextEdit,
 } from './text-after-edits.ts';
 import { textBeforeAFileChange, } from './text-before-a-file-change.ts';
+
+//region Logging
+
+/**
+ Logger root for the literal-`rm`-path guard.
+ */
+const parentLogger = tagged({ tag: 'literal-rm-paths', },);
+
+//endregion Logging
+
+//region Types
+
+/**
+ The text a change is judged against, or the answer that it is not judged.
+ */
+type FileTextToJudgeAgainst =
+  | {
+    /**
+     The change is judged against the text the file holds now.
+     */
+    readonly judged: true;
+    /**
+     Text the file holds now, empty for a file that is missing or unreadable.
+     */
+    readonly text: string;
+  }
+    | {
+    /**
+     The file is past the read bound, so the change is not judged.
+     */
+      readonly judged: false;
+    };
+
+//endregion Types
+
+//region Reads
+
+/**
+ Reads the text one change is judged against.
+ 
+ A file past {@link GUARD_FILE_READ_MAX_BYTES} is not read,
+ because holding its text twice is what ends the guardrail;
+ the call is then judged against nothing at all rather than against a part of the file.
+ 
+ @param path - file the call changes
+ 
+ @returns the text to judge against, or that the call is not judged
+ 
+ @example
+ ```ts
+ await fileTextToJudgeTheChangeAgainst({ path: '/repo/clean.sh', });
+ ```
+ */
+async function fileTextToJudgeTheChangeAgainst({ path, }: { readonly path: string; },): Promise<FileTextToJudgeAgainst> {
+  /**
+   What reading the file found.
+   */
+  const read = await textBeforeAFileChange({ path, },);
+  if (read.outcome === 'past-the-read-bound') {
+    /**
+     Function-tagged logger reporting a change no judgement was made of.
+     */
+    const innerLogger = tagged({
+      tag: fileTextToJudgeTheChangeAgainst.name,
+      l: parentLogger,
+    },);
+    innerLogger.warn(pastTheGuardReadBoundNote({
+      path,
+      fileBytes: read.fileBytes,
+    },),);
+    return { judged: false, };
+  }
+  return {
+    judged: true,
+    text: (read.outcome === 'read-whole')
+      ? read.text
+      : '',
+  };
+}
+
+//endregion Reads
 
 //region Public reads
 
@@ -30,7 +116,7 @@ import { textBeforeAFileChange, } from './text-before-a-file-change.ts';
  
  @param content - text the call leaves in the file
  
- @returns the violations the call adds, empty when it adds none
+ @returns the violations the call adds, empty when it adds none or the file is past the read bound
  
  @example
  ```ts
@@ -47,9 +133,15 @@ async function literalRmPathFindingsAWriteWouldAdd({
   readonly path: string;
   readonly content: string;
 },): Promise<readonly LiteralRmPathFinding[]> {
+  /**
+   Text the change is judged against, absent when the file is past the read bound.
+   */
+  const before = await fileTextToJudgeTheChangeAgainst({ path, },);
+  if (!before.judged)
+    return [];
   return literalRmPathFindingsAddedToScriptFile({
     path,
-    before: await textBeforeAFileChange({ path, },),
+    before: before.text,
     after: content,
   },);
 }
@@ -61,7 +153,7 @@ async function literalRmPathFindingsAWriteWouldAdd({
  
  @param edits - replacements the call makes, in order
  
- @returns the violations the call adds, empty when it adds none
+ @returns the violations the call adds, empty when it adds none or the file is past the read bound
  
  @example
  ```ts
@@ -79,14 +171,16 @@ async function literalRmPathFindingsAnEditWouldAdd({
   readonly edits: readonly TextEdit[];
 },): Promise<readonly LiteralRmPathFinding[]> {
   /**
-   Text the file holds before the call.
+   Text the change is judged against, absent when the file is past the read bound.
    */
-  const before = await textBeforeAFileChange({ path, },);
+  const before = await fileTextToJudgeTheChangeAgainst({ path, },);
+  if (!before.judged)
+    return [];
   return literalRmPathFindingsAddedToScriptFile({
     path,
-    before,
+    before: before.text,
     after: textAfterEdits({
-      text: before,
+      text: before.text,
       edits,
     },),
   },);

@@ -3,11 +3,12 @@
 
  It runs the sweep twice over two fixtures in this folder:
 
- - `fixtures-of-a-build-with-two-planted-defects`, a page with a box 900px wide and a date at
-   2.85:1 on white, which the sweep must fail on, naming overflow and contrast, with the overflow
-   only in the 320px arms and the contrast only in the light ones;
- - `fixtures-of-a-clean-build`, a page with nothing planted, which the sweep must pass, having
-   measured all four arms of one page.
+ - `fixtures-of-a-build-with-planted-defects`, a page with a box 900px wide, a date at 2.85:1 on
+   white and an image whose bytes are a Git LFS pointer, which the sweep must fail on, naming
+   overflow, contrast and the broken image, with the overflow only in the 320px arms, the contrast
+   only in the light ones and the broken image in every arm;
+ - `fixtures-of-a-clean-build`, a page with nothing planted and one image that decodes, which the
+   sweep must pass, having measured all four arms of one page.
 
  The design's step 10 asks for exactly this before the sweep is trusted on a real build
  (`AGENTS.md` rule `QPC`: a null result counts only from a probe proven able to show one).
@@ -21,8 +22,19 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { Finding } from './findings-of-a-page-load.ts';
-import type { SweepSummary } from './summarize-the-sweep.ts';
+import {
+  array,
+  number,
+  object,
+  parse,
+  string
+} from 'valibot';
+
+import { readPageList } from './read-the-page-list-of-a-build.ts';
+import {
+  DEFAULT_COLOUR_SCHEMES,
+  DEFAULT_VIEWPORT_WIDTHS
+} from './read-the-sweep-command-line.ts';
 
 /**
  How long one sweep of a one-page fixture may take before the control gives up on it.
@@ -41,7 +53,7 @@ const CONTROL_OUTPUT_FOLDER = '.cache/sweep-control';
 /**
  The fixture the sweep must fail on.
  */
-const PLANTED_TREE = 'fixtures-of-a-build-with-two-planted-defects';
+const PLANTED_TREE = 'fixtures-of-a-build-with-planted-defects';
 
 /**
  The fixture the sweep must pass.
@@ -156,30 +168,89 @@ async function runSweep({
     { once: true, },
   );
   /**
-   The process's exit status, which the control's first check reads.
+   The process's exit status, which the control's first check reads, settled once the process ends.
    */
-  const closed = new Promise<number>(function resolveOnClose(resolve,) {
-    child.once(
-      'close',
-      function settle(exitCode,) {
-        resolve(exitCode ?? (-1),);
-      },
-    );
-  },);
+  const closed = Promise.withResolvers<number>();
+  child.once(
+    'close',
+    function settle(exitCode,) {
+      closed.resolve(exitCode ?? (-1),);
+    },
+  );
   return {
-    exitCode: await closed,
+    exitCode: await closed.promise,
     standardError: collectedError.join('',),
   };
 }
+
+/**
+ One finding of the summary, in the fields the control's checks read.
+ */
+const CONTROL_FINDING_SHAPE = object({
+  kind: string(),
+  viewportWidth: number(),
+  colourScheme: string(),
+},);
+
+/**
+ The summary's fields the control's checks read, checked when the file is read.
+
+ The summary arrives as JSON text from a run of another program, so it arrives as `unknown`; a summary that does not
+ fit is a summary this control cannot judge, and reading it here is what keeps the checks from comparing fields a run
+ never wrote.
+ */
+const CONTROL_SUMMARY_SHAPE = object({
+  loads: number(),
+  fatalFindingCount: number(),
+  findings: array(CONTROL_FINDING_SHAPE,),
+},);
+
+/**
+ One finding of the summary, in the fields the control's checks read.
+ */
+type ControlFinding = {
+  /**
+   The kind the run gave the finding.
+   */
+  readonly kind: string;
+  /**
+   The viewport width the arm ran at.
+   */
+  readonly viewportWidth: number;
+  /**
+   The colour scheme the arm ran at.
+   */
+  readonly colourScheme: string;
+};
+
+/**
+ The summary's fields the control's checks read.
+ */
+type ControlSummary = {
+  /**
+   How many page loads the run attempted across its arms.
+   */
+  readonly loads: number;
+  /**
+   How many findings blocked a publish.
+   */
+  readonly fatalFindingCount: number;
+  /**
+   Every finding the run recorded.
+   */
+  readonly findings: readonly ControlFinding[];
+};
 
 /**
  Reads the summary one run wrote.
 
  @param outDir - Absolute path of the folder the run wrote to.
 
- @returns The summary the run wrote.
+ @returns The summary's fields the checks read.
+
+ @throws When the file does not hold a summary of that shape.
  */
-async function readSummary({ outDir }: { readonly outDir: string; },): Promise<SweepSummary> {
+async function readSummary({ outDir }: { readonly outDir: string; },): Promise<ControlSummary> {
   /**
    The summary as text, which the run wrote before it failed or passed.
    */
@@ -190,7 +261,37 @@ async function readSummary({ outDir }: { readonly outDir: string; },): Promise<S
     ),
     'utf8',
   );
-  return JSON.parse(text,) as SweepSummary;
+  /**
+   The summary's fields, which the parse checks before any check reads them.
+   */
+  const parsed = parse(
+    CONTROL_SUMMARY_SHAPE,
+    JSON.parse(text,),
+  );
+  return {
+    loads: parsed.loads,
+    fatalFindingCount: parsed.fatalFindingCount,
+    findings: parsed.findings,
+  };
+}
+
+/**
+ How many page loads the sweep attempts over one fixture: every page, at every default width, in every default scheme.
+
+ The number is derived from the tree and from the sweep's own defaults rather than written down, so a fixture that gains
+ a page or a default that gains a width reddens the check below instead of passing on a stale count.
+
+ @param tree - Absolute path of the fixture tree the sweep serves.
+
+ @returns The number of loads one run over that tree records.
+ */
+async function expectedLoadsOf({ tree }: { readonly tree: string; },): Promise<number> {
+  /**
+   The pages the fixture tree serves.
+   */
+  const pages = await readPageList({ tree, },);
+  return pages.length * DEFAULT_VIEWPORT_WIDTHS.length
+    * DEFAULT_COLOUR_SCHEMES.length;
 }
 
 /**
@@ -206,9 +307,9 @@ function findingsOf({
   summary,
   kind
 }: {
-  readonly summary: SweepSummary;
-  readonly kind: Finding['kind'];
-}): readonly Finding[] {
+  readonly summary: ControlSummary;
+  readonly kind: string;
+}): readonly ControlFinding[] {
   return summary.findings
     .filter(function isKind(finding,) {
       return finding.kind === kind;
@@ -216,7 +317,7 @@ function findingsOf({
 }
 
 /**
- Checks the run over the tree with two planted defects.
+ Checks the run over the tree with planted defects.
 
  @param outDir - Absolute path of the folder the planted run wrote to.
 
@@ -224,15 +325,23 @@ function findingsOf({
  */
 async function checksOfThePlantedRun({ outDir }: { readonly outDir: string; },): Promise<readonly ControlCheck[]> {
   /**
+   The planted fixture this run serves.
+   */
+  const tree = join(
+    import.meta.dirname,
+    PLANTED_TREE,
+  );
+  /**
    What the planted run answered.
    */
   const run = await runSweep({
-    tree: join(
-      import.meta.dirname,
-      PLANTED_TREE,
-    ),
+    tree,
     outDir,
   },);
+  /**
+   How many loads the run attempts over this fixture.
+   */
+  const expectedLoads = await expectedLoadsOf({ tree, },);
   /**
    The summary the planted run wrote.
    */
@@ -251,14 +360,26 @@ async function checksOfThePlantedRun({ outDir }: { readonly outDir: string; },):
     summary,
     kind: 'contrast',
   },);
+  /**
+   The broken-image findings it holds.
+   */
+  const brokenImages = findingsOf({
+    summary,
+    kind: 'broken-image',
+  },);
   return [
     {
       description: 'the run over the planted tree failed',
       held: run.exitCode !== 0,
     },
     {
-      description: 'its failure names overflow and contrast',
-      held: (overflow.length > 0) && (contrast.length > 0),
+      description: 'its failure names overflow, contrast and a broken image',
+      held: (overflow.length > 0) && (contrast.length > 0)
+        && (brokenImages.length > 0),
+    },
+    {
+      description: 'it names the broken image once in every load, since the image breaks at any width and scheme',
+      held: brokenImages.length === summary.loads,
     },
     {
       description: `every overflow finding is in the ${String(OVERFLOWING_WIDTH,)}px arms`,
@@ -275,8 +396,8 @@ async function checksOfThePlantedRun({ outDir }: { readonly outDir: string; },):
         },),
     },
     {
-      description: 'it measured four loads, which is one page at two widths in two schemes',
-      held: summary.loads === 4,
+      description: 'it measured every load the fixture asks for, which is each page at each width in each scheme',
+      held: summary.loads === expectedLoads,
     },
   ];
 }
@@ -290,15 +411,23 @@ async function checksOfThePlantedRun({ outDir }: { readonly outDir: string; },):
  */
 async function checksOfTheCleanRun({ outDir }: { readonly outDir: string; },): Promise<readonly ControlCheck[]> {
   /**
+   The clean fixture this run serves.
+   */
+  const tree = join(
+    import.meta.dirname,
+    CLEAN_TREE,
+  );
+  /**
    What the clean run answered.
    */
   const run = await runSweep({
-    tree: join(
-      import.meta.dirname,
-      CLEAN_TREE,
-    ),
+    tree,
     outDir,
   },);
+  /**
+   How many loads the run attempts over this fixture.
+   */
+  const expectedLoads = await expectedLoadsOf({ tree, },);
   /**
    The summary the clean run wrote.
    */
@@ -319,8 +448,8 @@ async function checksOfTheCleanRun({ outDir }: { readonly outDir: string; },): P
         === 0,
     },
     {
-      description: 'it measured four loads, which is one page at two widths in two schemes',
-      held: summary.loads === 4,
+      description: 'it measured every load the fixture asks for, which is each page at each width in each scheme',
+      held: summary.loads === expectedLoads,
     },
   ];
 }

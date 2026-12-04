@@ -28,11 +28,12 @@
 //! //   === ['cache/nested']  when cache/nested/.git exists
 //! ```
 
+/// `plain_components` reads a Git-printed relative path as the plain names below the worktree it must be.
 use crate::fs_beneath::plain_components;
 /// The answer Git gave one dry run,
 ///  and what a failed one means.
 use crate::git_metadata::MetadataOutput;
-/// `plain_components` reads a Git-printed path as the plain components below the worktree it must be.
+/// `read_plain_file` reads a repository's `HEAD` to this bound.
 use crate::plain_file::read_plain_file;
 /// `OsStr`/`OsString` are operating-system text of raw bytes.
 use std::ffi::{
@@ -148,13 +149,16 @@ pub fn removed_paths_from_dry_run(lines: &[Vec<u8>]) -> Vec<Vec<u8>> {
 ///  Every nested repository a typed clean would delete,
 ///  as its path below the worktree root,
 ///  with no repository that another path already holds.
-///  `&Path` borrows the worktree top level Git printed those paths from.
+///  `&Path` borrows the worktree top level and the directory the clean was typed in,
+///  which is the directory Git printed those paths from.
 /// Why:
 ///   A second `-f` removes each of these whole,
 ///  with its history and its uncommitted files,
 ///  and only a look inside the paths Git names finds them,
 ///  because Git names the directory it removes and not the repository inside it.
-///  A path that is not a plain relative path names nothing this policy may look inside,
+///  A clean typed below the top prints its names from there (`Would remove ./inner`),
+///  so a reader that resolved every name from the top found nothing and Git deleted the repository unsaved.
+///  A path that leaves the worktree or is not a plain relative path names nothing this policy may look inside,
 ///  and a path reached through a symbolic link is removed as the link alone,
 ///  so neither is one a repository is found below.
 ///  A directory the wrapper cannot read is a failure and never a guess:
@@ -164,15 +168,18 @@ pub fn removed_paths_from_dry_run(lines: &[Vec<u8>]) -> Vec<Vec<u8>> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function nestedRepositoriesTheCleanDeletes(deleted: Buffer[], worktreeRoot: string): Buffer[]; // throws
+/// function nestedRepositoriesTheCleanDeletes(deleted: Buffer[], worktreeRoot: string, printedIn: string): Buffer[]; // throws
 /// ```
 pub fn nested_repositories_the_clean_deletes(
     deleted_lines: &[Vec<u8>],
     worktree_root: &Path,
+    printed_in: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
     let mut found: Vec<(Vec<u8>, Vec<OsString>)> = Vec::<(Vec<u8>, Vec<OsString>)>::new();
     for path in removed_paths_from_dry_run(deleted_lines) {
-        let Ok(names) = plain_components(Path::new(OsStr::from_bytes(path.as_slice()))) else {
+        // What: the name as components below the worktree top.
+        // Why: Git prints it relative to the directory the clean runs in, which is not the top below the top.
+        let Some(names) = names_below_the_top(printed_in, worktree_root, path.as_slice()) else {
             continue;
         };
         // Every component of the removed path must be a directory of its own: a file holds nothing below it, and a
@@ -405,6 +412,47 @@ fn directory_beneath(
         }
     }
     return Some(current);
+}
+
+/// What:
+///  A name a dry run printed,
+///  as its components below the worktree top,
+///  or nothing when it names no plain path below that top.
+///  `&[u8]` borrows the name exactly as Git printed it.
+/// Why:
+///   Git prints the paths it removes relative to the directory the clean runs in,
+///  so a clean typed in `sub` prints `./inner` for `sub/inner`,
+///  and a reader that resolved that name from the top found no directory and no repository inside it.
+///  This resolves it the way a shell would,
+///  then refuses a name that leaves the worktree,
+///  reaches the directory the clean runs in,
+///  or holds `.` or `..` on the way.
+///  An absolute name replaces the directory it is joined to and so leaves the worktree too,
+///  which is why it is joined and stripped rather than read as components of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namesBelowTheTop(printedIn: string, top: string, printed: Buffer): string[] | undefined;
+/// ```
+fn names_below_the_top(
+    printed_in: &Path,
+    worktree_root: &Path,
+    printed: &[u8],
+) -> Option<Vec<OsString>> {
+    let mut absolute: PathBuf = printed_in.to_path_buf();
+    absolute.push(Path::new(OsStr::from_bytes(printed)));
+    // `.strip_prefix` is `Ok(rest)` when the name stays below the top.
+    let relative: &Path = absolute.strip_prefix(worktree_root).ok()?;
+    // `.ok()` turns the refusal of `.` or `..` into nothing, which names no directory to look inside.
+    let names: Vec<OsString> = plain_components(relative).ok()?;
+    // Git refuses to remove the directory the clean runs in (`Refusing to remove current working directory`),
+    //  so a name that reaches it deletes nothing.
+    let run_directory: Vec<OsString> =
+        plain_components(printed_in.strip_prefix(worktree_root).ok()?).ok()?;
+    if names == run_directory {
+        return None;
+    }
+    return Some(names);
 }
 
 /// What:

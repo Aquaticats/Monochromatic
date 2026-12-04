@@ -32,7 +32,7 @@ use crate::git_metadata::MetadataOutput;
 ///  global options and environment answer the queries.
 use crate::repository_facts_git_provider::GitFacts;
 /// The tree reading the three questions share.
-use crate::repository_facts_ignored_files::tree_paths;
+use crate::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
 /// The guarded form being judged.
 use crate::rule_linked_worktree::GuardedCommand;
 /// The two queries over a list of paths and the reading of one answer.
@@ -60,9 +60,9 @@ use std::ffi::{
 ///  a hard `reset`,
 ///  a `read-tree -u` and a `restore --source` write a tree into the worktree,
 ///  and such a write replaces an untracked file the tree tracks whatever force flags it carries.
-///  A tree Git cannot resolve is `HEAD`'s,
-///  as every form that names no tree writes it,
-///  and an unreadable `HEAD` is a failure and never an empty answer.
+///  A form that names no tree writes `HEAD`'s,
+///  and a word Git does not read as a tree is a failure naming that word,
+///  never `HEAD`'s tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,21 +72,10 @@ pub(super) fn untracked_files_the_tree_writes(
     facts: &mut GitFacts,
     revision: Option<&OsStr>,
 ) -> Result<Vec<String>, String> {
-    let named: Option<Vec<Vec<u8>>> = match revision {
-        Some(name) => tree_paths(facts, name)?,
-        None => None,
-    };
-    let tracked: Vec<Vec<u8>> = match named {
-        Some(paths) => paths,
-        None => match tree_paths(facts, OsStr::new("HEAD"))? {
-            Some(paths) => paths,
-            None => {
-                return Err(String::from(
-                    "monochromatic-git-policy-cli could not read the tree of HEAD, so the entries this command \
-                     would write over cannot be compared with it.",
-                ));
-            }
-        },
+    // The revision the form names, or `HEAD`'s when it names none: `match` unpacks the two answers.
+    let tracked: Vec<Vec<u8>> = match revision {
+        Some(name) => tree_the_form_writes(facts, name)?,
+        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
     };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());

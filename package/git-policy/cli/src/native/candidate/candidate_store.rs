@@ -463,6 +463,49 @@ impl CandidateStore {
     }
 
     /// What:
+    ///  Read these candidates' objects ahead of the calls that ask for their bytes,
+    ///  in one run of request lines per window,
+    ///  so each call that follows costs a lookup and no turn of the object reader.
+    /// Why:
+    ///  The policy pass over 20,000 candidates spends 44 to 49 microseconds on each one's read and 8 to 10 of
+    ///       those microseconds are the turn to the reader;
+    ///  the passes below this layer decide per candidate and cannot know the next one's object.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readAhead(candidates) { reader().readAhead(objectsOf(candidates)); }
+    /// ```
+    pub(crate) fn read_ahead(
+        &mut self,
+        candidates: &[&Candidate],
+    ) {
+        // What: the object names this version holds for these candidates, in the order they were given.
+        // Why:  a deleted path has no object, a gitlink's bytes are its commit's name, and a candidate of a retired
+        //       version is refused by the read rather than read ahead.
+        let mut objects: Vec<&ObjectId> = Vec::with_capacity(candidates.len());
+        for candidate in candidates {
+            if candidate.identity.generation != self.generation {
+                continue;
+            }
+            let Some(object) = candidate.object.as_ref() else {
+                continue;
+            };
+            if candidate.mode == CandidateMode::Gitlink {
+                continue;
+            }
+            objects.push(object);
+        }
+        if objects.is_empty() {
+            return;
+        }
+        // A reader that cannot start is the read's own failure to report, with its own words; nothing is read here.
+        let Ok(reader) = self.reader() else {
+            return;
+        };
+        reader.read_ahead(objects.as_slice());
+    }
+
+    /// What:
     ///  Retire every version listed so far.
     ///  `+= 1` advances the generation.
     /// Why:

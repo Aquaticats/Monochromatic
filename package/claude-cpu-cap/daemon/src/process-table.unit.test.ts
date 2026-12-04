@@ -15,7 +15,9 @@ import {
   readProcessTable,
   statPartsOf,
 } from './process-table.ts';
+import { NO_CONTROLLING_TERMINAL, } from './constants.ts';
 import {
+  FIXTURE_CONTROLLING_TERMINAL,
   makeHost,
   TOOL_CGROUP_LEAF,
   writeProcess,
@@ -85,6 +87,10 @@ function statLine({
 
 /**
  Writes one session, its child and its grandchild, so a walk has a tree to group.
+
+ The session leads a POSIX session of its own, as a Claude Code process does; its child inherits that session and holds the
+ session's terminal, the shape of a standing server; and the grandchild leads a session of its own with no terminal, the shape
+ of a tool command and of a command hook.
  
  @param root - root of the fixture host
  */
@@ -101,6 +107,7 @@ async function writeTree({ root, }: Readonly<{ root: string }>,): Promise<void> 
     startTicks: (UPTIME_SECONDS - 1_000) * 100,
     residentKb: RESIDENT_KB,
     cgroupLeaf: 'app-terminal.service',
+    leadsOwnSession: true,
   },);
   await writeProcess({
     root,
@@ -119,6 +126,7 @@ async function writeTree({ root, }: Readonly<{ root: string }>,): Promise<void> 
     startTicks: (UPTIME_SECONDS - 30) * 100,
     residentKb: 40 * 1_024,
     cgroupLeaf: TOOL_CGROUP_LEAF,
+    leadsOwnSession: true,
   },);
 }
 
@@ -194,6 +202,14 @@ await describe({
           table,
           entry: child,
         },),).toBe(300,);
+        // The child inherits the session's own session and holds its terminal, the shape of a standing server.
+        expect(child.sessionPid,).toBe(SESSION_PID,);
+        expect(child.controllingTerminal,).toBe(FIXTURE_CONTROLLING_TERMINAL,);
+        // The grandchild leads a session of its own with no terminal, the shape of a tool command and of a command hook.
+        expect(table.processes.get(GRANDCHILD_PID,)
+          ?.sessionPid,).toBe(GRANDCHILD_PID,);
+        expect(table.processes.get(GRANDCHILD_PID,)
+          ?.controllingTerminal,).toBe(NO_CONTROLLING_TERMINAL,);
         expect(mibOf(RESIDENT_KB,),).toBe(100,);
       },
     },),
@@ -251,12 +267,16 @@ await describe({
           parentPid: 1,
           comm: 'claude',
           startTicks: 1,
+          sessionPid: SESSION_PID,
+          controllingTerminal: NO_CONTROLLING_TERMINAL,
         },),).toBe(true,);
         expect(isClaudeSession({
           pid: CHILD_PID,
           parentPid: SESSION_PID,
           comm: 'node',
           startTicks: 1,
+          sessionPid: SESSION_PID,
+          controllingTerminal: FIXTURE_CONTROLLING_TERMINAL,
         },),).toBe(false,);
       },
     },),

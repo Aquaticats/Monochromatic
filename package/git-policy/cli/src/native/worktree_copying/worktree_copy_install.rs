@@ -7,8 +7,9 @@
 //!  and the name the journal slice reaches is re-exported here.
 //! Why:
 //!  A destination that already holds an identical entry is accepted,
-//!  and a differing entry is never overwritten,
-//! so the copy cannot destroy user state.
+//!  an entry something wrote there after the stage this copy fills was claimed is kept as the worktree holds it,
+//!  and a differing entry written there before that claim stops the copy as it always did,
+//! so the copy cannot destroy user state and a worktree a build wrote into still gets its copy.
 //!  Recording each batch before and after it runs bounds the work an interrupted run leaves unrecorded.
 //!
 //! In TS you'd write (pseudocode):
@@ -51,6 +52,11 @@ use std::path::{
     Path,
     PathBuf,
 };
+// What: `SystemTime` is a moment as the operating system reports one; `Duration` is a span between two of them, and
+//       `std::time::Instant` is a moment on a clock that only goes forward and cannot be compared with a file's.
+// Why:  this file compares a file's own modification time with the moment a claim was written, which needs exactly this
+//       type and not one of the two beside it.
+use std::time::SystemTime;
 
 // What: the durable record an installation reports its batches to, defined in the file beside it.
 // Why: the journal slice names it through this file, so no caller of the installer changes.
@@ -94,27 +100,139 @@ pub use crate::worktree_copy_install_recorder::NoRecord;
 pub const INSTALL_BATCH_ENTRIES: usize = 4096;
 
 /// What:
-///  The selected paths absent from the destination,
-/// after every existing entry has been proven identical.
+///  What this copy has already claimed in the worktree it fills:
+///  the paths a journal and its install log name,
+///  and the moment the claim this copy runs under was written on its stage.
 /// Why:
-///   An existing entry that differs stops the installation before any mutation,
-/// and an identical one is accepted without being overwritten.
+///   Two answers of the installation rest on them:
+/// a directory one of those paths names is accepted whatever it holds,
+/// because an earlier run of this same copy made or claimed it,
+/// and an entry written in the worktree after that moment is the worktree's own and is kept.
+/// Both travel as one value so no caller can hand the installation half of the claim it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function preflightDestination({ snapshot, destinationRoot, recorded }): Promise<ReadonlySet<string>>;
+/// type DestinationClaim = { intended: ReadonlySet<string>; moment: Date | undefined };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub struct DestinationClaim<'a> {
+    /// The repository paths this copy's journal and install log already claimed.
+    pub(crate) intended: &'a BTreeSet<Vec<u8>>,
+    /// The moment that claim was written,
+    /// or nothing when no claim names the stage.
+    pub(crate) moment: Option<SystemTime>,
+}
+
+/// What:
+///  What one preflight of a destination answers:
+///  the entries the destination does not hold,
+///  and the entries it holds with other bytes than the stage's,
+///  written there after this copy claimed its stage,
+///  which the installation leaves as they are.
+/// Why:
+///   The first set is what the batches create,
+///  and the second is what the copy keeps and names,
+///  so one answer carries both halves of the decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Preflight = { absent: Set<string>; kept: string[] };
+/// ```
+#[derive(Debug)]
+pub struct Preflight {
+    /// The selected entries nothing stands at in the destination.
+    pub(crate) absent: BTreeSet<Vec<u8>>,
+    /// The entries the destination holds with other bytes,
+    /// written after this copy was claimed,
+    /// in manifest order.
+    pub(crate) kept: Vec<Vec<u8>>,
+}
+
+/// What:
+///  Whether the destination entry at this path was written after the claim this copy runs under was written.
+/// Why:
+///   A write that landed after the claim is a program's work in a worktree whose copy was still owed,
+/// and the issue's open question is answered by keeping exactly those entries;
+/// a write that landed before it is part of the state the add found,
+///  and still stops the copy.
+/// A moment the filesystem does not report is no proof of a later write,
+/// so it answers no and that entry stops the copy as it does today.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writtenAfterTheClaim = (metadata, claimMoment) => claimMoment !== undefined && metadata.mtime > claimMoment;
+/// ```
+fn written_after_the_claim(
+    metadata: &std::fs::Metadata,
+    claim_moment: Option<SystemTime>,
+) -> bool {
+    // What: the claim's moment and this entry's own modification time, either of which the filesystem may not report.
+    // Why: only two moments the filesystem answers can be compared, and a missing one keeps the older answer.
+    let (Some(claimed), Ok(written)) = (claim_moment, metadata.modified()) else {
+        return false;
+    };
+    return written > claimed;
+}
+
+/// What:
+///  Whether the destination entry is the same kind of thing as the staged one,
+/// though its bytes,
+///  mode or link text differ.
+/// Why:
+///   A file kept where the stage needs a directory,
+/// or a directory kept where it needs a file,
+/// is a shape the rest of the installation cannot be written into:
+/// the entries below a file have no parent directory to land in,
+/// so that state stops the copy and is named instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsTheSameKind = (entry, metadata) => entry.kind === 'file' ? metadata.isFile() : entry.kind === 'symlink' ? metadata.isSymbolicLink() : metadata.isDirectory();
+/// ```
+fn holds_the_same_kind(
+    entry: &WorktreeCopyEntry,
+    metadata: &std::fs::Metadata,
+) -> bool {
+    // `match` on the staged kind: each kind asks the one question the filesystem answers for it.
+    return match entry.kind {
+        EntryKind::File => metadata.is_file(),
+        EntryKind::Symlink => metadata.file_type().is_symlink(),
+        EntryKind::Directory => metadata.is_dir(),
+    };
+}
+
+/// What:
+///  The selected paths absent from the destination,
+///  and the entries there the worktree itself wrote,
+/// after every other existing entry has been proven identical.
+/// Why:
+///   The open question of issue 6339 is whether the copy could skip an entry the worktree wrote itself,
+/// and this answers it:
+/// an entry whose destination bytes were written after the moment the claim this copy runs under was written
+/// is kept as the worktree holds it and the copy goes on,
+/// while an entry written before that moment still stops the copy before any mutation.
+/// The moment is the claim file's own modification time,
+/// and `worktree_copy_stage_claim::claim_moment` says why that record and not the stage's or the journal's;
+/// no moment at all keeps the older rule whole.
+/// An entry of another kind than the stage's is never kept,
+///  for the reason [`holds_the_same_kind`] gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function preflightDestination({ stageRoot, destinationRoot, entries, claim }): Promise<Preflight>;
 /// ```
 pub fn preflight_destination(
     stage_root: &Path,
     destination_root: &Path,
     entries: &[WorktreeCopyEntry],
-    claimed: &BTreeSet<Vec<u8>>,
-) -> Result<BTreeSet<Vec<u8>>, WorktreeCopyError> {
+    claim: DestinationClaim<'_>,
+) -> Result<Preflight, WorktreeCopyError> {
     let mut absent: BTreeSet<Vec<u8>> = BTreeSet::new();
+    let mut kept: Vec<Vec<u8>> = Vec::new();
     for entry in entries {
         let destination_path: PathBuf =
             filesystem_path(destination_root, entry.relative_path.as_slice())?;
-        // `match` on the existing entry: an absent path is recorded, a claimed directory is accepted, anything else must be identical.
+        // `match` on the existing entry: an absent path is recorded, a claimed directory is accepted, anything else must be identical, kept or refused.
         match lstat_or_absent(destination_path.as_path())? {
             None => {
                 absent.insert(entry.relative_path.clone());
@@ -122,11 +240,18 @@ pub fn preflight_destination(
             Some(metadata) => {
                 let claimed_directory: bool = entry.kind == EntryKind::Directory
                     && metadata.is_dir()
-                    && claimed.contains(&entry.relative_path);
+                    && claim.intended.contains(&entry.relative_path);
                 if claimed_directory {
                     continue;
                 }
                 if !entry_matches(stage_root, destination_root, entry)? {
+                    // An entry something wrote after the claim is the worktree's own and is kept; one written before it stops the copy.
+                    if written_after_the_claim(&metadata, claim.moment)
+                        && holds_the_same_kind(entry, &metadata)
+                    {
+                        kept.push(entry.relative_path.clone());
+                        continue;
+                    }
                     let message: String = format!(
                         "monochromatic-git-policy-cli: ignored-state copy would overwrite differing destination entry {} in {}.",
                         quote(shown_repository_path(entry.relative_path.as_slice()).as_str()),
@@ -137,7 +262,10 @@ pub fn preflight_destination(
             }
         }
     }
-    return Ok(absent);
+    return Ok(Preflight {
+        absent,
+        kept,
+    });
 }
 
 /// What:
@@ -234,6 +362,29 @@ impl From<WorktreeCopyError> for InstallFailure {
 }
 
 /// What:
+///  What a finished installation answers:
+///  how many selected entries it created,
+///  and the entries it kept because the worktree wrote them after its copy was claimed.
+/// Why:
+///   The caller reports both:
+/// the count is what the copy brought,
+///  and the kept names are what the person is told the copy left as the worktree holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Installed = { copied: number; kept: string[] };
+/// ```
+#[derive(Debug)]
+pub struct Installed {
+    /// The number of selected entries this installation created.
+    pub(crate) copied: usize,
+    /// The repository paths kept as the worktree holds them,
+    /// in manifest order,
+    /// being the entries something wrote there after this copy claimed its stage.
+    pub(crate) kept: Vec<Vec<u8>>,
+}
+
+/// What:
 ///  Installs a whole stage into the destination,
 /// or rolls back its own paths and reports what it kept.
 /// Why:
@@ -242,31 +393,34 @@ impl From<WorktreeCopyError> for InstallFailure {
 /// and an installation whose worktree is gone rolls nothing back,
 ///  because the names it would remove
 /// belong to whatever stands there now.
+/// An entry the worktree itself wrote after the moment the copy's claim was written is never written over:
+/// the installation keeps it,
+///  and the answer names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function installSnapshot({ snapshot, destinationRoot, journalState, priorCreations }): Promise<number>;
+/// async function installSnapshot({ stageRoot, destinationRoot, entries, claim, priorCreations }): Promise<Installed>;
 /// ```
 pub fn install_snapshot(
     stage_root: &Path,
     destination_root: &Path,
     entries: &[WorktreeCopyEntry],
-    claimed: &BTreeSet<Vec<u8>>,
+    claim: DestinationClaim<'_>,
     prior: &[InstalledPath],
     recorder: &mut dyn InstallRecorder,
     ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
-) -> Result<usize, WorktreeCopyError> {
+) -> Result<Installed, WorktreeCopyError> {
     let mut created: Vec<InstalledPath> = prior.to_vec();
     match install_all(
         stage_root,
         destination_root,
         entries,
-        claimed,
+        claim,
         &mut created,
         recorder,
         ceiling,
     ) {
-        Ok(copied) => return Ok(copied),
+        Ok(installed) => return Ok(installed),
         Err(InstallFailure::TheWorktreeIsNotTheOneProven(error)) => {
             let message: String = format!(
                 "monochromatic-git-policy-cli: ignored-state installation stopped for {}.",
@@ -308,11 +462,11 @@ fn install_all(
     stage_root: &Path,
     destination_root: &Path,
     entries: &[WorktreeCopyEntry],
-    claimed: &BTreeSet<Vec<u8>>,
+    claim: DestinationClaim<'_>,
     created: &mut Vec<InstalledPath>,
     recorder: &mut dyn InstallRecorder,
     ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
-) -> Result<usize, InstallFailure> {
+) -> Result<Installed, InstallFailure> {
     let started: std::time::Instant = std::time::Instant::now();
     // What:     the identity of the directory this installation fills, taken once before anything is
     //           written into it.
@@ -325,8 +479,8 @@ fn install_all(
     // ```
     let proven: Option<crate::fs_beneath::ObjectId> =
         crate::worktree_add_binding::path_identity(destination_root);
-    let absent: BTreeSet<Vec<u8>> =
-        preflight_destination(stage_root, destination_root, entries, claimed)?;
+    let preflight: Preflight = preflight_destination(stage_root, destination_root, entries, claim)?;
+    let absent: BTreeSet<Vec<u8>> = preflight.absent;
     let preflighted: std::time::Duration = started.elapsed();
     let mut known: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     for batch in entries.chunks(INSTALL_BATCH_ENTRIES) {
@@ -363,7 +517,9 @@ fn install_all(
         )?;
     }
     let created_after: std::time::Duration = started.elapsed();
-    apply_entry_modes(destination_root, entries)?;
+    // What: the modes go on every staged file the worktree does not hold itself.
+    // Why: an entry the copy kept is the worktree's own, so its mode is as the program that wrote it left it.
+    apply_entry_modes(destination_root, entries, preflight.kept.as_slice())?;
     crate::diagnostic_log::debug(
         "worktreeCopyInstall",
         format!(
@@ -381,7 +537,10 @@ fn install_all(
             selected += 1;
         }
     }
-    return Ok(selected);
+    return Ok(Installed {
+        copied: selected,
+        kept: preflight.kept,
+    });
 }
 
 /// Installation controls stay out of the release executable.

@@ -37,6 +37,7 @@ use super::support::{
     stub_manual_viewer,
     wrapped,
 };
+use git_policy_cli::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use git_policy_cli::rule_linked_worktree::GuardedCommand;
 use std::ffi::OsStr;
@@ -1205,6 +1206,303 @@ fn the_escape_hatch_still_deletes_a_nested_repository() {
         }),
         "the hatch saved a copy nothing asked it to save: {lines:?}"
     );
+    remove(&fixture);
+}
+
+/// What:
+///  A clone whose `topic` branch exists as the remote-tracking ref alone,
+///  and a linked worktree of that clone.
+/// Why:
+///  `git checkout -f topic` there runs:
+///  Git's own branch guess forks a local `topic` from the remote's tracking ref,
+///  and the tree it writes is that ref's,
+///  which no local ref holds,
+///  so only a reading of the name the way Git reads it sees the ignored file that tree tracks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { clone, linked } = repositoryWithABranchOnlyARemoteTrackingRefHolds(fixture);
+/// ```
+struct RemoteTrackingBranch {
+    /// The clone,
+    /// whose remote is the repository the branch was made in.
+    clone: PathBuf,
+    /// The linked worktree the forced form runs in.
+    linked: PathBuf,
+}
+
+fn repository_with_a_branch_only_a_remote_tracking_ref_holds(
+    fixture: &Fixture
+) -> RemoteTrackingBranch {
+    let upstream: PathBuf = repository(fixture, OsStr::new("upstream"));
+    // The branch's tree holds an ignored file, which is where a person keeps their environment.
+    std::fs::write(upstream.join(".gitignore"), b"local.env\n").expect("ignore file");
+    std::fs::write(upstream.join("on-main.txt"), b"main\n").expect("main's file");
+    git(
+        fixture,
+        upstream.as_path(),
+        &["add", "--", ".gitignore", "on-main.txt"],
+    );
+    git(
+        fixture,
+        upstream.as_path(),
+        &["commit", "--quiet", "--message=main"],
+    );
+    git(
+        fixture,
+        upstream.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(upstream.join("local.env"), b"SECRET=from-the-topic-tree\n")
+        .expect("the branch's ignored file");
+    std::fs::write(upstream.join("on-topic.txt"), b"topic\n").expect("the branch's file");
+    git(
+        fixture,
+        upstream.as_path(),
+        &["add", "--force", "--", "local.env", "on-topic.txt"],
+    );
+    git(
+        fixture,
+        upstream.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    git(fixture, upstream.as_path(), &["switch", "--quiet", "main"]);
+    // A clone makes a local branch of the remote's default branch alone; `topic` stays remote-only.
+    let clones: PathBuf = fixture.root.join("clones");
+    std::fs::create_dir(&clones).expect("the folder the clones are made in");
+    let source: &str = upstream.to_str().expect("fixture paths are UTF-8");
+    git(
+        fixture,
+        clones.as_path(),
+        &["clone", "--quiet", source, "clone"],
+    );
+    let clone: PathBuf = clones.join("clone");
+    let linked: PathBuf = clone.join("linked");
+    let linked_text: &str = linked.to_str().expect("fixture paths are UTF-8");
+    git(
+        fixture,
+        clone.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", linked_text],
+    );
+    return RemoteTrackingBranch {
+        clone,
+        linked,
+    };
+}
+
+/// What:
+///  A forced checkout of a name only a remote-tracking ref holds keeps the ignored file that tree tracks,
+///  and the opt-out the refusal prints runs the form as Git runs it.
+/// Why:
+///  Git's own branch guess writes the remote branch's tree while `git ls-tree <name>` refuses that name,
+///  so a guard that read every refused name as no tree,
+///  and asked `HEAD`'s instead,
+///  measured the wrong tree,
+///  and let the write replace a person's environment file with no copy anywhere.
+///  Measured with Git 2.56.1 in a clone whose `topic` was `refs/remotes/origin/topic` alone:
+///  the listing printed `fatal: Not a valid object name topic` and exited 128,
+///  and `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote that file.
+#[test]
+fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_its_tree_tracks() {
+    let fixture: Fixture = fixture("discard-remote-tracking-tree");
+    let found: RemoteTrackingBranch =
+        repository_with_a_branch_only_a_remote_tracking_ref_holds(&fixture);
+    let person: &[u8] = b"SECRET=the-person-local-value\n";
+    std::fs::write(found.linked.join("local.env"), person).expect("the person's ignored file");
+    // `HEAD`'s tree carries no `local.env`, so only the tree Git's guess writes can lose the person's file.
+    let head_tree: Output = git(
+        &fixture,
+        found.linked.as_path(),
+        &["ls-tree", "-r", "--name-only", "HEAD"],
+    );
+    assert!(
+        !String::from_utf8_lossy(head_tree.stdout.as_slice()).contains("local.env"),
+        "this fixture's HEAD already tracks the ignored file"
+    );
+    // The branch stands nowhere yet: only the remote's tracking ref holds it.
+    let before: Output = git(
+        &fixture,
+        found.clone.as_path(),
+        &["for-each-ref", "--format=%(refname)", "refs/heads/topic"],
+    );
+    assert!(
+        String::from_utf8_lossy(before.stdout.as_slice())
+            .trim()
+            .is_empty(),
+        "the fixture's clone already holds a local branch of that name"
+    );
+    // The branch-creation policy's own printed opt-out is how a person reaches the form Git's guess runs.
+    let observed: Observed = run_wrapped(
+        &fixture,
+        found.linked.as_path(),
+        &[
+            "checkout",
+            "--no-enforce-worktree-branch",
+            "--force",
+            "topic",
+        ],
+    );
+    // A question Git cannot answer stops the command with this crate's own engine-failure report,
+    //  the answer every unreadable repository fact gets, and never a clean worktree (`README.md`,
+    //  "A status Git cannot read stops the command instead of reading as clean").
+    assert_eq!(
+        observed.code,
+        Some(ENGINE_FAILURE_EXIT_CODE),
+        "{}",
+        stderr_of(&observed)
+    );
+    let said: String = stderr_of(&observed);
+    for named in [
+        "\"type\":\"engine-failure\"",
+        "\"code\":\"content-unavailable\"",
+        "`topic`",
+        "git ls-tree",
+        "`origin/topic`",
+        "--no-enforce-worktree",
+    ] {
+        assert!(said.contains(named), "{named} missing from {said}");
+    }
+    assert_eq!(
+        std::fs::read(found.linked.join("local.env")).expect("the person's ignored file"),
+        person,
+        "the refused checkout wrote over the ignored file"
+    );
+    // The opt-out runs the form as real Git runs it, and that leaves the tree's own bytes in the ignored file.
+    let opted_out: Observed = run_wrapped(
+        &fixture,
+        found.linked.as_path(),
+        &[
+            "checkout",
+            WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
+            "--no-enforce-worktree-branch",
+            "--force",
+            "topic",
+        ],
+    );
+    assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
+    assert_eq!(
+        std::fs::read(found.linked.join("local.env")).expect("the file Git wrote"),
+        b"SECRET=from-the-topic-tree\n".to_vec(),
+        "the opted-out checkout did not write the tree Git writes"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A clean at two forces typed below the worktree top finds the nested repository Git deletes there,
+///  and names it and the place it was kept.
+/// Why:
+///  Git prints the names it removes from the directory the clean runs in,
+///  and the wrapper read every name from the worktree top,
+///  where `./inner` names nothing:
+///  no repository was found,
+///  and Git deleted it at the second force with no saved copy and no line.
+///  Measured with Git 2.56.1:
+///  `git clean -nffdX` typed in `sub` printed `Would remove ./inner`,
+///  and the same clean at two forces deleted the repository inside it.
+#[test]
+fn a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes() {
+    let fixture: Fixture = fixture("discard-clean-below-the-top");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    // `require-root` at `off` is what leaves a command typed below the top unrefused
+    // (`SPEC.md`, "What never discarding a person's data means").
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        b"{ \"policies\": { \"require-root\": \"off\" } }\n",
+    )
+    .expect("settings");
+    std::fs::write(repo.join(".gitignore"), b"sub/\n").expect("ignore file");
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked file");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            ".gitignore",
+            "tracked.txt",
+            "monochromatic-git-policy-cli.config.jsonc",
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=files"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    // The ignored directory the clean descends into, and the repository inside it.
+    let inner: PathBuf = linked.join("sub/inner");
+    std::fs::create_dir_all(inner.as_path()).expect("the nested repository's directory");
+    git(
+        &fixture,
+        inner.as_path(),
+        &["init", "--quiet", "--initial-branch=inner"],
+    );
+    std::fs::write(inner.join("inner.txt"), b"the inner work\n").expect("inner file");
+    git(&fixture, inner.as_path(), &["add", "--", "inner.txt"]);
+    git(
+        &fixture,
+        inner.as_path(),
+        &["commit", "--quiet", "--message=inner"],
+    );
+    let before: usize = audit_lines_of(repo.as_path()).len();
+    let observed: Observed = run_wrapped(
+        &fixture,
+        linked.join("sub").as_path(),
+        &["clean", "-f", "-f", "-d", "-X"],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
+    let lines: Vec<String> = audit_lines_since(repo.as_path(), before);
+    let line: String = saved_nested_repository_line(lines.as_slice());
+    let place: PathBuf = saved_place(line.as_str(), "sub/inner");
+    assert!(
+        place.join(".git").exists(),
+        "the kept repository lost its own history"
+    );
+    assert_eq!(
+        std::fs::read_to_string(place.join("inner.txt")).expect("the kept inner file"),
+        "the inner work\n"
+    );
+    assert!(
+        !inner.exists(),
+        "the clean left the repository where Git deletes it"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A `git checkout <path>` in a clean linked worktree still runs,
+///  and the file beside it is untouched.
+/// Why:
+///  Git reads that word as a path of the worktree and writes the index's entry at it,
+///  so the guard keeps reading `HEAD`'s tree for it as it always did;
+///  a reading that refused every word `git ls-tree` does not list would refuse this common command.
+///  The path case is why the guard asks Git whether the word names a path of the worktree.
+#[test]
+fn a_checkout_of_a_path_still_runs_where_the_guard_reads_head_s_tree_for_it() {
+    let fixture: Fixture = fixture("discard-checkout-of-a-path");
+    let repo: PathBuf = repository_with_ignored_work(&fixture, OsStr::new("repo"));
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    keep_ignored_work(linked.as_path());
+    let observed: Observed = run_wrapped(&fixture, linked.as_path(), &["checkout", "tracked.txt"]);
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
+    assert_eq!(
+        std::fs::read_to_string(linked.join("tracked.txt")).expect("the tracked file"),
+        "one\n"
+    );
+    assert!(ignored_work_survives(linked.as_path()));
     remove(&fixture);
 }
 

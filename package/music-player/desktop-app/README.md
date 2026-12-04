@@ -1738,9 +1738,59 @@ expiring or being dismissed moves neither the folder browser,
 the track viewport nor the deck,
 and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
 
+#### What colour the pill takes
+
+The Undo and notice pill takes the theme's inverse roles (D8 as amended on 2026-12-04):
+`Theme.inverse-surface` as its fill,
+`Theme.inverse-on-surface` for its text,
+its glyph,
+its dismiss icon and the dismiss control's hover and pressed layer,
+and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
+That is what Material 3's own snackbar uses,
+whose action's ripple takes the action's own colour,
+so the pill is dark on the light list and light on the dark one and stands out in both.
+`ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
+(the scheme's on-surface,
+the scheme's canvas and the other scheme's primary,
+which is how the Android theme maps them),
+so no colour is derived for the pill alone and the baseline literals stay the ones
+`the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
+
+Until that record the pill was `Theme.surface-high`,
+which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
+so its edge barely showed.
+The two-line error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
+Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
+at rest and under the hover and pressed layers,
+for every accent it sweeps.
+The pressed layer is why the `Undo` control's layer takes the label's colour:
+tinted with `Theme.inverse-on-surface` instead,
+the pressed label fell below the 4.5 floor for some dark-scheme accents,
+to 4.387 to 1 at worst (accent `#008758`).
+
+The D117 focus ring around the `Undo` and dismiss controls takes `Theme.inverse-primary` near
+and `Theme.inverse-surface` around it (D117 as amended on 2026-12-04),
+so it keeps the accent the ring carries everywhere else;
+`primary` would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+while `Theme.inverse-primary` holds 4.5 to 1 or better on the pill under every swept accent.
+The error card keeps the theme's `primary` and `on-primary` pair.
+`src/ui_overlay_colours_tests.rs` reads the fill,
+the text,
+the action colour and the layer under the pointer on the `Undo` control from the drawn pixels in both schemes,
+and `src/ui_focus_ring_tests.rs` reads the two ring bands on the Undo card and the error card.
+Sampled in the running release build on 2026-12-04
+(nested compositor,
+1000 by 800,
+accent `4E5E8B`,
+keyboard focus moved onto each control with Tab):
+the near band around the focused `Undo` and dismiss controls is `#BAC5EE` on the `#30323B` pill in light mode,
+7.48 to 1,
+and `#455481` on the `#E4E5F0` pill in dark mode,
+5.91 to 1.
+
 Unapproved and non-final:
-an agent round wrote this section,
-and it stands open until the owner or a later round has checked it against the running app.
+agent rounds wrote this section,
+and it stands open until the owner has checked it against the running app.
 
 ## Session
 

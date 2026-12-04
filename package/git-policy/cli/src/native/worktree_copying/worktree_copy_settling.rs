@@ -243,7 +243,7 @@ pub fn settle_the_copy(request: SettlingRequest<'_>) -> Result<Settled, Worktree
         request.stage_root,
     )?;
     // The comparison compares modes, and a copy makes its own entries private, so the source's modes are applied first.
-    apply_entry_modes(request.stage_root, entries.as_slice())?;
+    apply_entry_modes(request.stage_root, entries.as_slice(), &[])?;
     let mut pass: usize = 0;
     loop {
         let differences = differences_from_the_source_sync(
@@ -378,7 +378,7 @@ fn copy_again(
         let copied: CopiedLeaf = copy_one_leaf(source_root, stage_path.as_path(), &entry, clone)?;
         // The comparison compares modes, and a copy makes its own file with the private one, so the source's mode is put
         //  back before the next pass reads it.
-        apply_entry_modes(stage_root, std::slice::from_ref(&entry))?;
+        apply_entry_modes(stage_root, std::slice::from_ref(&entry), &[])?;
         stamps[index] = match copied {
             CopiedLeaf::Staged(stamp) => stamp,
             // The source removed it between the comparison and this copy, so the next pass drops it.
@@ -396,7 +396,7 @@ fn copy_again(
         };
         entries[index].mode = retained_mode(&metadata);
         let entry: WorktreeCopyEntry = entries[index].clone();
-        apply_entry_modes(stage_root, std::slice::from_ref(&entry))?;
+        apply_entry_modes(stage_root, std::slice::from_ref(&entry), &[])?;
     }
     return Ok(());
 }

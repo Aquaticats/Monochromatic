@@ -159,6 +159,7 @@ fn the_removed_paths_are_read_through_their_own_git_entry() {
         ])
         .as_slice(),
         root.as_path(),
+        root.as_path(),
     )
     .expect("a plain answer");
     assert_eq!(found, vec![line("nested")]);
@@ -182,6 +183,7 @@ fn a_repository_below_a_removed_directory_is_found() {
     std::fs::create_dir_all(root.join("container/elsewhere")).expect("an ordinary directory");
     let found: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
         lines(&["Would remove container/\n"]).as_slice(),
+        root.as_path(),
         root.as_path(),
     )
     .expect("a plain answer");
@@ -209,6 +211,7 @@ fn only_the_outermost_repository_is_returned() {
     let found: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
         lines(&["Would remove cache/\n", "Would remove cache/inner/\n"]).as_slice(),
         root.as_path(),
+        root.as_path(),
     )
     .expect("a plain answer");
     assert_eq!(found, vec![line("cache")]);
@@ -228,6 +231,7 @@ fn a_link_to_a_repository_is_not_a_repository_the_clean_deletes() {
         .expect("a symbolic link");
     let found: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
         lines(&["Would remove linked/\n", "Would remove linked/inner/\n"]).as_slice(),
+        root.as_path(),
         root.as_path(),
     )
     .expect("a plain answer");
@@ -249,9 +253,52 @@ fn a_removed_name_that_leaves_the_worktree_names_nothing() {
         ])
         .as_slice(),
         root.as_path(),
+        root.as_path(),
     )
     .expect("a plain answer");
     assert_eq!(found, vec![line("nested")]);
+    remove(root.as_path());
+}
+
+/// What:
+///  A name a clean printed from a directory below the top is read from that directory,
+///  and the top is still where the repository is looked for.
+/// Why:
+///   Git prints `Would remove ./inner` for a clean typed in `sub` and deletes `sub/inner`,
+///  which is `sub/deep/inner` here;
+///  a reader that resolved the name from the top found no directory and no repository,
+///  and Git deleted it at the second force unsaved.
+///  Measured with Git 2.56.1:
+///  `git clean -nffdX` typed in `sub` printed `Would remove ./inner`,
+///  and the same clean at two forces removed the repository inside it.
+#[test]
+fn a_name_printed_below_the_top_is_read_from_where_it_was_printed() {
+    let root: PathBuf = fixture("clean-nested-below-the-printed-in");
+    std::fs::create_dir_all(root.join("sub/deep/inner/.git")).expect("a nested repository");
+    let found: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
+        lines(&["Would remove ./deep/inner\n"]).as_slice(),
+        root.as_path(),
+        root.join("sub").as_path(),
+    )
+    .expect("a plain answer");
+    assert_eq!(found, vec![line("sub/deep/inner")]);
+    // A name that reaches the directory the clean runs in holds no repository Git deletes there:
+    // Git refuses to remove its own working directory.
+    let at_the_run_directory: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
+        lines(&["Would remove ./\n"]).as_slice(),
+        root.as_path(),
+        root.join("sub").as_path(),
+    )
+    .expect("a plain answer");
+    assert!(at_the_run_directory.is_empty(), "{at_the_run_directory:?}");
+    // The same name at the top of the worktree reaches the top, which is no repository a clean deletes.
+    let at_the_top: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
+        lines(&["Would remove ./\n"]).as_slice(),
+        root.as_path(),
+        root.as_path(),
+    )
+    .expect("a plain answer");
+    assert!(at_the_top.is_empty(), "{at_the_top:?}");
     remove(root.as_path());
 }
 
@@ -271,6 +318,7 @@ fn a_directory_the_wrapper_cannot_look_inside_stops_the_clean() {
         .expect("lock the cache");
     let failure: String = nested_repositories_the_clean_deletes(
         lines(&["Would remove cache/\n"]).as_slice(),
+        root.as_path(),
         root.as_path(),
     )
     .expect_err("a directory that cannot be read");
@@ -355,6 +403,7 @@ fn a_bare_repository_below_a_removed_directory_is_found() {
     std::fs::write(root.join("ignored/scratch/ordinary/HEAD"), b"not a ref\n").expect("HEAD");
     let found: Vec<Vec<u8>> = nested_repositories_the_clean_deletes(
         lines(&["Would remove ignored/\n"]).as_slice(),
+        root.as_path(),
         root.as_path(),
     )
     .expect("a plain answer");

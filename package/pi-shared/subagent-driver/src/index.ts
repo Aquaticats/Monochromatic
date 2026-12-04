@@ -344,6 +344,12 @@ export * from './machines-standing-by-prefix.ts';
 export * from './the-lines-a-machines-standing-count-prints.ts';
 
 /**
+ The counting of the context a Claude subagent reads with each answer, and the wait for a mark a session names: its reader, the
+ lines the command prints and the bounded wait. Kept in a file of its own for the same reason as the lists below.
+ */
+export * from './index-of-the-context-a-claude-subagent-reads-with-an-answer.ts';
+
+/**
  A runs folder a test writes its own runs into, so no test reads the real one.
 
  @internal
@@ -419,3 +425,8 @@ export * from './index-of-reviewing-a-change.ts';
  The library surface of the tools that start, hold and wait for rounds, kept in a file of its own for the same reason.
  */
 export * from './index-of-the-round-tools.ts';
+
+/**
+ The library surface of the commands that steer a run and read what it answered, kept in a file of its own for the same reason.
+ */
+export * from './index-of-launcher-tools.ts';

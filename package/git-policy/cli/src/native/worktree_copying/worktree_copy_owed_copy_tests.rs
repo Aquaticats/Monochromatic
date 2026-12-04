@@ -113,6 +113,129 @@ fn claim_path_of(root: &Path) -> PathBuf {
     return found.first().expect("a claim").clone();
 }
 
+/// What:
+///  How far apart a control places a claim and the entries around it.
+/// Why:
+///  A filesystem may keep its moments to a coarse step,
+///  so the two instants a control compares are a minute apart and no
+///  rounding can make one look like the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOMENTS_APART_MILLIS = 60_000;
+/// ```
+const MOMENTS_APART_MILLIS: u64 = 60_000;
+
+/// What:
+///  The moment the one claim an interrupted add left was written.
+/// Why:
+///  Whether a destination entry was written before or after the copy was claimed is read from the claim file's own
+///  moment,
+///  and a control that places an entry around it names that moment rather than guessing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimMomentOf = (common) => statSync(claimPathOf(journalRoot(common))).mtime;
+/// ```
+fn claim_moment_of(common: &Path) -> std::time::SystemTime {
+    let claim: PathBuf =
+        claim_path_of(crate::worktree_copy_journal::journal_root(common).as_path());
+    return std::fs::metadata(claim.as_path())
+        .expect("the claim's own file")
+        .modified()
+        .expect("the moment the claim was written");
+}
+
+/// What:
+///  Sets the moment a file was last written.
+/// Why:
+///  No control can race a real program against a claim,
+///  so the control writes the moments the installation reads;
+///  the file's bytes stay exactly what the worktree holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeFileAt = (path, moment) => utimesSync(path, { atime: moment, mtime: moment });
+/// ```
+fn write_file_at(
+    path: &Path,
+    moment: std::time::SystemTime,
+) {
+    let held: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the file to place in time");
+    held.set_modified(moment).expect("the moment");
+}
+
+/// What:
+///  A worktree a program wrote an ignored path into after its copy was claimed gets its copy:
+///  the copy finishes,
+///  the program's bytes stay,
+///  one line names the entry the copy kept,
+///  and no later command names the worktree.
+/// Why:
+///  This is the state issue 6339's second comment recorded on 2026-11-27:
+/// a build wrote the worktree's own `.cache/cargo-shadow/...` while the ignored-state copy was still owed,
+/// the copy could never finish,
+/// and every command of every session named that worktree for the worktree's whole life.
+/// The question that comment left open is whether the copy could skip an entry the worktree wrote itself,
+/// and this control is the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { repo, destination } = interruptedAdd('owed-copy-written-after-claim'); write('cache/data', 'what the build wrote'); writeFileAt('cache/data', claimMomentOf(common) + MOMENTS_APART); const said = toldIn(common, destination); expect(read('cache/data')).toEqual('what the build wrote'); expect(said).toContain('kept 1 ignored entry');
+/// ```
+#[test]
+fn a_copy_finishes_in_a_worktree_something_wrote_after_its_claim() {
+    let (root, repo, destination) = interrupted_add("owed-copy-written-after-claim");
+    let common: PathBuf = repo.join(".git");
+    // A second ignored entry in the source, so the control sees the copy install what the worktree did not write.
+    std::fs::write(repo.join("cache/second"), b"also copied").expect("a second ignored entry");
+    std::fs::create_dir_all(destination.join("cache")).expect("cache");
+    let written: PathBuf = destination.join("cache/data");
+    std::fs::write(written.as_path(), b"what the build wrote").expect("the program's file");
+    // The claim was written first and the program's file after it, which is the state a build leaves in a worktree
+    //  whose copy is still owed.
+    write_file_at(
+        written.as_path(),
+        claim_moment_of(common.as_path()) + std::time::Duration::from_millis(MOMENTS_APART_MILLIS),
+    );
+    let said: String = told_in(common.as_path(), destination.as_path());
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("kept"),
+        b"what the build wrote",
+        "the copy never replaces an entry the worktree wrote after its claim: {said}"
+    );
+    assert!(
+        said.contains("finished the ignored-state copy an interrupted `git worktree add` owed"),
+        "the copy finishes: {said}"
+    );
+    assert!(
+        said.contains("kept 1 ignored entry") && said.contains("\"cache/data\""),
+        "one line names the entry the copy kept: {said}"
+    );
+    assert!(
+        !unfilled_records_exist(common.as_path()).expect("records"),
+        "no record names the worktree as one whose ignored files are missing: {said}"
+    );
+    assert!(
+        !stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim and the records beside it go with the copy: {said}"
+    );
+    assert_eq!(
+        std::fs::read(destination.join("cache/second")).expect("the rest of the copy"),
+        b"also copied",
+        "every entry the worktree did not write is installed: {said}"
+    );
+    assert_eq!(
+        told_in(common.as_path(), destination.as_path()),
+        "",
+        "no later command says anything about that worktree"
+    );
+    remove(root.as_path());
+}
+
 /// The notices one recovery pass printed,
 /// followed by what the next pass says.
 fn told_in(
@@ -167,7 +290,7 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
     remove(root.as_path());
 }
 
-/// What an ignored entry the worktree already holds stops:
+/// What an ignored entry the worktree held before its copy was claimed stops:
 /// the copy never replaces it,
 /// the person's bytes stay,
 /// and every later command names the entry that differs.
@@ -175,16 +298,26 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
 /// so a second attempt would pay for the whole stage again and stop at the same entry:
 /// the record says nothing tries it again,
 /// and the line names the way that loses nothing.
+/// The entry's own moment is placed before the claim's here,
+/// because an entry something wrote after the claim is kept and the copy finishes
+/// (`a_copy_finishes_in_a_worktree_something_wrote_after_its_claim`).
 #[test]
-fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_instead() {
+fn a_copy_that_would_replace_what_the_worktree_held_before_the_claim_is_named_with_the_entry_instead()
+ {
     let (root, repo, destination) = interrupted_add("owed-copy-differs");
+    let common: PathBuf = repo.join(".git");
     std::fs::create_dir_all(destination.join("cache")).expect("cache");
-    std::fs::write(destination.join("cache/data"), b"work started here").expect("their work");
-    let said: String = told_in(repo.join(".git").as_path(), destination.as_path());
+    let written: PathBuf = destination.join("cache/data");
+    std::fs::write(written.as_path(), b"work started here").expect("their work");
+    write_file_at(
+        written.as_path(),
+        claim_moment_of(common.as_path()) - std::time::Duration::from_millis(MOMENTS_APART_MILLIS),
+    );
+    let said: String = told_in(common.as_path(), destination.as_path());
     assert_eq!(
-        std::fs::read(destination.join("cache/data")).expect("the person's file"),
+        std::fs::read(written.as_path()).expect("the person's file"),
         b"work started here",
-        "nothing the worktree gained is replaced"
+        "nothing the worktree held before the claim is replaced"
     );
     assert!(
         said.contains("holds less than")

@@ -4241,6 +4241,13 @@ A worktree whose branch a merge landed is removed by those same routes,
  so its birth time is the add's.
  A file system that records no birth time for it says nothing,
  and the worktree is then kept as it is kept when a process's own start cannot be read.
+ A hidden process whose kernel-shown program name is on the wrapper's short list of programs is gone past instead,
+ and the notice names the program and says the removal went on past a listed program:
+ the list holds `kscreenlocker_g`,
+ adding a program is a change to the wrapper and never a setting,
+ and it gives up that a listed program which really works in the worktree loses that folder
+ (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/native/worktree/worktree_process_inside.rs`,
+ issue 6321).
  A worktree the service keeps is named in a record under the common Git directory,
  `monochromatic-git-policy-cli/kept-worktree-notices`,
  which the next wrapper command in any worktree of that repository shows once,
@@ -12011,6 +12018,34 @@ neither creates a commit,
 so there is no merge for a side reference to keep,
 and that command still ends on Git's own refusal once the wait is over,
 with nothing changed.
+
+A merge typed with an option the wrapper passes to Git unchanged waits in that state too,
+which is the owner's answer of 2026-12-04
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A merge typed with an option the wrapper passes to Git waits for the open merge first").
+`merge_options.rs` forwards a strategy,
+`--squash`,
+`--no-commit`,
+`--ff-only`,
+`--edit`,
+an abbreviation Git accepts,
+a merge of several commits,
+and every other option it does not read,
+and such a command never becomes a merge this wrapper made.
+So it waits under the same bound and with the same lines as a merge the wrapper completes,
+and then the whole command is passed to native Git unchanged,
+with nothing saved and no side reference made for it:
+a merge that ends inside the wait lands as Git lands it on a free checkout,
+and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
+which beside a merge still open is Git's own refusal,
+with status 128,
+`error: Merging is not possible because you have unmerged files.`,
+`fatal: Exiting because of an unresolved conflict.` and nothing changed.
+A command on the merge that is open names no commit to merge,
+so `git merge --abort`,
+`git merge --continue` and `git merge --quit` reach native Git at once,
+as they do without the wait:
+a wait in front of them would make a person wait a minute to drop a merge they have decided against.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
@@ -27948,6 +27983,15 @@ because Git writes the trailing slash of a directory it names at the top level a
 inside a directory that survives (`remove_dirs` prints both),
 so the spelling says nothing.
 A name that is a file holds no repository below it.
+Each name is resolved the way a shell resolves it against the directory the clean runs in,
+because Git prints it from there:
+a clean typed in `sub` prints `Would remove ./inner`,
+and a reader that resolved that name from the top found no directory and no repository inside it
+(measured with Git 2.56.1,
+and the same clean at two forces removed the repository below `sub`).
+A name that reaches the directory the clean runs in deletes nothing,
+because Git refuses to remove its own working directory
+(`Refusing to remove current working directory`).
 Each removed path is then read for the directories below it that hold a `.git` entry,
 whether that entry is a directory or a file,
 which is what Git itself counts as a repository (`is_nonbare_repository_dir`).
@@ -28061,8 +28105,22 @@ Every path is named with `:(top,literal)` magic,
 anchored at the top of the worktree and read as itself,
 and the query turns off a caller's `--literal-pathspecs`,
 which would otherwise make the magic a path.
-A revision Git cannot resolve is read as `HEAD`,
-because every form that names no tree writes `HEAD`'s content.
+A form that names no tree writes `HEAD`'s content,
+so the guard reads `HEAD`'s tree for it.
+A word `git ls-tree` does not list is a `fact-unavailable` finding that names the word,
+Git's own line about it,
+and the opt-out,
+never `HEAD`'s tree:
+Git resolves some names that listing does not,
+by its own branch guess in `builtin/checkout.c`
+(`unique_tracking_name` in `checkout.c`),
+so a name only a remote-tracking ref holds writes that ref's tree while `git ls-tree <name>` refuses it
+(Git 2.56.1 printed `fatal: Not a valid object name topic` from `git ls-tree -r --name-only topic`,
+while `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote the file that tree holds).
+A tree whose object cannot be read,
+and a read a signal ended,
+reach the same refusal,
+which names the ref Git would resolve (`origin/<name>`) as the word that reads.
 A revision spelled `-`,
 which only `switch` and `checkout` read as the previous branch,
 is read as `@{-1}` before the tree is listed,

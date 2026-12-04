@@ -108,7 +108,7 @@ export default {
     run: 'node sweep/run-the-sweep-over-a-build.ts',
   },
   'test:sweep:control': {
-    description: 'Prove the sweep can fail and pass: red on a tree with two planted defects (a 900px box and a 2.85:1 date), green on a clean one',
+    description: 'Prove the sweep can fail and pass: red on a tree with planted defects (a 900px box, a 2.85:1 date and an image that does not decode), green on a clean one',
     run: 'node sweep/run-the-control-of-the-sweep.ts',
   },
 

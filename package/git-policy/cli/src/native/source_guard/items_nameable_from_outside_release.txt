@@ -48,6 +48,12 @@
 #       hands `ServerToStart` in and reads `start`'s answer. Everything else the three new files hold takes
 #       `pub(crate)`, because nothing outside this crate reads it.
 #
+# What changed on 2026-12-04, in the round that makes the manager an enhancement of the base's start: one name
+#       joined the list and none left it. `service::service_server_start_what_a_start_needs` gained the field that
+#       names the manager's client program a start may ask (`ServerToStart::manager`), which is published because the
+#       executable's own control target builds a `ServerToStart` and says which manager that start is handed. Every
+#       other name the two new files hold takes `pub(crate)`, because nothing outside this crate reads it.
+#
 # What changed on 2026-12-01, in the round that taught a landing to carry the stat data of the index a commit
 #       was staged through: two names joined the list and none left it, because a commit request and a journaled
 #       intent each name that index, and both types are read from outside this crate. The constant naming the file
@@ -133,6 +139,7 @@ service::service_server_start_what_a_start_needs field ServerToStart::git
 service::service_server_start_what_a_start_needs field ServerToStart::git_dir
 service::service_server_start_what_a_start_needs field ServerToStart::instance
 service::service_server_start_what_a_start_needs field ServerToStart::journal
+service::service_server_start_what_a_start_needs field ServerToStart::manager
 service::service_server_start_what_a_start_needs field ServerToStart::program
 service::service_server_start_what_a_start_needs field ServerToStart::runtime_dir
 service::service_server_start_what_a_start_needs fn ServerToStart::starter_marker
@@ -3581,6 +3588,7 @@ invocation::real_git field ResolutionInputs::own_executable
 invocation::real_git field ResolutionInputs::path
 invocation::real_git field ResolutionInputs::path_extensions
 invocation::real_git field ResolutionInputs::platform
+invocation::real_git field ResolutionInputs::record_folder
 invocation::real_git field ResolutionInputs::service_unit
 invocation::real_git field SearchedCandidate::kind
 invocation::real_git field SearchedCandidate::path
@@ -3608,7 +3616,7 @@ invocation::real_git_record fn read_recorded_git
 invocation::real_git_record fn recorded_git_path
 invocation::real_git_record fn service_unit_file
 invocation::real_git_resolution field RecordedGit::candidate
-invocation::real_git_resolution field RecordedGit::unit_file
+invocation::real_git_resolution field RecordedGit::record_file
 invocation::real_git_resolution field ResolvedGit::notice
 invocation::real_git_resolution field ResolvedGit::path
 invocation::real_git_resolution fn resolve_real_git
@@ -13588,3 +13596,14 @@ worktree_clone_forced_removal::the_path_holders_the_command_ends fn the_path_hol
 worktree_clone_forced_removal::the_path_holders_the_command_ends struct TheHoldersTheCommandEndsBeforeThePlan
 worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan fn the_lines_of_the_endings_before_the_plan
 worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan struct AnEndingBeforeThePlan
+
+# What changed on 2026-12-03, in the round that made an owed ignored-state copy finish in a worktree a program wrote
+#       one ignored path into: three names joined the list and none left it. The two functions a caller outside this
+#       crate already calls take and answer them, so no narrower visibility fits: the claim a copy runs under
+#       (added by 338e0688f2), and the answer a preflight gives and the answer a finished installation gives
+#       (added by 430bddf5b0). Every field of the three is read inside this crate alone and takes `pub(crate)`:
+#       a claim's paths and moment, a preflight's absent and kept entries, and an installation's count and kept
+#       entries.
+worktree_copying::worktree_copy_install struct DestinationClaim
+worktree_copying::worktree_copy_install struct Installed
+worktree_copying::worktree_copy_install struct Preflight

@@ -20,6 +20,7 @@ export {
 // The fixtures that write into a host's process table live in their own file to keep this one under the line limit; tests keep
 // importing them here.
 export {
+  FIXTURE_CONTROLLING_TERMINAL,
   notificationRecorder,
   writeMeminfo,
   writeProcess,

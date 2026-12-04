@@ -367,6 +367,7 @@ pub(crate) fn route_for_this_worktree(
     };
     let route: Result<Route, NoRoute> = choose_route_or_reason(&RouteInputs {
         runtime_dir: runtime.as_deref(),
+        named_runtime_dir: named.as_deref(),
         bus_address: bus_address.as_deref(),
         config_home: config_home.as_deref(),
         state_home: state_home.as_deref(),

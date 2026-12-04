@@ -17,8 +17,8 @@
 //! // ignoredFilesTheTreeTracks(facts, 'HEAD') => ['debug.log']
 //! ```
 
-/// The expression Git resolves for a shorthand only `switch` and `checkout` read.
-use crate::command_discard::previous_branch_expression;
+/// The tree reading this fact shares with the untracked files' and the entries' questions.
+use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
 /// The captured-query runner's output type and its byte helpers.
 use crate::git_metadata::MetadataOutput;
 /// The provider whose Git,
@@ -28,57 +28,11 @@ use crate::repository_facts_git_provider::GitFacts;
 use crate::rule_worktree_dirty::{
     ignored_paths_from_answer,
     ignored_paths_queries,
-    nul_separated_paths,
     replaced_answers,
     with_ancestors,
 };
-/// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
-use std::ffi::{
-    OsStr,
-    OsString,
-};
-
-/// What:
-///  Every path the given revision's tree holds,
-///  as Git printed them;
-///  nothing when Git cannot resolve the
-///       revision.
-///  `Result<Option<Vec<Vec<u8>>>, String>` is "the paths,
-///  no such revision,
-///  or why Git could not
-///       be asked".
-/// Why:
-///   A name that is not a revision (a path of a checkout that names no tree) is resolved through `HEAD` by the
-///  caller,
-///  while a Git that cannot start or answer at all is a failure;
-///  `-r` reads the whole tree and
-///  `-z` keeps every path's bytes exactly as they are.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function treePaths(facts: GitFacts, revision: string): Promise<Buffer[] | undefined>;
-/// ```
-pub(super) fn tree_paths(
-    facts: &mut GitFacts,
-    revision: &OsStr,
-) -> Result<Option<Vec<Vec<u8>>>, String> {
-    // `-` is the previous branch only to `switch` and `checkout`, so it is read as the expression Git does
-    //  resolve wherever an object name is read.
-    let named: OsString = match previous_branch_expression(revision.as_encoded_bytes()) {
-        Some(expression) => OsString::from(String::from_utf8_lossy(expression).into_owned()),
-        None => revision.to_os_string(),
-    };
-    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
-    for token in ["ls-tree", "-r", "-z", "--name-only"] {
-        arguments.push(OsString::from(token));
-    }
-    arguments.push(named);
-    let output: MetadataOutput = facts.query(arguments, "the tree of a revision")?;
-    if !output.success {
-        return Ok(None);
-    }
-    return Ok(Some(nul_separated_paths(output.stdout.as_slice())));
-}
+/// `OsStr` is borrowed operating-system text of raw bytes.
+use std::ffi::OsStr;
 
 /// What:
 ///  The worktree's ignored files whose paths the given revision's tree also tracks.
@@ -100,21 +54,10 @@ pub(super) fn ignored_files_the_tree_tracks(
     revision: Option<&OsStr>,
 ) -> Result<Vec<String>, String> {
     // The revision the command names, when Git can resolve it; every form that names no tree writes `HEAD`'s.
-    let named: Option<Vec<Vec<u8>>> = match revision {
-        Some(name) => tree_paths(facts, name)?,
-        None => None,
-    };
-    let tracked: Vec<Vec<u8>> = match named {
-        Some(paths) => paths,
-        None => match tree_paths(facts, OsStr::new("HEAD"))? {
-            Some(paths) => paths,
-            None => {
-                return Err(String::from(
-                    "monochromatic-git-policy-cli could not read the tree of HEAD, so the ignored files \
-                     cannot be compared with the tree this command writes into.",
-                ));
-            }
-        },
+    // `match` unpacks the two answers; `Ok`/`Err` are the success/failure variants.
+    let tracked: Vec<Vec<u8>> = match revision {
+        Some(name) => tree_the_form_writes(facts, name)?,
+        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
     };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());

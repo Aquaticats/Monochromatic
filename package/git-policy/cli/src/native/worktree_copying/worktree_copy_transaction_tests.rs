@@ -148,6 +148,7 @@ fn failed_installation_never_stays_pending() {
         pending,
         &SnapshotSource::Staged(&staged),
         &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        None,
     )
     .expect("journal fault-free");
     match outcome {
@@ -221,11 +222,12 @@ fn interrupted_installation_resumes_from_its_log() {
         resumable,
         &SnapshotSource::FromJournal(&rebuilt_from),
         &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        None,
     )
     .expect("completed");
     match outcome {
         // The claimed directory counts as created by the interrupted owner, so all four selected entries are counted.
-        Outcome::Installed(copied) => assert_eq!(copied, 4),
+        Outcome::Installed(installed) => assert_eq!(installed.copied, 4),
         Outcome::Ended(failure) => panic!("resumption must finish: {}", failure.0),
     }
     assert_eq!(
@@ -373,6 +375,7 @@ fn a_destination_replaced_after_the_check_is_not_installed_into() {
         pending.clone(),
         &SnapshotSource::FromJournal(&pending),
         &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        None,
     )
     .expect_err("the registration is gone");
     assert!(

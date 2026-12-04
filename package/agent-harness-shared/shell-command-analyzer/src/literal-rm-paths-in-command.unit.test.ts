@@ -19,6 +19,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   findLiteralRmPathsInCommand,
+  GUARD_FILE_READ_MAX_BYTES,
   NO_SCRIPT_FILE_OPERAND,
   scriptFilesACommandRuns,
   shellFileOperand,
@@ -56,11 +57,74 @@ const PYTHON_SCRIPT_PATH = join(fixtureRoot, 'tool',);
  */
 const HERE_DOCUMENT_SCRIPT_PATH = join(fixtureRoot, 'generated.sh',);
 
+/**
+ Size of an ordinary script fixture, well inside the guard's bound on one file read.
+ 
+ Small enough that the whole-file judgement of it is the same whatever the bound is,
+ and the deletion sits on its last line so a reader that stopped early would miss it.
+ */
+const ORDINARY_SCRIPT_BYTES = 8_192;
+
+/**
+ Size of a script fixture far past the guard's bound on one file read, which a quarter megabyte sets.
+ 
+ The deletion sits on its last line: a reader bounded at a quarter megabyte never reaches it,
+ and a reader that took the whole file finds it.
+ */
+const PAST_THE_BOUND_SCRIPT_BYTES = 1_048_576;
+
+/**
+ Fills the text between a script's first line and its last, as one comment line.
+ 
+ @param totalBytes - size the finished script must hold
+ 
+ @returns a first line, a comment line, and a computed deletion, in that order
+ 
+ @example
+ ```ts
+ scriptOfExactBytes({ totalBytes: 64, });
+ ```
+ */
+function scriptOfExactBytes({ totalBytes, }: { readonly totalBytes: number; },): string {
+  /**
+   First line, which asks a shell to read the file.
+   */
+  const firstLine = '#!/bin/sh\n';
+  /**
+   Last line, which deletes a path the shell computes.
+   */
+  const lastLine = 'rm -rf "$d"\n';
+  /**
+   Bytes the comment line between them must fill.
+   */
+  const commentBytes = totalBytes - firstLine.length - lastLine.length;
+  return [
+    firstLine,
+    `#${'x'.repeat(commentBytes - 2,)}\n`,
+    lastLine,
+  ].join('',);
+}
+
+/**
+ Ordinary shell script, small enough to be judged whole by any binder of the read.
+ */
+const ORDINARY_SCRIPT_PATH = join(fixtureRoot, 'ordinary.sh',);
+
+/**
+ Shell script past the guard's bound, whose only deletion stands beyond that bound.
+ */
+const PAST_THE_BOUND_SCRIPT_PATH = join(fixtureRoot, 'past-the-bound.sh',);
+
 await writeFile(VIOLATING_SCRIPT_PATH, '#!/bin/sh\nrm -rf "$d"\n',);
 await writeFile(CLEAN_SCRIPT_PATH, '#!/bin/sh\nrm -rf /home/user/temp/agent/scratch\n',);
 await writeFile(SHEBANG_SCRIPT_PATH, '#!/bin/bash\nrm -f "$d/$n"\n',);
 await writeFile(PYTHON_SCRIPT_PATH, '#!/usr/bin/python3\nprint(1)\n',);
 await writeFile(HERE_DOCUMENT_SCRIPT_PATH, '#!/bin/sh\nrm -rf "$generated"\n',);
+await writeFile(ORDINARY_SCRIPT_PATH, scriptOfExactBytes({ totalBytes: ORDINARY_SCRIPT_BYTES, },),);
+await writeFile(
+  PAST_THE_BOUND_SCRIPT_PATH,
+  scriptOfExactBytes({ totalBytes: PAST_THE_BOUND_SCRIPT_BYTES, },),
+);
 
 /**
  Folder the here-document is written into, which the command creates first.
@@ -264,6 +328,35 @@ await describe({
             expect(
               await wordsOfCommand('bash <<\'EOF\'\nrm -rf "$d"\nEOF',),
             ).toEqual(['"$d"',],);
+          },
+        },),
+        it({
+          name: 'reads an ordinary script whole, so a deletion on its last line is judged',
+          fn: async function testOrdinaryScript() {
+            expect(await wordsOfCommand(`bash ${ORDINARY_SCRIPT_PATH}`,),).toEqual(['"$d"',],);
+          },
+        },),
+        it({
+          name: 'reports no finding from a script past the read bound',
+          fn: async function testScriptPastTheReadBound() {
+            expect(await wordsOfCommand(`bash ${PAST_THE_BOUND_SCRIPT_PATH}`,),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the fixtures the read bound is pinned with',
+      children: [
+        it({
+          name: 'plants the ordinary script inside the bound',
+          fn: async function testOrdinaryFixtureInsideTheBound() {
+            expect(ORDINARY_SCRIPT_BYTES,).toBeLessThan(GUARD_FILE_READ_MAX_BYTES,);
+          },
+        },),
+        it({
+          name: 'plants the script whose deletion is unread past the bound',
+          fn: async function testPastTheBoundFixtureBeyondTheBound() {
+            expect(PAST_THE_BOUND_SCRIPT_BYTES,).toBeGreaterThan(GUARD_FILE_READ_MAX_BYTES,);
           },
         },),
       ],

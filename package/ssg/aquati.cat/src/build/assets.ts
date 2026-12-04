@@ -22,6 +22,7 @@ import type { Post, } from '../lib/content.ts';
 import { generateLanguageRss, } from '../lib/rss.ts';
 import type { Logger, } from '../lib/types.ts';
 import { generateSiteCss, } from '../style/base.ts';
+import { refuseGitLfsPointerFiles, } from './refuse-git-lfs-pointer-files.ts';
 import {
   DIST,
   writePage,
@@ -130,6 +131,25 @@ export async function generateAssets(
     l: parentLogger,
   },);
 
+  // Copies all content files (including MDX source) to dist intentionally,
+  // so readers can inspect the original source of any post.
+  /**
+   Directory listings for content and public trees fetched concurrently.
+   */
+  const [contentResult, publicResult,] = await Promise.all([
+    readdir(`${contentDir}/**/*`,),
+    readdir('public/**/*',),
+  ],);
+
+  // A checkout that skipped Git LFS holds pointer text at every image path; refuse it before anything is written.
+  await refuseGitLfsPointerFiles({
+    files: [
+      ...contentResult.files,
+      ...publicResult.files,
+    ],
+    l: childLogger,
+  },);
+
   /**
    Per-language RSS write promises kicked off concurrently.
    */
@@ -152,16 +172,6 @@ export async function generateAssets(
       content: rssXml,
     },);
   },);
-
-  // Copies all content files (including MDX source) to dist intentionally,
-  // so readers can inspect the original source of any post.
-  /**
-   Directory listings for content and public trees fetched concurrently.
-   */
-  const [contentResult, publicResult,] = await Promise.all([
-    readdir(`${contentDir}/**/*`,),
-    readdir('public/**/*',),
-  ],);
 
   /**
    robots.txt allowing all crawlers with sitemap references.

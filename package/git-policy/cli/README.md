@@ -1733,6 +1733,17 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    never the birth time of the worktree's own folder,
    which a snapshot keeps from the subvolume it was taken from:
    a worktree made as a snapshot therefore does not read as old as the checkout it came from;
+   a process this account cannot see into whose kernel-shown program name is on the wrapper's short list is gone past
+   instead of keeping the worktree,
+   and the notice names the program and says the removal went on past a listed program rather than that the program is
+   outside the worktree:
+   the list holds `kscreenlocker_g`,
+   the KDE screen locker,
+   which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+   adding a program is a change to the wrapper and never a setting,
+   and the list gives up that a listed program which really works in the worktree loses that folder,
+   that nothing measures the screen locker never does,
+   and that any program whose first 15 characters match also matches;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -4700,6 +4711,14 @@ The rule is:
   `git clean --no-enforce-worktree -fd`,
   which deletes the untracked files and keeps the ignored ones.
   `git clean -nx` and `git clean -nX` are the dry runs that list what each would delete.
+- A clean in a linked worktree at two forces keeps each nested Git repository it would delete,
+  moving it whole beside the audit log and naming it before Git runs.
+  Git prints the names it deletes from the directory the clean runs in,
+  so a clean typed in `sub` prints `Would remove ./inner`
+  (measured with Git 2.56.1);
+  each name is resolved against that directory,
+  and a name that reaches the directory the clean runs in deletes nothing,
+  because Git refuses to remove its own working directory.
   A `git clean -X` that names its own exclusions (`-e`,
   `--exclude`) is measured by Git's own dry runs of that clean,
   because those patterns decide what it deletes and a status cannot see them:
@@ -4723,6 +4742,21 @@ The rule is:
   the words the guard must read are `HEAD`,
   a branch name,
   and a revision that names a commit.
+- A word that listing does not read as a tree is never read as `HEAD`'s either:
+  Git's own branch guess resolves a name only a remote-tracking ref holds,
+  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
+  writes that branch's tree while `git ls-tree topic` refuses the word
+  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
+  and `Switched to a new branch 'topic'` from the checkout).
+  The guarded form is refused there,
+  naming the word,
+  Git's own line about it,
+  and the opt-out;
+  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
+  A tree whose object cannot be read,
+  and a read a signal ended,
+  stop the form the same way,
+  because a question Git cannot answer is never read as clean.
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
@@ -5821,6 +5855,39 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   or nothing to merge),
   whose result a side reference cannot keep:
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+- A merge typed with an option the wrapper passes to Git unchanged waits too:
+  a strategy,
+  `--squash`,
+  `--no-commit`,
+  `--ff-only`,
+  `--edit`,
+  an abbreviation Git accepts,
+  a merge of several commits,
+  and every other option `src/native/merge/merge_options.rs` does not read.
+  That is the owner's answer of 2026-12-04
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "A merge typed with an option the wrapper passes to Git waits for the open merge first"):
+  the wrapper waits for the open merge first,
+  naming what it waits for,
+  and then passes the whole command to native Git unchanged.
+  It waits under the same bound and with the same lines as a merge the wrapper completes,
+  and nothing of it is saved,
+  so the ending differs in one way:
+  a merge that ends inside the wait lands as Git lands it on a free checkout,
+  which is what the person asked for,
+  and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
+  which beside a merge still open is Git's own refusal,
+  with status 128,
+  `error: Merging is not possible because you have unmerged files.`,
+  `fatal: Exiting because of an unresolved conflict.` and nothing changed.
+  No side reference and no record keep such a command,
+  because the wrapper never made its merge.
+- A command on the merge that is open does not wait for it:
+  `git merge --abort`,
+  `git merge --continue`,
+  and `git merge --quit` name no commit to merge,
+  so they reach native Git at once,
+  as they do without the wait.
 
 The wrapper cannot tell whose merge is open.
 A live process,
@@ -8547,7 +8614,7 @@ unless its snapshot was swapped into place already,
 in which case the ignored state came with the files and no command copies anything.
 A copy that ended is not made again when the whole stage was already paid for or the ceiling stopped it:
 a ceiling that stopped it does not move,
-and an entry the worktree holds with other bytes than the source's is still not replaced,
+and an entry the worktree held with other bytes than the source's before the copy was claimed is still not replaced,
 so a second attempt would read and write the same gigabytes and stop for the same reason.
 A copy whose staging failed is the other case:
 staging fails for a cause of the world's,
@@ -8571,7 +8638,11 @@ while a registration of this repository still names that worktree;
 one that is gone is named by no command,
 and one command names a worktree once.
 Nothing the worktree gained since the add is ever replaced:
-an entry whose bytes differ from the source's is left alone and named,
+an entry whose bytes differ from the source's is left alone and named.
+An entry something wrote there after the copy claimed its stage is kept as the worktree holds it,
+named in one line the copy prints,
+and the copy finishes;
+an entry written there before that claim stops the copy,
 and the same line comes again from every later command.
 No command a person runs fills an existing worktree,
 and none is planned:

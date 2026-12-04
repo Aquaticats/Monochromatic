@@ -37,15 +37,6 @@
 //! writeAtomic(join(instanceDir, `${instance}.pid`), `${process.pid} ${currentBirthIdentity()}\n`);
 //! ```
 
-// What:
-//  The reader of the note has no caller in the release yet:
-//  the door that ends a service through the note is this round's own,
-//  and the rounds that call it are A4, A5 and B1 of
-//  `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`.
-// Why:
-//  `read`, `parse` and `ServerProcess` are reachable only from that door, so the compiler would report them as code
-//  nothing uses until the first of those rounds lands.
-//  The line goes when it does, and its own controls use every one of them today.
 /// What:
 ///  `current_birth_identity` is the start tick of the process running now,
 ///  and `process_birth_identity` the tick of one process number,

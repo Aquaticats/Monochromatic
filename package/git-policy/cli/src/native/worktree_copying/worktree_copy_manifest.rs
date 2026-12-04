@@ -556,23 +556,27 @@ fn set_entry_mode(
 
 /// What:
 ///  Applies each staged entry's retained mode,
-/// files first and then directories deepest first.
+/// files first and then directories deepest first,
+///  leaving the modes of the entries a copy kept as it found them.
 /// Why:
 ///   A restrictive directory mode would block changes to its children,
-/// so directories change last.
+/// so directories change last;
+/// an entry the worktree itself wrote is kept as the worktree holds it,
+/// so its mode is not the stage's to set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function applyEntryModes({ root, entries }): Promise<void>;
+/// async function applyEntryModes({ root, entries, kept }): Promise<void>;
 /// ```
 #[cfg(unix)]
 pub fn apply_entry_modes(
     root: &Path,
     entries: &[WorktreeCopyEntry],
+    kept: &[Vec<u8>],
 ) -> Result<(), WorktreeCopyError> {
     // Files first, in manifest order; then directories, deepest first, so a directory is made restrictive after its content.
     for entry in entries {
-        if entry.kind == EntryKind::File {
+        if entry.kind == EntryKind::File && !kept.contains(&entry.relative_path) {
             set_entry_mode(root, entry)?;
         }
     }
@@ -592,13 +596,14 @@ pub fn apply_entry_modes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function applyEntryModes({ root, entries }): Promise<void>;
+/// async function applyEntryModes({ root, entries, kept }): Promise<void>;
 /// ```
 // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
 #[cfg(not(unix))]
 pub fn apply_entry_modes(
     _root: &Path,
     _entries: &[WorktreeCopyEntry],
+    _kept: &[Vec<u8>],
 ) -> Result<(), WorktreeCopyError> {
     return Ok(());
 }

@@ -136,6 +136,10 @@ run = "node src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts"
 description = "Print `yes` or `no`, then one line that says why: whether the pool cut no run in the window, the resume loop kept no cut round in its last pass, fewer rounds run than the ceiling, and the resume loop's unit is active"
 run = "node src/say-whether-a-held-batch-may-start-this-pass.ts"
 
+[tasks."how-many-cut-rounds-to-resume-this-pass"]
+description = "Print how many of the cut rounds one pass may start again, then one line that says why: the cuts inside the window, the rounds running, the ceiling and the step; given a batch list, keep it to that many of its longest-waiting rounds"
+run = "node src/how-many-cut-rounds-to-resume-this-pass.ts"
+
 [tasks."name-held-batches-the-pool-refuses-past-one-pass"]
 description = "Name every held batch that has waited more than one pass and that the gate says the pool refuses, so a session can hand it to another writer, and name none when the pool allows it"
 run = "node src/name-held-batches-the-pool-refuses-past-one-pass.ts"
@@ -160,6 +164,10 @@ run = "node src/resume-one-ended-round-with-a-note-from-the-session.ts"
 description = "Write a round's prompt out of one of the three frames this package ships, and the batch list of one entry that starts it, from a title, a name, a branch, a body file and a report file"
 run = "node src/write-a-prompt-and-its-batch-entry-from-a-frame.ts"
 
+[tasks."write-the-prompts-and-batches-of-a-file-of-briefs"]
+description = "Write every brief of one file as a prompt and the batch list of one entry that starts it, hold each brief that waits on nothing in the queue of held batches at the next order, and refuse a file it cannot check in one line with nothing written for it"
+run = "node src/write-the-prompts-and-batches-of-a-file-of-briefs.ts"
+
 [tasks."write-a-fix-brief-for-each-review"]
 description = "Write one brief for each review whose defects a fix answers, and the batch list that starts those agents"
 run = "node src/write-a-fix-brief-for-each-review.ts"
@@ -176,6 +184,26 @@ run = "node src/list-running-pi-runs-with-their-turns.ts"
 description = "Print the Pi runs that ended since a time, oldest first, each with the reason its summary gives, the status Pi left with and the head of its last message"
 run = "node src/list-runs-that-ended-since.ts"
 
+[tasks."report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer"]
+description = "Count the context each answer of a Claude Code transcript read, one line per transcript, or with --mark-tokens wait, bounded, until a transcript's newest answer has read more than that mark"
+run = "node src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts"
+
 [tasks."wait-for-a-unit-to-become-active"]
 description = "Wait, bounded, until a systemd user unit is active, then say whether it came up and what it was doing if it did not"
 run = "node src/wait-for-a-unit-to-become-active.ts"
+
+[tasks."print-the-whole-final-message-of-a-run"]
+description = "Print one finished run's whole final message, read out of the Pi session file its summary names, for a run whose report is longer than the 900 characters the summary keeps: --run-folder, or --agent for the newest finished run of a name"
+run = "node src/print-the-whole-final-message-of-a-run.ts"
+
+[tasks."list-unmerged-branches-of-finished-rounds"]
+description = "Print every finished round whose branch no merge on origin/main names, so a session that must merge a night's work reads one list: one line per round, with the branch its own prompt names"
+run = "node src/list-unmerged-branches-of-finished-rounds.ts"
+
+[tasks."send-a-note-to-each-run-named"]
+description = "Publish one note into the inbox of every run named, whole and under a dot name that is then renamed, refusing a run whose feed.jsonl is not there yet: --name, --text and one --run-folder per run"
+run = "node src/send-a-note-to-each-run-named.ts"
+
+[tasks."list-the-notes-a-run-was-sent-and-whether-pi-took-each"]
+description = "Print one line for every steering note a run's feed records, saying whether Pi took it and how the driver sent it, and one line for every note still standing in its inbox"
+run = "node src/list-the-notes-a-run-was-sent-and-whether-pi-took-each.ts"

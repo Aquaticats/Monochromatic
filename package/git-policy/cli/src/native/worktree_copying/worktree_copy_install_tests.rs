@@ -90,9 +90,13 @@ fn preflight_accepts_identical_entries_and_lists_absent_ones() {
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
     )
-    .expect("preflight");
+    .expect("preflight")
+    .absent;
     assert_eq!(
         absent,
         BTreeSet::from([b"cache/deep".to_vec(), b"cache/deep/data".to_vec()])
@@ -114,7 +118,10 @@ fn preflight_refuses_differing_entries_without_overwriting() {
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
     )
     .expect_err("differs");
     assert_eq!(
@@ -140,9 +147,17 @@ fn claimed_directory_is_accepted_for_resumption() {
     let destination: PathBuf = root.join("destination");
     std::fs::create_dir_all(destination.join("cache/deep")).expect("claimed");
     let claimed: BTreeSet<Vec<u8>> = BTreeSet::from([b"cache".to_vec()]);
-    let absent: BTreeSet<Vec<u8>> =
-        preflight_destination(stage.as_path(), destination.as_path(), &entries, &claimed)
-            .expect("claimed");
+    let absent: BTreeSet<Vec<u8>> = preflight_destination(
+        stage.as_path(),
+        destination.as_path(),
+        &entries,
+        DestinationClaim {
+            intended: &claimed,
+            moment: None,
+        },
+    )
+    .expect("claimed")
+    .absent;
     assert_eq!(
         absent,
         BTreeSet::from([b"cache/deep/data".to_vec(), b"cache/top".to_vec()])
@@ -170,17 +185,24 @@ fn installation_copies_every_entry_and_applies_modes() {
     let destination: PathBuf = root.join("destination");
     std::fs::create_dir(destination.as_path()).expect("destination");
     let mut recorder: CountingRecorder = CountingRecorder::default();
-    let copied: usize = install_snapshot(
+    let installed: Installed = install_snapshot(
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
         &[],
         &mut recorder,
         &CopyCeiling::unbounded(),
     )
     .expect("installed");
-    assert_eq!(copied, entries.len());
+    assert_eq!(installed.copied, entries.len());
+    assert!(
+        installed.kept.is_empty(),
+        "nothing wrote into this destination, so the copy kept nothing"
+    );
     assert_eq!(
         std::fs::read(destination.join("cache/deep/data")).expect("data"),
         b"payload"
@@ -196,6 +218,224 @@ fn installation_copies_every_entry_and_applies_modes() {
             .mode()
             & 0o777,
         0o751
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  How far apart a control places a claim and the entries around it.
+/// Why:
+///  A filesystem may keep its moments to a coarse step,
+///  so the two instants a control compares are a minute apart and no
+///  rounding can make one look like the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOMENTS_APART = 60_000;
+/// ```
+const MOMENTS_APART_MILLIS: u64 = 60_000;
+
+/// What:
+///  Sets the moment a file was last written.
+/// Why:
+///  Whether the worktree wrote an entry before or after its copy was claimed is read from these moments,
+///  and no control
+///  can race a real program against a claim,
+///  so the control writes the moments itself.
+/// Gotcha:
+///  This changes the file's own moment and never its bytes,
+///  so the entry stays exactly what the worktree holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeFileAt = (path, moment) => utimesSync(path, { atime: moment, mtime: moment });
+/// ```
+fn write_file_at(
+    path: &Path,
+    moment: std::time::SystemTime,
+) {
+    let held: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the file to place in time");
+    held.set_modified(moment).expect("the moment");
+}
+
+/// What:
+///  An entry something wrote in a worktree after its copy claimed the stage,
+///  where the copy finishes,
+///  the program's bytes stay,
+///  and the answer names the entry the copy kept.
+/// Why:
+///  This is the state issue 6339's second comment recorded:
+/// a build wrote `.cache/cargo-shadow/...` in a worktree whose ignored-state copy was still owed,
+/// and from then on the copy could never finish and every command of the repository named the worktree.
+/// The question that comment left open is whether the copy could skip such an entry,
+/// and this control answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claim = now - MOMENTS_APART; write('cache/top', 'the build\'s own'); writeFileAt('cache/top', now); const installed = installSnapshot({claimMoment: claim}); expect(read('cache/top')).toEqual('the build\'s own'); expect(installed.kept).toEqual(['cache/top']);
+/// ```
+#[test]
+fn an_entry_written_after_the_claim_is_kept_and_the_install_goes_on() {
+    let root: PathBuf = fixture("install-kept-after-the-claim");
+    let (stage, entries) = stage_tree(root.as_path());
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir_all(destination.join("cache")).expect("cache");
+    let written: PathBuf = destination.join("cache/top");
+    std::fs::write(written.as_path(), b"the build's own").expect("the program's file");
+    // The claim is a minute old and the program's file was written after it, so the copy keeps it.
+    let claim: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_millis(MOMENTS_APART_MILLIS);
+    write_file_at(written.as_path(), std::time::SystemTime::now());
+    let preflight: Preflight = preflight_destination(
+        stage.as_path(),
+        destination.as_path(),
+        &entries,
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: Some(claim),
+        },
+    )
+    .expect("preflight");
+    assert_eq!(
+        preflight.kept,
+        vec![b"cache/top".to_vec()],
+        "the preflight names the entry the worktree wrote after the claim"
+    );
+    let mut recorder: CountingRecorder = CountingRecorder::default();
+    let installed: Installed = install_snapshot(
+        stage.as_path(),
+        destination.as_path(),
+        &entries,
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: Some(claim),
+        },
+        &[],
+        &mut recorder,
+        &CopyCeiling::unbounded(),
+    )
+    .expect("the copy finishes");
+    assert_eq!(
+        installed.kept,
+        vec![b"cache/top".to_vec()],
+        "the answer names the entry it kept"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("kept"),
+        b"the build's own",
+        "the stage's bytes are never written over the program's"
+    );
+    assert_eq!(
+        std::fs::read(destination.join("cache/deep/data")).expect("the rest of the copy"),
+        b"payload",
+        "every entry the destination lacked is installed"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An entry the worktree held before its copy was claimed still stops the copy,
+///  and the program's bytes stay.
+/// Why:
+///  The state an add found is not the state a program wrote while the copy ran:
+/// an entry written before the claim is a file nobody can prove the worktree wrote,
+/// so the copy stops before its first write and names it,
+/// exactly as it did before this change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claim = now; write('cache/top', 'held before'); writeFileAt('cache/top', claim - MOMENTS_APART); expect(() => installSnapshot({claimMoment: claim})).toThrow('would overwrite differing destination entry');
+/// ```
+#[test]
+fn an_entry_written_before_the_claim_still_stops_the_install() {
+    let root: PathBuf = fixture("install-still-stops-before-the-claim");
+    let (stage, entries) = stage_tree(root.as_path());
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir_all(destination.join("cache")).expect("cache");
+    let written: PathBuf = destination.join("cache/top");
+    std::fs::write(written.as_path(), b"held before the copy").expect("the entry");
+    let claim: std::time::SystemTime = std::time::SystemTime::now();
+    write_file_at(
+        written.as_path(),
+        claim - std::time::Duration::from_millis(MOMENTS_APART_MILLIS),
+    );
+    let mut recorder: CountingRecorder = CountingRecorder::default();
+    let failure: WorktreeCopyError = install_snapshot(
+        stage.as_path(),
+        destination.as_path(),
+        &entries,
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: Some(claim),
+        },
+        &[],
+        &mut recorder,
+        &CopyCeiling::unbounded(),
+    )
+    .expect_err("an entry written before the claim stops the copy");
+    assert!(
+        failure
+            .0
+            .contains("would overwrite differing destination entry \"cache/top\""),
+        "{}",
+        failure.0
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("kept"),
+        b"held before the copy",
+        "the differing entry is never overwritten"
+    );
+    assert!(
+        !destination.join("cache/deep").exists(),
+        "nothing of the copy was written"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy nothing wrote into finishes with the claim's moment as it did without one,
+///  and keeps nothing.
+/// Why:
+///  The moment decides only what stands at a path the stage also holds,
+/// so a destination that holds nothing of the copy's entries is filled whole whoever the copy's claim is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const installed = installSnapshot({claimMoment: now - MOMENTS_APART}); expect(installed.copied).toEqual(entries.length); expect(installed.kept).toEqual([]);
+/// ```
+#[test]
+fn a_copy_with_no_writer_finishes_whole_with_the_claim_moment_given() {
+    let root: PathBuf = fixture("install-no-writer");
+    let (stage, entries) = stage_tree(root.as_path());
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir(destination.as_path()).expect("destination");
+    let claim: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_millis(MOMENTS_APART_MILLIS);
+    let mut recorder: CountingRecorder = CountingRecorder::default();
+    let installed: Installed = install_snapshot(
+        stage.as_path(),
+        destination.as_path(),
+        &entries,
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: Some(claim),
+        },
+        &[],
+        &mut recorder,
+        &CopyCeiling::unbounded(),
+    )
+    .expect("installed");
+    assert_eq!(installed.copied, entries.len());
+    assert!(
+        installed.kept.is_empty(),
+        "nothing wrote into this destination, so the copy kept nothing"
+    );
+    assert_eq!(
+        std::fs::read(destination.join("cache/top")).expect("top"),
+        b"top"
     );
     remove(root.as_path());
 }
@@ -244,7 +484,10 @@ fn the_install_slices_take_places_of_the_processs_bound() {
                 stage.as_path(),
                 destination.as_path(),
                 &entries,
-                &BTreeSet::new(),
+                DestinationClaim {
+                    intended: &BTreeSet::new(),
+                    moment: None,
+                },
                 &[],
                 &mut recorder,
                 &CopyCeiling::unbounded(),
@@ -303,7 +546,10 @@ fn records_grow_by_batch_not_by_entry() {
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
         &[],
         &mut recorder,
         &CopyCeiling::unbounded(),
@@ -357,7 +603,10 @@ fn a_failed_parallel_batch_rolls_back_every_file_its_workers_created() {
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
         &[],
         &mut recorder,
         &CopyCeiling::unbounded(),
@@ -390,7 +639,10 @@ fn failed_installation_rolls_back_its_own_paths() {
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
         &[],
         &mut recorder,
         &CopyCeiling::unbounded(),
@@ -429,7 +681,10 @@ fn retained_paths_are_named_in_the_failure() {
         stage.as_path(),
         destination.as_path(),
         &entries,
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
         &[],
         &mut recorder,
         &CopyCeiling::unbounded(),
@@ -565,7 +820,10 @@ fn a_batch_after_the_worktree_is_taken_writes_nothing_into_the_directory_that_st
         stage.as_path(),
         destination.as_path(),
         entries.as_slice(),
-        &BTreeSet::new(),
+        DestinationClaim {
+            intended: &BTreeSet::new(),
+            moment: None,
+        },
         &[],
         &mut recording,
         &CopyCeiling::unbounded(),

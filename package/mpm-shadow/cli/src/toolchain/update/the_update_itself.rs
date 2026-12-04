@@ -2,18 +2,20 @@
 //! The update itself:
 //! every plan tool looked up once,
 //! one tool at a time,
-//! the lock written when anything moved,
+//! the lock written when anything moved or was held,
 //! and the auto-sync that installs a missing tool before its lookup is tried a second time.
 //! Why:
 //! A plan entry the lock cannot hold that the selected names leave out is refused before any lookup,
 //! so a named update never writes a lock it did not fully resolve;
-//! and a second failure stays a failure naming the tool.
+//! and a tool whose lookup fails is held or failed by what the caller asked for,
+//! never by a second rule in this file.
 //! A caller imports from `update` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function updateLoaded(loaded, scope, env, runner, http, host, check, only?: Set<string>): UpdateReport;
+//! export function updateLoaded(loaded, scope, env, runner, http, host, check, failedLookups, only?: Set<string>): UpdateReport;
 //! function retryAfterSync(ctx, plan, results, synced): void;
+//! function holdWhatTheLockCanKeep(results): void;
 //! ```
 
 /// Imports a set sorted by value,
@@ -53,7 +55,9 @@ use super::super::model::{
 };
 /// Imports the probe that decides whether a failed tool is missing from the machine.
 use super::super::observe::observe_tool;
-/// Imports the two publishes: the lock this command owns, and the plan a versioned argument writes.
+/// Imports the two publishes:
+/// the lock this command owns,
+/// and the plan a versioned argument writes.
 use super::super::publish::{
     publish_lock,
     publish_plan,
@@ -93,6 +97,7 @@ use super::what_an_update_did::{
     Outcome,
     OutcomeKind,
     UpdateReport,
+    WhatAFailedLookupMeans,
 };
 /// What:
 /// Runs `update` over files `load` already read,
@@ -102,13 +107,17 @@ use super::what_an_update_did::{
 /// with the revision check of the publish covering the gap between that read and the write,
 /// and `run_update_for` selects by pattern first.
 /// A plan entry the lock cannot hold that `only` leaves out is refused before any lookup.
-/// `new_plan_text` is the plan a versioned argument rewrote, and it is published only after every lookup
-/// answered, so a version this tool cannot resolve leaves the plan where it was;
+/// `failed_lookups` says what a lookup that fails means to this caller:
+/// a plain `update` holds the tool,
+/// a named `update` and `install` fail.
+/// `new_plan_text` is the plan a versioned argument rewrote.
+/// It is published only after every lookup answered,
+/// so a version this tool cannot resolve leaves the plan where it was;
 /// the caller passes it only when the write would change a byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function updateLoaded(loaded, scope, env, runner, http, host, check, only?: Set<string>, command: string, newPlanText?: string): UpdateReport
+/// export function updateLoaded(loaded, scope, env, runner, http, host, check, failedLookups: WhatAFailedLookupMeans, only?: Set<string>, command: string, newPlanText?: string): UpdateReport
 /// ```
 pub fn update_loaded(
     loaded: &Loaded,
@@ -118,6 +127,7 @@ pub fn update_loaded(
     http: &dyn HttpGet,
     host: &Host,
     check: bool,
+    failed_lookups: WhatAFailedLookupMeans,
     only: Option<&BTreeSet<String>>,
     command: &str,
     new_plan_text: Option<&str>,
@@ -169,6 +179,17 @@ pub fn update_loaded(
     if !check {
         retry_after_sync(&context, &loaded.plan.tools, &mut results, &mut synced);
     }
+    // What: the one place a failed lookup becomes a hold, after the retry that a missing tool earns.
+    // Why: the retry keys on the failure itself, so the tool has to fail first and can be held only once every
+    //  lookup this run makes has been made; a run the caller asked to fail keeps its outcomes as they are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (failedLookups === 'holds') holdWhatTheLockCanKeep(plan.tools, oldTools, results);
+    // ```
+    if failed_lookups == WhatAFailedLookupMeans::Holds {
+        hold_what_the_lock_can_keep(&mut results);
+    }
     let mut outcomes: Vec<Outcome> = Vec::new();
     for result in &results {
         outcomes.push(result.outcome.clone());
@@ -184,6 +205,25 @@ pub fn update_loaded(
     }
     let mut tools: Vec<LockedTool> = Vec::new();
     for (declaration, result) in loaded.plan.tools.iter().zip(results.iter()) {
+        // What: a held tool contributes the row the lock already holds, and none when the lock holds no row for it.
+        // Why: the row is the lock's own bytes, declaration included, so a plan edit this run could not resolve leaves
+        //  the lock disagreeing with the plan (and names `update <id>`) instead of pairing the new request with the old
+        //  version; a row has to name a version a lookup answered, so a tool the lock never held gets none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (result.outcome.kind === 'held') {
+        //   const locked = oldTools.find((tool) => tool.declaration.id === declaration.id);
+        //   if (locked !== undefined) tools.push(locked);
+        //   continue;
+        // }
+        // ```
+        if matches!(result.outcome.kind, OutcomeKind::Held { .. }) {
+            if let Some(locked) = find_tool(&old_tools, &declaration.id) {
+                tools.push(locked.clone());
+            }
+            continue;
+        }
         let Some(resolution) = &result.resolution else {
             return Err(ToolchainError::failure(format!(
                 "internal error: {} has no resolution but no failure",
@@ -230,6 +270,74 @@ pub fn update_loaded(
     // ```
     record_the_machine_wide_lock_a_writing_run_left(scope, command)?;
     return Ok(report);
+}
+
+/// What:
+/// The hold rule:
+/// when at least one tool resolved,
+/// every lookup that failed becomes a hold.
+/// Why:
+/// The issue's own words are "A tool whose lookup fails keeps the row the lock holds and is named with the reason.
+/// Every other tool moves and the lock is written."
+/// Those words need a tool that moved:
+/// a run in which nothing could be resolved keeps today's behaviour,
+/// so an unreachable registry cannot write a lock with no rows in it and call itself a partial success.
+/// The row a held tool keeps is taken from the lock,
+/// bytes and declaration alike,
+/// by the caller that builds the lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdWhatTheLockCanKeep(results: Resolved[]): void {
+///   const resolved = results.some((result) => result.outcome.kind !== 'failed');
+///   if (!resolved) return;
+///   for (const result of results) {
+///     if (result.outcome.kind.type !== 'failed') continue;
+///     result.outcome = { id: result.outcome.id, kind: { held: result.outcome.kind.reason } };
+///   }
+/// }
+/// ```
+fn hold_what_the_lock_can_keep(results: &mut [Resolved]) {
+    // What: whether any tool of this run answered at all.
+    // Why: a held tool is what a run reports beside the tools that moved; with none, the run failed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolved = results.some((result) => result.outcome.kind !== 'failed');
+    // ```
+    let resolved: bool = results
+        .iter()
+        .any(|result| return !matches!(result.outcome.kind, OutcomeKind::Failed { .. }));
+    if !resolved {
+        return;
+    }
+    for result in results.iter_mut() {
+        // What: the failed lookup's reason, or nothing at all when this tool did not fail.
+        // Why: the reason is what the held line prints, and a tool that answered keeps its own outcome.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (result.outcome.kind.type !== 'failed') continue;
+        // const reason = result.outcome.kind.reason;
+        // ```
+        let OutcomeKind::Failed {
+            reason,
+        } = &result.outcome.kind
+        else {
+            continue;
+        };
+        // What: the reason, copied out of the outcome the line below replaces.
+        // Why: the replacement would drop the borrowed text the held line is built from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = reason;
+        // ```
+        let held: String = reason.clone();
+        result.outcome.kind = OutcomeKind::Held {
+            reason: held,
+        };
+    }
 }
 
 /// What:
