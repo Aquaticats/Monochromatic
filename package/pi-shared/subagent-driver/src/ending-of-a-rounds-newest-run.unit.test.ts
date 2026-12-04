@@ -8,6 +8,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
@@ -68,7 +69,7 @@ function refusalOf(summaryShown: string,): string {
     },);
   }
   catch (error) {
-    return (error instanceof Error) ? error.message : String(error);
+    return caughtValueText(error,);
   }
   return '';
 }

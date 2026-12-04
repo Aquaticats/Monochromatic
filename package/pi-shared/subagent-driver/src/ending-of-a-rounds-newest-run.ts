@@ -13,6 +13,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { endedOnItsOwnTerms, } from './end-reasons.ts';
 import { isRecord, } from './read-pi-fields.ts';
 import { cutByItsError, } from './whether-a-held-batch-may-start-this-pass.ts';
@@ -43,17 +44,17 @@ export type EndingOfARound =
      */
     readonly endReason: string;
   }
-  | {
-    readonly answer: 'did-not-finish';
+    | {
+      readonly answer: 'did-not-finish';
 
     /**
      The reason the run ended with, which is the reason its line names.
      */
-    readonly endReason: string;
-  }
-  | {
-    readonly answer: 'cut';
-  };
+      readonly endReason: string;
+    }
+    | {
+      readonly answer: 'cut';
+    };
 
 /**
  A summary whose reason cannot be read, which is no summary a run's driver wrote.
@@ -90,6 +91,40 @@ export function notWholeProblemOf({
 }
 
 /**
+ Reads a summary's text as JSON, refusing a file that is not JSON at all.
+
+ @param summaryShown - the summary, as it was written
+
+ @param summaryPath - the summary's path, which a refusal names
+
+ @returns the file as JSON, of any shape
+
+ @throws SummaryNotWholeError when the file is not JSON
+
+ @example
+ ```ts
+ const json = jsonInSummary({ summaryShown: '{"endReason":"idle"}', summaryPath: '/runs/a-1/summary.json' },);
+ ```
+ */
+function jsonInSummary({
+  summaryShown,
+  summaryPath,
+}: {
+  readonly summaryShown: string;
+  readonly summaryPath: string;
+},): unknown {
+  try {
+    return JSON.parse(summaryShown,) as unknown;
+  }
+  catch (error) {
+    throw new SummaryNotWholeError(notWholeProblemOf({
+      summaryPath,
+      problem: `it is not JSON (${caughtValueText(error,)})`,
+    },),);
+  }
+}
+
+/**
  Reads a summary as the record of how its run ended, refusing a file that is no record at all.
 
  @param summaryShown - the summary, as it was written
@@ -115,16 +150,10 @@ function fieldsOfSummary({
   /**
    The file as JSON.
    */
-  let summary: unknown;
-  try {
-    summary = JSON.parse(summaryShown,);
-  }
-  catch (error) {
-    throw new SummaryNotWholeError(notWholeProblemOf({
-      summaryPath,
-      problem: `it is not JSON: ${error instanceof Error ? error.message : String(error)}`,
-    },),);
-  }
+  const summary = jsonInSummary({
+    summaryShown,
+    summaryPath,
+  },);
   if (!isRecord(summary,)) {
     throw new SummaryNotWholeError(notWholeProblemOf({
       summaryPath,
