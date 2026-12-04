@@ -505,6 +505,26 @@ width,
 the window and does not push anything.
  Collision with the error bar is now settled by D29.
 
+Amended 2026-12-04 by the owner's answer of 2026-12-04T05:04:11-05:00
+("Inverse colours (Recommended)"):
+the Undo and notice pill takes the theme's inverse surface colour,
+which is what Material 3's own snackbar uses:
+a dark pill in light mode and a light pill in dark mode,
+so it stands out against the list in both.
+Its text takes the inverse on-surface colour and its Undo action the inverse primary colour,
+the roles Material 3's snackbar pairs with that container
+(this record's reading of "what Material 3's own snackbar uses").
+Until then no record named the pill's colour,
+and both apps drew it in the raised surface colour:
+`#E8E7EE` on the white list in light mode (contrast 1.23:1)
+and `#1E1F25` on the black list in dark mode (1.28:1),
+so its edge barely showed.
+The options put beside it were a pill dark in both modes,
+which would have left dark mode as faint as before,
+and keeping the raised surface colour.
+The two-line error message keeps its error container colours (D83);
+the question covered the Undo and notice pill only.
+
 ### D9. Missing files and renamed folders = candidate err-b
 
 The layout-reserving error-bar presentation is superseded by D83.
