@@ -133,8 +133,12 @@ export const PI_FALLBACK_MAX_TOKENS = ${groupedDigits(limits.maxTokens,)};
  
  @param outputPath - file the module is written to
  
- @throws Error when a folder cannot be made or the file cannot be replaced
+ @param beforeTheRename - awaited between the partial file holding the whole text and the rename
+ that publishes it; the step passes nothing, and the control that runs two writes at once on one
+ target passes a meeting point both runs reach before either renames
  
+ @throws Error when a folder cannot be made or the file cannot be replaced
+
  @example
  ```ts
  await writeGeneratedModule({ text, outputPath: 'src/pi-fallback-limits.generated.ts' });
@@ -143,9 +147,11 @@ export const PI_FALLBACK_MAX_TOKENS = ${groupedDigits(limits.maxTokens,)};
 export async function writeGeneratedModule({
   text,
   outputPath,
+  beforeTheRename,
 }: {
   readonly text: string;
   readonly outputPath: string;
+  readonly beforeTheRename?: () => Promise<void>;
 },): Promise<void> {
   await mkdir(
     dirname(outputPath,),
@@ -159,6 +165,7 @@ export async function writeGeneratedModule({
     partialPath,
     text,
   );
+  await beforeTheRename?.();
   await rename(
     partialPath,
     outputPath,
