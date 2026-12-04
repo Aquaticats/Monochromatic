@@ -8133,7 +8133,7 @@ a rule,
 a choice between designs,
 a destructive act and a release that is no alpha are still asked.
 
-## The session's determinations of 2026-12-04T10:00:19-05:00: when a hook run makes no progress, and the limits of the cleanup of `mpm-shadow`
+## The session's determinations of 2026-12-04T10:00:19-05:00: a hook run's progress, and `mpm-shadow`'s cleanup limits
 
 Unapproved and non-final.
 These are the session's determinations of values,
