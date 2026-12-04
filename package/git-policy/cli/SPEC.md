@@ -4655,8 +4655,7 @@ Git's own ignore rules hide,
 from `git ls-files --others --ignored --exclude-standard --directory`,
 so a whole ignored directory is one entry and its files are not listed one by one
 (`src/native/worktree/worktree_removal_deletions.rs`).
-A directory entry that holds a repository of its own follows its own line with one line per reference that
-repository holds,
+A directory entry that holds a repository of its own follows its own line with one line per reference,
 naming the entry,
 the reference and the object the reference names,
 because those objects are the one part of such a repository that dies with it and no later command can name
