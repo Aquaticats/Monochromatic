@@ -35,6 +35,7 @@
 //! ```
 
 use super::per_slot_root_claim::SlotClaimDirectory;
+use super::propagation_step_before_a_sweep::ThePropagationStep;
 use super::sweep_checkout_mount::LiveCheckoutMounts;
 use super::sweep_configuration::{
     SweepConfiguration,
@@ -144,7 +145,8 @@ pub fn run() -> Result<String, String> {
 }
 
 /// What:
-///  Run the reconciliation against the given places and readiness file.
+///  Run the reconciliation against the given places and readiness file,
+///  with the propagation step the release runs.
 /// Why:
 ///  The release path takes the installed places and a control takes fixtures,
 ///  and the order the checks and the sweep and the two readiness writes run in is
@@ -160,6 +162,32 @@ pub fn run() -> Result<String, String> {
 pub fn run_at(
     places: &ReconcilePlaces,
     readiness: &ReadinessFile,
+) -> Result<String, String> {
+    // What: the propagation step one release run makes, which is the record place under `/run` and this boot's identifier.
+    // Why: a mode takes the step as a value, so a control hands in its own and no run reads the step's places twice.
+    let step: ThePropagationStep<'static> = ThePropagationStep::release()?;
+    return run_at_with_the_step(places, readiness, &step);
+}
+
+/// What:
+///  Run the reconciliation against the given places and readiness file,
+///  with the propagation step it is handed.
+/// Why:
+///  The release hands in the kernel's calls and the installed record place,
+///  and a control hands in a fixture place and a script of acts,
+///  so what a control proves is the order this very body runs in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = runAtWithTheStep(places, readiness, step);
+/// ```
+///
+/// # Errors
+/// Everything `run_at` refuses.
+fn run_at_with_the_step(
+    places: &ReconcilePlaces,
+    readiness: &ReadinessFile,
+    _step: &ThePropagationStep<'_>,
 ) -> Result<String, String> {
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;

@@ -194,6 +194,10 @@
 //!   one clone's whole turn of the sweep.
 //! - `sweep_run.rs`:
 //!   one whole sweep run and the lines it reports.
+//! - `propagation_step_before_a_sweep.rs`:
+//!   the checkout's private-propagation step at the head of the two modes that
+//!   decide about attaches,
+//!   and the seam a control hands its own step in through.
 //! - `attaching_sweep_mode.rs`:
 //!   the default invocation's sweep,
 //!   which step 8 builds.
@@ -276,6 +280,11 @@ pub mod sweep_slot_first_observation;
 /// The default invocation:
 /// the clone-mount sweep.
 pub mod attaching_sweep_mode;
+
+/// The checkout's private-propagation step,
+/// which both modes that decide about attaches run at their head,
+/// and the seam a control hands its own step in through.
+pub(crate) mod propagation_step_before_a_sweep;
 
 /// The checkout's own mount,
 /// its dataset and its propagation.
@@ -427,6 +436,15 @@ pub mod handler_mode_dispatch;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "root_mode_names_tests.rs"]
 mod root_mode_names_tests;
+
+/// The propagation step a control hands to the two modes' controls:
+/// a fixture record place,
+/// a stated boot,
+/// and the step's acts answered from a script;
+/// never part of the release executable.
+#[cfg(test)]
+#[path = "the_propagation_step_a_control_answers_tests.rs"]
+pub(crate) mod the_propagation_step_a_control_answers_tests;
 
 /// The administrator's adoption and why it recorded nothing.
 pub use adopt_worktree_parent_mode::AdoptFailure;
