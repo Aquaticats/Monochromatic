@@ -619,6 +619,11 @@ and more wall-clock time for a suite that finished in about 150 s at 32
 workers while most of its files wait on processes rather than burn processors.
 This round changes nothing there;
 the choice is the owner's.
+The runner now reads that cure,
+with the wall-clock cost measured rather than predicted:
+see "The processors the cgroup allows,
+and the worker plan that read the affinity mask,
+measured 2026-12-03" below.
 
 ## A compaction report that missed its 300 ms bound, seen in the suite on 2026-11-28
 
@@ -2249,3 +2254,224 @@ Neither arm of this round sampled the host's load average while it ran,
 so this record cannot say what the load was then;
 the three arms and the run alone are what it measured,
 and the count of passing suites was the same in every arm.
+
+## The processors the cgroup allows, and the worker plan that read the affinity mask, measured 2026-12-03
+
+Two whole runs of `mise run //package/pi-shared/subagent-driver:test:unit` were made by merge owners
+in the night of 2026-12-02 to 2026-12-03,
+while about twenty other rounds ran on this workstation:
+the first failed with 34 `[FAIL]` lines in six files
+(`Finished in 651.38s`),
+the second with 32 in seven
+(`Finished in 602.25s`),
+and every one of those files passed when the merge owner ran it alone.
+`AGENTS.md` rule `SUF` makes that a contention or ordering defect until it is measured otherwise,
+and rule `SLW` puts what a test adds under this machine's ordinary pressure on the test,
+not on the host.
+This section measures what ended those cases and what the runner now reads instead.
+
+### What ended each failing case, grouped
+
+Each case was ended by a bound of its own,
+and no case reported a wrong answer:
+every one of them was still waiting when its bound fired.
+The groups name the bound and the case's own words.
+
+A launch or a command ended by its own 60 s bound,
+in `start-pi-run-in-a-worktree` (whose bounds are `PATIENCE_SECONDS` and `THE_BOUND_THIS_FILE_GIVES`),
+in `start-pi-run-when-a-pool-has-room`,
+and in `a-stand-in-pi-keeps-a-fresh-session-only-in-the-folder-its-starter-names` (`START_BOUND_MILLISECONDS`).
+
+- `expected -1 to equal 1` for one case,
+  the one whose name begins "says what Pi printed when Pi left before the run started,
+  so the batch names the cause and not the unit memory line" (41.6 s and 68.0 s),
+  where `-1` is the number `execFile` reports for a child its own timeout killed.
+- `expected -1 to equal 1` again,
+  for "refuses a run whose base names no commit,"
+  which is the case that also names the session git shown to be the policy wrapper (66.2 s).
+- `expected false to equal true` for the two pool cases
+  "takes the qwen plan's DeepSeek pool when its command line names no provider"
+  and "takes opencode-go when the qwen plan's DeepSeek pool is closed" (66.7 s and 70.4 s),
+  where the value is whether the launcher's unit was reached inside the case's own bound.
+- `expected '' to include '--turn-cap is required'` (63.0 s),
+  and `expected 1 to equal 0` twice,
+  at 64.4 s and 65.5 s and again at 76.9 s,
+  for three cases of `start-pi-run-when-a-pool-has-room`,
+  where an empty standard error is a command the bound killed before it spoke;
+  the second log wrapped the first of those in a `SuppressedError` at teardown.
+- `Error: Command failed: .../stand-in-pi-for-tests.ts` (60.9 s) for
+  "treats an empty temporary folder variable as no place,"
+  which is that fixture's `execFile` timeout to the millisecond.
+
+`notification-of-a-named-call` lost three cases of `runNotificationProcess`
+to its own 2 s probe bound (`NOTIFICATION_PROBE_MILLISECONDS`):
+"reports the exit status and no standard error of an executable that exited zero,"
+"keeps the standard error of an executable that refused,
+and its status,"
+and in the second log "reports a signal that ended the executable before its bound."
+Each answered `killed-at-its-bound` where the case expected `exited` or `ended-by-signal`,
+and the child is `process.execPath -e 'process.exit(0)'`:
+started twelve times from an idle scope while the failing run was going,
+those children took 14 ms at the median and 23 ms at the slowest.
+So the timer was not outrun by the child.
+It was outrun by the case's own process getting no turn.
+
+Three files lost a case to a wall clock the case itself set.
+
+- `an-add-watched-while-it-runs` lost "ends an add that prints nothing only after the window",
+  to `expected 24795 to be below 20000` and to `expected 20493 to be below 20000`,
+  against `STAND_IN_SILENT_LIFETIME_MILLISECONDS * 2`.
+- `take-the-first-prompt` lost "waits for the state,
+  the commands and the first prompt under the bound a starting Pi gets",
+  to `expected 'wall-clock' to equal 'prompt-rejected'`,
+  where the run's deadline was one second and a stand-in answers its refusal at once.
+- `watch-pi-run` lost "bounds a stalled delivery by what the run has left,
+  and still ends at the wall clock",
+  in the whole run this round made itself,
+  to `expected [] to have a length of 1 but got +0`,
+  because the run's deadline of two poll intervals had already gone when the watch took its first look.
+
+`tasks-hand-every-word-to-their-command` lost all fourteen cases of `a task of this package`
+to its own 120 s `TASK_SECONDS`,
+each `mise could not be run for <task>: Command failed: mise run <task> -- --help`,
+from 120.7 s to 123.1 s.
+Fourteen `mise run <task> -- --help` calls started at once from an otherwise idle
+`CPUQuota=300%` scope took 36.36 s to 41.98 s each at load average 6.2,
+against 1.92 s to 2.38 s for one alone.
+`mise` serializes those children on a lock of its own,
+so that file's cost is set by its own fourteen and not by the other files,
+and inside the whole suite it finished its fourteen in 91.7 s,
+which is 28 s inside the bound.
+
+One case in the first log only ended `expected 134 to equal 0`,
+in `system-manager-guard-of-a-run`:
+a `spawnSync` of the guard's shell reported 134 for a stand-in tool that writes three words to a file,
+and 134 is 128 plus `SIGABRT`.
+No mechanism was measured for that one,
+and it is the only failing case of the two logs that no bound above explains.
+
+### The figure the runner read, and the figure it had
+
+This workstation has 32 processors:
+`nproc --all` reported 32 and `availableParallelism()` reported 32.
+The round that made these measurements ran in the cgroup
+`.../app.slice/pi-shared-subagent-driver-the-whole-unit-run-passes-on-this-workstation-as-it-is-found-with-its-cause-measured.service`,
+whose `cpu.max` read `300000 100000`,
+whose `memory.max` was 8589934592,
+and whose `pids.max` was 3000.
+`nproc` inside it reported 3,
+because coreutils reads `cpu.max`,
+while `availableParallelism()` still reported 32.
+The package holds 130 `*.unit.test.ts` files,
+and `fileWorkerPlan` in the root `mise.toml` counted its workers with `Math.min(availableParallelism(), 130)`,
+which gave 32 for the package's 130 files.
+So 32 test files were started at once,
+each a Node process with children of its own,
+for the three processors the run was allowed.
+
+Memory is not what ended those cases:
+`memory.peak` of the round's own cgroup was 936,374,272 bytes of its 8 GiB cap,
+and `memory.events` read `high 0` and `max 0` and `oom 0`.
+The cgroup was throttled but not for long:
+`cpu.stat` read `nr_periods 4129` and `nr_throttled 57` and `throttled_usec 23997290`,
+which is 24 s of throttle across the whole round,
+and not the tens of seconds a 60 s bound needs to fire.
+
+### The arms, and the wall-clock cost
+
+The same thirty-two files of the suite were run from one capped scope each,
+`--slice=agent-work.slice --property=MemoryMax=8G --property=CPUQuota=300% --property=TasksMax=3000 --property=IOWeight=1`.
+Those files are the seven the merge owners named,
+`watch-pi-run` whose case this round's own run lost,
+and twenty-four others.
+
+- At the old plan of 32 workers:
+  `Finished in 193.11s`,
+  exit 1,
+  82 `[PASS]` lines and the three notification cases above,
+  at load average 7.77.
+- At 3 workers and before any edit,
+  by setting `MONOCHROMATIC_TEST_FILE_TASKS=300` and `TasksMax=1200`
+  so that the plan's own process term gave 3:
+  `Finished in 173.18s`,
+  exit 0,
+  82 `[PASS]` lines.
+- After the change and twice over:
+  `Finished in 180.41s` and `Finished in 175.90s`,
+  exit 0,
+  82 `[PASS]` lines.
+
+So the worker count the cgroup allows is no wall-clock cost here:
+this suite's files wait on processes and on sleeps rather than burn processors,
+and the run that started 32 of them at once spent its time in contention.
+
+The plan's own reading was taken from the process table of the scope's cgroup,
+with six files of this suite that start no test file of their own.
+
+- At `CPUQuota=100%` (`cpu.max` `100000 100000`) one test file ran at a time,
+  and the six took `Finished in 23.59s`.
+- At `CPUQuota=300%` (`cpu.max` `300000 100000`) three ran at a time,
+  and the six took `Finished in 8.55s`.
+- Six heavy files at `CPUQuota=200%` (`cpu.max` `200000 100000`) finished in 147.48 s and 151.01 s,
+  with two test files of the run at once.
+
+That counter read one more process than there were workers
+whenever the count passed through a `bash -c` whose last word ended in `.unit.test.ts`,
+which is why the readings above name the wrapper once and do not count it.
+
+The whole task ran at the bounds the merge owners' runs had,
+with the other rounds going.
+
+- Before the change,
+  from 2026-12-03T02:28:01-05:00 to 02:34:05-05:00:
+  `Finished in 361.33s`,
+  exit 1,
+  386 `[PASS]` lines and 2 `[FAIL]` lines,
+  which is the one `watch-pi-run` case above.
+  Load average was 18.13 at 02:24:21 and 6.99 at 02:36:51,
+  and 61 command lines held `drive-pi-subagent` at 02:24:21.
+- After the change,
+  from 2026-12-03T03:24:34-05:00 to 03:27:36-05:00:
+  `Finished in 180.52s`,
+  exit 0,
+  386 `[PASS]` lines and no `[FAIL]` line,
+  with 3 test files at once read from the scope's own cgroup.
+  Load average was 9.45 at 03:24:30 and 8.30 at 03:28:27,
+  15 `pi-*.service` units were active at 03:28,
+  and 30 command lines held `drive-pi-subagent` at 03:24:30.
+
+The after run met a lighter host than the before run,
+so its green is not that heavier host's green.
+The arm pair above is what shows the worker count as the cause,
+because both of its arms ran the same files at the same bounds within a minute of each other.
+
+### What changed
+
+`run_test_files` in the root `mise.toml` now reads the processors its own cgroup allows.
+`ownCgroupDirectory` reads the `0::` line of `/proc/self/cgroup` once for both limits.
+`nearestCpuQuota` walks up from there to the nearest `cpu.max` that states a quota,
+taking `quota/period` whole processors with a floor of one,
+and reading a `cpu.max` of `max` as no statement at all.
+`permittedProcessors` takes the smaller of that and `availableParallelism()`,
+and `fileWorkerPlan` starts no more files than that.
+The pids term the package's own task sets is unchanged,
+and so is every test file's bound:
+the cause was the plan and the bounds were the detectors that found it.
+
+### What this section does not prove, and what stays open
+
+- The resource a test process loses for tens of seconds is not named.
+  A 2 s bound firing on a child that costs 14 ms shows the parent got no turn,
+  and `cpu.stat` and `memory.events` rule out a throttle of that length and any memory pressure,
+  but the stall itself was not traced.
+- `task.ts` at the repository root holds a second copy of this runner,
+  whose `runTestFiles` still reads `availableParallelism()` alone.
+  No `mise run` reaches it,
+  so this round left it as it was and names it here.
+- The package fanout plans its workers the same way,
+  as `Math.min(availableParallelism(), targets.length)` for `vars.fanout`,
+  and the same mismatch holds there.
+  This round changed the unit runner only.
+- These are one machine's figures.
+  Another package's suite has other file counts and other caps,
+  and a run capped at 1000 percent plans 10 workers by the same reading.
