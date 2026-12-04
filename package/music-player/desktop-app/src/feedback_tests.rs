@@ -1,7 +1,18 @@
 // What:     Unit tests for `feedback.rs`, pulled in by
 //           `#[cfg(test)] #[path = "feedback_tests.rs"] mod tests;` at the bottom of `feedback.rs`.
-//           Mirrors every case of the Kotlin `FeedbackQueueTest` with the same clock values and expected messages.
+//           These cases each mirror a case of the Kotlin `FeedbackQueueTest` with the same clock values and expected
+//           messages: the twenty-two from `show_adds_message` through `zero_duration_rejected`, and
+//           `transitions_leave_older_queue_unchanged`, `a_held_pill_does_not_expire_past_its_time`,
+//           `a_released_pill_is_visible_for_its_whole_time_again`,
+//           `holding_the_pill_leaves_an_error_on_its_own_timer` and `holding_an_unknown_id_changes_nothing`.
 // Why:      Keep the tests beside the code. Expiry, replacement, and ordering are checked on exact clock values.
+//           The two queues differ on the upper bound on purpose: `FEEDBACK_MAX_DURATION_MS` bounds a caller-supplied
+//           visible time here, while the Kotlin queue keeps only its floor of one millisecond because Android's
+//           accessibility timeout owns the longest time (D8 as amended on 2026-12-04). So
+//           `duration_above_bound_rejected` pins the bound this queue has and no Kotlin case names, and the four Kotlin
+//           cases this queue cannot have name no case here: `durationTheAccessibilityTimeoutNamesIsKept`,
+//           `anIndefiniteDurationNeverExpiresOnItsOwn`, `visibleOrdersEveryKindWhateverTheShowOrder` and
+//           `displayOrderNamesEveryDeclaredKindOnce`, because this queue has two kinds and no accessibility timeout.
 
 // What:     `use super::*;` imports everything from the parent module into the test scope.
 // Why:      Tests need the queue, the message and kind types, the duration constants, and `FeedbackError`.

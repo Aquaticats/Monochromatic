@@ -38,15 +38,19 @@ import androidx.compose.material3.MaterialTheme
 // ```ts
 // import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine, TRACK_LIST_TAG } from "dev.monochromatic.musicplayer";
 // ```
+import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.core.FeedbackKind
+import dev.monochromatic.musicplayer.core.FeedbackMessage
+import dev.monochromatic.musicplayer.core.FEEDBACK_NOTICE_DURATION_MS
 import dev.monochromatic.musicplayer.core.FEEDBACK_UNDO_DURATION_MS
 import dev.monochromatic.musicplayer.core.TRASH_UNDO_ACTION_LABEL
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
+import dev.monochromatic.musicplayer.core.trackDetailsMessage
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.playerHost
 
@@ -73,6 +77,16 @@ import org.robolectric.annotation.Config
 // const START_MS = 1000;
 // ```
 private const val START_MS: Long = 1_000L
+
+// What:     `private const val INVENTED_TRACK_BYTES: Long = 1_536L` is the size the case's File details notice names.
+// Why:      One fixed size keeps the two notices' texts the same length, so the notice the pointer rests on keeps its
+//           width when the second one replaces it and the pointer is still over it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const INVENTED_TRACK_BYTES = 1536;
+// ```
+private const val INVENTED_TRACK_BYTES: Long = 1_536L
 
 // What:     `class FeedbackPillHoldWiringTest` groups the cases where a signal inside the pill reaches the queue.
 // Why:      The overlay reports that the pill is in use and the host stops its timer, and no pure function can answer
@@ -121,6 +135,22 @@ class FeedbackPillHoldWiringTest {
         mimeType = "audio/mpeg",
         copyPath = null,
         sizeBytes = 0L,
+    )
+
+    // What:     `private fun fileDetailsNotice(fileName)` builds the production File details notice of one invented track.
+    // Why:      File details keeps one id for every track (`TRACK_DETAILS_ID`), so two of its notices show whether a
+    //           message that appears again under the same id keeps the stop the user gave it; the case reads the
+    //           production message rather than a hand-written stand-in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fileDetailsNotice = (fileName) => trackDetailsMessage({ fileName, sizeBytes: 1536, displayPath: "invented-library/Abba/1" });
+    // ```
+    /** Production File details notice of the invented track named [fileName], with its size and folder. */
+    private fun fileDetailsNotice(fileName: String): FeedbackMessage = trackDetailsMessage(
+        fileName = fileName,
+        sizeBytes = INVENTED_TRACK_BYTES,
+        displayPath = "invented-library/Abba/1",
     )
 
     // What:     `private fun showHost()` renders the real host and waits for its first frames.
@@ -233,6 +263,59 @@ class FeedbackPillHoldWiringTest {
         assertEquals(
             "the whole visible time starts again once the pointer left the pill",
             nowMs + FEEDBACK_UNDO_DURATION_MS,
+            feedback.queue.nextExpiryMs(),
+        )
+    }
+
+    // What:     `fun aNoticeShownAgainUnderTheSameIdWhileThePointerIsOnItStaysHeld` shows the File details notice of one
+    //           track, rests the pointer on it, then shows it again for another track.
+    // Why:      D8 as amended on 2026-12-04 stops the pill's visible time while the pointer is over it, and File details
+    //           keeps one id for every track, so the overlay keeps the surface the pointer is on and nothing inside it
+    //           changes by itself; the queue's fresh entry for that id would otherwise expire under the pointer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a notice shown again under the same id stays held", () => { ... });
+    // ```
+    /** Confirms the message that replaces a pill under the pointer, under the same id, is held too. */
+    @Test
+    fun aNoticeShownAgainUnderTheSameIdWhileThePointerIsOnItStaysHeld() {
+        showHost()
+        /** The File details notice the case rests the pointer on. */
+        val shown: FeedbackMessage = fileDetailsNotice("Track 03.mp3")
+        /** The File details notice that replaces it for another track, under the same id. */
+        val shownAgain: FeedbackMessage = fileDetailsNotice("Track 04.mp3")
+        assertEquals(
+            "File details names every track by the one id",
+            shown.id,
+            shownAgain.id,
+        )
+        composeTestRule.runOnIdle { feedback.showFeedback(shown) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG).performMouseInput { moveTo(center) }
+        composeTestRule.waitForIdle()
+        assertNull(
+            "a notice under the pointer schedules no expiry",
+            feedback.queue.nextExpiryMs(),
+        )
+        composeTestRule.runOnIdle { feedback.showFeedback(shownAgain) }
+        composeTestRule.waitForIdle()
+        assertEquals("the notice the pointer is on is the one just shown", listOf(shownAgain), feedback.queue.visible())
+        assertNull(
+            "a notice shown again under the same id while the pointer is on it stays held",
+            feedback.queue.nextExpiryMs(),
+        )
+        nowMs = START_MS + FEEDBACK_NOTICE_DURATION_MS
+        assertEquals(
+            "a notice held past its time is still drawn",
+            listOf(shownAgain),
+            feedback.queue.expire(nowMs).visible(),
+        )
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performMouseInput { moveTo(center) }
+        composeTestRule.waitForIdle()
+        assertEquals(
+            "the whole visible time starts again once the pointer left the notice",
+            nowMs + FEEDBACK_NOTICE_DURATION_MS,
             feedback.queue.nextExpiryMs(),
         )
     }
