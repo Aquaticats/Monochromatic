@@ -70,6 +70,12 @@ const DRY_RUN: u16 = 1;
 /// The `--debug-unpack` row of `git read-tree`:
 /// Git prints the unpacked entries and returns before the index is written.
 const DEBUG_UNPACK: u16 = 2;
+/// The `-u`/`--update` row of `git read-tree`:
+/// only this flag writes worktree files, so only it can replace a file the index hides.
+pub(crate) const UPDATE: u16 = 3;
+/// The `--recurse-submodules` row of `git read-tree`:
+/// whether the read also moves each submodule's worktree.
+pub(crate) const RECURSE_SUBMODULES: u16 = 4;
 
 /// What:
 ///  What a region can do to uncommitted state.
@@ -228,8 +234,8 @@ fn options_of(region: &[OsString]) -> Vec<&[u8]> {
     return tokens;
 }
 
-/// Whether a byte separates an option's name from its inline value.
-fn is_equals(byte: &u8) -> bool {
+/// Whether a token separates an option's name from its inline value.
+pub(crate) fn is_equals(byte: &u8) -> bool {
     return *byte == b'=';
 }
 
@@ -246,7 +252,7 @@ fn is_equals(byte: &u8) -> bool {
 /// ```ts
 /// function spellsLong(token: string, full: string, minimum: number): boolean;
 /// ```
-fn spells_long(
+pub(crate) fn spells_long(
     token: &[u8],
     full: &str,
     minimum: usize,
@@ -452,7 +458,7 @@ pub const READ_TREE_TABLE: &[OptionSpec] = &[
     row(UNREAD, None, Some("aggressive"), Arity::None, true),
     row(UNREAD, None, Some("reset"), Arity::None, true),
     row(UNREAD, None, Some("prefix"), Arity::Required, false),
-    row(UNREAD, Some(b'u'), None, Arity::None, true),
+    row(UPDATE, Some(b'u'), None, Arity::None, true),
     row(
         UNREAD,
         None,
@@ -465,7 +471,7 @@ pub const READ_TREE_TABLE: &[OptionSpec] = &[
     row(UNREAD, None, Some("no-sparse-checkout"), Arity::None, true),
     row(DEBUG_UNPACK, None, Some("debug-unpack"), Arity::None, true),
     row(
-        UNREAD,
+        RECURSE_SUBMODULES,
         None,
         Some("recurse-submodules"),
         Arity::Optional,

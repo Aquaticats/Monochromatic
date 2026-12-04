@@ -43,6 +43,8 @@ use crate::rule_commit_sequencer::SequencerState;
 use crate::rule_linked_worktree::GuardedCommand;
 /// Import the scope of uncommitted state a question asks about.
 use crate::rule_worktree_dirty::DirtyScope;
+/// Import which index marks one form writes over.
+use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// Import the transaction Git context the interface hands to recovery work.
 use crate::transaction_git::GitContext;
 /// Import how a location's identity names its common and its own Git directory.
@@ -137,6 +139,21 @@ pub trait RepositoryFacts {
         command: GuardedCommand,
         region: &[OsString],
     ) -> Result<Vec<String>, String>;
+    /// The tracked entries an index mark hides a change behind:
+    ///  those the worktree holds with bytes the index's own object does not match,
+    ///  and that `git status` therefore lists nowhere.
+    /// Asked before a form writes worktree files over such an entry.
+    fn changes_the_index_marks_hide(&mut self) -> Result<HiddenChanges, String>;
+    /// The submodules this repository records whose own worktree holds tracked changes,
+    ///  each with the paths its own status lists.
+    /// Asked before a recursive form writes each submodule's worktree.
+    /// Untracked and ignored files inside a submodule are left where they are by such a form,
+    ///  so they are not part of the answer.
+    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String>;
+    /// Whether this repository's own configuration turns the recursion into submodules on,
+    ///  as `submodule.recurse` does,
+    ///  for a form whose region never spelled `--recurse-submodules`.
+    fn submodule_recursion_is_on(&mut self) -> Result<bool, String>;
     /// Whether the repository holds a stash entry.
     /// Asked for `git stash drop` and `git stash clear`,
     /// which delete entries of the one stash every worktree shares.
@@ -217,6 +234,49 @@ pub trait RepositoryFacts {
     ///  for transaction
     /// and recovery work.
     fn transaction_context(&self) -> GitContext;
+}
+
+/// What:
+///  The tracked entries a `git status` cannot see a change in,
+///  because the index marks them.
+///  A `struct` is a record with named fields.
+/// Why:
+///   `git status` does not compare the worktree copy of an entry the index marks assume-unchanged or
+///  skip-worktree,
+///  so the guard compares the bytes itself;
+///  the two marks are written by different forms,
+///  so each owns a list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HiddenChanges = { assumeUnchanged: string[]; skipWorktree: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HiddenChanges {
+    /// The paths whose entry is marked assume-unchanged and whose worktree bytes the entry's object does not match.
+    pub assume_unchanged: Vec<String>,
+    /// The paths whose entry is marked skip-worktree and whose worktree bytes the entry's object does not match.
+    pub skip_worktree: Vec<String>,
+}
+
+/// What:
+///  One submodule whose own worktree holds tracked changes,
+///  and the paths its own `git status` lists for them.
+/// Why:
+///   The refusal names the submodule and the work inside it,
+///  and both come from that submodule's own repository,
+///  never from the outer status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SubmoduleWork = { path: string; changes: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SubmoduleWork {
+    /// The submodule's path, from the top of the worktree the command runs in.
+    pub path: String,
+    /// The tracked paths the submodule's own status lists as changed or deleted.
+    pub changes: Vec<String>,
 }
 
 /// What:

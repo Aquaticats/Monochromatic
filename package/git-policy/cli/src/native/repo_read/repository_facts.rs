@@ -255,6 +255,26 @@ impl RepositoryFacts for GitFacts {
         );
     }
 
+    fn changes_the_index_marks_hide(
+        &mut self,
+        marks: crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,
+    ) -> Result<crate::the_facts_a_repository_reads::HiddenChanges, String> {
+        // The reading lives beside this provider, as the entries-in-the-way question does.
+        return crate::repository_facts_the_marks_the_index_hides::changes_the_index_marks_hide(
+            self, marks,
+        );
+    }
+
+    fn submodules_holding_changes(
+        &mut self
+    ) -> Result<Vec<crate::the_facts_a_repository_reads::SubmoduleWork>, String> {
+        return crate::repository_facts_submodules_with_changes::submodules_holding_changes(self);
+    }
+
+    fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
+        return crate::repository_facts_submodules_with_changes::submodule_recursion_is_on(self);
+    }
+
     fn sequencer_state(&mut self) -> Result<SequencerState, String> {
         if let Some(state) = self.layout().and_then(sequencer_of) {
             return Ok(state);

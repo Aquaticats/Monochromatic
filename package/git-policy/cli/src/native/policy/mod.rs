@@ -121,6 +121,9 @@
 //!   decided by the work they would discard before any status is read.
 //! - `policy_linked_worktree_entries_in_the_way_refusal.rs`:
 //!   the refusal of a forced form whose paths hold entries no repository holds.
+//! - `policy_linked_worktree_work_the_status_cannot_name.rs`:
+//!   the refusal of a form that would write over an entry an index mark hides,
+//!   or over a submodule's own tracked changes.
 //! - `policy_linked_worktree.rs`:
 //!   the linked-worktree check,
 //!   in its own file so the registry of shipped policies stays readable.
@@ -224,6 +227,9 @@ pub mod policy_linked_worktree_nested_repositories;
 
 /// The refusal of a forced form whose paths hold entries no repository holds.
 pub mod policy_linked_worktree_entries_in_the_way_refusal;
+
+/// The refusal of a form that would write over work an index mark or a submodule hides from the status.
+pub mod policy_linked_worktree_work_the_status_cannot_name;
 
 /// What a lifecycle offers content policies,
 ///  and its candidates once prepared.

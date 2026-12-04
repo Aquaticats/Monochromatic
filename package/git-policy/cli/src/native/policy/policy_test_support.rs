@@ -40,9 +40,16 @@ use crate::rule_commit_index::IndexVsHead;
 use crate::rule_commit_sequencer::SequencerState;
 use crate::rule_linked_worktree::GuardedCommand;
 use crate::rule_worktree_dirty::DirtyScope;
+/// Which index marks a form writes over,
+///  and the two shapes the answers of the hidden work take.
+use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The image's real Git,
 ///  which prepares candidates for scripted facts.
 use crate::test_support::REAL_GIT;
+use crate::the_facts_a_repository_reads::{
+    HiddenChanges,
+    SubmoduleWork,
+};
 use crate::transaction_git::GitContext;
 use crate::worktree_identity::WorktreeIdentity;
 /// Branch names and global options are operating-system text.
@@ -82,6 +89,12 @@ pub(crate) struct ScriptedFacts {
     pub(crate) untracked_at_the_tree: Result<Vec<String>, String>,
     /// The answer to `entries_those_forms_write_over`.
     pub(crate) entries_in_the_way: Result<Vec<String>, String>,
+    /// The answer to `changes_the_index_marks_hide`.
+    pub(crate) behind_a_mark: Result<HiddenChanges, String>,
+    /// The answer to `submodules_holding_changes`.
+    pub(crate) submodule_work: Result<Vec<SubmoduleWork>, String>,
+    /// The answer to `submodule_recursion_is_on`.
+    pub(crate) submodule_recursion: Result<bool, String>,
     /// The paths the dry run of the clean as typed names,
     ///  which is the one carrying the clean's own exclusion patterns.
     pub(crate) clean_deletes: Result<Vec<Vec<u8>>, String>,
@@ -231,6 +244,24 @@ impl RepositoryFacts for ScriptedFacts {
             region.join(OsStr::new(" ")).to_string_lossy()
         ));
         return self.entries_in_the_way.clone();
+    }
+
+    fn changes_the_index_marks_hide(
+        &mut self,
+        marks: MarksTheFormWritesOver,
+    ) -> Result<HiddenChanges, String> {
+        self.asked.push(format!("behind-a-mark:{marks:?}"));
+        return self.behind_a_mark.clone();
+    }
+
+    fn submodules_holding_changes(&mut self) -> Result<Vec<SubmoduleWork>, String> {
+        self.asked.push(String::from("submodule-work"));
+        return self.submodule_work.clone();
+    }
+
+    fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
+        self.asked.push(String::from("submodule-recursion"));
+        return self.submodule_recursion.clone();
     }
 
     fn repository_holds_a_stash(&mut self) -> Result<bool, String> {
@@ -383,6 +414,12 @@ pub(crate) fn scripted_facts() -> ScriptedFacts {
         untracked_and_tracked: Ok(Vec::<String>::new()),
         untracked_at_the_tree: Ok(Vec::<String>::new()),
         entries_in_the_way: Ok(Vec::<String>::new()),
+        behind_a_mark: Ok(HiddenChanges {
+            assume_unchanged: Vec::<String>::new(),
+            skip_worktree: Vec::<String>::new(),
+        }),
+        submodule_work: Ok(Vec::<SubmoduleWork>::new()),
+        submodule_recursion: Ok(false),
         clean_deletes: Ok(Vec::<Vec<u8>>::new()),
         clean_deletes_without_exclusions: Ok(Vec::<Vec<u8>>::new()),
         asked: Vec::<String>::new(),
