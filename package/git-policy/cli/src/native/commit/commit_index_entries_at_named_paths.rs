@@ -156,13 +156,11 @@ fn full_entries_by_path(
     // Why:  the whole-index reader keeps every extension it does not understand as one it may ignore, so a split index
     //  reads there as the few entries its own file holds; asking the other reader first makes such a file a decline,
     //  as it is today.
-    let Some(_whole) = parse_index(bytes.as_slice(), format) else {
-        return None;
-    };
+    let _whole = parse_index(bytes.as_slice(), format)?;
     // A file the whole-index reader does not read as Git writes one is a decline, and the `?` is that answer.
-    let index = parse_full_index(bytes.as_slice(), name_length(format))?;
+    let reading = parse_full_index(bytes.as_slice(), name_length(format))?;
     let mut held: BTreeMap<Vec<u8>, FullEntry> = BTreeMap::new();
-    for entry in index.entries {
+    for entry in reading.entries {
         // The path is the key and the entry keeps its own copy, so the map answers a lookup and a caller reads its stat.
         let path: Vec<u8> = entry.path.clone();
         held.insert(path, entry);

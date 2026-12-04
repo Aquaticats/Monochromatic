@@ -261,9 +261,10 @@ fn with_carried(
         }
         merged.push(carried[at_carried].clone());
         // An entry at the carried path is the one this entry replaces, and it is not written twice.
-        match held.get(at_held) {
-            Some(held_one) if held_one.path == carried[at_carried].path => at_held += 1,
-            _ => {}
+        if let Some(held_one) = held.get(at_held)
+            && held_one.path == carried[at_carried].path
+        {
+            at_held += 1;
         }
         at_carried += 1;
     }
