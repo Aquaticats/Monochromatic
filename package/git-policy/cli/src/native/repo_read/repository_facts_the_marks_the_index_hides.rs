@@ -10,7 +10,8 @@
 //!  the run of 2026-11-15 put a same-length edit behind `--assume-unchanged`,
 //!  restored the modification time,
 //!  and a wrapped `git reset --hard` replaced it with no refusal.
-//!  So the bytes are what decides, never a time:
+//!  So the bytes are what decides,
+//!  never a time:
 //!  the file is hashed the way Git hashes it when it fills the index,
 //!  which applies the repository's own filters and line-ending rules,
 //!  and a file that is not there is nothing to lose.
@@ -121,7 +122,8 @@ fn marked_entries_arguments(global_prefix: &[OsString]) -> Vec<OsString> {
 ///   Each record is `<mark> <mode> <object> <stage>` and then a tab and the path,
 ///  lowercased letters are the entries the index marks assume-unchanged,
 ///  and `S`/`s` are the ones it marks skip-worktree;
-///  an answer shaped otherwise is a failure, never an empty listing.
+///  an answer shaped otherwise is a failure,
+///  never an empty listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,7 +298,8 @@ fn chunks_of(pending: &[MarkedEntry]) -> Vec<&[MarkedEntry]> {
 ///   A path with no file at all holds nothing the form could lose,
 ///  which is what a sparse checkout's skip-worktree entries are;
 ///  a link whose entry is a file (or the other way round) is a change of its own;
-///  and a regular file is compared by its hash, which is the only reading a restored time cannot fool.
+///  and a regular file is compared by its hash,
+///  which is the only reading a restored time cannot fool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -377,7 +380,8 @@ fn held_object(
 }
 
 /// What:
-///  For each pending entry, whether the worktree's bytes hash to something other than its entry's object,
+///  For each pending entry,
+///  whether the worktree's bytes hash to something other than its entry's object,
 ///  in one query per bounded chunk.
 ///  `&[MarkedEntry]` borrows the paths and the object each is compared against.
 /// Why:
@@ -484,7 +488,9 @@ pub(super) fn is_tab(byte: &u8) -> bool {
 /// What:
 ///  Whether a byte separates two fields of an entry's header.
 /// Why:
-///  The mark, the mode, the object and the stage are separated by single spaces.
+///  The mark,
+///  the mode,
+///  the object and the stage are separated by single spaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

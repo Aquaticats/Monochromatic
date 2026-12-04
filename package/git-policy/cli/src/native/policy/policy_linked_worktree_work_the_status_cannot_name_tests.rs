@@ -53,7 +53,8 @@ fn a_hard_reset() -> Vec<OsString> {
 }
 
 /// What:
-///  One form's refusal, asked of a scripted provider in the main worktree.
+///  One form's refusal,
+///  asked of a scripted provider in the main worktree.
 ///  `&mut ScriptedFacts` lends the script so its answers and its question log can be read afterwards.
 /// Why:
 ///  Every arm asks the same question with a different script,
@@ -81,8 +82,8 @@ fn refused_by_scripted_facts(
 /// What:
 ///  Whether one finding carries the code every refusal of this policy uses.
 /// Why:
-///  The sentence, the code and the audit line are what make this the same refusal a person meets for every
-///  other form.
+///  The sentence,
+///  the code and the audit line are what make this the same refusal a person meets for every other form.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

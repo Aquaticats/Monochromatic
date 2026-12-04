@@ -205,7 +205,8 @@ fn a_recorded_submodule_that_is_not_checked_out_is_asked_nothing() {
 ///  because `git config --get` reads the global and system scopes there.
 /// Why:
 ///  Git recurses when `submodule.recurse` is true and the region says nothing
-///  (measured with Git 2.56.1: `reset --hard other` then replaced a submodule's tracked edit),
+///  (measured with Git 2.56.1:
+///  `reset --hard other` then replaced a submodule's tracked edit),
 ///  so a silent region must never be read as "no" without this question.
 ///
 /// In TS you'd write (pseudocode):

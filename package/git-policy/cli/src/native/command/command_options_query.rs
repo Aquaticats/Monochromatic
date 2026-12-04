@@ -86,8 +86,8 @@ pub fn is_stated(
 ///  and `--recurse-submodules=no` and `--no-recurse-submodules` both leave Git not recursing while
 ///  `--recurse-submodules=yes` and a bare `--recurse-submodules` make it recurse,
 ///  and Git applies the last use alone
-///  (measured with Git 2.56.1: `--recurse-submodules=no` left a submodule's tracked edit standing and
-///  `--recurse-submodules=yes` replaced it;
+///  (measured with Git 2.56.1:
+///  `--recurse-submodules=no` left a submodule's tracked edit standing and `--recurse-submodules=yes` replaced it;
 ///  `=on-demand` and `=maybe` are `fatal: bad recurse-submodules argument`).
 ///
 /// In TS you'd write (pseudocode):

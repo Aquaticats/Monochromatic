@@ -338,3 +338,8 @@ pub mod unported;
 ///  never in the release build.
 #[cfg(test)]
 pub(crate) mod policy_test_support;
+
+/// The scripted provider's answers to the facts interface;
+///  never in the release build.
+#[cfg(test)]
+pub(crate) mod policy_test_support_answers;

@@ -3624,7 +3624,8 @@ fn a_deletion_of_a_revision_that_is_no_branch_leaves_no_line() {
 /// Why:
 ///   A forced form writes the tree it names into the worktree,
 ///  and the paths where the worktree holds an entry Git did not put there are exactly the ones
-///  the tracked-only status cannot see: an untracked file at a path `topic` tracks,
+///  the tracked-only status cannot see:
+///  an untracked file at a path `topic` tracks,
 ///  and a nested repository at a path `topic` holds as a file.
 fn repository_with_entries_git_did_not_put_there(
     fixture: &Fixture,
@@ -3669,9 +3670,14 @@ fn repository_with_entries_git_did_not_put_there(
 /// Why:
 ///  The status the guard reads asks for tracked changes only,
 ///  so a file Git did not put there is invisible to it,
-///  and `git restore --source`, a forced checkout, a forced switch, a `read-tree -u`,
+///  and `git restore --source`,
+///  a forced checkout,
+///  a forced switch,
+///  a `read-tree -u`,
 ///  a forced `mv` and a `checkout-index` all write that path from another tree.
-///  Real Git's own answers here are measured, in throwaway repositories, with Git 2.56.1:
+///  Real Git's own answers here are measured,
+///  in throwaway repositories,
+///  with Git 2.56.1:
 ///  `restore --source=topic -- b.txt` and `checkout -f topic` replace the untracked file,
 ///  `mv -f a.txt b.txt` replaces the untracked destination,
 ///  and `checkout-index -f --prefix=out/ --all` replaces `out/a.txt`.
@@ -3843,9 +3849,13 @@ fn a_linked_worktree_with_an_edit_the_index_mark_hides(
 ///  The status the guard reads lists nothing in this state,
 ///  so without the reading this control holds the form would run and the person's bytes would be gone.
 ///  Real Git's own answers here are measured with Git 2.56.1 in throwaway repositories:
-///  `reset --hard`, `checkout --force`, `switch --discard-changes`, `restore -- <path>`, `checkout -- <path>`,
-///  `read-tree --reset -u`, `checkout-index --force --all` and `rm --force` all replace or delete an
-///  assume-unchanged entry's file,
+///  `reset --hard`,
+///  `checkout --force`,
+///  `switch --discard-changes`,
+///  `restore -- <path>`,
+///  `checkout -- <path>`,
+///  `read-tree --reset -u`,
+///  `checkout-index --force --all` and `rm --force` all replace or delete an assume-unchanged entry's file,
 ///  `checkout-index --force --all` leaves a skip-worktree entry's file alone while the same form with
 ///  `--ignore-skip-worktree-bits` replaces it,
 ///  and `reset --keep` leaves the edit.
@@ -4077,11 +4087,14 @@ fn a_linked_worktree_with_a_submodules_own_edit(fixture: &Fixture) -> (PathBuf, 
 ///  The outer status lists nothing while `submodule.sub.ignore=all` stands,
 ///  so the guard measured a clean worktree and the form wrote the submodule to the commit the target tree records.
 ///  Real Git's own answers here are measured with Git 2.56.1 in throwaway repositories of this shape:
-///  `checkout --force --recurse-submodules`, `switch --discard-changes --recurse-submodules`,
-///  `reset --hard --recurse-submodules`, `read-tree --reset -u --recurse-submodules`,
+///  `checkout --force --recurse-submodules`,
+///  `switch --discard-changes --recurse-submodules`,
+///  `reset --hard --recurse-submodules`,
+///  `read-tree --reset -u --recurse-submodules`,
 ///  `restore --recurse-submodules -- sub` and every one of those with `submodule.recurse=true` and no option
 ///  replace the submodule's tracked edit,
-///  and leave its untracked and ignored files where they are, which is why only tracked changes are asked about.
+///  and leave its untracked and ignored files where they are,
+///  which is why only tracked changes are asked about.
 #[test]
 fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
     let fixture: Fixture = fixture("discard-submodule-work");

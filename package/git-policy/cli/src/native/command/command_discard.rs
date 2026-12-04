@@ -71,7 +71,8 @@ const DRY_RUN: u16 = 1;
 /// Git prints the unpacked entries and returns before the index is written.
 const DEBUG_UNPACK: u16 = 2;
 /// The `-u`/`--update` row of `git read-tree`:
-/// only this flag writes worktree files, so only it can replace a file the index hides.
+/// only this flag writes worktree files,
+/// so only it can replace a file the index hides.
 pub(crate) const UPDATE: u16 = 3;
 /// The `--recurse-submodules` row of `git read-tree`:
 /// whether the read also moves each submodule's worktree.

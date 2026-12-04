@@ -3,8 +3,10 @@
 //!  which the guard has to read inside those submodules,
 //!  because the outer status is not the question.
 //! Why:
-//!  `git checkout --force --recurse-submodules <tree>`, `git switch --discard-changes --recurse-submodules <tree>`,
-//!  `git reset --hard --recurse-submodules`, `git read-tree --reset -u --recurse-submodules <tree>`
+//!  `git checkout --force --recurse-submodules <tree>`,
+//!  `git switch --discard-changes --recurse-submodules <tree>`,
+//!  `git reset --hard --recurse-submodules`,
+//!  `git read-tree --reset -u --recurse-submodules <tree>`
 //!  and `git restore --recurse-submodules -- <submodule>` move each submodule to the commit the target tree records,
 //!  writing that submodule's own worktree,
 //!  and a repository that sets `submodule.<name>.ignore` hides what stands there from the outer status.
@@ -65,7 +67,8 @@ use std::ffi::OsString;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum RecursionIntoSubmodules {
-    /// The form writes no submodule's worktree, whatever its region says.
+    /// The form writes no submodule's worktree,
+    /// whatever its region says.
     NotThisForm,
     /// The form can,
     ///  and the region turned the recursion off with `--no-recurse-submodules` or `=no`.
@@ -158,7 +161,8 @@ pub(crate) fn recursion_into_submodules(
 ///  Whether a `git restore` region moves a submodule's worktree.
 /// Why:
 ///   `restore --recurse-submodules -- <submodule>` restored that submodule's worktree to the commit the
-///  superproject records, replacing its tracked edit (measured with Git 2.56.1),
+///  superproject records,
+///  replacing its tracked edit (measured with Git 2.56.1),
 ///  and `submodule.recurse` had the same effect,
 ///  so a region that never spells the option leaves the answer to the configuration.
 ///
@@ -196,7 +200,8 @@ fn restore_recursion(region: &[OsString]) -> RecursionIntoSubmodules {
     return answer;
 }
 
-/// One guard's reading of the five forms that can move a submodule, and the option that says so.
+/// One guard's reading of the five forms that can move a submodule,
+/// and the option that says so.
 #[cfg(test)]
 #[path = "rule_submodules_a_form_recurses_into_tests.rs"]
 mod tests;

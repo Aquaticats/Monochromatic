@@ -5,7 +5,8 @@
 //!  The guard reads the work inside a submodule only for the forms that would replace it,
 //!  so a form read the wrong way either asks a question for nothing
 //!  or lets a submodule's tracked edit go with no refusal.
-//!  Each expectation is Git's own behaviour, measured with Git 2.56.1 in throwaway repositories holding a
+//!  Each expectation is Git's own behaviour,
+//!  measured with Git 2.56.1 in throwaway repositories holding a
 //!  submodule whose worktree carried a tracked edit and whose `submodule.sub.ignore` was `all`.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,7 +24,8 @@ use std::ffi::OsString;
 /// What:
 ///  One region as the tokens the guard reads it as.
 /// Why:
-///  The rule reads the tokens after the command word, never the whole command line.
+///  The rule reads the tokens after the command word,
+///  never the whole command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,7 +162,8 @@ fn each_spelling_of_the_option_answers_what_it_asks_for() {
 ///  A clean deletes untracked and ignored files of the outer worktree,
 ///  a stash and an abort write none of a submodule's worktree,
 ///  the two forms that move `HEAD` make Git itself refuse a submodule it would have to rewrite,
-///  and `mv`, `rm` and `checkout-index` name their own paths.
+///  and `mv`,
+///  `rm` and `checkout-index` name their own paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

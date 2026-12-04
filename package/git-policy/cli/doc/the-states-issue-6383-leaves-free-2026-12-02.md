@@ -108,7 +108,9 @@ and this page's own round measured neither.
 
 - R2,
   an edit an index mark hides.
-  The guard now compares, itself, every tracked entry whose index mark hides it from `git status`,
+  The guard now compares,
+  itself,
+  every tracked entry whose index mark hides it from `git status`,
   hashing the worktree file the way Git hashes it when it fills the index,
   so the bytes decide and a modification time put back proves nothing.
   It asks only the forms Git writes such an entry over,
@@ -125,7 +127,8 @@ and this page's own round measured neither.
   The reading is `repo_read/repository_facts_the_marks_the_index_hides.rs`,
   the forms are decided in `command/rule_worktree_the_marks_the_index_hides.rs`,
   and the refusal is `policy/policy_linked_worktree_work_the_status_cannot_name.rs`,
-  which records one audit line and names the paths, the mark and the opt-out.
+  which records one audit line and names the paths,
+  the mark and the opt-out.
   Control:
   `discard::a_form_never_writes_over_an_edit_the_index_mark_hides`.
 - R6,

@@ -9,8 +9,7 @@
 //! Why:
 //!  `git status` says nothing about any of these entries,
 //!  so this reading is the whole evidence a refusal of them rests on,
-//!  and each arm is a state a person reaches with `git update-index --assume-unchanged` or
-//!  `--skip-worktree`.
+//!  and each arm is a state a person reaches with `git update-index --assume-unchanged` or `--skip-worktree`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

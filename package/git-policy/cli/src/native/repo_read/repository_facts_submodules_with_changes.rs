@@ -10,8 +10,10 @@
 //!  (a run of the unmerged branch of issue 6383 recorded `submodule.sub.ignore=all` hiding an edit that
 //!  `git checkout -f --recurse-submodules other` then replaced).
 //!  Measured with Git 2.56.1 in throwaway repositories:
-//!  `checkout -f --recurse-submodules`, `switch --discard-changes --recurse-submodules`,
-//!  `reset --hard --recurse-submodules`, `read-tree --reset -u --recurse-submodules` and
+//!  `checkout -f --recurse-submodules`,
+//!  `switch --discard-changes --recurse-submodules`,
+//!  `reset --hard --recurse-submodules`,
+//!  `read-tree --reset -u --recurse-submodules` and
 //!  `restore --recurse-submodules -- <submodule>` replace a submodule's tracked edits
 //!  and leave its untracked and ignored files where they are,
 //!  so only tracked changes are asked about here.
@@ -167,7 +169,8 @@ fn tracked_changes_in(
 ///  Whether this repository's own configuration turns the recursion into submodules on.
 /// Why:
 ///  Git recurses when `submodule.recurse` is true and the region never spelled `--recurse-submodules`
-///  (measured with Git 2.56.1: each of the five forms then replaced a submodule's tracked edit),
+///  (measured with Git 2.56.1:
+///  each of the five forms then replaced a submodule's tracked edit),
 ///  so a region that says nothing is answered by this key and not read as "no".
 ///  A key that is absent is Git's own exit status 1 and answers false;
 ///  any other failure is a failure and never a clean answer.

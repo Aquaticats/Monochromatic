@@ -6,7 +6,8 @@
 //!  The guard asks Git about the work behind a mark only for the forms that write it,
 //!  so a form read the wrong way either costs a Git question for nothing
 //!  or lets the person's bytes go with no refusal.
-//!  Each expectation here is Git's own behaviour, measured with Git 2.56.1 in throwaway repositories.
+//!  Each expectation here is Git's own behaviour,
+//!  measured with Git 2.56.1 in throwaway repositories.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,7 +24,8 @@ use std::ffi::OsString;
 /// What:
 ///  One region as the tokens the guard reads it as.
 /// Why:
-///  The rule reads the tokens after the command word, never the whole command line.
+///  The rule reads the tokens after the command word,
+///  never the whole command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,7 +295,10 @@ fn a_read_tree_writes_only_with_update_and_a_checkout_index_only_in_the_worktree
 /// Why:
 ///  `rm --force` deleted a marked file and `mv --force` replaced the marked destination
 ///  (measured with Git 2.56.1),
-///  while a clean, a stash, the two forms that only move `HEAD`, the two that write the index alone
+///  while a clean,
+///  a stash,
+///  the two forms that only move `HEAD`,
+///  the two that write the index alone
 ///  and every abort write no worktree file over an indexed entry.
 ///
 /// In TS you'd write (pseudocode):
@@ -357,7 +362,8 @@ fn the_forms_that_delete_or_replace_a_path_write_a_marked_entry() {
 ///  and a form added without an arm here would be read as writing nothing,
 ///  which is the answer that lets a loss through;
 ///  `RestoreWorktree` and `CheckoutPaths` restore or write whatever their paths name,
-///  `SwitchForce`, `Remove` and `Move` were decided as overwriting by the guard itself.
+///  `SwitchForce`,
+///  `Remove` and `Move` were decided as overwriting by the guard itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

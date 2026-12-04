@@ -144,7 +144,8 @@ pub trait RepositoryFacts {
     ///  and the paths this repository records as submodules.
     /// Asked before a form writes worktree files over such an entry,
     ///  and before a recursive form writes each submodule's worktree.
-    /// One listing of the index answers both, so the question costs one Git start.
+    /// One listing of the index answers both,
+    ///  so the question costs one Git start.
     fn index_work_no_status_names(
         &mut self,
         marks: MarksTheFormWritesOver,
@@ -249,8 +250,7 @@ pub trait RepositoryFacts {
 ///  because the index marks them.
 ///  A `struct` is a record with named fields.
 /// Why:
-///   `git status` does not compare the worktree copy of an entry the index marks assume-unchanged or
-///  skip-worktree,
+///   `git status` does not compare the worktree copy of an entry the index marks assume-unchanged or skip-worktree,
 ///  so the guard compares the bytes itself;
 ///  the two marks are written by different forms,
 ///  so each owns a list.
@@ -304,7 +304,8 @@ pub struct WorkNoStatusNames {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SubmoduleWork {
-    /// The submodule's path, from the top of the worktree the command runs in.
+    /// The submodule's path,
+    /// from the top of the worktree the command runs in.
     pub(crate) path: String,
     /// The tracked paths the submodule's own status lists as changed or deleted.
     pub(crate) changes: Vec<String>,

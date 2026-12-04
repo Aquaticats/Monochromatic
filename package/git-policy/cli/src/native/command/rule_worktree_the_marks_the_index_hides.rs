@@ -3,17 +3,22 @@
 //!  and so which changes of the worktree the guard has to compare itself,
 //!  because the status it reads will not.
 //! Why:
-//!  `git status` does not compare the worktree copy of an entry the index marks
-//!  assume-unchanged or skip-worktree,
-//!  so the policy's one dirtiness reading reports a clean worktree while such an entry holds the person's
-//!  bytes,
+//!  `git status` does not compare the worktree copy of an entry the index marks assume-unchanged or skip-worktree,
+//!  so the policy's one dirtiness reading reports a clean worktree while such an entry holds the person's bytes,
 //!  and a form that writes the worktree replaces them with no copy kept anywhere.
 //!  Which forms do so is Git's own behaviour,
 //!  measured with Git 2.56.1 in throwaway repositories:
-//!  `reset --hard`, a forced `checkout`, `checkout -- <path>`, `switch --discard-changes`, `restore`,
-//!  `read-tree --reset -u`, `checkout-index --force` in the worktree, `rm --force` and `mv --force`
-//!  all write over an assume-unchanged entry's file,
-//!  while `reset --keep`, `reset --merge`, `read-tree -m -u` and the two forms that only move `HEAD`
+//!  `reset --hard`,
+//!  a forced `checkout`,
+//!  `checkout -- <path>`,
+//!  `switch --discard-changes`,
+//!  `restore`,
+//!  `read-tree --reset -u`,
+//!  `checkout-index --force` in the worktree,
+//!  `rm --force` and `mv --force` all write over an assume-unchanged entry's file,
+//!  while `reset --keep`,
+//!  `reset --merge`,
+//!  `read-tree -m -u` and the two forms that only move `HEAD`
 //!  leave it alone or make Git refuse the command itself first.
 //!  A skip-worktree entry is written only by the spellings that name it:
 //!  `checkout --ignore-skip-worktree-bits -- <path>`,
@@ -169,7 +174,8 @@ pub(crate) fn marks_the_form_writes_over(
 ///  Whether a `git checkout` region names the entries the index marks skip-worktree.
 /// Why:
 ///   `checkout --ignore-skip-worktree-bits -- <path>` writes an entry Git otherwise leaves alone
-///  (measured with Git 2.56.1: it replaced the entry's file while `checkout -- <path>` refused the path),
+///  (measured with Git 2.56.1:
+///  it replaced the entry's file while `checkout -- <path>` refused the path),
 ///  and the row that says so is the checkout table's own.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,10 +192,11 @@ fn checkout_names_skip_worktree_entries(region: &[OsString]) -> bool {
 /// What:
 ///  Whether a `git restore` region names the entries the index marks skip-worktree.
 /// Why:
-///   `git restore` has no option table here, and its one spelling for those entries is
-///  `--ignore-skip-worktree-bits`,
+///   `git restore` has no option table here,
+///  and its one spelling for those entries is `--ignore-skip-worktree-bits`,
 ///  which Git accepts abbreviated and with no value
-///  (measured with Git 2.56.1: `restore --ignore-skip-worktree-bits -- f.txt` replaced a skip-worktree
+///  (measured with Git 2.56.1:
+///  `restore --ignore-skip-worktree-bits -- f.txt` replaced a skip-worktree
 ///  entry's file while `restore -- f.txt` refused the path).
 ///
 /// In TS you'd write (pseudocode):
@@ -267,7 +274,8 @@ fn names_the_worktree_itself(prefix: &[u8]) -> bool {
     }
 }
 
-/// One guard's reading of the option tables, its own region and the two spellings that write a
+/// One guard's reading of the option tables,
+///  its own region and the two spellings that write a
 ///  skip-worktree entry.
 #[cfg(test)]
 #[path = "rule_worktree_the_marks_the_index_hides_tests.rs"]
