@@ -30,13 +30,7 @@ The committed gallery holds 34 desktop views and 30 Android views,
 32 images per colour scheme,
 against the owner's "about 45" and "every user-visible state" (D141).
 The AVIF bar is still the owner's 90 in `SSIMULACRA2_THRESHOLD` (`readme-gallery/src/avif-settings.ts`);
-the answer that changes it to 85 is item 5.
-
-One thing on the desktop blocks the coverage round,
-and only the owner can do it:
-the emulator's crash-consent dialog has to be answered once,
-or every launch of that AVD copy stops before it opens its console port
-(`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`).
+the answer that changes it to 85 is item 4.
 
 The work log through 0.1.14 and the owner answers of 2026-12-02 that this page used to carry are moved:
 owner decisions to D135 to D142,
@@ -57,19 +51,13 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     the URL check,
     and a logged-out look at github.com (pairs side by side,
     three image pixels per CSS pixel).
-2.  The folder dialog in the nested session:
-    `browse/ctrl-shift-o` fails on every end-to-end run;
-    round `nested-wayland-session-file-chooser-dialog-maps-2026-12-04` diagnoses why a GTK window does not map there
-    and fixes it.
-    The failure and the probe that showed the dialog never maps are in
-    `doc/troubleshooting/nested-wayland-session-file-chooser-dialog-draws-no-window.md`.
-3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
+2.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
     waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
     unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
     in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
-4.  `markdown/autofix` for HTML images needs a `monochromatic-lint` release newer than 0.5.2-alpha.31;
+3.  `markdown/autofix` for HTML images needs a `monochromatic-lint` release newer than 0.5.2-alpha.31;
     until then the session runs the linter built from main for that step.
-5.  Owner answers of 2026-12-03T21:00:36-05:00,
+4.  Owner answers of 2026-12-03T21:00:36-05:00,
     to the questions asked through the question tool:
     the AVIF bar becomes 85 ("Change the bar to 85.",
     a free-text answer in place of keeping 90 or scoring at display size);
@@ -93,3 +81,7 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`);
     `doc/runbook/release-the-music-player.md` still names `Aquaticat/` URLs and the old mise route for the Android job.
+5.  Smaller items found on the way:
+    `capture:android` does not build the APK it installs;
+    Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
+    `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).
