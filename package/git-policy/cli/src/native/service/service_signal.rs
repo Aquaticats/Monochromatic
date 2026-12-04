@@ -92,7 +92,9 @@ static ON_STREAM: AtomicBool = AtomicBool::new(false);
 
 /// Whether the plain line is written beside the datagram,
 /// decided before any signal:
-/// it is, when the service's standard error is a file of its own and a journal is there to take the entry.
+/// it is,
+/// when the service's standard error is a file of its own,
+/// and a journal is there to take the entry.
 static ALSO_PLAIN: AtomicBool = AtomicBool::new(false);
 
 /// The words before the message in a native entry:
@@ -262,12 +264,15 @@ pub fn signal_datagram(
 /// Why:
 ///   A service whose standard error is a file of its own keeps every line in that file,
 ///  and the exit is the last of them:
-///  a handler that sent only the datagram left a file holding `started` and `ready` and no reason the service stopped,
+///  a handler that sent only the datagram left a file holding `started` and `ready` only,
 ///  which a run of the unmerged branch of this rebuild met (issue 6386).
-///  A service whose standard error is the journal's stream writes the plain line only where the datagram could not be
-///  sent,
-///  so the journal holds its exit once.
-///  The answer is built here, apart from the handler, so a control reads it without sending a signal.
+///  Where the stream is the journal's,
+///  the exit is written once:
+///  the datagram when it can be sent,
+///  and the plain line only where it could not be.
+///  The handler has no sink to ask,
+///  so its answer is built here,
+///  and a control reads it without sending a signal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

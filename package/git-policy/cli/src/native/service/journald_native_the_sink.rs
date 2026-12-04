@@ -183,8 +183,9 @@ impl Sink {
     ///  the look at the socket does,
     ///  and every line is then written twice,
     ///  once as a datagram and once as the plain line.
-    ///  The socket opens only where the stream is not the journal: on the stream every entry already reaches the
-    ///  journal, and a second copy would double the service's lines there.
+    ///  The socket opens only where the stream is not the journal:
+    ///  on the stream every entry already reaches the journal,
+    ///  and a second copy would double the service's lines there.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -250,7 +251,8 @@ impl Sink {
     /// Why:
     ///   The signal handler has no sink to ask,
     ///  and it writes the service's exit line the way every other line of the service is written;
-    ///  this answer is taken once, before any signal arrives (`service_signal.rs`).
+    ///  this answer is taken once,
+    ///  before any signal arrives (`service_signal.rs`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

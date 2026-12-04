@@ -2801,8 +2801,8 @@ fn a_service_stopped_by_a_signal_sends_its_exit_on_the_native_socket() {
 /// Why:
 ///  A run of the unmerged branch of this rebuild (issue 6386) met the loss this control mends:
 ///  a service whose standard error was a file left a log holding `started` and `ready` and no exit line,
-///  because the signal handler sent the exit to the journal alone and the sink wrote the plain line of every
-///  other entry.
+///  because the signal handler sent the exit to the journal alone,
+///  and the sink wrote the plain line of every other entry.
 ///  A person reading that file after a failed commit read a log that stopped before the reason.
 ///  The same control passed in a container that holds no journal socket,
 ///  so the file kept the plain line there by another route and the loss reached the branch unseen.

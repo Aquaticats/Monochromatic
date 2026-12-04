@@ -243,7 +243,8 @@ fn a_journal_stream_sends_the_entry_as_a_datagram() {
 /// even when the variable is set.
 /// This is the decision `Sink::choose` makes from the stream alone;
 /// the sink of a process also asks the journal's socket there (`Sink::for_a_process`),
-/// and the plain copy it then keeps, and what a file that takes nothing costs the journal,
+/// and the plain copy it then keeps,
+/// and what a file that takes nothing costs the journal,
 /// are the two controls below.
 #[test]
 fn standard_error_that_is_not_the_journal_keeps_the_plain_line() {
