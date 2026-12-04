@@ -280,8 +280,8 @@ fn the_toast_button_rings_are_pills_and_circles_inside_the_card_for_an_error_and
         .set_feedback_items(ModelRc::new(VecModel::from(items)));
     rendered.wait(300);
     // The error card comes first, then the undo card; each has an action pill and a dismiss circle. The error card keeps
-    // the theme's primary pair, and the undo card is the inverse surface, whose controls draw the pill's own pair
-    // (D8 as amended on 2026-12-04, D117).
+    // the theme's primary pair, and the undo card is the inverse surface, whose controls draw the inverse primary near
+    // and the pill's own fill around it (D8 as amended on 2026-12-04, D117 as amended on 2026-12-04).
     for turn in 0..2 {
         for (label, id, inset) in [
             ("feedback-action", "FeedbackOverlay::action-target", (0.0, 4.0)),

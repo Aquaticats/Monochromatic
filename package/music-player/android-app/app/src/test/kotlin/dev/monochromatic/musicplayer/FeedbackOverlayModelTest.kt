@@ -215,7 +215,7 @@ class FeedbackOverlayModelTest {
 
     // What:     `thePillRingsInsideItsEdgeInTheInversePair` pins where the pill's focus ring is drawn and in which roles.
     // Why:      D117's pair in `primary` reaches only 1.73 to 1 on the light pill, so the ring must be the pill's own
-    //           content and fill pair drawn inside the control, where every pixel of it lies on the pill.
+    //           surface pair drawn inside the control, where every pixel of it lies on the pill.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -234,5 +234,34 @@ class FeedbackOverlayModelTest {
         val errorRing: FeedbackRing = feedbackRing(FeedbackKind.ERROR)
         assertEquals(FocusRingPlacement.OUTSIDE, errorRing.placement)
         assertEquals(FocusRingColors.SURFACE, errorRing.colors)
+    }
+
+    // What:     `theInverseRingPairIsTheInversePrimaryNearAndThePillAroundIt` resolves the two named ring pairs.
+    // Why:      D117 as amended on 2026-12-04 gives the pill's controls the inverse primary near and the inverse surface
+    //           around it, and a test of the name alone cannot see which roles a name resolves to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the inverse ring pair", () => { ... });
+    // ```
+    /** Confirms the inverse pair is the inverse primary near and the inverse surface around it, in both appearances. */
+    @Test
+    fun theInverseRingPairIsTheInversePrimaryNearAndThePillAroundIt() {
+        for (root in roots) {
+            /** Roles derived from this root. */
+            val palette: ThemePalette = deriveRoles(root)
+            for (dark in listOf(true, false)) {
+                /** Material scheme of this appearance, as the app builds it. */
+                val scheme: ColorScheme = playerColorScheme(palette, dark)
+                /** The pair the pill's controls draw. */
+                val inverse: FocusRingRolePair = focusRingRolePair(FocusRingColors.INVERSE, scheme)
+                assertEquals("inverse near ring dark=$dark for ${root?.toHex()}", scheme.inversePrimary, inverse.near)
+                assertEquals("inverse outer ring dark=$dark for ${root?.toHex()}", scheme.inverseSurface, inverse.outer)
+                /** The pair every other control draws. */
+                val surface: FocusRingRolePair = focusRingRolePair(FocusRingColors.SURFACE, scheme)
+                assertEquals("surface near ring dark=$dark for ${root?.toHex()}", scheme.primary, surface.near)
+                assertEquals("surface outer ring dark=$dark for ${root?.toHex()}", scheme.onPrimary, surface.outer)
+            }
+        }
     }
 }

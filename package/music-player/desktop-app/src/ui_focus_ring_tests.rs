@@ -76,16 +76,17 @@ pub(crate) fn roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
 }
 
 /// What:
-/// `inverse_roles_of` gives the `inverse-on-surface` and `inverse-surface` roles of the window's current scheme as
+/// `inverse_roles_of` gives the `inverse-primary` and `inverse-surface` roles of the window's current scheme as
 /// `[red, green, blue]` each.
 /// Why:
 /// the Undo and notice pill is the inverse surface (D8 as amended on 2026-12-04),
-/// and its controls draw the pill's own content color near and the pill's own fill around it,
+/// and its controls draw the inverse primary near and the pill's own fill around it,
+/// which is the pair D117's amendment of 2026-12-04 gives that pill,
 /// because `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one.
 pub(crate) fn inverse_roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
     let theme = rendered.app.global::<crate::Theme>();
     let (near, outer) = (
-        theme.get_inverse_on_surface(),
+        theme.get_inverse_primary(),
         theme.get_inverse_surface(),
     );
     return (
@@ -431,7 +432,7 @@ pub(crate) struct Case<'a> {
     /// None finds it by the ring.
     pub nth: Option<usize>,
     /// True for an element on the inverse surface,
-    /// whose ring draws the surface's own content color near and its own fill around it
+    /// whose ring draws the inverse primary near and the pill's own fill around it
     /// instead of the theme's primary and on-primary pair.
     pub inverse_ring: bool,
 }

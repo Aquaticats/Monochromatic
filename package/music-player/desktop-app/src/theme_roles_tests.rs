@@ -418,8 +418,12 @@ fn text_states(set: &RoleSet) -> Vec<TextState> {
 /// which no other pair names,
 /// so the check needs both schemes at once.
 /// The pill's surface is the scheme's on-surface and its content the scheme's canvas,
-/// which is what the inverse roles are,
-/// and its controls draw the content color near and the pill's own fill around it (D117).
+/// which is what the inverse roles are.
+/// Each control tints its hover and pressed layer with its own content color,
+/// as Material 3's snackbar does,
+/// so the text's pairs sit on a layer of the content color and the action's on one of the action color.
+/// Its controls draw the action color near and the pill's own fill around it (D117,
+/// amended 2026-12-04).
 fn pill_states(
     set: &RoleSet,
     other: &RoleSet,
@@ -434,30 +438,44 @@ fn pill_states(
         ("pressed", PRESSED_ALPHA),
     ];
     for (layer_name, alpha) in layers {
-        let layered: Srgb8 = if alpha == 0.0 {
+        // What:     `composite_over(content, alpha, surface)` blends the text control's own color over the pill, and
+        //           `composite_over(action, alpha, surface)` does the same for the action control's.
+        // Why:      a control's hover and pressed layer takes the color of the control's own content, which is what the
+        //           apps draw and what Material 3's snackbar does, so each pair is measured on the layer under it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const layered = (tint: Rgb): Rgb => (alpha === 0 ? surface : compositeOver(tint, alpha, surface));
+        // ```
+        let text_layered: Srgb8 = if alpha == 0.0 {
             surface
         } else {
             composite_over(content, alpha, surface)
+        };
+        let action_layered: Srgb8 = if alpha == 0.0 {
+            surface
+        } else {
+            composite_over(action, alpha, surface)
         };
         push_state(
             &mut states,
             &format!("the pill's text on the inverse surface, {layer_name}"),
             content,
-            layered,
+            text_layered,
             4.5,
         );
         push_state(
             &mut states,
             &format!("the pill's action on the inverse surface, {layer_name}"),
             action,
-            layered,
+            action_layered,
             4.5,
         );
     }
     push_state(
         &mut states,
         "the pill's near ring on the inverse surface",
-        content,
+        action,
         surface,
         3.0,
     );
@@ -465,7 +483,7 @@ fn pill_states(
         &mut states,
         "the pill's outer ring on its near ring",
         surface,
-        content,
+        action,
         3.0,
     );
     return states;

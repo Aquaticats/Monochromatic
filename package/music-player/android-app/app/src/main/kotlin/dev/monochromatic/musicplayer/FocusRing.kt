@@ -98,34 +98,59 @@ internal enum class FocusRingColors {
     /** The pair D117 names: the accent near and its content color around it. */
     SURFACE,
 
-    /** The inverse pair: the surface's content color near and the surface's own fill around it. */
+    /** The inverse pair: the inverse primary near and the surface's own fill around it. */
     INVERSE,
+}
+
+// What:     `internal class FocusRingRolePair(near, outer)` holds the two color roles one ring draws.
+// Why:      The ring's two colors are resolved from the theme in one place, so a JVM test can read the pair a named
+//           choice gives without a Compose runtime.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FocusRingRolePair = { near: Color; outer: Color };
+// ```
+/** The near ring's color and the outer ring's color, resolved from one appearance's roles. */
+internal class FocusRingRolePair(
+    /** Color of the near ring, the 2 dp band flush against the control. */
+    val near: Color,
+    /** Color of the outer ring, the 1 dp band around the near ring. */
+    val outer: Color,
+)
+
+// What:     `internal fun focusRingRolePair(colors, scheme)` resolves which two theme roles a ring takes.
+// Why:      One function holds the mapping, so the drawing below and the JVM test ask the same place for it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function focusRingRolePair(colors: FocusRingColors, scheme: ColorScheme): FocusRingRolePair {
+//   if (colors === "surface") return { near: scheme.primary, outer: scheme.onPrimary };
+//   return { near: scheme.inverseOnSurface, outer: scheme.inverseSurface };
+// }
+// ```
+/** Returns the two role colors the ring pair [colors] takes in [scheme]. */
+internal fun focusRingRolePair(colors: FocusRingColors, scheme: ColorScheme): FocusRingRolePair = when (colors) {
+    FocusRingColors.SURFACE -> FocusRingRolePair(near = scheme.primary, outer = scheme.onPrimary)
+    FocusRingColors.INVERSE -> FocusRingRolePair(near = scheme.inverseOnSurface, outer = scheme.inverseSurface)
 }
 
 // What:     `private fun currentFocusRingStyle(colors)` builds the ring of one role pair from the current theme.
 // Why:      The widths, the gap and the square-corner radius are the same for every control, so only the two colors
-//           differ between the pairs.
+//           differ between the pairs, and those come from `focusRingRolePair`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function currentFocusRingStyle(colors: FocusRingColors): FocusRingStyle {
-//   const scheme = MaterialTheme.colorScheme;
-//   const nearColor = colors === "surface" ? scheme.primary : scheme.inverseOnSurface;
-//   const outerColor = colors === "surface" ? scheme.onPrimary : scheme.inverseSurface;
-//   return { spec: FIREFOX_RING_SPEC, nearColor, outerColor };
+//   const { near, outer } = focusRingRolePair(colors, MaterialTheme.colorScheme);
+//   return { spec: FIREFOX_RING_SPEC, nearColor: near, outerColor: outer };
 // }
 // ```
 /** Returns the Firefox ring style, with its two colors taken from the theme pair [colors] names. */
 @Composable
 private fun currentFocusRingStyle(colors: FocusRingColors): FocusRingStyle {
-    /** Roles of the appearance in use. */
-    val scheme: ColorScheme = MaterialTheme.colorScheme
-    /** Color of the near ring: the accent on an ordinary surface, the surface's content color on the inverse one. */
-    val nearColor: Color = if (colors == FocusRingColors.SURFACE) scheme.primary else scheme.inverseOnSurface
-    /** Color of the outer ring: the accent's content on an ordinary surface,
-     * the surface's own fill on the inverse one. */
-    val outerColor: Color = if (colors == FocusRingColors.SURFACE) scheme.onPrimary else scheme.inverseSurface
-    return FocusRingStyle(spec = FIREFOX_RING_SPEC, nearColor = nearColor, outerColor = outerColor)
+    /** The two role colors this pair takes in the appearance in use. */
+    val roles: FocusRingRolePair = focusRingRolePair(colors, MaterialTheme.colorScheme)
+    return FocusRingStyle(spec = FIREFOX_RING_SPEC, nearColor = roles.near, outerColor = roles.outer)
 }
 // What:     `internal fun Modifier.keyboardFocusRing(visible, shape, placement)` draws the ring for a focused list.
 // Why:      An entry of a one-stop list (a row, a rail cell, a folder name) cannot be focused by itself, so the list

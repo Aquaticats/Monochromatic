@@ -176,16 +176,19 @@ class ThemeRolesTest {
     //           layers its controls carry.
     // Why:      The pill is the one surface the window lays out besides the four above, and its action takes the other
     //           scheme's primary, which no other pair names, so the check needs both schemes at once. Its surface is the
-    //           scheme's on-surface and its content the scheme's canvas, which is what the inverse roles are.
+    //           scheme's on-surface and its content the scheme's canvas, which is what the inverse roles are. Each
+    //           control tints its own layer with its own content colour, as Material 3's snackbar does, so the action's
+    //           pairs sit on a layer of the action colour. Its rings are the inverse primary near and the pill's own
+    //           fill around it (D117 as amended on 2026-12-04).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const pillStates = (set: RoleSet, other: RoleSet): TextState[] => [
     //   { label: "pill text on the inverse surface", foreground: set.canvas, background: set.onSurface, minimum: 4.5 },
     //   { label: "pill action on the inverse surface", foreground: other.primary, background: set.onSurface, minimum: 4.5 },
-    //   /* ... the same under the hover and pressed layers ... */
-    //   { label: "pill near ring on the inverse surface", foreground: set.canvas, background: set.onSurface, minimum: 3 },
-    //   { label: "pill outer ring on its near ring", foreground: set.onSurface, background: set.canvas, minimum: 3 },
+    //   /* ... the same under the hover and pressed layers, each in its control's own colour ... */
+    //   { label: "pill near ring on the inverse surface", foreground: other.primary, background: set.onSurface, minimum: 3 },
+    //   { label: "pill outer ring on its near ring", foreground: set.onSurface, background: other.primary, minimum: 3 },
     // ];
     // ```
     /** Every pair the Undo and notice pill draws in one scheme, whose action is [other]'s primary. */
@@ -198,13 +201,15 @@ class ThemeRolesTest {
         /** The pill's action label: the other scheme's primary, which is the inverse primary. */
         val action: Srgb8 = other.primary
         for ((name, alpha) in listOf("at rest" to 0.0, "hovered" to HOVER_ALPHA, "pressed" to PRESSED_ALPHA)) {
-            /** The pill's fill under the layer its controls carry. */
-            val layered: Srgb8 = if (alpha == 0.0) surface else compositeOver(content, alpha, surface)
-            states += TextState("the pill's text on the inverse surface, $name", content, layered, AA_TEXT)
-            states += TextState("the pill's action on the inverse surface, $name", action, layered, AA_TEXT)
+            /** The pill's fill under the layer the text control carries, which is the content colour. */
+            val textLayered: Srgb8 = if (alpha == 0.0) surface else compositeOver(content, alpha, surface)
+            /** The pill's fill under the layer the action control carries, which is the action colour. */
+            val actionLayered: Srgb8 = if (alpha == 0.0) surface else compositeOver(action, alpha, surface)
+            states += TextState("the pill's text on the inverse surface, $name", content, textLayered, AA_TEXT)
+            states += TextState("the pill's action on the inverse surface, $name", action, actionLayered, AA_TEXT)
         }
-        states += TextState("the pill's near ring on the inverse surface", content, surface, AA_NON_TEXT)
-        states += TextState("the pill's outer ring on its near ring", surface, content, AA_NON_TEXT)
+        states += TextState("the pill's near ring on the inverse surface", action, surface, AA_NON_TEXT)
+        states += TextState("the pill's outer ring on its near ring", surface, action, AA_NON_TEXT)
         return states
     }
 
