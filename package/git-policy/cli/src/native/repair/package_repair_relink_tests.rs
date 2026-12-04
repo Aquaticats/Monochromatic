@@ -10,6 +10,7 @@ use super::{
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
+    WrittenRecord,
     decode,
     encode,
     hand_over_with,
@@ -375,14 +376,17 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
 fn a_handed_over_relinks_line_names_the_queue_and_the_record() {
     let destination: PathBuf = PathBuf::from("/w/topic");
     let common: PathBuf = PathBuf::from("/w/repository/.git");
-    // The id the hand-over writes, taken from the producer that writes it rather than spelled here.
-    let record: String = object_name_of(destination.as_path(), "2026-12-04T00:00:00.000Z");
+    // The record the hand-over writes, as the queue files it: the id the producer builds, and the directory its states sit in.
+    let held: WrittenRecord = WrittenRecord {
+        work_dir: work_directory(common.as_path()),
+        id: object_name_of(destination.as_path(), "2026-12-04T00:00:00.000Z"),
+    };
     // The directory the record's four states live in.
     let queue: String = format!(
         "{}/{{pending,claimed,done,failed}}",
-        work_directory(common.as_path()).display()
+        held.work_dir.display()
     );
-    let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path());
+    let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
     let Outcome::Repaired {
         detail,
         ..
@@ -391,7 +395,7 @@ fn a_handed_over_relinks_line_names_the_queue_and_the_record() {
         panic!("a handed-over relink is the service's work: {finding:?}")
     };
     assert!(
-        detail.contains(record.as_str()),
+        detail.contains(held.id.as_str()),
         "the line names no record, so nothing tells a person what became of it: {detail}"
     );
     assert!(
@@ -400,7 +404,7 @@ fn a_handed_over_relinks_line_names_the_queue_and_the_record() {
     );
     let printed: String = render(destination.as_path(), &[finding], false);
     assert!(
-        printed.contains(record.as_str()) && printed.contains(queue.as_str()),
+        printed.contains(held.id.as_str()) && printed.contains(queue.as_str()),
         "the line the person reads names neither the record nor the queue: {printed}"
     );
 }
@@ -426,7 +430,7 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let written: RelinkEntry = entry(destination.as_path());
-    hand_over_with(
+    let held: WrittenRecord = hand_over_with(
         &git_context(),
         common.as_path(),
         destination.as_path(),
@@ -436,14 +440,14 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
     )
     .expect("a service took the record");
     let _heard: Vec<String> = service.finish();
-    let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
+    let pending: PathBuf = state_directory(held.work_dir.as_path(), PENDING);
     let queued: Vec<String> = pending_names(pending.as_path());
     assert_eq!(
-        queued.len(),
-        1,
+        queued,
+        vec![held.id.clone()],
         "the queue holds this add's own record: {queued:?}"
     );
-    let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path());
+    let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
     let Outcome::Repaired {
         detail,
         ..
@@ -452,12 +456,12 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
         panic!("a handed-over relink is the service's work: {finding:?}")
     };
     assert!(
-        detail.contains(queued[0].as_str()),
+        detail.contains(held.id.as_str()),
         "the line names a record the queue does not hold: {detail}"
     );
     let queue: String = format!(
         "{}/{{pending,claimed,done,failed}}",
-        work_directory(common.as_path()).display()
+        held.work_dir.display()
     );
     assert!(
         detail.contains(queue.as_str()),
@@ -679,7 +683,7 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
     std::fs::create_dir_all(&common).expect("the common directory");
     std::fs::create_dir_all(&destination).expect("the worktree");
     let written: RelinkEntry = entry(destination.as_path());
-    let told: Result<(), NotTaken> = hand_over_with(
+    let told: Result<WrittenRecord, NotTaken> = hand_over_with(
         &git_context(),
         common.as_path(),
         destination.as_path(),

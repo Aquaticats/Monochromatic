@@ -6697,11 +6697,13 @@ repair::package_repair_prewarm struct PrewarmEntry
 repair::package_repair_prewarm_job fn prewarm_awaiting
 repair::package_repair_relink field NotTaken::queued
 repair::package_repair_relink field NotTaken::reason
-repair::package_repair_relink fn QueuedRelink::take_back
+repair::package_repair_relink field WrittenRecord::id
+repair::package_repair_relink field WrittenRecord::work_dir
+repair::package_repair_relink fn WrittenRecord::take_back
 repair::package_repair_relink fn hand_over_to_the_service
 repair::package_repair_relink fn hand_over_with
 repair::package_repair_relink struct NotTaken
-repair::package_repair_relink struct QueuedRelink
+repair::package_repair_relink struct WrittenRecord
 repair::package_repair_relink_failure const FAILURE_DIRECTORY
 repair::package_repair_relink_failure fn forget
 repair::package_repair_relink_failure fn recall

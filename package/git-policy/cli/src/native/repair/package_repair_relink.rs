@@ -120,7 +120,9 @@ const TAG: &str = "packageRepairRelink";
 ///
 /// Ok:
 ///  A service holds the record,
-/// so the relinking is its work.
+/// so the relinking is its work,
+/// and the answer is the record the queue holds,
+/// named so the add's line can say where its progress shows.
 /// Err:
 ///  No service holds the record and none can be given it,
 /// so the add relinks the worktree itself;
@@ -137,7 +139,7 @@ pub fn hand_over_to_the_service(
     destination: &Path,
     entry: &RelinkEntry,
     start: &crate::start_directory::StartDirectory,
-) -> Result<(), NotTaken> {
+) -> Result<WrittenRecord, NotTaken> {
     return hand_over_with(
         context,
         common_dir,
@@ -171,7 +173,7 @@ pub fn hand_over_with(
     entry: &RelinkEntry,
     reach: &Reach<'_>,
     start: &crate::start_directory::StartDirectory,
-) -> Result<(), NotTaken> {
+) -> Result<WrittenRecord, NotTaken> {
     let item: WorkItem = item_of(common_dir, destination, entry, start).map_err(not_written)?;
     let work_dir: PathBuf = work_directory(common_dir);
     let id: String = item.id();
@@ -181,8 +183,11 @@ pub fn hand_over_with(
             // The id says this add's own record is already queued: the moment is part of the name, so no earlier add's
             //  record answers for this one. A record of this add that is not pending any more was claimed by a service,
             //  which knows what became of it.
-            return if pending_record(&work_dir, id.as_str()).exists() {
-                Ok(())
+            return if pending_record(work_dir.as_path(), id.as_str()).exists() {
+                Ok(WrittenRecord {
+                    work_dir,
+                    id,
+                })
             } else {
                 Err(NotTaken {
                     reason: format!(
@@ -220,7 +225,12 @@ pub fn hand_over_with(
                 None => wake_the_service(address, host.as_ref(), common_dir, reach.start_wait),
             };
             match reached {
-                Ok(()) => return Ok(()),
+                Ok(()) => {
+                    return Ok(WrittenRecord {
+                        work_dir,
+                        id,
+                    });
+                }
                 Err(reason) => reason,
             }
         }
@@ -238,7 +248,7 @@ pub fn hand_over_with(
     //  confines to the worktree the record was written for.
     return Err(NotTaken {
         reason,
-        queued: Some(QueuedRelink {
+        queued: Some(WrittenRecord {
             work_dir,
             id,
         }),
@@ -300,7 +310,7 @@ fn wake_the_service(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NotTaken = { reason: string; queued?: QueuedRelink };
+/// type NotTaken = { reason: string; queued?: WrittenRecord };
 /// ```
 #[derive(Debug)]
 pub struct NotTaken {
@@ -308,31 +318,34 @@ pub struct NotTaken {
     pub reason: String,
     /// The record still queued when one was written,
     /// taken back by the add after its own run.
-    pub queued: Option<QueuedRelink>,
+    pub queued: Option<WrittenRecord>,
 }
 
 /// What:
-///  A record still queued for a service,
-///  which the add's own run makes superfluous when it ends.
+///  The record one hand-over wrote, as the queue holds it:
+///  the id every state directory files it under,
+///  and the work directory those states live in.
 /// Why:
-///   Taking the record back is one unlink by its own id,
-/// and the claim a service makes moves the file out of `pending` in one rename,
-/// so this either wins and the claim finds nothing,
-/// or loses and the service owns the work.
+///   The add's line names the record a service was given,
+/// so the id must be the one the hand-over wrote and never one spelled again where the line is built;
+/// and a record no service took is taken back by the id the same answer carries,
+/// so the add's own run and a service's claim are one decision:
+/// one unlink against one rename,
+/// whichever wins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type QueuedRelink = { workDir: string; id: string };
+/// type WrittenRecord = { workDir: string; id: string };
 /// ```
 #[derive(Debug)]
-pub struct QueuedRelink {
-    /// The work directory the record sits in.
-    work_dir: PathBuf,
-    /// The record's id.
-    id: String,
+pub struct WrittenRecord {
+    /// The work directory the record's states live in.
+    pub work_dir: PathBuf,
+    /// The record's id, as every state directory of the queue names it.
+    pub id: String,
 }
 
-impl QueuedRelink {
+impl WrittenRecord {
     /// What:
     ///  Take the record back,
     ///  now that the add's own run has finished.
@@ -394,7 +407,7 @@ type ClientConfig = crate::service_client::ClientConfig;
 /// ```ts
 /// const handOverInAJob = ([context, commonDir, destination, entry]) => handOverToTheService(context, commonDir, destination, entry);
 /// ```
-pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<(), NotTaken> {
+pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<WrittenRecord, NotTaken> {
     let (context, common_dir, destination, entry, start): TheHandOver = state;
     return hand_over_to_the_service(
         &context,
