@@ -476,15 +476,15 @@ pub(crate) fn parse(text: &str) -> Option<ServerProcess> {
     // ```ts
     // const cut = text.trimEnd().split(' '); if (cut.length !== 2) return undefined;
     // ```
-    let (pid, identity) = text.trim_end().split_once(' ')?;
+    let (number, identity) = text.trim_end().split_once(' ')?;
     // What: `parse().ok()?` reads the number, or gives up on text that is not one.
     // Why: a file that holds something else at this name is not a note, and its pid must never reach a signal.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const number = Number(pid); if (!Number.isInteger(number)) return undefined;
+    // const pid = Number(number); if (!Number.isInteger(pid)) return undefined;
     // ```
-    let pid: i32 = pid.parse().ok()?;
+    let pid: i32 = number.parse().ok()?;
     // What: `to_string()` makes owned text of the borrowed identity, and `Some(...)` is the present variant of `Option`.
     // Why: the note's answer outlives the bytes it was read from.
     //

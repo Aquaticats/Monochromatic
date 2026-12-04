@@ -210,7 +210,7 @@ fn still_running_after(
 #[cfg(target_os = "linux")]
 fn the_service_the_note_names_is_ended_through_the_handle() {
     let root: std::path::PathBuf = fixture("ended-sent");
-    let mut service: Child = a_process_to_end();
+    let service: Child = a_process_to_end();
     let pid: i32 = i32::try_from(service.id()).expect("a process number fits a note");
     let _note: std::path::PathBuf = note_for(root.as_path(), INSTANCE, pid);
     assert_eq!(
@@ -231,6 +231,18 @@ fn the_service_the_note_names_is_ended_through_the_handle() {
         std::os::unix::process::ExitStatusExt::signal(&ended),
         Some(libc::SIGKILL),
         "the signal the door sends is the one that ended it"
+    );
+    // What: `end_the_service_the_note_names` is the question a person's own stop and a removed worktree ask.
+    // Why: it answers yes for the two endings that leave no service behind, and this note's process is gone now,
+    //      which is the answer that lets a journal be removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(endTheServiceTheNoteNames(folder, instance)).toBe(true);
+    // ```
+    assert!(
+        end_the_service_the_note_names(root.as_path(), INSTANCE),
+        "the question a person's stop asks answers yes once the note's process is gone"
     );
 }
 
