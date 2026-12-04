@@ -209,15 +209,27 @@
 //!   the session and the group it leads and the directory it changed to,
 //!   or the call that stopped it,
 //!   with the bound the parent reads it under and the handle the parent keeps.
-//! - `the_detached_child.rs`:
-//!   the child that takes the act out of the session of the command that asked:
+//! - `the_holds_a_control_plants_for_the_child.rs`:
+//!   what a control plants to hold a child of its own thread,
+//!   and the reading of this process's threads at the line of the fork,
+//!   with the two cells,
+//!   the values that put them back,
+//!   and the children a control owns,
+//!   all behind `#[cfg(test)]`.
+//! - `the_acts_the_child_makes.rs`:
+//!   what the child holds and does once the parent has handed it the request:
+//!   the request's shapes,
+//!   the constants that name where the child reads and goes,
+//!   the bounded wait on its line,
+//!   the two places a control can hold it,
 //!   the session it starts,
-//!   the directory outside the clone it changes to,
-//!   the hang-up signal it ignores,
-//!   the session leader and ancestors the request records,
-//!   the plan it rereads,
-//!   and the two files it files its answer and its lines in,
-//!   which are the traces a person reads afterwards.
+//!   the act it makes,
+//!   and the answer it files when a step stopped it.
+//! - `the_detached_child.rs`:
+//!   the parent's side of the fork: the two refusals it answers,
+//!   the bound on the line the child says its session in,
+//!   the reading of that line,
+//!   and the two readings a control takes of this process.
 //! - `the_tasks_a_holder_namespace_has.rs`:
 //!   the tasks of one holder namespace,
 //!   and which of them something shows to hold the clone through its working
@@ -463,6 +475,19 @@ pub(crate) mod the_recorded_set_a_forced_act_may_end;
 pub(crate) mod the_line_the_child_says_its_session_in;
 
 pub(crate) mod the_detached_child;
+
+/// What a control plants to hold a child of its own thread,
+/// and the reading of this process's threads at the line of the fork.
+#[cfg(test)]
+pub(crate) mod the_holds_a_control_plants_for_the_child;
+
+/// What the child holds and does once the parent has handed it the request:
+/// the request's shapes,
+/// the constants it reads by,
+/// the bounded wait on its line,
+/// the session it starts,
+/// and the act it makes.
+pub(crate) mod the_acts_the_child_makes;
 
 /// The six answers one stop of a locked holder's unit is built from,
 /// each a value a caller states.
