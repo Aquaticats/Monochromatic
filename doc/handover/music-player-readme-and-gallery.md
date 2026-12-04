@@ -73,11 +73,12 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     starts over once both have left,
     and on Android follows a longer system accessibility timeout on API 29 and later.
     It reaches users only with the next music player release.
-    The pause is shown by window and Robolectric tests that failed first with the hold planted out;
-    on a device it is not shown yet:
-    an emulator check of the accessibility timeout runs from the branch's worktree
-    and writes `android-emulator-accessibility-timeout-check-2026-12-04.log`
-    in `~/temp/agent/music-player-apps-undo-pill-timer-pauses-while-in-use-2026-12-04-scratch/keep/`.
+    The pause is shown by window and Robolectric tests that failed first with the hold planted out,
+    and the accessibility timeout on the Pixel 9 Pro Fold emulator image
+    (4.7 s with no timeout set against 29.0 s at 30 s;
+    the Android README,
+    "How long the pill stays");
+    neither has been tried on a physical device.
     On API 26 to 28 the pill keeps its own 4 s,
     where Compose's wrapper that Material 3 calls keeps a message with a control until it is dismissed
     while touch exploration is on;
