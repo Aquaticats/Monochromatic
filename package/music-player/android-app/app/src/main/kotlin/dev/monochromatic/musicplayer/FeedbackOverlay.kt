@@ -15,6 +15,9 @@ package dev.monochromatic.musicplayer
 // import { Column, Row, size } from "compose/foundation/layout";
 // ```
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -51,7 +54,14 @@ import androidx.compose.material3.TextButton
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 
 // What:     Imports from `androidx.compose.ui` bring in alignment, modifiers, colors, and semantics.
 // Why:      The overlay aligns text with icons and publishes each message as a polite live region.
@@ -62,6 +72,7 @@ import androidx.compose.runtime.key
 // ```
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -345,12 +356,16 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
  * The overlay takes no width of its own: the column wraps its widest message, so the caller's container is what bounds
  * it, and the overlay never reserves space in the content beneath it.
  * [onAction] receives the message id; the caller decides whether that action also dismisses the message.
+ * [onInUseChange] reports that the pointer is over a pill or that keyboard focus is inside it, and that neither is true
+ * once both have left, so the caller can stop and restart the pill's visible time (D8 as amended on 2026-12-04); the
+ * error message reports nothing, because D83 keeps its own timing.
  */
 @Composable
 fun feedbackOverlay(
     messages: List<FeedbackMessage>,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
+    onInUseChange: (id: String, inUse: Boolean) -> Unit = { _, _ -> },
 ) {
     // What:     `Column(...)` stacks the messages with the 16dp owner gap.
     // Why:      Column without a fill modifier wraps its widest child, which gives content width and left alignment,
@@ -376,6 +391,7 @@ fun feedbackOverlay(
                         message = message,
                         onDismiss = onDismiss,
                         onAction = onAction,
+                        onInUseChange = onInUseChange,
                         textBounds = textBounds,
                     )
                 }
@@ -391,6 +407,7 @@ fun feedbackOverlay(
 // ```ts
 // function feedbackMessageSurface(
 //   message: FeedbackMessage, onDismiss: (id: string) => void, onAction: (id: string) => void,
+//   onInUseChange: (id: string, inUse: boolean) => void,
 // ): UIElement;
 // ```
 /** Draws one message surface at its content width, announced politely when it appears. */
@@ -399,6 +416,7 @@ private fun feedbackMessageSurface(
     message: FeedbackMessage,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
+    onInUseChange: (id: String, inUse: Boolean) -> Unit,
     textBounds: Modifier = Modifier,
 ) {
     // What:     `val colors` takes this message's three colors from the theme roles its kind draws with.
@@ -435,6 +453,77 @@ private fun feedbackMessageSurface(
     // ```
     /** Placement and color pair of this message's focus rings. */
     val ring: FeedbackRing = feedbackRing(message.kind)
+    // What:     `interactionSource`, `hovered` and `focusInside` collect the two signals D8's amendment pauses on.
+    // Why:      The pill's visible time stops while the pointer is over it or keyboard focus is inside it, and both
+    //           signals exist only in composition, so the surface is where they are read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const interactionSource = useMemo(() => new MutableInteractionSource(), []);
+    // const hovered = useHovered(interactionSource);
+    // const [focusInside, setFocusInside] = useState(false);
+    // ```
+    /** Source of the pointer's hover reports for this surface. */
+    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
+    /** Whether the pointer is over this surface. */
+    val hovered: Boolean by interactionSource.collectIsHoveredAsState()
+    /** Whether keyboard focus is inside this surface, which is true while one of its controls holds focus. */
+    var focusInside: Boolean by remember { mutableStateOf(false) }
+    // What:     `inUse` is true while the pointer is over the pill or keyboard focus is inside it.
+    // Why:      The error message keeps its own timing (D83), so only a pill of this overlay reports being in use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inUse = message.kind.isPill && (hovered || focusInside);
+    // ```
+    /** Whether the user is on this message, which stops its visible time. */
+    val inUse: Boolean = message.kind.isPill && (hovered || focusInside)
+    // What:     `rememberUpdatedState(onInUseChange)` keeps the effect below reporting through the newest callback.
+    // Why:      The host's callback is a new lambda on every recomposition, and restarting the effect for that would
+    //           report the same state again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report = useRef(onInUseChange); report.current = onInUseChange;
+    // ```
+    /** The newest callback that reports whether this message is in use. */
+    val reportInUse: (id: String, inUse: Boolean) -> Unit by rememberUpdatedState(onInUseChange)
+    // What:     `LaunchedEffect(message.id, inUse)` reports each change, and `DisposableEffect` reports the surface
+    //           leaving the screen.
+    // Why:      A pill dismissed or expired while the pointer was over it would otherwise leave the caller holding a
+    //           stop that nothing ever releases.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { if (message.kind.isPill) report.current(message.id, inUse); }, [message.id, inUse]);
+    // useEffect(() => () => { if (message.kind.isPill) report.current(message.id, false); }, [message.id]);
+    // ```
+    if (message.kind.isPill) {
+        LaunchedEffect(message.id, inUse) {
+            reportInUse(message.id, inUse)
+        }
+        DisposableEffect(message.id) {
+            onDispose {
+                reportInUse(message.id, false)
+            }
+        }
+    }
+    // What:     `inUseModifier` adds the hover and focus readers to a pill and nothing to an error message.
+    // Why:      `hoverable` and `onFocusChanged` change no pixel and no layout, so they are added only where their
+    //           reports are read (D8 as amended on 2026-12-04; D83 leaves the error message alone).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inUseModifier = message.kind.isPill
+    //   ? [hoverable(interactionSource), onFocusChanged(setFocusInside)]
+    //   : [];
+    // ```
+    /** Modifier that reads the pointer's hover and the focus inside this surface, for a pill only. */
+    val inUseModifier: Modifier = if (message.kind.isPill) {
+        Modifier.hoverable(interactionSource).onFocusChanged { focusState -> focusInside = focusState.hasFocus }
+    } else {
+        Modifier
+    }
     /** Shape of the message container. */
     val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
     // A Surface would clip its children to the shape and cut off the focus ring of its buttons (D117), so the
@@ -443,6 +532,7 @@ private fun feedbackMessageSurface(
         modifier = Modifier
             .testTag(FEEDBACK_MESSAGE_TAG)
             .semantics { liveRegion = LiveRegionMode.Polite }
+            .then(inUseModifier)
             .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
             .background(color = container, shape = shape),
     ) {
