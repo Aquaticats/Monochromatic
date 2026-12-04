@@ -776,28 +776,8 @@ mod a_commit_reads_each_corrected_copy_once {
             said.contains(&format!("records {}\n", PATHS.len())),
             "every corrected copy is recorded: {said}"
         );
-        assert!(said.contains("install ok\n"), "the install ran: {said}");
-        for path in PATHS {
-            assert!(
-                said.contains(&format!("rewritten {path}\n")),
-                "{path} is rewritten: {said}"
-            );
-        }
-        assert!(
-            !said.contains("conflicted"),
-            "no copy is reported as one that changed: {said}"
-        );
         let starts: Vec<String> =
             crate::recording_git::recorded_starts(canonical.join(STARTS).as_path());
-        assert_eq!(
-            starts.len(),
-            1,
-            "the whole commit asks Git once, for the settled entries: {starts:?}"
-        );
-        assert!(
-            starts[0].starts_with("ls-files --stage"),
-            "the one start is the settled-entry listing: {starts:?}"
-        );
         // What: the tracer's lines for the calls that name a copy.
         // Why:  each line is one open of one copy, which is where its whole read starts.
         //
@@ -807,6 +787,35 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let traced: String =
             std::fs::read_to_string(opens.as_path()).expect("the tracer's own log of the opens");
+        // What: every fact this control judges, gathered before it asserts, so one red run names all of them.
+        // Why:  the object read and the third open are two costs of one shape, and a run that stopped at the
+        //       first would hide the second.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wrong: string[] = [];
+        // ```
+        let mut wrong: Vec<String> = Vec::new();
+        if !said.contains("install ok\n") {
+            wrong.push(format!("the install did not run: {said}"));
+        }
+        for path in PATHS {
+            if !said.contains(&format!("rewritten {path}\n")) {
+                wrong.push(format!("{path} was not rewritten: {said}"));
+            }
+        }
+        if said.contains("conflicted") {
+            wrong.push(format!("a copy was reported as one that changed: {said}"));
+        }
+        let listing: usize = starts
+            .iter()
+            .filter(|start| return start.starts_with("ls-files --stage"))
+            .count();
+        if starts.len() != 1 || listing != 1 {
+            wrong.push(format!(
+                "the whole commit must ask Git once, for the settled entries, and it asked: {starts:?}"
+            ));
+        }
         for path in PATHS {
             let name: String = canonical.join(path).display().to_string();
             let opened: usize = traced
@@ -816,11 +825,18 @@ mod a_commit_reads_each_corrected_copy_once {
                         && line.contains(name.as_str());
                 })
                 .count();
-            assert_eq!(
-                opened, OPENS_PER_COPY,
-                "{path} is opened once by the record and once by the install, and not a third time: {traced}"
-            );
+            if opened != OPENS_PER_COPY {
+                wrong.push(format!(
+                    "{path} must be opened once by the record and once by the install, and it was opened {opened} times"
+                ));
+            }
         }
+        assert!(
+            wrong.is_empty(),
+            "one commit's correction of {} copies:\n{}\nits Git starts: {starts:?}\nthe tracer's log:\n{traced}",
+            PATHS.len(),
+            wrong.join("\n")
+        );
         remove(root.as_path());
     }
 }
