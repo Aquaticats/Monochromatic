@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -35,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.HostKeyLayout
 import dev.monochromatic.musicplayer.core.PaneClearance
-import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.paneTextInsetDp
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 
@@ -99,39 +97,6 @@ internal fun paneStartInset(ordinary: Dp): Dp =
 @Composable
 internal fun paneEndInset(ordinary: Dp): Dp =
     paneTextInsetDp(ordinaryDp = ordinary.value, clearanceDp = LocalPaneEndClearance.current.value).dp
-
-// What:     `@Composable internal fun Modifier.feedbackOverlayWidth(...)` sizes the message overlay.
-// Why:      The overlay floats along the bottom edge across the whole window, so on the unfolded screen with a crease
-//           its text would cross the fold. It spans the left pane and ends at that pane's clearance instead; on the
-//           cover and on a screen without a crease it keeps the full width.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const feedbackOverlayWidth = (layout, creaseWidthPx) => unfoldedWithCrease ? leftPaneOnly : fullWidth;
-// ```
-/** Returns this modifier sized to the full width, or to the left pane before the crease when there is one. */
-@Composable
-internal fun Modifier.feedbackOverlayWidth(keyLayout: HostKeyLayout, creaseWidthPx: Float?): Modifier {
-    if (keyLayout != HostKeyLayout.UNFOLDED || creaseWidthPx == null) {
-        return this.fillMaxWidth()
-    }
-    /** Clearance of the left pane at the current density, which the overlay keeps free at its end. */
-    val clearance: PaneClearance = leftPaneClearance(
-        creaseWidthPx = creaseWidthPx,
-        density = LocalDensity.current.density,
-    )
-    return this.fillMaxWidth(LEFT_PANE_SHARE).padding(end = clearance.endDp.dp)
-}
-
-// What:     `private const val LEFT_PANE_SHARE: Float = 0.5f` is the share of the window the left pane takes.
-// Why:      D110 splits a creased window into exact halves.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const LEFT_PANE_SHARE = 0.5;
-// ```
-/** Share of the window width that the left pane takes on a creased unfolded screen. */
-private const val LEFT_PANE_SHARE: Float = 0.5f
 
 // What:     `@Composable internal fun rightPaneOnCreasedScreen(...)` draws a notice in the right pane only.
 // Why:      A notice centered over the whole window would sit on the crease, so on a creased unfolded screen it is
