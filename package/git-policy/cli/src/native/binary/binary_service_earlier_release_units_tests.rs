@@ -118,7 +118,7 @@ fn the_earlier_releases_running_service(
                 "--path",
                 socket.to_str().expect("UTF-8"),
             ])
-            .args(["--instance", instance])
+            .args(["--instance", instance, "--release", AN_OLDER_RELEASE])
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", root.join("home"))

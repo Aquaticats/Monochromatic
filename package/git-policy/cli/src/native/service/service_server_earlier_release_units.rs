@@ -364,7 +364,7 @@ pub(crate) fn retire_earlier_units(
     // ```ts
     // const removed = removeWhatThisProgramWrote([...ours, ...earlierLinks(runtimeDir, instance), ...sockets, ...noteOfThisInstance(runtimeDir, instance)]);
     // ```
-    let mut removed: Vec<PathBuf> = remove_what_this_program_wrote(
+    let removed: Vec<PathBuf> = remove_what_this_program_wrote(
         ours.into_iter()
             .chain(earlier_links(runtime_dir, instance))
             .chain(sockets)
