@@ -25,6 +25,7 @@ package dev.monochromatic.musicplayer
 // import { drawWithContent, onFocusChanged, inputMode, RippleThemeConfiguration } from "compose";
 // ```
 import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleThemeConfiguration
 import androidx.compose.foundation.interaction.InteractionSource
@@ -83,14 +84,45 @@ internal class FocusRingStyle(
     val outerColor: Color,
 )
 
-/** Returns the Firefox ring style, with its two colors taken from the current theme: primary, then on-primary. */
-@Composable
-private fun currentFocusRingStyle(): FocusRingStyle = FocusRingStyle(
-    spec = FIREFOX_RING_SPEC,
-    nearColor = MaterialTheme.colorScheme.primary,
-    outerColor = MaterialTheme.colorScheme.onPrimary,
-)
+// What:     `internal enum class FocusRingColors` names the two pairs of theme roles a focus ring can take.
+// Why:      D117 gives every control the Firefox pair, `primary` near and `on-primary` around it; the Undo and notice
+//           pill draws its own content color near and its own fill around it instead, because that pair does not
+//           contrast with the inverse surface the pill takes (D8 as amended on 2026-12-04).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FocusRingColors = "surface" | "inverse";
+// ```
+internal enum class FocusRingColors {
+    /** The pair D117 names: the accent near and its content color around it. */
+    SURFACE,
 
+    /** The inverse pair: the surface's content color near and the surface's own fill around it. */
+    INVERSE,
+}
+
+// What:     `private fun currentFocusRingStyle(colors)` builds the ring of one role pair from the current theme.
+// Why:      The widths, the gap and the square-corner radius are the same for every control, so only the two colors
+//           differ between the pairs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function currentFocusRingStyle(colors: FocusRingColors): FocusRingStyle {
+//   const scheme = MaterialTheme.colorScheme;
+//   return { spec: FIREFOX_RING_SPEC, nearColor: colors === "surface" ? scheme.primary : scheme.inverseOnSurface, outerColor: colors === "surface" ? scheme.onPrimary : scheme.inverseSurface };
+// }
+// ```
+/** Returns the Firefox ring style, with its two colors taken from the theme pair [colors] names. */
+@Composable
+private fun currentFocusRingStyle(colors: FocusRingColors): FocusRingStyle {
+    /** Roles of the appearance in use. */
+    val scheme: ColorScheme = MaterialTheme.colorScheme
+    /** Color of the near ring: the accent on an ordinary surface, the surface's content color on the inverse one. */
+    val nearColor: Color = if (colors == FocusRingColors.SURFACE) scheme.primary else scheme.inverseOnSurface
+    /** Color of the outer ring: the accent's content on an ordinary surface, the surface's own fill on the inverse one. */
+    val outerColor: Color = if (colors == FocusRingColors.SURFACE) scheme.onPrimary else scheme.inverseSurface
+    return FocusRingStyle(spec = FIREFOX_RING_SPEC, nearColor = nearColor, outerColor = outerColor)
+}
 // What:     `internal fun Modifier.keyboardFocusRing(visible, shape, placement)` draws the ring for a focused list.
 // Why:      An entry of a one-stop list (a row, a rail cell, a folder name) cannot be focused by itself, so the list
 //           marks the entry under its own ring with the same outline a focused button shows, and only while the last
@@ -113,7 +145,7 @@ internal fun Modifier.keyboardFocusRing(
     visible: Boolean,
     shape: Shape,
     placement: FocusRingPlacement = FocusRingPlacement.OUTSIDE,
-): Modifier = ringWhen(focused = { visible }, shape = shape, placement = placement)
+): Modifier = ringWhen(focused = { visible }, shape = shape, placement = placement, colors = FocusRingColors.SURFACE)
 
 // What:     `internal fun Modifier.focusRing(shape, placement)` draws the ring while focus is inside the element.
 // Why:      Buttons, icon buttons, text targets and menu rows take focus themselves; observing the focus below this
@@ -131,14 +163,19 @@ internal fun Modifier.keyboardFocusRing(
  *
  * @param shape the element's own shape, which the ring hugs.
  * @param placement outside the element (D117), or just inside its edge for an entry flush in a clipped list (D120).
+ * @param colors the pair of theme roles the two rings take (D117), or the inverse pair on the Undo and notice pill.
  */
 @Composable
-internal fun Modifier.focusRing(shape: Shape, placement: FocusRingPlacement = FocusRingPlacement.OUTSIDE): Modifier {
+internal fun Modifier.focusRing(
+    shape: Shape,
+    placement: FocusRingPlacement = FocusRingPlacement.OUTSIDE,
+    colors: FocusRingColors = FocusRingColors.SURFACE,
+): Modifier {
     /** Whether focus is inside the element. */
     var focused: Boolean by remember { mutableStateOf(false) }
     return this
         .onFocusChanged { state -> focused = state.hasFocus }
-        .ringWhen(focused = { focused }, shape = shape, placement = placement)
+        .ringWhen(focused = { focused }, shape = shape, placement = placement, colors = colors)
 }
 
 // What:     `internal fun Modifier.focusRingOf(interactionSource, shape)` draws the ring while a source reports focus.
@@ -159,7 +196,7 @@ internal fun Modifier.focusRing(shape: Shape, placement: FocusRingPlacement = Fo
 internal fun Modifier.focusRingOf(interactionSource: InteractionSource, shape: Shape): Modifier {
     /** Whether the source reports focus. */
     val focused: Boolean by interactionSource.collectIsFocusedAsState()
-    return ringWhen(focused = { focused }, shape = shape, placement = FocusRingPlacement.OUTSIDE)
+    return ringWhen(focused = { focused }, shape = shape, placement = FocusRingPlacement.OUTSIDE, colors = FocusRingColors.SURFACE)
 }
 
 /**
@@ -167,11 +204,16 @@ internal fun Modifier.focusRingOf(interactionSource: InteractionSource, shape: S
  * the ring after the element's own content, outside it, with no clip.
  */
 @Composable
-private fun Modifier.ringWhen(focused: () -> Boolean, shape: Shape, placement: FocusRingPlacement): Modifier {
+private fun Modifier.ringWhen(
+    focused: () -> Boolean,
+    shape: Shape,
+    placement: FocusRingPlacement,
+    colors: FocusRingColors,
+): Modifier {
     /** Input mode, read when drawing so a switch from touch to keyboard repaints the ring. */
     val inputMode = LocalInputModeManager.current
     /** Widths and colors of the ring. */
-    val style: FocusRingStyle = currentFocusRingStyle()
+    val style: FocusRingStyle = currentFocusRingStyle(colors)
     /** Whether the ring shows now: focus is there and the last input was the keyboard (D117), for every element. */
     val shows: () -> Boolean = {
         focusRingShows(focused = focused(), lastInputWasKeyboard = inputMode.inputMode == InputMode.Keyboard)
