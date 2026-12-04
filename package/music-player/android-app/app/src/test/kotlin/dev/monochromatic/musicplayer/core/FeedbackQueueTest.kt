@@ -69,6 +69,18 @@ private const val THREE_SECONDS_MS: Long = 3_000L
 /** Expected default visible time in milliseconds, matching the study's Short duration. */
 private const val FOUR_SECONDS_MS: Long = 4_000L
 
+// What:     `private const val TWO_MINUTE_TIMEOUT_MS: Long = 120_000L` is the longest visible time Android's
+//           accessibility setting offers.
+// Why:      The platform's `Time to take action` setting offers 10 seconds, 30 seconds and 2 minutes, so a message
+//           whose visible time follows that setting can be two minutes long, and the queue must keep it exactly.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TWO_MINUTE_TIMEOUT_MS = 120_000;
+// ```
+/** Longest visible time in milliseconds the platform's accessibility timeout setting offers. */
+private const val TWO_MINUTE_TIMEOUT_MS: Long = 120_000L
+
 // What:     `private fun errorMessage(id: String): FeedbackMessage` builds one error message without an action.
 // Why:      Each test names only the id it cares about, so the other fields stay identical across tests.
 //
@@ -470,19 +482,139 @@ class FeedbackQueueTest {
         }
     }
 
-    // What:     `durationAboveBoundRejected` checks that a show call cannot exceed the transient bound.
-    // Why:      Durations past the bound would leave a message on screen for an unbounded time.
+    // What:     `durationTheAccessibilityTimeoutNamesIsKept` checks that a platform-length visible time is kept as
+    //           given.
+    // Why:      Android's `Time to take action` setting offers two minutes, and D8 as amended on 2026-12-04 makes the
+    //           pill follow that timeout, so the queue may not shorten it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("duration above the bound throws", () => { ... });
+    // test("a two-minute accessibility timeout is kept", () => { ... });
     // ```
-    /** Confirms showing a message with a visible time above the bound throws. */
+    /** Confirms a message given the longest accessibility timeout is visible for that whole time. */
     @Test
-    fun durationAboveBoundRejected() {
-        assertThrows(IllegalArgumentException::class.java) {
-            FeedbackQueue.EMPTY.show(errorMessage("e"), nowMs = START_MS, durationMs = FEEDBACK_MAX_DURATION_MS + 1L)
-        }
+    fun durationTheAccessibilityTimeoutNamesIsKept() {
+        /** Queue value produced by the chained transitions under test. */
+        val queue = FeedbackQueue.EMPTY
+            .show(undoMessage("u"), nowMs = START_MS, durationMs = TWO_MINUTE_TIMEOUT_MS)
+        assertEquals(START_MS + TWO_MINUTE_TIMEOUT_MS, queue.nextExpiryMs())
+        assertEquals(
+            listOf(undoMessage("u")),
+            queue.expire(nowMs = START_MS + TWO_MINUTE_TIMEOUT_MS - 1L).visible(),
+        )
+    }
+
+    // What:     `anIndefiniteDurationNeverExpiresOnItsOwn` checks the arithmetic for the platform's "indefinite"
+    //           answer.
+    // Why:      `AccessibilityManager.getRecommendedTimeoutMillis` answers `Int.MAX_VALUE` when the timeout is
+    //           indefinite, so the expiry must saturate instead of overflowing into a negative clock value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("an indefinite visible time never expires", () => { ... });
+    // ```
+    /** Confirms a message given the largest possible visible time stays visible and reports a saturated expiry. */
+    @Test
+    fun anIndefiniteDurationNeverExpiresOnItsOwn() {
+        /** Queue value produced by the chained transitions under test. */
+        val queue = FeedbackQueue.EMPTY
+            .show(undoMessage("u"), nowMs = START_MS, durationMs = Long.MAX_VALUE)
+        assertEquals(Long.MAX_VALUE, queue.nextExpiryMs())
+        assertEquals(
+            listOf(undoMessage("u")),
+            queue.expire(nowMs = Long.MAX_VALUE - 1L).visible(),
+        )
+    }
+
+    // What:     `aHeldPillDoesNotExpirePastItsTime` checks the first half of D8's pause.
+    // Why:      A keyboard user who tabs to the Undo control must not lose the pill, so a held message keeps its place
+    //           however far the clock has moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a held pill does not expire", () => { ... });
+    // ```
+    /** Confirms a held message asks for no wake-up and survives a clock well past its visible time. */
+    @Test
+    fun aHeldPillDoesNotExpirePastItsTime() {
+        /** Queue value produced by the chained transitions under test. */
+        val queue = FeedbackQueue.EMPTY
+            .show(undoMessage("u"), nowMs = START_MS, durationMs = ONE_SECOND_MS)
+            .hold("u")
+        assertNull("a held message schedules no expiry", queue.nextExpiryMs())
+        assertEquals(
+            listOf(undoMessage("u")),
+            queue.expire(nowMs = START_MS + THREE_SECONDS_MS).visible(),
+        )
+    }
+
+    // What:     `aReleasedPillGetsTheWholeVisibleTimeAgain` checks the second half of D8's pause.
+    // Why:      The record reads "starts again" as the whole visible time starting over, so a user who leaves near the
+    //           end still has the whole time to read the pill.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a released pill expires one whole visible time later", () => { ... });
+    // ```
+    /** Confirms a released message expires one whole visible time after the release, not after its first show. */
+    @Test
+    fun aReleasedPillGetsTheWholeVisibleTimeAgain() {
+        /** Queue value produced by the chained transitions under test. */
+        val released = FeedbackQueue.EMPTY
+            .show(undoMessage("u"), nowMs = START_MS, durationMs = ONE_SECOND_MS)
+            .hold("u")
+            .release("u", nowMs = START_MS + THREE_SECONDS_MS)
+        assertEquals(START_MS + THREE_SECONDS_MS + ONE_SECOND_MS, released.nextExpiryMs())
+        assertEquals(
+            listOf(undoMessage("u")),
+            released.expire(nowMs = START_MS + THREE_SECONDS_MS + ONE_SECOND_MS - 1L).visible(),
+        )
+        assertEquals(
+            emptyList<FeedbackMessage>(),
+            released.expire(nowMs = START_MS + THREE_SECONDS_MS + ONE_SECOND_MS).visible(),
+        )
+    }
+
+    // What:     `holdingOneMessageLeavesTheOtherOnItsTimer` checks that a hold names one message.
+    // Why:      The two-line error message keeps its own timing (D83), so holding the pill may not pause it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("holding the pill leaves the error on its own timer", () => { ... });
+    // ```
+    /** Confirms an error message still expires on its own time while the Undo pill beside it is held. */
+    @Test
+    fun holdingOneMessageLeavesTheOtherOnItsTimer() {
+        /** Queue value produced by the chained transitions under test. */
+        val queue = FeedbackQueue.EMPTY
+            .show(errorMessage("e"), nowMs = START_MS)
+            .show(undoMessage("u"), nowMs = START_MS)
+            .hold("u")
+        assertEquals(START_MS + FEEDBACK_ERROR_DURATION_MS, queue.nextExpiryMs())
+        assertEquals(
+            listOf(undoMessage("u")),
+            queue.expire(nowMs = START_MS + FEEDBACK_ERROR_DURATION_MS).visible(),
+        )
+    }
+
+    // What:     `holdingAnUnknownIdChangesNothing` checks that a hold or a release names a visible message.
+    // Why:      The overlay reports the pill by the id it drew, and a message that has already gone must not resurrect
+    //           or re-time anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("hold and release of an unknown id change nothing", () => { ... });
+    // ```
+    /** Confirms holding or releasing an id that is not visible leaves the visible messages and their timers alone. */
+    @Test
+    fun holdingAnUnknownIdChangesNothing() {
+        /** Queue value produced by the chained transitions under test. */
+        val queue = FeedbackQueue.EMPTY
+            .show(errorMessage("e"), nowMs = START_MS)
+            .hold("missing")
+            .release("missing", nowMs = START_MS + ONE_SECOND_MS)
+        assertEquals(listOf(errorMessage("e")), queue.visible())
+        assertEquals(START_MS + FEEDBACK_ERROR_DURATION_MS, queue.nextExpiryMs())
     }
 
     // What:     `transitionsLeaveOlderQueueUnchanged` checks that every transition returns a new value.
