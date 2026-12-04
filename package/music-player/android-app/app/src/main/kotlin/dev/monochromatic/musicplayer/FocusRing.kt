@@ -4,8 +4,10 @@
 // on any surface. Both follow the element's own outline, are drawn outside it and move nothing, show for keyboard
 // focus only (CSS `:focus-visible`), and focus adds no fill, tint, state layer, bold or size change to the element. An
 // entry that sits flush in a clipped list draws the same pair just inside its own edge instead (D120), because an
-// outside ring would be cut off by the list. The geometry is in `core/FocusRingGeometry.kt`; the drawing takes the
-// widths, the gap, the square-corner radius, the placement and both colors as parameters.
+// outside ring would be cut off by the list, and the Undo and notice pill draws the inverse primary near and its own
+// fill around it, just inside its controls' edge, because the primary pair does not contrast with that pill (D117 as
+// amended on 2026-12-04). The geometry is in `core/FocusRingGeometry.kt`; the drawing takes the widths, the gap, the
+// square-corner radius, the placement and both colors as parameters.
 
 // What:     `package dev.monochromatic.musicplayer` places the indicator beside the theme that provides it.
 // Why:      The theme and the list composables share this package.
@@ -86,8 +88,9 @@ internal class FocusRingStyle(
 
 // What:     `internal enum class FocusRingColors` names the two pairs of theme roles a focus ring can take.
 // Why:      D117 gives every control the Firefox pair, `primary` near and `on-primary` around it; the Undo and notice
-//           pill draws its own content color near and its own fill around it instead, because that pair does not
-//           contrast with the inverse surface the pill takes (D8 as amended on 2026-12-04).
+//           pill draws the inverse primary near and its own fill around it instead, because the `primary` pair does not
+//           contrast with the inverse surface the pill takes (D8 as amended on 2026-12-04, D117 as amended on
+//           2026-12-04).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -98,7 +101,7 @@ internal enum class FocusRingColors {
     /** The pair D117 names: the accent near and its content color around it. */
     SURFACE,
 
-    /** The inverse pair: the inverse primary near and the surface's own fill around it. */
+    /** The pair D117's amendment of 2026-12-04 gives the pill: the inverse primary near and the pill's own fill around it. */
     INVERSE,
 }
 
@@ -119,19 +122,21 @@ internal class FocusRingRolePair(
 )
 
 // What:     `internal fun focusRingRolePair(colors, scheme)` resolves which two theme roles a ring takes.
-// Why:      One function holds the mapping, so the drawing below and the JVM test ask the same place for it.
+// Why:      One function holds the mapping, so the drawing below and the JVM test ask the same place for it: the accent
+//           pair on every ordinary surface, the inverse primary near and the pill's own fill around it on the inverse one
+//           (D117 as amended on 2026-12-04).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function focusRingRolePair(colors: FocusRingColors, scheme: ColorScheme): FocusRingRolePair {
 //   if (colors === "surface") return { near: scheme.primary, outer: scheme.onPrimary };
-//   return { near: scheme.inverseOnSurface, outer: scheme.inverseSurface };
+//   return { near: scheme.inversePrimary, outer: scheme.inverseSurface };
 // }
 // ```
 /** Returns the two role colors the ring pair [colors] takes in [scheme]. */
 internal fun focusRingRolePair(colors: FocusRingColors, scheme: ColorScheme): FocusRingRolePair = when (colors) {
     FocusRingColors.SURFACE -> FocusRingRolePair(near = scheme.primary, outer = scheme.onPrimary)
-    FocusRingColors.INVERSE -> FocusRingRolePair(near = scheme.inverseOnSurface, outer = scheme.inverseSurface)
+    FocusRingColors.INVERSE -> FocusRingRolePair(near = scheme.inversePrimary, outer = scheme.inverseSurface)
 }
 
 // What:     `private fun currentFocusRingStyle(colors)` builds the ring of one role pair from the current theme.

@@ -287,7 +287,8 @@ internal fun feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackCo
 // What:     `internal class FeedbackRing(placement, colors)` says where a message's controls draw their focus ring and
 //           which role pair it takes.
 // Why:      D117 draws the ring outside the element in `primary` and `on-primary`, which does not read on the inverse
-//           surface, so the two settings travel together as one value per message kind.
+//           surface, so the two settings travel together as one value per message kind, the pill's drawing the inverse
+//           primary near and its own fill around it (D117 as amended on 2026-12-04).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -303,8 +304,8 @@ internal class FeedbackRing(
 
 // What:     `internal fun feedbackRing(kind)` says where a message's controls draw their focus ring.
 // Why:      D117's near ring in `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-//           so the pill's controls draw the ring in the pill's own content and fill roles, just inside their edge,
-//           where every pixel of it lies on the pill;
+//           so the pill's controls draw the inverse primary near and the pill's own fill around it, just inside their
+//           edge, where every pixel of it lies on the pill (D117 as amended on 2026-12-04);
 //           the error message keeps the theme's pair outside its control.
 //
 // In TS you'd write (pseudocode):
@@ -422,9 +423,11 @@ private fun feedbackMessageSurface(
     val container: Color = colors.container
     /** Text and glyph color that reads on the message container. */
     val content: Color = colors.content
+    /** Color of the action button's label, and of the layer its own hover and press draw. */
+    val action: Color = colors.action
     // What:     `val ring` says where this message's controls draw their focus ring and in which roles.
     // Why:      The ring must stay visible around the Undo and dismiss controls (D117), and on the inverse surface that
-    //           needs the pill's own pair drawn inside the control.
+    //           needs the inverse primary near and the pill's own fill around it, drawn inside the control.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -487,19 +490,21 @@ private fun feedbackMessageSurface(
             // if (message.actionLabel !== null) renderAction(message.actionLabel);
             // ```
             message.actionLabel?.let { label ->
-                // What:     `CompositionLocalProvider` gives the button's hover and pressed layer the message's content
-                //           color, which is the inverse on-surface, instead of the ambient one Material would use.
-                // Why:      The layer is the pill's own role pair, so a pressed label stays on the fill it was
-                //           measured on (D8 as amended);
-                //           the label itself keeps the action color from `textButtonColors`.
+                // What:     `CompositionLocalProvider` hands everything inside the action control the action's own color,
+                //           so the layer a hover or a press draws on it is tinted with the color its label is drawn in.
+                // Why:      Material 3's `TextButton` builds this from its own content color: `Button` gives `Surface`
+                //           `colors.contentColor` (`Button.kt` line 266 of the Material 3 1.5.0 sources) and `Surface`
+                //           provides `LocalContentColor` with it (line 219), which is what the ripple reads, so a pressed
+                //           label stays on the layer the sweep measures (D8 as amended); an error message's action is the
+                //           content color, so its drawn layer stays the one D83 gives it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // <ContentColor value={colors.content}>
+                // <ContentColor value={colors.action}>
                 //   <TextButton contentColor={colors.action}>{label}</TextButton>
                 // </ContentColor>
                 // ```
-                CompositionLocalProvider(LocalContentColor provides colors.content) {
+                CompositionLocalProvider(LocalContentColor provides action) {
                     TextButton(
                         onClick = { onAction(message.id) },
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
@@ -512,8 +517,9 @@ private fun feedbackMessageSurface(
                     }
                 }
             }
-            // What:     `CompositionLocalProvider` gives the dismiss target's hover and pressed layer the same content
-            //           color, so both controls of one message answer the pointer in one color.
+            // What:     `CompositionLocalProvider` gives the dismiss target's hover and pressed layer the message's
+            //           content color, which is the inverse on-surface on the pill, because `IconButton` attaches its
+            //           ripple to a box drawn before the provider it makes for its own content (D8 as amended).
             // Why:      The icon's tint is set on the `Icon` itself, and only the layer needs this local.
             //
             // In TS you'd write (pseudocode):
