@@ -343,6 +343,9 @@
 //!   the connect itself,
 //!   waited for with a bound because a socket whose queue of unaccepted connections is full takes no connection until
 //!   something accepts.
+//! - `service_release_order.rs`:
+//!   which of two release texts of this program is the newer one,
+//!   so a client keeps a service at least as new as its own.
 //! - `service_client_listen_and_ask_to_retire.rs`:
 //!   connecting to the service,
 //!   reading one line from it,
@@ -796,6 +799,9 @@ pub mod service_client_interrupted;
 /// Why a request a commit sent is given up,
 /// and the failure that says what became of the commit.
 pub mod service_client_why_withdrawn;
+
+/// Which of two release texts of this program is the newer one.
+pub mod service_release_order;
 
 /// Connecting to the service,
 /// reading one line from it,
