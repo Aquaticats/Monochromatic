@@ -1,5 +1,5 @@
 /**
- The rounds a session waits on: the branch a prompt names, the merge a log gives, the four kinds of item, the lines each prints, and
+ The rounds a session waits on: the branch a prompt names, the merge a log gives, the kinds of item, the lines each prints, and
  the wait itself with stand-ins for every read.
 
  What the two controls of the issue hold is here: a hold releases only when every round it names has merged, and a round that ended
@@ -148,7 +148,7 @@ await describe({
               { kind: 'merged', text: 'a-round', },
               { kind: 'ended-count', text: '2:b-round', },
             ],);
-            expect(WAITED_KINDS,).toEqual(['merged', 'ended', 'ended-count', 'merged-after',],);
+            expect(WAITED_KINDS,).toEqual(['merged', 'ended', 'ended-count', 'end-reason', 'merged-after',],);
             expect(() => itemsOf({ items: ['a-merge-that-nobody-reads:a-round',], },),).toThrow(RoundBranchError,);
             expect(() => itemsOf({ items: ['merged:a-round',], },),).not.toThrow();
           },
@@ -166,6 +166,105 @@ await describe({
             expect(endedLineOf({ name: 'a-round', summaries: 1, again: false, },),).toBe('ENDED: a-round (1 run(s) with a summary)',);
             expect(endedLineOf({ name: 'a-round', summaries: 2, again: true, },),).toBe('ENDED AGAIN: a-round (2 run(s) with a summary)',);
             expect(nothingCameTrueLineOf({ items: 3, boundSeconds: 600, },),).toBe('none of 3 items came true before the bound of 600 seconds',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'a wait on how a round\'s newest run ended',
+      children: [
+        it({
+          name: 'names a round whose run finished and one whose run did not, and says nothing about a round the pool cut',
+          fn: async () => {
+            /**
+             The clock this wait reads.
+             */
+            const clock = makeClock();
+            /**
+             What the wait ended with, when one round finished, one ended without finishing, and one was cut.
+             */
+            const ending = await waitForTheRounds({
+              items: itemsOf({
+                items: ['end-reason:finished-round', 'end-reason:unfinished-round', 'end-reason:cut-round',],
+              },),
+              reads: {
+                branchOf: async function never() {
+                  return {};
+                },
+                mergesOf: async function never() {
+                  return {};
+                },
+                mergesAfterOf: async function never() {
+                  return {};
+                },
+                summariesOf: async function one() {
+                  return 1;
+                },
+                endingOf: async function endingOf(name,) {
+                  if (name === 'finished-round') {
+                    return { ending: { answer: 'finished', endReason: 'idle', }, };
+                  }
+                  if (name === 'unfinished-round') {
+                    return { ending: { answer: 'did-not-finish', endReason: 'wall-clock', }, };
+                  }
+                  // The two answers a session acts on are named, and the third is the pool's cut, which the loop that starts cut
+                  // rounds again owns.
+                  return (name === 'cut-round') ? { ending: { answer: 'cut', }, } : {};
+                },
+              },
+              boundSeconds: 5,
+              periodMilliseconds: 1_000,
+              untilAll: true,
+              now: clock.now,
+              wait: clock.wait,
+            },);
+            expect(ending.lines,).toEqual([
+              'FINISHED: finished-round (its newest run ended idle)',
+              'DID NOT FINISH: unfinished-round (its newest run ended wall-clock)',
+            ],);
+            expect(ending.fired,).toEqual(['end-reason:finished-round', 'end-reason:unfinished-round',],);
+            // The cut round stays silent for the whole bound, so the wait keeps looking instead of ending on it.
+            expect(ending.silent,).toEqual(['end-reason:cut-round',],);
+            expect(clock.looks(),).toBe(5,);
+          },
+        },),
+        it({
+          name: 'names no round whose run has not ended, and ends at once once one answer is named',
+          fn: async () => {
+            /**
+             The clock this wait reads.
+             */
+            const clock = makeClock();
+            /**
+             What the wait ended with, for a round still working and one that has just finished.
+             */
+            const ending = await waitForTheRounds({
+              items: itemsOf({ items: ['end-reason:working-round', 'end-reason:finished-round',], },),
+              reads: {
+                branchOf: async function never() {
+                  return {};
+                },
+                mergesOf: async function never() {
+                  return {};
+                },
+                mergesAfterOf: async function never() {
+                  return {};
+                },
+                summariesOf: async function none() {
+                  return 0;
+                },
+                endingOf: async function endingOf(name,) {
+                  return (name === 'finished-round') ? { ending: { answer: 'finished', endReason: 'stop-file', }, } : {};
+                },
+              },
+              boundSeconds: 5,
+              periodMilliseconds: 1_000,
+              untilAll: false,
+              now: clock.now,
+              wait: clock.wait,
+            },);
+            expect(ending.lines,).toEqual(['FINISHED: finished-round (its newest run ended stop-file)',],);
+            expect(ending.silent,).toEqual(['end-reason:working-round',],);
           },
         },),
       ],
@@ -197,6 +296,9 @@ await describe({
                 },
                 summariesOf: async function none() {
                   return 0;
+                },
+                endingOf: async function never() {
+                  return {};
                 },
               },
               boundSeconds: 1,
@@ -244,6 +346,9 @@ await describe({
                 summariesOf: async function summariesOf(name,) {
                   return (name === 'ended-unmerged-round') ? 1 : 0;
                 },
+                endingOf: async function never() {
+                  return {};
+                },
               },
               boundSeconds: 5,
               periodMilliseconds: 1_000,
@@ -283,6 +388,9 @@ await describe({
                 summariesOf: async function none() {
                   return 0;
                 },
+                endingOf: async function never() {
+                  return {};
+                },
               },
               boundSeconds: 5,
               periodMilliseconds: 1_000,
@@ -320,6 +428,9 @@ await describe({
                 summariesOf: async function two() {
                   return 2;
                 },
+                endingOf: async function never() {
+                  return {};
+                },
               },
               boundSeconds: 5,
               periodMilliseconds: 1_000,
@@ -356,6 +467,9 @@ await describe({
                 },
                 summariesOf: async function none() {
                   return 0;
+                },
+                endingOf: async function never() {
+                  return {};
                 },
               },
               boundSeconds: 1,
