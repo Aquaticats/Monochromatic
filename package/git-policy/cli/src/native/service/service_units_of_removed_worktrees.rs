@@ -135,7 +135,6 @@ pub use crate::service_files_of_a_stopped_instance::{
     KeptJournal,
     NOTE_ENDING,
     NOTES_FOLDER,
-    forget_stopped_instance,
     journal_of_the_instance,
     note_path,
     note_worktree,
@@ -143,6 +142,9 @@ pub use crate::service_files_of_a_stopped_instance::{
     remove_journal_of_a_stopped_instance,
     work_a_person_may_want,
 };
+
+/// The removal of the note and the socket file a gone instance's service left.
+pub use crate::service_files_a_gone_instance_left::forget_stopped_instance;
 
 /// The record of the unit texts the manager was told about for one instance,
 /// which goes with the instance once its units are stopped

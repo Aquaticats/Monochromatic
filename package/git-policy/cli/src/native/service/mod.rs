@@ -194,6 +194,8 @@
 //!   which commit service instance belongs to a worktree:
 //!   its name,
 //!   socket and unit instances.
+//! - `service_files_a_gone_instance_left.rs`:
+//!   the removal of the note and the socket file a gone instance's service left.
 //! - `service_own_socket_of_a_retire_that_served_nothing.rs`:
 //!   the socket a service stops when it was retired before it served anything.
 //! - `wait_ceilings.rs`:
@@ -1015,6 +1017,13 @@ pub mod service_is_gone_after_a_stop;
 /// for the controls of the units of removed worktrees.
 #[cfg(test)]
 pub mod service_unit_manager_recorder_test_support;
+
+/// The removal of the note and the socket file a gone instance's service left.
+pub mod service_files_a_gone_instance_left;
+
+/// One disposable machine for the controls of a removed worktree's service and of the files an instance keeps.
+#[cfg(test)]
+pub mod service_instance_fixture_test_support;
 
 /// One disposable machine for the controls of the units of removed worktrees and of the files an instance keeps.
 #[cfg(test)]
