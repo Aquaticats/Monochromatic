@@ -1,0 +1,360 @@
+//! Controls for the merge another command left open in this checkout:
+//!  the state it is read from,
+//!  the marker of another operation that keeps it native Git's,
+//!  the wait's bound and its sentences,
+//!  and the bytes the wait must leave exactly as they were.
+//! Each runs real Git in a disposable repository.
+
+use super::*;
+/// The sentence that names the merge another command left open.
+use crate::merge_isolation_open_merge_words::the_merge_that_is_open;
+use crate::test_support::{
+    fixture,
+    git,
+    git_context,
+    git_output,
+    git_text,
+    isolated_overlay,
+    remove,
+    repository,
+};
+use crate::transaction_git::GitContext;
+use std::ffi::OsString;
+use std::path::PathBuf;
+
+/// A session over the repository at `repo`,
+/// the way an attempt makes one.
+fn session_in(repo: &Path) -> Session {
+    let mut context: GitContext = git_context();
+    context.global_prefix = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
+    return Session {
+        context,
+    };
+}
+
+/// No watch is set,
+/// so a control reaches its stated bound without depending on inotify.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noWatch = (_dir: string) => undefined;
+/// ```
+fn no_watch(_directory: &Path) -> Option<Watch> {
+    return None;
+}
+
+/// What:
+///  A repository whose `main` and `other` both change `one.txt` and `two.txt`,
+///  so a merge of `other` stops on a conflict in both,
+///  and whose `feature` changes `free.txt`,
+///  which neither of them touches.
+/// Why:
+///   The state this file is about is a merge that stopped on a conflict and was left open,
+///  and a control about a second merge needs a branch whose paths the open merge holds,
+///  beside one whose paths it does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCheckoutWithTwoConflictingPaths(name): [PathBuf, PathBuf];
+/// ```
+fn a_checkout_with_two_conflicting_paths(name: &str) -> (PathBuf, PathBuf) {
+    let parent: PathBuf = fixture(name);
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    for file in ["one.txt", "two.txt", "free.txt"] {
+        std::fs::write(repo.join(file), format!("{file} base\n")).expect("file");
+        git(repo.as_path(), &["add", "--", file]);
+    }
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "other"]);
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} other\n")).expect("file");
+    }
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other work"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("free.txt"), b"free.txt feature\n").expect("file");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=feature work"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    for file in ["one.txt", "two.txt"] {
+        std::fs::write(repo.join(file), format!("{file} main\n")).expect("file");
+    }
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main work"],
+    );
+    return (parent, repo);
+}
+
+/// What:
+///  The repository with a merge of `other` stopped on its conflict and left open.
+/// Why:
+///   Native Git writes `MERGE_HEAD` and the conflict stages and concludes nothing,
+///  which is the state the wait is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveTheMergeOfOtherOpen(repo) { gitOutput(repo, ['merge','--no-edit','other']); }
+/// ```
+fn leave_the_merge_of_other_open(repo: &Path) {
+    let merged: std::process::Output = git_output(repo, &["merge", "--no-edit", "other"]);
+    assert_eq!(
+        merged.status.code(),
+        Some(1),
+        "the merge stops on its conflict: {}",
+        String::from_utf8_lossy(&merged.stderr)
+    );
+}
+
+/// The paths of a state as text,
+/// for a reading that names them.
+fn paths_as_text(paths: &[Vec<u8>]) -> Vec<String> {
+    let mut named: Vec<String> = Vec::with_capacity(paths.len());
+    for path in paths {
+        named.push(String::from_utf8(path.clone()).expect("a UTF-8 path"));
+    }
+    return named;
+}
+
+/// What:
+///  Every byte the merge that is open holds:
+///  its `MERGE_HEAD`,
+///  the index with its conflict stages,
+///  and the two conflicted files as the worktree holds them.
+/// Why:
+///   A control that says the open merge was left exactly as it was compares this reading before and after,
+///  and the index is read as bytes because that is where the unmerged entries are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOpenMergesBytes(repo): Buffer[]; // [MERGE_HEAD, index, one.txt, two.txt]
+/// ```
+fn the_open_merges_bytes(repo: &Path) -> Vec<Vec<u8>> {
+    let git_dir: PathBuf = repo.join(".git");
+    let mut kept: Vec<Vec<u8>> = Vec::new();
+    for path in ["MERGE_HEAD", "index"] {
+        kept.push(std::fs::read(git_dir.join(path)).expect("a file of the open merge"));
+    }
+    for path in ["one.txt", "two.txt"] {
+        kept.push(std::fs::read(repo.join(path)).expect("a conflicted file"));
+    }
+    return kept;
+}
+
+/// What:
+///  A merge another command left open in this checkout is read as that merge:
+///  the object name its `MERGE_HEAD` holds and the paths its index left unmerged,
+///  and it is gone once the merge is aborted.
+/// Why:
+///   These two facts are what every sentence of the wait is built from,
+///  and a state that outlived an abort would hold a merge that no longer exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const open = anOpenMerge({ session, gitDir }); expect(open.mergeHead).toEqual([otherTip]); expect(open.unmergedPaths).toEqual(['one.txt','two.txt']);
+/// ```
+#[test]
+fn the_merge_that_is_open_is_read_with_its_head_and_its_unmerged_paths() {
+    let (parent, repo): (PathBuf, PathBuf) =
+        a_checkout_with_two_conflicting_paths("open-merge-read");
+    leave_the_merge_of_other_open(repo.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    let session: Session = session_in(repo.as_path());
+    assert!(
+        a_merge_is_open_in(git_dir.as_path()),
+        "MERGE_HEAD alone is a merge that has not concluded"
+    );
+    let open = an_open_merge(&session, git_dir.as_path()).expect("a merge is open");
+    assert_eq!(
+        open.merge_head,
+        vec![git_text(repo.as_path(), &["rev-parse", "other"])]
+    );
+    assert_eq!(
+        paths_as_text(open.unmerged_paths.as_slice()),
+        vec![String::from("one.txt"), String::from("two.txt")]
+    );
+    assert!(
+        open.holds(b"one.txt") && !open.holds(b"free.txt"),
+        "the open merge holds its own two paths and not the feature's"
+    );
+    assert_eq!(
+        the_merge_that_is_open(&open),
+        format!(
+            "the merge that is already open in this checkout has not concluded (MERGE_HEAD {}; its index holds 2 unmerged \
+             paths (one.txt, two.txt))",
+            open.merge_head[0]
+        )
+    );
+    git(repo.as_path(), &["merge", "--abort"]);
+    assert!(!a_merge_is_open_in(git_dir.as_path()));
+    assert_eq!(an_open_merge(&session, git_dir.as_path()), None);
+    remove(parent.as_path());
+}
+
+/// What:
+///  A marker of another operation in progress beside `MERGE_HEAD` keeps the whole state native Git's.
+/// Why:
+///   A rebase,
+///  a cherry-pick and a revert write their own markers,
+///  and `MERGE_HEAD` may stand beside one of them;
+///  the wrapper leaves every one of those to native Git,
+///  so the wait must not read such a checkout as a merge it may hold a second merge for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdir('.git/rebase-merge'); expect(aMergeIsOpenIn(repo)).toBe(false);
+/// ```
+#[test]
+fn a_marker_of_another_operation_beside_merge_head_is_native_gits() {
+    let (parent, repo): (PathBuf, PathBuf) =
+        a_checkout_with_two_conflicting_paths("open-merge-other-marker");
+    leave_the_merge_of_other_open(repo.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    let session: Session = session_in(repo.as_path());
+    std::fs::create_dir(git_dir.join("rebase-merge")).expect("a rebase's own marker");
+    assert!(!a_merge_is_open_in(git_dir.as_path()));
+    assert_eq!(an_open_merge(&session, git_dir.as_path()), None);
+    std::fs::remove_dir(git_dir.join("rebase-merge")).expect("the marker goes");
+    assert!(a_merge_is_open_in(git_dir.as_path()));
+    remove(parent.as_path());
+}
+
+/// What:
+///  The wait names the merge that is open,
+///  ends at its bound,
+///  and leaves that merge's bytes exactly as they were.
+/// Why:
+///   The person has to be able to tell a queued merge from a hung one,
+///  nothing waits for ever,
+///  and the whole point of the state is that the merge that is open is not touched:
+///  its `MERGE_HEAD`,
+///  its unmerged index entries and the files someone is resolving by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = bytes(); const said = wait({ ceiling: 300ms }); expect(said.kind).toBe('still-open'); expect(bytes()).toEqual(before);
+/// ```
+#[test]
+fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
+    let (parent, repo): (PathBuf, PathBuf) =
+        a_checkout_with_two_conflicting_paths("open-merge-wait-bound");
+    leave_the_merge_of_other_open(repo.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    let session: Session = session_in(repo.as_path());
+    let before: Vec<Vec<u8>> = the_open_merges_bytes(repo.as_path());
+    let mut said: Vec<u8> = Vec::new();
+    let waited: OpenMergeWait = wait_while_a_merge_is_open_within(
+        "feature",
+        &session,
+        git_dir.as_path(),
+        Duration::from_millis(300),
+        Cadence::from_interval(Duration::from_millis(100)),
+        &mut said,
+        &no_watch,
+    );
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    match waited {
+        OpenMergeWait::StillOpen {
+            open,
+            ..
+        } => {
+            assert_eq!(
+                paths_as_text(open.unmerged_paths.as_slice()),
+                vec![String::from("one.txt"), String::from("two.txt")]
+            );
+        }
+        other => panic!("the merge was still open at the bound: {other:?}"),
+    }
+    assert!(
+        text.contains(
+            "git merge feature waits for the merge that is already open in this checkout"
+        ),
+        "the first line names what is waited for: {text}"
+    );
+    assert!(
+        text.contains("MERGE_HEAD") && text.contains("one.txt, two.txt"),
+        "the line names the MERGE_HEAD and the unmerged paths: {text}"
+    );
+    assert!(
+        text.contains("is still open after") && text.contains("seconds"),
+        "the bound says what it found: {text}"
+    );
+    assert_eq!(
+        the_open_merges_bytes(repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  The wait ends when the merge that is open concludes,
+///  rather than at its ceiling.
+/// Why:
+///   A merge that concludes inside the wait is the case where the second merge runs on the new head,
+///  so the wait must end on that event.
+///  The control states the two endings that are both this event:
+///  the wait looked before the conclusion (`Concluded`) or after it (`None`),
+///  and what it may not be is the ceiling,
+///  which stands thirty seconds away from the conclusion it makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// thread(() => concludeTheMerge()); const waited = wait({ ceiling: 30s }); expect(waited.kind).not.toBe('still-open');
+/// ```
+#[test]
+fn the_wait_ends_when_the_open_merge_concludes() {
+    let (parent, repo): (PathBuf, PathBuf) =
+        a_checkout_with_two_conflicting_paths("open-merge-wait-concluded");
+    leave_the_merge_of_other_open(repo.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    let session: Session = session_in(repo.as_path());
+    let concluding: PathBuf = repo.clone();
+    let concluded = std::thread::spawn(move || {
+        // The person resolves both paths and concludes the merge, exactly as they would.
+        std::thread::sleep(Duration::from_millis(200));
+        for file in ["one.txt", "two.txt"] {
+            std::fs::write(concluding.join(file), format!("{file} resolved\n")).expect("file");
+        }
+        git(concluding.as_path(), &["add", "--", "one.txt", "two.txt"]);
+        git(
+            concluding.as_path(),
+            &["commit", "--quiet", "--message=concluded"],
+        );
+    });
+    let mut said: Vec<u8> = Vec::new();
+    let waited: OpenMergeWait = wait_while_a_merge_is_open_within(
+        "feature",
+        &session,
+        git_dir.as_path(),
+        Duration::from_secs(30),
+        Cadence::from_interval(Duration::from_millis(100)),
+        &mut said,
+        &no_watch,
+    );
+    concluded.join().expect("the merge is concluded");
+    assert!(
+        matches!(waited, OpenMergeWait::Concluded(_) | OpenMergeWait::None),
+        "the wait ended on the merge's own conclusion: {waited:?}"
+    );
+    assert!(!a_merge_is_open_in(git_dir.as_path()));
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["rev-list", "--parents", "-n", "1", "HEAD"]
+        )
+        .split_whitespace()
+        .count(),
+        3,
+        "the branch names a merge commit"
+    );
+    remove(parent.as_path());
+}

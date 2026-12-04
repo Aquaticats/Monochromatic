@@ -27,6 +27,12 @@ use crate::diagnostics::{
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
+/// The merge another command left open in this checkout,
+/// which a save that found one names instead of a lock.
+use crate::merge_isolation_a_merge_that_is_open::{
+    AnOpenMerge,
+    an_open_merge,
+};
 use crate::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
     WhyTheMergeIsSaved,
@@ -35,7 +41,10 @@ use crate::merge_isolation_apply_findings::{
     a_merge_the_branch_moved_under,
     failure_text,
 };
-use crate::merge_isolation_apply_save::save_for_a_later_finish;
+use crate::merge_isolation_apply_save::{
+    WhatHeldTheCheckout,
+    save_for_a_later_finish,
+};
 use crate::merge_isolation_carry_apply::CarryFailure;
 use crate::merge_isolation_git_reads::Session;
 use crate::merge_isolation_journal::MergeIntent;
@@ -267,13 +276,21 @@ fn the_end_in_the_state_read(
             stderr: a_merge_partly_installed_behind_the_lock(reference, lock.as_path(), &bytes),
         });
     }
+    // What: which of the two holds the checkout is asked of the checkout, not inferred from the path that reached here.
+    // Why:  a merge another command left open ends in the same record a held lock does, and a line that claimed a lock the
+    //       repository does not hold would be false.
+    let open: Option<AnOpenMerge> = an_open_merge(session, plan.git_dir);
+    let hold: WhatHeldTheCheckout<'_> = match open.as_ref() {
+        Some(found) => WhatHeldTheCheckout::AnOpenMerge(found),
+        None => WhatHeldTheCheckout::TheIndexLock(&why),
+    };
     return save_for_a_later_finish(
         session,
         plan,
         intent,
         record,
         reference,
-        why,
+        hold,
         the_paths_were_cleared,
     );
 }
