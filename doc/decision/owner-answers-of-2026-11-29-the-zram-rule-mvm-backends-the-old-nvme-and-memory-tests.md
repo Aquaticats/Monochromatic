@@ -7800,3 +7800,113 @@ whole:
 > Gives up:
 > when the open merge outlasts the minute,
 > the same refusal comes a minute later than it does today.
+
+## The owner's three answers read at 2026-12-04T05:44:00-05:00: the screen locker, and the name policy of issue 574
+
+Three questions went through the question tool after a gate read by Claude Sonnet of their draft,
+a second pass by the same vendor as the coordinating session and not an independent review.
+
+### Issue 6321: the wrapper keeps a short list of programs whose hidden processes do not keep a worktree
+
+While the screen is locked,
+a merge that lands a branch leaves the branch's worktree standing,
+because the KDE screen locker belongs to this account,
+hides its working folder and started after the worktree was made.
+The owner chose the option labelled "`Add a short list (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> next to the existing mount-table read,
+> the sweep reads the program name the kernel shows for a hidden process (`/proc/<pid>/comm`,
+> cut to 15 characters,
+> so the screen locker reads `kscreenlocker_g`);
+> a process whose name is on the wrapper's list is gone past instead of keeping the worktree.
+> The list starts with `kscreenlocker_g`.
+> The notice names the program and says the removal went on past a listed program,
+> not that it is outside (your 2026-11-15 wording).
+> The retry stays.
+> Stores for good:
+> one list of program names in the wrapper,
+> one more fact in the sweep's judgement,
+> one sentence each in the module doc and `SPEC.md`,
+> and controls for a listed program,
+> an unlisted one and a process that really is inside.
+> Adding a program is a change to the wrapper.
+> Gives up:
+> the rule that a process the wrapper cannot place keeps its worktree is narrowed for the listed programs,
+> so a listed program that really works in the worktree loses that folder;
+> nothing measures that the screen locker never does.
+> Any program whose first 15 characters match also matches.
+
+### Issue 574: the owner pointed at the repository's own lint rule where the session asked for a source of words
+
+The session asked which source of words a piece of a name must match to count as understood,
+with a published English list,
+the machine's dictionary and the repository's own words as the options.
+The owner chose none and wrote:
+
+> You should take a look at how our oxlint rule catches bad symbol descriptions.
+
+The rule is `no-low-information-symbol-description` of `package/oxlint-plugin/no-restricted-syntax`.
+Its own doc says how it judges:
+"The classifier is structural:
+word counts,
+casing,
+namespace shape,
+repetition,
+and a small set of grammar hooks (`no`,
+`not`,
+`because`,
+`ed`,
+`ing`).
+It uses no Shannon entropy,
+no global compression,
+and no broad vocabulary lists."
+The session had not looked for it before asking,
+against the rule that precedent in the repository is read before options are offered.
+What the session measured the same morning,
+by running that rule's classifier unchanged over every branch name of this repository:
+of 1,424 distinct names,
+670 pass,
+742 are refused for a repeated word,
+5 as a short phrase with no specificity marker,
+4 for a namespace with a short tail,
+and 3 for too few words.
+`feat/ccc-push`,
+the name issue 574 quotes,
+is refused for its short tail;
+`feat/ccc-push-retries-on-timeout` passes.
+What follows from that is put to the owner as its own question.
+
+### Issue 574: a stamp or a hash passes by a narrow rule of shape
+
+Asked for the case that pieces of a name are judged against words.
+The owner chose the option labelled "`Narrow rule (Recommended)`".
+Its text,
+whole:
+
+> Not built.
+> How it works:
+> a piece passes without being a word if it is a date-time stamp of the shape `20261018T0503`,
+> or a run of 8 or more hexadecimal characters holding a digit.
+> Everything else is judged by the words.
+> Stores for good:
+> one stated shape with a control for each of the two.
+> Counted on the published list's allowlist (296 entries):
+> 133 need no entry,
+> 163 remain (145 words and 18 identifier-shaped pieces such as `utf8`,
+> `arm64`,
+> `step1`,
+> `5xx`,
+> which the rule refuses until listed).
+> The 8-character bound is a proposal with no measurement beside it;
+> your word is what it would cite,
+> and hashes of 4 and 5 characters (7 in this repository) are refused.
+> Gives up:
+> an abbreviation of 8 or more characters that happens to be hexadecimal and holds a digit still passes.
+
+Under a test that judges a name by its structure and matches no piece against words,
+this rule has nothing to pass;
+it stands for any part of the policy that does match words.
