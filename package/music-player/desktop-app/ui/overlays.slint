@@ -99,7 +99,7 @@ export component FeedbackOverlay inherits Rectangle {
                 }
 
                 // Message text: two lines maximum, elided beyond that.
-                Text {
+                message-text := Text {
                     horizontal-stretch: 1;
                     text: item.text;
                     color: card.content;
