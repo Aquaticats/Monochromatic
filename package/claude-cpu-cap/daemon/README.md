@@ -138,32 +138,51 @@ and the only watcher that noticed logged one line into a journal nobody was read
 
 ### What a hook run is, and what a pass does when it cannot tell
 
-Claude Code starts a command hook in a session of its own, with no controlling terminal.
-The hooks reference says both things, and its own words are:
+Claude Code starts a command hook in a session of its own,
+with no controlling terminal.
+The hooks reference says both things,
+and its own words are:
 
 > command hooks run in their own session without a controlling terminal
 
-> Shell form runs when `args` is absent. The command string is passed to a shell: `sh -c` on macOS and Linux,
-> Git Bash on Windows, or PowerShell when Git Bash isn't installed.
+> Shell form runs when `args` is absent.
+> The command string is passed to a shell:
+> `sh -c` on macOS and Linux,
+> Git Bash on Windows,
+> or PowerShell when Git Bash isn't installed.
 
-> Source: `https://code.claude.com/docs/en/hooks`, the page titled "Hooks reference - Claude Code Docs",
+> Source:
+> `https://code.claude.com/docs/en/hooks`,
+> the page titled "Hooks reference - Claude Code Docs",
 > read 2026-12-04 with `agent-browser` (the quotes are in
 > `doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`).
 
-So the hook program itself is a direct child of the session, it leads a POSIX session of its own, and its controlling
-terminal is 0.
+So the hook program itself is a direct child of the session,
+it leads a POSIX session of its own,
+and its controlling terminal is 0.
 Every other child of a session inherits the session's own session and its terminal:
-the two standing servers, and the shell of a tool command (which leads a session of its own too, as a hook does, and is
-told from one by its cgroup).
+the two standing servers,
+and the shell of a tool command (which leads a session of its own too,
+as a hook does,
+and is told from one by its cgroup).
 
 A pass therefore judges a direct child of a session a hook run when all three hold:
 
-- `stat` field 6, the POSIX session, is the child's own process id;
-- `stat` field 7, the controlling terminal, is 0;
-- the child is outside the `claude-code-bash` cgroup, where Claude Code caps a session's tool commands.
-  The whole cgroup path is compared by component, not its last, so a cgroup nested below the tool cgroup stays inside it.
+- `stat` field 6,
+  the POSIX session,
+  is the child's own process id;
+- `stat` field 7,
+  the controlling terminal,
+  is 0;
+- the child is outside the `claude-code-bash` cgroup,
+  where Claude Code caps a session's tool commands.
+  The whole cgroup path is compared by component,
+  not its last,
+  so a cgroup nested below the tool cgroup stays inside it.
 
-No age is read, and no command line: the two fields come from the one `stat` read a pass already makes for every process.
+No age is read,
+and no command line:
+the two fields come from the one `stat` read a pass already makes for every process.
 
 What cannot be told is never judged a hook run and never alerts:
 
@@ -176,14 +195,17 @@ A session's alert line names which of those states left it without a judged run,
 and says `no hook run open` when every child was judged and none was one;
 the three clauses stand in "What the owner sees".
 
-What the test still misses, and what it can take that is not a hook, measured on this host on 2026-12-04:
+What the test still misses,
+and what it can take that is not a hook,
+measured on this host on 2026-12-04:
 
 - a hook run that Claude Code ever starts inside the session's own session is not told and is left alone;
   no run of this host had that shape.
 - a helper Claude Code starts for its own purposes the same way is judged a hook run.
   Seven processes of the `claude` program itself had the shape in the measurement below,
   the longest of them 129 ms old;
-  no run judged there lived past 2.9 seconds, so a window of 3 seconds or more ends none of them.
+  no run judged there lived past 2.9 seconds,
+  so a window of 3 seconds or more ends none of them.
 - a session whose `comm` is not `claude` is not seen at all,
   which every session of this host is.
 
@@ -210,7 +232,9 @@ and a limit of 0 is the positive control that makes it fire.
   No hook run lived longer than the 50 ms poll of a 150 second watch,
   the slowest run of the incident took 0.65 seconds on a quiet host,
   and the pile lived minutes.
-  A later measurement of 2026-12-04 saw the same: of the runs it watched, the median lived tens of milliseconds and the
+  A later measurement of 2026-12-04 saw the same:
+  of the runs it watched,
+  the median lived tens of milliseconds and the
   longest lived seconds (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`).
 - `memory-taken-percent` 85:
   percent of the host's memory not available.
@@ -282,15 +306,20 @@ It ends no process and signals none.
 It reads,
 logs and tells.
 
-The owner has decided that a hook which makes no progress may be ended by this watcher, once its test for a hook run is
+The owner has decided that a hook which makes no progress may be ended by this watcher,
+once its test for a hook run is
 exact and once a window and a number of bytes are measured and chosen
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Three answers of the owner, recorded at 2026-12-04T05:48:50-05:00").
-The test is exact now (the false positive the answer named, a server that starts late reading as a hook run, is gone),
+"Three answers of the owner,
+recorded at 2026-12-04T05:48:50-05:00").
+The test is exact now (the false positive the answer named,
+a server that starts late reading as a hook run,
+is gone),
 and the progress real hook runs make is measured
 (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`),
 but no window and no number of bytes is chosen yet:
-until the owner picks one, nothing here kills.
+until the owner picks one,
+nothing here kills.
 
 The unit is not restarted by a change to this package;
 the coordinating session restarts `claude-cpu-watch.service` after a merge,

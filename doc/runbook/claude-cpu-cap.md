@@ -187,12 +187,14 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
   Those three read `no hook run open` (every direct child was judged and none met the test),
   `no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command`,
   and `no hook run told: the cgroup line of <n> children could not be read`
-  (a child in a session of its own, the way Claude Code starts a command hook,
+  (a child in a session of its own,
+  the way Claude Code starts a command hook,
   whose `cgroup` file could not be read,
   which happens to a process that ended while the pass read the table).
   A hook run is told by the shape of its `stat` line and by its cgroup,
   never by its age and never by its command line:
-  the package README's "What a hook run is, and what a pass does when it cannot tell" says which fields.
+  the package README's "What a hook run is,
+  and what a pass does when it cannot tell" says which fields.
   The clause's value is 0 when no run was judged,
   so a limit of 0 fires on such a session too,
   and the words after the clause say which state that 0 is;
@@ -362,10 +364,14 @@ it only records what the machine does under real work (user decision,
   it reads,
   logs and tells.
   Since 2026-12-04 it tells a hook run from every other direct child of a session by the POSIX session and the controlling
-  terminal the kernel started it in, not by its age,
+  terminal the kernel started it in,
+  not by its age,
   so the false positive the owner recorded (a server that starts late reading as a hook run) is gone;
-  what the test can still take for a hook run, and what it misses, is the package README's list.
-  Nothing is ended on it yet: the window and the byte number a no-progress test would use are not decided.
+  what the test can still take for a hook run,
+  and what it misses,
+  is the package README's list.
+  Nothing is ended on it yet:
+  the window and the byte number a no-progress test would use are not decided.
 - A session whose process name (`comm`) is not `claude` is not seen by the session watch.
   Every session on this host is `claude` (measured 2026-12-02T23:44:57-05:00).
 - The session watch counts a process that a tool command started through `systemd-run --scope` as outside the
