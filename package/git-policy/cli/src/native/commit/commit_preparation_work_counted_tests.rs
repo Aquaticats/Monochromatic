@@ -69,6 +69,14 @@ const COUNTED_FILES: usize = 40;
 /// How many directories those files are spread over.
 const COUNTED_DIRECTORIES: usize = 4;
 
+/// What:
+///  How many turns of the object reader a pass spends before it asks for one candidate's bytes.
+/// Why:
+///  The staged listing compares the index against the commit `HEAD` names,
+///  and that name travels to the same reader as one request of its own;
+///  the control counts the candidate turns beside it rather than folding the two figures into one number.
+const TURNS_BEFORE_THE_CANDIDATES: usize = 1;
+
 /// The repository-relative path of counted file `number`.
 fn counted_path(number: usize) -> String {
     return format!("d{:02}/f{:03}.txt", number % COUNTED_DIRECTORIES, number);
@@ -437,7 +445,7 @@ fn a_pass_over_many_candidates_sends_their_request_lines_in_runs() {
     // A window of request lines is one turn, and the counted fixture is smaller than one window, so one turn serves it.
     assert_eq!(
         turns,
-        COUNTED_FILES.div_ceil(candidate_reader::READ_AHEAD_WINDOW),
+        TURNS_BEFORE_THE_CANDIDATES + COUNTED_FILES.div_ceil(candidate_reader::READ_AHEAD_WINDOW),
         "the request lines travel in runs of a window, so one round trip serves a whole window of objects"
     );
     remove(root.as_path());
