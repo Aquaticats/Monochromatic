@@ -325,24 +325,32 @@ fn a_signed_commit_replaces_a_running_0_5_4_service_whose_program_was_deleted() 
         "the commit is signed"
     );
     git(&fixture, &repo, &["verify-commit", "HEAD"]);
-    // What: The manager's own client was given the words for this worktree's socket units, once.
-    // Why:  A socket unit is named by its unit name, and the earlier release's instance name is this worktree's instance.
+    // What: The manager's own client was given the words for this worktree's socket units, one unit at a time.
+    // Why:  A socket unit is named by its unit name, the earlier release's instance name is this worktree's instance,
+    //       and a call naming a unit the manager does not hold is refused whole, so each unit is a call of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(readFileSync(words, 'utf8').trim()).toBe(`--user stop ${socketUnitInstance(i)} ${earlierSocketUnitInstance(i)} cli-git.socket`);
+    // expect(readFileSync(words, 'utf8').trimEnd().split('\n')).toEqual([
+    //   `--user stop ${earlierSocketUnitInstance(i)}`, '--user stop cli-git.socket', `--user stop ${socketUnitInstance(i)}`,
+    // ]);
     // ```
     let asked: String = std::fs::read_to_string(words.as_path())
         .expect("the manager's client was asked to stop the socket units");
-    let expected: String = format!(
-        "--user stop {} {} cli-git.socket",
+    let calls: Vec<&str> = asked.lines().collect();
+    let expected: Vec<String> = [
+        earlier_socket_unit_instance(instance.as_str()),
+        String::from("cli-git.socket"),
         socket_unit_instance(instance.as_str()),
-        earlier_socket_unit_instance(instance.as_str())
-    );
+    ]
+    .into_iter()
+    .map(|name| {
+        return format!("--user stop {name}");
+    })
+    .collect();
     assert_eq!(
-        asked.trim_end(),
-        expected,
-        "the stop is asked in the manager's own words"
+        calls, expected,
+        "the stop is asked in the manager's own words, one unit at a time"
     );
     // The service the stop ended is the one this control started, and nothing else was signalled.
     let exited: Option<std::process::ExitStatus> = exited_within(&mut old, PATIENCE / 6);
