@@ -119,7 +119,8 @@ while `toolchain.lock.json` named `0.2.7-alpha.28`:
 mpm-shadow: <repository>/toolchain.plan.jsonc: tools.cargo:ssimulacra2_rs.options.cargoNoDefaultFeatures is not a known field; the known fields are rustComponents, rustTargets, cargoFeatures, asset, tagPrefix, allowBuilds, androidPackages, postinstall, binAliases, bootstrap
 ```
 
-Exit 2, from `mise run toolchain:outdated` and from every other `toolchain:*` task,
+Exit 2,
+from `mise run toolchain:outdated` and from every other `toolchain:*` task,
 because each of them runs an `mpm-shadow` through `package/monorepo-task/core-exec/src/mpm-shadow.ts`,
 and the rule "at least the lock's version" is satisfied by the installed `alpha.32`:
 a copy newer than the lock is the one that runs,
@@ -129,15 +130,46 @@ So a commit that adds a plan field which its own `mpm-shadow` decoder accepts is
 The release carrying that decoder has to be published,
 and the lock's `mpm-shadow` row has to name it,
 before a checkout can run `mise run toolchain:install` or any other `toolchain:*` task.
-Until then, `mise run toolchain:install` fails in exactly the way this document's Symptom section describes.
+Until then,
+`mise run toolchain:install` fails in exactly the way this document's Symptom section describes.
 
 The order that works:
 
 1. Land the decoder change and publish `monochromatic-mpm-shadow` (`mise run //package/mpm-shadow/cli:release`).
-2. Let the daily lock move pick the new version into `tools.mpm-shadow`, or move it with
+2. Let the daily lock move pick the new version into `tools.mpm-shadow`,
+   or move it with
    `mise run toolchain:update -- mpm-shadow`.
 3. Only then land a plan row that sets the new field.
 
-A single commit that holds both, as the row for `ssimulacra2_rs` did on branch
-`feat/toolchain-cargo-rows-install-without-default-features`, leaves every machine that runs the
+A single commit that holds both,
+as the row for `ssimulacra2_rs` did on branch
+`feat/toolchain-cargo-rows-install-without-default-features`,
+leaves every machine that runs the
 older `mpm-shadow` unable to read the plan until step 1 finishes.
+
+How the row landed,
+recorded 2026-12-04T08:21:00-05:00:
+no session had bumped `monochromatic-mpm-shadow` since the decoder merged as `99faab99d3`,
+and the crate publishes only when its version moves,
+so a wait for "the next release" ended after 24 hours with none.
+Step 1 was then run by hand:
+`mise run //package/mpm-shadow/cli:release -- --dry-run 0.2.7-alpha.32 0.2.7-alpha.33 <note>` (run `47341056665`,
+green),
+then the same command without `--dry-run` (crate-release run `47341329399`,
+cargo-publish run `47341533250`),
+which published `monochromatic-mpm-shadow-v0.2.7-alpha.33`.
+Step 2's daily route did not move the row:
+the daily update's repository toolchain group has landed nothing since `25d45433e1` (2026-11-30),
+because each night `toolchain:update` ends with "1 lookups failed;
+toolchain.lock.json was not written".
+`mise run toolchain:update -- mpm-shadow` looks up only the named row,
+so it moved `0.2.7-alpha.28` to `0.2.7-alpha.33` and kept every other row.
+Step 3 followed:
+`mise run toolchain:update -- cargo:ssimulacra2_rs` added the row under `alpha.33`,
+and `toolchain:install -- --lockfile-only --frozen-lockfile` reported 69 tools with the digest verified.
+The merge `6c6bd232b8` carries both rows;
+`mise run toolchain:install` on `main` then reported "1 installed,
+68 unchanged,
+0 failed",
+`mpm --version` named `mpm-shadow 0.2.7-alpha.33`,
+and `ssimulacra2_rs image <png> <same png>` scored `100.00000000`.
