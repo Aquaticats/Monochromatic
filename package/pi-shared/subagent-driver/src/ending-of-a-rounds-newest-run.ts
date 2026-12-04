@@ -26,7 +26,7 @@ import { cutByItsError, } from './whether-a-held-batch-may-start-this-pass.ts';
  rewrites its state entries: the text is in commit `89b46b08d5`'s parent of `doc/handover/cli-git-rust-implementation.md`.
  */
 export const EMPTY_ANSWER_SENTENCE =
-  'such a run is not finished, no loop resumes it, and the session\'s wait names it so that it is resumed with a note';
+  'such a run is not finished, no loop resumes it, and the session\'s wait names it so that it is resumed with a note.';
 
 /**
  How a round's newest run ended: one of three answers, and one line each for the two a session acts on.

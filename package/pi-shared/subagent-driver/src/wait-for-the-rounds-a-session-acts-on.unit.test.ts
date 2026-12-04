@@ -361,7 +361,7 @@ await describe({
          the handover held at `89b46b08d5^` in `doc/handover/cli-git-rust-implementation.md`, whose state entries are rewritten.
          */
         const resumedWithANote =
-          'such a run is not finished, no loop resumes it, and the session\'s wait names it so that it is resumed with a note';
+          'such a run is not finished, no loop resumes it, and the session\'s wait names it so that it is resumed with a note.';
         expect(ran.status,).toBe(0,);
         expect(ran.stdout.split('\n',)
           .filter(function saysSomething(line,) {

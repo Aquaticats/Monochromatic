@@ -2567,7 +2567,7 @@ with the reason it gave on the line:
 ```text
 FINISHED: a-round (its newest run ended idle)
 DID NOT FINISH: b-round (its newest run ended wall-clock)
-DID NOT FINISH: c-round (its newest run ended empty-answer: such a run is not finished, no loop resumes it, and the session's wait names it so that it is resumed with a note)
+DID NOT FINISH: c-round (its newest run ended empty-answer: such a run is not finished, no loop resumes it, and the session's wait names it so that it is resumed with a note.)
 ```
 
 A round that ended without finishing reads apart from a round that finished by its first words,
