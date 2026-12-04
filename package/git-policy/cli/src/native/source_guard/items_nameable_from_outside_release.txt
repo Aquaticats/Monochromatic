@@ -10846,6 +10846,7 @@ worktree_clone_mount_handler::handler_mode_dispatch field DispatchPlaces::probe
 worktree_clone_mount_handler::handler_mode_dispatch field DispatchPlaces::probe_configuration
 worktree_clone_mount_handler::handler_mode_dispatch field DispatchPlaces::readiness
 worktree_clone_mount_handler::handler_mode_dispatch field DispatchPlaces::reconcile
+worktree_clone_mount_handler::handler_mode_dispatch field DispatchPlaces::shutdown
 worktree_clone_mount_handler::handler_mode_dispatch field DispatchPlaces::sweep
 worktree_clone_mount_handler::handler_mode_dispatch fn DispatchPlaces::installed
 worktree_clone_mount_handler::handler_mode_dispatch fn refuse_root_mode_misuse
@@ -10868,11 +10869,6 @@ worktree_clone_mount_handler::holder_scan_mode const PROC_ROOT
 worktree_clone_mount_handler::holder_scan_mode const SELF_TASK
 worktree_clone_mount_handler::holder_scan_mode fn run
 worktree_clone_mount_handler::holder_scan_mode fn run_with
-worktree_clone_mount_handler::mode_awaiting_its_step field AwaitingItsStep::arrives_with
-worktree_clone_mount_handler::mode_awaiting_its_step field AwaitingItsStep::does
-worktree_clone_mount_handler::mode_awaiting_its_step field AwaitingItsStep::mode
-worktree_clone_mount_handler::mode_awaiting_its_step fn AwaitingItsStep::message
-worktree_clone_mount_handler::mode_awaiting_its_step struct AwaitingItsStep
 worktree_clone_mount_handler::mount_path_descendant_mode fn run
 worktree_clone_mount_handler::mount_path_descendant_mode fn run_with
 worktree_clone_mount_handler::mount_path_descendant_mode_plan enum Answer
@@ -10962,7 +10958,6 @@ worktree_clone_mount_handler::root_mode_names const ZEDLET_START_NAME
 worktree_clone_mount_handler::root_mode_names enum RootModeMisuse
 worktree_clone_mount_handler::root_mode_names enum RootModeStart
 worktree_clone_mount_handler::root_mode_names fn root_mode_start
-worktree_clone_mount_handler::shutdown_unmount_mode const AWAITING
 worktree_clone_mount_handler::shutdown_unmount_mode fn run
 worktree_clone_mount_handler::sweep_attach_step fn RealAttachStep::release
 worktree_clone_mount_handler::sweep_attach_step struct RealAttachStep

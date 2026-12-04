@@ -46,6 +46,15 @@ const [REVIEWER_HEAD, REVIEWER_SECOND,] = REVIEWER_TARGETS;
 const FIRST_ATTEMPT = 1;
 
 /**
+ Clock reading the log case holds while it runs, whose millisecond field is `429`, so the time the
+ console sink prints before the pool's message carries those digits.
+
+ Made up: no capture; the boundary is that a logged time may carry the digits of a rate limit's
+ status while the pool's own wording names none.
+ */
+const MOVE_LOG_TIME = Date.UTC(2_026, 11, 4, 21, 34, 9, 429,);
+
+/**
  An answer about this round's own work that quotes the recorded sentence inside it.
 
  Made up: no run recorded a member answering this, and the boundary is that the sentence is in it
@@ -251,6 +260,9 @@ await describe({
     it({
       name: 'warns about the move in words of its own, naming the member and the hold',
       fn: async function moveLog(ctx,) {
+        // The console sink prints the record's time before the message, so a clock whose millisecond
+        // field is 429 makes the whole line carry those digits while the wording names no status.
+        ctx.sinon.stub(Date, 'now',).callsFake(() => MOVE_LOG_TIME,);
         const warn = ctx.sinon.stub(console, 'warn',);
         const { provider, calls, options, } = await fixture({
           extension,
@@ -276,10 +288,17 @@ await describe({
           .filter(line => line.includes('did not begin responding',),);
         expect(moves,).toHaveLength(1,);
         const line = moves.at(0,) ?? '';
+        /**
+         Message the logger was given, apart from the level and the record's own time the console sink
+         prints before it in two brackets: this case's clock puts 429 in that time's millisecond field,
+         so the wording is read after them.
+         */
+        const levelEnd = line.indexOf('] ',);
+        const body = line.slice(line.indexOf('] ', levelEnd + 2,) + 2,);
         expect(line,).toContain(labelOf(HEAD,),);
         expect(line,).toContain(String(FAILED_REQUEST_HOLD_MS,),);
         // The wording separates this answer from a rate limit and from a server error.
-        expect(line,).not.toContain('429',);
+        expect(body,).not.toContain('429',);
         expect(line,).not.toContain('HTTP',);
       },
     },),

@@ -21,6 +21,27 @@ Its release facts,
 and the failures its dry runs met,
 are in `doc/runbook/release-the-music-player.md`.
 
+Music player 0.1.15 is being released,
+not yet published:
+the owner,
+asked whether to publish 0.1.15 with everything merged since 0.1.14,
+answered "Publish now.
+And this is standing authorization for this session."
+(received 2026-12-04T17:17:02-05:00).
+The version commit `61e65337a2` sits on branch `chore/music-player-release-0-1-15`
+(worktree `.claude/worktrees/music-player-release-0-1-15-2026-12-04`,
+with no upstream,
+so nothing it pushes reaches `main`);
+its dry run is run 47437313512,
+started 2026-12-04T17:21:01-05:00,
+watched by the user unit `music-player-0-1-15-dry-run-watch`,
+which writes its result under `~/temp/agent/music-player-release-status-check-2026-12-04/keep/`;
+a Claude Sonnet release gate reads the changes since `music-player-v0.1.14` beside it.
+The merge to `main` that publishes waits for both.
+Until then 0.1.14 stays the latest release,
+and the README's images show the inverse,
+centred pill that 0.1.14 does not have.
+
 The README on `main` shows every state `package/music-player/readme-gallery/doc/states.md` lists,
 54 desktop and 46 Android captures,
 each encoded at the owner's AVIF bar of 85

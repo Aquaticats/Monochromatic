@@ -35,19 +35,16 @@
 //!  so the wording and the decision are tested on built facts and a control
 //!  never opens this machine's `/dev/zfs`,
 //!  store or receipts.
-//!  The facts themselves are the wiring run's to gather once from the live
-//!  system,
-//!  as the add route's preflight gathers the same delegation through
-//!  `grants_of` and as the guest arm's helpers gather the rest.
-//!  `doctor`'s own section reaches none of them today:
-//!  the one caller outside this folder is the add route's own delegation check,
-//!  which takes `check_delegation` from here
-//!  (`worktree_clone_add_route::add_grants`),
-//!  and every other check is reached by its tests and its guest arms alone
-//!  until step 18 is wired,
-//!  which is the project's answer of 2026-11-23
-//!  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
-//!  "Building later pieces ahead of the plan's order").
+//!  The facts themselves are gathered once from the live system by
+//!  `machine_route_facts`,
+//!  and `doctor` calls that gather and this folder's `route_checks` together:
+//!  the report the route prints is the one `machine_route_facts::the_route_section`
+//!  builds,
+//!  one line per check in this folder's order.
+//!  The add route's preflight gathers the same delegation through `grants_of`
+//!  for its own refusal,
+//!  which is the second caller of a check here
+//!  (`worktree_clone_add_route::add_grants`).
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -208,7 +205,7 @@
 //!   the backup coverage and Sanoid's coverage,
 //!   in the order the report prints them.
 //! - `route_checks.rs`:
-//!   one list of every check's answer for the report the wiring run prints.
+//!   one list of every check's answer for the report `doctor` prints.
 //! - `clone_facts_reads.rs`:
 //!   every read one managed clone's lines take,
 //!   as one seam a control scripts.

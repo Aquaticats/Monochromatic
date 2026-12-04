@@ -2222,9 +2222,11 @@ no argument at all is the clone-mount sweep ZED's own start runs,
 `boot-reconcile` is the boot unit's own checks and that same sweep and this
 boot's readiness,
 `start-probe` is the root probe's arms and its record,
-`shutdown-unmount` is the shutdown unit's verified unmount,
-whose pass is built and whose mode refuses,
-naming the unit that runs it,
+`shutdown-unmount` is the shutdown unit's verified unmount:
+it withdraws this boot's readiness,
+closes admission to new attaches,
+and unmounts the mounts this boot verified,
+which the gate's `ExecStopPost` runs,
 and `holder-scan` is the all-namespace holder scan of one dataset under a nonce
 of its own,
 which reads and changes nothing.
@@ -2943,9 +2945,12 @@ mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
 because removing it needs the staging claim beside it and no release code writes one yet.
-No command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+`doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry.
+Nothing removes them yet
 (issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
@@ -3589,16 +3594,30 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once plan step 18
-wires its checks.
-The route's checks are built in `src/native/health/doctor_zfs_route/` and no command reaches them in this
-release,
-and the gather of the machine's own route facts is built in `src/native/machine_route_facts/`,
-reached by no command either:
-`doctor` reaches none of them,
-except the add route's own call to the delegation and the dataset checks,
-so a receipt,
-readiness record or clone record is not printed by `doctor` yet,
+`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
+that gathers a clone's removal facts lands.
+The route's checks are built in `src/native/health/doctor_zfs_route/`,
+and `doctor` reaches them in this release:
+it gathers the machine's own route facts once in `src/native/machine_route_facts/`
+and prints one line per check on standard error,
+after the filesystem section and its group-drop report,
+where the checkout Git reports stands on a ZFS dataset.
+A check this machine refuses to prove answers unknown with that read's own words,
+a command a check holds is printed as that check words it and never run,
+and the section's only change to the machine is the two known staging forms a killed writer left in the slot
+identity store,
+which it names.
+No clone's group is gathered yet,
+so one line says so in place of a clone's state,
+registration,
+managed lock,
+binding record,
+removal plan,
+snapshots,
+origin,
+retention,
+blocked removal and holders;
+a receipt and a slot's claim are therefore not printed by `doctor` yet,
 and the sentences that name one say so.
 The library target publishes that gather,
 so another crate can call it and,
@@ -3703,8 +3722,8 @@ The migration,
 the property changes and the install are your own act too,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
 `doctor` prints the root-once commands and runs none,
-and `zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it.
+and `zfs-root shutdown-unmount` runs the pass the gate's `ExecStopPost` stops
+the machine with.
 The texts themselves are read by a real manager in a throwaway guest only:
 `e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
@@ -3818,13 +3837,16 @@ a start of the checkout provider,
 the boot unit's reconcile,
 or a lever you fire.
 
-#### The shutdown pass, built and reached by no command
+#### The shutdown pass the gate's stop line runs
 
 The pass the gate's `ExecStopPost` runs is built in `src/native/worktree_clone_shutdown_unmount_pass/`,
-and no command reaches it in this build:
-`zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it,
-and the round that wires the mode calls the pass from there.
+and `zfs-root shutdown-unmount` runs it:
+the mode hands the pass the installed places,
+the live store,
+the pool and this process's mount table,
+and the store and the device are opened when the pass's own turn first needs
+them,
+so a shutdown with nothing to unmount opens neither.
 What it does,
 in the order the design gives
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -3866,6 +3888,9 @@ a busy one's is kept and named,
 this boot's readiness is withdrawn before either,
 no attach is admitted afterwards,
 and both clones' durable intent is exactly what it was.
+The mode's own answer and its refusal are the pass's:
+its lines go to standard output and it ends zero,
+and a pass that refuses is printed on standard error with the refusal status.
 
 #### The private-propagation step, built and reached by no command
 
