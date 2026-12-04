@@ -94,8 +94,8 @@ const REACH_PASSAGES: &[ReachPassage] = &[
     },
     ReachPassage {
         topic: "the clone route's repair and its watches",
-        in_spec: "#### The clone route's repair and its watches, built and reached by no command",
-        in_readme: "#### The clone route's repair and its watches, built and reached by no command",
+        in_spec: "#### The clone route's repair and its watches, reached by the add's end",
+        in_readme: "#### The clone route's repair and its watches, reached by the add's end",
     },
     ReachPassage {
         topic: "the lost-event triggers' event filter and merge device",
