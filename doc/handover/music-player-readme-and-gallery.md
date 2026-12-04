@@ -55,10 +55,42 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     Round `music-player-notice-pill-inverse-colours-2026-12-04`
     (unit `pi-music-player-notice-pill-inverse-colours-2026-12-04`,
     branch `feat/music-player-apps-notice-pill-takes-the-inverse-surface-colours`)
-    changes both apps,
-    tests the colours and their contrast,
-    and samples the pill in the running desktop app.
-    After it merges,
+    built it in both apps;
+    its draft report measured the pill in the running desktop app at 12.765 to 1 against the list in light mode
+    and 16.765 to 1 in dark mode,
+    where the raised surface gave 1.228 and 1.278.
+    It leaves one red test in each app:
+    the theme sweep finds the `Undo` label under the pressed layer below AA 4.5 for some accents,
+    worst 4.387 to 1 (dark scheme,
+    accent `#008758`),
+    because the round tinted the action's hover and pressed layer with the inverse on-surface colour,
+    as the round's brief asked.
+    Material 3's snackbar tints that layer with the label's own colour:
+    Compose's `Snackbar.kt` provides `LocalContentColor provides actionContentColor` around the action,
+    and `SnackbarTokens` give the action label `InversePrimary` in every state.
+    At the default accent that raises the pressed pair from 4.535 to 5.017 to 1 in dark mode
+    and from 5.098 to 5.679 to 1 in light mode,
+    so the next step is to run the sweep with a label-coloured layer
+    and,
+    if every accent holds,
+    make that change on the branch in both apps.
+    The round also drew the pill's focus ring in the pill's neutral text pair,
+    because D117's `primary` ring reaches only 1.725 to 1 and 1.362 to 1 on the pill;
+    the owner answered at 2026-12-04T06:11:56-05:00 with "Accent ring,
+    inverse primary (Recommended)",
+    recorded in D117:
+    on the pill the near ring takes the inverse primary and the outer ring the inverse surface,
+    a change the branch still needs in both apps.
+    No gallery image shows a focused pill,
+    so the ring does not change the recapture.
+    Round `music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`
+    (unit `pi-music-player-notice-pill-action-layer-and-focus-ring-take-the-inverse-primary-2026-12-04`,
+    started 2026-12-04T06:15:57-05:00 on the same branch and worktree)
+    makes both changes,
+    shows the changed guards failing first,
+    runs the sweeps,
+    and samples the focused ring in the running desktop app.
+    After the branch merges,
     the coverage worktree merges main,
     recaptures the sessions that show the `copy`,
     `details` and `trash` views on both platforms

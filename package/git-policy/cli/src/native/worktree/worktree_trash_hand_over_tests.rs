@@ -332,6 +332,7 @@ fn a_routine_hand_over_wakes_the_service_and_says_nothing() {
     let route: Route = Route {
         address: Bind::Abstract(address),
         provision: None,
+        host: None,
     };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
     let mut notices: Vec<u8> = Vec::new();
@@ -392,6 +393,7 @@ fn a_hand_over_that_took_over_an_earlier_adds_trash_says_so_once() {
     let route: Route = Route {
         address: Bind::Abstract(address),
         provision: None,
+        host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let mut pending: PendingTrash =
@@ -472,6 +474,7 @@ fn a_provisioning_failure_keeps_the_record_and_names_the_managers_reason() {
     let route: Route = Route {
         address: Bind::Abstract(String::from("trash-hand-over-never-bound")),
         provision: Some(unreachable_host()),
+        host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let refusing = |_host: &crate::service_provision::ProvisionHost| {
@@ -700,6 +703,7 @@ fn a_service_that_keeps_talking_does_not_hold_the_hand_over() {
     let route: Route = Route {
         address: Bind::Abstract(address),
         provision: None,
+        host: None,
     };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
     let router = move |_git: &Path, _directory: &Path| return Some(route.clone());

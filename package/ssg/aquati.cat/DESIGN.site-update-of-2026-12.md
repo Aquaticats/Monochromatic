@@ -205,6 +205,42 @@ which reads the programs each called task starts from the task's own module,
 holds each to an earlier install step of the same job, and reddens on the workflow as it stood before this round.
 No workflow was dispatched and no live call was made.
 
+## Corrections from the owner's Ubuntu 24.04 server
+
+Folded into the runbook and the server files at 2026-12-04T07:18:55-05:00,
+after the owner reported that the server runs Ubuntu 24.04
+and that `command -v systemd-sysupdate` prints nothing.
+Measured the same morning in `ubuntu:24.04` containers holding Ubuntu's `systemd 255 (255.4-1ubuntu8.19)`,
+against this repository's own transfer file, signing key and `signature-check/` files
+(record: `doc/troubleshooting/systemd-sysupdate-255-on-ubuntu-24-04-reads-only-conf-files.md`):
+
+- The binary is `/usr/lib/systemd/systemd-sysupdate`, from the `systemd` package, and not on `PATH`,
+  so an empty `command -v` is expected there.
+- `systemd-pull`, which `systemd-sysupdate` runs for every download, comes in the separate package `systemd-container`,
+  so the runbook installs that package.
+- systemd 255 reads only `.conf` files from `sysupdate.d`;
+  as `70-aquati.cat.transfer` the file answers `No transfer definitions found.`
+  Later releases read `.transfer` files first and fall back to `.conf` when there are none,
+  so the file is now `70-aquati.cat.conf`.
+  The section "The server's `.transfer` file, in full" keeps its old name with a note.
+- systemd 255 has no `--offline` (`unrecognized option '--offline'`) and its `list` always fetches,
+  so the check before the first release is `list`, and it expects the 404 for `SHA256SUMS`.
+- At the first publish the owner starts the service once by hand after enabling the timer,
+  so the release installs at once instead of at the timer's first tick.
+
+What passed on systemd 255, each with a control that failed:
+
+- the real transfer file, as `.conf`, was read and reached GitHub,
+  answering the 404 for `SHA256SUMS` because no release exists
+  (as `.transfer`: `No transfer definitions found.`);
+- the real key, as a binary keyring at `/etc/systemd/import-pubring.gpg`,
+  verified this repository's `signature-check/` files through `systemd-sysupdate`
+  (an armored keyring: `DOWNLOAD INVALID: Signature verification failed.`);
+- a full `update` of a tar built the way the release job builds it and signed by a throwaway key
+  installed `aquati.cat_<version>` with modes 755 and 644, moved `current` off the seed,
+  and read back as `nobody`
+  (a newer build signed by another key: refused, and `current` did not move).
+
 ## How to read this document
 
 - **A fact with a path and a line** was read in this worktree at the commit this design is written on.
@@ -1279,6 +1315,10 @@ far inside GitHub's 2 GiB asset limit
 
 ### The server's `.transfer` file, in full
 
+Renamed `70-aquati.cat.conf` on 2026-12-04,
+because systemd 255 reads only `.conf` files
+(section "Corrections from the owner's Ubuntu 24.04 server").
+
 ```ini
 # /etc/sysupdate.d/70-aquati.cat.transfer
 # Reads the site build from the builds repository's newest release.
@@ -2089,6 +2129,9 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     Exit if the version is older: the distro's systemd is upgraded, and if it cannot be,
     the design stops and returns to the owner, because the alternative is a program of ours on the server,
     which `D8` rules out.
+    Answered 2026-12-04: Ubuntu 24.04, whose systemd is 255, with the binary at `/usr/lib/systemd/systemd-sysupdate`;
+    the file parses there only under a `.conf` name
+    (section "Corrections from the owner's Ubuntu 24.04 server").
 
 2.  **Does the server reach GitHub's release downloads, redirect included?**
     Owner, runbook step 4. Check: the `curl --location` line and its `remote_ip`.

@@ -317,11 +317,23 @@ pub fn check_final_newline<F: RepositoryFacts>(
         if !is_checked(candidate) {
             continue;
         }
+        // What: a file whose object a pass already judged canonical is not read again.
+        // Why:  the object name always denotes the same bytes, and whether they end with one LF is a function of the
+        //  bytes alone, so the gate over the landed commit answers from the pre-forward pass's verdict instead of
+        //  reading the same 20,000 files a second time (`policy_final_newline_canonical_objects.rs`).
+        if let Some(object) = candidate.object.as_ref()
+            && crate::policy_final_newline_canonical_objects::is_judged_canonical(object)
+        {
+            continue;
+        }
         let bytes: Rc<[u8]> = match content.bytes(candidate) {
             Ok(read) => read,
             Err(outcome) => return outcome,
         };
         let Some(normalized) = normalized_final_newline(&bytes) else {
+            if let Some(object) = candidate.object.as_ref() {
+                crate::policy_final_newline_canonical_objects::note_a_canonical_object(object);
+            }
             continue;
         };
         pending.push((candidate, bytes, normalized));

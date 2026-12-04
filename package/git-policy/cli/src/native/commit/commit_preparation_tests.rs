@@ -1851,7 +1851,15 @@ fn preparation_starts(
         );
     }
     git(repo.as_path(), &["pack-refs", "--all"]);
-    let (context, log) = crate::recording_git::recording_context(root);
+    // The recorder's own context names no repository, and a start that carries its input from a private file needs the
+    //  repository's scratch directory (`scratch_location.rs`). A commit is always given one
+    //  (`service_land_attempt_values.rs` names the batch's own common directory), so this fixture names the one it is
+    //  about, as `testing/test_support.rs` and `kept_references/kept_reference_pass.rs` do.
+    let (recorded, log) = crate::recording_git::recording_context(root);
+    let context = crate::transaction_git::GitContext {
+        common_dir: Some(repo.join(".git")),
+        ..recorded
+    };
     let prepared: Fixture = preparation_fixture_with(&context, root, repo.clone());
     prepare_with(&context, &prepared, &["--message=measured"])
         .expect("the shadow builds the commit");
