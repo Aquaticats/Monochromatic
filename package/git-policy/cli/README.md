@@ -3853,15 +3853,20 @@ this boot's readiness is withdrawn before either,
 no attach is admitted afterwards,
 and both clones' durable intent is exactly what it was.
 
-#### The private-propagation step, built and reached by no command
+#### The private-propagation step, reached by both sweeps
 
 Plan step 19's step is built in `src/native/checkout_propagation/`,
-and nothing reaches it:
-its call at the head of `boot-reconcile` and of the default sweep is that step's
-wiring,
-which this release does not have,
-so `zfs-root boot-reconcile` and the ZED event's own run change nothing about
-propagation.
+and the two modes that decide about attaches run it at their head:
+`boot-reconcile`,
+after it reads the configuration and resolves the checkout,
+and the default sweep.
+It runs before any clone's intent is read,
+before the first attach and before this boot's readiness is published,
+so a refusal from it publishes nothing and admits nothing,
+and its sentence is the first line the run reports.
+The propagation service's reload reaches it too,
+because that service asks the boot gate to reload,
+and the gate's `ExecReload=` runs `boot-reconcile`.
 
 A mount that replaces the checkout's mount comes up shared again,
 and a clone mounted under a shared checkout is copied into every other mount

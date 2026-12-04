@@ -183,26 +183,36 @@ pub fn run_at(
 /// ```
 ///
 /// # Errors
-/// Everything `run_at` refuses.
+/// Everything `run_at` refuses,
+/// and a propagation step that refused.
 fn run_at_with_the_step(
     places: &ReconcilePlaces,
     readiness: &ReadinessFile,
-    _step: &ThePropagationStep<'_>,
+    step: &ThePropagationStep<'_>,
 ) -> Result<String, String> {
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;
     let configuration: SweepConfiguration =
         read_configuration(places.configuration.as_path(), &table)
             .map_err(|refusal| return refusal.message())?;
+    // What: the propagation step's answer, which is the line a person reads first, or the sentence its refusal said.
+    // Why: the project chose that the gate's first act sets the checkout's mount private
+    // (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, "V5: the gate makes the
+    // checkout private first"), so everything else this run says is read after that answer.
+    let said: String = step.run_for(&configuration)?;
     let prepared: PreparedBoot = prepare(&configuration, places.probe_record.as_path(), &mounts)
-        .map_err(|refusal| return refusal.message())?;
-    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| return format!("the handler could not open the ZFS device, so this boot's clones are not reconciled: {error}"))?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
+        return format!(
+            "{said}\nthe handler could not open the ZFS device, so this boot's clones are not reconciled: {error}"
+        );
+    })?;
     let facts: BootFacts = complete(prepared, &reader, configuration.parent_dataset.as_str())
-        .map_err(|refusal| return refusal.message())?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     let boot: String = facts.boot.clone();
     readiness
         .publish(&record_of(&facts, SweepState::Running))
-        .map_err(|refusal| return refusal.message())?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     let receipts: ReceiptsFolder = ReceiptsFolder::live();
     let claims: SlotClaimDirectory = SlotClaimDirectory::live();
     let clock = || return crate::iso_time::now_iso();
@@ -240,10 +250,10 @@ fn run_at_with_the_step(
     }
     readiness
         .publish(&record_of(&facts, state))
-        .map_err(|refusal| return refusal.message())?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     debug(TAG, "this boot's readiness is published after the sweep");
     return Ok(format!(
-        "{}\n{}",
+        "{said}\n{}\n{}",
         readiness_line(&facts, state),
         run.report()
     ));

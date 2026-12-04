@@ -165,22 +165,29 @@ pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
 /// ```
 ///
 /// # Errors
-/// Everything `run` refuses.
+/// Everything `run` refuses,
+/// and a propagation step that refused.
 fn run_at_with_the_step(
     places: &SweepPlaces,
-    _step: &ThePropagationStep<'_>,
+    step: &ThePropagationStep<'_>,
 ) -> Result<String, String> {
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;
     let configuration: SweepConfiguration =
         read_configuration(places.configuration.as_path(), &table)
             .map_err(|refusal| return refusal.message())?;
+    // What: the propagation step's answer, which is the line a person reads first, or the sentence its refusal said.
+    // Why: the project chose that the gate's first act sets the checkout's mount private
+    // (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, "V5: the gate makes the
+    // checkout private first"), so nothing this run reads comes before it.
+    let said: String = step.run_for(&configuration)?;
     let prepared: PreparedBoot = prepare(&configuration, places.probe_record.as_path(), &mounts)
-        .map_err(|refusal| return refusal.message())?;
-    let reader: ZfsDatasetReader = ZfsDatasetReader::open()
-        .map_err(|error| return format!("the handler could not open the ZFS device: {error}"))?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
+        return format!("{said}\nthe handler could not open the ZFS device: {error}");
+    })?;
     let facts: BootFacts = complete(prepared, &reader, configuration.parent_dataset.as_str())
-        .map_err(|refusal| return refusal.message())?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     debug(
         TAG,
         format!(
@@ -216,7 +223,7 @@ fn run_at_with_the_step(
         standing: &standing,
     };
     let run: SweepRun = sweep(&context);
-    return Ok(run.report());
+    return Ok(format!("{said}\n{}", run.report()));
 }
 
 /// Controls stay out of the release executable.
