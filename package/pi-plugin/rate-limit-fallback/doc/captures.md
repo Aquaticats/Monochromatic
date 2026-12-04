@@ -286,6 +286,67 @@ not captures:
 the two rounds recorded thinking and a tool call,
 and the frames that carried either were not kept.
 
+## A member's answer that it did not begin responding in time, quoted form
+
+Two runs ended on this text on 2026-12-04,
+each with the field `modelError` in `summary.json`
+and the same 57 characters on the assistant record that failed:
+
+- `pi-runs/pi-plugin-the-verification-hosts-of-eight-packages-carry-what-pi-1.8.0-asks-of-an-extension-api-1/summary.json`,
+  its `summary.json` last written 2026-12-04T05:37:14-05:00,
+  57 turns;
+  `endReason` `model-error`,
+  `retries` 0,
+  `rateLimitErrors` 0,
+  `modelErrorAttempts` 1;
+  the failing record holds no text,
+  no thinking and no tool call.
+- `pi-runs/mpm-shadow-cli-the-pass-that-removes-old-tool-versions-keeps-and-removes-what-the-owners-cleanup-decisions-name-2/summary.json`,
+  its `summary.json` last written 2026-12-04T05:37:13-05:00,
+  17 turns;
+  the same three counts;
+  the failing record holds no text,
+  no thinking and no tool call.
+
+```text
+The model did not begin responding in time. Please retry.
+```
+
+Neither run's `summary.json` holds any other error text,
+and neither session records a retry or a rate-limit error around it.
+The answer carries no status in front of it and no quotation marks around it,
+which is the shape the `openai` SDK prints for a body whose `error` is an object with a `message`
+(`openai` 7.59.0 `core/error.mjs`,
+`makeMessage`),
+not the shape of a bare JSON string body that the two captures above keep.
+The failing record's `stop` is `error`,
+so the answer arrives as a terminal assistant message and not as text of its own.
+
+No program on this machine writes that sentence.
+A search of the whole pnpm store,
+48 GB,
+for `did not begin responding` found no file at all,
+while the same search found 7,874 files holding Pi's own `stream was interrupted`
+and 4 holding `Server did not respond in time`.
+So it is a member's answer,
+and which member answered it is not established:
+neither `summary.json` nor the feed's failing record names a provider or a model,
+and the session file's own record was not read.
+
+Neither run's summary records how long the member took to answer it,
+so the time the sentence names is the member's own and no setting here decides it.
+The pool sets no deadline on a member before its first token,
+and `src/member-attempt-options.ts` forwards the caller's `timeoutMs` untouched.
+
+The suite replays it from `src/no-response-in-time-fixture.ts` as `NO_RESPONSE_IN_TIME_TEXT`,
+through the installed Completions adapter over an in-memory body
+whose `error` is an object naming that message,
+which is the shape that reports the recorded 57 characters byte for byte.
+The arms of exposed output the fixture offers beyond `none`
+are the completion failure's own construction rather than captures:
+both rounds recorded nothing before the sentence,
+and a provider can raise it on a stream that has already carried something.
+
 ## Synthetic's spent-balance answer, quoted form
 
 Two runs ended on this text on 2026-12-01,
