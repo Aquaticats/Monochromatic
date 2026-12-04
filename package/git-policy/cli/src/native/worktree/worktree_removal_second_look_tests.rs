@@ -1084,7 +1084,8 @@ fn the_common_log_of_the_worktrees_branch(fixture: &Fixture) -> PathBuf {
 ///  and no option of `git commit` or `git worktree` dates a reflog entry,
 ///  so a control that reaches a state Git's expiry takes writes that one field.
 ///  A log Git wrote ends every line with a newline,
-///  which this keeps, because Git reads no last line that has none.
+///  which this keeps,
+///  because Git reads no last line that has none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1169,7 +1170,8 @@ fn a_commit_an_amend_took_off_the_branch(worktree: &Path) -> String {
 
 /// What:
 ///  A commit whose only name outliving the removal is a log entry older than Git's expiry keeps the worktree,
-///  and the sentence names the commit, the log and the one command that keeps it.
+///  and the sentence names the commit,
+///  the log and the one command that keeps it.
 /// Why:
 ///  Git's collection first expires a reflog entry older than `gc.reflogExpire`,
 ///  or older than `gc.reflogExpireUnreachable` when nothing reaches the commit it names,
@@ -1201,7 +1203,8 @@ fn a_commit_an_expired_log_entry_alone_names_keeps_the_worktree() {
 
 /// What:
 ///  The same state with the entry written at `0`,
-///  the epoch, keeps the worktree too.
+///  the epoch,
+///  keeps the worktree too.
 /// Why:
 ///  A log line whose own time Git reads as `0` is one Git's expiry takes,
 ///  and a reader that keeps the entry because its time has the shape of a time would delete the commit's only name.
@@ -1274,7 +1277,8 @@ fn a_commit_a_log_entry_inside_the_expiry_names_lets_the_worktree_go() {
 }
 
 /// What:
-///  The same state, with the commit the log entry names alive after real Git's own removal and a collection.
+///  The same state,
+///  with the commit the log entry names alive after real Git's own removal and a collection.
 /// Why:
 ///  The control above says the worktree goes;
 ///  this arm says that letting it go loses nothing,

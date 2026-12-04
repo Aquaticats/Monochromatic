@@ -223,8 +223,9 @@ fn a_reflog_lines_message_is_what_follows_its_first_tab() {
 ///  a shape it did not expect must keep the worktree rather than count an entry as a name,
 ///  and an answer about a different number of entries or about other messages belongs to lines this program
 ///  did not read.
-///  Both spacings after a word are measured: `keep commit: c1` from a dry run over a reference named on the
-///  command line, and `would prune  commit (amend): c2` with two spaces from the same run.
+///  Both spacings after a word are measured:
+///  `keep commit: c1` from a dry run over a reference named on the command line,
+///  and `would prune  commit (amend): c2` with two spaces from the same run.
 #[test]
 fn the_answers_a_dry_run_gives_are_read_against_the_entries_it_was_asked_about() {
     let messages: Vec<&str> = vec!["commit: c1", "commit (amend): c2"];
