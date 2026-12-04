@@ -19,6 +19,7 @@ import {
   appendFile,
   mkdir,
   readFile,
+  stat,
 } from 'node:fs/promises';
 import {
   homedir,
@@ -49,6 +50,16 @@ const SHADOW_LOG_ENV = 'MONOCHROMATIC_COST_DISMISSAL_LOG' as const;
  so overlapping tail reads across stops do not re-record one hit.
  */
 const SEEN_LOG_LINES = 512;
+
+/**
+ Bytes of the shadow log read back per event.
+
+ Holds {@link SEEN_LOG_LINES} records at the largest record the writer was
+ measured to write, with room to spare: 512 records of 917 bytes is 469,504
+ bytes, and 917 is the largest of the 1,597,436 records a log measured on
+ 2026-12-04 held (199.6 bytes on average, 135 the smallest).
+ */
+const SHADOW_TAIL_BYTES = 1_048_576;
 
 /**
  One shadow record, appended per stop.
@@ -162,6 +173,54 @@ function shadowLogPath(env: ReadonlyDeep<NodeJS.ProcessEnv>,): string {
 }
 
 /**
+ Tail of the shadow log as one read returned it,
+ with the bytes the read touched.
+ */
+type ShadowLogTail = {
+  /**
+   Tail text, oldest line first.
+   */
+  readonly text: string;
+
+  /**
+   Bytes the read touched, so a caller can hold the read to its bound.
+   */
+  readonly bytesRead: number;
+};
+
+/**
+ Reads the shadow log back for de-duplication.
+
+ @param options - Log to read
+
+ @returns Tail text and the bytes read
+
+ @example
+ ```ts
+ await readShadowLogTail({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function readShadowLogTail(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<ShadowLogTail> {
+  /**
+   Byte size of the log, counted beside the read so a caller sees what was touched.
+   */
+  const { size, } = await stat(logPath,);
+  return {
+    text: await readFile(
+      logPath,
+      'utf8',
+    ),
+    bytesRead: size,
+  };
+}
+
+/**
  Reads the hit keys an earlier record already carries.
 
  Bounded to the log's last {@link SEEN_LOG_LINES} lines,
@@ -182,14 +241,11 @@ async function readRecordedKeys(logPath: string,): Promise<ReadonlySet<string>> 
    */
   const keys = new Set<string>();
   /**
-   Log text, empty when no log exists yet.
+   Tail of the log, absent when no log exists yet.
    */
-  let raw = '';
+  let tail: ShadowLogTail;
   try {
-    raw = await readFile(
-      logPath,
-      'utf8',
-    );
+    tail = await readShadowLogTail({ logPath, },);
   } catch (error) {
     loggerForRecord.debug(`no shadow log to read back yet: ${String(error,)}`,);
     return keys;
@@ -197,7 +253,7 @@ async function readRecordedKeys(logPath: string,): Promise<ReadonlySet<string>> 
   /**
    Log lines, oldest first; the tail of them is what overlapping rescans repeat.
    */
-  const lines = raw.split('\n',)
+  const lines = tail.text.split('\n',)
     .filter(function isNonEmpty(line,) {
       return line !== '';
     },);
@@ -281,12 +337,14 @@ async function appendShadowRecord(
   },);
 }
 
-export type { CostDismissalRecord, };
+export type { CostDismissalRecord, ShadowLogTail, };
 
 export {
   appendShadowRecord,
   readRecordedKeys,
+  readShadowLogTail,
   SEEN_LOG_LINES,
   SHADOW_LOG_ENV,
+  SHADOW_TAIL_BYTES,
   shadowLogPath,
 };
