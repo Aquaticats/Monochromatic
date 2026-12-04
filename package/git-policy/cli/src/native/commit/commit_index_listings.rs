@@ -18,11 +18,20 @@
 //! const unmerged = await listUnmergedIndexPaths({ gitPath, cwd, indexPath });
 //! ```
 
-/// The one Git start of a private-index step.
+/// What:
+///  The one Git start of a private-index step.
 use crate::commit_index_private_git::private_git;
+/// The failure this file's refusal is,
+/// with the words a person reads at its end.
+use crate::commit_transaction::{
+    TransactionStop,
+    failed,
+};
 /// One required Git start,
 /// its request builder and the failure text.
 use crate::private_index_request::indexed_request;
+/// The sentence a failure says about the person's own work when nothing in the repository changed.
+use crate::service_messages::NOTHING_CHANGED_AND_THE_STAGED_WORK;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the failure it reports,
@@ -86,6 +95,45 @@ pub(crate) fn the_private_index_is_there(commit_index: &Path) -> bool {
 }
 
 /// What:
+///  The private index a commit is about to read,
+///  refused in the words this crate prints when the copy is no longer there.
+/// Why:
+///  `git write-tree` answers with the empty tree for an index that is gone,
+///  and a listing against it names every path of the base as deleted,
+///  so the presence is asked where each read that builds what the commit lands starts,
+///  and no window is left between a question and the read it was for.
+///  A commit that waits can lose the copy to the service's own removal,
+///  to an age sweep,
+///  or to an attempt that ended,
+///  and the person's index was never written here,
+///  so the sentence says what they still have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePrivateIndexOrRefuse = (index: string): void => {
+///   if (thePrivateIndexIsThere(index)) return;
+///   throw new TransactionFailure(
+///     `The change this commit was prepared from cannot be read: the private index of this attempt, ${index}, is not there, ` +
+///       `so this commit was not made. Run the commit again. ${NOTHING_CHANGED_AND_THE_STAGED_WORK}`,
+///   );
+/// };
+/// ```
+///
+/// # Errors
+///
+/// `TransactionStop::Failed` with `EngineFailureCode::TransactionFailed` when the file is not a regular file.
+pub(crate) fn the_private_index_or_refuse(commit_index: &Path) -> Result<(), TransactionStop> {
+    if the_private_index_is_there(commit_index) {
+        return Ok(());
+    }
+    return Err(failed(format!(
+        "The change this commit was prepared from cannot be read: the private index of this attempt, {}, is not there, so \
+         this commit was not made. Run the commit again. {NOTHING_CHANGED_AND_THE_STAGED_WORK}",
+        commit_index.display()
+    )));
+}
+
+/// What:
 ///  Writes the intended tree from the private index into the shadow object store.
 /// Why:
 ///   The tree is the exact content the commit will carry.
@@ -99,7 +147,9 @@ pub fn write_private_tree(
     cwd: &Path,
     commit_index: &Path,
     object_directory: &Path,
-) -> Result<String, GitFailure> {
+) -> Result<String, TransactionStop> {
+    // The presence is asked here, where this read starts, and not at one instant the reads after it no longer share.
+    the_private_index_or_refuse(commit_index)?;
     let output: GitOutput = private_git(
         context,
         cwd,
@@ -109,13 +159,11 @@ pub fn write_private_tree(
     )?;
     let text: &str = match std::str::from_utf8(output.stdout.as_slice()) {
         Ok(decoded) => decoded,
-        Err(_) => return Err(GitFailure(String::from("Git returned non-UTF-8 output."))),
+        Err(_) => return Err(GitFailure(String::from("Git returned non-UTF-8 output.")).into()),
     };
     let oid: &str = text.trim();
     if oid.is_empty() {
-        return Err(GitFailure(String::from(
-            "Git returned empty private tree identity.",
-        )));
+        return Err(GitFailure(String::from("Git returned empty private tree identity.")).into());
     }
     return Ok(String::from(oid));
 }
@@ -178,7 +226,9 @@ pub fn list_changed_index_paths(
     commit_index: &Path,
     base_revision: &str,
     object_directory: &Path,
-) -> Result<Vec<Vec<u8>>, GitFailure> {
+) -> Result<Vec<Vec<u8>>, TransactionStop> {
+    // The presence is asked here, where this read starts: a gone copy answers with every path of the base as deleted.
+    the_private_index_or_refuse(commit_index)?;
     let output: GitOutput = run_git_checked(
         context,
         &indexed_request(
