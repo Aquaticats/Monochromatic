@@ -33,6 +33,7 @@ use super::support::{
     Fixture,
     fixture,
     git,
+    native_git,
     porcelain,
     repository,
     stderr_of,
@@ -418,14 +419,15 @@ fn a_named_ignored_path_is_refused_and_nothing_is_committed() {
     let after: String = head_of(&fixture, repo.as_path());
     assert_eq!(before, after, "no commit was made");
     // Real Git refuses the same command line, which is what makes the refusal the answer rather than a wrapper rule.
-    let direct = git(
+    let direct = native_git(
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=ignored", "x.log"],
     );
     assert!(
         !direct.status.success(),
-        "real Git refuses a named ignored path as well"
+        "real Git refuses a named ignored path as well: {}",
+        String::from_utf8_lossy(&direct.stderr)
     );
     assert_nothing_left(&fixture, repo.as_path());
     remove_settled(&fixture);
