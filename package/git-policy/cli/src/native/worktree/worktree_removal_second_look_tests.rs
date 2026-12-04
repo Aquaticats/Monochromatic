@@ -17,11 +17,13 @@ use super::{
 use crate::fs_btrfs_test_support::btrfs_fixture;
 use crate::fs_kind::is_subvolume_root;
 use crate::test_support::{
+    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     age,
     fixture,
     git,
     git_context,
     repository,
+    saying_its_program_is,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::worktree_copy::{
@@ -218,8 +220,9 @@ fn a_table_with_a_hidden_process(
         b"not a link, so nothing can be read from it",
     )
     .expect("a working folder that cannot be read");
-    std::fs::write(entry.join("comm"), b"kscreenlocker_greet\n")
-        .expect("the name the kernel shows");
+    // A name the wrapper's list of hidden programs does not hold, so this process is one the second look must keep
+    //  the worktree for while it may be standing in it.
+    saying_its_program_is(table.as_path(), pid, A_HIDDEN_PROGRAMS_UNLISTED_NAME);
     std::fs::write(table.join("uptime"), b"1000.00 0.00\n").expect("the machine's uptime");
     return table;
 }
@@ -300,8 +303,9 @@ fn a_hidden_process_in_this_namespace_stops_the_second_look_and_names_its_progra
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
     let said: String = why.expect("a process in this namespace keeps the worktree");
+    let named: String = format!("process 4242 ({A_HIDDEN_PROGRAMS_UNLISTED_NAME})");
     for words in [
-        "process 4242 (kscreenlocker_greet)",
+        named.as_str(),
         "hides its working folder",
         "unlocking the screen ends the screen locker",
     ] {
