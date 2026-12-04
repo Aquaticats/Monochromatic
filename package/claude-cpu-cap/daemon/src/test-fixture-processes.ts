@@ -10,7 +10,14 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { NO_CONTROLLING_TERMINAL, } from './constants.ts';
 import type { NotifyDesktop, } from './types.ts';
+
+/**
+ Terminal number the fixture writes for a process that has a controlling terminal: a pseudoterminal of the shape this host's
+ sessions hold, read from `/proc/<pid>/stat` field 7 of one on 2026-12-04 (major 136, minor 0, so `136 << 8`).
+ */
+export const FIXTURE_CONTROLLING_TERMINAL = 34_816;
 
 /**
  Builds the channel a pass tells the desktop through, recording instead of reaching one, so a test reads what the owner would
@@ -53,9 +60,13 @@ export function notificationRecorder(): Readonly<{
 /**
  Writes one process into a fixture's `/proc`, so a pass reads a process table the test decided.
 
- The `stat` line holds the program name between parentheses and then the fields a kernel writes, with the state first and
- the start time at `stat` field 22, which is the field a pass reads for a process's age; `status` holds the `VmRSS` line and
- `cgroup` the `0::` line naming the cgroup leaf.
+ The `stat` line holds the program name between parentheses and then the fields a kernel writes, with the state first, the
+ POSIX session at `stat` field 6, the controlling terminal at field 7 and the start time at field 22, which is the field a
+ pass reads for a process's age; `status` holds the `VmRSS` line and `cgroup` the `0::` line naming the cgroup leaf.
+
+ A process inherits its parent's POSIX session unless it leads one of its own, which is the kernel's rule: Claude Code starts
+ a command hook with a session of its own and no controlling terminal, and every other child of a session inside the
+ session's own session with the session's terminal.
 
  @param root - root of the fixture host
  
@@ -70,6 +81,13 @@ export function notificationRecorder(): Readonly<{
  @param residentKb - its resident memory in kB
  
  @param cgroupLeaf - last component of the cgroup it runs in
+ 
+ @param leadsOwnSession - whether the process leads a POSIX session of its own, which is how Claude Code starts a command
+ hook; a process that does not inherits its parent's session and holds a controlling terminal
+ 
+ @param controllingTerminal - the terminal the process controls, which only a test of a program that opens a terminal after
+ leading a session of its own needs to set; by default a process that leads its own session has none and one that does not
+ holds the fixture's terminal
 
  @example
  ```ts
@@ -84,6 +102,8 @@ export async function writeProcess({
   startTicks,
   residentKb,
   cgroupLeaf,
+  leadsOwnSession = false,
+  controllingTerminal = leadsOwnSession ? NO_CONTROLLING_TERMINAL : FIXTURE_CONTROLLING_TERMINAL,
 }: Readonly<{
   root: string;
   pid: number;
@@ -92,6 +112,8 @@ export async function writeProcess({
   startTicks: number;
   residentKb: number;
   cgroupLeaf: string;
+  leadsOwnSession?: boolean;
+  controllingTerminal?: number;
 }>,): Promise<void> {
   /**
    Directory of that process in the fixture's proc tree.
@@ -106,14 +128,15 @@ export async function writeProcess({
     { recursive: true, },
   );
   /**
-   The fields a kernel writes after the program name: state first, parent process id at field 4, start time at field 22.
+   The fields a kernel writes after the program name: state first, the POSIX session at field 6, the controlling terminal
+   at field 7, and the start time at field 22.
    */
   const fields = [
     'S',
     String(parentPid,),
-    String(pid,),
-    String(pid,),
-    '0',
+    leadsOwnSession ? String(pid,) : String(parentPid,),
+    leadsOwnSession ? String(pid,) : String(parentPid,),
+    String(controllingTerminal,),
     '-1',
     '4194560',
     '0',
