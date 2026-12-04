@@ -678,7 +678,7 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
             &[],
             &CandidateRequest::StagedAtBase {
                 base: Some(object),
-                pathspecs: scope.clone(),
+                paths: vec![b"fresh.txt".to_vec()],
             },
         )
         .expect("at base"),
@@ -693,7 +693,7 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
             &[],
             &CandidateRequest::StagedAtBase {
                 base: None,
-                pathspecs: vec![OsString::from(":(top,literal)tracked.txt")],
+                paths: vec![b"tracked.txt".to_vec()],
             },
         )
         .expect("unborn"),
@@ -707,7 +707,7 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
         &[],
         &CandidateRequest::StagedAtBase {
             base: None,
-            pathspecs: Vec::new(),
+            paths: Vec::new(),
         },
     )
     .expect("empty scope");
@@ -762,7 +762,7 @@ fn staged_arms_name_their_paths_under_literal_pathspec_mode() {
                 overlay.as_slice(),
                 &CandidateRequest::StagedAtBase {
                     base: None,
-                    pathspecs: scope.clone(),
+                    paths: vec![b"tracked.txt".to_vec()],
                 },
             )
             .expect("at base"),

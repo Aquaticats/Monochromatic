@@ -121,23 +121,22 @@ pub enum CandidateRequest {
         /// The pathspecs of the scope.
         Vec<OsString>,
     ),
-    /// The entries the private index holds for the pathspecs,
-    /// with a recorded base commit (the empty tree when the
-    ///  branch was unborn) as the baseline that marks additions,
-    /// read without staging the worktree.
-    /// The commit
-    ///  transaction uses it:
-    /// its baseline is the base it recorded at invocation,
-    /// never the `HEAD` another landing may
-    ///  have moved since.
-    /// No pathspec means no candidate.
+    /// The changed-path records of the private index against the recorded base,
+    ///  for the paths the commit changes.
+    ///  The commit transaction uses it.
+    /// Its baseline is the base it recorded at invocation,
+    /// never the `HEAD` another landing may have moved since.
+    ///  One listing of the whole index answers it,
+    ///  kept here to these paths,
+    ///  so a commit of thousands of paths names none of them to Git.
+    /// No path means no candidate.
     StagedAtBase {
         /// The recorded base commit,
         /// or nothing for an unborn branch.
         base: Option<ObjectId>,
-        /// The pathspecs of the scope,
-        /// each literal and rooted at the top level.
-        pathspecs: Vec<OsString>,
+        /// The changed paths,
+        ///  repository-relative and matched byte for byte.
+        paths: Vec<Vec<u8>>,
     },
     /// The changes a manual push publishes:
     /// each newly published commit's own delta and the whole tree
@@ -382,7 +381,7 @@ pub fn prepare_candidates(
         }
         CandidateRequest::StagedAtBase {
             base,
-            pathspecs,
+            paths,
         } => {
             let scope_prefix: Vec<OsString> = magic_enabled_prefix(global_prefix);
             let mut scope_store: CandidateStore = CandidateStore::new(
@@ -391,11 +390,11 @@ pub fn prepare_candidates(
                 private_overlay.as_slice(),
             )
             .with_baseline(base.clone());
-            // An empty scope would list the whole index, so it is answered without asking Git.
-            let selected: Vec<CandidateRecord> = if pathspecs.is_empty() {
+            // An empty path list would ask for the whole index, so it is answered without asking Git.
+            let selected: Vec<CandidateRecord> = if paths.is_empty() {
                 Vec::new()
             } else {
-                staged_scope(&mut scope_store, pathspecs.as_slice())?
+                scope_store.changed_records_at_base(paths.as_slice())?
             };
             (scope_store, selected)
         }
