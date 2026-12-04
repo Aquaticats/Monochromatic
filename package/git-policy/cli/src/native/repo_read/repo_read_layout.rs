@@ -72,7 +72,6 @@ pub use crate::repo_read_layout_environment_rules::{
 pub(crate) use crate::repo_read_layout_environment_rules::{
     effective_environment,
     environment_is_plain,
-    without_pathspec_modes,
 };
 pub use crate::repo_read_layout_git_entry_and_head::dot_git_target;
 use crate::repo_read_layout_git_entry_and_head::head_is_valid;
