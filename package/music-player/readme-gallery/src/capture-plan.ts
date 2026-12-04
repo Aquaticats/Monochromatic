@@ -182,11 +182,11 @@ export const ACCENT_ROW = [
  The states the gallery has to show, each captured once on its main shape and, for the player and Search, on every
  other shape.
 
-The states the owner's coverage answer of 2026-12-04T20:39-05:00 names are all here: every page (`settings`, `search`,
- `licenses`), every dialog and confirmation (`trash`), the notices a track action shows (`details`, `copy`), the four
- selected modes of the mode control, the deck playing and paused, the empty library, Search with results and with none,
- and the template editor in both of its forms (`settings`'s right pane, `template-none`, and the narrow window's
- `editor` page).
+ The states D141 asks for (`package/music-player/design/decisions.md`, answered 2026-12-02T21:13:15-05:00) are all
+ here: every page (`settings`, `search`, `licenses`), the notices a track action shows (`details`, `copy`) and the
+ Undo message after Move to trash (`trash`), the four selected modes of the mode control, the deck playing and paused,
+ the empty library, Search with results and with none, and the template editor in its three forms (`settings`'s right
+ pane, `template-none`, and the narrow window's `editor` page).
  */
 export const VIEWS = [
   'library',
@@ -423,18 +423,6 @@ function isSettingsState(candidate: UiState,): boolean {
   return candidate.route === 'Settings';
 }
 
-/**
- Tells whether the track menu is open.
-
- @param candidate - one `ui_state` line of the app
-
- @returns whether the menu is up
-
- @example
- ```ts
- isMenuOpenState(sampleState({ menu_open: true, },),); // true
- ```
- */
 /**
  Tells whether the Licenses page is up.
 

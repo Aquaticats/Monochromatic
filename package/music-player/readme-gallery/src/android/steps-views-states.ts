@@ -160,7 +160,7 @@ export function shuffleFolderModeSteps(): readonly AndroidStep[] {
     },
     {
       does: 'tap',
-      label: description('Play in order',),
+      label: description(MODE_IN_ORDER,),
     },
     {
       does: 'wait',

@@ -42,7 +42,10 @@ run as the package's tasks:
   and writes one stripped PNG per view.
 - `avif` searches the encoder settings of every PNG and writes the AVIF the README links to;
   `avif -- --only <image>` searches that one image and keeps what the earlier run measured for every other image,
-  in `target/gallery/avif-measurements.json` and in the capture list.
+  in `target/gallery/avif-measurements.json` and in the capture list,
+  so it needs that file from an earlier full run:
+  with none,
+  every other image's line in the capture list reads as not searched until a full `avif` run.
 
 The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
 "The generated library should have CJK,

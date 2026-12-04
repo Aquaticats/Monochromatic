@@ -69,6 +69,21 @@ const ANDROID_IMAGE: ListedAndroidImage = {
 };
 
 /**
+ The crop of a media card capture: the rectangle the platform drew the card in.
+ */
+const CARD_CROP = '1002x430+39+120';
+
+/**
+ What the list says a media card view's crop keeps.
+ */
+const CARD_CROP_SENTENCE = 'the rectangle the platform draws the app\'s media card in';
+
+/**
+ What the list says every other Android view's crop removes.
+ */
+const INSET_CROP_SENTENCE = 'which removes the status bar, the display cutout and the navigation bar';
+
+/**
  The summary a test renders with.
  */
 const SUMMARY = {
@@ -222,6 +237,33 @@ await describe({
         expect(markdown,).toContain('1080x2213+0+152',);
         expect(markdown,).toContain('360 CSS px',);
         expect(markdown,).toContain('Android Emulator 37.2.12.0',);
+      },
+    },),
+    it({
+      name: 'names the card rectangle as the crop of a media card view, and the inset crop of any other view',
+      fn: async () => {
+        const card = renderCaptureList({
+          android: {
+            images: [
+              {
+                ...ANDROID_IMAGE,
+                crop: CARD_CROP,
+                name: 'android-notification-fold-cover-light',
+                view: 'notification',
+              },
+            ],
+            summary: ANDROID_SUMMARY,
+          },
+        },);
+        const library = renderCaptureList({
+          android: {
+            images: [ANDROID_IMAGE,],
+            summary: ANDROID_SUMMARY,
+          },
+        },);
+        expect(card,).toContain(`\`${CARD_CROP}\`, ${CARD_CROP_SENTENCE}`,);
+        expect(library,).not.toContain(CARD_CROP_SENTENCE,);
+        expect(library,).toContain(`\`${ANDROID_IMAGE.crop}\`, ${INSET_CROP_SENTENCE}`,);
       },
     },),
     it({

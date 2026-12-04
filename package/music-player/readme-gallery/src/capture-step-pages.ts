@@ -121,42 +121,6 @@ export function searchNoneSteps(): readonly CaptureStep[] {
 
 
 /**
- The steps of the Settings view: open the page, wait for its field list, shoot, and close the page.
-
- @returns the steps, in order
-
- @example
- ```ts
- settingsSteps();
- ```
- */
-export function settingsSteps(): readonly CaptureStep[] {
-  return [
-    {
-      does: 'chord',
-      ...SETTINGS_CHORD,
-    },
-    {
-      does: 'waitForState',
-      condition: 'settings-shown',
-    },
-    {
-      does: 'wait',
-      ms: SETTINGS_SETTLE_MS,
-    },
-    {
-      does: 'shot',
-      view: 'settings',
-    },
-    {
-      does: 'tap',
-      key: 'escape',
-    },
-  ];
-}
-
-
-/**
  The steps of the Settings view and then the Licenses page: open Settings, shoot it, walk the list to its Licenses row,
  open the page, shoot it, and close both.
 

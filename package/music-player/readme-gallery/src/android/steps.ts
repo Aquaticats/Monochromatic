@@ -389,9 +389,11 @@ export const SEARCH_NONE_QUERY = 'qqq';
 /**
  The phrase the platform puts in the accessibility description of the media card it draws from the app's media session.
 
- Measured on 2026-12-04T02:34-05:00 from a dump of the running emulator's notification shade: the card is one
+ Measured on 2026-12-03T21:34-05:00 from a dump of the running emulator's notification shade: the card is one
  `android.view.View` whose description reads `03 Paper Lanterns is playing from Music Player`. The capture finds the
- card by this phrase, so it crops to the rectangle the platform gives the app's own card rather than to a guess.
+ card by this phrase, so it crops to the rectangle the platform gives the app's own card rather than to a guess. The
+ capture of that evening found the card by it on both surfaces (the `notification` and `lock-screen` entries of
+ `doc/captures.md`).
  */
 export const MEDIA_CARD_DESCRIPTION_MARKER = ' is playing from ';
 
@@ -427,9 +429,10 @@ export const TRASH_TRACK_QUERY_SECOND = 'crossing';
  The positive button of the platform's own trash confirmation, which the capture taps after the row menu's Move to
  trash.
 
- Measured on 2026-12-04T02:15:45-05:00 from the dump of the running emulator: the sheet reads "Allow Music Player to move
+ Measured on 2026-12-03T21:15:45-05:00 from the dump of the running emulator: the sheet reads "Allow Music Player to move
  this audio file to trash?" with the buttons "Deny" and "Allow". A run that cannot find this label fails at the tap and
- prints the labels on screen, rather than shooting a frame with the sheet over the app.
+ prints the labels on screen, rather than shooting a frame with the sheet over the app. The capture of that evening
+ tapped it in both trash sessions (the `trash` entries of `doc/captures.md`).
  */
 export const TRASH_CONFIRM = 'Allow';
 

@@ -1,6 +1,6 @@
 /**
  The steps of the messages a track row's actions show: the Copy filename notice, the File details notice, and the
- confirmation that a file went to the trash.
+ Undo message after a file went to the trash.
 
  File details has no chord of its own (D114), so it is reached by the access letter of its menu row while the menu is
  open: typing the letter runs the row (`desktop-app/src/keymap.rs`, `menu_access_action`). The letter is the one
@@ -50,13 +50,13 @@ export const DETAILS_ACCESS_LETTER = 'd';
 
 
 /**
- The steps of the two notices a track row's menu shows, and of the trash confirmation: Copy filename, File details, and
- Move to trash, each shot while its message is on screen.
+ The steps of the two notices a track row's menu shows, and of the Undo message after Move to trash: Copy filename,
+ File details, and Move to trash, each shot while its message is on screen.
 
-The row has to have the keyboard ring for the copy chord and the trash key, and opening a track from Search leaves the
- list with no ring at all, so Ctrl+G (the jump-to-the-playing-track key of D102) puts it back before Alt+2 focuses the
- list. File details has no chord of its own (D114), so it is reached through the track menu's access letters: the menu
- opens on the ringed row and three Downs put its ring on `File details`.
+ The row has to have the keyboard ring for the copy chord and the trash key, and opening a track from Search leaves
+ the list with no ring at all, so Ctrl+G (the jump-to-the-playing-track key of D102) puts it back before Alt+2 focuses
+ the list. File details has no chord of its own (D114), so it is reached through the track menu's access letters: the
+ menu opens on the ringed row, and typing `DETAILS_ACCESS_LETTER` runs its File details row.
 
  Move to trash runs last, because it takes its file out of the library the session opened.
 
@@ -130,10 +130,10 @@ export function trackMessageSteps(): readonly CaptureStep[] {
 
 
 /**
- The steps of the trash confirmation: the playing row's file is moved to the trash, and the frame is shot once the app
- reports its Undo message.
+ The steps of Move to trash: the playing row's file is moved to the trash, and the frame is shot once the app reports
+ its Undo message.
 
-The file really is moved, so this step set runs in its own session over a library the run copies for it.
+ The file really is moved, so this step set runs in its own session over a library the run copies for it.
 
  @returns the steps, in order
 

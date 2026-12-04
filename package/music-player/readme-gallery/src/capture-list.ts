@@ -193,8 +193,8 @@ export function renderCaptureList(
           ?? 'unknown'}), headless, with a private appearance portal and a private PipeWire`
         + ' null sink.',
       'Every desktop image below was written by `mise run //package/music-player/readme-gallery:capture:desktop`,'
-        + ' which builds the invented library, drives the app, strips each screenshot, and searches the AVIF settings'
-        + ' of each capture.',
+        + ' which builds the invented library, drives the app and strips each screenshot;'
+        + ' `avif` then searches the AVIF settings of each capture.',
       '',
       '## The window shapes',
       '',

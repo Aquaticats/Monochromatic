@@ -19,8 +19,8 @@ import {
 /**
  The steps that take the deck through the three modes the gallery does not start in, and the step that puts it back.
 
-The chords are D106's own (`Ctrl+Shift+1` Repeat, `Ctrl+Shift+3` Shuffle followed by the folder's name, `Ctrl+Shift+4`
- Shuffle all), and each shot waits for the mode number the window reports rather than for a sleep.
+ The chords are D106's own (`Ctrl+Shift+1` Repeat, `Ctrl+Shift+3` Shuffle followed by the folder's name,
+ `Ctrl+Shift+4` Shuffle all), and each shot waits for the mode number the window reports rather than for a sleep.
 
  @returns the steps, in order
 
