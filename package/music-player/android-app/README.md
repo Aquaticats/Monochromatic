@@ -208,24 +208,32 @@ They cover the Compose call sites that no pure function can reach:
   and every segment keeps its width when the mode moves.
 - where the feedback overlay floats (D29, D83),
   in `FeedbackOverlayPlacementWiringTest` on the folded cover:
-  an Undo message's bottom edge sits 16 dp above the transport deck's top edge,
-  at the cover's text size and, in `theUndoMessageKeepsItsGapOnATallerDeck`, at the 1.5 text scale where the deck is
-  taller,
-  and the deck and the track viewport keep every edge while the message is shown and after it is dismissed,
-  and in `theFolderPickerKeepsItsBoundsWhileAMessageShows` so does the folder browser's own row with the picker open.
-  On the first-run pane, which draws no deck, `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` holds the message's
-  bottom edge 16 dp above the page's bottom edge, after the deck was measured on the player and the pane replaced it.
-  The two gap cases were shown failing on the placement that put the overlay at the page's bottom edge:
-  the message's bottom edge was 232 dp below the deck's top edge there,
-  which is the deck's 248 dp less the message's own 16 dp inset.
-  The taller-deck case was shown failing on a placement that used the cover deck's 248 dp as a constant:
-  the cover case passed it,
-  and on the taller deck the message's bottom edge landed 72 dp below the deck's top edge.
-  The two no-resize cases were shown failing on a stand-in placement that took the message's height out of the page
-  instead of floating it:
-  the deck's top edge rose 100 dp and the folder browser's bottom edge rose 100 dp.
-  The first-run case was shown failing on a placement that kept the deck's last measured height there:
-  the message floated 264 dp above the page's bottom edge instead of 16 dp.
+  `theUndoMessageFloatsSixteenDpAboveTheDeck` puts an Undo message's bottom edge 16 dp above the deck's top edge,
+  and `theUndoMessageKeepsItsGapOnATallerDeck` puts it the same 16 dp above a deck drawn at the 1.5 text scale,
+  which stands 88 dp higher than the cover deck's 248 dp;
+  `theDeckAndTheListKeepTheirBoundsWhileAMessageShows` keeps every edge of the deck and of the track viewport,
+  while the message is shown and after it is dismissed,
+  and `theFolderPickerKeepsItsBoundsWhileAMessageShows` keeps every edge of the folder browser's own row,
+  with the picker opened through the title trigger;
+  `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` keeps the message's bottom edge 16 dp above the page's bottom edge,
+  on the pane that draws no deck,
+  after the player had measured one.
+  What the cases were shown failing on:
+  the two gap cases,
+  on the placement that put the overlay at the page's bottom edge,
+  where the message's bottom edge was 232 dp below the deck's top edge,
+  which is the deck's 248 dp less the message's own 16 dp inset;
+  `theUndoMessageKeepsItsGapOnATallerDeck`,
+  on a placement that used the cover deck's 248 dp as a constant,
+  which the cover case passed,
+  while on the taller deck the message's bottom edge landed 72 dp below its top edge;
+  the two no-resize cases,
+  on a stand-in placement that took the message's height out of the page,
+  instead of floating it,
+  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp;
+  and the first-run case,
+  on a placement that kept the deck's last measured height there,
+  which floated the message 264 dp above the page's bottom edge instead of 16 dp.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
   a title that fits or fits nowhere keeps the word `Open`,
