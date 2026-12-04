@@ -175,7 +175,12 @@ pub(crate) fn waits_for_the_open_merge(
 /// What:
 ///  The two lines of the wait in front of a merge this wrapper completes:
 ///  the first says that after the bound the merge is saved on a side reference and the command exits 0,
-///  and what the next git command here does in each ending;
+///  and what the next git command here does in each ending:
+///  lands the saved merge once the open one is aborted,
+///  and merges the branch that was typed again on the head the open one concluded at,
+///  keeping the saved merge on its side reference,
+///  named,
+///  when what was typed would conflict there;
 ///  the repeat says the same about the bound in one clause.
 /// Why:
 ///   This merge is one the wrapper made,
@@ -210,8 +215,8 @@ fn waits_for_the_open_merge_of_a_completed_merge(
         "monochromatic-git-policy-cli: git merge {reference} waits for {held}. This waits until that merge is concluded or \
          aborted, for at most {ceiling} seconds; after that, this merge is saved on a side reference and this command exits 0. \
          If that merge is aborted, the next git command here lands the saved merge and the side reference goes. If that merge \
-         is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command keeps it on its side \
-         reference and names that reference.\n",
+         is concluded, the next git command here merges the branch you typed again on the head it made, and the side reference \
+         goes; if what you typed would conflict there, it keeps the saved merge on its side reference and names it.\n",
         held = the_merge_that_is_open(open),
         ceiling = ceiling.as_secs()
     );

@@ -456,6 +456,7 @@ fn killed_after_the_checkout(
         new_oid: String::from(merged),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     let record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the record");
@@ -1734,8 +1735,9 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
     );
     assert!(
         ended.stderr.contains(
-            "If that merge is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command \
-             keeps it on its side reference and names that reference."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
+             the side reference goes; if what you typed would conflict there, it keeps the saved merge on its side reference \
+             and names it."
         ),
         "the wait line says what the next git command does after that merge is concluded: {}",
         ended.stderr
@@ -1839,8 +1841,9 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
     );
     assert!(
         said.contains(&format!(
-            "If that merge is concluded, the branch has moved, so this merge cannot land as it was saved: that command keeps \
-             it on {side} and names that reference."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
+             the side reference goes; if what you typed would conflict there, it keeps this merge on {side} and names that \
+             reference."
         )),
         "the save line says what the next git command does after that merge is concluded, naming the side reference: {said}"
     );
@@ -1939,62 +1942,102 @@ fn an_aborted_open_merge_lets_the_held_merge_land() {
 }
 
 /// What:
-///  A `git commit` that concludes the open merge still concludes it,
-///  and the held merge then stays on its side ref and is named there,
-///  because the branch moved.
+///  The merge of `branch` that a command asked for while the merge of `other` is open,
+///  as the side ref it was saved on and the line the command printed.
 /// Why:
-///  The commit is the third way the owner of an open merge ends it,
-///  and the recovery every command runs must not install the held merge under it:
-///  a branch that moved under a merge in progress would make that merge's commit carry the held one.
-///  A conclusion moves the branch,
-///  so the held merge cannot land as it was saved,
-///  which `SPEC.md` allows for a branch that moved under a command:
-///  the commit is kept on its side ref,
-///  and the line says where it is.
+///  Every control of this ending starts from the same save,
+///  and one helper keeps the shape of that state in one place:
+///  the command exits 0 and names the ref the commit is kept on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const saved = await wrapped(['merge','--no-ff','--no-edit','feature']); git(['add','--','one.txt','two.txt']);
-/// expect((await wrappedCommit(['commit','--message=concluded'])).code).toBe(0); expect(await revParse('HEAD')).not.toEqual(side);
-/// expect((await wrapped(['status'])).stderr).toContain('cannot land as it was saved'); expect(await keptRefs()).toEqual([side]);
+/// const [side, said] = aMergeSavedBesideTheOpenMerge(fixture, repo, 'feature');
+/// ```
+fn a_merge_saved_beside_the_open_merge(
+    fixture: &Fixture,
+    repo: &Path,
+    branch: &str,
+) -> (String, String) {
+    let mut command: Command =
+        wrapped_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", branch]);
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let saved: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+    assert_eq!(saved.code, Some(0), "the held merge exits 0: {said}");
+    let side: String = side_ref_of(&said);
+    return (side, said);
+}
+
+/// What:
+///  The next command in `repo` after the open merge was concluded,
+///  as what it printed and what it exited with.
+/// Why:
+///  The ending this round builds is reached by a command a person runs for another reason,
+///  so a control reads it from a `git status` and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [looked, told] = theNextCommandIn(fixture, repo);
+/// ```
+fn the_next_command_in(
+    fixture: &Fixture,
+    repo: &Path,
+) -> (Observed, String) {
+    let looked: Observed = run_wrapped(fixture, repo, &["status", "--porcelain=v1"]);
+    let told: String = String::from_utf8_lossy(looked.stderr.as_slice()).into_owned();
+    return (looked, told);
+}
+
+/// What:
+///  A `git commit` that concludes the open merge still concludes it,
+///  and the held merge is then made again on the head that commit made:
+///  the branch names a merge of the branch that was typed,
+///  the side ref is gone,
+///  and the line says what was done.
+/// Why:
+///  The commit is the third way the owner of an open merge ends it,
+///  and the owner answered on 2026-12-04 what becomes of a merge saved beside it
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "After the open merge is concluded,
+///  the next git command merges the typed branch again"):
+///  the next git command works out,
+///  apart from the checkout,
+///  whether the branch that was typed merges cleanly into the branch as it now stands,
+///  and lands that merge when it does,
+///  leaving the first saved commit unreferenced.
+///  Before this round the merge stayed on its side ref and the line said it could not land as it was saved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [side] = aMergeSavedBesideTheOpenMerge(fixture, repo, 'feature'); concludeTheOpenMerge();
+/// const concluded = await revParse('HEAD'); const [looked, told] = theNextCommandIn(fixture, repo);
+/// expect(looked.code).toBe(0); expect(told).toContain(`the merge saved on ${side} was made again`);
+/// expect(parents(HEAD)).toEqual([concluded, await revParse('feature')]); expect(await keptRefs()).toEqual([]);
 /// ```
 #[test]
-fn a_commit_that_concludes_the_open_merge_concludes_it_and_the_held_merge_stays_on_its_ref() {
+fn a_commit_that_concludes_the_open_merge_lets_the_held_merge_be_made_again_on_it() {
     let fixture: Fixture = fixture("merge-open-committed");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
     let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let mut command: Command = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-ff", "--no-edit", "feature"],
-    );
-    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
-    let saved: Observed = observe(&mut command, b"");
-    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
-    assert_eq!(saved.code, Some(0), "the held merge exits 0: {said}");
-    let side: String = side_ref_of(&said);
-    for file in ["one.txt", "two.txt"] {
-        std::fs::write(repo.join(file), format!("{file} resolved\n")).expect("file");
-    }
-    git(
-        &fixture,
-        repo.as_path(),
-        &["add", "--", "one.txt", "two.txt"],
-    );
-    let committed: Observed = run_commit(
-        &fixture,
-        repo.as_path(),
-        &["commit", "--quiet", "--message=concluded"],
-    );
+    let (side, said): (String, String) =
+        a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "feature");
+    let held: String = git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()])
+        .trim()
+        .to_owned();
     assert_eq!(
-        committed.code,
-        Some(0),
-        "the commit that concludes the open merge is made: {}",
-        String::from_utf8_lossy(committed.stderr.as_slice())
+        parents_of(&fixture, repo.as_path(), held.as_str()),
+        vec![
+            main,
+            git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+                .trim()
+                .to_owned()
+        ],
+        "the saved merge is the merge it was asked for: {said}"
     );
+    conclude_the_open_merge(&fixture, repo.as_path());
     assert!(
         !repo.join(".git/MERGE_HEAD").exists(),
         "the merge concluded"
@@ -2002,35 +2045,33 @@ fn a_commit_that_concludes_the_open_merge_concludes_it_and_the_held_merge_stays_
     let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let held: String = git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()])
-        .trim()
-        .to_owned();
-    assert_ne!(concluded, held, "the held merge did not land under it");
-    let looked: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    let told: String = String::from_utf8_lossy(looked.stderr.as_slice()).into_owned();
-    assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
-    assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
-        concluded,
-        "the branch still names the merge the person concluded"
-    );
-    assert!(
-        told.contains(&format!("the merge saved on {side} does not apply"))
-            && told.contains("cannot land as it was saved"),
-        "the line says the saved merge cannot land as it was saved: {told}"
-    );
-    assert_eq!(
-        kept_refs(&fixture, repo.as_path()),
-        vec![side.clone()],
-        "the merge commit is kept on its side ref, which the line names"
-    );
     let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
         .trim()
         .to_owned();
+    let (looked, told): (Observed, String) = the_next_command_in(&fixture, repo.as_path());
+    assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
+    assert!(
+        told.contains(&format!("the merge saved on {side} was made again"))
+            && told.contains(&format!(
+                "feature merges cleanly into what main now holds, so main now names"
+            ))
+            && told.contains("the merge commit saved earlier")
+            && told.contains(held.as_str()),
+        "the line says the merge was made again, names what it merged, and names the commit saved first: {told}"
+    );
     assert_eq!(
-        parents_of(&fixture, repo.as_path(), held.as_str()),
-        vec![main, feature],
-        "the kept merge is the merge it was asked for"
+        parents_of(&fixture, repo.as_path(), "HEAD"),
+        vec![concluded.clone(), feature.clone()],
+        "the branch names a merge of the branch that was typed on the head the conclusion made: {told}"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "the side ref went with the merge that landed"
+    );
+    assert!(
+        !told.contains("cannot land as it was saved"),
+        "the line no longer says the saved merge cannot land: {told}"
     );
     git(
         &fixture,
@@ -2038,6 +2079,449 @@ fn a_commit_that_concludes_the_open_merge_concludes_it_and_the_held_merge_stays_
         &["fsck", "--strict", "--no-dangling"],
     );
     remove_settled(&fixture);
+}
+
+/// What:
+///  The branch that was typed gained a commit between the save and the conclusion,
+///  and the merge that lands holds it:
+///  its second parent is what the name points at now,
+///  not the commit the merge was computed on.
+/// Why:
+///  The owner's answer merges "whatever that name points at by then",
+///  and says what that gives up:
+///  it can be newer than what the person asked for.
+///  The second worktree is how a commit reaches the typed branch while the checkout holds another merge:
+///  a commit in this worktree would have to conclude or abort that merge first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(['worktree','add','--quiet','../typed','feature']); const [side] = aMergeSavedBesideTheOpenMerge(...);
+/// write('typed/later.txt'); commit in the second worktree; const later = await revParse('feature');
+/// concludeTheOpenMerge(); const [looked, told] = theNextCommandIn(fixture, repo);
+/// expect(parents(HEAD)).toEqual([concluded, later]); expect(await fileAt('HEAD', 'later.txt')).toEqual('later\n'); expect(await keptRefs()).toEqual([]);
+/// ```
+#[test]
+fn a_held_merge_lands_with_the_commit_the_typed_branch_gained_meanwhile() {
+    let fixture: Fixture = fixture("merge-open-branch-gained");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    let typed: PathBuf = fixture.root.join("typed");
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            typed.to_str().expect("a fixture path is text"),
+            "feature",
+        ],
+    );
+    let (_side, said): (String, String) =
+        a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "feature");
+    assert!(
+        said.contains("has not concluded, so this merge is saved on"),
+        "the merge was saved beside the open one: {said}"
+    );
+    std::fs::write(typed.join("later.txt"), b"later\n").expect("the branch's newer file");
+    git(&fixture, typed.as_path(), &["add", "--", "later.txt"]);
+    let committed: Observed = run_direct(
+        &fixture,
+        typed.as_path(),
+        &["commit", "--quiet", "--message=later work"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "the typed branch gains a commit: {}",
+        String::from_utf8_lossy(committed.stderr.as_slice())
+    );
+    let later: String = git_text(&fixture, typed.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    conclude_the_open_merge(&fixture, repo.as_path());
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let (looked, told): (Observed, String) = the_next_command_in(&fixture, repo.as_path());
+    assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
+    assert_eq!(
+        parents_of(&fixture, repo.as_path(), "HEAD"),
+        vec![concluded, later.clone()],
+        "the merge that lands holds the commit the name points at by then: {told}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD:later.txt"],).trim(),
+        git_text(&fixture, typed.as_path(), &["rev-parse", "HEAD:later.txt"]).trim(),
+        "the newer commit's file is in the branch"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "the side ref went with the merge that landed"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The branch that was typed would conflict with what the conclusion committed:
+///  nothing is started,
+///  no `MERGE_HEAD` appears,
+///  the saved commit stays on its side ref,
+///  and the line is the one the tool prints today.
+/// Why:
+///  The owner's answer starts nothing when the branch that was typed would conflict there,
+///  and keeps the saved commit on its side ref with the line it prints today
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "After the open merge is concluded,
+///  the next git command merges the typed branch again").
+///  The open merge changes `held.txt`,
+///  which is the only path it touches,
+///  so it leaves nothing of its own staged;
+///  the conclusion resolves that path and writes `typed.txt` too,
+///  which is the path the branch that was typed changes.
+///  A file the open merge leaves unmerged cannot be the typed branch's,
+///  because a second merge whose own paths those are is refused before it is saved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [side, said] = aMergeSavedBesideTheOpenMerge(fixture, repo, 'typed'); concludeTheOpenMerge();
+/// const concluded = await revParse('HEAD'); const [looked, told] = theNextCommandIn(fixture, repo);
+/// expect(looked.code).toBe(0); expect(exists('.git/MERGE_HEAD')).toBe(false);
+/// expect(await revParse('HEAD')).toEqual(concluded); expect(await keptRefs()).toEqual([side]);
+/// expect(told).toContain(`the merge saved on ${side} does not apply`); expect(told).toContain('cannot land as it was saved');
+/// ```
+#[test]
+fn a_held_merge_whose_branch_would_conflict_stays_on_its_ref() {
+    let fixture: Fixture = fixture("merge-open-remerge-conflicts");
+    let repo: PathBuf = a_checkout_where_the_conclusion_will_touch_the_typed_branchs_file(&fixture);
+    leave_the_merge_of_held_open(&fixture, repo.as_path());
+    let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let (side, said): (String, String) =
+        a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "typed");
+    assert!(
+        said.contains("has not concluded, so this merge is saved on"),
+        "the merge was saved beside the open one: {said}"
+    );
+    let held: String = git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()])
+        .trim()
+        .to_owned();
+    assert_eq!(
+        parents_of(&fixture, repo.as_path(), held.as_str()),
+        vec![
+            main,
+            git_text(&fixture, repo.as_path(), &["rev-parse", "typed"])
+                .trim()
+                .to_owned()
+        ],
+        "the saved merge is a merge of the branch that was typed: {said}"
+    );
+    conclude_the_open_merge_of_held_and_typed(&fixture, repo.as_path());
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let (looked, told): (Observed, String) = the_next_command_in(&fixture, repo.as_path());
+    assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "nothing was started in the checkout: {told}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        concluded,
+        "the branch still names the merge the person concluded"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        vec![side.clone()],
+        "the saved commit stays on its side ref"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()]).trim(),
+        held,
+        "the side ref still names the commit that was saved"
+    );
+    assert!(
+        told.contains(&format!("the merge saved on {side} does not apply"))
+            && told.contains("cannot land as it was saved"),
+        "the line is the one the tool prints today: {told}"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The branch that was typed no longer exists,
+///  so nothing can be merged again:
+///  the saved commit stays on its side ref and the line is today's.
+/// Why:
+///  The owner's answer merges the branch that was typed again,
+///  which no command can do for a name that resolves to nothing,
+///  and `SZ` of this repository's own rules says the cheapest safe ending is the one the tool has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [side] = aMergeSavedBesideTheOpenMerge(fixture, repo, 'feature'); git(['branch','--delete','--force','feature']);
+/// concludeTheOpenMerge(); const concluded = await revParse('HEAD'); const [looked, told] = theNextCommandIn(fixture, repo);
+/// expect(looked.code).toBe(0); expect(await revParse('HEAD')).toEqual(concluded); expect(await keptRefs()).toEqual([side]);
+/// expect(told).toContain('cannot land as it was saved');
+/// ```
+#[test]
+fn a_held_merge_whose_branch_is_gone_stays_on_its_ref() {
+    let fixture: Fixture = fixture("merge-open-branch-gone");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let (side, _said): (String, String) =
+        a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "feature");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["branch", "--delete", "--force", "feature"],
+    );
+    conclude_the_open_merge(&fixture, repo.as_path());
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let (looked, told): (Observed, String) = the_next_command_in(&fixture, repo.as_path());
+    assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        concluded,
+        "the branch still names the merge the person concluded"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        vec![side.clone()],
+        "the saved commit stays on its side ref"
+    );
+    assert!(
+        told.contains(&format!("the merge saved on {side} does not apply"))
+            && told.contains("cannot land as it was saved"),
+        "the line is the one the tool prints today: {told}"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A record a release before this one wrote holds no ref that was typed,
+///  so the saved merge stays on its side ref and the line is today's.
+/// Why:
+///  The owner's answer merges the branch that was typed again,
+///  and a record that names no such branch leaves the ending the tool has.
+///  The record written here is that earlier shape:
+///  the same merge,
+///  the same side ref,
+///  and no `typedRef` member.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [side] = aMergeSavedBesideTheOpenMerge(fixture, repo, 'feature'); replaceTheRecordWithOneOfTheEarlierShape();
+/// concludeTheOpenMerge(); const concluded = await revParse('HEAD'); const [looked, told] = theNextCommandIn(fixture, repo);
+/// expect(looked.code).toBe(0); expect(await revParse('HEAD')).toEqual(concluded); expect(await keptRefs()).toEqual([side]);
+/// expect(told).toContain('cannot land as it was saved');
+/// ```
+#[test]
+fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
+    let fixture: Fixture = fixture("merge-open-record-without-ref");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let (side, _said): (String, String) =
+        a_merge_saved_beside_the_open_merge(&fixture, repo.as_path(), "feature");
+    let saved: String = git_text(&fixture, repo.as_path(), &["rev-parse", side.as_str()])
+        .trim()
+        .to_owned();
+    let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
+    for record in records_in(records.as_path()) {
+        std::fs::remove_file(record.as_path()).expect("the record the save wrote");
+    }
+    // What: the record's identifier, made up from its groups rather than written as one run,
+    //       so the branch scan reads no provider's identifier shape in this file.
+    // Why:  a record's file name is its transaction identifier, and this one names a process that is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const identifier = ['17171717', '0000', '4000', '8000', '000000000031'].join('-');
+    // ```
+    let identifier: String = format!(
+        "{first}-0000-4000-8000-{last}",
+        first = "17171717",
+        last = "000000000031"
+    );
+    let owner = git_policy_cli::transaction_owner::TransactionOwner {
+        transaction_id: identifier,
+        owner_pid: i64::from(std::process::id()),
+        owner_identity: String::from("linux:1"),
+        created_at: String::from("2026-12-04T00:00:00.000Z"),
+        owner_pid_namespace: None,
+    };
+    let intent = git_policy_cli::merge_isolation_journal::MergeIntent {
+        owner,
+        repository_root: repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: main,
+        new_oid: saved,
+        side_ref: Some(side.clone()),
+        carried: None,
+        typed_ref: None,
+    };
+    git_policy_cli::merge_isolation_journal::write_merge_intent(
+        repo.join(".git").as_path(),
+        &intent,
+    )
+    .expect("a record of the earlier shape");
+    conclude_the_open_merge(&fixture, repo.as_path());
+    let concluded: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let (looked, told): (Observed, String) = the_next_command_in(&fixture, repo.as_path());
+    assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        concluded,
+        "the branch still names the merge the person concluded"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        vec![side.clone()],
+        "the saved commit stays on its side ref"
+    );
+    assert!(
+        told.contains(&format!("the merge saved on {side} does not apply"))
+            && told.contains("cannot land as it was saved"),
+        "the line is the one the tool prints today: {told}"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A checkout whose open merge changes `held.txt` against the branch and `sided.txt` on its own,
+///  with a branch `typed` that changes `sided.txt` from the shared base.
+/// Why:
+///  The second merge must be clean against the branch when it is saved and conflict with what the open merge
+///  concludes,
+///  and a path the open merge leaves unmerged cannot be its own:
+///  a second merge whose own paths those are is refused before it is saved.
+///  So the open merge needs a path it changes cleanly,
+///  which is `sided.txt` here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCheckoutWhereTheOpenMergeAlsoChangesAFileOfItsOwn(fixture) { base: held+sided; other: both; main: held; typed: sided; return repo; }
+/// ```
+fn a_checkout_where_the_conclusion_will_touch_the_typed_branchs_file(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    for file in ["held.txt", "typed.txt"] {
+        std::fs::write(repo.join(file), format!("{file} base\n")).expect("file");
+        git(fixture, repo.as_path(), &["add", "--", file]);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "other"],
+    );
+    std::fs::write(repo.join("held.txt"), b"held.txt other\n").expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "typed"],
+    );
+    std::fs::write(repo.join("typed.txt"), b"typed.txt typed\n").expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=typed work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("held.txt"), b"held.txt main\n").expect("file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main work"],
+    );
+    return repo;
+}
+
+/// What:
+///  Leave the merge of `other` open in `repo`,
+///  which stops on `held.txt` and takes `sided.txt` cleanly.
+/// Why:
+///  The control needs the state a person's own merge leaves when it conflicts on one path and merges another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const merged = runDirect(['merge', '--no-edit', 'other']); expect(merged.code).toBe(1); expect(exists('.git/MERGE_HEAD')).toBe(true);
+/// ```
+fn leave_the_merge_of_held_open(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let merged: Observed = run_direct(fixture, repo, &["merge", "--no-edit", "other"]);
+    assert_eq!(
+        merged.code,
+        Some(1),
+        "the merge of other stops on its conflict: {}",
+        String::from_utf8_lossy(merged.stderr.as_slice())
+    );
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the stopped merge writes MERGE_HEAD"
+    );
+}
+
+/// What:
+///  Conclude the open merge of `other` with real Git,
+///  resolving `held.txt` and leaving the cleanly merged `sided.txt` as the merge wrote it.
+/// Why:
+///  This is what the owner of that merge does,
+///  and it is the head the second merge is made again on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function concludeTheOpenMergeOfHeldAndSided(fixture, repo) { write('held.txt', 'held.txt resolved'); git(['add','--','held.txt']); git(['commit','--quiet','--no-edit']); }
+/// ```
+fn conclude_the_open_merge_of_held_and_typed(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    std::fs::write(repo.join("held.txt"), b"held.txt resolved\n").expect("file");
+    std::fs::write(repo.join("typed.txt"), b"typed.txt resolved\n").expect("file");
+    git(fixture, repo, &["add", "--", "held.txt", "typed.txt"]);
+    git(fixture, repo, &["commit", "--quiet", "--no-edit"]);
 }
 
 /// What:

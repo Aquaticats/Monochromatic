@@ -6,6 +6,9 @@
 //! the handler writes one line with the signal and the uptime,
 //! then lets the signal end the process as
 //!  it would have without a handler.
+//!  A service whose standard error is a file of its own keeps that line in the file too,
+//!  beside the entry the journal's socket takes (`plain_beside_the_datagram`),
+//!  so the file a person reads after a stop says why the service stopped.
 //! Why:
 //!  The journal of the unit with the 17-second commit had no line for the first service's end,
 //! and the manager's own lines
@@ -86,6 +89,13 @@ static NATIVE_ADDRESS: OnceLock<(libc::sockaddr_un, libc::socklen_t)> = OnceLock
 /// the fallback line then carries the priority
 /// prefix.
 static ON_STREAM: AtomicBool = AtomicBool::new(false);
+
+/// Whether the plain line is written beside the datagram,
+/// decided before any signal:
+/// it is,
+/// when the service's standard error is a file of its own,
+/// and a journal is there to take the entry.
+static ALSO_PLAIN: AtomicBool = AtomicBool::new(false);
 
 /// The words before the message in a native entry:
 /// the priority and the identifier.
@@ -249,6 +259,32 @@ pub fn signal_datagram(
     return (line, used + 1);
 }
 
+/// What:
+///  Whether the handler writes the plain line to standard error beside the datagram it sends.
+/// Why:
+///   A service whose standard error is a file of its own keeps every line in that file,
+///  and the exit is the last of them:
+///  a handler that sent only the datagram left a file holding `started` and `ready` only,
+///  which a run of the unmerged branch of this rebuild met (issue 6386).
+///  Where the stream is the journal's,
+///  the exit is written once:
+///  the datagram when it can be sent,
+///  and the plain line only where it could not be.
+///  The handler has no sink to ask,
+///  so its answer is built here,
+///  and a control reads it without sending a signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plainBesideTheDatagram = (alsoPlain: boolean, sent: boolean) => alsoPlain || !sent;
+/// ```
+pub(crate) fn plain_beside_the_datagram(
+    also_plain: bool,
+    sent: bool,
+) -> bool {
+    return also_plain || !sent;
+}
+
 /// The handler:
 /// one line of the stop,
 /// then the record of the stop and a byte that wakes the service's own shutdown (`stop_of_the_service_noticed_by_its_children.rs`),
@@ -291,7 +327,7 @@ extern "C" fn on_signal(signal: libc::c_int) {
             }
             _ => false,
         };
-        if !sent {
+        if plain_beside_the_datagram(ALSO_PLAIN.load(Ordering::Relaxed), sent) {
             // Without waiting for room (a full pipe or stream loses the line): `send_without_waiting` calls only `send`,
             //  `poll` and `write`.
             let _written = send_without_waiting(libc::STDERR_FILENO, &line[..length]);
@@ -324,6 +360,7 @@ extern "C" fn on_signal(signal: libc::c_int) {
 pub fn install() {
     STARTED_NANOS.store(monotonic_nanos(), Ordering::Relaxed);
     ON_STREAM.store(sink().on_stream(), Ordering::Relaxed);
+    ALSO_PLAIN.store(sink().also_plain(), Ordering::Relaxed);
     // The sink is decided here, before any signal, and the handler sends on its descriptor when the entries are native.
     if let Some((descriptor, address)) = sink().signal_target()
         && let Some(raw) = raw_address(address)
