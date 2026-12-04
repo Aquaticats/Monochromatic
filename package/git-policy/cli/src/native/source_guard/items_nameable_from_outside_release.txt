@@ -40,6 +40,13 @@
 #       below take their lines. No release code changed with them, so nothing here was published that a build of
 #       0.6.1-alpha.51 did not already publish.
 #
+# What changed on 2026-12-04, in the round that makes a merge saved beside an open merge again: one name joined
+#       the list and none left it. `merge::merge_isolation_journal` gained the field that keeps the ref a saved
+#       merge's later command resolves (`MergeIntent::typed_ref`), and it is published because the executable's
+#       own control target builds a record of the earlier shape by hand, as it builds every other record of that
+#       shape. Every other name the round added takes `pub(crate)`, because nothing outside this crate reads it:
+#       the recovery's own make-again module, the ref a save keeps, and the line it prints.
+#
 # What changed on 2026-12-04, in the round that lets a commit start its own service: sixteen names joined
 #       the list and none left it. `landing::service_route` gained the field that names what starting the server
 #       itself needs (`Route::host`, of the published type `service::service_host_of_a_worktree struct ServiceHost`)
@@ -47,6 +54,12 @@
 #       `service::service_provision_host_and_manager` is: the executable's own control target, another crate,
 #       hands `ServerToStart` in and reads `start`'s answer. Everything else the three new files hold takes
 #       `pub(crate)`, because nothing outside this crate reads it.
+#
+# What changed on 2026-12-04, in the round that makes the manager an enhancement of the base's start: one name
+#       joined the list and none left it. `service::service_server_start_what_a_start_needs` gained the field that
+#       names the manager's client program a start may ask (`ServerToStart::manager`), which is published because the
+#       executable's own control target builds a `ServerToStart` and says which manager that start is handed. Every
+#       other name the two new files hold takes `pub(crate)`, because nothing outside this crate reads it.
 #
 # What changed on 2026-12-01, in the round that taught a landing to carry the stat data of the index a commit
 #       was staged through: two names joined the list and none left it, because a commit request and a journaled
@@ -133,6 +146,7 @@ service::service_server_start_what_a_start_needs field ServerToStart::git
 service::service_server_start_what_a_start_needs field ServerToStart::git_dir
 service::service_server_start_what_a_start_needs field ServerToStart::instance
 service::service_server_start_what_a_start_needs field ServerToStart::journal
+service::service_server_start_what_a_start_needs field ServerToStart::manager
 service::service_server_start_what_a_start_needs field ServerToStart::program
 service::service_server_start_what_a_start_needs field ServerToStart::runtime_dir
 service::service_server_start_what_a_start_needs fn ServerToStart::starter_marker
@@ -5314,6 +5328,7 @@ merge::merge_isolation_journal field MergeIntent::owner
 merge::merge_isolation_journal field MergeIntent::repository_root
 merge::merge_isolation_journal field MergeIntent::side_ref
 merge::merge_isolation_journal field MergeIntent::target_ref
+merge::merge_isolation_journal field MergeIntent::typed_ref
 merge::merge_isolation_journal fn carry_finished
 merge::merge_isolation_journal fn encode_merge_intent
 merge::merge_isolation_journal fn intent_directory

@@ -1,0 +1,305 @@
+diff --git a/package/git-policy/cli/src/native/candidate/candidate_batch.rs b/package/git-policy/cli/src/native/candidate/candidate_batch.rs
+index 03000ecbcc..1a89554334 100644
+--- a/package/git-policy/cli/src/native/candidate/candidate_batch.rs
++++ b/package/git-policy/cli/src/native/candidate/candidate_batch.rs
+@@ -481,7 +481,13 @@ pub fn read_batch_reply_within(
+     ceiling: usize,
+ ) -> Result<BatchReply, CandidateError> {
+     // A trailing `?` returns the failure to our caller, or unwraps the header.
++    let began_header: std::time::Instant = std::time::Instant::now();
+     let header: Vec<u8> = read_header_line(stream)?;
++    crate::candidate_reader::temporary_split::note(
++        &crate::candidate_reader::temporary_split::HEADER_READ_NANOS,
++        began_header,
++    );
++    let began_parse: std::time::Instant = std::time::Instant::now();
+     // What: `.strip_suffix(..)` is `Some(prefix)` when the header ends with ` missing`.
+     // Why:  Only the echoed request followed by that word is the missing form; a found
+     //       header can never end with it because its last field is a number.
+@@ -509,6 +515,10 @@ pub fn read_batch_reply_within(
+     // if (requested !== undefined && requested !== object) throw mismatched();
+     // ```
+     let requested: Option<ObjectId> = parse_object_id(request);
++    crate::candidate_reader::temporary_split::note(
++        &crate::candidate_reader::temporary_split::HEADER_PARSE_NANOS,
++        began_parse,
++    );
+     if requested.is_some() && requested.as_ref() != Some(&object) {
+         return Err(reply_failure(
+             CandidateFailure::ReplyMismatched,
+@@ -552,7 +562,12 @@ pub fn read_batch_reply_within(
+             size,
+         });
+     }
++    let began_content: std::time::Instant = std::time::Instant::now();
+     let bytes: Vec<u8> = read_content(stream, size)?;
++    crate::candidate_reader::temporary_split::note(
++        &crate::candidate_reader::temporary_split::CONTENT_READ_NANOS,
++        began_content,
++    );
+     return Ok(BatchReply::Found {
+         object,
+         kind,
+diff --git a/package/git-policy/cli/src/native/candidate/candidate_reader.rs b/package/git-policy/cli/src/native/candidate/candidate_reader.rs
+index 6756ff8a27..dc576d0f6d 100644
+--- a/package/git-policy/cli/src/native/candidate/candidate_reader.rs
++++ b/package/git-policy/cli/src/native/candidate/candidate_reader.rs
+@@ -364,10 +364,18 @@ impl ObjectReader {
+         &mut self,
+         name: &[u8],
+     ) -> Result<BatchReply, CandidateError> {
++        // TEMPORARY, UNCOMMITTED: the split of one request's time.
++        temporary_split::REQUESTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        let began_watch: std::time::Instant = std::time::Instant::now();
+         // The watch announces a request that takes long and stops the process when one crosses the bound.
+         self.watch.begin();
++        temporary_split::note(&temporary_split::WATCH_BEGIN_NANOS, began_watch);
++        let began_exchange: std::time::Instant = std::time::Instant::now();
+         let reply: Result<BatchReply, CandidateError> = self.exchange(name);
++        let _exchange_nanos: u128 = began_exchange.elapsed().as_nanos();
++        let began_end: std::time::Instant = std::time::Instant::now();
+         self.watch.end();
++        temporary_split::note(&temporary_split::WATCH_END_NANOS, began_end);
+         if reply.is_err() && self.watch.expired() {
+             self.pipes = None;
+             return Err(CandidateError::new(
+@@ -404,8 +412,11 @@ impl ObjectReader {
+         let Some(pipes) = self.pipes.as_mut() else {
+             return Err(reader_ended("was closed after an earlier failure"));
+         };
++        let began_build: std::time::Instant = std::time::Instant::now();
+         let mut line: Vec<u8> = name.to_vec();
+         line.push(b'\n');
++        temporary_split::note(&temporary_split::REQUEST_BUILD_NANOS, began_build);
++        let began_write: std::time::Instant = std::time::Instant::now();
+         // `if let Err(error) = ...` runs the block only when the write failed.
+         if let Err(error) = pipes.input.write_all(line.as_slice()) {
+             // `None` is the "absent" variant: assigning it drops, and so closes, both pipes.
+@@ -414,7 +425,12 @@ impl ObjectReader {
+                 format!("stopped accepting requests ({error})").as_str(),
+             ));
+         }
+-        match read_batch_reply_within(&mut pipes.output, name, self.ceiling) {
++        let began_reply: std::time::Instant = std::time::Instant::now();
++        temporary_split::note(&temporary_split::REQUEST_WRITE_NANOS, began_write);
++        let read: Result<BatchReply, CandidateError> =
++            read_batch_reply_within(&mut pipes.output, name, self.ceiling);
++        temporary_split::note(&temporary_split::REPLY_READ_NANOS, began_reply);
++        match read {
+             Ok(reply) => return Ok(reply),
+             Err(error) => {
+                 self.pipes = None;
+@@ -442,11 +458,13 @@ impl ObjectReader {
+     ) -> Result<Rc<[u8]>, CandidateError> {
+         // `.get(object)` is `Option<&Rc<[u8]>>`: the remembered bytes, if any.
+         if let Some(bytes) = self.blobs.get(object) {
++            temporary_split::CACHE_HITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+             return Ok(Rc::clone(bytes));
+         }
+         // A build made for controls counts the reads a second pass over the same objects does not make.
+         #[cfg(test)]
+         note_a_blob_read();
++        let began_blob: std::time::Instant = std::time::Instant::now();
+         // A trailing `?` returns the failure to our caller, or unwraps the reply.
+         let reply: BatchReply = self.request(object.as_str().as_bytes())?;
+         // What: `match` on the reply; `{ kind, bytes, .. }` binds two fields and ignores the rest.
+@@ -502,8 +520,11 @@ impl ObjectReader {
+                         .as_str(),
+                     ));
+                 }
++                let began_copy: std::time::Instant = std::time::Instant::now();
+                 // `Rc::from(bytes)` moves the owned bytes into shared storage.
+                 let shared: Rc<[u8]> = Rc::from(bytes);
++                temporary_split::note(&temporary_split::COPY_NANOS, began_copy);
++                temporary_split::note(&temporary_split::BLOB_NANOS, began_blob);
+                 // `.clone()` copies the name so the table owns its key.
+                 self.blobs.insert(object.clone(), Rc::clone(&shared));
+                 return Ok(shared);
+@@ -574,6 +595,7 @@ impl Drop for ObjectReader {
+     ///  which ends the process,
+     ///  then collect it.
+     fn drop(&mut self) {
++        temporary_split::print_and_reset();
+         self.pipes = None;
+         // `let _ =` discards the exit status: every reply was already checked on its own.
+         let _ = self.child.wait();
+@@ -616,6 +638,78 @@ pub(crate) fn blobs_read() -> usize {
+     return BLOBS_READ.load(std::sync::atomic::Ordering::Relaxed);
+ }
+ 
++/// TEMPORARY, UNCOMMITTED: the split of the byte pass's time, printed at the reader's end.
++pub mod temporary_split {
++    use std::sync::atomic::{
++        AtomicU64,
++        Ordering,
++    };
++    use std::time::Instant;
++
++    pub static BLOB_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static WATCH_BEGIN_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static WATCH_END_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static REQUEST_BUILD_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static REQUEST_WRITE_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static REPLY_READ_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static HEADER_READ_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static HEADER_PARSE_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static CONTENT_READ_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static COPY_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static REQUESTS: AtomicU64 = AtomicU64::new(0);
++    pub static CACHE_HITS: AtomicU64 = AtomicU64::new(0);
++    pub static SAMPLES: AtomicU64 = AtomicU64::new(0);
++    pub static SAMPLE_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static NORMALIZE_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static NORMALIZES: AtomicU64 = AtomicU64::new(0);
++    pub static BYTES_CALL_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static TEXT_UNSET_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static PASS_NANOS: AtomicU64 = AtomicU64::new(0);
++    pub static PRINTS: AtomicU64 = AtomicU64::new(0);
++
++    pub fn note(
++        counter: &AtomicU64,
++        began: Instant,
++    ) {
++        let micros: u64 = u64::try_from(began.elapsed().as_nanos()).unwrap_or(u64::MAX);
++        counter.fetch_add(micros, Ordering::Relaxed);
++    }
++
++    fn take(counter: &AtomicU64) -> u64 {
++        return counter.swap(0, Ordering::Relaxed) / 1000;
++    }
++
++    pub fn print_and_reset() {
++        if std::env::var_os("CLI_GIT_TEMPORARY_PASS_SPLIT").is_none() {
++            return;
++        }
++        let nth: u64 = PRINTS.fetch_add(1, Ordering::Relaxed) + 1;
++        eprintln!(
++            "TEMPORARY-PASS-SPLIT n={} passMs={} blobMs={} watchBeginMs={} watchEndMs={} buildMs={} writeMs={} replyMs={} headerReadMs={} headerParseMs={} contentReadMs={} copyMs={} normalizeMs={} normalizes={} bytesCallMs={} textUnsetMs={} requests={} cacheHits={} samples={} sampleMs={}",
++            nth,
++            take(&PASS_NANOS),
++            take(&BLOB_NANOS),
++            take(&WATCH_BEGIN_NANOS),
++            take(&WATCH_END_NANOS),
++            take(&REQUEST_BUILD_NANOS),
++            take(&REQUEST_WRITE_NANOS),
++            take(&REPLY_READ_NANOS),
++            take(&HEADER_READ_NANOS),
++            take(&HEADER_PARSE_NANOS),
++            take(&CONTENT_READ_NANOS),
++            take(&COPY_NANOS),
++            take(&NORMALIZE_NANOS),
++            take(&NORMALIZES),
++            take(&BYTES_CALL_NANOS),
++            take(&TEXT_UNSET_NANOS),
++            take(&REQUESTS),
++            take(&CACHE_HITS),
++            take(&SAMPLES),
++            take(&SAMPLE_NANOS),
++        );
++    }
++}
++
+ /// Process controls stay out of the release executable.
+ #[cfg(test)]
+ #[path = "candidate_reader_tests.rs"]
+diff --git a/package/git-policy/cli/src/native/policy/policy_final_newline.rs b/package/git-policy/cli/src/native/policy/policy_final_newline.rs
+index 71bae31ec6..5f462a8a7b 100644
+--- a/package/git-policy/cli/src/native/policy/policy_final_newline.rs
++++ b/package/git-policy/cli/src/native/policy/policy_final_newline.rs
+@@ -311,6 +311,7 @@ pub fn check_final_newline<F: RepositoryFacts>(
+         Ok(None) => return PolicyOutcome::Findings(Vec::new()),
+         Err(outcome) => return outcome,
+     };
++    let began_pass: std::time::Instant = std::time::Instant::now();
+     // Every checked file whose bytes are not canonical, with the bytes a fix would write.
+     let mut pending: Vec<(&Candidate, Rc<[u8]>, Vec<u8>)> = Vec::new();
+     for candidate in version.candidates() {
+@@ -326,11 +327,24 @@ pub fn check_final_newline<F: RepositoryFacts>(
+         {
+             continue;
+         }
++        let began_bytes_call: std::time::Instant = std::time::Instant::now();
+         let bytes: Rc<[u8]> = match content.bytes(candidate) {
+             Ok(read) => read,
+             Err(outcome) => return outcome,
+         };
+-        let Some(normalized) = normalized_final_newline(&bytes) else {
++        crate::candidate_reader::temporary_split::note(
++            &crate::candidate_reader::temporary_split::BYTES_CALL_NANOS,
++            began_bytes_call,
++        );
++        let began_normalize: std::time::Instant = std::time::Instant::now();
++        let normalized: Option<Vec<u8>> = normalized_final_newline(&bytes);
++        crate::candidate_reader::temporary_split::NORMALIZES
++            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        crate::candidate_reader::temporary_split::note(
++            &crate::candidate_reader::temporary_split::NORMALIZE_NANOS,
++            began_normalize,
++        );
++        let Some(normalized) = normalized else {
+             if let Some(object) = candidate.object.as_ref() {
+                 crate::policy_final_newline_canonical_objects::note_a_canonical_object(object);
+             }
+@@ -345,10 +359,15 @@ pub fn check_final_newline<F: RepositoryFacts>(
+     for (candidate, _, _) in &pending {
+         paths.push(candidate.path.as_slice());
+     }
++    let began_unset: std::time::Instant = std::time::Instant::now();
+     let unset: HashSet<Vec<u8>> = match content.text_unset(paths.as_slice()) {
+         Ok(found) => found,
+         Err(outcome) => return outcome,
+     };
++    crate::candidate_reader::temporary_split::note(
++        &crate::candidate_reader::temporary_split::TEXT_UNSET_NANOS,
++        began_unset,
++    );
+     let mut findings: Vec<PolicyFinding> = Vec::new();
+     // What: one answer for every finding of this pass, because they all read the same state.
+     // Why:  the request decides what a commit does with these bytes, and it is the lifecycle's, not a
+@@ -375,6 +394,10 @@ pub fn check_final_newline<F: RepositoryFacts>(
+         }
+         findings.push(finding(candidate, corrects, correction));
+     }
++    crate::candidate_reader::temporary_split::note(
++        &crate::candidate_reader::temporary_split::PASS_NANOS,
++        began_pass,
++    );
+     return PolicyOutcome::Findings(findings);
+ }
+ 
+diff --git a/package/git-policy/cli/src/native/push/push_progress_meter.rs b/package/git-policy/cli/src/native/push/push_progress_meter.rs
+index caac1bab6d..364e4c67e1 100644
+--- a/package/git-policy/cli/src/native/push/push_progress_meter.rs
++++ b/package/git-policy/cli/src/native/push/push_progress_meter.rs
+@@ -433,7 +433,13 @@ impl Meter {
+         &mut self,
+         root: i32,
+     ) -> bool {
+-        return self.look(root, true);
++        let began: std::time::Instant = std::time::Instant::now();
++        let progressed: bool = self.look(root, true);
++        crate::candidate_reader::temporary_split::note(
++            &crate::candidate_reader::temporary_split::SAMPLE_NANOS,
++            began,
++        );
++        return progressed;
+     }
+ 
+     /// The first look at a child that has just been started:
+@@ -449,7 +455,15 @@ impl Meter {
+         &mut self,
+         root: i32,
+     ) -> bool {
+-        return self.look(root, false);
++        let began: std::time::Instant = std::time::Instant::now();
++        let progressed: bool = self.look(root, false);
++        crate::candidate_reader::temporary_split::note(
++            &crate::candidate_reader::temporary_split::SAMPLE_NANOS,
++            began,
++        );
++        crate::candidate_reader::temporary_split::SAMPLES
++            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        return progressed;
+     }
+ 
+     /// What:

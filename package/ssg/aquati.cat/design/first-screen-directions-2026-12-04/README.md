@@ -19,8 +19,7 @@ entry of 2026-12-04T08:52:00-05:00).
 - `review-form-pick-a-first-screen-direction.html` is the form the owner answers:
   open it from this folder in a browser.
 - `direction-a-work-first-column.html`,
-  `direction-b-split-with-a-fixed-introduction.html` and
-  `direction-c-image-led-gallery.html` are the prototypes;
+  `direction-b-split-with-a-fixed-introduction.html` and `direction-c-image-led-gallery.html` are the prototypes;
   they load the site's Inter font from `../../public/` and the music player's screenshot from
   `package/music-player/asset/readme/`,
   so serve `package/` over HTTP to see them as the screenshots show them

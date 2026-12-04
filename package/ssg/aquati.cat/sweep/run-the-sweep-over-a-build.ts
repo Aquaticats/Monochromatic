@@ -307,6 +307,7 @@ async function sweepBuild(options: {
    Every arm's shape and result, which the report is written from.
    */
   const arms: CompletedArm[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- the arms share one browser session and one served build, so each arm's four clears and its page loads finish before the next arm opens a page */
   for (const viewportWidth of options.viewportWidths) {
     for (const colourScheme of options.colourSchemes) {
       /**
@@ -336,6 +337,7 @@ async function sweepBuild(options: {
       },);
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   await reportAndJudge({
     tree: options.tree,
     outDir: options.outDir,

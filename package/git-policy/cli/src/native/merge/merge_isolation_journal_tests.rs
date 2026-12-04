@@ -27,6 +27,7 @@ fn intent(
         new_oid: String::from("b".repeat(40)),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
 }
 
@@ -90,7 +91,11 @@ fn a_malformed_intent_is_refused() {
         String::new(),
         String::from("[]"),
         String::from("not json"),
-        good.replace("\"schemaVersion\":2", "\"schemaVersion\":3"),
+        // A version this build does not read: the one after the version it writes.
+        good.replace(
+            format!("\"schemaVersion\":{MERGE_INTENT_SCHEMA_VERSION}").as_str(),
+            format!("\"schemaVersion\":{}", MERGE_INTENT_SCHEMA_VERSION + 1).as_str(),
+        ),
         good.replace("merge-intent", "landing"),
         good.replace("\"ownerPid\":4242", "\"ownerPid\":0"),
         good.replace("\"ownerIdentity\":\"linux:7\"", "\"ownerIdentity\":\"\""),
@@ -236,6 +241,7 @@ fn a_capture_round_trips() {
     };
     let original: MergeIntent = MergeIntent {
         carried: Some(capture.clone()),
+        typed_ref: None,
         ..intent(None, Some("refs/heads/main"))
     };
     let text: String = encode_merge_intent(&original);
@@ -270,6 +276,7 @@ fn a_damaged_capture_is_refused() {
     };
     let text: String = encode_merge_intent(&MergeIntent {
         carried: Some(capture),
+        typed_ref: None,
         ..intent(None, Some("refs/heads/main"))
     });
     assert!(parse_merge_intent(text.as_bytes()).is_some());
