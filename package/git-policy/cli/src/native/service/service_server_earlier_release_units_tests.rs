@@ -11,10 +11,8 @@ use crate::service_files_of_a_stopped_instance_note_beside_socket::{
     NOTES_FOLDER,
 };
 use crate::service_instance::socket_unit_instance;
-use crate::service_server_earlier_release_units_the_stop::{
-    PROBE_WAIT,
-    stop_unit_names,
-};
+use crate::service_server_earlier_release_units_the_stop::stop_unit_names;
+use crate::service_server_start_through_the_manager::PROBE_WAIT;
 use crate::service_server_start_what_a_start_needs::StartAttempt;
 use std::io::Write;
 use std::os::unix::net::UnixListener;
