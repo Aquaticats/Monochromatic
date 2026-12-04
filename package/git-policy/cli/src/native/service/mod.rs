@@ -325,6 +325,13 @@
 //! - `service_server_own_worktree_question.rs`:
 //!   the question the serving loop asks about the worktree whose units are its own,
 //!   asked before the loop takes the next batch.
+//! - `service_server_pid_note_of_an_instance.rs`:
+//!   the note that names the process of a worktree's service,
+//!   the birth identity that proves the number still names it,
+//!   and the removal of the note whichever way the service ends.
+//! - `service_ended_through_a_pinned_handle.rs`:
+//!   the ending of a service through the kernel's own handle for the process its note names,
+//!   and the service another command started that is left alone.
 //! - `service_server.rs`:
 //!   the commit service's loop,
 //!   and the parts it is made of re-exported so every caller keeps naming them through it.
@@ -636,6 +643,14 @@ pub mod service_server_landing_one_group;
 
 /// The commit service's loop.
 pub mod service_server;
+
+/// The note that says which process is a worktree's commit service,
+/// and how a reused process number is told apart from it.
+pub mod service_server_pid_note_of_an_instance;
+
+/// The ending of a service through the kernel's own handle for the process its note names,
+/// which is what keeps a reused process number from being signalled.
+pub mod service_ended_through_a_pinned_handle;
 
 /// The question the serving loop asks about the worktree whose units are its own.
 pub mod service_server_own_worktree_question;
