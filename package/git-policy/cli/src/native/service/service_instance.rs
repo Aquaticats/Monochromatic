@@ -266,10 +266,20 @@ pub fn program_link(runtime_dir: &Path) -> PathBuf {
 ///  in the notes folder the manager reads no unit from.
 pub const EARLIER_RELEASES_PROGRAM_POINTER: &str = "service-program";
 
+/// The folder the releases before this one wrote their notes in,
+/// inside the directory the manager reads unit files from.
+/// Why:
+///   This release keeps its notes in the folder its instances' own files live in
+/// (`service_files_of_a_stopped_instance_note_beside_socket.rs`),
+/// and a path an earlier release's unit text names does not move with this release's notes:
+/// it stays where that release wrote it.
+pub(crate) const EARLIER_RELEASES_NOTES_FOLDER: &str =
+    "monochromatic-git-policy-cli-worktree-notes";
+
 /// The path of the link the releases before this one named in their unit texts.
 pub fn earlier_releases_program_pointer(runtime_dir: &Path) -> PathBuf {
     return crate::service_provision_host_and_manager::runtime_unit_dir(runtime_dir)
-        .join(crate::service_files_of_a_stopped_instance_note_beside_socket::NOTES_FOLDER)
+        .join(EARLIER_RELEASES_NOTES_FOLDER)
         .join(EARLIER_RELEASES_PROGRAM_POINTER);
 }
 

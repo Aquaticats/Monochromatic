@@ -1,14 +1,14 @@
 //! What:
 //! `git monochromatic-git-policy-cli service stop-units-of-removed-worktrees`:
-//! stops,
+//! ends,
 //! when the person asks,
-//! the commit service units of every worktree that no longer exists,
+//! the commit service of every worktree that no longer exists,
 //! and the note `doctor` adds about them.
 //! Why:
-//! Removing a worktree used to leave its socket unit listening and its service unit running
+//! Removing a worktree used to leave its service listening
 //! (`service_units_of_removed_worktrees.rs`);
-//! the wrapper's own removals now stop them,
-//! and this command stops what an earlier release,
+//! the wrapper's own removals now end it,
+//! and this command ends what an earlier release,
 //! a removal Git ran with the wrapper replaced (`--force`,
 //! `prune`),
 //! or a plain `rm` left.
@@ -16,9 +16,10 @@
 //! a command the person runs,
 //! never something a commit waits for,
 //! and `doctor` only reports a count and names this command.
-//! It stops units only for a worktree whose Git directory is missing while the repository that held it is there,
+//! It ends a service only for a worktree whose Git directory is missing while the repository that held it is there,
 //! never for an instance that maps to nothing,
-//! and only through the user manager.
+//! and through the note that names the service's process and the address that says whether it is gone,
+//! which is what a command reads without a service manager to ask.
 //! A stopped instance's journal goes with its note and its socket file when it holds nothing but the records of the
 //! batches that landed,
 //! the repository its service remembered for its rules warm,
@@ -30,20 +31,19 @@
 //! and the note of which went with that removal,
 //! is looked at again and cleared once nothing keeps it.
 //! A journal that maps to nothing and has no socket file and no note beside it is named with the folder it is in,
-//! because no unit of it can exist and only a person can clear it.
+//! because no service of it can exist and only a person can clear it.
 //! Standard output names every journal the run kept as it names one it removed,
 //! so a run that kept a journal never says that no unit or journal belongs to a removed worktree.
-//! Nothing here starts a unit.
+//! Nothing here starts a service.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await stopUnitsOfRemovedWorktrees({ runtimeDir, stateDir }, manager)
+//! await endTheServicesOfRemovedWorktrees({ runtimeDir, stateDir })
 //! ```
 
 use crate::action::Action;
 use crate::child_environment::environment_value;
 use crate::management_service_settle_earlier_batches::state_dir_of;
-use crate::service_provision_host_and_manager::Manager;
 use crate::service_units_of_removed_worktrees::{
     SweepOutcome,
     UnitFolders,
@@ -52,11 +52,6 @@ use crate::service_units_of_removed_worktrees::{
     stop_units_of_gone_worktrees,
     survey,
     worktree_of,
-};
-use crate::systemd_dbus::{
-    Bus,
-    EXCHANGE_WAIT,
-    session_bus_path,
 };
 use std::ffi::OsString;
 use std::path::{
@@ -90,7 +85,7 @@ fn path_of(
     };
 }
 
-/// What a line says about a worktree the units of which could not be named.
+/// What a line says about a worktree whose service could not be named.
 const UNKNOWN_WORKTREE: &str = "an unknown worktree";
 
 /// The count with its noun,
@@ -104,14 +99,14 @@ fn worktrees(count: usize) -> String {
 
 /// What:
 /// The note `doctor` adds:
-/// how many removed worktrees still have commit service units or a journal,
+/// how many removed worktrees still have a commit service or a journal,
 /// how many instances cannot be told,
 /// how many journals are all that is left of an instance,
 /// and the command that stops the first and clears the second.
 /// Empty when there is nothing to say,
 /// or when no runtime directory is known.
 /// Why:
-///   The person learns about leftover units without listing them.
+///   The person learns about a leftover service without listing them.
 /// The count reads files only and changes none.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,7 +130,7 @@ pub(crate) fn units_note(environment: &[(OsString, OsString)]) -> String {
 }
 
 /// The note for the counts,
-/// empty when the worktrees' units are all in order.
+/// empty when the worktrees' services are all in order.
 fn note_of(
     gone: usize,
     unmapped: usize,
@@ -144,7 +139,7 @@ fn note_of(
     let mut parts: Vec<String> = Vec::new();
     if gone > 0 {
         parts.push(format!(
-            "the commit service units or journals of {} are still set up; `{COMMAND}` stops the units and removes a journal nothing reads again",
+            "the commit service or journal of {} is still there; `{COMMAND}` ends the service and removes a journal nothing reads again",
             worktrees(gone)
         ));
     }
@@ -239,32 +234,29 @@ fn journals_without_units_line(
 }
 
 /// What:
-/// Stops the units of every removed worktree through `manager`,
+/// Ends the service of every removed worktree,
 /// clears the journal of each one that holds nothing a person may still want,
-/// and says what was stopped,
+/// and says what was ended,
 /// what was cleared,
 /// what was refused,
 /// and what could not be matched.
 /// Why:
-///   Status 0 means every unit of a gone worktree was stopped or there was none;
-/// a refusal of the manager is status 1 with its reason,
-/// and the stopped ones stay stopped.
+///   Status 0 means every service of a gone worktree was ended or there was none;
+/// a service the note does not let a command end is status 1 with its reason,
+/// and the instances it did end stay ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stopUnitsAction(folders, manager) // { code, stdout, stderr }
+/// stopUnitsAction(folders) // { code, stdout, stderr }
 /// ```
-pub(crate) fn stop_units_action(
-    folders: &UnitFolders<'_>,
-    manager: &mut dyn Manager,
-) -> Action {
+pub(crate) fn stop_units_action(folders: &UnitFolders<'_>) -> Action {
     // Named before the stop, which removes a note the name may come from.
     let mut named: Vec<(String, String)> = Vec::new();
     for instance in survey(folders).gone {
         let path: String = path_of(folders, instance.as_str());
         named.push((instance, path));
     }
-    let outcome: SweepOutcome = stop_units_of_gone_worktrees(manager, folders);
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(folders);
     let mut stdout: String = String::new();
     for instance in &outcome.stopped {
         let mut path: &str = UNKNOWN_WORKTREE;
@@ -273,16 +265,21 @@ pub(crate) fn stop_units_action(
                 path = known_path.as_str();
             }
         }
-        stdout.push_str(format!("stopped the commit service units of the removed worktree {path} (instance {instance})\n").as_str());
+        stdout.push_str(
+            format!(
+                "ended the commit service of the removed worktree {path} (instance {instance})\n"
+            )
+            .as_str(),
+        );
     }
     if outcome.stopped.is_empty()
         && outcome.failed.is_empty()
         && outcome.journals_removed.is_empty()
         && outcome.journals_kept.is_empty()
     {
-        stdout.push_str("no commit service unit or journal belongs to a removed worktree\n");
+        stdout.push_str("no commit service or journal belongs to a removed worktree\n");
     }
-    // A journal that went with its units is named where it was: the person ran this to clear what an earlier
+    // A journal that went with its service is named where it was: the person ran this to clear what an earlier
     //  removal kept, and a line that says what was removed is what tells them the folder is gone.
     for (instance, journal) in &outcome.journals_removed {
         let mut path: &str = UNKNOWN_WORKTREE;
@@ -318,7 +315,7 @@ pub(crate) fn stop_units_action(
     }
     let mut stderr: String = String::new();
     for (instance, reason) in &outcome.failed {
-        stderr.push_str(format!("{COMMAND}: the units of instance {instance} were not stopped: {reason}; run the command again\n").as_str());
+        stderr.push_str(format!("{COMMAND}: the service of instance {instance} was not ended: {reason}; run the command again\n").as_str());
     }
     if !outcome.survey.unmapped.is_empty() {
         stderr.push_str(
@@ -343,7 +340,7 @@ pub(crate) fn stop_units_action(
         );
     }
     // A journal that holds work is kept and named with where it is and what kept it, never discarded, and the command's
-    // own status stays 0: the units it was asked about were stopped.
+    // own status stays 0: the services it was asked about were ended.
     for (instance, kept) in &outcome.journals_kept {
         stderr.push_str(
             format!(
@@ -363,17 +360,17 @@ pub(crate) fn stop_units_action(
 }
 
 /// What:
-/// Plans the command from this session's two places:
-/// connects to the session bus and stops the units.
+/// Plans the command from this session's runtime directory:
+/// ends the service of every removed worktree.
 /// Why:
-///   The units belong to the user's manager,
-/// so a missing runtime directory or an unreachable bus is a refusal with its remedy,
-/// and nothing is stopped by any other means.
-///   The two places this command acts under come through
+///   The files that name a service live under the user's runtime directory,
+/// so a missing one is a refusal with its remedy,
+/// and nothing is ended by any other means.
+///   The one place this command acts under comes through
 /// `foundation/session_runtime_directory_and_bus_address.rs`
 /// and not from the environment the entry handed in:
-/// a build made for tests answers them only from what a control handed in,
-/// so no control reaches this account's manager by handing this process's whole environment
+/// a build made for tests answers it only from what a control handed in,
+/// so no control reaches this account's runtime directory by handing this process's whole environment
 /// (issue 6586's shape;
 /// the alpha.49 behaviour read's Low 3).
 ///   The note `doctor` adds still counts the files of the runtime directory its caller names,
@@ -388,7 +385,7 @@ pub(crate) fn plan_stop_units_of_removed_worktrees(environment: &[(OsString, OsS
     let Some(runtime_dir) = crate::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return refused(
-            "XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose units could be looked at; run it from a login session",
+            "XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; run it from a login session",
         );
     };
     let state: Option<PathBuf> = state_dir_of(environment);
@@ -396,21 +393,7 @@ pub(crate) fn plan_stop_units_of_removed_worktrees(environment: &[(OsString, OsS
         runtime_dir: runtime_dir.as_path(),
         state_dir: state.as_deref(),
     };
-    let address: Option<String> = crate::session_runtime_directory_and_bus_address::bus_address();
-    let socket: PathBuf = match session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) {
-        Some(path) if path.exists() => path,
-        _ => {
-            return refused(
-                "the user's session bus was not found, so the units cannot be stopped through the manager; run it from a login session",
-            );
-        }
-    };
-    return match Bus::connect(socket.as_path(), EXCHANGE_WAIT) {
-        Ok(mut bus) => stop_units_action(&folders, &mut bus),
-        Err(error) => {
-            refused(format!("the user's session bus could not be reached ({error:?})").as_str())
-        }
-    };
+    return stop_units_action(&folders);
 }
 
 /// Controls stay out of the release executable.

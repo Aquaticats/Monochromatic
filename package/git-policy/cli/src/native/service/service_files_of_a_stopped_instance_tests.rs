@@ -1,8 +1,9 @@
 //! Controls for the files an instance of the commit service keeps:
 //! the note beside its socket,
-//! the note and the socket file that say it has units,
+//! the note and the socket file that say it has a service,
 //! and the journal that remembers its batches.
-//! The manager is a recorder.
+//! The recorder is the manager of the service's own stop of its socket,
+//! which an earlier release loaded.
 
 use super::*;
 use crate::claim_time::ClaimTime;
@@ -21,9 +22,14 @@ use crate::service_files_of_a_stopped_instance_journal_entries::{
     LANDING_RECORD_DIRECTORY,
 };
 use crate::service_instance::{
+    SOCKET_DIRECTORY,
     instance_of,
-    service_unit_instance,
-    socket_path,
+};
+use crate::service_instance_fixture_test_support::{
+    Machine,
+    age_a_journal,
+    machine,
+    write_a_claim_watch_note,
 };
 use crate::service_journal::{
     CLAIM_EXTENSION,
@@ -38,12 +44,6 @@ use crate::service_journal::{
 };
 use crate::service_journal_folder_of_an_instance::journal_of;
 use crate::service_unit_manager_recorder_test_support::Recorder;
-use crate::service_units_fixture_test_support::{
-    Machine,
-    age_a_journal,
-    machine,
-    write_a_claim_watch_note,
-};
 use crate::service_units_of_removed_worktrees::{
     stop_own_socket_of_a_gone_worktree,
     stop_units_of_gone_worktrees,
@@ -129,10 +129,9 @@ fn the_sweep_takes_the_note_the_socket_file_and_the_journal_of_a_stopped_instanc
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         !note_path(machine.runtime.as_path(), instance.as_str()).exists(),
@@ -174,7 +173,7 @@ fn the_service_keeps_its_own_journal_while_its_own_task_may_still_write_it() {
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
     let mut recorder: Recorder = Recorder::default();
     let stopped: Option<PathBuf> =
@@ -222,7 +221,7 @@ fn the_service_keeps_its_journal_and_the_files_that_name_it_when_a_batch_did_not
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
     let intent: PathBuf = journal.join(format!("7.{OPEN_EXTENSION}"));
     std::fs::write(&intent, b"seq=7\n").expect("a batch that did not land");
@@ -254,12 +253,11 @@ fn a_journal_of_a_commit_that_has_not_landed_stays_and_is_named() {
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
     let intent: PathBuf = journal.join(format!("7.{OPEN_EXTENSION}"));
     std::fs::write(&intent, b"seq=7\n").expect("a batch that did not land");
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         intent.exists(),
@@ -667,7 +665,7 @@ fn the_journal_of_finished_batches_and_the_remembered_repository_goes_with_the_u
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     let remembered: String = String::from("/nowhere/a-repository\n");
     std::fs::write(
@@ -685,8 +683,7 @@ fn the_journal_of_finished_batches_and_the_remembered_repository_goes_with_the_u
     )
     .expect("the staging copy of the repository the service remembered");
     age_a_journal(journal.as_path());
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         outcome.journals_kept.is_empty(),
@@ -717,12 +714,11 @@ fn the_journal_whose_claim_watch_names_only_the_removed_worktree_goes_with_the_u
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     write_a_claim_watch_note(journal.as_path(), gone.as_path());
     age_a_journal(journal.as_path());
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         outcome.journals_kept.is_empty(),
@@ -792,7 +788,7 @@ fn a_journal_of_a_batch_that_did_not_land_keeps_the_entries_the_removal_would_di
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     std::fs::write(
         journal.join(crate::service_rules_precompile::REMEMBERED_FILE),
@@ -803,8 +799,7 @@ fn a_journal_of_a_batch_that_did_not_land_keeps_the_entries_the_removal_would_di
     let intent: PathBuf = journal.join(format!("7.{OPEN_EXTENSION}"));
     std::fs::write(intent.as_path(), b"seq=7\n").expect("a batch that did not land");
     age_a_journal(journal.as_path());
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         outcome.journals_removed.is_empty(),
@@ -863,17 +858,16 @@ fn the_sweep_clears_a_journal_of_a_removed_worktree_that_no_note_or_socket_names
         !note_path(machine.runtime.as_path(), instance.as_str()).exists(),
         "the removal that kept it took the note"
     );
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert!(
         outcome.stopped.is_empty(),
-        "no unit is left to stop: {:?}",
+        "no service is left to end: {:?}",
         outcome.stopped
     );
     assert!(
-        recorder.stops().is_empty(),
-        "the manager is asked about no instance that has no unit: {:?}",
-        recorder.stops()
+        outcome.failed.is_empty(),
+        "and none is refused: {:?}",
+        outcome.failed
     );
     assert_eq!(
         outcome.journals_removed,
@@ -901,8 +895,7 @@ fn the_sweep_leaves_a_journal_it_cannot_map_to_a_worktree() {
     let machine: Machine = machine("files-journal-unmapped");
     let instance: &str = "0000000000000000000000000000000d";
     let journal: PathBuf = machine.settled_journal_of(instance);
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(
         outcome.survey.journals_without_units,
         vec![String::from(instance)],
@@ -922,26 +915,29 @@ fn the_sweep_leaves_a_journal_it_cannot_map_to_a_worktree() {
 ///  and the files that name the instance stay with it,
 ///  so a later sweep finishes the removal.
 /// Why:
-///   The manager stops a unit by queueing a job and answering,
+///   An address that answers is a service that is there,
 /// so a listing that says the journal holds nothing unresolved and the deletion of it are two steps
 ///  with the service's own writes between them:
 /// the deletion then takes a record the service published in between,
-/// or makes its next write fail.
+/// or makes its next write fail
+/// (`service_is_gone_after_a_stop.rs`).
 #[test]
 fn a_service_that_may_still_run_keeps_the_journal_and_the_files_that_name_it() {
     let machine: Machine = machine("files-still-running");
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    // The service's address, which answers and which no note of this instance names.
+    let _listening: std::os::unix::net::UnixListener = machine.listening_on(instance.as_str());
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
-    let mut recorder: Recorder = Recorder::default();
-    recorder.report_state_of(
-        service_unit_instance(instance.as_str()).as_str(),
-        Some("active"),
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
+    assert_eq!(
+        outcome.failed.len(),
+        1,
+        "the sweep says it could not end the service it found: {:?}",
+        outcome.stopped
     );
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
-    assert_eq!(outcome.stopped, vec![instance.clone()]);
+    assert_eq!(outcome.failed[0].0, instance);
     assert!(
         journal.exists(),
         "the journal stays while its service may still write to it"
@@ -959,25 +955,27 @@ fn a_service_that_may_still_run_keeps_the_journal_and_the_files_that_name_it() {
 }
 
 /// What:
-///  The journal is removed once the manager reports the service gone,
+///  The journal is removed once nothing of the service is there,
 ///  and the files that name the instance go with it.
 /// Why:
-///   A wait that ends with the unit gone is what makes the deletion safe,
-/// and one that ends without it must not delete anything.
+///   A note that names no living process and an address that answers nothing are what make the deletion safe,
+/// and either of them still being there must keep everything.
 #[test]
-fn the_journal_goes_once_the_manager_reports_the_service_gone() {
+fn the_journal_goes_once_nothing_of_the_service_is_there() {
     let machine: Machine = machine("files-service-gone");
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
-    let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
-    let mut recorder: Recorder = Recorder::default();
-    recorder.report_states_of(
-        service_unit_instance(instance.as_str()).as_str(),
-        &[Some("deactivating"), Some("inactive")],
+    // The socket file of a service killed at any instruction, which nothing listens at.
+    machine.a_killed_services_socket_of(instance.as_str());
+    // The note a killed service leaves: its number with another birth identity.
+    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        machine.runtime.join(SOCKET_DIRECTORY).as_path(),
+        instance.as_str(),
     );
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    std::fs::write(note.as_path(), "1 linux:000000\n").expect("a killed service's note");
+    let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         !journal.exists(),
@@ -1042,7 +1040,7 @@ fn the_copy_of_a_batchs_conclusion_state_goes_with_the_journal_of_a_stopped_inst
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
     let copy: PathBuf = journal.join(format!("1.{CONCLUSION_COPY_EXTENSION}"));
     std::fs::create_dir_all(copy.join("conclusion").as_path())
@@ -1053,9 +1051,8 @@ fn the_copy_of_a_batchs_conclusion_state_goes_with_the_journal_of_a_stopped_inst
     std::fs::write(copy.join("shadow/MERGE_MSG"), b"a message\n")
         .expect("a copy of the shadow's state file");
     // The copy was made by a landing that has long ended, so the journal is as old as the records beside it.
-    crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
-    let mut recorder: Recorder = Recorder::default();
-    let outcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
         outcome.journals_kept.is_empty(),

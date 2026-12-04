@@ -1,17 +1,16 @@
-//! Controls for the stop of a removed worktree's units:
+//! Controls for the end of a removed worktree's service:
 //! the instance is read from the registration before the removal,
-//! the units are stopped only once the Git directory is gone,
-//! and a refused removal leaves them alone.
+//! the service is ended only once the Git directory is gone,
+//! and a refused removal leaves it alone.
+//! The service is ended through the note that names its process,
+//! so the controls hold addresses rather than a manager.
 
 use super::*;
 use crate::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
-    service_unit_instance,
     socket_path,
-    socket_unit_instance,
 };
-use crate::service_unit_manager_recorder_test_support::Recorder;
 use crate::service_units_of_removed_worktrees::{
     note_path,
     record_worktree,
@@ -89,7 +88,7 @@ impl Fixture {
         );
         std::fs::create_dir_all(journal.join("busy")).expect("journal folder");
         std::fs::write(journal.join("1.done"), b"seq=1\n").expect("a finished batch");
-        crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
+        crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
         return journal;
     }
 }
@@ -121,7 +120,7 @@ fn a_directory_that_is_no_registration_names_no_instance() {
 }
 
 /// After a removal that took the Git directory,
-/// the socket and the service of that instance are stopped.
+/// the service of that instance is ended and its socket file goes.
 #[test]
 fn a_removed_worktrees_units_are_stopped_after_the_removal() {
     let fixture: Fixture = fixture_with_units("removal-units-removed");
@@ -141,17 +140,8 @@ fn a_removed_worktrees_units_are_stopped_after_the_removal() {
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    let stopped: bool =
-        stop_units_after_removal(&about, &fixture.folders(), &mut recorder).expect("stopped");
+    let stopped: bool = stop_units_after_removal(&about, &fixture.folders()).expect("ended");
     assert!(stopped);
-    assert_eq!(
-        recorder.stops(),
-        vec![
-            format!("stop {}", socket_unit_instance(about.instance.as_str())),
-            format!("stop {}", service_unit_instance(about.instance.as_str()))
-        ]
-    );
     assert!(
         !socket_path(fixture.runtime.as_path(), about.instance.as_str()).exists(),
         "the stopped socket's file is removed"
@@ -186,8 +176,7 @@ fn a_removed_worktrees_journal_goes_with_its_units() {
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut recorder).expect("stopped"));
+    assert!(stop_units_after_removal(&about, &fixture.folders()).expect("ended"));
     assert!(
         !journal.exists(),
         "the journal of the removed worktree is removed with its units"
@@ -196,11 +185,11 @@ fn a_removed_worktrees_journal_goes_with_its_units() {
 }
 
 /// What:
-///  A removal whose service the manager does not yet report gone keeps the journal that service writes,
+///  A removal whose service is still there keeps the journal that service writes,
 ///  and the note and the socket file that name the instance,
 ///  so the next sweep finishes what this removal could not.
 /// Why:
-///   A stop answers when the manager queued the job,
+///   An address that answers is a service that is there,
 /// so removing the journal then can take a record the service published in between
 ///  or make its next write fail;
 /// without the note the instance is never surveyed again.
@@ -215,11 +204,11 @@ fn a_removal_whose_service_may_still_run_keeps_the_journal_and_the_files_that_na
         about.git_dir.as_path(),
     )
     .expect("note");
-    std::fs::write(
+    // The address of a service that is there, which this control holds.
+    let listening: std::os::unix::net::UnixListener = std::os::unix::net::UnixListener::bind(
         socket_path(fixture.runtime.as_path(), about.instance.as_str()),
-        b"listening",
     )
-    .expect("socket file");
+    .expect("a service that answers at the instance's address");
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
     git(
         fixture.common.as_path(),
@@ -230,12 +219,11 @@ fn a_removal_whose_service_may_still_run_keeps_the_journal_and_the_files_that_na
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut running: Recorder = Recorder::default();
-    running.report_state_of(
-        service_unit_instance(about.instance.as_str()).as_str(),
-        Some("active"),
+    let refused: Result<bool, String> = stop_units_after_removal(&about, &fixture.folders());
+    assert!(
+        refused.is_err(),
+        "the removal says the service it found was not ended"
     );
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut running).expect("stopped"));
     assert!(
         journal.exists(),
         "the journal of a service that may still write to it stays"
@@ -249,15 +237,11 @@ fn a_removal_whose_service_may_still_run_keeps_the_journal_and_the_files_that_na
         "the socket file stays with the note"
     );
     // The service ends, and the next sweep finishes what this removal could not.
-    let mut ended: Recorder = Recorder::default();
-    ended.report_state_of(
-        service_unit_instance(about.instance.as_str()).as_str(),
-        Some("inactive"),
-    );
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut ended).expect("stopped"));
+    drop(listening);
+    assert!(stop_units_after_removal(&about, &fixture.folders()).expect("ended"));
     assert!(
         !journal.exists(),
-        "the journal goes once the manager reports its service gone"
+        "the journal goes once nothing of its service is there"
     );
     assert!(
         !note_path(fixture.runtime.as_path(), about.instance.as_str()).exists(),
@@ -306,8 +290,7 @@ fn a_removal_that_leaves_unresolved_work_keeps_the_journal_and_names_it() {
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut recorder).expect("stopped"));
+    assert!(stop_units_after_removal(&about, &fixture.folders()).expect("ended"));
     assert!(
         journal.exists(),
         "the journal of a batch that did not land stays whole"
@@ -352,7 +335,7 @@ fn a_removal_takes_the_journal_of_landed_batches_and_the_remembered_repository()
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
-    crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -362,8 +345,7 @@ fn a_removal_takes_the_journal_of_landed_batches_and_the_remembered_repository()
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut recorder).expect("stopped"));
+    assert!(stop_units_after_removal(&about, &fixture.folders()).expect("ended"));
     assert!(
         !journal.exists(),
         "the journal of landed batches and the remembered repository goes with its units"
@@ -394,11 +376,11 @@ fn a_removal_takes_the_journal_of_a_claim_watch_that_names_only_that_worktree() 
     )
     .expect("socket file");
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
-    crate::service_units_fixture_test_support::write_a_claim_watch_note(
+    crate::service_instance_fixture_test_support::write_a_claim_watch_note(
         journal.as_path(),
         about.git_dir.as_path(),
     );
-    crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -408,8 +390,7 @@ fn a_removal_takes_the_journal_of_a_claim_watch_that_names_only_that_worktree() 
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut recorder).expect("stopped"));
+    assert!(stop_units_after_removal(&about, &fixture.folders()).expect("ended"));
     assert!(
         !journal.exists(),
         "a claim watch of the removed worktree carries no work"
@@ -446,11 +427,11 @@ fn a_removal_keeps_the_journal_of_a_batch_that_did_not_land_beside_what_it_would
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
-    crate::service_units_fixture_test_support::write_a_claim_watch_note(
+    crate::service_instance_fixture_test_support::write_a_claim_watch_note(
         journal.as_path(),
         about.git_dir.as_path(),
     );
-    crate::service_units_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -460,8 +441,7 @@ fn a_removal_keeps_the_journal_of_a_batch_that_did_not_land_beside_what_it_would
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    assert!(stop_units_after_removal(&about, &fixture.folders(), &mut recorder).expect("stopped"));
+    assert!(stop_units_after_removal(&about, &fixture.folders()).expect("ended"));
     assert!(
         journal.join("7.intent").exists(),
         "the record of the commit that has not landed stays"
@@ -471,7 +451,7 @@ fn a_removal_keeps_the_journal_of_a_batch_that_did_not_land_beside_what_it_would
 }
 
 /// A removal that was refused leaves the Git directory,
-/// and the units of the worktree stay.
+/// and the service of the worktree stays.
 #[test]
 fn a_refused_removal_leaves_the_units_alone() {
     let fixture: Fixture = fixture_with_units("removal-units-refused");
@@ -482,21 +462,23 @@ fn a_refused_removal_leaves_the_units_alone() {
         b"listening",
     )
     .expect("socket file");
-    let mut recorder: Recorder = Recorder::default();
-    let stopped: bool = stop_units_after_removal(&about, &fixture.folders(), &mut recorder)
-        .expect("nothing to stop");
-    assert!(!stopped);
-    assert!(recorder.stops().is_empty(), "{:?}", recorder.stops());
+    let stopped: bool =
+        stop_units_after_removal(&about, &fixture.folders()).expect("nothing to end");
+    assert!(!stopped, "the Git directory is there, so nothing was ended");
+    assert!(
+        socket_path(fixture.runtime.as_path(), about.instance.as_str()).exists(),
+        "and the socket file of a worktree that is still there stays"
+    );
     remove(fixture.root.as_path());
 }
 
 /// A removal the name guard leaves to Git still deletes the registration the plan names,
-/// so that worktree's units are stopped once Git has removed it.
+/// so that worktree's service is ended once Git has removed it.
 /// Why:
 ///  Reading the registration only through the name guard lost the instance whenever a second registration ended in the
 ///  name,
-///  and the socket unit,
-///  which has no idle exit,
+///  and the service,
+///  which outlives its last client,
 ///  kept listening after Git's removal.
 #[test]
 fn a_removal_left_to_git_still_stops_the_units_of_the_removed_worktree() {
@@ -542,24 +524,19 @@ fn a_removal_left_to_git_still_stops_the_units_of_the_removed_worktree() {
         main.as_path(),
         &["worktree", "remove", topic.to_str().expect("text")],
     );
-    let mut recorder: Recorder = Recorder::default();
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: runtime.as_path(),
         state_dir: Some(state.as_path()),
     };
-    assert!(stop_units_after_removal(&about, &folders, &mut recorder).expect("stopped"));
-    assert_eq!(
-        recorder.stops(),
-        vec![
-            format!("stop {}", socket_unit_instance(about.instance.as_str())),
-            format!("stop {}", service_unit_instance(about.instance.as_str()))
-        ]
+    assert!(stop_units_after_removal(&about, &folders).expect("ended"));
+    assert!(
+        !socket.exists(),
+        "the ended service's socket file is removed"
     );
-    assert!(!socket.exists(), "the stopped socket's file is removed");
     remove(root.as_path());
 }
 
-/// A worktree that never had a unit costs the removal no question to the manager.
+/// A worktree that never had a service costs the removal no look at an address.
 #[test]
 fn a_worktree_that_never_had_units_costs_the_manager_nothing() {
     let fixture: Fixture = fixture_with_units("removal-units-none");
@@ -574,11 +551,6 @@ fn a_worktree_that_never_had_units_costs_the_manager_nothing() {
             fixture.worktree.to_str().expect("text"),
         ],
     );
-    let mut recorder: Recorder = Recorder::default();
-    assert!(
-        !stop_units_after_removal(&about, &fixture.folders(), &mut recorder)
-            .expect("nothing to stop")
-    );
-    assert!(recorder.stops().is_empty());
+    assert!(!stop_units_after_removal(&about, &fixture.folders()).expect("nothing to end"));
     remove(fixture.root.as_path());
 }

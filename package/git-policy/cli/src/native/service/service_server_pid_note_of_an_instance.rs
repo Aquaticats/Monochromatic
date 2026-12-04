@@ -46,14 +46,6 @@
 //  `read`, `parse` and `ServerProcess` are reachable only from that door, so the compiler would report them as code
 //  nothing uses until the first of those rounds lands.
 //  The line goes when it does, and its own controls use every one of them today.
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the note's reader waits for the door of rounds A4, A5 and B1 (doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md); delete this line when the first of them lands"
-    )
-)]
-
 /// What:
 ///  `current_birth_identity` is the start tick of the process running now,
 ///  and `process_birth_identity` the tick of one process number,

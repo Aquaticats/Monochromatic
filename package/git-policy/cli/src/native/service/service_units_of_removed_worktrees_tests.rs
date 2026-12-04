@@ -1,8 +1,11 @@
-//! Controls for the commit service units of worktrees that no longer exist:
+//! Controls for the services of worktrees that no longer exist:
 //! the note,
 //! the test of a gone worktree,
-//! the survey and the stop.
-//! The manager is a recorder.
+//! the survey and the sweep.
+//! The service of this release is a process a command starts,
+//! so its records are files;
+//! the one control that asks a manager is the service's own stop of its socket,
+//! which an earlier release loaded.
 
 use super::*;
 use crate::service_instance::{
@@ -10,16 +13,16 @@ use crate::service_instance::{
     socket_path,
     socket_unit_instance,
 };
+use crate::service_instance_fixture_test_support::{
+    Machine,
+    age_a_journal,
+    machine,
+};
 use crate::service_provision_loaded_unit_texts::{
     record,
     record_path,
 };
 use crate::service_unit_manager_recorder_test_support::Recorder;
-use crate::service_units_fixture_test_support::{
-    Machine,
-    age_a_journal,
-    machine,
-};
 use crate::test_support::{
     git,
     remove,
@@ -31,42 +34,51 @@ use std::path::{
     PathBuf,
 };
 
-/// The units of a worktree that was removed are stopped by name through the manager,
-/// the socket first so nothing starts the service again,
-/// and a unit the manager does not hold is not an error.
+/// What:
+///  An instance whose note names no process this program can end is refused,
+///  with words that say what was missing.
+/// Why:
+///   The note is the one record that says which process serves the instance,
+/// and a caller that read a service with no note as one it ended would report a service stopped
+/// while it may be running.
 #[test]
-fn the_socket_and_then_the_service_of_an_instance_are_stopped_through_the_manager() {
-    let mut recorder: Recorder = Recorder::default();
-    stop_units(&mut recorder, "abc").expect("stopped");
-    assert_eq!(
-        recorder.stops(),
-        vec![
-            format!("stop {}", socket_unit_instance("abc")),
-            format!("stop {}", service_unit_instance("abc"))
-        ]
+fn an_instance_whose_note_names_no_process_is_refused_with_its_reason() {
+    let machine: Machine = machine("units-refused-no-note");
+    let refused: Result<(), String> = stop_units(&machine.folders(), "abc");
+    let Err(reason) = refused else {
+        panic!("an instance with no note is no service this command ended")
+    };
+    assert!(
+        reason.contains("no note"),
+        "the reason names what was missing: {reason}"
     );
+    remove(machine.root.as_path());
 }
 
+/// What:
+///  An instance nothing of is there any more is ended already,
+///  which is the answer a sweep of a killed service acts on.
+/// Why:
+///   A note that names no living process is what a killed service leaves,
+/// so a sweep that found one must be able to report it as ended and not as a failure.
 #[test]
-fn a_unit_the_manager_does_not_hold_is_already_stopped_and_any_other_refusal_is_returned() {
-    let mut missing: Recorder = Recorder::default();
-    missing.refuse_stop_of(
-        service_unit_instance("abc").as_str(),
-        CallError::Manager {
-            name: String::from(NO_SUCH_UNIT),
-            text: String::new(),
-        },
+fn an_instance_a_killed_service_left_is_ended_already() {
+    let machine: Machine = machine("units-ended-already");
+    let gone: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(gone.as_path());
+    machine.a_killed_services_socket_of(instance.as_str());
+    // The note of a service killed at any instruction: its number with another birth identity.
+    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        machine.runtime.join(SOCKET_DIRECTORY).as_path(),
+        instance.as_str(),
     );
-    stop_units(&mut missing, "abc").expect("a unit that is not there is stopped");
-    let mut refused: Recorder = Recorder::default();
-    refused.refuse_stop_of(socket_unit_instance("abc").as_str(), CallError::TimedOut);
-    assert_eq!(stop_units(&mut refused, "abc"), Err(CallError::TimedOut));
+    std::fs::write(note.as_path(), "1 linux:000000\n").expect("a killed service's note");
     assert_eq!(
-        refused.stops().len(),
-        2,
-        "a refused socket stop still stops the service: {:?}",
-        refused.stops()
+        stop_units(&machine.folders(), instance.as_str()),
+        Ok(()),
+        "nothing of the instance is there, so nothing is left to end"
     );
+    remove(machine.root.as_path());
 }
 
 /// The state directory the service's journal sits in is read from the journal path the unit passes,
@@ -381,9 +393,9 @@ fn the_survey_names_the_gone_the_unmapped_and_counts_the_present() {
             git_dir.as_path(),
         )
         .expect("note");
-        machine.socket_of(instance.as_str());
+        machine.a_killed_services_socket_of(instance.as_str());
     }
-    machine.socket_of(unknown.as_str());
+    machine.a_killed_services_socket_of(unknown.as_str());
     let found: Survey = survey(&machine.folders());
     assert_eq!(
         found,
@@ -397,10 +409,9 @@ fn the_survey_names_the_gone_the_unmapped_and_counts_the_present() {
     remove(machine.root.as_path());
 }
 
-/// Only the units of a gone worktree are stopped,
-/// through the manager,
-/// and its note goes with them;
-/// a present worktree's and an unmapped instance's units are never asked about.
+/// Only the service of a gone worktree is ended,
+/// and its note goes with it;
+/// a present worktree's and an unmapped instance's files are never touched.
 #[test]
 fn the_sweep_stops_the_units_of_gone_worktrees_only() {
     let machine: Machine = machine("units-sweep");
@@ -416,29 +427,21 @@ fn the_sweep_stops_the_units_of_gone_worktrees_only() {
             git_dir.as_path(),
         )
         .expect("note");
-        machine.socket_of(instance.as_str());
+        machine.a_killed_services_socket_of(instance.as_str());
         // What: The record of the unit texts the manager was told about, which the sweep forgets with the note.
         // Why:  It says what the manager read for an instance whose units no longer exist, and a worktree that is gone never
         //       comes back at that Git directory.
         record(machine.runtime.as_path(), instance.as_str(), [].as_slice())
             .expect("record of the unit texts");
     }
-    machine.socket_of(unknown.as_str());
-    let mut recorder: Recorder = Recorder::default();
-    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    machine.a_killed_services_socket_of(unknown.as_str());
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![gone_instance.clone()]);
     assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
     assert_eq!(outcome.survey.unmapped, vec![unknown.clone()]);
     assert!(
         outcome.survey.journals_without_units.is_empty(),
-        "a socket file stands beside this instance, so a unit of it could be running"
-    );
-    assert_eq!(
-        recorder.stops(),
-        vec![
-            format!("stop {}", socket_unit_instance(gone_instance.as_str())),
-            format!("stop {}", service_unit_instance(gone_instance.as_str()))
-        ]
+        "a socket file stands beside this instance, so a service of it could be running"
     );
     assert!(
         !note_path(machine.runtime.as_path(), gone_instance.as_str()).exists(),
@@ -497,7 +500,7 @@ fn a_service_whose_worktree_is_gone_stops_its_own_socket_and_serves_nothing() {
         removed.as_path(),
     )
     .expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let mut recorder: Recorder = Recorder::default();
     let gone: Option<PathBuf> =
         stop_own_socket_of_a_gone_worktree(&machine.folders(), instance.as_str(), &mut recorder)
@@ -539,7 +542,7 @@ fn a_service_whose_worktree_is_on_a_device_that_is_not_mounted_serves() {
         unmounted.as_path(),
     )
     .expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     assert_eq!(
         own_worktree_gone(&machine.folders(), instance.as_str()),
         None
@@ -570,9 +573,9 @@ fn a_service_whose_worktree_cannot_be_told_serves() {
         kept.as_path(),
     )
     .expect("note");
-    machine.socket_of(kept_instance.as_str());
+    machine.a_killed_services_socket_of(kept_instance.as_str());
     let unknown: String = String::from("00000000000000000000000000000001");
-    machine.socket_of(unknown.as_str());
+    machine.a_killed_services_socket_of(unknown.as_str());
     assert_eq!(
         own_worktree_gone(&machine.folders(), kept_instance.as_str()),
         None
@@ -678,7 +681,7 @@ fn a_service_of_a_gone_worktree_ends_the_plan_of_that_repository_and_keeps_the_j
         git_dir.as_path(),
     )
     .expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = a_journal_with_a_plan(
         &machine,
         instance.as_str(),
@@ -708,13 +711,17 @@ fn a_service_of_a_gone_worktree_ends_the_plan_of_that_repository_and_keeps_the_j
         socket_path(machine.runtime.as_path(), instance.as_str()).exists(),
         "the socket file stays with the note, and the sweep removes both"
     );
-    // The sweep is a later process, and the manager there reports the service gone, which is what lets the journal go.
-    let swept: SweepOutcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    // The sweep is a later process, and it reads the records this one left, which is what lets the journal go.
+    let swept: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(swept.stopped, vec![instance.clone()]);
     assert!(swept.journals_kept.is_empty(), "{:?}", swept.journals_kept);
     assert!(
         !journal.exists(),
-        "the sweep removed the journal once the manager reported the service gone"
+        "the sweep removed the journal once the service was gone"
+    );
+    assert!(
+        !note_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "and the note went with it"
     );
     remove(machine.root.as_path());
 }
@@ -740,7 +747,7 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         git_dir.as_path(),
     )
     .expect("note");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = a_journal_with_a_plan(
         &machine,
         instance.as_str(),
@@ -811,7 +818,7 @@ fn a_foreign_git_removal_leaves_units_that_the_sweep_stops() {
         admin.as_path(),
     )
     .expect("note written by provisioning");
-    machine.socket_of(instance.as_str());
+    machine.a_killed_services_socket_of(instance.as_str());
     // Real Git, with no wrapper in front of it: the removal's own stop of the units never runs.
     git(
         main.as_path(),
@@ -821,16 +828,9 @@ fn a_foreign_git_removal_leaves_units_that_the_sweep_stops() {
         !admin.exists(),
         "the removal takes the administrative directory"
     );
-    let mut recorder: Recorder = Recorder::default();
-    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
-    assert_eq!(
-        recorder.stops(),
-        vec![
-            format!("stop {}", socket_unit_instance(instance.as_str())),
-            format!("stop {}", service_unit_instance(instance.as_str()))
-        ]
-    );
+    assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
     assert_eq!(
         survey(&machine.folders()),
         Survey::default(),
@@ -839,8 +839,13 @@ fn a_foreign_git_removal_leaves_units_that_the_sweep_stops() {
     remove(machine.root.as_path());
 }
 
-/// A refused stop is reported with its instance and keeps the note,
+/// A refused ending is reported with its instance and keeps the note,
 /// so that the next sweep tries again.
+/// Why:
+///   The address answers and no note names a process this command could end,
+/// which is the state an earlier release's service leaves:
+/// the sweep says so instead of reporting the instance stopped
+/// (the review of `b896c60d97`, finding 1).
 #[test]
 fn a_refused_stop_is_reported_and_its_note_kept_for_the_next_sweep() {
     let machine: Machine = machine("units-sweep-refused");
@@ -852,16 +857,17 @@ fn a_refused_stop_is_reported_and_its_note_kept_for_the_next_sweep() {
         gone.as_path(),
     )
     .expect("note");
-    machine.socket_of(gone_instance.as_str());
-    let mut recorder: Recorder = Recorder::default();
-    recorder.refuse_stop_of(
-        socket_unit_instance(gone_instance.as_str()).as_str(),
-        CallError::TimedOut,
-    );
-    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&mut recorder, &machine.folders());
+    // A service that takes connections and greets nothing, held by this control.
+    let _listening: std::os::unix::net::UnixListener = machine.listening_on(gone_instance.as_str());
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
     assert!(outcome.stopped.is_empty());
     assert_eq!(outcome.failed.len(), 1);
     assert_eq!(outcome.failed[0].0, gone_instance);
+    assert!(
+        outcome.failed[0].1.contains("still answers"),
+        "the reason says the service was not ended: {:?}",
+        outcome.failed[0].1
+    );
     assert!(note_path(machine.runtime.as_path(), gone_instance.as_str()).exists());
     remove(machine.root.as_path());
 }
@@ -882,7 +888,7 @@ fn the_survey_counts_a_journal_without_units_apart_from_an_instance_it_could_not
     let machine: Machine = machine("units-survey-journal-without-units");
     let with_a_unit: String = String::from("00000000000000000000000000000001");
     let journal_only: String = String::from("00000000000000000000000000000002");
-    machine.socket_of(with_a_unit.as_str());
+    machine.a_killed_services_socket_of(with_a_unit.as_str());
     machine.journal_of(journal_only.as_str());
     let found: Survey = survey(&machine.folders());
     assert_eq!(
@@ -931,5 +937,193 @@ fn a_note_that_is_a_named_pipe_names_nobody_at_once() {
         panic!("a note that is a named pipe held the sweep")
     };
     assert_eq!(found, UnitWorktree::Unmapped, "a pipe names no worktree");
+    remove(machine.root.as_path());
+}
+
+/// The variable that carries the runtime directory a stand-in service serves in.
+const STAND_IN_DIRECTORY: &str = "CLI_GIT_TEST_STAND_IN_DIRECTORY";
+
+/// The variable that carries the instance a stand-in service serves.
+const STAND_IN_INSTANCE: &str = "CLI_GIT_TEST_STAND_IN_INSTANCE";
+
+/// What:
+///  The stand-in a control starts as a service of one instance:
+///  it binds the address,
+///  writes the note a service writes,
+///  and takes connections without a word.
+/// Why:
+///   The state a sweep has to end is a live process at an address that greets nothing,
+/// and only a process of its own can be at one:
+/// the note names the process that wrote it,
+/// and the kernel's handle for that process is what ends it.
+///  It is `#[ignore]`d, so a plain run of this module never starts it.
+#[test]
+#[ignore = "started by another control as a stand-in service of one instance"]
+fn the_stand_in_service_binds_its_address_and_says_nothing() {
+    let Some(runtime) = std::env::var_os(STAND_IN_DIRECTORY) else {
+        return;
+    };
+    let Some(instance) = std::env::var_os(STAND_IN_INSTANCE) else {
+        return;
+    };
+    // The instance this stand-in serves, as a name.
+    let instance: String = instance.to_string_lossy().into_owned();
+    // The runtime directory it serves in.
+    let runtime: PathBuf = PathBuf::from(runtime);
+    let folder: PathBuf = runtime.join(SOCKET_DIRECTORY);
+    std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
+    // The listener a service holds at this instance's address.
+    let listener = crate::service_instance_fixture_test_support::bind_the_address(
+        &crate::service_address_of_a_worktree::socket_address_of(
+            runtime.as_path(),
+            instance.as_str(),
+        ),
+    );
+    // The note a service writes once it listens: this process and its birth identity.
+    let note: PathBuf =
+        crate::service_server_pid_note_of_an_instance::path(folder.as_path(), instance.as_str());
+    let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
+    crate::service_server_pid_note_of_an_instance::write(note.as_path(), pid)
+        .expect("the note of this service");
+    // What: Every connection this address takes, held open and never written to.
+    // Why:  a service that takes connections and greets nothing is the state this control is about,
+    //       and a client that waits for an answer must find none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (;;) { const [stream] = accept(listener); held.push(stream); }
+    // ```
+    let mut held: Vec<std::os::unix::net::UnixStream> = Vec::new();
+    while let Ok((stream, _peer)) = listener.accept() {
+        held.push(stream);
+    }
+}
+
+/// What:
+///  The sweep ends a service that takes connections and greets nothing,
+///  and the process the note named is gone.
+/// Why:
+///   A sweep that answered "nothing serves here" and then let a live note block every removal
+/// reported the instance stopped while the service kept running
+/// (the review of `b896c60d97`, finding 1):
+/// the note is what proves which process to end,
+/// and the address is what says whether it ended.
+#[test]
+fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
+    use crate::child_test_process::{
+        ChildTest,
+        started,
+    };
+    let machine: Machine = machine("units-sweep-silent");
+    let gone: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(gone.as_path());
+    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path())
+        .expect("the note of the worktree");
+    // The stand-in service, which binds the address and writes its own note.
+    let child: std::process::Child = started(ChildTest {
+        exact_test: "service::service_units_of_removed_worktrees::tests::the_stand_in_service_binds_its_address_and_says_nothing",
+        environment: &[
+            (STAND_IN_DIRECTORY, machine.runtime.as_os_str()),
+            (STAND_IN_INSTANCE, std::ffi::OsStr::new(instance.as_str())),
+        ],
+        ignored: true,
+        standard_output: std::process::Stdio::null(),
+        ..ChildTest::default()
+    });
+    // The note the stand-in writes once it listens.
+    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        machine.runtime.join(SOCKET_DIRECTORY).as_path(),
+        instance.as_str(),
+    );
+    // The instant this control gives up at, which is ten times the sweep's own wait for one address.
+    let began: std::time::Instant = std::time::Instant::now();
+    while !note.exists() {
+        assert!(
+            began.elapsed() < std::time::Duration::from_secs(20),
+            "the stand-in service wrote no note, so nothing serves the instance"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(
+        crate::service_is_gone_after_a_stop::address_state(&machine.address_of(instance.as_str())),
+        crate::service_is_gone_after_a_stop::AddressState::Serves,
+        "the premise: the stand-in takes connections"
+    );
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
+    assert_eq!(
+        outcome.stopped,
+        vec![instance.clone()],
+        "the sweep ended the service it found: {:?}",
+        outcome.failed
+    );
+    assert!(
+        outcome.failed.is_empty(),
+        "and it reported no instance it could not end: {:?}",
+        outcome.failed
+    );
+    // What: The end of the stand-in, waited for with a bound of its own.
+    // Why:  the signal is taken before the kernel ends the process, and a control that read the note before that
+    //       would answer for a process that is still there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, 20_000).isOk()
+    // ```
+    let ended: Result<std::process::ExitStatus, std::io::Error> =
+        crate::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            std::time::Duration::from_secs(20),
+        );
+    assert!(
+        ended.is_ok(),
+        "the process the note named is gone: {:?}",
+        ended.err()
+    );
+    assert!(
+        service_is_gone(machine.runtime.as_path(), instance.as_str()),
+        "and nothing of the instance is there any more"
+    );
+    assert!(
+        !note_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "the sweep removed the note with the address"
+    );
+    remove(machine.root.as_path());
+}
+
+/// What:
+///  A worktree that was made again while a survey was being worked through keeps its service.
+/// Why:
+///   The instance name is a hash of the Git directory,
+/// so a worktree removed and re-added at the same path is the same instance:
+/// the sweep asked the live service of a worktree that existed to leave,
+/// on a survey taken before it existed
+/// (the review of `b896c60d97`, finding 4).
+#[test]
+fn a_worktree_that_came_back_keeps_its_service() {
+    let machine: Machine = machine("units-interrupted-survey");
+    // The worktree's Git directory, which is there: it was made again.
+    let git_dir: PathBuf = machine.linked("topic", true);
+    let instance: String = instance_of(git_dir.as_path());
+    record_worktree(
+        machine.runtime.as_path(),
+        instance.as_str(),
+        git_dir.as_path(),
+    )
+    .expect("the note of the worktree");
+    // The live service of that worktree: an address that answers.
+    let _listening: std::os::unix::net::UnixListener = machine.listening_on(instance.as_str());
+    assert_eq!(
+        stop_units_of_a_gone_worktree(&machine.folders(), instance.as_str()),
+        Ok(false),
+        "the worktree is there again, so nothing was done"
+    );
+    assert!(
+        socket_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "and the live service's address is untouched"
+    );
+    assert!(
+        note_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "and so is its note"
+    );
     remove(machine.root.as_path());
 }

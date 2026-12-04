@@ -1,68 +1,298 @@
 //! What:
-//!  Whether a stopped commit service's processes are gone,
+//!  Whether the commit service of an instance is gone,
 //!  which is what lets the journal it writes be removed.
 //! Why:
-//!   A stop call returns when the manager queued the job (`systemd_dbus.rs`),
-//! so the answer that a unit was stopped is not the answer that nothing writes any more.
+//!   A service killed at any instruction ends without answering anything,
+//! and one that was asked to retire answers before it ends (`service_client_listen_and_ask_to_retire.rs`),
+//! so the answer a stop gives is not the answer that nothing writes any more.
 //! The sweep of removed worktrees and the removal a person runs both ask this before they remove a journal
 //! (`service_units_of_removed_worktrees.rs`,
 //! `worktree_removal_stops_units.rs`),
 //! and a journal whose service may still run keeps the note and the socket file that name its instance,
 //! so a later sweep finishes the removal instead of a record being deleted under a running writer.
+//!  There is no service manager to ask: a service is started by the command that needs one
+//! (`service_server_start_by_the_wrapper.rs`),
+//! so the answer is read from the records the service and the wrapper leave beside its address.
+//!  Three records answer it, and each one is a way a service says it is there:
+//! the note that names the service's process (`service_server_pid_note_of_an_instance.rs`),
+//! the address itself (`service_address_of_a_worktree.rs`),
+//! and the claim a takeover of that address holds (`service_address_takeover_claim.rs`).
+//!  A note that names a living process is a service that is there.
+//! A note that is missing or names no living process is not proof on its own:
+//! a service writes its note after it binds,
+//! so a service that has bound its address and has not yet written its note is a live writer with no note,
+//! and reading that absence as an end let a sweep remove a live journal
+//! (the review of `567ae37198`, finding 1).
+//!  So the address answers second:
+//! a bound socket accepts a connection whether or not it will greet,
+//! and a file a killed service left behind refuses one or is not there.
+//!  The claim answers third:
+//! the microseconds a takeover spends between removing a dead socket file and binding its own
+//! are an address that answers nothing while a service is arriving,
+//! and a claim another process holds is that arrival.
+//!  Anything the kernel answers with that this reading cannot see is not an end,
+//! and a claim this command cannot take proves nothing either:
+//! the caller then keeps the journal, the note and the address for the next sweep.
+//!  Bounded by `SERVICE_GONE_AFTER_A_STOP`:
+//! a service that outlasts the wait just keeps its journal for a later sweep.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await serviceIsGone(manager, instance, SERVICE_GONE_AFTER_A_STOP) // true only when no process of the unit is left
+//! serviceIsGone(runtimeDir, instance) // true only when nothing of the instance is there
 //! ```
 
-use crate::service_instance::service_unit_instance;
-use crate::service_provision_host_and_manager::Manager;
-use crate::wait_ceilings::SERVICE_GONE_AFTER_A_STOP;
+use crate::service_address_of_a_worktree::socket_address_of;
+use crate::service_instance::SOCKET_DIRECTORY;
+use crate::service_server::Bind;
+use crate::service_server_pid_note_of_an_instance::{
+    path as pid_note,
+    read as read_note,
+};
+use crate::wait_ceilings::{
+    SERVICE_GONE_AFTER_A_STOP,
+    WARM_REQUEST_CONNECT_CEILING,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::{
     Duration,
     Instant,
 };
 
-/// How often the manager is asked whether a stopped service's processes are gone.
+/// How often the records are read again while they say a service is there.
 /// Why:
-///   The same interval the retirement of an earlier service polls at,
-/// which is short against every stop and long against the manager's own work.
-const SERVICE_GONE_POLL: Duration = Duration::from_millis(50);
-
-/// What:
-///  Whether the service unit of an instance has no process left,
-///  asked for at most `SERVICE_GONE_AFTER_A_STOP`.
-/// Why:
-///   Only the unit's own state says that the service and its processes are gone,
-/// and a manager that cannot answer proves nothing,
-/// so the answer is `false` then.
-///  Bounded:
-/// a unit that outlasts the wait just keeps its journal for a later sweep.
+///   The interval the retirement of an earlier service polls at,
+/// which is short against every stop and long against the kernel's own work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await serviceIsGone(manager, instance) // true only when the manager reports no process
+/// const SERVICE_GONE_POLL = 50; // milliseconds
+/// ```
+const SERVICE_GONE_POLL: Duration = Duration::from_millis(50);
+
+/// What:
+///  Whether no record of this instance says a service is there,
+///  read at most `SERVICE_GONE_AFTER_A_STOP` from now.
+/// Why:
+///   A service that was ended is a process the kernel takes a moment to end,
+/// and its note names it until it is gone:
+/// the answer is the instant its records agree,
+/// which is the end of that moment and not the end of the signal.
+/// A note that is not there is no proof on its own,
+/// so the address and the claim are read too.
+///  Bounded:
+/// a service that outlasts the wait keeps its journal for a later sweep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceIsGone(runtimeDir, instance) { const deadline = now() + SERVICE_GONE_AFTER_A_STOP; while (aServiceIsThere(runtimeDir, instance)) { if (now() >= deadline) return false; sleep(min(POLL, deadline - now())); } return true; }
 /// ```
 pub(crate) fn service_is_gone(
-    manager: &mut dyn Manager,
+    runtime_dir: &Path,
     instance: &str,
 ) -> bool {
+    // The instant this answer is given up at.
     let deadline: Instant = Instant::now() + SERVICE_GONE_AFTER_A_STOP;
-    let unit: String = service_unit_instance(instance);
     loop {
-        match manager.active_state(unit.as_str()) {
-            // A unit the manager does not hold has no process of ours.
-            Ok(None) => return true,
-            Ok(Some(state)) if matches!(state.as_str(), "inactive" | "failed") => return true,
-            Ok(Some(_running)) => {}
-            Err(_unanswerable) => return false,
+        // `!a_service_is_there(...)` is the whole answer: no record of the instance says a service is there.
+        if !a_service_is_there(runtime_dir, instance) {
+            return true;
         }
+        // The reading of this process's clock now.
         let now: Instant = Instant::now();
         if now >= deadline {
             return false;
         }
+        // `saturating_duration_since` is TS's `Math.max(0, deadline - now)`: a clock that stepped past the deadline
+        //  waits nothing, and `min` keeps the last look one poll before it.
         std::thread::sleep(SERVICE_GONE_POLL.min(deadline.saturating_duration_since(now)));
     }
+}
+
+/// What:
+///  Whether any of the instance's three records says a service is there:
+///  its note, its address, or the claim on that address.
+/// Why:
+///   This is one look, without a wait:
+/// the wait belongs to the question that removes a journal,
+/// and the removal of the files asks this same look at the instant it removes them.
+///  A record this command cannot read answers "there", because a fact it cannot see is not an end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// aServiceIsThere(runtimeDir, instance) // noteNamesALivingProcess(...) || addressState(...) !== 'nothing' || takeoverInFlight(...)
+/// ```
+pub(crate) fn a_service_is_there(
+    runtime_dir: &Path,
+    instance: &str,
+) -> bool {
+    // The folder the service keeps its note in: the address's own folder under the runtime directory.
+    let socket_directory: PathBuf = runtime_dir.join(SOCKET_DIRECTORY);
+    if a_note_names_a_living_process(socket_directory.as_path(), instance) {
+        return true;
+    }
+    // The address the service of this instance is asked at, as a path or as a name.
+    let address: Bind = socket_address_of(runtime_dir, instance);
+    match address_state(&address) {
+        // The kernel refused the connection or the address is not there: nothing is bound.
+        AddressState::Nothing => {}
+        // A process holds the address, or the kernel's answer is one this reading cannot use as an end.
+        AddressState::Serves | AddressState::CannotTell => return true,
+    }
+    return a_takeover_is_in_flight(&address);
+}
+
+/// What:
+///  Whether the note beside an instance's address still names the process it named when it was written.
+/// Why:
+///  A process number alone is reused by the kernel,
+///  and the birth identity in the note is what says the number still names that process;
+///  the note is removed only as the service's own run ends (`TheNoteOfThisRun`,
+///  in `service_server_pid_note_of_an_instance.rs`),
+///  so a note that names no living process is a service that ended or was killed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const note = readNote(pidNote(dir, instance)); note !== undefined && birthIdentity(note.pid) === note.identity
+/// ```
+fn a_note_names_a_living_process(
+    socket_directory: &Path,
+    instance: &str,
+) -> bool {
+    // The note of this instance, read as the process and the identity it names.
+    let named = read_note(pid_note(socket_directory, instance).as_path());
+    let Some(service) = named else {
+        return false;
+    };
+    // What: The birth identity the kernel holds for that number now, `None` when no process has that number.
+    // Why:  it is compared with the note's own reading, and a reused number carries another one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const birth = processBirthIdentity(note.pid); birth !== undefined && birth === note.identity
+    // ```
+    let born: Option<String> =
+        crate::process_identity::process_birth_identity(i64::from(service.pid))
+            .ok()
+            .flatten();
+    return born.as_deref() == Some(service.identity.as_str());
+}
+
+/// What:
+///  What the kernel answers about one address,
+///  in the three answers a caller must keep apart.
+/// Why:
+///  "Nothing holds it" and "this command cannot see what holds it" are different facts,
+/// and only the first lets a journal be removed
+/// (the review of `567ae37198`, finding 1).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AddressState = 'serves' | 'nothing' | 'cannot-tell';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum AddressState {
+    /// A process holds the address: the connection was made, or its queue is full and it took none.
+    Serves,
+    /// No process holds it: the socket is not there, or the kernel refused the connection.
+    Nothing,
+    /// The kernel answered with something that says neither.
+    CannotTell,
+}
+
+/// What:
+///  Which of the three answers this address gives now.
+/// Why:
+///  The refusal and the missing socket are the two forms "nothing is bound" takes,
+/// and every other error is a fact this reading cannot use as an end.
+///  The connect is bounded by the ceiling this crate gives a courtesy look at a service:
+/// a queue that is full for that long is still a process holding the address,
+/// and the question itself waits no longer than `SERVICE_GONE_AFTER_A_STOP` for its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const error = tryConnect(address, 250); error?.code === 'ECONNREFUSED' || error?.code === 'ENOENT' ? 'nothing' : error === undefined ? 'serves' : 'cannot-tell'
+/// ```
+pub(crate) fn address_state(address: &Bind) -> AddressState {
+    // The connect's own answer: the stream it made, or the error the kernel refused it with.
+    let connected = crate::service_client_connect_within_a_bound::connect_within_for(
+        address,
+        WARM_REQUEST_CONNECT_CEILING,
+    );
+    return match connected {
+        // The connection was made, which is a process holding the address.
+        Ok(_stream) => AddressState::Serves,
+        // A full queue is a process that holds the address and takes no more this instant.
+        Err(error) if error.kind() == std::io::ErrorKind::TimedOut => AddressState::Serves,
+        // A refusal is a socket file nothing listens at.
+        Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {
+            AddressState::Nothing
+        }
+        // A path address with no socket file, and an abstract name nothing holds.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => AddressState::Nothing,
+        // Every other refusal says neither that it is held nor that it is free.
+        Err(_refused_for_another_reason) => AddressState::CannotTell,
+    };
+}
+
+/// What:
+///  Whether a process is taking this address over at this instant.
+/// Why:
+///  A takeover removes a dead socket file and binds its own in two system calls,
+/// and an address between them answers nothing while a service is arriving:
+/// the claim `service_address_takeover_claim.rs` grants one process at a time is the record of that moment,
+/// and a claim file nobody holds is the leftover a command killed inside it leaves.
+///  The probe is a claim taken and given back at once:
+/// a leftover file is removed by that,
+/// and a file another process holds answers for it.
+/// No file is made where none is there,
+/// and an abstract name has no file a claim could be made on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// address.kind === 'path' && exists(claimPath(address.path)) ? claim(address.path).answer !== 'held' : false
+/// ```
+fn a_takeover_is_in_flight(address: &Bind) -> bool {
+    // What: The address as a file, or nothing when it is an abstract name that leaves no file behind.
+    // Why:  a claim is held on a file, and a name has none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const socket = address.kind === 'path' ? address.path : undefined; if (socket === undefined) return false;
+    // ```
+    let Bind::Path(socket) = address else {
+        return false;
+    };
+    // The claim file this address's takeovers are serialised on.
+    let claim_file: PathBuf = crate::service_address_takeover_claim::path(socket.as_path());
+    // What: `exists` asks the file system whether anything stands there, and creates nothing.
+    // Why:  a probe of an address no takeover ever touched costs one read and writes nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!existsSync(claimFile)) return false;
+    // ```
+    if !claim_file.exists() {
+        return false;
+    }
+    // What: `claim` takes the kernel's claim on that file without waiting, or answers that another process has it.
+    // Why:  that answer is the fact this reading wants;
+    //       the claim a leftover file held is given back and its file removed as this value is dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const taken = claim(socket);
+    // ```
+    return match crate::service_address_takeover_claim::claim(socket.as_path()) {
+        // A claim this call took is a file nobody held: it was a leftover, and it is gone as this value is dropped.
+        Ok(crate::service_address_takeover_claim::Claim::Held(_held)) => false,
+        // Another process holds it: a service is arriving at this address.
+        Ok(crate::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => true,
+        // A claim that could not be made proves nothing, so the caller keeps the journal for a later sweep.
+        Err(_cannot_claim) => true,
+    };
 }
 
 /// Controls stay out of the release executable.

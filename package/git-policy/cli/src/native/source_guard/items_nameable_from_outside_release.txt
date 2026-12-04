@@ -7188,7 +7188,7 @@ service::service_fault fn note
 service::service_fault fn pinned_first_batch
 service::service_fault fn queued
 service::service_fault fn reach
-service::service_files_of_a_stopped_instance fn forget_stopped_instance
+service::service_files_a_gone_instance_left fn forget_stopped_instance
 service::service_files_of_a_stopped_instance fn journal_of_the_instance
 service::service_files_of_a_stopped_instance fn remove_journal_of_a_stopped_instance
 service::service_files_of_a_stopped_instance fn work_a_person_may_want

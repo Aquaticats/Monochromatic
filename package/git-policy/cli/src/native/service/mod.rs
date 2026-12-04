@@ -187,23 +187,18 @@
 //! - `service_provision_host_and_manager.rs`:
 //!   what provisioning knows about the machine and the manager it asks,
 //!   the earlier release's unit names and what a refused call is to the person.
-//! - `service_files_of_a_stopped_instance_note_beside_socket.rs`:
-//!   the note an instance's units leave beside their socket,
-//!   and the two functions that write it.
 //! - `service_instance.rs`:
 //!   which commit service instance belongs to a worktree:
 //!   its name,
 //!   socket and unit instances.
-//! - `service_files_a_gone_instance_left.rs`:
-//!   the removal of the note and the socket file a gone instance's service left.
+//! - `service_files_of_a_stopped_instance_note_beside_socket.rs`:
+//!   the note an instance's service leaves beside its address,
+//!   and the two functions that write it.
 //! - `service_own_socket_of_a_retire_that_served_nothing.rs`:
-//!   the socket a service stops when it was retired before it served anything.
+//!   the socket unit of an earlier release a service stops when it was retired before it served anything.
 //! - `wait_ceilings.rs`:
 //!   the longest the wrapper waits for each thing it waits for,
 //!   with the measurement beside each number.
-//! - `service_is_gone_after_a_stop.rs`:
-//!   whether a stopped service's processes are gone,
-//!   which is what lets the journal it writes be removed.
 //! - `service_journal_record_age.rs`:
 //!   how old a finished batch's record is,
 //!   read from the clocks the record itself carries.
@@ -226,10 +221,9 @@
 //!   the entries of a stopped instance's journal,
 //!   and what each name in it says about keeping the journal.
 //! - `service_files_of_a_stopped_instance.rs`:
-//!   the files an instance of the commit service keeps between runs:
-//!   the note beside its socket,
-//!   the note and socket file that say it has units,
-//!   and the journal that remembers its batches.
+//!   what a stopped instance's journal comes to:
+//!   the records of the batches that landed,
+//!   and the work a person may still want in it.
 //! - `service_provision_loaded_unit_texts.rs`:
 //!   the record of the unit texts the service manager last read for one instance,
 //!   which tells an installation it runs from files a kill left behind.
@@ -294,16 +288,11 @@
 //!   which worktree a unit instance belongs to,
 //!   and whether that worktree is certainly gone.
 //! - `service_instances_with_units_and_their_survey.rs`:
-//!   which instances have a unit or a journal,
+//!   which instances have a service or a journal,
 //!   and the survey that sorts them by whether their worktree is gone.
 //! - `service_own_worktree_gone_and_the_stop_of_its_socket.rs`:
 //!   what a service knows about its own worktree,
 //!   and the stop of its own socket when that worktree is gone.
-//! - `service_units_of_removed_worktrees.rs`:
-//!   the commit service units of worktrees that no longer exist:
-//!   which worktree a unit belongs to,
-//!   whether it is gone,
-//!   and the stop of its units through the manager.
 //! - `service_server_batch_and_idle_limits.rs`:
 //!   the numbers one service run is held to:
 //!   the batch cap,
@@ -345,6 +334,17 @@
 //!   the connect itself,
 //!   waited for with a bound because a socket whose queue of unaccepted connections is full takes no connection until
 //!   something accepts.
+//! - `service_is_gone_after_a_stop.rs`:
+//!   whether a service is gone,
+//!   read from the note, the address and the claim beside it,
+//!   which is what lets the journal it writes be removed.
+//! - `service_files_a_gone_instance_left.rs`:
+//!   the removal of the note, the socket file and the claim file a gone instance's service left.
+//! - `service_units_of_removed_worktrees.rs`:
+//!   the commit services of worktrees that no longer exist:
+//!   which worktree a service belongs to,
+//!   whether it is gone,
+//!   and the ending of its service through the record it left.
 //! - `service_release_order.rs`:
 //!   which of two release texts of this program is the newer one,
 //!   so a client keeps a service at least as new as its own.
@@ -995,10 +995,10 @@ pub mod service_instances_with_units_and_their_survey;
 /// and the stop of its own socket when that worktree is gone.
 pub mod service_own_worktree_gone_and_the_stop_of_its_socket;
 
-/// The commit service units of worktrees that no longer exist:
-/// which worktree a unit belongs to,
+/// The commit services of worktrees that no longer exist:
+/// which worktree a service belongs to,
 /// whether it is gone,
-/// and the stop of its units through the manager.
+/// and the ending of its service through the record it left.
 pub mod service_units_of_removed_worktrees;
 
 /// The pushes a service owes a repository that no longer exists:
@@ -1009,25 +1009,22 @@ pub mod service_plans_of_a_gone_repository;
 /// and the state folder that holds it.
 pub mod service_journal_folder_of_an_instance;
 
-/// Whether a stopped service's processes are gone,
+/// Whether a service is gone,
+/// read from the note, the address and the claim beside it,
 /// which is what lets the journal it writes be removed.
 pub mod service_is_gone_after_a_stop;
 
+/// The removal of the note, the socket file and the claim file a gone instance's service left.
+pub mod service_files_a_gone_instance_left;
+
 /// A manager that records the stops it is asked for,
-/// for the controls of the units of removed worktrees.
+/// for the controls of the service that stops its own socket through it.
 #[cfg(test)]
 pub mod service_unit_manager_recorder_test_support;
-
-/// The removal of the note and the socket file a gone instance's service left.
-pub mod service_files_a_gone_instance_left;
 
 /// One disposable machine for the controls of a removed worktree's service and of the files an instance keeps.
 #[cfg(test)]
 pub mod service_instance_fixture_test_support;
-
-/// One disposable machine for the controls of the units of removed worktrees and of the files an instance keeps.
-#[cfg(test)]
-pub mod service_units_fixture_test_support;
 
 /// One entry from the wrapper a person ran to the journal,
 /// sent without waiting.
