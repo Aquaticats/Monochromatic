@@ -2992,6 +2992,13 @@ a directory whose name two tool ids share,
 a name this build would spell differently,
 a directory a row of a route this build does not know names,
 and a version that arrived after the run listed the versions.
+A row of a known lock that this build cannot read is not such a copy:
+a known lock holding one stops the run before anything is deleted,
+and the refusal names the lock file and the row,
+because the owner answered "Whole file,
+and name it" for "a damaged row in a lock file"
+(`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 30 to 32).
 Neither the space the stores may keep nor an age is here:
 the answer of 2026-11-13 says the cleanup chooses "by size and last-modified time",
 and no record gives either figure,
@@ -3377,6 +3384,12 @@ from one list in the code.
   a write that died,
   a folder where the file belongs,
   and a link loop.
+  A row of a lock that this build cannot read is the state beside those four:
+  a row whose value is not an object,
+  and a row that carries no `route`,
+  stop the run with the file and the row named,
+  before anything is deleted
+  (see "What a pass cannot judge it keeps and says so").
   A lock in the TypeScript tool's format is read for `tools.<id>.version`,
   `route` and `packageId` only.
   A row whose `route` is there and is not text is read as a route this build does not know:

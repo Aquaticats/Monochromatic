@@ -63,6 +63,7 @@ use crate::management_service_repository_selection::{
     status_git_dir,
 };
 use crate::management_service_settle_earlier_batches::plan_settle_earlier_batches;
+use crate::management_service_stop::plan_service_stop;
 use crate::management_service_stop_units_of_removed_worktrees::plan_stop_units_of_removed_worktrees;
 use crate::policy_registry::PolicyId;
 use crate::real_git::{
@@ -743,6 +744,21 @@ pub fn plan_management_with_section(
         }
         ManagementAction::ServiceStatus => {
             return plan_service(git_global_arguments, environment, inputs);
+        }
+        ManagementAction::ServiceStop => {
+            // What: the real Git is resolved as the status resolves it, and a recorded fallback owes the same notice.
+            // Why:  the worktree whose service is stopped is the one real Git names, and the command runs with no
+            //      configuration and no Git of its own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [realGit, notice] = optionalRealGit(inputs);
+            // return withLeadingNotice(planServiceStop(globalArguments, environment, realGit), notice);
+            // ```
+            let (real_git, notice): (Option<PathBuf>, Option<String>) = optional_real_git(inputs);
+            let action: Action =
+                plan_service_stop(git_global_arguments, environment, real_git.as_deref());
+            return with_leading_notice(action, notice.as_deref());
         }
         ManagementAction::SettleEarlierBatches => {
             return plan_settle(git_global_arguments, environment, inputs);

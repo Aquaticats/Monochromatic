@@ -33,8 +33,10 @@ use crate::merge_isolation_a_merge_that_is_open::{
 };
 /// The questions an isolated merge asks Git.
 use crate::merge_isolation_git_reads::Session;
-/// The sentences this wait is reported in.
+/// The sentences this wait is reported in,
+/// and what becomes of the command that waits.
 use crate::merge_isolation_open_merge_words::{
+    WhatTheWaitIsFor,
     the_open_merge_outlasted_the_wait,
     the_paths_the_open_merge_holds,
     waits_for_the_open_merge,
@@ -179,6 +181,26 @@ pub(crate) fn an_open_merge(
 }
 
 /// What:
+///  The ending the log names when the bound found the merge that is open still open:
+///  a merge this wrapper completes is saved for a later command,
+///  and a command it passes to Git is passed there as it was typed.
+/// Why:
+///   The log has to say which of the two happened,
+///  because nothing of the second is saved and a reader who took the first for it would look for a side reference
+///  that does not exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheBoundLeaves(what): string { return what.kind === 'completed merge' ? 'this merge is saved for a later command' : 'this command is passed to Git as it was typed'; }
+/// ```
+fn what_the_bound_leaves(what: WhatTheWaitIsFor<'_>) -> &'static str {
+    return match what {
+        WhatTheWaitIsFor::CompletedMerge(_) => "this merge is saved for a later command",
+        WhatTheWaitIsFor::ForwardedCommand(_) => "this command is passed to Git as it was typed",
+    };
+}
+
+/// What:
 ///  The merge that is open in this checkout,
 ///  when the wait for it ended with it still open,
 ///  or nothing when no merge was open or it concluded inside the wait.
@@ -196,7 +218,59 @@ pub(crate) fn the_merge_that_outlasted_its_wait(
     session: &Session,
     git_dir: &Path,
 ) -> Option<AnOpenMerge> {
-    return match wait_while_a_merge_is_open(reference, session, git_dir, &mut std::io::stderr()) {
+    return the_answer_to_the_wait(
+        WhatTheWaitIsFor::CompletedMerge(reference),
+        session,
+        git_dir,
+    );
+}
+
+/// What:
+///  What the wait in front of a command the wrapper passes to Git found:
+///  the merge that is open,
+///  when it was still open at the bound,
+///  or nothing when no merge was open or it concluded inside the wait.
+/// Why:
+///   Such a command is passed to Git unchanged,
+///  so nothing of it is saved and the answer is read for the log alone;
+///  the wait itself is the person's,
+///  because an open merge that ends inside it lets Git run the whole command on the checkout that merge leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theForwardedCommandThatOutlastedItsWait(command, session, gitDir): AnOpenMerge | undefined;
+/// ```
+pub(crate) fn the_forwarded_command_that_outlasted_its_wait(
+    command: &str,
+    session: &Session,
+    git_dir: &Path,
+) -> Option<AnOpenMerge> {
+    return the_answer_to_the_wait(
+        WhatTheWaitIsFor::ForwardedCommand(command),
+        session,
+        git_dir,
+    );
+}
+
+/// What:
+///  The wait for the merge that is open,
+///  read as the answer the round asks for,
+///  with the ending it found written to the log.
+/// Why:
+///   Both cases wait and both answer the same question,
+///  and only the log's ending differs,
+///  so the reading of the answer is one function and the case is said once at the entry above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAnswerToTheWait(what, session, gitDir): AnOpenMerge | undefined;
+/// ```
+fn the_answer_to_the_wait(
+    what: WhatTheWaitIsFor<'_>,
+    session: &Session,
+    git_dir: &Path,
+) -> Option<AnOpenMerge> {
+    return match wait_while_a_merge_is_open(what, session, git_dir, &mut std::io::stderr()) {
         OpenMergeWait::None => None,
         OpenMergeWait::Concluded(waited) => {
             debug(
@@ -216,8 +290,9 @@ pub(crate) fn the_merge_that_outlasted_its_wait(
             debug(
                 TAG,
                 format!(
-                    "the merge that is open here outlasted a wait of {} ms, so this merge is saved for a later command",
-                    waited.as_millis()
+                    "the merge that is open here outlasted a wait of {} ms, so {}",
+                    waited.as_millis(),
+                    what_the_bound_leaves(what)
                 )
                 .as_str(),
             );
@@ -286,24 +361,26 @@ fn the_ceiling() -> Duration {
 ///  telling `out` what is waited for.
 /// Why:
 ///   A merge that is open may conclude by itself,
-///  and then this merge runs on the head that merge moved the branch to.
+///  and then this command runs on the checkout that merge leaves.
 ///  The watch comes before the first look,
 ///  so a merge that concludes between the look and the wait is seen as an event,
 ///  and the first line comes at once,
 ///  because the person typed a merge and has to be able to tell a queued command from a hung one.
+///  What the lines say becomes of the command is `what`'s,
+///  because nothing of a command the wrapper passes to Git is saved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const waited = waitWhileAMergeIsOpen({ reference, session, gitDir, stderr });
+/// const waited = waitWhileAMergeIsOpen({ what, session, gitDir, stderr });
 /// ```
 pub(crate) fn wait_while_a_merge_is_open<W: Write + ?Sized>(
-    reference: &str,
+    what: WhatTheWaitIsFor<'_>,
     session: &Session,
     git_dir: &Path,
     out: &mut W,
 ) -> OpenMergeWait {
     return wait_while_a_merge_is_open_within(
-        reference,
+        what,
         session,
         git_dir,
         the_ceiling(),
@@ -317,7 +394,7 @@ pub(crate) fn wait_while_a_merge_is_open<W: Write + ?Sized>(
 /// with the function that sets a watch on the Git directory,
 /// so a control can hand it none and state its own bound.
 pub(crate) fn wait_while_a_merge_is_open_within<W: Write + ?Sized>(
-    reference: &str,
+    what: WhatTheWaitIsFor<'_>,
     session: &Session,
     git_dir: &Path,
     ceiling: Duration,
@@ -350,16 +427,16 @@ pub(crate) fn wait_while_a_merge_is_open_within<W: Write + ?Sized>(
             if due {
                 // A closed terminal is not a reason to stop the command the person asked for.
                 let _noted = out.write_all(
-                    waits_for_the_open_merge(reference, &open, elapsed, ceiling, !announced)
-                        .as_bytes(),
+                    waits_for_the_open_merge(what, &open, elapsed, ceiling, !announced).as_bytes(),
                 );
                 announced = true;
             }
             // The owner, 2026-11-03: "nothing should ever wait forever or indefinitely". At the bound the wait names the
-            //  merge that is still open and ends; the merge that waited saves itself instead of failing.
+            //  merge that is still open and ends; a merge this wrapper made saves itself instead of failing, and a
+            //  command it passes to Git goes there as it was typed.
             if elapsed >= ceiling {
-                let _noted =
-                    out.write_all(the_open_merge_outlasted_the_wait(&open, elapsed).as_bytes());
+                let _noted = out
+                    .write_all(the_open_merge_outlasted_the_wait(what, &open, elapsed).as_bytes());
                 return OpenMergeWait::StillOpen {
                     open,
                     waited: elapsed,

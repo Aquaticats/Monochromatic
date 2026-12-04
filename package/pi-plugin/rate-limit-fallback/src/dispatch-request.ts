@@ -71,6 +71,11 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
  member's smaller window no longer decides when Pi compacts; it decides only which requests that
  member is asked.
 
+ A request ends only when no member can be asked now and no window standing in the way ends inside
+ what Pi's own retry would have spent on it. The pass that reports each member's state asks nobody,
+ and it is read for that: a member it finds free is asked by the next round rather than named among
+ the members held, because a member's window can end between two passes a millisecond apart.
+
  @param session - source of the live model catalog and previous quota evidence
 
  @param model - selected pool model
@@ -130,6 +135,7 @@ export async function* dispatchRequest({
    */
   const unavailable: PoolObservations = {
     admissionStops: [],
+    askableNow: [],
     retryWindows: [],
     completionFailures: [],
     everyStopTooLarge: true,
@@ -163,6 +169,7 @@ export async function* dispatchRequest({
     // Every round reports the state the pool finds now: a member asked in an earlier round that refused
     // was held by that refusal without becoming an admission stop, so its window is read here.
     unavailable.admissionStops = [];
+    unavailable.askableNow = [];
     unavailable.retryWindows = [];
     unavailable.everyStopTooLarge = true;
     for (const member of members) {
@@ -231,6 +238,7 @@ export async function* dispatchRequest({
     // are both decided from this one view, so the failure names the same state the wait was measured
     // against.
     unavailable.admissionStops = [];
+    unavailable.askableNow = [];
     unavailable.retryWindows = [];
     unavailable.everyStopTooLarge = true;
     for (const member of members)
@@ -247,6 +255,28 @@ export async function* dispatchRequest({
         progress,
         ...supplied,
       },);
+    // A member this pass found it could ask is a member the request still has. The pass before it may
+    // have found that member held, because the window the request had just waited for ended between the
+    // two passes: on 2026-12-04 one run read the clock one millisecond before its member's window ended
+    // in the pass that asks, and after it in the pass that reports. Naming the members still held over a
+    // member the request can ask ends a run that had work left to do, so the request goes back to the
+    // head and asks it. Only a window this round watched end sends it back: a member that was free all
+    // round is asked by this round's own first pass, so a second way back for one finding cannot arise.
+    /**
+     Members this round found inside a provider's window that the pass just written finds outside one.
+     */
+    const released = roundWindows.filter(function endedSinceTheRound(window,) {
+      return !unavailable.retryWindows
+        .some(function stillInside(now,) {
+          return now.member === window.member;
+        },);
+    },);
+    if ((progress.attempts === askedBefore) && (released.length > 0)) {
+      rl.info(`${id}: ${released
+        .map(function labelOfWindow(window,) { return window.label; },)
+        .join(', ',)} left a provider-reported window while this request was deciding; asking again instead of stopping on the members still held`,);
+      continue;
+    }
     /**
      Window that ends first among the members this request cannot ask for a provider's own timing, as a
      list of one or none.
@@ -300,8 +330,17 @@ export async function* dispatchRequest({
      Last refusal this request met.
      */
     const { lastRefusal, } = unavailable;
+    /**
+     Members the pass just written found the pool may ask now.
+     */
+    const freeNow = unavailable.askableNow;
+    /**
+     Whether every member this request could not ask is inside a provider's window now, so no retry of
+     the request ends anywhere but here.
+     */
+    const windowsStand = (windows.length > 0) && (freeNow.length === 0);
     if ((lastRefusal !== undefined) && refusalOutranksWindows({
-      windowsStand: windows.length > 0,
+      windowsStand,
       waited: progress.waited,
     },)) {
       yield lastRefusal;
