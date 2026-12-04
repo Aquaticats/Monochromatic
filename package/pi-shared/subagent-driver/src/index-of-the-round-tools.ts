@@ -65,11 +65,14 @@ export {
   noCandidateLineOf,
   overflowCandidateLineOf,
 } from './held-batches-the-pool-refuses.ts';
+export { batchUnitServiceNameOf, } from './batch-run-as-a-unit.ts';
 export {
   type BatchTurnEnding,
   ROUND_NOT_STARTED,
   type RoundStanding,
+  START_DEADLINE_SECONDS,
   addsInFlightOf,
+  batchStartedOf,
   batchStandingLineOf,
   failedToStartLineOf,
   mayStartNow,
@@ -91,11 +94,14 @@ export {
 } from './a-briefs-file-becomes-prompts-and-batches.ts';
 export {
   type PassPace,
+  LAUNCHER_SECONDS,
   holdingLineOf,
+  launcherEndedByItsOwnBoundLineOf,
   millisecondsBeforeTheNextPass,
   mostBatchesThisPass,
   notStartedLineOf,
   reasonInAFailedLauncher,
+  startOneHeldBatch,
   startedHeldBatchLineOf,
   startingHeldBatchLineOf,
   withdrewEmptyHeldFileLineOf,

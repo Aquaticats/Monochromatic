@@ -27,7 +27,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { millisecondsBeforeTheNextPass, } from '../dist/final/node/index.mjs';
+import {
+  LAUNCHER_SECONDS,
+  START_DEADLINE_SECONDS,
+  millisecondsBeforeTheNextPass,
+} from '../dist/final/node/index.mjs';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -42,12 +46,27 @@ const LAUNCHER_MODES = [
   'succeeds',
   'exits-non-zero',
   'says-a-round-failed-to-start',
+  'starts-and-waits-past-the-questions-bound',
+  'starts-and-waits-for-its-round',
 ] as const;
 
 /**
  One launcher mode of the test.
  */
 type LauncherMode = (typeof LAUNCHER_MODES)[number];
+
+/**
+ How long the stand-in launcher of the kept case waits for its round, in milliseconds: the thirty seconds the runner of a question of
+ the machine allows (`COMMAND_TIMEOUT_SECONDS` in `src/run-command.ts`, which that module does not export) and two more, because the
+ launcher of 2026-12-04 was ended at exactly that bound with its batch already started.
+ */
+const A_WAIT_PAST_THE_QUESTIONS_BOUND_MILLISECONDS = 32_000;
+
+/**
+ How long the stand-in launcher of the cut-off case waits, in milliseconds, which is longer than the one second the pass is given as
+ its bound in that test.
+ */
+const A_WAIT_LONGER_THAN_A_ONE_SECOND_BOUND_MILLISECONDS = 3_000;
 
 /**
  A folder the test throws away, holding the two queue folders, the runs folder, a home of its own, and the stand-in programs.
@@ -208,6 +227,26 @@ async function makeFolder({
       `console.log('FAILED TO START: ' + batch + '-round (see ' + batch + '-round-start-failure.log)');`,
       `process.exitCode = 1;`,
     ].join('\n',),
+    // The launcher of 2026-12-04, as its streams held it: the line the command that starts the batch's unit prints is the one a
+    // reader of the pass's log saw, because the launcher holds its own lines until its wait for the round is over.
+    'starts-and-waits-past-the-questions-bound': [
+      `const batch = process.argv.find((word) => word.startsWith('--batch=')).slice('--batch='.length);`,
+      `const runs = process.argv.find((word) => word.startsWith('--runs-folder=')).slice('--runs-folder='.length);`,
+      `console.log('started launch-batch-of-2026-11-29-' + batch + '.service; output in ' + runs + '/batch-of-2026-11-29-' + batch + '.out');`,
+      `await new Promise((resolve) => setTimeout(resolve, ${String(A_WAIT_PAST_THE_QUESTIONS_BOUND_MILLISECONDS,)}));`,
+      `console.log('starting ' + batch + ' (1 rounds; 3 running)');`,
+      `console.log('the start of ' + batch + ' ended with status 0');`,
+      `console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
+    ].join('\n',),
+    'starts-and-waits-for-its-round': [
+      `const batch = process.argv.find((word) => word.startsWith('--batch=')).slice('--batch='.length);`,
+      `const runs = process.argv.find((word) => word.startsWith('--runs-folder=')).slice('--runs-folder='.length);`,
+      `console.log('started launch-batch-of-2026-11-29-' + batch + '.service; output in ' + runs + '/batch-of-2026-11-29-' + batch + '.out');`,
+      `await new Promise((resolve) => setTimeout(resolve, ${String(A_WAIT_LONGER_THAN_A_ONE_SECOND_BOUND_MILLISECONDS,)}));`,
+      `console.log('starting ' + batch + ' (1 rounds; 3 running)');`,
+      `console.log('the start of ' + batch + ' ended with status 0');`,
+      `console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
+    ].join('\n',),
   };
   await writeStandIn({
     file: launcher,
@@ -235,7 +274,7 @@ async function makeFolder({
 /**
  Runs the starter as a program, with the test's stand-in `systemctl` ahead of the programs this machine has.
 
- @param request - the folder it works in, and the launcher it starts
+ @param request - the folder it works in, the launcher it starts, how many passes it makes, and how long each of its starts may wait
 
  @returns the status and both streams
 
@@ -248,10 +287,12 @@ async function runTheStarter({
   folder,
   launcher,
   passes = 1,
+  launcherSeconds,
 }: {
   readonly folder: TestFolder;
   readonly launcher: string;
   readonly passes?: number;
+  readonly launcherSeconds?: number;
 }): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -272,6 +313,7 @@ async function runTheStarter({
       `--passes=${String(passes,)}`,
       '--pass-seconds=1',
       '--deadline-seconds=60',
+      ...((launcherSeconds === undefined) ? [] : [`--launcher-seconds=${String(launcherSeconds,)}`,]),
     ], {
       cwd: folder.path,
       env: {
@@ -461,6 +503,18 @@ await describe({
           deadline: 60_000,
           passMilliseconds: 300_000,
         },),).toEqual({},);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'LAUNCHER_SECONDS',
+  children: [
+    it({
+      name: 'holds the launcher\'s own wait for its rounds to start, so a batch that started is never read as one that did not',
+      fn: async () => {
+        expect(LAUNCHER_SECONDS,).toBeGreaterThan(START_DEADLINE_SECONDS,);
       },
     },),
   ],
@@ -781,6 +835,68 @@ await describe({
             expect(ran.status,).not.toBe(0,);
             expect(ran.stderr,).toContain('was started by a copy of itself, which the project forbids',);
             expect(await readFile(join(folder.waiting, '98-a-round',), 'utf8',),).toBe('a-round\n',);
+          },
+        },),
+        it({
+          name: 'a launcher that had started its batch and was still waiting for its round is not reported as not started, and its file moves with no count beside it',
+          timeout: 120_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              gateSays: 'yes',
+              launcherMode: 'starts-and-waits-past-the-questions-bound',
+              roundsGoing: 3,
+              held: { '98-a-round': 'a-round\n', },
+            },);
+            /**
+             What the starter printed over two passes, the launcher of the first of them waiting past the thirty seconds the runner
+             of a question allows, which is the state of 2026-12-04.
+             */
+            const ran = await runTheStarter({
+              folder,
+              launcher: folder.launcher,
+              passes: 2,
+              launcherSeconds: 60,
+            },);
+            expect(ran.status,).toBe(0,);
+            // The launcher's own lines are the pass's answer for a batch that started, and it never said the batch did not start.
+            expect(ran.stdout,).toContain('started launch-batch-of-2026-11-29-a-round.service; output in ',);
+            expect(ran.stdout,).toContain('a-round: 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running',);
+            expect(ran.stdout,).not.toContain('NOT STARTED',);
+            expect(ran.stdout,).toContain('started the held batch a-round; its file 98-a-round moved to the folder of started batches',);
+            // The file left the waiting folder with no count of a failed start beside it, and the pass after it started nothing.
+            expect(await readdir(folder.waiting,),).toEqual([],);
+            expect(await readdir(folder.started,),).toEqual(['98-a-round',],);
+            expect(ran.stdout.split('\n',)
+              .filter(function isAStart(line,) {
+                return line.startsWith('starting the held batch',);
+              },),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'a launcher this pass ended by its own bound is named in one line, and its file stays with no count of a failed start',
+          timeout: 120_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              gateSays: 'yes',
+              launcherMode: 'starts-and-waits-for-its-round',
+              roundsGoing: 3,
+              held: { '98-a-round': 'a-round\n', },
+            },);
+            /**
+             What the starter printed when the one second it gives its launcher ended a launcher that had started the batch's unit
+             and was waiting for its round.
+             */
+            const ran = await runTheStarter({
+              folder,
+              launcher: folder.launcher,
+              launcherSeconds: 1,
+            },);
+            expect(ran.stdout,).toContain('the launcher for a-round was still running after 1 second, so this pass ended it; the batch may be starting, and its file 98-a-round stays in the waiting folder, with no count of a failed start beside it',);
+            // Nothing said the start failed, so the entry is not named as not started, and no count of a failed start stands beside it.
+            expect(ran.stdout,).not.toContain('NOT STARTED',);
+            expect(ran.stdout,).not.toContain('started the held batch',);
+            expect(await readdir(folder.waiting,),).toEqual(['98-a-round',],);
+            expect(await readdir(folder.started,),).toEqual([],);
           },
         },),
       ],
