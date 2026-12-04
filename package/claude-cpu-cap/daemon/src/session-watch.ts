@@ -24,6 +24,7 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 import { pathExists, } from './files.ts';
+import { watchHookRuns, } from './hook-run-watch.ts';
 import { readMemoryTaken, } from './memory-taken.ts';
 import {
   descendantsOf,
@@ -51,9 +52,11 @@ import {
   QUIET,
 } from './streak.ts';
 import type {
+  HookRunEnding,
   NotifyDesktop,
   Paths,
   SessionLimits,
+  SessionReading,
   SessionWatchState,
   Streak,
 } from './types.ts';
@@ -66,6 +69,7 @@ export const INITIAL_SESSION_WATCH: SessionWatchState = {
   sessions: {},
   memory: QUIET,
   toldCannotTell: false,
+  hookRuns: {},
 };
 
 /**
@@ -139,6 +143,8 @@ export function endedAlertingLines({
 
  @param limits - the four limits of the session watch
 
+ @param ending - the signal boundary and the mode this pass runs the hook-run watch in
+
  @param l - logger of the pass
 
  @param notify - channel the desktop is told through; a pass never waits for it
@@ -150,19 +156,21 @@ export function endedAlertingLines({
 
  @example
  ```ts
- state.sessionWatch = await watchSessionsAndMemory({ state: state.sessionWatch, paths, limits, l, notify, },);
+ state.sessionWatch = await watchSessionsAndMemory({ state: state.sessionWatch, paths, limits, ending, l, notify, },);
  ```
  */
 export async function watchSessionsAndMemory({
   state,
   paths,
   limits,
+  ending,
   l,
   notify,
 }: Readonly<{
   state: SessionWatchState;
   paths: Paths;
   limits: SessionLimits;
+  ending: HookRunEnding;
   l: Logger;
   notify: NotifyDesktop;
 }>,): Promise<SessionWatchState> {
@@ -236,6 +244,10 @@ export async function watchSessionsAndMemory({
    Lines for a kind that stopped passing its limit.
    */
   const clears: string[] = [];
+  /**
+   What this pass saw of every session, which is every alert line and the runs the hook-run watch judges.
+   */
+  const readings: SessionReading[] = [];
   for (const session of sessionsOfHost) {
     /**
      What this pass saw of that session.
@@ -247,6 +259,7 @@ export async function watchSessionsAndMemory({
       toolCgroupLeaf,
       canTellHookRuns,
     },);
+    readings.push(reading,);
     for (const kind of SESSION_KINDS) {
       /**
        Key this session and kind's streak is kept under.
@@ -347,5 +360,13 @@ export async function watchSessionsAndMemory({
     sessions,
     memory: memoryStreak,
     toldCannotTell: !canTellHookRuns,
+    hookRuns: await watchHookRuns({
+      state: state.hookRuns,
+      readings,
+      table,
+      procRoot: paths.procRoot,
+      ending,
+      l: sl,
+    },),
   };
 }
