@@ -40,7 +40,12 @@ use std::path::{
 
 /// The boot identifier a control's record names,
 /// which is made up and is no machine's own.
-const A_BOOT_A_CONTROL_STATES: &str = "6f1c2b8a-2b9f-4b4d-9a1f-0e5e6f7a8b9c";
+/// It wears no identifier's shape on purpose:
+/// the branch scan reads any group of hexadecimal digits in the 8-4-4-4-12 shape
+/// on an added line as a machine's identifier,
+/// and its list of test files holds the TypeScript suffixes only,
+/// so a Rust control's made-up value has to be one no such shape matches.
+const A_BOOT_A_CONTROL_STATES: &str = "the-boot-this-control-states";
 
 /// What:
 ///  One control's step:
