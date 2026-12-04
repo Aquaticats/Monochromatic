@@ -22,7 +22,8 @@ and the line the assertion stands on,
 so that the next reader need not plant the same faults again.
 The round's logs were kept under `keep/red-<count>-<control>.log` in its scratch folder,
 which expires a day after its last change,
-and every panic is quoted in full below so that nothing rests on those files.
+and every panic is quoted below so that nothing rests on those files,
+with the instance name one of them carries written as `<instance>`.
 
 Every file and line below is held to the tree by
 `check-the-pages-citations.py` in the evidence folder beside this page,
