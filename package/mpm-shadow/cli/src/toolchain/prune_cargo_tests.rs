@@ -214,7 +214,8 @@ fn a_third_party_crate_keeps_its_two_newest_versions_and_every_version_a_lock_na
 }
 
 #[test]
-fn a_repository_published_crate_keeps_its_two_newest_versions_and_every_pinned_one() {
+fn a_repository_published_crate_keeps_only_its_newest_finished_version_even_when_locks_name_older_ones()
+ {
     let found = present(&[("monochromatic-lint", &["0.3.0", "0.4.0", "0.4.4"])]);
     let removals = plan_prune(
         &found,
@@ -222,21 +223,16 @@ fn a_repository_published_crate_keeps_its_two_newest_versions_and_every_pinned_o
     );
     assert_eq!(
         removals,
-        Vec::<(String, String)>::new(),
-        "0.4.4 and 0.4.0 are the two newest names, and 0.3.0 is pinned"
+        vec![
+            ("monochromatic-lint".to_string(), "0.3.0".to_string()),
+            ("monochromatic-lint".to_string(), "0.4.0".to_string())
+        ]
     );
-    assert_eq!(
-        plan_prune(&found, &named(&[("monochromatic-lint", &["0.4.4"])])),
-        vec![(
-            "monochromatic-lint".to_string(),
-            "0.3.0".to_string()
-        )],
-        "0.4.4 and 0.4.0 are the two newest names, so 0.3.0 goes"
-    );
+    assert!(plan_prune(&found, &named(&[("monochromatic-lint", &["0.4.4"])])).len() == 2);
     assert_eq!(
         plan_prune(&found, &named(&[])).len(),
-        1,
-        "two of the three names stay with no lock naming the crate at all"
+        3,
+        "unnamed by any lock: all go"
     );
 }
 
@@ -634,14 +630,23 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
     );
 
     let planned = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
-    assert_eq!(planned.len(), 3, "{planned:?}");
+    assert_eq!(planned.len(), 4, "{planned:?}");
     assert!(
         version_directory(&root, "fd-find", "1.1.0").is_dir(),
         "a dry run deletes nothing"
     );
 
     let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed.len(), 3, "{removed:?}");
+    // What: four versions go, not three.
+    // Why: the lock names `monochromatic-lint` at 0.4.0, and a crate this repository publishes keeps only its newest
+    //  finished copy, so the pinned 0.4.0 goes with 0.3.0
+    //  (`doc/decision/file-enforcer-rust-rewrite.md`, lines 261 to 267).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(removed.length).toBe(4);
+    // ```
+    assert_eq!(removed.len(), 4, "{removed:?}");
     assert!(
         !version_directory(&root, "fd-find", "1.1.0").exists(),
         "named by no lock"
@@ -667,8 +672,8 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
         "of a repository crate the two newest names stay, so the third goes"
     );
     assert!(
-        version_directory(&root, "monochromatic-lint", "0.4.0").is_dir(),
-        "and the name this tree pins stays beside them"
+        !version_directory(&root, "monochromatic-lint", "0.4.0").exists(),
+        "the older version a lock pins goes too: this repository's own tools keep the newest finished copy alone"
     );
     assert_eq!(
         running_version(&root, "monochromatic-lint").as_deref(),
@@ -719,10 +724,8 @@ fn an_extra_lock_keeps_the_version_it_names_and_an_unreadable_lock_deletes_nothi
 }
 
 #[test]
-fn a_repository_published_crate_keeps_the_longer_alpha_number_among_the_two_newest() {
-    let found = present(&[
-        ("monochromatic-lint", &["0.4.4", "0.4.5-alpha.9", "0.4.5-alpha.10"]),
-    ]);
+fn a_repository_published_crate_keeps_the_longer_alpha_number_as_its_newest_version() {
+    let found = present(&[("monochromatic-lint", &["0.4.5-alpha.9", "0.4.5-alpha.10"])]);
     let removals = plan_prune(
         &found,
         &named(&[("monochromatic-lint", &["0.4.5-alpha.9", "0.4.5-alpha.10"])]),
@@ -731,9 +734,8 @@ fn a_repository_published_crate_keeps_the_longer_alpha_number_among_the_two_newe
         removals,
         vec![(
             "monochromatic-lint".to_string(),
-            "0.4.4".to_string()
-        )],
-        "the longer alpha number is the newest name and the other alpha beside it"
+            "0.4.5-alpha.9".to_string()
+        )]
     );
 }
 
@@ -879,11 +881,11 @@ fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
     );
 }
 
-/// A crate keeps the two newest of its versions,
-/// so its `current` link is moved to the newest name that stays before the older one goes:
-/// a run killed in between leaves a link that resolves rather than one naming a version that is deleted.
+/// A crate no lock names loses every version,
+/// so its `current` link goes before them:
+/// a run killed in between leaves no link rather than one naming a version that is deleted.
 #[test]
-fn a_crate_keeps_two_names_so_its_current_link_moves_to_the_newest_that_stays() {
+fn a_crate_no_lock_names_loses_its_current_link_before_its_versions() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -892,10 +894,9 @@ fn a_crate_keeps_two_names_so_its_current_link_moves_to_the_newest_that_stays() 
         "1.1.0",
         &["monochromatic-lint"],
     );
-    two_newer_versions(&root, "monochromatic-lint");
     std::os::unix::fs::symlink("1.1.0", current_link(&root, "monochromatic-lint"))
         .expect("current");
-    // A leftover the scan does not count stays in the directory, so what happens to the link is the link's own
+    // A leftover the scan does not count keeps the directory, so what happens to the link is the link's own
     // and not the directory removal's.
     let leftover = root
         .join("cargo")
@@ -913,10 +914,9 @@ fn a_crate_keeps_two_names_so_its_current_link_moves_to_the_newest_that_stays() 
         !version_directory(&root, "monochromatic-lint", "1.1.0").exists(),
         "the version goes: {removed:?}"
     );
-    assert_eq!(
-        fs::read_link(current_link(&root, "monochromatic-lint")).expect("a link"),
-        PathBuf::from("1000.0.2"),
-        "the link moved off the deleted version onto the newest name that stays"
+    assert!(
+        std::fs::symlink_metadata(current_link(&root, "monochromatic-lint")).is_err(),
+        "the link that named the deleted version is still there"
     );
     assert!(
         leftover.exists(),
@@ -980,12 +980,33 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
         "1.0.0",
         &["fd"],
     );
-    two_newer_versions(&root, "fd-find");
+    finish_install(
+        &version_directory(&root, "fd-find", "1.1.0"),
+        "fd-find",
+        "1.1.0",
+        &["fd"],
+    );
     fs::write(
         rig.scope.root.join("toolchain.lock.json"),
         "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.1.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
+    // What: two finished names newer than the crate's two, so `1.0.0` is outside the two the owner's answer keeps.
+    // Why: a third-party crate keeps its two newest finished versions, so a crate holding two would prune nothing and
+    //  the control could not show an unnamed version going while the named one stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['1000.0.1', '1000.0.2']) finishInstall(versionDirectory(root, 'fd-find', newer), 'fd-find', newer, []);
+    // ```
+    for newer in ["1000.0.1", "1000.0.2"] {
+        finish_install(
+            &version_directory(&root, "fd-find", newer),
+            "fd-find",
+            newer,
+            &[],
+        );
+    }
     // Another run finishes installing 1.2.0 while this prune lists worktrees, before it reads any lock.
     let installed_into = root.clone();
     rig.runner.on(
@@ -1010,8 +1031,8 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
         "the version installed after the prune listed what was present was deleted: {removed:?}"
     );
     assert!(
-        !version_directory(&root, "fd-find", "1.0.0").exists(),
-        "the version the rule removes went"
+        version_directory(&root, "fd-find", "1.1.0").is_dir(),
+        "the named version stays"
     );
     assert!(
         !version_directory(&root, "fd-find", "1.0.0").exists(),

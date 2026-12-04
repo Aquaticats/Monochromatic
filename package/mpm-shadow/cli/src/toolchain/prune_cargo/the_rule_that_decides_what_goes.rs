@@ -29,6 +29,8 @@ use std::path::PathBuf;
 /// Imports the keep rule this crate's three kinds of version share.
 use super::the_versions_the_pass_keeps::the_names_that_stay;
 
+/// Imports the prefix that marks a crate this repository publishes.
+use crate::constants::OWN_CRATE_PREFIX;
 /// Imports the version order every newest-wins rule here uses.
 use crate::version::compare_versions;
 /// One version directory found on disk.
@@ -74,19 +76,63 @@ pub fn plan_prune(
     // ```
     let mut removals: Vec<(String, String)> = Vec::new();
     for (crate_name, versions) in present {
-        // What: the version names of this crate that stay, which is the owner's keep rule for one tool.
-        // Why: a version of a crate no lock names keeps its place among the two newest exactly as a pinned one
-        //  does, so one answer serves both.
+        // What: the versions some known lock names for this crate, which the arm below reads.
+        // Why: a crate this repository publishes keeps its newest finished copy only while a lock names the crate,
+        //  which is the rule that arm has always had.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const stay = theNamesThatStay(versions, named.get(crateName));
+        // const namedHere = named.get(crateName);
         // ```
-        let names: Vec<&str> = versions
-            .iter()
-            .map(|candidate| return candidate.version.as_str())
-            .collect();
-        let stay: BTreeSet<String> = the_names_that_stay(&names, named.get(crate_name));
+        let named_here: Option<&BTreeSet<String>> = named.get(crate_name);
+        // What: a crate this repository publishes, which three records keep on the newest finished copy alone.
+        // Why: "stale versions are deleted immediately after a new version is provisioned"
+        //  (`doc/decision/mpm-toolchain-adoption.md`, lines 366 to 370),
+        //  "No older repo-maintained tools should ever exist when newer is present", with a tree whose lock pins an
+        //  older version running the newer one (`doc/decision/file-enforcer-rust-rewrite.md`, lines 261 to 267),
+        //  are stricter than the two-name limit and stand for these tools.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (crateName.startsWith(OWN_CRATE_PREFIX)) { ...the newest finished copy alone...; continue; }
+        // ```
+        if crate_name.starts_with(OWN_CRATE_PREFIX) {
+            let mut newest: Option<&str> = None;
+            for candidate in versions {
+                if !candidate.finished {
+                    continue;
+                }
+                let is_newer: bool = match newest {
+                    Some(kept) => compare_versions(&candidate.version, kept).is_gt(),
+                    None => true,
+                };
+                if is_newer {
+                    newest = Some(&candidate.version);
+                }
+            }
+            for candidate in versions {
+                let keep: bool = match (named_here, newest) {
+                    (Some(_), Some(kept)) => !compare_versions(&candidate.version, kept).is_lt(),
+                    (Some(_), None) => true,
+                    (None, _) => false,
+                };
+                if !keep {
+                    removals.push((crate_name.clone(), candidate.version.clone()));
+                }
+            }
+            continue;
+        }
+        // What: the versions of any other crate that stay, which is the owner's answer of 2026-11-15:
+        //  the two newest finished ones and every one a known lock pins.
+        // Why: the answer is a limit, "Only keep the newest 2 of any tool", with "Newest two plus pinned" beside it
+        //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
+        //  and the arm above is the stricter rule the records give this repository's own tools.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stay = theNamesThatStay(versions, namedHere);
+        // ```
+        let stay: BTreeSet<String> = the_names_that_stay(versions, named_here);
         for candidate in versions {
             if stay.contains(&candidate.version) {
                 continue;

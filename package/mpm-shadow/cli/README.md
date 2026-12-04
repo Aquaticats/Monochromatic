@@ -2888,34 +2888,51 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
 
 What one pass keeps,
 and what it removes.
-A tool keeps the two newest version names of its own versions,
-and every version a known lock pins:
-the owner's answer of 2026-11-15 is "Only keep the newest 2 of any tool",
-and,
-asked whether a pinned version goes too,
-"Newest two plus pinned",
-at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
-lines 25 to 29.
-Every other version of that tool goes,
-because the owner's answer of two days before reads mpm-shadow as cleaning up after itself
-(`doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
-lines 24 to 29).
-The count is by version name,
-so a copy whose install is still running keeps its place among the two
-rather than losing it to a finished copy beside it.
-The rule is one function (`the_names_that_stay`),
-and it is the rule of the `cargo` route,
-which is where the evidence the answer rests on comes from:
-a `cargo-binstall` crate.
+Three records decide it,
+and they are not one rule:
+
+- **Any tool keeps at most its two newest finished versions and every version a known lock pins.**
+  That is the owner's answer of 2026-11-15,
+  a limit:
+  "Only keep the newest 2 of any tool",
+  and,
+  asked whether a pinned version goes too,
+  "Newest two plus pinned",
+  at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  lines 25 to 29.
+- **A crate this repository publishes keeps only its newest finished copy,
+  and every older one goes,
+  pinned or not.**
+  "stale versions are deleted immediately after a new version is provisioned",
+  at `doc/decision/mpm-toolchain-adoption.md`,
+  lines 366 to 370;
+  and "No older repo-maintained tools should ever exist when newer is present",
+  with a sync never installing such a tool older than one installed,
+  and removing the older when a newer arrives,
+  and "a tree whose lock pins an older version runs the newer one",
+  at `doc/decision/file-enforcer-rust-rewrite.md`,
+  lines 261 to 267.
+  Those two records are stricter than the limit,
+  so they stand for these tools.
+- **mpm-shadow removes,
+  by itself,
+  what it itself made**,
+  at `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
+  line 29.
+
+A version whose install did not finish is not a version of the tool:
+it never counts toward the two that stay,
+and it never makes a finished copy go.
+What happens to such a name is what happened before this rule:
+a name newer than the newest finished copy of one of this repository's crates stays,
+and a name no lock names of any other crate goes with it.
+The rule is one function (`the_names_that_stay`) for every tool that is not this repository's,
+and this repository's own crates are the arm of `plan_prune` the three records above keep.
 The version directories the `archive`,
 `cargo-git`,
 `go-install` and `android-sdk` routes install into keep their own answer,
-which is that a copy no known lock names goes and one a lock names stays,
-and this repository's own release archives keep the newest finished version alone,
-by the answer that governs them,
-"No older repo-maintained tools should ever exist when newer is present"
-(`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
-lines 10 to 13).
+that a copy no known lock names goes and one a lock names stays,
+and this repository's own release archives keep the newest finished version alone.
 What a pass cannot judge it keeps and says so:
 a copy whose finish does not show,
 a directory whose name two tool ids share,
@@ -2923,11 +2940,12 @@ a name this build would spell differently,
 a directory a row of a route this build does not know names,
 and a version that arrived after the run listed the versions.
 Neither the space the stores may keep nor an age is here:
-the same answer of 2026-11-13 says the cleanup chooses "by size and last-modified time",
+the answer of 2026-11-13 says the cleanup chooses "by size and last-modified time",
 and no record gives either figure,
 nor says what the three limits a later answer approved would each bound
-(`doc/handover/questions-for-the-owner.md` line 4569 holds the largest values open).
-So the number of names a tool keeps is the only thing that decides how much of it survives.
+(`doc/handover/questions-for-the-owner.md`,
+line 4572,
+holds the largest values open).
 
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
 It runs only when asked;

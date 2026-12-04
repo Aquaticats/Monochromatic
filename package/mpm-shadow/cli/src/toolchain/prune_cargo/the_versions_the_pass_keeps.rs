@@ -18,20 +18,34 @@
 //! that a copy no known lock names goes and one a lock names stays.
 //! It is read more narrowly than "any tool" because no record says what the other routes should keep,
 //! and a reading that goes further is the owner's to give rather than this file's to take.
-//! The count is by version name and not by finished version,
-//! because a name an install is still writing is a name all the same,
-//! and a copy whose install did not finish therefore keeps its place among the two
-//! rather than losing it to a finished copy beside it.
+//! A tool this repository publishes does not come here at all:
+//! its own records are stricter,
+//! "stale versions are deleted immediately after a new version is provisioned",
+//! at `doc/decision/mpm-toolchain-adoption.md`,
+//! lines 366 to 370,
+//! and "No older repo-maintained tools should ever exist when newer is present",
+//! at `doc/decision/file-enforcer-rust-rewrite.md`,
+//! lines 261 to 267,
+//! and `plan_prune` keeps its newest finished copy alone.
+//! Only a version whose install finished is counted,
+//! because a name an install is still writing is not a version of the tool yet:
+//! counting it would let the leftover of a killed install and one install in flight take both places,
+//! and plan the working copy for deletion,
+//! which is the fault two controls in `prune_cargo_tests` hold.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-versions-the-pass-keeps.ts
 //! export const VERSION_NAMES_OF_A_TOOL_THAT_STAY = 2;
-//! export function theNamesThatStay(names: string[], pinned?: Set<string>): Set<string>
+//! export function theNamesThatStay(versions: PresentVersion[], pinned?: Set<string>): Set<string>
 //! ```
 
 /// Imports the sorted collection the answer is held in.
 use std::collections::BTreeSet;
+
+/// Imports one version directory found on disk,
+/// with whether its install finished.
+use super::the_rule_that_decides_what_goes::PresentVersion;
 
 /// Imports the version order every newest-wins rule here uses.
 use crate::version::compare_versions;
@@ -56,20 +70,20 @@ pub(crate) const VERSION_NAMES_OF_A_TOOL_THAT_STAY: usize = 2;
 
 /// What:
 /// The version names of one tool that stay:
-/// the newest [`VERSION_NAMES_OF_A_TOOL_THAT_STAY`] of `names`,
+/// the newest [`VERSION_NAMES_OF_A_TOOL_THAT_STAY`] finished ones of `versions`,
 /// and every name `pinned` holds.
 /// Why:
 /// The pass removes what this set does not hold,
 /// so one answer here is the whole keep rule of the owner's answer of 2026-11-15 for this route,
 /// and a caller with no lock naming the tool passes `None` rather than an empty set,
 /// which keeps the same two names.
-/// The count is by name,
-/// so a copy whose install is still writing keeps its place and no half-written name loses it to a finished one
-/// beside it.
+/// The count is over the finished versions only,
+/// so no half-written name takes a place and no finished copy loses one to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function theNamesThatStay(names: string[], pinned?: Set<string>): Set<string> {
+/// export function theNamesThatStay(versions: PresentVersion[], pinned?: Set<string>): Set<string> {
+///   const names = versions.filter((v) => v.finished).map((v) => v.version);
 ///   const newest = [...names].sort(compareVersions).reverse().slice(0, VERSION_NAMES_OF_A_TOOL_THAT_STAY);
 ///   const stay = new Set(newest);
 ///   for (const name of pinned ?? []) stay.add(name);
@@ -77,18 +91,23 @@ pub(crate) const VERSION_NAMES_OF_A_TOOL_THAT_STAY: usize = 2;
 /// }
 /// ```
 pub(crate) fn the_names_that_stay(
-    names: &[&str],
+    versions: &[PresentVersion],
     pinned: Option<&BTreeSet<String>>,
 ) -> BTreeSet<String> {
-    // What: every name of the tool, in the order the version comparator gives them.
-    // Why: the two newest of that order are what stay, and the comparator is the one every other newest-wins rule
-    //  of this crate reads.
+    // What: the names of the versions whose install finished, in the order the version comparator gives them.
+    // Why: only a finished copy is a version of the tool, so only those can be one of the names that stay.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ordered = [...names].sort(compareVersions).reverse();
+    // const ordered = versions.filter((v) => v.finished).map((v) => v.version).sort(compareVersions).reverse();
     // ```
-    let mut ordered: Vec<&str> = names.to_vec();
+    let mut ordered: Vec<&str> = Vec::new();
+    for candidate in versions {
+        if !candidate.finished {
+            continue;
+        }
+        ordered.push(candidate.version.as_str());
+    }
     ordered.sort_by(|left, right| return compare_versions(right, left));
     // What: the names that stay, which the two newest begin.
     // Why: a set and not a list, because every question asked of it is "does this name stay".

@@ -2049,6 +2049,29 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     fs::write(git.join(COMPLETE_MARKER), "github:example/b-tool 0.5.0\n")
         .expect("write the Git copy's completion marker");
     // A `cargo-binstall` copy: the program, and cargo's own record of the crate inside the version's folder.
+    // What: two finished names newer than `10.5.0`, of the same crate.
+    // Why: a third-party crate keeps its two newest finished versions, so the copy this run deletes is the one
+    //  outside them, and the folder keeps holding a version.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['1000.0.1', '1000.0.2']) {
+    //   const dir = join(root, 'cargo', 'fd-find', newer);
+    //   writeProgram(join(dir, 'bin', 'fd'));
+    //   writeFileSync(join(dir, '.crates.toml'), `"fd-find ${newer} (registry+https://github.com/rust-lang/crates.io-index)" = ["fd"]\n`);
+    // }
+    // ```
+    for newer in ["1000.0.1", "1000.0.2"] {
+        let directory: PathBuf = root.join("cargo").join("fd-find").join(newer);
+        write_program(&directory.join("bin").join("fd"));
+        fs::write(
+            directory.join(".crates.toml"),
+            format!(
+                "\"fd-find {newer} (registry+https://github.com/rust-lang/crates.io-index)\" = [\"fd\"]\n"
+            ),
+        )
+        .expect("write cargo's record of a newer finished version");
+    }
     let binstall: PathBuf = root.join("cargo").join("fd-find").join("10.5.0");
     write_program(&binstall.join("bin").join("fd"));
     fs::write(
@@ -2056,18 +2079,6 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
         "\"fd-find 10.5.0 (registry+https://github.com/rust-lang/crates.io-index)\" = [\"fd\"]\n",
     )
     .expect("write cargo's record");
-    // What: two newer but unfinished versions of the same crate.
-    // Why: the owner's answer keeps the two newest version names of a cargo crate, so `10.5.0` is the one this run
-    //  deletes only when two newer names stand beside it, and the folder keeps holding a version.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const newer of ['1000.0.1', '1000.0.2']) mkdirSync(join(root, 'cargo', 'fd-find', newer));
-    // ```
-    for newer in ["1000.0.1", "1000.0.2"] {
-        fs::create_dir_all(root.join("cargo").join("fd-find").join(newer))
-            .expect("plant a newer version directory of the crate");
-    }
     // An Android copy this run may not judge, beside a finished one in the same folder:
     // the unfinished one stays and the finished one goes, and the folder is named once.
     let android_unfinished: PathBuf = root.join("android-sdk").join("23.0");
