@@ -523,7 +523,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks at whether the manager dropped this worktree's units, on the synchronous face of provisioning",
     },
     Allowed {
-        file: "service/service_server_start_by_the_wrapper.rs",
+        file: "service/service_server_start_greeting.rs",
         rule: "blocking-sleep",
         why: "the pause between two looks for a start's greeting, and the pause between the two starts one command makes, on the \
               synchronous commit command's own thread: the start runs where `provision` ran, before the submit, and no task \
