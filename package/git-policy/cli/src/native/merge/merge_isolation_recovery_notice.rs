@@ -21,6 +21,86 @@ use crate::merge_isolation_recovery_record::MergeRecoveryOutcome;
 use std::path::Path;
 
 /// What:
+///  A ref name as a person reads it:
+///  `feature` rather than `refs/heads/feature`,
+///  and `v1` rather than `refs/tags/v1`.
+/// Why:
+///  Both names a line prints are full ref names the record keeps,
+///  and a line that tells the person what they typed must name it the way they typed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shortName = (reference: string) => reference.replace(/^refs\/(heads|tags)\//, '');
+/// ```
+fn short_ref_name(reference: &str) -> &str {
+    // What: the head of a branch's full name, whose two segments are removed to read the branch's own name.
+    // Why:  `refs/heads/` is how Git stores a local branch, and no person types it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heads = 'refs/heads/'; const tags = 'refs/tags/';
+    // ```
+    let heads: &str = "refs/heads/";
+    let tags: &str = "refs/tags/";
+    // What: the name without that prefix, or the whole reference when it names neither.
+    // Why:  a remote-tracking branch or a head Git wrote some other way is named as it stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return reference.startsWith(heads) ? reference.slice(heads.length) : reference.startsWith(tags) ? reference.slice(tags.length) : reference;
+    // ```
+    if let Some(rest) = reference.strip_prefix(heads) {
+        return rest;
+    }
+    if let Some(rest) = reference.strip_prefix(tags) {
+        return rest;
+    }
+    // What: the reference itself, which is the tail expression of this branch of the function.
+    // Why:  a caller still needs a name, and this one is the best the record holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return reference;
+    // ```
+    return reference;
+}
+
+/// What:
+///  The line for a merge that was saved beside an open merge and is now made again on the head that merge
+///  concluded at,
+///  with the commit saved first left unreferenced.
+/// Why:
+///  The command moved the person's branch to a merge of a branch they typed earlier,
+///  and it removed a ref,
+///  so it says both:
+///  what the branch names now,
+///  what it merged,
+///  and that the commit saved first is named by nothing any more.
+///  It names no record file of the wrapper's,
+///  as every line of this file does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSavedMergeMadeAgain(sideRef, typed, target, saved, merged) { return `... the merge saved on ${sideRef} was made again ...`; }
+/// ```
+pub(crate) fn the_saved_merge_made_again(
+    side_ref: &str,
+    typed: &str,
+    target: &str,
+    saved: &str,
+    merged: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the merge saved on {side_ref} was made again: the merge that was open here has \
+         concluded, and {typed} merges cleanly into what {target} now holds, so {target} now names {merged}, the merge \
+         commit. The side reference {side_ref} is gone, and the merge commit saved earlier ({saved}) is named by nothing \
+         any more, so a collection may drop it.\n",
+        typed = short_ref_name(typed),
+        target = short_ref_name(target)
+    );
+}
+
+/// What:
 ///  The line for a merge that is saved on its side ref and waits for another program to let go of the index lock.
 /// Why:
 ///  The command goes on at once instead of waiting out the ceiling,
@@ -97,6 +177,9 @@ pub fn recovery_notice(outcome: &MergeRecoveryOutcome) -> Option<String> {
         | MergeRecoveryAction::Discarded
         | MergeRecoveryAction::AlreadyLanded
         | MergeRecoveryAction::IndexHeld(_)
-        | MergeRecoveryAction::DeferredRefused => None,
+        | MergeRecoveryAction::DeferredRefused
+        // A merge that was made again prints its own line where it is made, because the commit it landed is named
+        //  there and this answer carries only the commit the record saved first.
+        | MergeRecoveryAction::MergedAgain => None,
     };
 }

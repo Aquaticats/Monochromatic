@@ -8,6 +8,7 @@
 //!  `adopt-worktree-parent` with the replacement's device and inode,
 //!  `record-checkout` with the checkout it records,
 //!  `mount-path-descendant` with the nested dataset it mounts,
+//!  `write-boot-units` with the checkout whose units are written or printed,
 //!  and the two words that print what this build is.
 //! Why:
 //!  The design names the modes and no argument
@@ -40,6 +41,7 @@ use super::handler_mode_arguments_option_reads::{
     parse_mount_path_descendant,
     parse_record_checkout,
 };
+use super::handler_mode_arguments_write_boot_units_read::parse_write_boot_units;
 use std::ffi::OsString;
 
 /// The words one invocation is read as:
@@ -53,6 +55,7 @@ pub use super::handler_mode_words::{
     INODE_OPTION,
     MODE_WORDS,
     NONCE_OPTION,
+    PRINT_OPTION,
     REPLACE_OPTION,
     ROOT_MODE_FILE_PLACEHOLDER,
     VERSION_WORD,
@@ -138,6 +141,7 @@ pub fn parse(arguments: &[OsString]) -> Result<HandlerMode, ArgumentRefusal> {
         "mount-path-descendant" => {
             parse_mount_path_descendant(&words[1..]).map(HandlerMode::MountPathDescendant)
         }
+        "write-boot-units" => parse_write_boot_units(&words[1..]).map(HandlerMode::WriteBootUnits),
         other => Err(ArgumentRefusal::UnknownMode {
             word: other.to_string(),
         }),
@@ -153,6 +157,7 @@ pub use super::handler_mode_arguments_requests::{
     HolderScanInvocation,
     MountPathDescendantRequest,
     RecordCheckoutRequest,
+    WriteBootUnitsRequest,
 };
 
 /// Controls stay out of the release executable.

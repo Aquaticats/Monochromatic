@@ -239,8 +239,8 @@ export type SessionLimits = Readonly<{
  What one pass saw of one session's hook runs: the oldest run its test judged, or why it judged none.
 
  The states a session without a judged run can be in are kept apart, because a person reading an alert line acts differently
- on each: no run is open, this host cannot tell a hook run from a tool command at all, or a child that started late enough to
- be one had a `cgroup` line that could not be read, so its age was never judged.
+ on each: no run is open, this host cannot tell a hook run from a tool command at all, or a child that has the shape of a hook
+ run had a `cgroup` line that could not be read, so none of it was judged.
  */
 export type HookRunReading =
   | Readonly<{
@@ -269,7 +269,7 @@ export type HookRunReading =
     }>
     | Readonly<{
       /**
-       This host has no tool cgroup, so no child is judged by its age.
+       This host has no tool cgroup, so no child is judged a hook run.
        */
       state: 'host-cannot-tell';
       /**
@@ -279,7 +279,7 @@ export type HookRunReading =
     }>
     | Readonly<{
       /**
-       No run was judged, and children that started late enough to be one had a `cgroup` line that could not be read.
+       No run was judged, and children that have the shape of a hook run had a `cgroup` line that could not be read.
        */
       state: 'children-not-classified';
       /**

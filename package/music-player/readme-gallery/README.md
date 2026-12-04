@@ -47,6 +47,19 @@ run as the package's tasks:
   with none,
   every other image's line in the capture list reads as not searched until a full `avif` run.
 
+Both captures take `--only <session>`:
+`capture:desktop -- --only two-pane-light` starts that one desktop session,
+and `capture:android -- --only fold-cover-light` that one Android session.
+A narrowed run keeps what an earlier run measured for every image it did not shoot:
+the record keeps those entries in the session table's order,
+then the images this run shot,
+with the sizes and crops the runs that shot them measured,
+and the run logs how many entries it kept.
+A run without `--only` writes every image of its table.
+Either way the record's `commit` and `host` lines name the latest run,
+so a record assembled from several runs is headed by the newest commit,
+while each image below keeps the size the run that shot it measured.
+
 The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
 "The generated library should have CJK,
 extra short names,

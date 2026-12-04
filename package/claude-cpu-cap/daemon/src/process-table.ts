@@ -5,6 +5,11 @@
  The walk reads only `<procRoot>/<pid>/stat`, `<procRoot>/<pid>/status`, `<procRoot>/<pid>/cgroup` and the target of
  `<procRoot>/<pid>/exe`; no command line and no environment is read, so nothing a pass keeps can hold a credential.
 
+ Two fields of that one `stat` line tell how the kernel started a process: the POSIX session it belongs to and the terminal
+ it controls. Claude Code starts a command hook in a session of its own with no controlling terminal, and starts every other
+ child of a session in the session's own session, which is what tells a hook run from a standing server without reading a
+ command line.
+
  It is split in two because one `stat` read per process is what the table costs, and everything else is needed only for the
  descendants of a session, which are a handful: measured on this host at 2026-12-03T05:09:32Z, one `stat` read for each of
  1 069 processes took 19.7 ms, while reading all four files for every process took 172.6 ms a pass, 8.6 percent of the 2 s
@@ -53,6 +58,16 @@ export type ProcessEntry = Readonly<{
    Start time in clock ticks since boot; with the pid it tells one process from a later one that reuses the pid.
    */
   startTicks: number;
+  /**
+   The POSIX session the process belongs to: its `stat` field 6. It equals the process's own id when the process leads a
+   session of its own, which is how Claude Code starts a command hook, and it is the id of the session process otherwise.
+   */
+  sessionPid: number;
+  /**
+   Number of the controlling terminal the process has, its `stat` field 7; {@link NO_CONTROLLING_TERMINAL} for a process
+   that has none, which a command hook never does.
+   */
+  controllingTerminal: number;
 }>;
 
 /**
@@ -244,6 +259,16 @@ const PARENT_PID_FIELD = 1;
 const START_TICKS_FIELD = 19;
 
 /**
+ Index of the POSIX session in the fields {@link statPartsOf} returns: `stat` field 6.
+ */
+const SESSION_FIELD = 3;
+
+/**
+ Index of the controlling terminal in the fields {@link statPartsOf} returns: `stat` field 7.
+ */
+const CONTROLLING_TERMINAL_FIELD = 4;
+
+/**
  Reads one process's `stat` line, the one read a pass makes for every process.
 
  @param procRoot - directory of the proc filesystem, `/proc` on a live host
@@ -288,6 +313,8 @@ export async function readProcess({
     parentPid: Number(parts.fields[PARENT_PID_FIELD],),
     comm: parts.comm,
     startTicks: Number(parts.fields[START_TICKS_FIELD],),
+    sessionPid: Number(parts.fields[SESSION_FIELD],),
+    controllingTerminal: Number(parts.fields[CONTROLLING_TERMINAL_FIELD],),
   };
 }
 

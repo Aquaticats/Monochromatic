@@ -4,7 +4,8 @@
 //!  the Git starts the two questions about the real index make over named paths,
 //!  the words the staging of a named selection puts on Git's command line,
 //!  the Git start the ignored-path question makes over the same paths,
-//!  and the bytes a second policy pass reads again.
+//!  the bytes a second policy pass reads again,
+//!  and the turns of request lines one pass over many candidates takes to the object reader.
 //! Why:
 //!  A mend that is said to remove work is only proven by a control that counts that work before it and after it:
 //! the same fixture,
@@ -67,6 +68,14 @@ const COUNTED_FILES: usize = 40;
 
 /// How many directories those files are spread over.
 const COUNTED_DIRECTORIES: usize = 4;
+
+/// What:
+///  How many turns of the object reader a pass spends before it asks for one candidate's bytes.
+/// Why:
+///  The staged listing compares the index against the commit `HEAD` names,
+///  and that name travels to the same reader as one request of its own;
+///  the control counts the candidate turns beside it rather than folding the two figures into one number.
+const TURNS_BEFORE_THE_CANDIDATES: usize = 1;
 
 /// The repository-relative path of counted file `number`.
 fn counted_path(number: usize) -> String {
@@ -382,6 +391,62 @@ fn a_second_pass_over_the_same_objects_reads_no_bytes_again() {
     assert_eq!(
         read_by_both, COUNTED_FILES,
         "the second pass over the same objects reads no bytes again"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  One pass over the counted candidates sends their request lines in runs,
+///  so the reader takes fewer turns of request lines and replies than it makes object reads.
+/// Why:
+///  The pass that reads every candidate's bytes before a commit lands costs 49.4 microseconds per candidate at 20,000
+///  files,
+///  and 47.3 of those microseconds are the round trip to the object reader:
+///  one write of one request line,
+///  one wake of `git cat-file --batch`,
+///  and one read of its reply.
+///  A run of request lines costs one round trip whatever number of names it carries,
+///  so the turns a pass takes are the work a read-ahead removes.
+#[test]
+fn a_pass_over_many_candidates_sends_their_request_lines_in_runs() {
+    let root: PathBuf = fixture("counted-read-ahead-turns");
+    let (repo, _base): (PathBuf, String) = committed_files(root.as_path());
+    for path in counted_paths() {
+        std::fs::write(repo.join(path.as_str()), format!("edit {path}\n")).expect("edit");
+    }
+    git(repo.as_path(), &["add", "--all"]);
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.clone());
+    let mut specs: Vec<OsString> = Vec::new();
+    for path in counted_paths() {
+        specs.push(OsString::from(path.as_str()));
+    }
+    let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
+    crate::policy_final_newline_canonical_objects::forget_every_judged_object();
+    candidate_reader::reset_blobs_read();
+    candidate_reader::reset_turns();
+    let outcome: PolicyOutcome = check_final_newline(
+        &mut ContentState::new(),
+        &lifecycle,
+        &mut facts,
+        Trigger::PreForward,
+        false,
+    );
+    let reads: usize = candidate_reader::blobs_read();
+    let turns: usize = candidate_reader::turns();
+    assert!(
+        matches!(&outcome, PolicyOutcome::Findings(found) if found.is_empty()),
+        "the pass finds nothing in canonical bytes"
+    );
+    assert_eq!(
+        reads, COUNTED_FILES,
+        "the pass reads each candidate's object once"
+    );
+    // A window of request lines is one turn, and the counted fixture is smaller than one window, so one turn serves it.
+    assert_eq!(
+        turns,
+        TURNS_BEFORE_THE_CANDIDATES + COUNTED_FILES.div_ceil(candidate_reader::READ_AHEAD_WINDOW),
+        "the request lines travel in runs of a window, so one round trip serves a whole window of objects"
     );
     remove(root.as_path());
 }
