@@ -6,6 +6,7 @@
  @module
  */
 
+import { NO_INDEX, } from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
 import {
   describe,
   expect,
@@ -20,6 +21,10 @@ import {
   imageName,
   isColumnWide,
   MAX_RENDER_SCALE,
+  MODE_IN_ORDER,
+  MODE_REPEAT,
+  MODE_SHUFFLE_ALL,
+  MODE_SHUFFLE_FOLDER,
   captureScale,
   pixelWidth,
   README_COLUMN_PX,
@@ -189,6 +194,67 @@ await describe({
           fn: async () => {
             expect(stateConditionHolds({ condition: 'playing', state: sampleState(), },),).toBe(false,);
             expect(stateConditionHolds({ condition: 'menu-open', state: sampleState(), },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'holds for a paused deck only while a track is selected and no audio plays',
+          fn: async () => {
+            expect(stateConditionHolds({ condition: 'paused', state: sampleState({ playing: false, },), },),)
+              .toBe(true,);
+            expect(stateConditionHolds({ condition: 'paused', state: sampleState({ playing: true, },), },),)
+              .toBe(false,);
+            expect(
+              stateConditionHolds({ condition: 'paused', state: sampleState({ current_index: NO_INDEX, },), },),
+            ).toBe(false,);
+          },
+        },),
+        it({
+          name: 'holds for the Licenses page and the narrow editor page only on their own routes',
+          fn: async () => {
+            expect(
+              stateConditionHolds({ condition: 'licenses-shown', state: sampleState({ route: 'Licenses', },), },),
+            ).toBe(true,);
+            expect(
+              stateConditionHolds({ condition: 'licenses-shown', state: sampleState({ route: 'Settings', },), },),
+            ).toBe(false,);
+            expect(
+              stateConditionHolds({ condition: 'editor-shown', state: sampleState({ route: 'TemplateEditor', },), },),
+            ).toBe(true,);
+            expect(
+              stateConditionHolds({ condition: 'editor-shown', state: sampleState({ route: 'Settings', },), },),
+            ).toBe(false,);
+          },
+        },),
+        it({
+          name: 'holds each mode condition for its own mode number and for none of the others',
+          fn: async () => {
+            const modes = [
+              [
+                'mode-repeat',
+                MODE_REPEAT,
+              ],
+              [
+                'mode-in-order',
+                MODE_IN_ORDER,
+              ],
+              [
+                'mode-shuffle-folder',
+                MODE_SHUFFLE_FOLDER,
+              ],
+              [
+                'mode-shuffle-all',
+                MODE_SHUFFLE_ALL,
+              ],
+            ] as const;
+            expect(new Set(modes.map(function numberOf([, mode,],) {
+              return mode;
+            },),).size,).toBe(modes.length,);
+            for (const [condition, own,] of modes) {
+              for (const [, other,] of modes) {
+                expect(stateConditionHolds({ condition, state: sampleState({ mode: other, },), },),)
+                  .toBe(other === own,);
+              }
+            }
           },
         },),
       ],

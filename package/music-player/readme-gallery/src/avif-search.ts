@@ -1,14 +1,15 @@
 /**
- Searching the AVIF settings of one captured PNG: the smallest file that still scores at least 90 in SSIMULACRA 2.
+ Searching the AVIF settings of one captured PNG: the smallest file that still scores at least the owner's bar
+ (`SSIMULACRA2_THRESHOLD`) in SSIMULACRA 2.
 
  The owner's rule of 2026-12-02 is literal: every candidate is encoded with `avifenc`, decoded back with `avifdec`,
  scored against the PNG capture with `ssimulacra2_rs`, and the settings kept are those of the **smallest** file that
  scores at least the threshold. The four axes searched are the encoder's own: quality (`-q`), speed (`-s`), chroma
  subsampling (`-y`) and the codec's tuning (`-a c:tune=`), plus the lossless setting, because on a capture drawn at
- three device pixels per CSS pixel no lossy setting reaches 90 at all (measured in this round: a 3000 by 2400 two-pane
- capture scored 88.75 at every lossy setting from quality 40 to quality 100, 4:4:4 included, and exactly 100 when
- lossless; a JPEG at quality 100 of the same image scores 88.36, so the ceiling belongs to the metric on crisp text,
- not to AVIF).
+ three device pixels per CSS pixel a lossy setting can stop short of the bar (measured on 2026-12-03, when the bar was
+ 90: a 3000 by 2400 two-pane capture scored 88.75 at every lossy setting from quality 40 to quality 100, 4:4:4
+ included, and exactly 100 when lossless; a JPEG at quality 100 of the same image scores 88.36, so the ceiling belongs
+ to the metric on crisp text, not to AVIF).
 
  The search is bounded and ordered, so one image costs a handful of encodes rather than a full grid:
 

@@ -76,13 +76,25 @@ export {
   type CaptureSession,
   type ExpectedImage,
 } from './capture-sessions.ts';
+export { pausedSteps, } from './capture-step-deck.ts';
 export {
+  trackMessageSteps,
+  trashSteps,
+} from './capture-step-notices.ts';
+export {
+  searchNoneSteps,
+  settingsAndLicensesSteps,
+} from './capture-step-pages.ts';
+export { playingSteps, } from './capture-step-playing.ts';
+export {
+  emptyLibrarySteps,
   narrowSteps,
-  playingSteps,
-  seekClick,
   templateNoneSteps,
   twoPaneSteps,
+} from './capture-step-sessions.ts';
+export {
   type CaptureStep,
+  seekClick,
 } from './capture-steps.ts';
 export {
   SHAPES,
