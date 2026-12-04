@@ -164,6 +164,11 @@ const ALLOWED_CODE: &[(&str, &str, &str)] = &[
         ".join(\"sockets.target.wants\")",
     ),
     (
+        "service/service_server_earlier_release_units.rs",
+        "sockets.target.wants",
+        ".join(\"sockets.target.wants\")",
+    ),
+    (
         "machine_route_facts/the_route_places.rs",
         ".wants",
         "\"/etc/systemd/system/multi-user.target.wants/zfs-zed.service\",",
