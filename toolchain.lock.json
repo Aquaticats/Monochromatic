@@ -609,6 +609,19 @@
       "options": {},
       "artifacts": {}
     },
+    "cargo:ssimulacra2_rs": {
+      "request": "cargo:ssimulacra2_rs@latest",
+      "version": "0.5.2",
+      "route": "cargo-binstall",
+      "bins": [
+        "ssimulacra2_rs"
+      ],
+      "env": {},
+      "options": {
+        "cargoNoDefaultFeatures": true
+      },
+      "artifacts": {}
+    },
     "cargo:monochromatic-lint": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "version": "0.5.2-alpha.31",
@@ -1693,5 +1706,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:e6554781e5780b7d70ff7e416f3686e6707cadd4c8b245108afcf7e310a4fd17"
+  "digest": "sha256:daf26a46b912d6da8453e6cb56545ac975ea7fe41705737cf70efa7f9db52640"
 }
