@@ -25,6 +25,21 @@
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 
+/// The words that make no merge at all when they are the first word of a `git merge`:
+/// `--abort`,
+/// `--continue` and `--quit` act on the merge that is open,
+/// and `--help` and `-h` print what `git merge` does and change nothing.
+/// Why:
+///  A wait in front of one of them would be a wait for the merge it is ending,
+///  or for a help page a person asked for in the middle of a merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WORDS_THAT_MAKE_NO_MERGE = ['--abort', '--continue', '--quit', '--help', '-h'];
+/// ```
+const WORDS_THAT_MAKE_NO_MERGE: &[&[u8]] =
+    &[b"--abort", b"--continue", b"--quit", b"--help", b"-h"];
+
 /// Whether the person asked for a merge commit even where a fast-forward is possible.
 ///
 /// In TS you'd write (pseudocode):
@@ -262,6 +277,81 @@ pub fn parse_merge_shape(region: &[OsString]) -> ParsedMerge {
         shape.message = Some(message);
     }
     return ParsedMerge::Supported(shape);
+}
+
+/// What:
+///  The whole command a person typed,
+///  `git merge` and the words after it,
+///  as one line names it,
+///  for the wait a command line this reader leaves to native Git waits in.
+/// Why:
+///   That wait names the command a person typed,
+///  and such a command line has no reference this reader could name;
+///  a line of `git merge` with no words at all is a merge of the branch's upstream too,
+///  so the name is built from the program word rather than only from the words after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const typed = ['git', 'merge', ...region].map((word) => lossyText(word)).join(' ');
+/// ```
+pub(crate) fn the_command_as_typed(region: &[OsString]) -> String {
+    // Each word as owned text, with bytes that are not text replaced; `Vec<String>` is the sibling of `Vec<&str>`,
+    //  which cannot hold text a command line built. The `git merge` the command is typed under comes first, because a
+    //  line holding no word of its own is still a merge.
+    let mut words: Vec<String> = Vec::with_capacity(region.len() + 1);
+    words.push(String::from("git merge"));
+    for word in region {
+        words.push(word.to_string_lossy().into_owned());
+    }
+    return words.join(" ");
+}
+
+/// What:
+///  Whether a command line this reader leaves to native Git makes no merge of its own,
+///  because its FIRST word is `--abort`,
+///  `--continue`,
+///  `--quit` or `--help`,
+///  or `-h`,
+///  and it must not wait for the merge that is open.
+/// Why:
+///   `--abort`,
+///  `--continue` and `--quit` act on the merge that is open,
+///  `--help` and `-h` print what `git merge` does and change nothing,
+///  and a person in the middle of a merge asks for the page for exactly that;
+///  a wait in front of any of them would make them wait a minute for something they did not ask to merge.
+///  Only the first word is read,
+///  because Git reads these as whole commands:
+///  one of the first three beside any other word is refused before it does anything
+///  (`fatal: --abort expects no arguments`,
+///  status 129,
+///  and the open merge untouched),
+///  and the wait in front of that refusal is what a person meets for `git merge -q --abort`.
+///  A word in another position is a value,
+///  as `-h` in `git merge -m -h ahead` is the message,
+///  so such a line merges and waits.
+///  Every other line Git reads as a merge waits,
+///  including a line that names no commit at all,
+///  which is how `git merge` and `git merge --ff-only` are typed,
+///  and such a line merges the branch's upstream;
+///  a malformed line pays the wait before native Git refuses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runsNoMergeOfItsOwn = WORDS_THAT_MAKE_NO_MERGE.includes(region[0]);
+/// ```
+pub(crate) fn runs_no_merge_of_its_own(region: &[OsString]) -> bool {
+    // The first word, as bytes; Git's own options are ASCII, so no other encoding can spell one of them.
+    let Some(first) = region.first() else {
+        return false;
+    };
+    let word: &[u8] = first.as_encoded_bytes();
+    // The words that make no merge, each of which Git reads only as the whole command.
+    for no_merge in WORDS_THAT_MAKE_NO_MERGE {
+        if word == *no_merge {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Option forms accepted,

@@ -32,18 +32,13 @@ export {
 export {
   type FailedStarts,
   type ReadFailedStarts,
-  batchInASetAsideRecord,
   failedStartsFileOf,
   failedStartsOf,
   failedStartsUnreadableLineOf,
   readsAsFailedStarts,
   removedFailedStarts,
-  setAsideAHeldFile,
-  setAsideFileOf,
-  setAsideLineOf,
-  setAsideMovedBackLineOf,
   wroteFailedStarts,
-} from './a-held-file-set-aside.ts';
+} from './a-held-files-failed-starts.ts';
 export {
   type TextOfAFile,
   parsedJSON,

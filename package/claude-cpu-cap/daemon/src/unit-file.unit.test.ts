@@ -54,6 +54,15 @@ await describe({
       },
     },),
     it({
+      name: 'starts the watcher in the report mode, which names a hook run that makes no progress and signals nothing',
+      fn: async function startsInReportMode() {
+        const service = sectionLines({ text: await readFile(UNIT, 'utf8',), section: 'Service', },);
+        // The word decides whether a hook run that makes no progress is ended; only a day of report lines may change it.
+        expect(service,).toContain('Environment=CPU_WATCH_HOOK_RUN_MODE=report',);
+        expect(service,).not.toContain('Environment=CPU_WATCH_HOOK_RUN_MODE=end',);
+      },
+    },),
+    it({
       name: 'never reaches a permanent failed state: no start limit in the unit section, no check before the daemon, and no restart of a clean exit',
       fn: async function neverGivesUp() {
         const text = await readFile(UNIT, 'utf8',);

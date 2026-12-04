@@ -7205,7 +7205,7 @@ service::service_fault fn note
 service::service_fault fn pinned_first_batch
 service::service_fault fn queued
 service::service_fault fn reach
-service::service_files_of_a_stopped_instance fn forget_stopped_instance
+service::service_files_a_gone_instance_left fn forget_stopped_instance
 service::service_files_of_a_stopped_instance fn journal_of_the_instance
 service::service_files_of_a_stopped_instance fn remove_journal_of_a_stopped_instance
 service::service_files_of_a_stopped_instance fn work_a_person_may_want
@@ -7606,6 +7606,7 @@ service::service_units_of_removed_worktrees field SweepOutcome::journals_removed
 service::service_units_of_removed_worktrees field SweepOutcome::stopped
 service::service_units_of_removed_worktrees field SweepOutcome::survey
 service::service_units_of_removed_worktrees fn stop_units
+service::service_units_of_removed_worktrees fn stop_units_of_a_gone_worktree
 service::service_units_of_removed_worktrees fn stop_units_of_gone_worktrees
 service::service_units_of_removed_worktrees struct SweepOutcome
 service::service_warm_request fn ask_running_service_to_warm
@@ -11095,10 +11096,10 @@ worktree_clone_mount_handler::sweep_preconditions fn pool_state
 worktree_clone_mount_handler::sweep_preconditions fn prepare
 worktree_clone_mount_handler::sweep_preconditions struct BootFacts
 worktree_clone_mount_handler::sweep_preconditions struct PreparedBoot
-worktree_clone_mount_handler::sweep_probe_record const BOOT_ID_PATH
-worktree_clone_mount_handler::sweep_probe_record enum ProbeRefusal
 worktree_clone_mount_handler::sweep_probe_record enum ProbeStanding
-worktree_clone_mount_handler::sweep_probe_record fn ProbeRefusal::message
+worktree_clone_mount_handler::sweep_probe_refusals const BOOT_ID_PATH
+worktree_clone_mount_handler::sweep_probe_refusals enum ProbeRefusal
+worktree_clone_mount_handler::sweep_probe_refusals fn ProbeRefusal::message
 worktree_clone_mount_handler::sweep_probe_record fn boot_identifier
 worktree_clone_mount_handler::sweep_probe_record fn probe_fingerprint_standing
 worktree_clone_mount_handler::sweep_probe_record fn probe_record_path

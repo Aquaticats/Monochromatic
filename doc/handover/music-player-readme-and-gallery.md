@@ -73,16 +73,28 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     starts over once both have left,
     and on Android follows a longer system accessibility timeout on API 29 and later.
     It reaches users only with the next music player release.
-    The pause is shown by window and Robolectric tests that failed first with the hold planted out;
-    on a device it is not shown yet:
-    an emulator check of the accessibility timeout runs from the branch's worktree
-    and writes `android-emulator-accessibility-timeout-check-2026-12-04.log`
-    in `~/temp/agent/music-player-apps-undo-pill-timer-pauses-while-in-use-2026-12-04-scratch/keep/`.
+    The pause is shown by window and Robolectric tests that failed first with the hold planted out,
+    and the accessibility timeout on the Pixel 9 Pro Fold emulator image
+    (4.7 s with no timeout set against 29.0 s at 30 s;
+    the Android README,
+    "How long the pill stays");
+    neither has been tried on a physical device.
     On API 26 to 28 the pill keeps its own 4 s,
     where Compose's wrapper that Material 3 calls keeps a message with a control until it is dismissed
     while touch exploration is on;
     following it there too is a proposal,
     not built.
+    A DeepSeek review of the merge found that every desktop projection rebuilt the feedback cards,
+    so a pill held through one was never released,
+    and that Android lost the stop when File details was shown again under its one id;
+    both reproduced red and are fixed on main (merge `d10875ac05`:
+    the desktop keeps one row model and rewrites rows in place),
+    and the Android platform call has its own tests (merge `89466edceb`).
+    Stated limits,
+    not built:
+    on Android a message shown again with the same id and the same text is equal,
+    so it is not reported again,
+    and a different id replacing a held pill gets a new surface that the round read as held only once the pointer moves.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:

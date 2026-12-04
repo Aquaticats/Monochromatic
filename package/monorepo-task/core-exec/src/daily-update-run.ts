@@ -13,10 +13,8 @@ import {
   type FileText,
 } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
-import {
-  runStep,
-  runSteps,
-} from './daily-update-run-steps.ts';
+import { runStep, } from './daily-update-run-one-step.ts';
+import { runSteps, } from './daily-update-run-steps.ts';
 import {
   selects,
   type UpdateGroup,
@@ -36,18 +34,18 @@ import type {
 
 export type {
   CommandOutcome,
+  CommandRun,
   DailyUpdateEffects,
   GroupReport,
+  HeldTools,
 } from './daily-update-run-types.ts';
 export {
   absoluteOf,
   relativeOf,
   restoreFiles,
 } from './daily-update-restore-files.ts';
-export {
-  runStep,
-  runSteps,
-} from './daily-update-run-steps.ts';
+export { runStep, } from './daily-update-run-one-step.ts';
+export { runSteps, } from './daily-update-run-steps.ts';
 
 /**
  Runs one group: checks that its files are clean, says so and does nothing on a machine that never had the group's
@@ -96,6 +94,7 @@ export async function runGroup({
           dirtyOwned.join(', ',)
         }. Commit or discard them and the next run picks the update up.`,
       ],
+      heldTools: [],
     };
   }
 
@@ -116,6 +115,7 @@ export async function runGroup({
         committed: [],
         commit: '',
         problems: [],
+        heldTools: [],
       };
     }
   }
@@ -194,6 +194,7 @@ async function landGroup({
       committed: [],
       commit: '',
       problems,
+      heldTools: stepResult.heldTools,
     };
   }
 
@@ -233,6 +234,7 @@ async function landGroup({
       committed: [],
       commit: '',
       problems,
+      heldTools: stepResult.heldTools,
     };
   }
 
@@ -263,6 +265,7 @@ async function landGroup({
       committed: [],
       commit: '',
       problems,
+      heldTools: stepResult.heldTools,
     };
   }
   return {
@@ -271,6 +274,7 @@ async function landGroup({
     committed: changed,
     commit: await effects.headCommit(),
     problems,
+    heldTools: stepResult.heldTools,
   };
 }
 
@@ -327,6 +331,7 @@ async function groupThrew({
     committed: [],
     commit: '',
     problems,
+    heldTools: [],
   };
 }
 
@@ -367,6 +372,7 @@ async function runGroupOrFailure({
       problems: [
         `${group.name}: the group threw before it changed anything, so nothing from it was landed: ${String(error,)}`,
       ],
+      heldTools: [],
     };
   }
 }

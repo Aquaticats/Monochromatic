@@ -10314,7 +10314,9 @@ and the handler runs it in two modes:
   reads the handler configuration,
   runs the checkout's propagation step,
   reads this boot's start probe record,
-  the pool and the checkout,
+  the pool,
+  the checkout,
+  and the checkout's covered entry,
   then runs one sweep;
 - `boot-reconcile`,
   which step 19's unit starts,
@@ -10521,6 +10523,40 @@ because one malformed clone must not leave every later clone unmounted;
 a listing that stopped does end it,
 and the clones it already attached keep their mounts.
 
+#### The checkout's covered entry verified before the first attach
+
+The covered entry is the last of those checks,
+after the pool's and the checkout's own states admit,
+and before the sweep reads any clone's mount intent
+(`src/native/worktree_clone_mount_handler/sweep_covered_entry.rs`):
+one read of the entry at the checkout path,
+with the account the folder above it is on,
+and the verdict those two make.
+The account is that folder's,
+because the design's measured condition is that the entry is the account's and
+every folder above the entry's parent is one the account cannot write,
+and no configuration key pins a user id in this build.
+
+An entry whose immutable flag is clear,
+one that is no directory,
+one another account owns,
+and a proof the filesystem cannot make all refuse the run with the verdict's own sentence:
+no clone is attached,
+no receipt is filed,
+and the sweep publishes no readiness.
+`unknown` admits nothing here,
+which is what the pool's and the checkout's three states already do.
+
+A mount standing at the checkout path only reports,
+because a mount holds the path,
+and the verdict reads the flag while the checkout is unmounted:
+the sweep walks the mounted checkout to reach its slots,
+so that is the answer a sweep meets whenever its own prerequisites hold,
+and refusing it would refuse every attach the route exists for.
+The gate of a boot therefore reports that one reading,
+and a check that must speak about the flag needs the entry read before the checkout's own mount,
+which no command of this release does.
+
 #### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's texts live in `src/native/checkout_boot_units/`,
@@ -10544,7 +10580,10 @@ and `zfs-root write-boot-units` is the one command that writes them:
   and one file of the install plan.
 - The immutable covered entry of the checkout underlay and its verdict,
   in `src/native/checkout_underlay_entry/`,
-  which an attach verifies before it serves a clone.
+  which an attach verifies before it serves a clone:
+  a sweep's head reads it before its first attach,
+  and refuses the answers that prove the entry unprotected,
+  as "The checkout's covered entry verified before the first attach" states.
 
 `zfs-root write-boot-units --checkout <path>` writes every file above,
 in the order this section lists them,
@@ -12114,22 +12153,46 @@ which is the owner's answer of 2026-12-04
 `--edit`,
 an abbreviation Git accepts,
 a merge of several commits,
+`git merge` or `git merge --ff-only` typed with no commit at all,
+which merges the remote-tracking branch the current branch is configured to use as its upstream
+(`git-merge(1)`,
+`<commit>...`),
+a commit word that is not UTF-8 text,
+which this reader reads as the merge's commit and cannot turn into a text reference,
+so the command goes to Git and Git answers that the word is not something it can merge,
 and every other option it does not read,
 and such a command never becomes a merge this wrapper made.
-So it waits under the same bound and with the same lines as a merge the wrapper completes,
+So a line of `git merge` that Git reads as a merge waits under the same bound as a merge the wrapper completes,
 and then the whole command is passed to native Git unchanged,
-with nothing saved and no side reference made for it:
-a merge that ends inside the wait lands as Git lands it on a free checkout,
+with nothing saved and no side reference made for it.
+Its own lines say what becomes of that command rather than of a saved merge:
+they name the merge that stands with its `MERGE_HEAD` and the paths it left unmerged,
+they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+they say Git runs this command on the checkout that merge leaves when it ends within the wait,
+and they say Git refuses it on the checkout the open merge still holds when it does not;
+neither ending promises the merge itself,
+because Git can refuse the whole command for a reason of its own,
+as it does for a commit word it cannot resolve.
+So a merge that ends inside the wait lands as Git lands it on a free checkout,
 and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
 which beside a merge still open is Git's own refusal,
 with status 128,
 `error: Merging is not possible because you have unmerged files.`,
 `fatal: Exiting because of an unresolved conflict.` and nothing changed.
-A command on the merge that is open names no commit to merge,
-so `git merge --abort`,
-`git merge --continue` and `git merge --quit` reach native Git at once,
-as they do without the wait:
-a wait in front of them would make a person wait a minute to drop a merge they have decided against.
+A line whose FIRST word makes no merge of its own reaches native Git at once,
+as it does without the wait:
+`git merge --abort`,
+`git merge --continue` and `git merge --quit` act on the merge that is open,
+and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+which is what a person in the middle of a merge asks for.
+Only the first word is read,
+because Git reads those five words only as the whole command:
+a word in another position is a value,
+as `-h` in `git merge -m -h <branch>` is the message,
+so that line merges and waits.
+One of the first three beside any other word waits the same minute and then meets Git's own refusal,
+`fatal: --abort expects no arguments` with status 129 and the open merge untouched,
+because the wrapper reads the first word alone and Git refuses that shape as a whole.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,

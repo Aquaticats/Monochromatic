@@ -254,7 +254,9 @@ class FeedbackHostStateTest {
     // What:     `fun anIndefiniteRecommendedTimeoutKeepsThePill` checks the platform's "indefinite" answer.
     // Why:      `getRecommendedTimeoutMillis` answers `Int.MAX_VALUE` when the user asked for no timeout, which the
     //           Compose wrapper hands on as `Long.MAX_VALUE`; the pill must then stay until it is dismissed rather than
-    //           overflow its expiry.
+    //           overflow its expiry. The clock starts one millisecond below the largest value here, because a plain sum
+    //           of that show time and `Long.MAX_VALUE` wraps to a negative clock value, so the case fails when the
+    //           expiry stops saturating.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -263,14 +265,14 @@ class FeedbackHostStateTest {
     /** Confirms an indefinite platform timeout keeps the pill visible with a saturated expiry until dismissed. */
     @Test
     fun anIndefiniteRecommendedTimeoutKeepsThePill() {
-        nowMs = 0L
+        nowMs = Long.MAX_VALUE - 1L
         val host = FeedbackHostState(
             clockMs = { nowMs },
             recommendedTimeoutMs = { _, _ -> Long.MAX_VALUE },
         )
         host.showFeedback(noticeMessage("notice-a"))
         assertEquals(Long.MAX_VALUE, host.queue.nextExpiryMs())
-        assertEquals(listOf("notice-a"), host.queue.expire(nowMs = Long.MAX_VALUE - 1L).visible().map { it.id })
+        assertEquals(listOf("notice-a"), host.queue.expire(nowMs = Long.MAX_VALUE).visible().map { it.id })
         host.dismiss("notice-a")
         assertNull(host.queue.nextExpiryMs())
     }

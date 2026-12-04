@@ -32,6 +32,18 @@ the evidence behind the settings is in
   `src/samples.ts`,
   `src/streak.ts`:
   the pieces a pass uses.
+- `src/hook-run-watch.ts`:
+  the test for a hook run that makes no progress,
+  the two signals that end it,
+  and the one line each writes.
+- `src/hook-run-counters.ts`:
+  one member of a run,
+  the set a run is,
+  whether the set moved since the last reading,
+  and the start-time check a signal waits for.
+- `src/hook-run-ending.ts`:
+  the word that chooses between reporting and ending (`CPU_WATCH_HOOK_RUN_MODE`),
+  and the one boundary a signal leaves through.
 - `src/io-weight.ts`:
   re-applies the cgroup's default IO weight (10,
   against the kernel default of 100) every pass,
@@ -300,26 +312,119 @@ the pass is not delayed,
 and one line `NOTIFICATION-NOT-SENT` names what the executable reported.
 A machine with no notification server therefore loses the popup and keeps everything else.
 
-### What the session watch does not do
+### A hook run that makes no progress
 
-It ends no process and signals none.
-It reads,
-logs and tells.
-
-The owner has decided that a hook which makes no progress may be ended by this watcher,
-once its test for a hook run is
-exact and once a window and a number of bytes are measured and chosen
+The owner's answer of 2026-12-04 makes this watcher the program that ends a hook run which makes no progress
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Three answers of the owner,
-recorded at 2026-12-04T05:48:50-05:00").
-The test is exact now (the false positive the answer named,
-a server that starts late reading as a hook run,
-is gone),
-and the progress real hook runs make is measured
-(`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`),
-but no window and no number of bytes is chosen yet:
-until the owner picks one,
-nothing here kills.
+recorded at 2026-12-04T05:48:50-05:00"),
+and the test below is the session's determination from the measurement that answer asked for
+(the same page,
+"A hook run makes no progress when nothing of it moved across two of the watcher's own intervals").
+The ending writes one line that names the session,
+the process and why,
+and it ends the run's descendants with it.
+
+#### When a run makes no progress
+
+A run is judged as the set it is ended as:
+the hook's own process and every descendant of it alive at the reading,
+each named by its process number and its start time,
+because a number alone is given back to a later process.
+The set made progress when any member's counters moved or when the set's members changed,
+and it made none when the same members show the same counters.
+
+The counters are the kernel's own,
+read from the files that own them:
+`rchar` plus `wchar` of `/proc/<pid>/io`,
+the bytes the process asked the kernel to read and write,
+and `utime` plus `stime` of `/proc/<pid>/stat`,
+the ticks it was scheduled for.
+The time a process inherits is kept in its own fields,
+`cutime` and `cstime`,
+and the watcher reads neither:
+`utime` and `stime` are the process's own,
+so a child that works moves the child's ticks and never its parent's.
+The bytes are not separable that way:
+`/proc/<pid>/io` is the thread group's file,
+and the kernel adds a child's bytes to its parent's totals at the moment that child is waited for,
+so a parent's byte counters jump by a child's bytes then.
+That is movement of the set,
+which is progress,
+and the watcher never compares a living process's own ticks against the `c*` fields,
+where a dead child's work would stand in for it.
+
+Nothing is typed as a threshold:
+the test is an equality of two readings of counters the kernel keeps,
+across two of the watcher's own intervals in a row,
+so the only clock is the watcher's own interval
+(`HOOK_RUN_QUIET_INTERVALS` in `src/constants.ts`).
+The count of two cites the measurement of the progress real hook runs make on this host,
+1,011 real hook runs and one planted stand-in that only sleeps,
+read every 20 ms for 20 minutes
+(`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`):
+with one interval one of those 1,011 runs would have been ended,
+a `Stop` hook whose counters stood still for 2,010 ms before it finished its work,
+with two none,
+and the stand-in is ended either way.
+
+#### How it ends
+
+- The pass that judged the run sends the ordinary end signal,
+  `SIGTERM`,
+  to every member of the set.
+- The watcher's next pass sends the signal that cannot be refused,
+  `SIGKILL`,
+  to each member that is still the same process.
+  It decides that from the record it kept and not from a fresh reading of the session,
+  so a program the hook started and left behind is still killed after the run's own process has gone.
+  There is no wait of the watcher's own between the two and no number of seconds.
+- The pass that judged it writes one line at `warn`:
+  `HOOK-RUN-ENDED session <pid> run <pid> (<program>) made no progress for 2 intervals of 2000 ms; sent SIGTERM to 3 processes: <pid> (<program>), ...`,
+  and the pass that could not be refused writes `HOOK-RUN-KILLED` in the same shape.
+  A signal the kernel refused is named in that same line as refused,
+  with the system's own reason,
+  and is never counted as sent.
+- A run one of whose processes cannot be read is never judged and never ended,
+  and one line `HOOK-RUN-CANNOT-TELL` names it and the file that refused.
+- Each signal is sent only after the member's start time has been read again and found to be the one the run
+  was judged by,
+  so a process number the kernel gave to another process in between is not signalled.
+  The number was first judged a member of this run by the pass's own process table,
+  so a descendant table entry and a reading that disagree about a start time leave the run one the watcher
+  cannot tell rather than one it ends.
+  What that leaves open is the time between that read and the kernel taking the signal,
+  and node offers no handle on a process that closes that gap.
+
+#### The two modes, and what the test gives up
+
+One word where the unit starts the watcher chooses what happens,
+`Environment=CPU_WATCH_HOOK_RUN_MODE` in `systemd/claude-cpu-watch.service`:
+
+- `report`,
+  the mode the repository's unit file names,
+  writes the line it would write,
+  `HOOK-RUN-WOULD-END` at `info` and then `HOOK-RUN-WOULD-KILL`,
+  and signals nothing.
+- `end` ends the run as described above.
+
+The word stays `report` because the measurement covered twenty minutes of one day:
+a day of report lines from every real session is read before anyone changes it to `end`.
+
+Two limits the test gives up,
+both named in the determination:
+
+- A run that moves even one byte or uses even one tick of processor time in each interval is never ended.
+  It is not established that the runs of 2026-12-02 ever stood still,
+  so this test does not promise that pile would have been ended.
+- A hook that waits longer than two intervals for something outside its own processes is ended:
+  a network answer,
+  a person's answer,
+  or a lock another program holds.
+  None of the 1,011 measured runs did.
+  `doc/hooks-that-wait-by-design-2026-12-04.md` lists the hook commands this repository's plugins
+  register and the ones in this workstation's settings that can wait that long on purpose,
+  each with the file and line that shows the wait.
 
 The unit is not restarted by a change to this package;
 the coordinating session restarts `claude-cpu-watch.service` after a merge,

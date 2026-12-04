@@ -122,8 +122,8 @@ const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &st
     ),
     (
         "invocation/management_service_stop_units_of_removed_worktrees.rs",
-        "\"XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose units could be looked at; run it \
-         from a login session\",",
+        "\"XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; \
+         run it from a login session\",",
         WhatALineDoesWithAPlace::OnlySaysTheName,
         "is the refusal a person reads when this session names no runtime directory, and reads nothing",
     ),
