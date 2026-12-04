@@ -864,7 +864,7 @@ await describe({
              The line without the spaces before its first word.
              */
             const trimmed = line.trimStart();
-            if (!trimmed.startsWith(field) || !trimmed.endsWith(ending))
+            if ((!trimmed.startsWith(field)) || (!trimmed.endsWith(ending)))
               return;
             named.push({
               file: name,
