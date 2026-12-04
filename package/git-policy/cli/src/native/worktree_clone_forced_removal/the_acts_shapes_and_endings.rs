@@ -46,6 +46,7 @@ use crate::worktree_clone_forced_removal::the_journal_entry_of_one_ending::the_l
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
+    the_job_to_end_and_the_line_again,
     what_the_removal_has_changed,
     why_no_count_ends_it,
 };
@@ -570,6 +571,14 @@ fn the_request_it_could_not_serve(
 ///  The command word is another program's text,
 ///  and it enters the line through the escape for the parenthesis the sentence puts around it
 ///  (`AGENTS.md` rule `SYB`).
+///  One half of the set owes a person the line to run again:
+///  a locked holder of the unit the command itself runs in is freed by ending it,
+///  and the owner's answer of 2026-12-02 has the refusal name the job and the line
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  the section "A two-force removal stops and names its own shell").
+///  The line is the one the refusal for the command's own shell prints,
+///  and `the_job_to_end_and_the_line_again` builds it from the same slot,
+///  so the two refusals say it one way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -582,7 +591,7 @@ pub(super) fn the_refusal_of_a_holder_a_half_spares(
     changed: WhatTheRemovalHasChanged,
 ) -> String {
     return format!(
-        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended.\n{}",
+        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended.\n{}{}",
         holder.proved.pid,
         shown_so_it_cannot_rewrite_the_line(
             holder.command.as_str(),
@@ -592,7 +601,8 @@ pub(super) fn the_refusal_of_a_holder_a_half_spares(
         the_points(holder),
         holder.how.said(),
         why_no_count_ends_it(half, holder.spared_by_group.as_str()),
-        what_the_removal_has_changed(slot, changed)
+        what_the_removal_has_changed(slot, changed),
+        the_job_to_end_and_the_line_again(slot, half)
     );
 }
 

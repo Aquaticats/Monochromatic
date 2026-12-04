@@ -7306,8 +7306,9 @@ takes one of two routes on its kind of holder:
   and its report names the unit it stopped and the `systemctl --user start` line
   that starts it again,
   which the journal keeps as one `unit-stopped` entry of the same words.
-  A locked holder that is a task of the unit the command itself runs in is refused by
-  name instead,
+  A locked holder that is a task of the unit the command itself runs in is refused,
+  with the holder named and the same `git worktree remove --force --force` line
+  the refusal for the command's own shell prints,
   so the stop is never made for the unit the removal runs in.
   The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,

@@ -35,13 +35,13 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
 };
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::process_session_record::ProcessRecord;
-use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_points;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::APathHolderTheCommandsNamespaceHas;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     a_holder_that_would_not_end,
+    the_line_to_run_again,
     what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
@@ -198,22 +198,6 @@ pub(super) fn the_sentence_before_the_plan(
         said,
         what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
     );
-}
-
-/// The line a person runs again to attempt the same removal,
-/// for a slot spelled as a shell word.
-/// Why:
-///  A refusal is only useful if it names the very words to type,
-///  and the person's command is the removal this refusal came from:
-///  two forces are the count this arm is reached at,
-///  and no other does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const line = `git worktree remove --force --force ${quoted(slot)}`;
-/// ```
-fn the_line_to_run_again(slot: &str) -> String {
-    return format!("git worktree remove --force --force {}", quoted(slot));
 }
 
 /// What:
