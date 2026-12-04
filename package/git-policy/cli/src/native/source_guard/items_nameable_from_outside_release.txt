@@ -40,6 +40,13 @@
 #       below take their lines. No release code changed with them, so nothing here was published that a build of
 #       0.6.1-alpha.51 did not already publish.
 #
+# What changed on 2026-12-04, in the round that makes a merge saved beside an open merge again: one name joined
+#       the list and none left it. `merge::merge_isolation_journal` gained the field that keeps the ref a saved
+#       merge's later command resolves (`MergeIntent::typed_ref`), and it is published because the executable's
+#       own control target builds a record of the earlier shape by hand, as it builds every other record of that
+#       shape. Every other name the round added takes `pub(crate)`, because nothing outside this crate reads it:
+#       the recovery's own make-again module, the ref a save keeps, and the line it prints.
+#
 # What changed on 2026-12-04, in the round that lets a commit start its own service: sixteen names joined
 #       the list and none left it. `landing::service_route` gained the field that names what starting the server
 #       itself needs (`Route::host`, of the published type `service::service_host_of_a_worktree struct ServiceHost`)
@@ -5321,6 +5328,7 @@ merge::merge_isolation_journal field MergeIntent::owner
 merge::merge_isolation_journal field MergeIntent::repository_root
 merge::merge_isolation_journal field MergeIntent::side_ref
 merge::merge_isolation_journal field MergeIntent::target_ref
+merge::merge_isolation_journal field MergeIntent::typed_ref
 merge::merge_isolation_journal fn carry_finished
 merge::merge_isolation_journal fn encode_merge_intent
 merge::merge_isolation_journal fn intent_directory
@@ -13607,3 +13615,36 @@ worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan struct A
 worktree_copying::worktree_copy_install struct DestinationClaim
 worktree_copying::worktree_copy_install struct Installed
 worktree_copying::worktree_copy_install struct Preflight
+
+# What changed on 2026-12-04, in the round that added the root mode which writes the boot and shutdown units: twenty-one
+#       names joined the list and none left it, all of them added by dbde886b80. Every mode of
+#       `src/native/worktree_clone_mount_handler/` publishes the same three parts, and this one publishes them the same
+#       way: its entry point and the entry point a control drives (`write_boot_units_mode`'s `run` and `run_with`), the
+#       places one run reads and writes with their fields and the constructor for the installed ones, the refusal type
+#       its callers read and the one method that writes it in words, the two plan-writing functions a control drives on
+#       their own and the read that decides what one file needs, the flag it adds to the mode grammar, and the request
+#       type the published `HandlerMode` carries (its three fields are read by the mode and by
+#       its controls, and a field of a published request type stays `pub` as `RecordCheckoutRequest`'s do). The two
+#       words `checkout_boot_units::boot_unit_names` gained are there because that module spells what every unit line
+#       carries and a control holds them equal to the mode grammar's own pair.
+worktree_clone_mount_handler::write_boot_units_mode field WriteBootUnitsPlaces::record
+worktree_clone_mount_handler::write_boot_units_mode field WriteBootUnitsPlaces::unit_root
+worktree_clone_mount_handler::write_boot_units_mode fn WriteBootUnitsPlaces::installed
+worktree_clone_mount_handler::write_boot_units_mode fn run
+worktree_clone_mount_handler::write_boot_units_mode fn run_with
+worktree_clone_mount_handler::write_boot_units_mode struct WriteBootUnitsPlaces
+worktree_clone_mount_handler::write_boot_units_mode_refusals enum WriteBootUnitsFailure
+worktree_clone_mount_handler::write_boot_units_mode_refusals fn WriteBootUnitsFailure::message
+worktree_clone_mount_handler::write_boot_units_mode_writing const UNIT_FILE_MODE
+worktree_clone_mount_handler::write_boot_units_mode_writing enum WhatOneFileNeeds
+worktree_clone_mount_handler::write_boot_units_mode_writing fn target_of
+worktree_clone_mount_handler::write_boot_units_mode_writing fn what_each_file_needs
+worktree_clone_mount_handler::write_boot_units_mode_writing fn write_each
+worktree_clone_mount_handler::write_boot_units_mode_writing fn write_one
+worktree_clone_mount_handler::handler_mode_words const PRINT_OPTION
+worktree_clone_mount_handler::handler_mode_arguments_requests field WriteBootUnitsRequest::checkout
+worktree_clone_mount_handler::handler_mode_arguments_requests field WriteBootUnitsRequest::print
+worktree_clone_mount_handler::handler_mode_arguments_requests field WriteBootUnitsRequest::replace
+worktree_clone_mount_handler::handler_mode_arguments_requests struct WriteBootUnitsRequest
+checkout_boot_units::boot_unit_names const PROGRAM_WORD
+checkout_boot_units::boot_unit_names const ROOT_GROUP_WORD

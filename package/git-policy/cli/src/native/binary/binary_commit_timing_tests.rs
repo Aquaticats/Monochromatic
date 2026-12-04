@@ -2795,6 +2795,102 @@ fn a_service_stopped_by_a_signal_sends_its_exit_on_the_native_socket() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A service whose standard error is a plain file keeps the line it prints as it exits in that file,
+///  beside the entry the journal's socket took.
+/// Why:
+///  A run of the unmerged branch of this rebuild (issue 6386) met the loss this control mends:
+///  a service whose standard error was a file left a log holding `started` and `ready` and no exit line,
+///  because the signal handler sent the exit to the journal alone,
+///  and the sink wrote the plain line of every other entry.
+///  A person reading that file after a failed commit read a log that stopped before the reason.
+///  The same control passed in a container that holds no journal socket,
+///  so the file kept the plain line there by another route and the loss reached the branch unseen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = start({ stderr: file, journalSocket: standIn });
+/// stop(service, 'SIGTERM');
+/// expect(journal.received('exiting ')).toHaveLength(1);
+/// expect(fileLines().filter((line) => line.includes('exiting reason=signal-15'))).toHaveLength(1);
+/// ```
+#[test]
+fn a_service_whose_error_is_a_file_keeps_its_exit_beside_the_journal_entry() {
+    let fixture: Fixture = fixture("timing-file-beside-journal");
+    let name: String = format!("timing-file-beside-journal-{}", std::process::id());
+    let places: Places = Places {
+        socket: runtime_for(name.as_str()).join("monochromatic-git-policy-cli/file-beside.sock"),
+        log: fixture.root.join("file-beside.log"),
+    };
+    let (journal, environment) = native_journal(&places, "file-beside");
+    // A service the wrapper starts has no journal stream: a manager sets `$JOURNAL_STREAM` and nothing else does, so the
+    //  control leaves the variable out and the service's standard error is the plain file alone.
+    let without_the_stream: Vec<(&'static str, String)> = environment
+        .into_iter()
+        .filter(|(variable, _value)| {
+            return *variable != git_policy_cli::journald_native::STREAM_VARIABLE;
+        })
+        .collect();
+    let mut service: Held = spawn_service_with_environment(
+        fixture.root.as_path(),
+        &places,
+        SAFETY_IDLE_SECONDS,
+        &[],
+        without_the_stream.as_slice(),
+    );
+    // The socket answers once the service binds it, and `ready` follows, so the file holds the service's own start before
+    //  the stop, and what the control reads after it is the exit line beside the lines already there.
+    let prefix: &str = git_policy_cli::service_timing::LOG_PREFIX;
+    let ready: String = format!("{prefix}ready");
+    let before: String = log_until(&places.log, ready.as_str());
+    assert!(
+        before.contains(format!("{prefix}started").as_str()),
+        "the file holds the service's start: {before}"
+    );
+    let pid: libc::pid_t = libc::pid_t::try_from(service.0.id()).expect("a process number");
+    // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
+    assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
+    let status = exit_of(&mut service, PATIENCE);
+    assert_eq!(status.signal(), Some(libc::SIGTERM), "{status:?}");
+    let reason: String = format!("exiting reason=signal-{} ", libc::SIGTERM);
+    let entries = journal.received(|found| {
+        return found.iter().any(|entry| {
+            return entry.get("MESSAGE").is_some_and(|message| {
+                return message.starts_with("exiting ");
+            });
+        });
+    });
+    let exit = entries
+        .iter()
+        .find(|entry| {
+            return entry.get("MESSAGE").is_some_and(|message| {
+                return message.starts_with("exiting ");
+            });
+        })
+        .expect("the journal took the exit");
+    assert!(exit["MESSAGE"].starts_with(reason.as_str()), "{exit:?}");
+    let file: String = std::fs::read_to_string(&places.log).expect("log");
+    let stops: Vec<&str> = file
+        .lines()
+        .filter(|line| {
+            return line.contains("exiting reason=signal-");
+        })
+        .collect();
+    assert_eq!(
+        stops.len(),
+        1,
+        "the file keeps the exit once, as it keeps every other line: {file}"
+    );
+    assert!(stops[0].contains(reason.as_str()), "{}", stops[0]);
+    assert!(
+        file.lines().all(|line| {
+            return !line.starts_with('<');
+        }),
+        "a plain file carries no journal's priority prefix: {file}"
+    );
+    remove_settled(&fixture);
+}
+
 /// A journal that is not listening costs no line:
 /// the service writes it to standard error,
 /// with the priority prefix the

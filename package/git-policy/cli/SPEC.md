@@ -9353,10 +9353,10 @@ a Zig project cache (`.zig-cache`,
 left out of a copy as a cache) and uv virtual environments (no project of this repository has
 one).
 
-#### The clone route's repair and its watches, built and reached by no command
+#### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end
-(`finish_the_add` in `src/native/worktree_clone_add_route/add_route_run.rs`),
+(`finish_the_add` in `src/native/worktree_clone_add_route/add_route_run_end.rs`),
 through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` where a lock and a `node_modules` are there,
 the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
@@ -9364,17 +9364,21 @@ and the mise launchers'.
 That runs only where the route serves the add,
 which plan step 19's migration makes possible,
 and the repair is the copy route's own.
-What plan step 21 builds is reached by no command:
+The end of that add then asks whether the slot still names the directory object the record holds:
 
 - `src/native/worktree_clone_watch_rebinding/` decides whether the slot's path names another directory object
   than the one the registration recorded,
   because an inotify watch belongs to the directory object it was set on and a mount over the slot covers it,
   and writes the sentence naming the watches a person must reopen.
   It never reopens another process's watch and never stops Git's fsmonitor daemon.
+  The add's end prints that sentence once,
+  after the repair and before it writes the record's last phase.
+  Where the comparison cannot read the record's object or the slot,
+  it prints one line saying so instead.
+  Neither changes the add's status or its records:
+  a line said to a person is the wrapper's whole part of that repair.
 - The skip of the separate ignored-file copy after a successful clone fill is not built:
   every rung still copies the ignored files.
-
-The wiring step is the one that calls the comparison after the fill.
 
 ### The descriptor mount of a ZFS worktree clone
 
@@ -10511,10 +10515,10 @@ because one malformed clone must not leave every later clone unmounted;
 a listing that stopped does end it,
 and the clones it already attached keep their mounts.
 
-#### The boot and shutdown units, built and reached by no command
+#### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's texts live in `src/native/checkout_boot_units/`,
-and no command writes one of them:
+and `zfs-root write-boot-units` is the one command that writes them:
 
 - `reconcile-git-worktree-clone-mounts.service`:
   `Type=oneshot`,
@@ -10536,10 +10540,61 @@ and no command writes one of them:
   in `src/native/checkout_underlay_entry/`,
   which an attach verifies before it serves a clone.
 
-No command installs any of it:
+`zfs-root write-boot-units --checkout <path>` writes every file above,
+in the order this section lists them,
+at the paths systemd reads:
+
+- It proves the checkout first.
+  The route's record under `/var/lib/monochromatic-git-policy-cli/` holds the
+  path a root run proved against the kernel,
+  the mode refuses when nothing stands there or when the record names another
+  checkout,
+  and its refusal names `record-checkout` as the way forward.
+- It builds every text with `install_plan` before it writes one,
+  so a value a systemd line cannot carry answers the plan's own refusal and
+  nothing is written:
+  no file of a half-built plan,
+  and the propagation pair never beside a gate
+  whose text lacks `ExecReload=`.
+- It writes no file outside `/etc/systemd/system`.
+  A plan path outside that folder is refused as this build's own defect.
+- A file that already holds this build's text is left alone and answered as
+  standing,
+  so a setup run that runs twice changes nothing;
+  a file another writer left,
+  a hand edit or an older release's,
+  answers a refusal that names it and every other file is left unwritten,
+  and `--replace` is the one way this build's text is written over it.
+- `--print` answers the same texts,
+  each after its path,
+  and writes nothing,
+  which is the list `doctor`'s boot setup check compares with what stands.
+- The gate's key lines name no key-loading unit in this build,
+  because no reader of a dataset's encryption root exists outside the pool read
+  this mode does not make;
+  `doctor` reports whether the machine has such a unit,
+  and a machine with one gets a gate that can run before the key is loaded,
+  which the provider drop-in's reload repairs after `zfs mount -a`.
+- No nested dataset's unit is written either,
+  because no reader inventories the datasets whose mountpoint lies inside the
+  checkout.
+  The five files of the route are what this mode writes.
+
+It loads nothing,
+enables nothing and installs nothing:
+`systemctl daemon-reload`,
+`systemctl enable --now reconcile-git-worktree-clone-mounts.service` and the
+install of the root-owned file every unit line starts stay the person's acts,
+and the help row and the mode's own answer both say so.
+The mode runs no `systemctl` and starts no unit.
+
+What stays unwired:
 `doctor` prints the root-once commands and runs none,
-no release writes a unit file,
-and `zfs-root shutdown-unmount` answers with the refusal that names plan step 19.
+no release installs the root-owned file,
+the ZED link or the configuration,
+the checkout record is written by `record-checkout` rather than installed,
+and `zfs-root shutdown-unmount` answers with the refusal that names plan step
+19.
 
 ##### The shutdown pass, built and reached by no command
 
@@ -11872,7 +11927,8 @@ One cause is the owner's explicit exception to "Commits should never fail.":
 a commit whose admission record cannot be written is refused,
 and the sentence names that folder and the operating system's answer there
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"A commit whose admission record cannot be written is refused, and the refusal names the cause",
+"A commit whose admission record cannot be written is refused,
+and the refusal names the cause",
 issue 6289).
 A commit that names a conflicted path is not a refusal:
 owner,
@@ -11983,9 +12039,20 @@ nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,
 and the next git command in the worktree lands it once that merge is aborted.
 A conclusion moves the branch,
-so a merge that is concluded instead cannot land as it was saved:
-that command keeps its commit on the side ref it was saved on and says where it is,
+and the record of a merge saved this way keeps the ref that was typed,
+so that command also works out,
+apart from the checkout,
+whether that ref as it now stands merges cleanly into the branch the conclusion made:
+when it does,
+the command lands a merge of that ref on the new head,
+removes the side reference,
+and leaves the commit saved first unreferenced;
+when it would conflict,
+or that ref names nothing any more,
+or a file the second merge would write holds the person's own bytes,
+it starts nothing and keeps the saved commit on the side ref it was saved on and says where it is,
 which is the ending this specification already allows for a branch that moved under a command.
+A record written before this ending existed names no ref and takes that same ending.
 Until the open merge ends no command installs it,
 because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 The merge that is open is never touched:
@@ -12003,9 +12070,11 @@ a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
 and after the minute their merge is saved beside the checkout,
-ready to land once they abort their own and kept on its side ref,
+ready to land once they abort their own,
+and made again on the head their conclusion makes when they conclude it,
+kept on its side ref,
 named,
-once they conclude it.
+only where what they typed would conflict there.
 What that costs them is the whole of this:
 the minute of the wait,
 the record and the side reference that stand in the checkout until they finish their own merge,
