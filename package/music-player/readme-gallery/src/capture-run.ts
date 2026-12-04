@@ -28,6 +28,12 @@ export const LIBRARY_DIRECTORY: string = LIBRARY_ROOT_NAME;
 export const LOOSE_LIBRARY_DIRECTORY = 'loose-library';
 
 /**
+ Directory of the library copies the trash view opens, one per colour scheme below it. Move to trash takes its file out
+ of the library, so that session opens a copy of the gallery library and no other session sees a track missing.
+ */
+export const TRASH_LIBRARY_DIRECTORY = 'trash-library';
+
+/**
  Directory of the empty library below the run's output root.
  */
 export const EMPTY_LIBRARY_DIRECTORY = 'empty-library';

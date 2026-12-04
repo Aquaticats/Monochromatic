@@ -18,7 +18,8 @@ import {
   SCHEMES,
   VIEWS,
 } from './capture-plan.ts';
-import { narrowSteps, playingSteps, twoPaneSteps, } from './capture-steps.ts';
+import { playingSteps, } from './capture-step-playing.ts';
+import { narrowSteps, twoPaneSteps, } from './capture-step-sessions.ts';
 import { expectedImages, imagesNeedingDisplayWidth, SESSIONS, } from './capture-sessions.ts';
 import { SHAPES, } from './window-shapes.ts';
 
@@ -249,7 +250,21 @@ await describe({
               .map(function viewOf(step,) {
                 return step.view;
               },);
-            expect(shots,).toEqual(['library', 'menu', 'hints', 'search', 'settings',],);
+            expect(shots,).toEqual([
+              'library',
+              'menu',
+              'hints',
+              'search',
+              'settings',
+              'licenses',
+              'copy',
+              'details',
+              'mode-repeat',
+              'mode-shuffle-folder',
+              'mode-shuffle-all',
+              'search-none',
+              'paused',
+            ],);
           },
         },),
         it({

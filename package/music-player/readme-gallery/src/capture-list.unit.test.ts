@@ -264,8 +264,9 @@ await describe({
             summary: ANDROID_SUMMARY,
           },
         },);
-        expect(markdown,).toContain('tabletop posture',);
-        expect(markdown,).toContain('D135 to D139',);
+        expect(markdown,).toContain('title bar',);
+        expect(markdown,).toContain('media card',);
+        expect(markdown,).not.toContain('wait for');
       },
     },),
   ],
