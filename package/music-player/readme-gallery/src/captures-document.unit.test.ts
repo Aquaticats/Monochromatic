@@ -33,18 +33,25 @@ const ONE_LINE_PARAGRAPH = '# What the gallery captures\n\n'
 const PIPE_TABLE = '# What the gallery captures\n\n| image | bytes |\n| --- | --- |\n| one | 1 |\n';
 
 /**
- The text with every whitespace character removed, which a wrap that only moves breaks keeps.
+ The text without its spaces and line feeds, the only characters a wrap changes: it turns a space into a line feed and
+ the block's continuation prefix.
 
  @param text - document to strip
 
  @returns the text's other characters, in order
  */
 function withoutWhitespace(text: string,): string {
-  return [...text,]
-    .filter(function isNotWhitespace(character,): boolean {
-      return character.trim() !== '';
-    },)
-    .join('',);
+  /**
+   The text without its spaces.
+   */
+  const withoutSpaces = text.replaceAll(
+    ' ',
+    '',
+  );
+  return withoutSpaces.replaceAll(
+    '\n',
+    '',
+  );
 }
 
 await describe({
