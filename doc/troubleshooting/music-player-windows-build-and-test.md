@@ -227,6 +227,16 @@ not read from a log of the left and
 The test uses 123,456,700 ns (a multiple of 100) for both times,
 with a comment (commit 11adb30419).
 
+## A committed file whose name holds a colon fails the checkout
+
+Git for Windows reads a colon in a path as a drive separator,
+so a job that checks a branch out on Windows fails before it builds anything,
+with no job name explaining why.
+Dry run 47217363381 of the music player release failed that way on evidence files
+whose names carried a timestamp with a colon;
+they were renamed in `b608c23bb7`.
+Keep every committed file name free of `:`.
+
 ## A workflow check compared the binary version with a fixed string
 
 The `--version` step of `.github/workflows/music-player-windows.yml`
