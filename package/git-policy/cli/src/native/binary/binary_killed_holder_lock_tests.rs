@@ -116,7 +116,7 @@ fn a_dead_holder() -> (i64, String) {
     // A program that waits for its own end, so its identity is readable until this control ends it: a helper that is
     //  already gone (`git --version`) made two of the unit controls fail for the machine's speed in a review of
     //  `d189162e3e`, and nothing here should depend on that.
-    let mut child: Child = quiet("sleep").arg("600").spawn().expect("a helper starts");
+    let mut child: Child = spawn_owned(quiet("sleep").arg("600")).expect("a helper starts");
     let pid: i64 = i64::from(child.id());
     let identity: String =
         identity_of_process(pid).expect("the helper's identity is readable while it waits");
@@ -1126,16 +1126,17 @@ fn a_live_commit_in_its_editor(
     );
     let lock: PathBuf = repo.join(".git/index.lock");
     let pid_file: PathBuf = pid_file_of(lock.as_path());
-    let child: Child = super::support::direct_held(fixture)
-        .current_dir(repo)
-        .args(["commit", "--all"])
-        .env("GIT_EDITOR", editor.as_path())
-        .env("EDITOR", editor.as_path())
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the live commit starts");
+    let child: Child = spawn_owned(
+        super::support::direct_held(fixture)
+            .current_dir(repo)
+            .args(["commit", "--all"])
+            .env("GIT_EDITOR", editor.as_path())
+            .env("EDITOR", editor.as_path())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+    )
+    .expect("the live commit starts");
     let began: Instant = Instant::now();
     while !ready.exists() {
         assert!(
@@ -1661,7 +1662,7 @@ fn two_commands_meeting_one_dead_lock_clear_it_once_and_both_end_correctly() {
     }
     let mut children: Vec<Child> = Vec::new();
     for mut command in commands {
-        children.push(command.spawn().expect("a command starts"));
+        children.push(spawn_owned(&mut command).expect("a command starts"));
     }
     let mut said: String = String::new();
     let mut codes: Vec<Option<i32>> = Vec::new();

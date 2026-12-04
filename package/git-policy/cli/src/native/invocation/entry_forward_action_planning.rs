@@ -29,6 +29,7 @@ use crate::forwarded_command::{
     resolve_forwarded_command,
     the_command_git_runs,
     the_directory_a_commands_operands_are_read_from,
+    without_autocorrection,
 };
 use crate::index_writer_commands::is_index_writer;
 use crate::index_writer_forward::CoordinatedForward;
@@ -161,6 +162,9 @@ pub(crate) fn forward_action(
     //  so the real Git gets the expansion the wrapper already resolved: the hooks-off options then follow the alias's own.
     let forwarded_arguments: Vec<OsString> = match command.route {
         Route::Alias => command.arguments.clone(),
+        // A word nothing defines is the one Git may replace with the command it guessed, so Git is told not to
+        //  autocorrect this call and the person gets its own error and suggestion instead.
+        Route::Unresolved if command.missing_word => without_autocorrection(arguments.as_slice()),
         Route::Direct | Route::ShellAlias | Route::Unresolved | Route::Unread => arguments,
     };
     let writes_index: bool = is_index_writer(&command);
