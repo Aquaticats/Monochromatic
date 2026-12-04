@@ -2013,6 +2013,39 @@ so these numbers will not move on a
 rerun,
 but they describe the model as it was served on 2026-10-29.
 
+### A turn that ended on a backgrounded command, and notifications that started no turn, 2026-12-03
+
+Model:
+Claude Fable 5.2,
+in Claude Code 2.1.335,
+a session coordinating rounds and merge owners.
+At about 02:55 on 2026-12-03 (-05:00) the last tool result of a turn was the harness's notice that a foreground command
+"did not complete within its 1s timeout and was moved to the background".
+No sentence of the assistant followed it;
+the turn ended there.
+
+Background commands and two subagents then ended,
+and their notifications were delivered only with the owner's next message at 21:25:
+the command's own end,
+a round wait that had fired,
+two context waits,
+and two merge owners' reports.
+None of them started a turn,
+though the same kinds of notification had started turns all night until then.
+
+What it cost:
+seventeen rounds finished between 03:21 and 04:42 and were read by nobody for about seventeen hours.
+No rented machine was left standing,
+because each round deletes its own.
+
+What the session does about it:
+a recurring job of the session's own scheduler fires every fifteen minutes while the session is idle and starts a turn that looks for finished work.
+It is deleted when no round runs or waits.
+
+Not known:
+why notifications stopped starting turns,
+and whether the empty end of that turn and the silence after it have one cause.
+
 ### Not yet known
 
 - Agreement between Luna's label and a human label.
