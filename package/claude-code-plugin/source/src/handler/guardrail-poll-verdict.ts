@@ -16,6 +16,12 @@
  Both cases answer the same call the same way, and the other module
  names which rows stand before the previous call's own row and are no entry.
 
+ The record holds the answer this check gave for its call,
+ and a hook input naming that record's own `tool_use_id` is answered from the record,
+ which is left as it is:
+ a harness that runs the hook twice for one call is answered the same way twice,
+ and what the next call is judged against does not move.
+
  @module
  */
 
@@ -294,6 +300,14 @@ async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise
      The thread's previous call, which this call replaces.
      */
     const previous = await readPreviousCall(path,);
+    // A hook asked a second time about the call its record holds, which the same `tool_use_id` names,
+    // is answered from the record with the answer it gave the first time, and the record is left as it is.
+    // A harness that runs the hook twice for one call would otherwise turn its own second ask into a poll,
+    // and the record would move what the next call is judged against.
+    // A record written before this answer was kept holds none, so its call is judged again.
+    if ((previous !== NO_RECORD) && (previous.answered !== undefined)
+      && (previous.toolUseId === event.tool_use_id))
+      return previous.answered === 'denied';
     /**
      Digest naming this call by its tool and its whole input.
      */
@@ -351,6 +365,7 @@ async function isPollOfItsThread(event: ReadonlyDeep<PreToolUseInput>,): Promise
         toolUseId: event.tool_use_id,
         transcriptBytes: size,
         warnedKinds,
+        answered: everyRowIsTheCallsOwn ? 'denied' : 'allowed',
       },
     },);
     return everyRowIsTheCallsOwn;

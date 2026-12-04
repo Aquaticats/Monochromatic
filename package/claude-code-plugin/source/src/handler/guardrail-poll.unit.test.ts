@@ -15,6 +15,12 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { isReadonlyRecord, } from './guardrail-file-change.ts';
+import {
+  NO_RECORD,
+  recordFileName,
+  recordFolder,
+} from './guardrail-poll-record.ts';
 import { DELTA_MAX_BYTES, } from './guardrail-poll-transcript-delta.ts';
 import {
   guardrailHandler,
@@ -377,6 +383,52 @@ async function rowKindsOf(thread: Thread,): Promise<string[]> {
     }
     return String(row.type,);
   },);
+}
+
+/**
+ The file one thread's record lives in, inside the throwaway home this suite sets.
+
+ @param thread - thread whose record this asks for
+
+ @returns absolute path of that thread's record file
+
+ @example
+ ```ts
+ recordFileOf(thread);
+ ```
+ */
+function recordFileOf(thread: Thread,): string {
+  return join(
+    recordFolder(),
+    recordFileName({
+      sessionId: thread.sessionId,
+      agentId: thread.agentId ?? NO_RECORD,
+    },),
+  );
+}
+
+/**
+ Reads one thread's record: the fields the hook keeps of that thread's previous call.
+
+ @param thread - thread whose record this reads
+
+ @returns the record's fields, which a thread that made a call always holds
+
+ @throws {Error} when the thread holds no record file, or one that is not a record
+
+ @example
+ ```ts
+ const fields = await recordOf(thread);
+ ```
+ */
+async function recordOf(thread: Thread,): Promise<Readonly<Record<string, unknown>>> {
+  /**
+   The record the thread's file holds.
+   */
+  const value: unknown = JSON.parse(await readFile(recordFileOf(thread,), 'utf8',),);
+  if (!isReadonlyRecord(value,))
+    throw new Error(`the record file of ${thread.sessionId} does not hold a record`,);
+  return value;
 }
 
 /**
@@ -1074,6 +1126,177 @@ await describe({
     },),
 
     //endregion Denied as a poll
+
+    //region A hook asked twice about one call
+
+    describe({
+      name: 'a hook asked twice about one call',
+      children: [
+        it({
+          name: 'a call asked twice with nothing written between, answered as the first ask answered it',
+          fn: async () => {
+            /**
+             Thread making the twice-asked call.
+             */
+            const thread = await freshThread();
+            /**
+             Input the call carries.
+             */
+            const input = { command: 'cat done.txt', };
+            /**
+             What the handler answered to the first ask.
+             */
+            const first = await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            /**
+             What the handler answered to the same call asked again.
+             */
+            const again = await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            expect(isDenied(first,),).toBe(false,);
+            expect(isDenied(again,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'a call asked twice with its own rows written between, answered as the first ask answered it',
+          fn: async () => {
+            /**
+             Thread making the twice-asked call.
+             */
+            const thread = await freshThread();
+            /**
+             Input the call carries.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            await appendRows(thread, ownRowsOf('first', 'Bash', input,),);
+            expect(
+              isDenied(await hook({ thread, tool: 'Bash', input, id: 'first', },),),
+            ).toBe(false,);
+          },
+        },),
+        it({
+          name: 'a call denied as a poll and asked again with the same tool_use_id, denied as the first ask denied it',
+          fn: async () => {
+            /**
+             Thread making the three calls.
+             */
+            const thread = await freshThread();
+            /**
+             Input the calls carry.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            await appendRows(thread, ownRowsOf('first', 'Bash', input,),);
+            /**
+             What the handler answered to the poll.
+             */
+            const poll = await hook({ thread, tool: 'Bash', input, id: 'second', },);
+            /**
+             What the handler answered to the same denied call asked again.
+             */
+            const again = await hook({ thread, tool: 'Bash', input, id: 'second', },);
+            expect(deniedAsPoll(poll,),).toBe(true,);
+            expect(deniedAsPoll(again,),).toBe(true,);
+            expect(reasonOf(again,),).toBe(reasonOf(poll,),);
+            expect((await recordOf(thread,)).answered,).toBe('denied',);
+          },
+        },),
+        it({
+          name: 'the record a second ask leaves, which keeps the answer and the transcript size of the first ask',
+          fn: async () => {
+            /**
+             Thread making the twice-asked call.
+             */
+            const thread = await freshThread();
+            /**
+             Input the call carries.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            /**
+             The record the first ask left.
+             */
+            const before = await recordOf(thread,);
+            // The harness writes the call's own rows before it asks again.
+            await appendRows(thread, ownRowsOf('first', 'Bash', input,),);
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            /**
+             The record the second ask left.
+             */
+            const after = await recordOf(thread,);
+            expect(before.answered,).toBe('allowed',);
+            expect(after.answered,).toBe('allowed',);
+            expect(after.toolUseId,).toBe('first',);
+            // The record is left as it was: the size it held at the first ask, before the call's own rows.
+            expect(after.transcriptBytes,).toBe(before.transcriptBytes,);
+          },
+        },),
+        it({
+          name: 'a record written before the answer was kept, whose call is judged again',
+          fn: async () => {
+            /**
+             Thread making the twice-asked call.
+             */
+            const thread = await freshThread();
+            /**
+             Input the call carries.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            /**
+             The record the first ask left.
+             */
+            const record = await recordOf(thread,);
+            // A record the bundle before this one wrote: the same fields, the answer taken out.
+            const { answered, ...fieldsWithoutTheAnswer } = record;
+            expect(answered,).toBe('allowed',);
+            await writeFile(recordFileOf(thread,), JSON.stringify(fieldsWithoutTheAnswer,),);
+            // Judged again with nothing between, the call is the poll it always was.
+            expect(
+              deniedAsPoll(await hook({ thread, tool: 'Bash', input, id: 'first', },),),
+            ).toBe(true,);
+          },
+        },),
+        it({
+          name: 'the next identical call after a call asked twice, with another tool_use_id and nothing between, is denied',
+          fn: async () => {
+            /**
+             Thread making the three calls.
+             */
+            const thread = await freshThread();
+            /**
+             Input the calls carry.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            expect(
+              deniedAsPoll(await hook({ thread, tool: 'Bash', input, id: 'second', },),),
+            ).toBe(true,);
+          },
+        },),
+        it({
+          name: 'an identical call after a message of the user still goes through when the call before it was asked twice',
+          fn: async () => {
+            /**
+             Thread making the three calls.
+             */
+            const thread = await freshThread();
+            /**
+             Input the calls carry.
+             */
+            const input = { command: 'cat done.txt', };
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            await hook({ thread, tool: 'Bash', input, id: 'first', },);
+            await appendRows(thread, [{ type: 'user', message: { content: 'hello', }, },],);
+            expect(
+              isDenied(await hook({ thread, tool: 'Bash', input, id: 'second', },),),
+            ).toBe(false,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion A hook asked twice about one call
 
     //region Allowed through
 
