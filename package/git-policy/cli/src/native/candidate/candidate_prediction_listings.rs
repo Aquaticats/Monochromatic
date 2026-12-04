@@ -60,12 +60,14 @@ use std::path::{
 ///   `:(top,literal)` makes Git match the repository-relative name byte for byte from
 ///       any directory,
 ///  whatever wildcard or magic characters it contains.
+///  The controls of the staged request name the same pathspecs,
+///  so they reach the one writer instead of repeating it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const literalPathspec = (path: Buffer) => Buffer.concat([Buffer.from(':(top,literal)'), path]);
 /// ```
-fn literal_pathspec(path: &[u8]) -> Option<OsString> {
+pub(crate) fn literal_pathspec(path: &[u8]) -> Option<OsString> {
     // `?` returns `None` when the bytes are not a path here.
     let native: PathBuf = path_from_git_bytes(path)?;
     let mut pathspec: OsString = OsString::from(":(top,literal)");
