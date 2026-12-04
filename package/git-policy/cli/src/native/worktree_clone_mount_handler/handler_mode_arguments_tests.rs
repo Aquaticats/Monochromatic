@@ -777,8 +777,9 @@ fn the_boot_units_row_names_every_act_the_person_keeps() {
     let row: String = rows.join(" ");
     for wanted in [
         "write the route's boot and shutdown units",
-        "systemctl daemon-reload",
-        "systemctl enable --now reconcile-git-worktree-clone-mounts.service",
+        "the manager's own re-read",
+        "enabling the gate",
+        "the root-owned file's install",
         "the person's acts",
         PRINT_OPTION,
         REPLACE_OPTION,
