@@ -138,6 +138,7 @@ pub struct DestinationClaim<'a> {
 /// ```ts
 /// type Preflight = { absent: Set<string>; kept: string[] };
 /// ```
+#[derive(Debug)]
 pub struct Preflight {
     /// The selected entries nothing stands at in the destination.
     pub absent: BTreeSet<Vec<u8>>,
@@ -372,6 +373,7 @@ impl From<WorktreeCopyError> for InstallFailure {
 /// ```ts
 /// type Installed = { copied: number; kept: string[] };
 /// ```
+#[derive(Debug)]
 pub struct Installed {
     /// The number of selected entries this installation created.
     pub copied: usize,
