@@ -610,7 +610,8 @@ Repeat this step after any OS upgrade.
     Ubuntu 24.04 is one:
     its `systemd` package ships that file at `systemd 255 (255.4-1ubuntu8.19)`,
     so `command -v` prints nothing there and the `ls` line prints the file
-    (the owner's server, 2026-12-04,
+    (the owner's server,
+    2026-12-04,
     and an `ubuntu:24.04` container the same day).
     Write the path you saw into your values file as `<sysupdate path>`.
     Exit if the version is below 251:
@@ -621,10 +622,13 @@ Repeat this step after any OS upgrade.
 2.  Install and check the signing programs.
     `systemd-sysupdate` runs `systemd-pull` for every download,
     and Debian and Ubuntu ship it in the separate package `systemd-container`
-    (Ubuntu 24.04's file list: `systemd-container: /usr/lib/systemd/systemd-pull`, measured 2026-12-04),
+    (Ubuntu 24.04's file list:
+    `systemd-container: /usr/lib/systemd/systemd-pull`,
+    measured 2026-12-04),
     so on those run `sudo apt update` and `sudo apt install --yes systemd-container` first.
     That package needs `libsystemd-shared` at its own exact build
-    (Ubuntu 24.04: `libsystemd-shared (= 255.4-1ubuntu8.19)`),
+    (Ubuntu 24.04:
+    `libsystemd-shared (= 255.4-1ubuntu8.19)`),
     so on a server behind on updates `apt` upgrades `systemd` with it.
     Then check `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
     Expected:
@@ -743,7 +747,8 @@ with `<sysupdate path>` in `ExecStart`.
     it ends nonzero,
     with a line ending `releases/latest/download/SHA256SUMS failed with code 404.`;
     `No transfer definitions found.` means the file is missing or its name does not end in `.conf`.
-    Measured on systemd 255 (Ubuntu 24.04, in a container) against this exact file on 2026-12-04.
+    Measured on systemd 255 (Ubuntu 24.04,
+    in a container) against this exact file on 2026-12-04.
     This check fetches,
     because systemd 255 has no `--offline`
     (it answers `unrecognized option '--offline'`).
@@ -1179,7 +1184,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     `--mirrors-only` is what lets that last line hold:
     this distribution is a mirror and not the origin,
     so the two assertions only the origin can pass
-    (its error page's `no-store`, and the `zstd` control)
+    (its error page's `no-store`,
+    and the `zstd` control)
     are left out,
     and every other assertion is still made.
     Without it the first `--base` is taken as the origin and those two lines fail.
@@ -1206,7 +1212,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     every `verify` line begins `ok `;
     the first answer is `404` with the not-found body and a `Cache-Control` header,
     whose value you write down;
-    the second names a `Content-Encoding` of `gzip` or `br`, or none,
+    the second names a `Content-Encoding` of `gzip` or `br`,
+    or none,
     which you also write down.
     A `FAILED ` line naming the status or the digest is a stop.
 10. Exit if the S3 origin refuses a forwarded `Host`:
@@ -1518,7 +1525,8 @@ so none of these steps runs again.
 
 1.  Read this first,
     because the first publish's `aws` job is where a stopped run shows.
-    That job runs, from the repository root of the runner:
+    That job runs,
+    from the repository root of the runner:
     ```sh
     task-run //package/ssg/aquati.cat:publish:aws -- \
       --build <build id> --bucket <vars.AWS_SITE_BUCKET> \
@@ -1945,7 +1953,8 @@ Do them in any order except where an item says otherwise.
   and `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`
   is the control that keeps the two agreeing.
   The task itself ran on this machine on 2026-12-03 against a stand-in `aws`
-  with the very command line the job builds (245 commands, no bucket touched).
+  with the very command line the job builds (245 commands,
+  no bucket touched).
 - **The Fastly certificate's carry-over.**
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.
