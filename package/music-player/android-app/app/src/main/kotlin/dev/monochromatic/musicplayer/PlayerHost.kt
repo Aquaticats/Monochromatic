@@ -39,7 +39,7 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 
 // What:     `import androidx.compose.foundation.layout.Box` and `fillMaxSize` lay out the player and its notice.
-// Why:      The player and its notice share one box that fills the screen.
+// Why:      The player and the feedback overlay it floats share one box that fills the screen.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -49,7 +49,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` runs the feedback expiry keyed on the next expiry.
 // Why:      Expiry must wait for the next due message and restart when a message is shown or dismissed.
@@ -143,17 +142,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// What:     `import androidx.compose.ui.Alignment` aligns the feedback overlay to the bottom start edge.
-// Why:      The overlay floats at the bottom of the player, and it never reflows the content.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Alignment } from "compose/ui";
-// ```
-import androidx.compose.ui.Alignment
-
-// What:     `import androidx.compose.ui.unit.Dp` and `dp` size the feedback overlay inset.
-// Why:      The overlay sits 16dp from the edges, and the inset is a named constant.
+// What:     `import androidx.compose.ui.unit.Dp` and `dp` size the deck height the overlay clears.
+// Why:      The deck's measured height and the gaps around the overlay are dp values.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -444,16 +434,6 @@ internal object PlayerRouteRules {
 private fun loadStoredTemplates(context: Context): Map<TemplateKind, String> =
     TemplateKind.entries.associateWith { kind -> SessionStore.loadTemplate(context, kind) }
 
-// What:     `private val PLAYER_HOST_FEEDBACK_INSET: Dp = 16.dp` is the gap between the overlay and the screen edges.
-// Why:      The feedback overlay keeps this inset from the start, end, and bottom edges.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const PLAYER_HOST_FEEDBACK_INSET = 16; // dp
-// ```
-/** Inset between the feedback overlay and the start, end, and bottom edges of the player. */
-private val PLAYER_HOST_FEEDBACK_INSET: Dp = 16.dp
-
 // What:     `private val TRACK_MENU_INNER_INSET: Dp = 12.dp` is the track menu's start inset on the inner panes.
 // Why:      The inner panes keep 12dp at their start edge, so the menu's leftmost position leaves that inset clear.
 //
@@ -519,6 +499,16 @@ fun playerHost(
     var query: String by rememberSaveable { mutableStateOf("") }
     /** Whether the folder picker is open on the folded cover. */
     var pickerOpen: Boolean by rememberSaveable { mutableStateOf(false) }
+    // What:     `var deckHeightDp` holds the height the player screen measured for the transport deck this frame.
+    // Why:      The deck takes its content height, which follows the mode control's rows and the text size, and the
+    //           feedback overlay floats above whatever the deck turned out to be (D29).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [deckHeight, setDeckHeight] = useState(0);
+    // ```
+    /** Height of the transport deck at the player's bottom edge in dp, or zero until the deck has been measured. */
+    var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
     /** Whether the playback area, which is the host's own focusable root, holds focus itself. */
     var rootFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the host root or any control inside it holds focus. */
@@ -1856,6 +1846,7 @@ fun playerHost(
                                     actions = playerActions,
                                     creaseWidthPx = creaseWidthPx,
                                     tabletopBandPx = tabletopBand,
+                                    onDeckHeight = { height -> deckHeightDp = height },
                                 )
                             }
                             rightPaneOnCreasedScreen(keyLayout = keyLayout, creaseWidthPx = creaseWidthPx) {
@@ -1886,16 +1877,25 @@ fun playerHost(
                                 onDismiss = { menuTarget = null },
                             )
                         }
-                        // The feedback overlay floats at the bottom edge and never changes the layout beneath it.
+                        // What:     The feedback overlay floats over the list, 16dp above the deck's top edge (D29).
+                        // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
+                        //           folded cover; floated over the list, it never changes the layout beneath it (D83),
+                        //           and on the first-run pane, which draws no deck, it keeps the bottom edge.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // <FeedbackOverlayPlacement deckHeight={deckHeight} unfolded={unfolded} crease={crease} />
+                        // ```
                         // True-peak analysis shows no in-app indicator (D107): its progress is a system notification,
                         // so nothing here reserves space for it.
                         // On the unfolded screen with a crease the overlay spans the left pane only, ending before the
                         // crease band, so its text never crosses the fold (E2, D110).
-                        Column(
-                            modifier = Modifier.align(Alignment.BottomStart).feedbackOverlayWidth(
-                                keyLayout = keyLayout,
-                                creaseWidthPx = creaseWidthPx,
-                            ),
+                        /** Height the overlay clears at the bottom of the page: the deck's, or none without a deck. */
+                        val overlayDeckHeightDp: Dp = if (firstRunContent == null) deckHeightDp else 0.dp
+                        feedbackOverlayPlacement(
+                            deckHeightDp = overlayDeckHeightDp,
+                            unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                            creaseWidthPx = creaseWidthPx,
                         ) {
                             /**
                              * Messages in display order, Undo above Error, drawn only while at least one is visible.
@@ -1909,11 +1909,6 @@ fun playerHost(
                                         Log.i(LOG_TAG, "feedback action id=$id")
                                         startUndo(id)
                                     },
-                                    modifier = Modifier.padding(
-                                        start = PLAYER_HOST_FEEDBACK_INSET,
-                                        end = PLAYER_HOST_FEEDBACK_INSET,
-                                        bottom = PLAYER_HOST_FEEDBACK_INSET,
-                                    ),
                                 )
                             }
                         }
