@@ -14,8 +14,14 @@
 //! stderr.write(aDeferredSaveFinding(reference, lock, sideRef, heldFor));
 //! ```
 
+/// The merge another command left open in this checkout,
+/// which a saved merge's own line names.
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 use crate::merge_isolation_carry_parts::Capture;
 use crate::merge_isolation_carry_write_failures::CarryFailure;
+/// The sentence that names the open merge,
+/// its `MERGE_HEAD` and its unmerged paths.
+use crate::merge_isolation_open_merge_words::the_merge_that_is_open;
 use std::path::Path;
 use std::time::Duration;
 
@@ -154,6 +160,40 @@ pub(crate) fn a_deferred_save_finding(
         blocked = why.blocked(),
         where = bytes.where_your_bytes_are(),
         lock = lock.display()
+    );
+}
+
+/// What:
+///  The line for a merge that is saved on a side ref because a merge another command left open in this checkout has not
+///  concluded.
+/// Why:
+///   The command exits 0 and the branch has not moved,
+/// so the person must be told that the merge is held,
+/// what holds it,
+/// where the merge is,
+/// what the checkout holds meanwhile,
+/// and what finishes it:
+/// the next git command here lands it once that merge is concluded or aborted,
+/// which is the behaviour the owner's answer gives a merge that meets a lock another program holds
+/// (`SPEC.md`,
+/// "Merges and commits never fail").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: git merge ${reference}: ...`
+/// ```
+pub(crate) fn a_save_behind_an_open_merge(
+    reference: &str,
+    side_ref: &str,
+    open: &AnOpenMerge,
+    bytes: &BytesAfterAFailedMerge<'_>,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: {held}, so this merge is saved on {side_ref} and this command exits 0. \
+         The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in this worktree \
+         finishes this merge once that one is concluded or aborted.\n",
+        held = the_merge_that_is_open(open),
+        where = bytes.where_your_bytes_are()
     );
 }
 

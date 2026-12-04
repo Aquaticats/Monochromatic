@@ -181,16 +181,32 @@ export const ACCENT_ROW = [
 /**
  The states the gallery has to show, each captured once on its main shape and, for the player and Search, on every
  other shape.
+
+ The states D141 asks for (`package/music-player/design/decisions.md`, answered 2026-12-02T21:13:15-05:00) are all
+ here: every page (`settings`, `search`, `licenses`), the notices a track action shows (`details`, `copy`) and the
+ Undo message after Move to trash (`trash`), the four selected modes of the mode control, the deck playing and paused,
+ the empty library, Search with results and with none, and the template editor in its three forms (`settings`'s right
+ pane, `template-none`, and the narrow window's `editor` page).
  */
 export const VIEWS = [
   'library',
   'search',
   'settings',
+  'licenses',
   'menu',
   'hints',
   'empty',
   'player',
+  'paused',
   'folders',
+  'details',
+  'copy',
+  'trash',
+  'search-none',
+  'mode-repeat',
+  'mode-shuffle-folder',
+  'mode-shuffle-all',
+  'editor',
   'template-none',
 ] as const;
 
@@ -252,16 +268,60 @@ export function imageName(
 export const SWEEP_FINISHED_MARKER = 'warming sweep finished';
 
 /**
+ The playback mode number the window's `playback-mode` property holds for Repeat (0).
+
+ Producer: `package/music-player/desktop-app/ui/app_window.slint`, the comment above `property <int> playback-mode`
+ ("0 Repeat, 1 In order, 2 Shuffle displayed page, 3 Shuffle all").
+ */
+export const MODE_REPEAT = 0;
+
+/**
+ The playback mode number of In order (1), the mode every capture starts in.
+ */
+export const MODE_IN_ORDER = 1;
+
+/**
+ The playback mode number of Shuffle displayed page (2), which the deck labels with the folder's name.
+ */
+export const MODE_SHUFFLE_FOLDER = 2;
+
+/**
+ The playback mode number of Shuffle all (3).
+ */
+export const MODE_SHUFFLE_ALL = 3;
+
+/**
+ The line the app writes when a feedback message appears, which is the moment a notice or an Undo message is on
+ screen. Producer: `package/music-player/desktop-app/src/ui_overlays.rs`, the `tracing::info!` call in
+ `add_message` whose message is this string.
+ */
+export const FEEDBACK_SHOWN_MARKER = 'feedback message shown in the window';
+
+/**
+ The line the app writes when File details has built its notice. Producer:
+ `package/music-player/desktop-app/src/ui_menu.rs`, the `tracing::info!` call in `show_details` whose message is this
+ string.
+ */
+export const FILE_DETAILS_MARKER = 'file details shown';
+
+/**
  The states a capture waits for before it shoots, each one a condition on the app's own `ui_state` lines.
  */
 export const STATE_CONDITIONS = [
   'player-shown',
   'playing',
+  'paused',
   'search-open',
   'settings-shown',
+  'licenses-shown',
+  'editor-shown',
   'menu-open',
   'picker-open',
   'empty-library',
+  'mode-in-order',
+  'mode-repeat',
+  'mode-shuffle-folder',
+  'mode-shuffle-all',
 ] as const;
 
 /**
@@ -316,6 +376,22 @@ function isPlayingState(candidate: UiState,): boolean {
 }
 
 /**
+ Tells whether a track is selected and stopped, which is the deck's paused face.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether a track is selected and no audio plays
+
+ @example
+ ```ts
+ isPausedState(sampleState({ current_index: 3, playing: false, },),); // true
+ ```
+ */
+function isPausedState(candidate: UiState,): boolean {
+  return (!candidate.playing) && (candidate.current_index !== NO_INDEX);
+}
+
+/**
  Tells whether the Search page is up.
 
  @param candidate - one `ui_state` line of the app
@@ -345,6 +421,56 @@ function isSearchState(candidate: UiState,): boolean {
  */
 function isSettingsState(candidate: UiState,): boolean {
   return candidate.route === 'Settings';
+}
+
+/**
+ Tells whether the Licenses page is up.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the Licenses page is the route
+
+ @example
+ ```ts
+ isLicensesState(sampleState({ route: 'Licenses', },),); // true
+ ```
+ */
+function isLicensesState(candidate: UiState,): boolean {
+  return candidate.route === 'Licenses';
+}
+
+/**
+ Tells whether the narrow window's template editor page is up.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the editor page is the route
+
+ @example
+ ```ts
+ isEditorState(sampleState({ route: 'TemplateEditor', },),); // true
+ ```
+ */
+function isEditorState(candidate: UiState,): boolean {
+  return candidate.route === 'TemplateEditor';
+}
+
+/**
+ Tells whether the deck shows one playback mode.
+
+ @param mode - the mode number the app shows for that mode
+
+ @returns a test of a state line
+
+ @example
+ ```ts
+ isModeState(3,)(sampleState({ mode: 3, },),); // true
+ ```
+ */
+function isModeState(mode: number,): (candidate: UiState) => boolean {
+  return function hasMode(candidate,): boolean {
+    return candidate.mode === mode;
+  };
 }
 
 /**
@@ -406,11 +532,18 @@ function isEmptyLibraryState(candidate: UiState,): boolean {
 const STATE_TESTS: Readonly<Record<StateCondition, (candidate: UiState) => boolean>> = {
   'player-shown': isPlayerState,
   playing: isPlayingState,
+  paused: isPausedState,
   'search-open': isSearchState,
   'settings-shown': isSettingsState,
+  'licenses-shown': isLicensesState,
+  'editor-shown': isEditorState,
   'menu-open': isMenuOpenState,
   'picker-open': isPickerOpenState,
   'empty-library': isEmptyLibraryState,
+  'mode-in-order': isModeState(MODE_IN_ORDER,),
+  'mode-repeat': isModeState(MODE_REPEAT,),
+  'mode-shuffle-folder': isModeState(MODE_SHUFFLE_FOLDER,),
+  'mode-shuffle-all': isModeState(MODE_SHUFFLE_ALL,),
 };
 
 /**

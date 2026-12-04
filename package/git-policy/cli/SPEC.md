@@ -11937,6 +11937,68 @@ It ends in one of two states:
   which ref keeps their bytes,
   and which command puts them back.
 
+A merge another command left open in the same checkout is the other thing another process does to it,
+and it is read the same way (the coordinating session's reading of 2026-12-03,
+open to the owner's veto).
+On 2026-12-03T04:28:23-05:00 a session asked the main checkout for `git merge --no-ff` of a branch that conflicted with
+nothing,
+while another session's merge,
+stopped on a conflict in two files,
+was still open there:
+Git refused at once with `error: Merging is not possible because you have unmerged files.`,
+`fatal: Exiting because of an unresolved conflict.` and status 128,
+and the same command,
+run at 04:29:29 with nothing else changed,
+landed as `8b042f2ef3`.
+So a merge that finds `MERGE_HEAD` standing,
+with no other operation's marker beside it,
+waits for that merge instead of meeting Git's refusal:
+bounded by the same minute a held lock is waited for,
+and naming that merge,
+its `MERGE_HEAD` and the paths it left unmerged.
+A merge that concludes inside the wait lets the waiting one run on the head it made.
+One that outlasts the wait leaves the waiting merge saved beside the checkout exactly as a merge behind a live lock is:
+the branch has not moved,
+nothing of it is in the checkout,
+the command exits 0 and says in one sentence that the merge is held and behind what,
+and the next git command in the worktree lands it once that merge is aborted.
+A conclusion moves the branch,
+so a merge that is concluded instead cannot land as it was saved:
+that command keeps its commit on the side ref it was saved on and says where it is,
+which is the ending this specification already allows for a branch that moved under a command.
+Until the open merge ends no command installs it,
+because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
+The merge that is open is never touched:
+its `MERGE_HEAD`,
+its unmerged entries and the files someone is resolving by hand stay byte for byte,
+and the paths it holds unmerged are never carried,
+so a second merge whose own paths those are is refused with them named,
+which is that path's content conflict no resolver settles.
+The one other ending this path keeps is a merge that cannot create a commit (a fast-forward,
+or nothing to merge):
+it has no result a side reference can keep,
+so when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+The wrapper cannot tell whose merge is open:
+a live process,
+the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
+So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
+and after the minute their merge is saved beside the checkout,
+ready to land once they abort their own and kept on its side ref,
+named,
+once they conclude it.
+What that costs them is the whole of this:
+the minute of the wait,
+the record and the side reference that stand in the checkout until they finish their own merge,
+the lines the wait and the save write on standard error,
+and a second merge that is not in the branch until they finish the first.
+A fast-forward,
+or a merge with nothing to merge,
+typed in that state costs more:
+neither creates a commit,
+so there is no merge for a side reference to keep,
+and that command still ends on Git's own refusal once the wait is over,
+with nothing changed.
+
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
 says that the merge is not saved,
