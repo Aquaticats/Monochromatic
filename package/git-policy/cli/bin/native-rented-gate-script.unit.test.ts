@@ -376,6 +376,50 @@ await describe({
           },
         }),
         it({
+          name: 'hands the account its own tree, its dependencies and the three checks, as the gate\'s own script does',
+          fn: async () => {
+            /**
+             Every piece of work the account's own checks do on this machine, named by the words that begin it: the
+             unpack that fills the tree, the install that gives it the workspace's dependencies, and each of the three
+             checks. Root preparing any of them leaves files under the account's home that its own tools cannot write,
+             which is the refusal a fresh machine met (`~/.local/state/mise/trusted-configs`, `Permission denied`).
+             */
+            const theAccountsWork = [
+              'tar --extract --gzip --file',
+              'pnpm install --frozen-lockfile',
+              `'${CHECK_PROGRAM_WORDS.join("' '",)}'`,
+            ];
+            for (const work of theAccountsWork) {
+              /**
+               The checks script's own lines that hold this work.
+               */
+              const written = checksScript.split('\n',)
+                .filter(function holds(line: string,): boolean {
+                  return line.includes(work,);
+                },);
+              expect(written.length,).toBeGreaterThan(0,);
+              for (const line of written) {
+                /**
+                 Where the account's own words stand, and where the work stands, in that line.
+                 */
+                const accountAt = line.indexOf('runuser --user ubuntu -- ',);
+                expect(accountAt,).not.toBe(-1,);
+                expect(accountAt,).toBeLessThan(line.indexOf(work,),);
+              }
+            }
+            /**
+             The tree's own folder is the account's before anything is unpacked into it, or the account's checks cannot
+             write there either: the gate's script leaves it the same way.
+             */
+            const ownership = checksScript.split('\n',)
+              .find(function namesTheFoldersOwner(line: string,): boolean {
+                return line.startsWith('chown ',) && line.includes(RENTED_REPOSITORY_DIR,);
+              },);
+            expect(ownership,).toBeDefined();
+            expect(ownership,).toContain('ubuntu:ubuntu',);
+          },
+        },),
+        it({
           name: 'stamps every line of the gate\'s log and flushes it',
           fn: async () => {
             expect(gateScript,).toContain(`awk '{ print systime(), $0; fflush() }'`,);
