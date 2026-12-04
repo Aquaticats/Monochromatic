@@ -168,7 +168,7 @@ fn a_stand_in_client(
 ) -> PathBuf {
     let program: PathBuf = root.join("systemctl");
     let text: String = format!(
-        "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\n{body}",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\n{body}",
         record.display()
     );
     crate::test_support::executable(program.as_path(), text.as_bytes());
@@ -518,11 +518,15 @@ fn a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound() {
 /// const server = { address: { path: socket }, runtimeDir: root, instance, manager: client, ... };
 /// ```
 fn a_service_that_greets(
-    socket: PathBuf,
+    address: &str,
     greeting: String,
     connections: usize,
 ) -> std::thread::JoinHandle<()> {
-    let listener: UnixListener = UnixListener::bind(socket.as_path()).expect("the address");
+    use std::os::linux::net::SocketAddrExt;
+    let name: std::os::unix::net::SocketAddr =
+        std::os::unix::net::SocketAddr::from_abstract_name(address.as_bytes())
+            .expect("a kernel name for the address");
+    let listener: UnixListener = UnixListener::bind_addr(&name).expect("the address");
     return std::thread::spawn(move || {
         // What: The listener is asked without waiting, so the thread ends at its own bound however many connections come.
         // Why:  A blocking accept on a connection that never comes is a control that hangs at its join.
@@ -572,23 +576,23 @@ fn a_greeting_of(release: Option<&str>) -> String {
 
 /// What:
 ///  A server to start at this worktree's address,
-///  handed `client` as the manager of this session.
+///  handed `manager` as the manager of this session.
 /// Why:
 ///  The start is what the retirement runs under,
 ///  and the manager is the only fact either arm varies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const server = { address: { path: socket }, directory, runtimeDir: root, instance, manager: client, ... };
+/// const server = { address, directory, runtimeDir: root, instance, manager, ... };
 /// ```
 fn a_server(
     root: &Path,
     instance: &str,
-    socket: PathBuf,
+    address: Bind,
     manager: PathBuf,
 ) -> ServerToStart {
     return ServerToStart {
-        address: Bind::Path(socket),
+        address,
         directory: root.join(crate::service_instance::SOCKET_DIRECTORY),
         runtime_dir: root.to_path_buf(),
         instance: String::from(instance),
@@ -630,20 +634,26 @@ fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
     let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
     an_earlier_release_left(root.as_path(), instance);
     let units: PathBuf = runtime_unit_dir(root.as_path());
-    let socket: PathBuf = crate::service_instance::socket_path(root.as_path(), instance);
-    std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
+    // What: The address is a kernel name of this control's own, because a socket path must fit one address and a fixture folder does not leave room for an instance name.
+    // Why:  The greeting question and the two looks are the same for either kind of address, and a path that does not fit is a bind the control never makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = `er-${process.pid}-served-by-ours`;
+    // ```
+    let address: String = format!("er-{}-served-by-ours", std::process::id());
     // What: Two connections are greeted: the retirement's question about who answers, and the start's own look.
     // Why:  A service that served one connection would let the second look find nothing and start a program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const serving = aServiceThatGreets(socket, aGreetingOf(RELEASE), 2);
+    // const serving = aServiceThatGreets(address, aGreetingOf(RELEASE), 2);
     // ```
     let serving: std::thread::JoinHandle<()> =
-        a_service_that_greets(socket.clone(), a_greeting_of(Some(RELEASE)), 2);
+        a_service_that_greets(address.as_str(), a_greeting_of(Some(RELEASE)), 2);
     let record: PathBuf = root.join("words.txt");
     let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
-    let server: ServerToStart = a_server(root.as_path(), instance, socket, client);
+    let server: ServerToStart = a_server(root.as_path(), instance, Bind::Abstract(address), client);
     let attempt: StartAttempt = a_start(&server);
     assert_eq!(
         attempt,
@@ -672,23 +682,29 @@ fn a_service_that_announces_no_release_is_not_kept_and_its_files_go() {
     let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
     an_earlier_release_left(root.as_path(), instance);
     let units: PathBuf = runtime_unit_dir(root.as_path());
-    let socket: PathBuf = crate::service_instance::socket_path(root.as_path(), instance);
-    std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
+    // What: The address is a kernel name of this control's own, as in the arm above.
+    // Why:  The greeting the retirement reads is the whole subject here, and a path that must fit one address is not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = `er-${process.pid}-no-release`;
+    // ```
+    let address: String = format!("er-{}-no-release", std::process::id());
     // What: The greeting the real 0.5.4 program sent: this build's protocol answer with no release in it.
     // Why:  A release this command cannot read is not proven newer, and the old answer stands: the service is replaced.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const serving = aServiceThatGreets(socket, aGreetingOf(undefined), 1);
+    // const serving = aServiceThatGreets(address, aGreetingOf(undefined), 1);
     // ```
     let serving: std::thread::JoinHandle<()> =
-        a_service_that_greets(socket, a_greeting_of(None), 1);
+        a_service_that_greets(address.as_str(), a_greeting_of(None), 1);
     let record: PathBuf = root.join("words.txt");
     let client: PathBuf = a_stand_in_client(root.as_path(), record.as_path(), "exit 0\n");
     let removed: Vec<PathBuf> = retire_the_earlier_release(&a_server(
         root.as_path(),
         instance,
-        crate::service_instance::socket_path(root.as_path(), instance),
+        Bind::Abstract(address),
         client,
     ));
     let _joined: () = serving
