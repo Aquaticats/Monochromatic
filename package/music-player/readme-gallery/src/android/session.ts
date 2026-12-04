@@ -154,6 +154,18 @@ export async function runOneAndroidSession(
     .posture
     !== undefined;
   for (const args of [
+    // The device's lock screen is enabled by the device preparation, because the media card is drawn there, and its
+    // screen turns itself off while a library is pushed: a session wakes the guest and dismisses the keyguard before it
+    // starts the app, so every shot is of the app rather than of the lock screen the guest left up.
+    [
+      'input',
+      'keyevent',
+      'KEYCODE_WAKEUP',
+    ],
+    [
+      'wm',
+      'dismiss-keyguard',
+    ],
     [
       'am',
       'force-stop',

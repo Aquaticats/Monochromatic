@@ -102,6 +102,16 @@ export async function prepareDevice(
   },);
   if (installed.status !== 0)
     throw new CheckFailureError(`adb install failed: ${installed.stderr}${installed.stdout}`,);
+  // The guest's screen otherwise turns itself off mid-capture and the next tap lands on the lock screen.
+  await adbShell({
+    target: adb,
+    args: [
+      'svc',
+      'power',
+      'stayon',
+      'true',
+    ],
+  },);
   // The lock screen is where the media card the gallery shoots from is drawn, and the owned AVD disables it; the guest
   // has no credential, so the wake after a sleep shows the card instead of asking for one.
   await adbShell({
