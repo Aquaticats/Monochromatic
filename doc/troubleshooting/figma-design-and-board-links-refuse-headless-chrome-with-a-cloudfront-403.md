@@ -76,8 +76,8 @@ agent-browser close
 
 - Design files and boards:
   13 of 13 opened view-only,
-  titled `<file name> – Figma` or `<board name> – FigJam`,
-  with Figma's bar reading `Sign up to comment, edit, inspect and more.`
+  titled `<file name> – Figma` or `<board name> – FigJam`;
+  the four screenshots read of them showed Figma's bar reading `Sign up to comment, edit, inspect and more.`
 - Control,
   a made-up key (`https://www.figma.com/design/AAAAAAAAAAAAAAAAAAAAAA/nonexistent-control`):
   a page reading `Want to check out this file? Sign up or Log in`,
@@ -115,7 +115,7 @@ so run the made-up-key control with each check.
   its 403 says nothing about the link's sharing setting.
 - A team-folder link as the thing to share:
   it went to the login page for a logged-out visitor,
-  while each file inside opened from its own link.
+  while the owner's files opened from their own links.
 
 ## Upstream filing decision
 
