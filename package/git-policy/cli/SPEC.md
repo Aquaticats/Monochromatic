@@ -11980,8 +11980,20 @@ the session that started it and a person at the keyboard leave the same `MERGE_H
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
 and after the minute their merge is saved beside the checkout,
 ready to land once they abort their own and kept on its side ref,
-named, once they conclude it.
-What that costs them is the minute and the lines of the wait.
+named,
+once they conclude it.
+What that costs them is the whole of this:
+the minute of the wait,
+the record and the side reference that stand in the checkout until they finish their own merge,
+the lines the wait and the save write on standard error,
+and a second merge that is not in the branch until they finish the first.
+A fast-forward,
+or a merge with nothing to merge,
+typed in that state costs more:
+neither creates a commit,
+so there is no merge for a side reference to keep,
+and that command still ends on Git's own refusal once the wait is over,
+with nothing changed.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
