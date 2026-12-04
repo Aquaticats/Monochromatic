@@ -18,8 +18,7 @@ import {
 import {
   appendFile,
   mkdir,
-  readFile,
-  stat,
+  open,
 } from 'node:fs/promises';
 import {
   homedir,
@@ -189,9 +188,16 @@ type ShadowLogTail = {
 };
 
 /**
- Reads the shadow log back for de-duplication.
+ Reads the last {@link SHADOW_TAIL_BYTES} bytes of the shadow log, or the whole
+ log when it is smaller.
 
- @param options - Log to read
+ Starts at the log's last byte minus the bound, clamped at 0, reads only those
+ bytes, and drops the tail's first line when the read began after the log's
+ first byte, the shape of the transcript tail read in `transcript-read.ts`.
+
+ @param logPath - Shadow log to read
+
+ @param maxBytes - Byte bound of the read, {@link SHADOW_TAIL_BYTES} by default
 
  @returns Tail text and the bytes read
 
@@ -203,28 +209,96 @@ type ShadowLogTail = {
 async function readShadowLogTail(
   {
     logPath,
+    maxBytes = SHADOW_TAIL_BYTES,
   }: {
     readonly logPath: string;
+    readonly maxBytes?: number;
   },
 ): Promise<ShadowLogTail> {
   /**
-   Byte size of the log, counted beside the read so a caller sees what was touched.
+   Open handle, so the size and the bytes come from one file.
    */
-  const { size, } = await stat(logPath,);
+  await using handle = await open(
+    logPath,
+    'r',
+  );
+  /**
+   Byte size of the log, which places the tail's start.
+   */
+  const { size, } = await handle.stat();
+  /**
+   Offset of the first byte read, clamped so a log inside the bound reads whole.
+   */
+  const start = Math.max(
+    0,
+    size - maxBytes,
+  );
+  /**
+   Buffer holding the tail bytes and nothing before them.
+   */
+  const buffer = Buffer.alloc(size - start,);
+  await handle.read(
+    buffer,
+    0,
+    buffer.length,
+    start,
+  );
+  /**
+   Tail text as the file holds it.
+   */
+  const text = buffer.toString('utf8',);
+  /**
+   Tail lines, the first of them partial when the read began mid-line.
+   */
+  const lines = text.split('\n',);
+  /**
+   Complete tail lines, which drop that partial one when the read began mid-file.
+   */
+  const completeLines = (start === 0)
+    ? lines
+    : lines.slice(1,);
   return {
-    text: await readFile(
-      logPath,
-      'utf8',
-    ),
-    bytesRead: size,
+    text: completeLines.join('\n',),
+    bytesRead: buffer.length,
   };
+}
+
+/**
+ Reads the shadow log's complete tail lines,
+ and none when no log exists yet.
+
+ @param logPath - Shadow log to read
+
+ @returns Tail lines, oldest first, empty when the log cannot be read
+
+ @example
+ ```ts
+ await readShadowLogLines('/state/shadow.jsonl');
+ ```
+ */
+async function readShadowLogLines(logPath: string,): Promise<readonly string[]> {
+  try {
+    /**
+     Tail text and the bytes the read touched.
+     */
+    const { text, } = await readShadowLogTail({ logPath, },);
+    return text.split('\n',)
+      .filter(function isNonEmpty(line,) {
+        return line !== '';
+      },);
+  } catch (error) {
+    loggerForRecord.debug(`no shadow log to read back yet: ${String(error,)}`,);
+    return [];
+  }
 }
 
 /**
  Reads the hit keys an earlier record already carries.
 
- Bounded to the log's last {@link SEEN_LOG_LINES} lines,
- which covers every hit a tail re-scan can repeat.
+ Reads only the log's last {@link SHADOW_TAIL_BYTES} bytes, which hold every
+ record {@link SEEN_LOG_LINES} lines can reach, and answers the keys of the
+ last {@link SEEN_LOG_LINES} records among them,
+ so the bytes read never grow with the log's length.
 
  @param logPath - Shadow log to read
 
@@ -241,22 +315,9 @@ async function readRecordedKeys(logPath: string,): Promise<ReadonlySet<string>> 
    */
   const keys = new Set<string>();
   /**
-   Tail of the log, absent when no log exists yet.
+   Log lines of the tail, oldest first, which is what overlapping rescans repeat.
    */
-  let tail: ShadowLogTail;
-  try {
-    tail = await readShadowLogTail({ logPath, },);
-  } catch (error) {
-    loggerForRecord.debug(`no shadow log to read back yet: ${String(error,)}`,);
-    return keys;
-  }
-  /**
-   Log lines, oldest first; the tail of them is what overlapping rescans repeat.
-   */
-  const lines = tail.text.split('\n',)
-    .filter(function isNonEmpty(line,) {
-      return line !== '';
-    },);
+  const lines = await readShadowLogLines(logPath,);
   for (const line of lines.slice(-SEEN_LOG_LINES,)) {
     /**
      Parsed record, or the skip sentinel for a malformed line.
@@ -337,7 +398,10 @@ async function appendShadowRecord(
   },);
 }
 
-export type { CostDismissalRecord, ShadowLogTail, };
+export type {
+  CostDismissalRecord,
+  ShadowLogTail,
+};
 
 export {
   appendShadowRecord,

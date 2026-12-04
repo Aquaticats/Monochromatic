@@ -169,7 +169,7 @@ async function plantRecords(
   await writeFile(
     logPath,
     records.map(function lineOf(record,) {
-      return `${JSON.stringify(record,)}` + '\n';
+      return `${JSON.stringify(record,)}\n`;
     },).join('',),
     'utf8',
   );
@@ -324,10 +324,18 @@ await describe({
              Keys the read answered for the planted log.
              */
             const keys = await readRecordedKeys(logPath,);
-            expect(keys.has(keyOfPlantedRecord(0,),),)
+            /**
+             Key the oldest planted record carries, which the window does not reach.
+             */
+            const oldestKey = keyOfPlantedRecord(0,);
+            expect(keys.has(oldestKey,),)
               .toBe(false,);
             for (let index = RECORDS_BEYOND_THE_WINDOW; index < planted.length; index += 1) {
-              expect(keys.has(keyOfPlantedRecord(index,),),)
+              /**
+               Key of one record inside the window.
+               */
+              const windowKey = keyOfPlantedRecord(index,);
+              expect(keys.has(windowKey,),)
                 .toBe(true,);
             }
             expect(keys.size,)
@@ -354,7 +362,7 @@ await describe({
              Bytes one planted record takes, which sets how many of them overflow the bound.
              */
             const recordBytes = Buffer.byteLength(
-              `${JSON.stringify(plantableRecord(0,),)}` + '\n',
+              `${JSON.stringify(plantableRecord(0,),)}\n`,
               'utf8',
             );
             /**
@@ -383,7 +391,11 @@ await describe({
              Keys the read answered for the planted log.
              */
             const keys = await readRecordedKeys(logPath,);
-            expect(keys.has(keyOfPlantedRecord(0,),),)
+            /**
+             Key the oldest planted record carries, which the bound does not reach.
+             */
+            const oldestKey = keyOfPlantedRecord(0,);
+            expect(keys.has(oldestKey,),)
               .toBe(false,);
             expect(keys.size,)
               .toBe(SEEN_LOG_LINES,);
