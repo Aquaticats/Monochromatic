@@ -422,8 +422,8 @@ and anything on AWS, Fastly or the server.
   and the failed jobs were re-run on run 47337251580.
   Design section "Corrections from the first publish's `aws` job".
   The origin already served build `2026.12.04.124636-e3b3f06f8575` before the failure,
-  and the owner reported `readlink` printing nothing,
-  which the origin's answer shows did not stop `current` from naming the new build.
+  and to "What did readlink print?" the owner answered "empty." (verbatim);
+  the origin serving the new build shows `current` named it then.
 
 - 2026-12-04T08:15:11-05:00, steps 17 to 19 done by the session, on build `2026.12.04.124636-e3b3f06f8575`:
   - Step 17: the live CloudFront distribution now has the bucket origin through the OAC,
@@ -446,7 +446,8 @@ and anything on AWS, Fastly or the server.
   each checked by `publish:verify`.
   Open: the owner retires the seed a week after the first publish (runbook step 20);
   whether `mirror.fastly.aquati.cat` moves to the Compute service too is the owner's choice;
-  the owner reported `readlink /srv/aquati.cat/releases/current` printing nothing, which step 20's check reads, so it is asked again.
+  to "What did readlink print?" the owner answered "empty." (verbatim), and step 20's check reads `readlink`,
+  so the timer's state and the releases folder are asked for again.
 
 ## Found while building
 

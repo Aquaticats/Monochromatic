@@ -1889,17 +1889,20 @@ Do them in any order except where an item says otherwise.
   with `gpg --import` of the revocation certificate and `gpg --keyserver` upload,
   and say so in the issue of step 3.
 - **The CloudFront switch.**
-  Send the saved configuration back with the saved ETag:
+  Send the saved configuration back with the distribution's current ETag
+  (the saved `etag.txt` named the configuration before step 17, and step 17's own update replaced it,
+  so CloudFront refuses it with `PreconditionFailed`):
   ```sh
   cd cloudfront-before
-  aws cloudfront update-distribution --id <distribution id> --if-match "$(cat etag.txt)" \
+  aws cloudfront update-distribution --id <distribution id> \
+    --if-match "$(aws cloudfront get-distribution-config --id <distribution id> --query ETag --output text)" \
     --distribution-config file://distribution-config-before.json
   ```
   Expected:
   the call answers a new `ETag` and `Distribution.Status` reads `InProgress`,
   then `Deployed` within about fifteen minutes.
   Both AWS names then answer from their old origin again.
-  The `--if-match` is what makes this a rollback and not a race against another change.
+  The `--if-match` read just before the call is what makes this a rollback and not a race against another change.
 - **The Fastly switch.**
   Point `fastly.aquati.cat` back at the VCL service:
   `fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
