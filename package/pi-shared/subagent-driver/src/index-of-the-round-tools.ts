@@ -59,14 +59,17 @@ export {
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
 export {
+  CEILING_ROUNDS,
   CUT_LINE_AGE_SECONDS,
   CUT_TEXTS,
   CUT_WINDOW_SECONDS,
   type GateRequest,
   type ReadSummary,
+  type RoundsRunning,
   cutsInWindow,
   mayStartThisPass,
   resumeLoopIsActive,
+  roundsRunningNow,
   summariesInWindow,
   waitingRoundsOf,
   whyLineOf,

@@ -4,8 +4,9 @@
 
  A batch started by hand goes into the writer pool whatever the pool is doing, and on 2026-12-01 the pool cut runs faster than the
  rounds going could use it. A new batch may start only when the pool has cut no run in the last quarter of an hour (the same count
- the resume loop paces itself by) and the resume loop left no cut round waiting in its last pass: a round that was cut holds a
- rented machine and half-done work, so it goes before a round not begun.
+ the resume loop paces itself by), the resume loop left no cut round waiting in its last pass, and fewer rounds run than the
+ session's ceiling: a round that was cut holds a rented machine and half-done work, so it goes before a round not begun, and a pool
+ nobody bounded took the session's rounds from twenty-five to four on 2026-12-02.
 
  The answer is two lines: `yes` or `no`, then one line that says why. Every part of it is read from a file, a runs folder and the
  service manager, so a test hands each one over.
@@ -21,8 +22,12 @@ import {
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { roundsGoingOf, } from './a-batch-started-in-turn.ts';
 import { errorCodeOf, } from './error-code-of.ts';
-import type { RunCommand, } from './run-command.ts';
+import type {
+  CommandOutput,
+  RunCommand,
+} from './run-command.ts';
 import { unitStateNow, } from './the-line-a-launcher-ends-with.ts';
 
 /**
@@ -38,9 +43,40 @@ export const CUT_WINDOW_SECONDS = 900;
 export const CUT_LINE_AGE_SECONDS = 420;
 
 /**
+ The count of rounds running at which this gate refuses a held batch, which a session sets with `--ceiling-rounds`.
+
+ Twenty is the count the record of 2026-12-02 states, from the session's own tools: the loop that starts cut rounds again now starts
+ none in the five minutes after a cut, then up to six a pass, "and never past twenty rounds running, where it had started none for a
+ quarter of an hour and then two a pass", and "neither it nor the starter of held batches goes past twenty rounds running"
+ (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`, "What a day of rounds showed on
+ 2026-12-02, measured at 2026-12-02T21:23:30-05:00";
+ `doc/handover/cli-git-rust-implementation.md`, the entry of 2026-12-02T21:23:30-05:00). That day the virtual writer ended 41 runs of
+ the session's rounds on one state, 19 of them within three minutes, "which left four rounds running of twenty-five"
+ (`doc/handover/questions-for-the-owner.md`, the same entry).
+
+ The session's own scratch script later read 22 from seven readings of 2026-12-02T23:37:50, and no record of this repository holds
+ that measurement. So twenty is the record's count and not a measurement this code made: a session sets the number from the unit's
+ command line rather than this package inventing one.
+ */
+export const CEILING_ROUNDS = 20;
+
+/**
  Seconds in one minute, which a window is printed in.
  */
 const SECONDS_PER_MINUTE = 60;
+
+/**
+ The words `systemctl` is given for the rounds running, which is the listing `roundsGoingOf` counts and the question
+ `start-held-batches-at-the-writers-pace.ts` puts with the same words.
+ */
+const RUNNING_UNITS_WORDS: readonly string[] = [
+  '--user',
+  'list-units',
+  '--type=service',
+  '--state=running',
+  '--no-legend',
+  '--plain',
+];
 
 /**
  The two answers a pass was refused by a provider with, which the pool's cuts are counted by. Both are the producers' own text: a
@@ -370,25 +406,38 @@ export function waitingRoundsOf({
 
  @param cuts - how many runs the pool cut inside the window
 
+ @param waiting - how many cut rounds the resume loop kept in its last pass
+
+ @param rounds - how many rounds are running, or what the service manager said instead of a count
+
+ @param ceiling - the count of rounds running at which no batch may start
+
  @param resumeLoopActive - whether the resume loop's unit is active
 
  @returns whether a batch may start
 
  @example
  ```ts
- const yes = mayStartThisPass({ cuts: 0, waiting: 0, resumeLoopActive: true },);
+ const yes = mayStartThisPass({ cuts: 0, waiting: 0, rounds: { running: 19 }, ceiling: 20, resumeLoopActive: true },);
  ```
  */
 export function mayStartThisPass({
   cuts,
   waiting,
+  rounds,
+  ceiling,
   resumeLoopActive,
 }: {
   readonly cuts: number;
   readonly waiting: number;
+  readonly rounds: RoundsRunning;
+  readonly ceiling: number;
   readonly resumeLoopActive: boolean;
 },): boolean {
-  return (cuts === 0) && (waiting === 0)
+  return (cuts === 0)
+    && (waiting === 0)
+    && ('running' in rounds)
+    && (rounds.running < ceiling)
     && resumeLoopActive;
 }
 
@@ -401,27 +450,41 @@ export function mayStartThisPass({
 
  @param said - what the resume loop's newest line about a cut round said, or the words for its silence
 
+ @param rounds - how many rounds are running, or what the service manager said instead of a count
+
+ @param ceiling - the count of rounds running at which no batch may start
+
  @param resumeLoopActive - whether the resume loop's unit is active
 
  @returns the line
 
  @example
  ```ts
- const line = whyLineOf({ cuts: 0, windowSeconds: 900, said: 'the resume loop wrote no line about a cut round in its last pass', resumeLoopActive: true },);
+ const line = whyLineOf({ cuts: 0, windowSeconds: 900, said: 'the resume loop wrote no line about a cut round in its last pass', rounds: { running: 20 }, ceiling: 20, resumeLoopActive: true },);
  ```
  */
 export function whyLineOf({
   cuts,
   windowSeconds,
   said,
+  rounds,
+  ceiling,
   resumeLoopActive,
 }: {
   readonly cuts: number;
   readonly windowSeconds: number;
   readonly said: string;
+  readonly rounds: RoundsRunning;
+  readonly ceiling: number;
   readonly resumeLoopActive: boolean;
 },): string {
-  return `the pool cut ${String(cuts,)} run(s) in the last ${String(Math.trunc(windowSeconds / SECONDS_PER_MINUTE,),)} minutes; ${said}; the resume loop is ${resumeLoopActive ? 'active' : 'not answering'}`;
+  /**
+   The count of rounds running and the ceiling, or what the service manager answered instead of a count.
+   */
+  const counts = ('running' in rounds)
+    ? `${String(rounds.running,)} round(s) are running and the ceiling is ${String(ceiling,)}`
+    : `the rounds running could not be read (${rounds.said}), and the ceiling is ${String(ceiling,)}`;
+  return `the pool cut ${String(cuts,)} run(s) in the last ${String(Math.trunc(windowSeconds / SECONDS_PER_MINUTE,),)} minutes; ${said}; ${counts}; the resume loop is ${resumeLoopActive ? 'active' : 'not answering'}`;
 }
 
 /**
@@ -525,6 +588,81 @@ export async function summariesInWindow({
   return read.flatMap(function summaryOf(readOne,) {
     return (readOne.summary === undefined) ? [] : [readOne.summary,];
   },);
+}
+
+/**
+ What the service manager answered about the rounds running: the count it listed, or the words for an answer that names no count.
+
+ One of the two is always there, and neither is an absence this code invents: a count nobody could read is never a count of zero.
+ */
+export type RoundsRunning =
+  | { readonly running: number }
+    | { readonly said: string };
+
+/**
+ Reads what the service manager answered a failed listing with, in words the gate's one line can print.
+
+ @param answered - what the listing command answered
+
+ @returns what it said, or why it never ran
+
+ @example
+ ```ts
+ const said = managerAnswerIn({ answered: { status: 1, stdout: '', stderr: 'Failed to connect to bus\n' } },);
+ ```
+ */
+function managerAnswerIn({ answered, }: { readonly answered: CommandOutput },): string {
+  if (answered.problem !== undefined) {
+    return `systemctl could not be run (${answered.problem})`;
+  }
+  /**
+   Its first line, which is where a manager that cannot answer says why.
+   */
+  const [firstLine = '',] = answered.stderr
+    .split('\n',);
+  /**
+   That line, without the space around it.
+   */
+  const complaint = firstLine.trim();
+  /**
+   The status it ended with.
+   */
+  const status = `systemctl exited ${String(answered.status,)}`;
+  return (complaint === '') ? status : `${status}: ${complaint}`;
+}
+
+/**
+ Reads how many rounds are running now, from the manager that holds them, which is the same seam `unitStateNow` asks a unit's state
+ through.
+
+ A listing the manager did not answer is no count at all: its silence is never read as no rounds running, which would be a `yes` at
+ a pool nobody can see.
+
+ @param run - how a command is run, which a test replaces
+
+ @returns the count it listed, or what it answered instead
+
+ @example
+ ```ts
+ const rounds = await roundsRunningNow({ run: runCommandWithChildProcess },);
+ ```
+ */
+export async function roundsRunningNow({
+  run,
+}: {
+  readonly run: RunCommand;
+},): Promise<RoundsRunning> {
+  /**
+   What the manager answered the listing with.
+   */
+  const listed = await run({
+    command: 'systemctl',
+    words: RUNNING_UNITS_WORDS,
+  },);
+  if (listed.status !== 0) {
+    return { said: managerAnswerIn({ answered: listed, },), };
+  }
+  return { running: roundsGoingOf({ listing: listed.stdout, },), };
 }
 
 /**
