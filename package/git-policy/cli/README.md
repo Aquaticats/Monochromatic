@@ -3892,15 +3892,20 @@ The mode's own answer and its refusal are the pass's:
 its lines go to standard output and it ends zero,
 and a pass that refuses is printed on standard error with the refusal status.
 
-#### The private-propagation step, built and reached by no command
+#### The private-propagation step, reached by both sweeps
 
 Plan step 19's step is built in `src/native/checkout_propagation/`,
-and nothing reaches it:
-its call at the head of `boot-reconcile` and of the default sweep is that step's
-wiring,
-which this release does not have,
-so `zfs-root boot-reconcile` and the ZED event's own run change nothing about
-propagation.
+and the two modes that decide about attaches run it at their head:
+`boot-reconcile`,
+after it reads the configuration and resolves the checkout,
+and the default sweep.
+It runs before any clone's intent is read,
+before the first attach and before this boot's readiness is published,
+so a refusal from it publishes nothing and admits nothing,
+and its sentence is the first line the run reports.
+The propagation service's reload reaches it too,
+because that service asks the boot gate to reload,
+and the gate's `ExecReload=` runs `boot-reconcile`.
 
 A mount that replaces the checkout's mount comes up shared again,
 and a clone mounted under a shared checkout is copied into every other mount
@@ -4526,6 +4531,17 @@ for as long as the service has not run the record,
  so run the command from your own line below if you need that state before the service gets to it.
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
+For a record the commit service took,
+ the success line names that record,
+ and the queue's states it moves through,
+ `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
+ and the commit service's journal beside them,
+ so one look answers whether the relinking has finished:
+ `done` says the service finished the record,
+ `pending` and `claimed` say it has not,
+ and `failed` says the service gave it up.
+The line this section words under "When a relink does not finish" is named by that same id,
+ so a record in `failed` and the line about it are found by one name.
 When no service can be reached at all (a session with no user service manager,
  such as a container,
  or a service program that cannot load under the limit on open files it is given),

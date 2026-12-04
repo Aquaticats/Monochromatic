@@ -19,10 +19,9 @@
 //!  "Where it runs,
 //!  as whom,
 //!  and in what order").
-//!  This file is the one piece nothing reaches in this release:
-//!  its call at the head of `boot-reconcile` and of the default sweep is plan
-//!  step 19's wiring,
-//!  which is not built.
+//!  This file is reached by the two modes that decide about attaches:
+//!  `boot-reconcile` and the default sweep call it at their head,
+//!  after each reads the configuration and before either reads a clone's intent.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

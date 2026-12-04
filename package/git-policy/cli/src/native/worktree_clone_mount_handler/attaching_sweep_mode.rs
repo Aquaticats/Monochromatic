@@ -30,6 +30,7 @@
 
 use super::handler_install_paths::CONFIGURATION_PATH;
 use super::per_slot_root_claim::SlotClaimDirectory;
+use super::propagation_step_before_a_sweep::ThePropagationStep;
 use super::sweep_checkout_mount::LiveCheckoutMounts;
 use super::sweep_configuration::{
     SweepConfiguration,
@@ -109,28 +110,8 @@ impl SweepPlaces {
 }
 
 /// What:
-///  Run one sweep from the installed places,
-///  with this machine's live pool and the installed receipts and claims.
-/// Why:
-///  The ZED event and the boot unit both call this,
-///  so the route's own reads and its own places are decided once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const report = run();
-/// ```
-///
-/// # Errors
-/// The configuration,
-/// a failed prerequisite,
-/// the device,
-/// or nothing at all when the sweep ran and some clone refused.
-pub fn run() -> Result<String, String> {
-    return run_at(&SweepPlaces::installed());
-}
-
-/// What:
-///  Run one sweep from the places it is given.
+///  Run one sweep from the places it is given,
+///  with the propagation step the release runs.
 /// Why:
 ///  The release path takes the installed places and a control takes fixtures,
 ///  and the order the checks and the sweep run in is the same for both.
@@ -141,19 +122,53 @@ pub fn run() -> Result<String, String> {
 /// ```
 ///
 /// # Errors
-/// Everything `run` refuses.
+/// The configuration,
+/// the propagation step,
+/// a failed prerequisite,
+/// or the device.
 pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
+    // What: the propagation step one release run makes, which is the record place under `/run` and this boot's identifier.
+    // Why: a mode takes the step as a value, so a control hands in its own and no run reads the step's places twice.
+    let step: ThePropagationStep<'static> = ThePropagationStep::release()?;
+    return run_at_with_the_step(places, &step);
+}
+
+/// What:
+///  Run one sweep from the places it is given,
+///  with the propagation step it is handed.
+/// Why:
+///  The release hands in the kernel's calls and the installed record place,
+///  and a control hands in a fixture place and a script of acts,
+///  so what a control proves is the order this very body runs in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = runAtWithTheStep(places, step);
+/// ```
+///
+/// # Errors
+/// Everything `run_at` refuses.
+fn run_at_with_the_step(
+    places: &SweepPlaces,
+    step: &ThePropagationStep<'_>,
+) -> Result<String, String> {
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;
     let configuration: SweepConfiguration =
         read_configuration(places.configuration.as_path(), &table)
             .map_err(|refusal| return refusal.message())?;
+    // What: the propagation step's answer, which is the line a person reads first, or the sentence its refusal said.
+    // Why: the project chose that the gate's first act sets the checkout's mount private
+    // (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, "V5: the gate makes the
+    // checkout private first"), so nothing this run reads comes before it.
+    let said: String = step.run_for(&configuration)?;
     let prepared: PreparedBoot = prepare(&configuration, places.probe_record.as_path(), &mounts)
-        .map_err(|refusal| return refusal.message())?;
-    let reader: ZfsDatasetReader = ZfsDatasetReader::open()
-        .map_err(|error| return format!("the handler could not open the ZFS device: {error}"))?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
+        return format!("{said}\nthe handler could not open the ZFS device: {error}");
+    })?;
     let facts: BootFacts = complete(prepared, &reader, configuration.parent_dataset.as_str())
-        .map_err(|refusal| return refusal.message())?;
+        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     debug(
         TAG,
         format!(
@@ -189,7 +204,7 @@ pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
         standing: &standing,
     };
     let run: SweepRun = sweep(&context);
-    return Ok(run.report());
+    return Ok(format!("{said}\n{}", run.report()));
 }
 
 /// Controls stay out of the release executable.

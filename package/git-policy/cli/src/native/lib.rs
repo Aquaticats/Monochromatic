@@ -511,11 +511,9 @@ pub use checkout_boot_units::*;
 ///  the report of the shared mounts beneath the checkout,
 ///  and the root-owned record of the answer.
 /// Plan step 19's piece,
-/// built ahead of the plan's order and unwired:
-/// its call at the head of `boot-reconcile` and of the default sweep is that
-/// step's wiring,
-/// so no command and no root mode reaches it in this release,
-/// and the guest arm beside its files calls it itself.
+/// reached by the two modes that decide about attaches:
+/// `boot-reconcile` and the default sweep call it at their head,
+/// after each reads the configuration and before either reads a clone's intent.
 /// It is Linux only,
 /// like the `statmount(2)`,
 /// `mount_setattr(2)` and `/proc/self/mountinfo` calls it makes.

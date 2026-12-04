@@ -6703,11 +6703,13 @@ repair::package_repair_prewarm struct PrewarmEntry
 repair::package_repair_prewarm_job fn prewarm_awaiting
 repair::package_repair_relink field NotTaken::queued
 repair::package_repair_relink field NotTaken::reason
-repair::package_repair_relink fn QueuedRelink::take_back
+repair::package_repair_relink field WrittenRecord::id
+repair::package_repair_relink field WrittenRecord::work_dir
+repair::package_repair_relink fn WrittenRecord::take_back
 repair::package_repair_relink fn hand_over_to_the_service
 repair::package_repair_relink fn hand_over_with
 repair::package_repair_relink struct NotTaken
-repair::package_repair_relink struct QueuedRelink
+repair::package_repair_relink struct WrittenRecord
 repair::package_repair_relink_failure const FAILURE_DIRECTORY
 repair::package_repair_relink_failure fn forget
 repair::package_repair_relink_failure fn recall
@@ -10802,7 +10804,6 @@ worktree_clone_mount_handler::attaching_sweep_mode field SweepPlaces::probe_reco
 worktree_clone_mount_handler::attaching_sweep_mode field SweepPlaces::store
 worktree_clone_mount_handler::attaching_sweep_mode fn SweepPlaces::at
 worktree_clone_mount_handler::attaching_sweep_mode fn SweepPlaces::installed
-worktree_clone_mount_handler::attaching_sweep_mode fn run
 worktree_clone_mount_handler::attaching_sweep_mode fn run_at
 worktree_clone_mount_handler::attaching_sweep_mode struct SweepPlaces
 worktree_clone_mount_handler::boot_reconcile_mode field ReconcilePlaces::configuration
@@ -10810,7 +10811,6 @@ worktree_clone_mount_handler::boot_reconcile_mode field ReconcilePlaces::probe_r
 worktree_clone_mount_handler::boot_reconcile_mode field ReconcilePlaces::store
 worktree_clone_mount_handler::boot_reconcile_mode fn ReconcilePlaces::at
 worktree_clone_mount_handler::boot_reconcile_mode fn ReconcilePlaces::installed
-worktree_clone_mount_handler::boot_reconcile_mode fn run
 worktree_clone_mount_handler::boot_reconcile_mode fn run_at
 worktree_clone_mount_handler::boot_reconcile_mode struct ReconcilePlaces
 worktree_clone_mount_handler::handler_install_paths const CHECKOUT_RECORD_PATH
