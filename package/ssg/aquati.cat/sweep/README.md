@@ -14,11 +14,16 @@ It is the measurement the design's
 the publish workflow runs it on the artifact that will ship,
 and it blocks the publish on anything it finds.
 
-It measures four things a visitor can see:
+It measures five things a visitor can see:
 
 - **overflow:** how far a page runs past the viewport, and which elements cause it;
 - **contrast:** every text run's computed colour beside the background painted behind it,
   with the ratio it reaches and the ratio its font size needs;
+- **broken images:**
+  every image is asked to load and decode,
+  and one that does not decode is a finding,
+  because a file whose bytes no decoder reads answers 200 and logs nothing
+  (the publish of 2026-12-04 served a Git LFS pointer for every image, and no other rule here saw it);
 - **errors and failed requests:**
   console calls at `error`,
   uncaught page errors,
@@ -33,7 +38,7 @@ It measures four things a visitor can see:
 # the whole sweep of a build: 120 pages at 320px and 1280px, light and dark, 480 loads
 mise run //package/ssg/aquati.cat:test:sweep -- --dist dist
 
-# the control: red on a tree with two planted defects, green on a clean one
+# the control: red on a tree with planted defects, green on a clean one
 mise run //package/ssg/aquati.cat:test:sweep:control
 ```
 
@@ -133,12 +138,14 @@ the planted tree fails on exactly the two kinds it plants.
 - `run-the-sweep-over-a-build.ts`, the task's program: serve, four arms, report, verdict;
 - `run-the-control-of-the-sweep.ts`, the control, and its two fixtures.
 
-`fixtures-of-a-build-with-two-planted-defects` holds a box 900px wide,
+`fixtures-of-a-build-with-planted-defects` holds a box 900px wide,
 which runs past a 320px viewport and not a 1280px one,
-and a date at 2.85:1 on white,
-which fails in the light scheme and passes in the dark one.
-`fixtures-of-a-clean-build` holds nothing planted.
+a date at 2.85:1 on white,
+which fails in the light scheme and passes in the dark one,
+and an image whose bytes are a Git LFS pointer, as a data URL,
+which fails to decode in every arm.
+`fixtures-of-a-clean-build` holds nothing planted and one image that decodes.
 The control requires the sweep to fail on the first,
-naming overflow and contrast in the arms where each is planted,
+naming overflow, contrast and the broken image in the arms where each is planted,
 and to pass on the second,
 which is what keeps a sweep that fails everything from passing for a sweep that works.
