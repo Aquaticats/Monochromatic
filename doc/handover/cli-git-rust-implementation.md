@@ -10315,112 +10315,94 @@ and a copy that ended always leaves its record.
       no issue is filed yet.
       The dry run of the `cargo-shadow` cleanup still runs,
       and the service stays off until its whole list is checked by script.
-    - State at 2026-12-03T02:14:48-05:00.
-      Merged since 00:41 on 2026-12-03:
-      the plugin round that waits a short window out as `d5f5826598`
-      (rebuilt for new runs at 00:45:00 by the plugin rebuild unit),
-      the round on issue 6373 as `b3cd68a4ea`,
-      round C6 of the unmount plan as `1669113606`,
-      the round on issue 6904 as `c9bf81662c`
-      (the issue's premise was false and its text is corrected),
-      the guardrail's block of polls as `c99c6d28ca`,
-      the second driver round on issue 6425 as `3bba0fbfb4`,
-      the watcher round as `f80349d61d`,
-      the mend of the three red guards as `d8c827d231`,
-      and the `mvm` round on issue 6902 as `4d904b6826` (the issue is closed).
-      `main`'s three red guards are green:
-      the whole `source_guard` module ran 271 of 271 on a tree that holds the night's later merges.
-      A fresh check of `main` as it now stands runs on a rented machine,
-      wider than the first
-      (the whole library in parts and the executable target's tests that need no guest);
-      the next alpha of the wrapper waits on it.
-      The block of polls is merged and does not fire in a live session:
-      the harness writes a row of type `data-flow-records` between almost any two calls,
-      and the block counts every row kind it does not know as an entry.
-      A follow-up round turns that question round and is read and verified before it merges on the session's word;
-      the troubleshooting page of the memory incident has the live proof.
-      The watcher is live:
-      the session restarted its unit and its positive control fired,
-      recorded on the same page.
-      The cleanup of `cargo-shadow` is checked and off:
-      its dry run lists 4,626,885 units by age,
-      every check of the list passed,
-      and the question of its size waits for the owner in `doc/handover/questions-for-the-owner.md`.
-      One more test fails in three rounds' whole-library logs and is on no list,
-      a control of the shell-alias judgement;
-      a round runs it at `main` and names its cause.
-      The driver's whole unit run failed in suite in three two-arm checks while every file passed alone;
-      a driver round measures the cause.
-      The driver now ends a run whose last answer was empty with the reason `empty-answer`:
-      such a run is not finished,
-      no loop resumes it,
-      and the session's wait names it so that it is resumed with a note.
-      All six brief-writing rounds delivered,
-      thirty-six briefs;
-      what is queued,
-      what waits on a merge and what is still to be reframed is in the session's task on the briefs.
-      The frame that hands out machine prefixes went on from `zy` to the letters `a` to `t`.
+    - State at 2026-12-04T00:42:08-05:00.
+      Every source guard on `main` is green:
+      the ledger round merged as `6a2ecdda93`,
+      and the whole `source_guard` module ran 271 of 271 on its final tree.
+      Merged in the night of 2026-12-03 to 2026-12-04,
+      besides that:
+      the guardrail's block of polls as `de99949b14`,
+      live in every session since 2026-12-03T23:36:30-05:00
+      (an identical tool call straight after the previous one is denied;
+      the troubleshooting page of the memory incident holds the replay,
+      the probes and the live proof);
+      the commit that Git builds in the shadow as `919530577a`
+      (its control was red:
+      with the private index gone where that commit starts,
+      an empty tree had landed with status 0 on a detached `HEAD`;
+      issue 6380 stays open,
+      because the road of a checked-out branch has no control);
+      a mistyped word as `33cf2f3438`
+      (a word that names no command is forwarded with Git's autocorrection switched off,
+      also under the wrapper's own no-enforce option;
+      the owner's veto is open);
+      the measurement of issue 6358 as `a1c4355742`
+      (most of the commit shapes it measured cost more than the rule allows,
+      and a round brings them inside it);
+      the driver's guard of issue 6378 as `05ff2328b4`;
+      issue 6906 as `e28dd94ce2`,
+      closed;
+      the holder scan as `4149611f48`,
+      issue 6615 closed;
+      and the watcher's alert words as `fce2e6f675`.
+      The `cargo-shadow` cleanup service is on since 2026-12-03T22:17:06-05:00 by the owner's answer;
+      its first pass has not been read against the dry run's list.
+      The owner's ask of 2026-12-03 is issue 6908,
+      a `git merge` that Git refused beside another session's open merge in the main checkout.
+      The round's first run was held by the merge lane,
+      and its second run is going with a note from the session.
+      It builds a wait of up to `MERGE_LOCK_CEILING`,
+      then a merge saved on a side ref with exit 0;
+      a fast-forward beside an open merge still ends on Git's refusal after the wait,
+      which goes to the owner as a question once the round has merged.
+      The commit service rebuild of issue 6386 is cut again from a table of what each round truly waits for:
+      the first round merged as `9594600752`,
+      the second is running,
+      the rounds that wait for nothing run beside it,
+      and the session's task on the rebuild holds each round's waits
+      and what a clean dry merge does not catch.
+      Briefs for the round tools of issue 6893 are written:
+      those that wait for nothing are queued,
+      and the others wait for one merge each.
+      A docs round moves from scratch into the repository the surveys,
+      gate reads and reports that the decisions of 2026-12-02 and 2026-12-03 rest on.
+      A read-only round checks the open issues that a merge is said to have met,
+      line by line,
+      and drafts each closing comment;
+      the session closes none without that evidence.
       Neither merge lane has an owner at this moment;
-      each gets one when a round of its kind finishes.
-    - State at 2026-12-03T22:23:41-05:00.
-      Between 02:55 and 21:25 on 2026-12-03 nothing woke the coordinating session:
-      a turn ended on a backgrounded command and the notifications after it started no turn
+      each gets one when a round of its kind finishes,
+      and a recurring job of the session's scheduler starts a turn every fifteen minutes while it is idle
       (`doc/troubleshooting/claude-code-opus-5-premature-turn-end.md`,
-      the sighting of 2026-12-03).
-      Seventeen rounds finished unread in that time and no rented machine was left standing.
-      A recurring job of the session's scheduler now starts a turn every fifteen minutes while it is idle.
-      Merged since the session came back:
-      the measurement of `main` as `6be71ee0eb`,
-      the shell-alias control as `74e96352d3` (the control was the wrong side),
-      the refusal for a locked holder as `ff286a571f`,
-      issue 6428's second run as `8b8089ca92` (its merged tree was built by nobody),
-      and the driver's whole-unit-run measurement as `fee89dd648`
-      (the runner planned thirty-two files inside a three-thread cap).
-      The measurement of `main` at `cc26e2f1d9` found four failures;
-      one is mended,
-      and each of the other three has a round:
-      a push-retry control that fails only inside its part,
-      the executable control on unset checkout workers,
-      and the ZFS kind control on a machine with no fixture.
-      The owner's asks of that evening:
-      a `git merge` that Git refused beside another session's open merge in the main checkout is issue 6908,
-      with a round running that makes such a merge wait and then be held
-      (the session's reading of the SPEC's section on merges that never fail,
-      the owner's veto open);
-      issue 6906 has its round finished and waiting for the second merge lane.
-      The owner's answers of that evening,
-      both in the decision record:
-      the `cargo-shadow` cleanup is on since 22:17:06,
-      and the block of polls denies a repeated call that follows only a sentence in its own message.
-      The block of polls still denies nothing live:
-      its second round is verified and unmerged,
-      and a third round builds on it
-      (the troubleshooting page of the memory incident holds the replay and the probes).
-      The driver round on issue 6378 has its lockfile entry on the branch (`2ec3776508`);
-      the main checkout needs an install straight after its merge,
-      because the driver then loads the analyzer when it starts.
-      Both merge lanes have an owner;
-      seven wrapper rounds and three file moves wait for them.
+      the sighting of 2026-12-03,
+      says why).
     - Owed next,
       in this order:
-      read the merge owner's messages as they come;
-      accept or return the round on issue 6885 from its ratios;
-      one small round each for issue 6406,
-      for the window issue 6380's merge left,
-      and for the cargo-shadow sweep control that fails where no user manager is reachable;
-      a stated-sentences round that includes issue 6403;
-      the second dialog
-      (issues 6286,
-      6386,
-      6425,
+      read the round on issue 6908 when its second run finishes,
+      merge or hold it,
+      then release the wrapper's next alpha and install it,
+      whose note says only what a command does;
+      put to the owner what that round leaves a choice;
+      read the first pass of the `cargo-shadow` cleanup against the dry run's list;
+      queue each round of the commit service rebuild and of the round tools as its waits merge;
+      read the read-only rounds still running
+      (the cost-dismissal hook;
+      the issues said to be met) and act on each;
+      and the dialog the routing of open issues of 2026-12-04 says is owed
+      (issues 574,
+      6313,
+      6321,
       6377,
-      574,
-      492,
-      6360,
+      6805,
+      6839,
+      6276,
+      6401,
+      6357,
       6359,
-      and the four decisions the survey of issue 6381 names);
-      and the wrapper's next alpha once the afternoon's rounds are merged,
-      whose note says only what a command does.
+      6360,
+      the leftovers of issues 6286,
+      6383 and 6428,
+      and the decisions the survey of issue 6381 names).
     The gate's verdict,
     recorded at 2026-12-02T09:33:39-05:00:
     green.

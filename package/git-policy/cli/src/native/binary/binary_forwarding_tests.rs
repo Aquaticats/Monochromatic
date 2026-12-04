@@ -35,6 +35,7 @@ use super::support::{
     observe,
     remove,
     repository,
+    spawn_owned,
     wrapped,
 };
 use std::ffi::{
@@ -426,12 +427,11 @@ fn wait_within(
 /// const child = spawn(cmd, { stdio: ['ignore', 'pipe', 'pipe'] }); readOneLine(child.stdout); child.stdout.destroy(); return wait(child);
 /// ```
 fn ended_after_one_line(mut command: Command) -> (Option<i32>, Option<i32>) {
-    let mut child: Child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the command starts");
+        .stderr(Stdio::piped());
+    let mut child: Child = spawn_owned(&mut command).expect("the command starts");
     let stdout: std::process::ChildStdout = child.stdout.take().expect("piped standard output");
     let mut reader: std::io::BufReader<std::process::ChildStdout> = std::io::BufReader::new(stdout);
     let mut line: Vec<u8> = Vec::new();
@@ -627,14 +627,13 @@ fn wrapper_waiting_on_a_git_that_waits(
     path.push(scripts.as_os_str());
     let mut command: Command = Command::new(fixture.root.join("bin/git"));
     super::support::hermetic(&mut command, fixture, path.as_os_str());
-    return command
+    command
         .current_dir(repo)
         .args(["add", "a.txt"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the wrapper starts");
+        .stderr(Stdio::piped());
+    return spawn_owned(&mut command).expect("the wrapper starts");
 }
 
 /// What:
@@ -799,14 +798,15 @@ fn a_signal_to_the_git_of_an_index_writer_ends_the_wrapper_by_that_signal() {
 /// ```
 #[test]
 fn a_wait_without_an_end_is_ended_at_its_bound() {
-    let mut stubborn: Child = Command::new("/bin/sh")
-        .arg("-c")
-        .arg("read line")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the child starts");
+    let mut stubborn: Child = spawn_owned(
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg("read line")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+    )
+    .expect("the child starts");
     let began: std::time::Instant = std::time::Instant::now();
     let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return wait_within(&mut stubborn, std::time::Duration::from_millis(200));
@@ -859,14 +859,15 @@ fn the_control_never_signals_a_number_that_is_not_the_wrappers_child() {
     let mut through: Child =
         wrapper_waiting_on_a_git_that_waits(&fixture, repo.as_path(), scripts.as_path());
     // A live process of this test's own, which the wrapper did not start.
-    let mut unrelated: Child = Command::new("/bin/sh")
-        .arg("-c")
-        .arg("read line")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the unrelated child starts");
+    let mut unrelated: Child = spawn_owned(
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg("read line")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+    )
+    .expect("the unrelated child starts");
     let unrelated_number: i32 = i32::try_from(unrelated.id()).expect("a process number");
     assert!(
         !signal_the_wrappers_git(&through, unrelated_number, libc::SIGTERM),
@@ -911,26 +912,28 @@ fn signals_reach_git_in_the_same_process() {
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     for (name, number) in [("TERM", 15), ("INT", 2), ("HUP", 1)] {
         // No time-bound helper here: the signalled process ID must be the wrapper's own.
-        let mut child: Child = Command::new(fixture.root.join("bin/git"))
-            .env_clear()
-            .env("PATH", super::support::wrapper_first_path(&fixture))
-            .env("HOME", fixture.root.join("home"))
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-            .current_dir(&repo)
-            .args(["cat-file", "--batch"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("wrapper starts");
+        let mut child: Child = spawn_owned(
+            Command::new(fixture.root.join("bin/git"))
+                .env_clear()
+                .env("PATH", super::support::wrapper_first_path(&fixture))
+                .env("HOME", fixture.root.join("home"))
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+                .current_dir(&repo)
+                .args(["cat-file", "--batch"])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
+        )
+        .expect("wrapper starts");
         // Git blocks reading the open pipe; the same process ID now runs Git.
         wait_until_git(&child);
-        let mut sender: Child = Command::new("/bin/sh")
-            .arg("-c")
-            .arg(format!("kill -{name} {}", child.id()))
-            .spawn()
-            .expect("signal sender starts");
+        let mut sender: Child = spawn_owned(
+            Command::new("/bin/sh")
+                .arg("-c")
+                .arg(format!("kill -{name} {}", child.id())),
+        )
+        .expect("signal sender starts");
         let sent: std::process::ExitStatus = wait_within(&mut sender, SIGNAL_WAIT);
         assert!(sent.success());
         let status: std::process::ExitStatus = wait_within(&mut child, SIGNAL_WAIT);

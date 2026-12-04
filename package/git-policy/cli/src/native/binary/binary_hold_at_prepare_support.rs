@@ -27,6 +27,7 @@ use super::supervisor::{
 use super::support::{
     Fixture,
     bounded_for,
+    spawn_owned,
     wrapper_first_path,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
@@ -177,7 +178,7 @@ pub(super) fn held_commit(
             command.stdin(Stdio::null());
         }
     }
-    let mut child: Child = command.spawn().expect("the wrapped commit starts");
+    let mut child: Child = spawn_owned(&mut command).expect("the wrapped commit starts");
     if let Some(input) = hold.stdin
         && let Some(mut pipe) = child.stdin.take()
     {

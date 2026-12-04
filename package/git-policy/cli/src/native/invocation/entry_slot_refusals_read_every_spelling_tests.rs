@@ -1351,6 +1351,7 @@ fn move_command(words: &[&str]) -> ResolvedCommand {
         subcommand: Some(OsString::from("worktree")),
         route: crate::forwarded_command::Route::Direct,
         shell_command: None,
+        missing_word: false,
     };
 }
 

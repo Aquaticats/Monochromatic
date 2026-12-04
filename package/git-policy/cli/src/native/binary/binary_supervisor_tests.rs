@@ -1151,7 +1151,7 @@ fn a_kill_is_claimed_before_the_cleanup_runs() {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let child: Child = command.spawn().expect("cat starts");
+    let child: Child = spawn_owned(&mut command).expect("cat starts");
     plant_kill(
         i32::try_from(child.id()).expect("fits"),
         "a planted kill",
@@ -1180,7 +1180,7 @@ fn a_command_that_writes_more_than_a_pipe_holds_while_its_input_is_sent_finishes
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let child: Child = command.spawn().expect("cat starts");
+    let child: Child = spawn_owned(&mut command).expect("cat starts");
     let input: Vec<u8> = (0..4_000_000_u32)
         .map(|index| {
             return u8::try_from(index % 251).expect("below 256");

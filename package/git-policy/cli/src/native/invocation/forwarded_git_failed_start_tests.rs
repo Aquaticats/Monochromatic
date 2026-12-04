@@ -322,6 +322,7 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
             subcommand: Some(OsString::from("commit")),
             route: Route::Direct,
             shell_command: None,
+            missing_word: false,
         },
         environment: Vec::new(),
         copy: None,
