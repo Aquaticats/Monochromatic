@@ -14,7 +14,8 @@ use std::path::PathBuf;
 /// An instance name the controls remove the files of.
 const INSTANCE: &str = "0000000000000000000000000000000a";
 
-/// Another instance name, whose files stand in the same folder and must stay.
+/// Another instance name,
+/// whose files stand in the same folder and must stay.
 const ANOTHER_INSTANCE: &str = "0000000000000000000000000000000b";
 
 /// The note that names the process of an instance's service.
@@ -45,7 +46,8 @@ fn claim_of(
 ///  Writes the file a killed takeover leaves:
 ///  a claim file with no claim held on it.
 /// Why:
-///  The claim is the kernel's lock, not the file,
+///  The claim is the kernel's lock,
+///  not the file,
 /// and a command killed inside a takeover leaves the file and no lock.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,7 +68,8 @@ fn write_a_leftover_claim(
 /// Why:
 ///  A claim file is a file the wrapper wrote in a runtime directory it served,
 /// and the worktree that made the takeover possible is gone
-/// (the review of `55f236a0a8`, finding 3).
+/// (the review of `55f236a0a8`,
+///  finding 3).
 #[test]
 fn a_gone_worktrees_instance_loses_its_claim_file_with_its_other_files() {
     let machine: Machine = machine("claim-gone");
@@ -119,7 +122,8 @@ fn a_live_address_keeps_its_claim_file() {
 /// so a live service's address and note went with a survey that judged them stale:
 /// the service was left listening where no path names it,
 /// and a second service was started for the same worktree
-/// (the review of `b896c60d97`, finding 4).
+/// (the review of `b896c60d97`,
+///  finding 4).
 #[test]
 fn the_files_of_an_instance_whose_service_is_there_are_kept() {
     let machine: Machine = machine("forget-live");

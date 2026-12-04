@@ -1,5 +1,6 @@
 //! Controls of whether a commit service is gone,
-//! read from its note, its address and the claim a takeover leaves.
+//! read from its note,
+//! its address and the claim a takeover leaves.
 //! No service manager is asked,
 //! and none is recorded here.
 
@@ -40,7 +41,8 @@ fn write_the_note_of_this_process(machine: &Machine) {
 }
 
 /// What:
-///  A stale note, as a service killed at any instruction leaves one.
+///  A stale note,
+///  as a service killed at any instruction leaves one.
 /// Why:
 ///   The note names a process number whose birth identity is another,
 /// so no process it names is there.
@@ -131,7 +133,8 @@ fn a_note_that_names_a_living_process_is_not_gone_and_the_wait_is_bounded() {
 ///   A service writes its note after it binds,
 /// so a service that has bound and not yet written its note is a live writer with no note,
 /// and reading that absence as an end let a sweep remove a live journal
-/// (the review of `567ae37198`, finding 1).
+/// (the review of `567ae37198`,
+///  finding 1).
 #[test]
 fn an_address_that_answers_is_a_service_that_is_there() {
     let machine: Machine = machine("gone-live-address");
@@ -168,7 +171,9 @@ fn an_address_that_answers_is_a_service_that_is_there() {
 /// Why:
 ///   Reading "nothing answers" out of an error that only says "this command could not look"
 /// would remove a journal on a fact that says nothing about the writer
-/// (the review of `567ae37198`, finding 1, the other half).
+/// (the review of `567ae37198`,
+///  finding 1,
+///  the other half).
 #[test]
 fn an_address_this_command_cannot_read_is_not_gone() {
     let machine: Machine = machine("gone-cannot-read");

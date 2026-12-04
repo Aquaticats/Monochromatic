@@ -61,10 +61,13 @@ pub fn note_path(
 ///  Writes `text` to `path` through a temporary file beside it and a rename.
 /// Why:
 ///   A reader never sees half a note,
-/// and the rename is atomic, so the last writer's whole text is the one a reader finds.
+/// and the rename is atomic,
+///  so the last writer's whole text is the one a reader finds.
 /// The temporary file is the writer's own:
 /// a name two writers shared let one rename the other's file away and made that one's write fail
-/// (the sixth review of issue 6293, finding 4, and the same shape in `real_git_record.rs`).
+/// (the sixth review of issue 6293,
+///  finding 4,
+///  and the same shape in `real_git_record.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +107,11 @@ fn write_atomically(
 ///  so two writes at once never share a temporary file.
 /// Why:
 ///  A process's number tells two processes apart and not two writes of one process,
-/// and the notes this file writes are written by a command and, at the same time, by the service it started
-/// (the sixth review of issue 6293, finding 4).
+/// and the notes this file writes are written by a command and,
+///  at the same time,
+///  by the service it started
+/// (the sixth review of issue 6293,
+///  finding 4).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

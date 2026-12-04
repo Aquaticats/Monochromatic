@@ -14,7 +14,8 @@
 //! nor while a takeover of its address is in flight:
 //! a worktree made again while a survey was worked through is the same instance,
 //! and its live address and note are its own
-//! (the review of `b896c60d97`, finding 4).
+//! (the review of `b896c60d97`,
+//!  finding 4).
 //!  The takeover's claim is what makes the two removals one step:
 //! it is taken before the files go and given back after them,
 //! so a service arriving at this address is refused the address and leaves it alone,
@@ -56,7 +57,8 @@ use std::path::PathBuf;
 /// nor while a takeover of its address is in flight:
 /// a worktree made again while a survey was worked through is the same instance,
 /// and its live address and note are its own
-/// (the review of `b896c60d97`, finding 4).
+/// (the review of `b896c60d97`,
+///  finding 4).
 ///  The claim is taken before the files go and given back after them,
 /// so a service arriving at this address is refused the address and leaves it alone,
 /// and the claim file a killed command left is removed as the claim ends.

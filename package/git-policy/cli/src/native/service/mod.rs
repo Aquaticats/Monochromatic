@@ -336,10 +336,12 @@
 //!   something accepts.
 //! - `service_is_gone_after_a_stop.rs`:
 //!   whether a service is gone,
-//!   read from the note, the address and the claim beside it,
+//!   read from the note,
+//!   the address and the claim beside it,
 //!   which is what lets the journal it writes be removed.
 //! - `service_files_a_gone_instance_left.rs`:
-//!   the removal of the note, the socket file and the claim file a gone instance's service left.
+//!   the removal of the note,
+//!   the socket file and the claim file a gone instance's service left.
 //! - `service_units_of_removed_worktrees.rs`:
 //!   the commit services of worktrees that no longer exist:
 //!   which worktree a service belongs to,
@@ -1028,11 +1030,13 @@ pub mod service_plans_of_a_gone_repository;
 pub mod service_journal_folder_of_an_instance;
 
 /// Whether a service is gone,
-/// read from the note, the address and the claim beside it,
+/// read from the note,
+/// the address and the claim beside it,
 /// which is what lets the journal it writes be removed.
 pub mod service_is_gone_after_a_stop;
 
-/// The removal of the note, the socket file and the claim file a gone instance's service left.
+/// The removal of the note,
+/// the socket file and the claim file a gone instance's service left.
 pub mod service_files_a_gone_instance_left;
 
 /// A manager that records the stops it is asked for,

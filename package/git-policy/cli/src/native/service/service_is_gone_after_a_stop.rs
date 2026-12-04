@@ -10,10 +10,12 @@
 //! `worktree_removal_stops_units.rs`),
 //! and a journal whose service may still run keeps the note and the socket file that name its instance,
 //! so a later sweep finishes the removal instead of a record being deleted under a running writer.
-//!  There is no service manager to ask: a service is started by the command that needs one
+//!  There is no service manager to ask:
+//!  a service is started by the command that needs one
 //! (`service_server_start_by_the_wrapper.rs`),
 //! so the answer is read from the records the service and the wrapper leave beside its address.
-//!  Three records answer it, and each one is a way a service says it is there:
+//!  Three records answer it,
+//!  and each one is a way a service says it is there:
 //! the note that names the service's process (`service_server_pid_note_of_an_instance.rs`),
 //! the address itself (`service_address_of_a_worktree.rs`),
 //! and the claim a takeover of that address holds (`service_address_takeover_claim.rs`).
@@ -22,7 +24,8 @@
 //! a service writes its note after it binds,
 //! so a service that has bound its address and has not yet written its note is a live writer with no note,
 //! and reading that absence as an end let a sweep remove a live journal
-//! (the review of `567ae37198`, finding 1).
+//! (the review of `567ae37198`,
+//!  finding 1).
 //!  So the address answers second:
 //! a bound socket accepts a connection whether or not it will greet,
 //! and a file a killed service left behind refuses one or is not there.
@@ -32,7 +35,8 @@
 //! and a claim another process holds is that arrival.
 //!  Anything the kernel answers with that this reading cannot see is not an end,
 //! and a claim this command cannot take proves nothing either:
-//! the caller then keeps the journal, the note and the address for the next sweep.
+//! the caller then keeps the journal,
+//!  the note and the address for the next sweep.
 //!  Bounded by `SERVICE_GONE_AFTER_A_STOP`:
 //! a service that outlasts the wait just keeps its journal for a later sweep.
 //!
@@ -113,12 +117,16 @@ pub(crate) fn service_is_gone(
 
 /// What:
 ///  Whether any of the instance's three records says a service is there:
-///  its note, its address, or the claim on that address.
+///  its note,
+///  its address,
+///  or the claim on that address.
 /// Why:
-///   This is one look, without a wait:
+///   This is one look,
+///  without a wait:
 /// the wait belongs to the question that removes a journal,
 /// and the removal of the files asks this same look at the instant it removes them.
-///  A record this command cannot read answers "there", because a fact it cannot see is not an end.
+///  A record this command cannot read answers "there",
+///  because a fact it cannot see is not an end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,7 +194,8 @@ fn a_note_names_a_living_process(
 /// Why:
 ///  "Nothing holds it" and "this command cannot see what holds it" are different facts,
 /// and only the first lets a journal be removed
-/// (the review of `567ae37198`, finding 1).
+/// (the review of `567ae37198`,
+///  finding 1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,9 +203,13 @@ fn a_note_names_a_living_process(
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AddressState {
-    /// A process holds the address: the connection was made, or its queue is full and it took none.
+    /// A process holds the address:
+    /// the connection was made,
+    /// or its queue is full and it took none.
     Serves,
-    /// No process holds it: the socket is not there, or the kernel refused the connection.
+    /// No process holds it:
+    /// the socket is not there,
+    /// or the kernel refused the connection.
     Nothing,
     /// The kernel answered with something that says neither.
     CannotTell,

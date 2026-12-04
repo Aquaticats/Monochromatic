@@ -10,7 +10,8 @@
 //! and nothing could say whose it was.
 //! The service exits only three hours after its last client,
 //! and a command that needs one starts it itself (`service_server_start_by_the_wrapper.rs`),
-//! so what is left of a removed worktree is a process, an address and a journal.
+//! so what is left of a removed worktree is a process,
+//! an address and a journal.
 //! So the command that starts a service writes the Git directory of its worktree beside the address
 //! (`<runtime>/monochromatic-git-policy-cli/<instance>.git-dir`,
 //! which lives as long as the instance's own files do),
@@ -171,9 +172,11 @@ pub struct SweepOutcome {
 ///   The note is the one record that says which process serves the instance,
 /// and its birth identity is what keeps a reused process number from being taken for it
 /// (`service_ended_through_a_pinned_handle.rs`).
-///  A service the note does not name, and one that is still there after the note's process ended,
+///  A service the note does not name,
+///  and one that is still there after the note's process ended,
 ///  are answered as a refusal:
-/// the caller keeps the note, the socket file and the journal for a later sweep,
+/// the caller keeps the note,
+///  the socket file and the journal for a later sweep,
 /// and the person is told the service was not ended instead of being told it was.
 ///
 /// In TS you'd write (pseudocode):
@@ -249,7 +252,8 @@ fn forget_the_instance(
 /// between it and this call a worktree can be made again at the same Git directory,
 /// and its instance is then the same instance with a live service,
 /// so whether the worktree is gone is asked again here and nothing is done when it is not
-/// (the review of `b896c60d97`, finding 4).
+/// (the review of `b896c60d97`,
+///  finding 4).
 /// An instance with no socket file and no note beside its journal has no service that could be running,
 /// so nothing is ended and the journal is decided on its own.
 ///
@@ -291,7 +295,8 @@ pub fn stop_units_of_a_gone_worktree(
 
 /// What:
 /// Ends the service of every instance whose worktree is gone,
-/// and removes the note, the socket file and the claim file of each one that was ended,
+/// and removes the note,
+/// the socket file and the claim file of each one that was ended,
 /// and its journal when it holds nothing a person may still want and nothing of the service is left.
 /// Why:
 ///   An instance that maps to nothing,

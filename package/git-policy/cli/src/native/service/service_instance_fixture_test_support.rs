@@ -14,7 +14,8 @@
 //! so a runtime directory under the build folder makes every address an abstract name,
 //! and an abstract name has no socket file,
 //! no note beside it and no claim a takeover makes.
-//!  No manager is recorded here: the service of this release is a process the wrapper starts,
+//!  No manager is recorded here:
+//! the service of this release is a process the wrapper starts,
 //! and its records are files.
 //!
 //! In TS you'd write (pseudocode):
@@ -118,7 +119,8 @@ pub struct Machine {
     /// which holds the repository and the state directory.
     pub root: PathBuf,
     /// The user's runtime directory,
-    /// which holds the socket files, the notes and the claim files.
+    /// which holds the socket files,
+    /// the notes and the claim files.
     pub runtime: PathBuf,
     /// The user's state directory,
     /// which holds the journals.
@@ -132,7 +134,8 @@ pub struct Machine {
 ///   A socket address carries 107 bytes of path (`service_instance.rs`),
 /// and the fixture root under the build directory is longer than that for the instance names this program writes,
 /// so every address there would be an abstract name,
-/// which has no socket file, no note beside it and no claim a takeover makes.
+/// which has no socket file,
+///  no note beside it and no claim a takeover makes.
 /// The folder is the one place a control may make a path short enough
 /// (`service_instance_tests.rs` makes its longest name here too).
 ///
@@ -388,7 +391,8 @@ fn bind_an_abstract_name(name: &str) -> std::os::unix::net::UnixListener {
     return std::os::unix::net::UnixListener::bind_addr(&named).expect("a service binds the name");
 }
 
-/// The abstract namespace is Linux's, and no other system has an address of that form.
+/// The abstract namespace is Linux's,
+/// and no other system has an address of that form.
 #[cfg(not(target_os = "linux"))]
 fn bind_an_abstract_name(_name: &str) -> std::os::unix::net::UnixListener {
     panic!("an abstract name is Linux's alone, and no machine here makes one")

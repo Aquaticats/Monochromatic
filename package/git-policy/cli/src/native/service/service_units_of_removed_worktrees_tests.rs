@@ -39,8 +39,7 @@ use std::path::{
 ///  with words that say what was missing.
 /// Why:
 ///   The note is the one record that says which process serves the instance,
-/// and a note whose identity this platform cannot read as a start tick names no process a descriptor can be
-/// made for:
+/// and a note whose identity this platform cannot read as a start tick names no process a descriptor can be made for:
 /// a caller that read it as ended would report a service stopped while it may be running.
 #[test]
 fn an_instance_whose_note_names_no_process_is_refused_with_its_reason() {
@@ -855,7 +854,8 @@ fn a_foreign_git_removal_leaves_units_that_the_sweep_stops() {
 ///   The address answers and no note names a process this command could end,
 /// which is the state an earlier release's service leaves:
 /// the sweep says so instead of reporting the instance stopped
-/// (the review of `b896c60d97`, finding 1).
+/// (the review of `b896c60d97`,
+/// finding 1).
 #[test]
 fn a_refused_stop_is_reported_and_its_note_kept_for_the_next_sweep() {
     let machine: Machine = machine("units-sweep-refused");
@@ -966,7 +966,8 @@ const STAND_IN_INSTANCE: &str = "CLI_GIT_TEST_STAND_IN_INSTANCE";
 /// and only a process of its own can be at one:
 /// the note names the process that wrote it,
 /// and the kernel's handle for that process is what ends it.
-///  It is `#[ignore]`d, so a plain run of this module never starts it.
+///  It is `#[ignore]`d,
+///  so a plain run of this module never starts it.
 #[test]
 #[ignore = "started by another control as a stand-in service of one instance"]
 fn the_stand_in_service_binds_its_address_and_says_nothing() {
@@ -1015,7 +1016,8 @@ fn the_stand_in_service_binds_its_address_and_says_nothing() {
 /// Why:
 ///   A sweep that answered "nothing serves here" and then let a live note block every removal
 /// reported the instance stopped while the service kept running
-/// (the review of `b896c60d97`, finding 1):
+/// (the review of `b896c60d97`,
+///  finding 1):
 /// the note is what proves which process to end,
 /// and the address is what says whether it ended.
 #[test]
@@ -1107,7 +1109,8 @@ fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
 /// so a worktree removed and re-added at the same path is the same instance:
 /// the sweep asked the live service of a worktree that existed to leave,
 /// on a survey taken before it existed
-/// (the review of `b896c60d97`, finding 4).
+/// (the review of `b896c60d97`,
+///  finding 4).
 #[test]
 fn a_worktree_that_came_back_keeps_its_service() {
     let machine: Machine = machine("units-interrupted-survey");
