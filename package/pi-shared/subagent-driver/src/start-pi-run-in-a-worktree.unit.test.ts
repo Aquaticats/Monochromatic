@@ -1619,19 +1619,20 @@ await describe({
       name: 'refuses a run that names a closed pool before it makes the worktree or starts a unit, and names the pools to take instead',
       fn: async () => {
         /**
-         The owner's reason the pool takes no new run, which the refusal carries.
+         The owner's reason the pool takes no new run, which the refusal carries: the Kimi pool, the one pool the table still
+         ships closed.
          */
-        const reason = NEURALWATT_STANDARD.closed?.reason ?? '';
+        const reason = NEURALWATT_KIMI_FLEX.closed?.reason ?? '';
         expect(reason.length,).toBeGreaterThan(0,);
         const answered = await launchThroughTheStandIns({
-          provider: NEURALWATT_STANDARD.provider,
-          model: NEURALWATT_STANDARD.model,
+          provider: NEURALWATT_KIMI_FLEX.provider,
+          model: NEURALWATT_KIMI_FLEX.model,
           branch: 'fix/the-work',
         },);
         expect(answered.code,).toBe(CLOSED_POOL_EXIT_STATUS,);
-        expect(answered.stderr,).toContain(NEURALWATT_STANDARD.name,);
+        expect(answered.stderr,).toContain(NEURALWATT_KIMI_FLEX.name,);
         expect(answered.stderr,).toContain(reason,);
-        expect(answered.stderr,).toContain(`--provider=${OPENCODE_GO.provider} --model=${OPENCODE_GO.model}`,);
+        expect(answered.stderr,).toContain(`--provider=${QWEN_PLAN_DEEPSEEK.provider} --model=${QWEN_PLAN_DEEPSEEK.model}`,);
         expect(answered.stderr,)
           .toContain(`--provider=${NEURALWATT_DEEPSEEK_FLEX.provider} --model=${NEURALWATT_DEEPSEEK_FLEX.model}`,);
         // Neither a worktree nor a run folder was made, no unit was asked for, and nothing was asked of the session.
@@ -1682,7 +1683,7 @@ await describe({
       },
     },),
     it({
-      name: 'takes Neuralwatt\'s flex pool when the two pools before it are full, counting the runs the pool gate counts',
+      name: 'takes Neuralwatt\'s standard pool when the two pools before it are full, and its flex pool once that one is full too, counting the runs the pool gate counts',
       fn: async () => {
         const answered = await launchThroughTheStandIns({
           environment: {
@@ -1700,11 +1701,39 @@ await describe({
           ],
         },);
         expect(answered.unitWasReached,).toBe(true,);
-        expect(answered.unitWords,).toContain(`--model=${NEURALWATT_DEEPSEEK_FLEX.model}`,);
-        expect(answered.stdout,).toContain(`pool: ${NEURALWATT_DEEPSEEK_FLEX.name},`,);
+        // Neuralwatt's standard pool stands just before its flex pool, which the owner placed it at on 2026-12-04.
+        expect(answered.unitWords,).toContain(`--model=${NEURALWATT_STANDARD.model}`,);
+        expect(answered.unitWords,).toContain(`--provider=${NEURALWATT_STANDARD.provider}`,);
+        expect(answered.stdout,).toContain(`pool: ${NEURALWATT_STANDARD.name},`,);
         // The count the choice was read from is the one the line prints, so a reader sees the pools that were full.
         expect(answered.stdout,).toContain(`${QWEN_PLAN_DEEPSEEK.name} 1/1`,);
         expect(answered.stdout,).toContain(`${OPENCODE_GO.name} 1/1`,);
+        /**
+         What the launcher answers once Neuralwatt's standard pool is full too, which leaves its flex pool.
+         */
+        const atFlex = await launchThroughTheStandIns({
+          environment: {
+            [POOL_LIMITS_VARIABLE]: `${QWEN_PLAN_DEEPSEEK.name}=1,${OPENCODE_GO.name}=1,${NEURALWATT_STANDARD.name}=1`,
+          },
+          otherLaunchers: [
+            {
+              name: 'another-run',
+              pool: QWEN_PLAN_DEEPSEEK,
+            },
+            {
+              name: 'another-review',
+              pool: OPENCODE_GO,
+            },
+            {
+              name: 'another-round',
+              pool: NEURALWATT_STANDARD,
+            },
+          ],
+        },);
+        expect(atFlex.unitWasReached,).toBe(true,);
+        expect(atFlex.unitWords,).toContain(`--model=${NEURALWATT_DEEPSEEK_FLEX.model}`,);
+        expect(atFlex.stdout,).toContain(`pool: ${NEURALWATT_DEEPSEEK_FLEX.name},`,);
+        expect(atFlex.stdout,).toContain(`${NEURALWATT_STANDARD.name} 1/1`,);
       },
     },),
     it({
@@ -1733,7 +1762,6 @@ await describe({
           expect(answered.stderr,).toContain(`${pool.name}:`,);
         }
         expect(answered.stderr,).toContain(`${POOL_LIMITS_VARIABLE} set its limit to zero`,);
-        expect(answered.stderr,).toContain(NEURALWATT_STANDARD.closed?.reason ?? '',);
         expect(answered.stderr,).toContain('No pool a run that names no provider may take has room now:',);
         // A refused start makes no worktree, no run folder and no unit.
         expect(answered.unitWasReached,).toBe(false,);
@@ -1805,15 +1833,15 @@ await describe({
       },
     },),
     it({
-      name: 'takes a run naming the closed pool once the limits variable gives the pool room, and hands that variable to its unit',
+      name: 'takes a run naming the closed Kimi pool once the limits variable gives the pool room, and hands that variable to its unit',
       fn: async () => {
         /**
          The limit the caller gives the closed pool, which is another pool's own limit rather than a number written down here.
          */
-        const given = `${NEURALWATT_STANDARD.name}=${String(NEURALWATT_DEEPSEEK_FLEX.limit,)}`;
+        const given = `${NEURALWATT_KIMI_FLEX.name}=${String(NEURALWATT_DEEPSEEK_FLEX.limit,)}`;
         const answered = await launchThroughTheStandIns({
-          provider: NEURALWATT_STANDARD.provider,
-          model: NEURALWATT_STANDARD.model,
+          provider: NEURALWATT_KIMI_FLEX.provider,
+          model: NEURALWATT_KIMI_FLEX.model,
           environment: { [POOL_LIMITS_VARIABLE]: given, },
         },);
         expect(answered.unitWasReached,).toBe(true,);

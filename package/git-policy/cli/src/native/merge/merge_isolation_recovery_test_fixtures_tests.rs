@@ -145,6 +145,7 @@ pub(super) fn record_of(
         new_oid: world.new_oid.clone(),
         side_ref: None,
         carried: None,
+        typed_ref: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
 }
@@ -495,6 +496,43 @@ pub(super) fn deferred_record_of(
         new_oid: world.new_oid.clone(),
         side_ref: Some(String::from(side_ref)),
         carried: None,
+        typed_ref: None,
+    };
+    return write_merge_intent(world.git_dir.as_path(), &intent)
+        .expect("the record of a saved merge");
+}
+
+/// What:
+///  The record of a merge that was saved on `side_ref` beside a merge another command left open,
+///  with the ref the person typed kept,
+///  and the side ref itself.
+/// Why:
+///   That is the state the owner's answer of 2026-12-04 is about,
+///  and the controls of the make-again start there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeMergeRecord({ ...intent, sideRef, typedRef }); await git(['update-ref', '--no-deref', sideRef, newOid]);
+/// ```
+pub(super) fn saved_beside_an_open_merge_of(
+    world: &World,
+    id: &str,
+    side_ref: &str,
+    typed_ref: &str,
+) -> PathBuf {
+    git(
+        world.repo.as_path(),
+        &["update-ref", "--no-deref", side_ref, world.new_oid.as_str()],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(id),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: world.new_oid.clone(),
+        side_ref: Some(String::from(side_ref)),
+        carried: None,
+        typed_ref: Some(String::from(typed_ref)),
     };
     return write_merge_intent(world.git_dir.as_path(), &intent)
         .expect("the record of a saved merge");
@@ -609,6 +647,7 @@ pub(super) fn record_with_a_capture(
         new_oid: world.new_oid.clone(),
         side_ref: None,
         carried: Some(capture.clone()),
+        typed_ref: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
 }

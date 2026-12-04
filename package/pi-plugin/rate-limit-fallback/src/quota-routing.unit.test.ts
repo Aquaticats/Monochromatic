@@ -108,8 +108,9 @@ const BODY_DELAY_HOUR_SECONDS = 3_600;
 const SINGLE_SLOT = 1;
 
 /**
- The standard NeuralWatt lane's catalog record: the member the owner closed to writers on 2026-11-11, and
- which no pool asks since 2026-11-26.
+ The standard NeuralWatt lane's catalog record: the member the owner re-opened just before the flex lane
+ on 2026-12-04 (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+ "Neuralwatt's standard pool is open again, just before the flex pool").
  */
 const NEURALWATT_STANDARD = PHYSICAL_MODELS.find(function isTheStandardLane(model,) {
   return (model.provider === 'neuralwatt') && (model.id === 'deepseek-v4.1-flash');
@@ -480,10 +481,45 @@ await describe({
       },
     },),
     it({
+      name: 'asks the standard lane\'s own model id and reads its own ceiling when the pool asks that member',
+      fn: async function standardLaneQuery() {
+        /**
+         Model ids the quota read asked about, in the order it asked them.
+         */
+        const queries: string[] = [];
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: [NEURALWATT_STANDARD,],
+          play({ model, }) { return immediate({ model, errorMessage: rateLimitRefusal({ model, },), },); },
+          async fetchQuota(input,) {
+            const url = new URL(quotaUrl(input,),);
+            if (url.pathname !== '/v1/rate_limits')
+              return Response.json({},);
+            queries.push(url.searchParams.get('model',) ?? '',);
+            // The standard lane's row carries both fields, told apart: a reading of the flex floor beside the
+            // effective ceiling would leave this member admitting requests instead of excluding it.
+            return rateLimitsReading({ flex: PUBLISHED_CAP, effective: NO_FLEX_REQUESTS, },);
+          },
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        const first = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        // The lane is asked under its own model id, which is the one that names no flex lane.
+        expect(queries,).toEqual([NEURALWATT_STANDARD.id,],);
+        expect(calls.at(0,)
+          ?.model.id,).toBe(NEURALWATT_STANDARD.id,);
+        expect(first.result.errorMessage,).toContain('429',);
+        const second = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        // The ceiling the refusal read is the row's `effective_concurrency`, and not the flex floor beside it.
+        expect(calls.length,).toBe(FIRST_ATTEMPT,);
+        expect(second.result.errorMessage,)
+          .toContain(`${NEURALWATT_STANDARD.provider}/${NEURALWATT_STANDARD.id} has a published concurrency ceiling of zero`,);
+      },
+    },),
+    it({
       name: 'reads the standard lane\'s ceiling for a member id that names no flex lane',
       fn: async function standardLaneKey() {
-        // Standard NeuralWatt left every pool on 2026-11-26 (the owner's writer order of that day), so no
-        // dispatch names an id of that lane: the reading is checked directly against the endpoint's row.
+        // The field is read by the member id: an id that names no flex lane is read from `effective_concurrency`,
+        // and this case holds that reading against a row that carries both fields.
         const evidence = neuralWattEvidence({
           limits: { models: [{ effective_concurrency: STANDARD_LANE_CEILING, flex_floor: NO_FLEX_REQUESTS, },], },
           quota: {},
