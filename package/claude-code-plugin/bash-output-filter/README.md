@@ -362,12 +362,14 @@ and a round takes that up.
 
 ## The hook entry is what its source builds, recorded at 2026-12-04T08:59:34-05:00
 
-The round that took that up rebuilt `bundle/node/index.mjs` with
-`mise run //package/claude-code-plugin/bash-output-filter:build:js:node`
-and committed what that build wrote, byte for byte.
-The rebuild of the same tree on `main` writes the same file,
+The round that took that up rebuilt `bundle/node/index.mjs`
+with the package's own `build:js:node` task,
+and committed what that build wrote,
+byte for byte.
+A build of the same tree writes the same file,
 `sha256 9d48f8415d73`;
-the committed one before it began `61b678545c01` and was 33 bytes shorter.
+the committed one before it began `61b678545c01`,
+and was 33 bytes shorter.
 
 The difference is two tokens on one line:
 one more `tagged({ tag: 'literal-rm-paths' })` construction at load,
@@ -377,9 +379,11 @@ while rebuilding the guardrail's bundle only.
 Neither bundle holds a function of that module,
 so no command is judged or wrapped differently:
 the round's 30 payload cases asked of the committed and the rebuilt entry,
-including the same Bash call twice in a row and one other call between two identical ones,
-answered byte for byte alike,
-and so did the 23 commands those two entries wrapped, each run beside its twin.
+including the same Bash call twice in a row
+and one other call between two identical ones,
+answered byte for byte alike;
+so did the 23 commands those two entries wrapped,
+each run beside its twin.
 
 The check that keeps this true is `check:bundle`,
 which `lint` runs before `lint:types` and `lint:oxlint`,
