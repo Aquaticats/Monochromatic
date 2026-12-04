@@ -75,16 +75,26 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     (measured with `magick -trim` on `desktop-trash-two-pane-dark.png`).
     Branch `fix/music-player-desktop-app-the-pill-message-is-centred-beside-its-controls`
     (worktree `.claude/worktrees/music-player-desktop-pill-message-centred-beside-its-controls-2026-12-04`)
-    fixes it with a guard test shown failing first.
-    After it merges,
-    the coverage worktree merges main again,
-    rebuilds the desktop app,
-    shoots the four desktop sessions again,
-    encodes the six desktop notice images,
-    checks that `doc/captures.md` moves only the ten notice entries
-    (an entry that moved for another image means its AVIF no longer matches its PNG,
-    so that image is encoded too),
-    refreshes the README links as next action 3 says,
+    fixed it with a guard test shown failing first
+    ("centred at 753.5 px and its dismiss control at 760 px,
+    6.5 px apart"),
+    merged as `59047b2eb8`;
+    on the new captures the text,
+    the `Undo` label and the dismiss glyph share one centre and the pill is still 48 px tall.
+    Those runs also met a defect of the gallery tool:
+    `capture:desktop -- --only <session>` writes `captures.json` with only the images it shot,
+    so four session runs left a record of one image,
+    `avif -- --only` found the other notice images missing ("searched 0 images"),
+    and `doc/captures.md` lost every other desktop entry;
+    the Android capture keeps the entries it did not shoot.
+    Round `music-player-readme-gallery-desktop-capture-of-one-session-keeps-the-other-images-2026-12-04`
+    (unit `pi-music-player-readme-gallery-desktop-capture-of-one-session-keeps-the-other-images-2026-12-04`)
+    fixes the tool.
+    Meanwhile the coverage worktree shoots every desktop session again and encodes every desktop image with `avif -- --only`,
+    so each desktop entry of `doc/captures.md` describes the PNG its AVIF was made from
+    (logs in `~/temp/agent/music-player-notice-recapture-after-the-inverse-pill-2026-12-04-scratch/keep/`).
+    Then it refreshes the README links as next action 3 says,
+    checks that `doc/captures.md` changes only where its images changed,
     merges,
     and is removed.
 3.  `markdown/autofix` for HTML images,

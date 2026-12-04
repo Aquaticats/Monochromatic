@@ -164,7 +164,7 @@ await describe({
           'no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command',
         );
         /**
-         The same session where one child that started late enough to be a hook run had no readable `cgroup` line.
+         The same session where one child with the shape of a hook run had no readable `cgroup` line.
          */
         expect(sessionAlertLine([judgementOf({
           reading: {
