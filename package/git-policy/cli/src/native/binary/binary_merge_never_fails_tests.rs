@@ -55,7 +55,11 @@ use super::support::{
     spawn_owned,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+use std::os::unix::ffi::OsStringExt;
 use std::path::{
     Path,
     PathBuf,
@@ -3270,6 +3274,159 @@ fn a_ff_only_merge_with_no_open_merge_is_forwarded_at_once_without_a_line() {
         &["fsck", "--strict", "--no-dangling"],
     );
     remove_settled(&fixture);
+}
+
+/// What:
+///  A command word that is not UTF-8 text:
+///  `byte`, then `x`,
+///  as one argument of a Git start.
+/// Why:
+///  `merge_options.rs` reads a word that does not start with a dash whether or not it is text,
+///  and Git takes the word's own bytes,
+///  so a control of a commit whose name is not text has to build the argument from bytes and cannot spell it.
+///  The value is made up: it stands for no program's output, only for a word a command line can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aWordThatIsNotText = (byte) => Buffer.from([byte, 0x78]);
+/// ```
+fn a_word_that_is_not_text(byte: u8) -> OsString {
+    // The two bytes of the argument, which `OsString` takes on Unix as they are; `String` is the sibling that would
+    //  refuse them.
+    let bytes: Vec<u8> = vec![byte, b'x'];
+    return OsString::from_vec(bytes);
+}
+
+/// What:
+///  `git merge --help` asked through the built wrapper while another merge is open
+///  prints the manual page and exits 0,
+///  and the wrapper does not wait first.
+/// Why:
+///  A help request makes no merge: Git prints the page and changes nothing,
+///  and a person in the middle of a merge asks for exactly that to read what the next step is.
+///  Since the forwarded wait fell on every line Git reads as a merge, this form waited the minute where it answered at
+///  once before, which is the defect this control holds shut.
+///  The comparison is a checkout with no open merge,
+///  so the control says what the wrapper adds to Git's own answer, which is nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapped = await runCommit(fixture, repo, ['merge', '--help']); const plain = await runDirect(free, repo2, ['merge', '--help']);
+/// expect(wrapped.stderr).not.toContain(THE_WAIT_LINE); expect(wrapped.code).toBe(plain.code);
+/// ```
+#[test]
+fn a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait() {
+    let fixture: Fixture = fixture("merge-open-help-does-not-wait");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
+    for words in [vec!["merge", "--help"], vec!["merge", "-h"]] {
+        let ended: Observed = run_commit(&fixture, repo.as_path(), &words);
+        let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
+        let printed: String = String::from_utf8_lossy(ended.stdout.as_slice()).into_owned();
+        assert!(
+            !said.contains(THE_WAIT_LINE),
+            "a help request merges nothing, so {words:?} waits for nothing: {said}"
+        );
+        assert_eq!(
+            ended.code,
+            Some(0),
+            "Git answers a help request with status 0: {words:?}: {said}"
+        );
+        assert!(
+            printed.contains("git merge") || printed.contains("usage: git merge"),
+            "the answer is Git's own page or usage for `git merge`: {words:?}: {printed}"
+        );
+    }
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A `git merge` whose one commit word is not UTF-8 text,
+///  asked while another merge is open in the same checkout,
+///  waits for that merge to end and is then passed to Git as it was typed.
+/// Why:
+///  `merge_options.rs` reads such a word as the merge's commit, and `merge_isolation_round.rs` could not turn it into a
+///  text reference,
+///  so it was handed to Git before any wait and refused at once beside an open merge (measured: status 128 and Git's
+///  unmerged-files refusal, `keep/probe-a-commit-word-that-is-not-text.txt`).
+///  The owner's answer of 2026-12-04 makes every form of such a merge wait first,
+///  and this is the one form whose word the wrapper cannot read.
+///  On a free checkout Git refuses the word itself (`not something we can merge`),
+///  so the control asserts the wait and the pass-on, and compares the ending with real Git's in the same state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await runActingOnLine(command, 'waits for the merge that is already open', () => abortTheOpenMerge());
+/// expect(ended.code).toBe(direct.code); expect(theState()).toEqual(before);
+/// ```
+#[test]
+fn a_commit_word_that_is_not_text_beside_an_open_merge_waits_and_is_then_passed_on() {
+    let plain_fixture: Fixture = fixture("merge-open-not-text-direct");
+    let fixture: Fixture = fixture("merge-open-not-text-waits");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
+    // The word as one argument of the start: bytes that are not text, so no `&str` can spell the command.
+    let word: OsString = a_word_that_is_not_text(0xff);
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), &["merge"]);
+    command.arg(word.as_os_str());
+    let ended: Ended = run_acting_on_line(&mut command, THE_WAIT_LINE, &mut || {
+        abort_the_open_merge(&fixture, repo.as_path());
+    });
+    assert!(
+        ended.stderr.contains(THE_WAIT_LINE),
+        "the person was told what this command waits for: {}",
+        ended.stderr
+    );
+    assert!(
+        !ended.stderr.contains("so this merge is made then"),
+        "no line of this wait says the merge is made, because nothing reads the word: {}",
+        ended.stderr
+    );
+    // The same command with real Git on a checkout in the same state, which is the answer the wrapper adds nothing to.
+    let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
+    leave_the_merge_of_other_open(&plain_fixture, plain_repo.as_path());
+    let mut plain_command: Command = direct(&plain_fixture);
+    plain_command
+        .current_dir(plain_repo.as_path())
+        .args(["merge"])
+        .arg(word.as_os_str());
+    let their = observe(&mut plain_command, b"");
+    assert_eq!(
+        ended.code,
+        their.code,
+        "the command ends as native Git ends it: wrapped {}, direct {}",
+        ended.stderr,
+        String::from_utf8_lossy(their.stderr.as_slice())
+    );
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "a command the wrapper passed on keeps no side reference"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+    remove_settled(&plain_fixture);
 }
 
 /// What:
