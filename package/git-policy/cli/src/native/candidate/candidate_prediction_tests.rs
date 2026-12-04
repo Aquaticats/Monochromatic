@@ -919,9 +919,9 @@ fn everything(prepared: &PreparedCandidates) -> Vec<Listed> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sixShapes = (root) => ({ repo, base, changedPaths, subdirectory });
+/// const sixShapes = (root) => ({ base, changedPaths, subdirectory });
 /// ```
-fn the_six_entry_shapes(root: &Path) -> (PathBuf, ObjectId, Vec<Vec<u8>>, PathBuf) {
+fn the_six_entry_shapes(root: &Path) -> (ObjectId, Vec<Vec<u8>>, PathBuf) {
     let repo: PathBuf = repository(root, "repo");
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked");
     std::fs::write(repo.join("Tracked.txt"), b"case twin\n").expect("case twin");
@@ -954,7 +954,7 @@ fn the_six_entry_shapes(root: &Path) -> (PathBuf, ObjectId, Vec<Vec<u8>>, PathBu
         }
     }
     let sub: PathBuf = repo.join("sub");
-    return (repo, base, paths, sub);
+    return (base, paths, sub);
 }
 
 /// The literal pathspecs naming `paths`,
@@ -962,7 +962,8 @@ fn the_six_entry_shapes(root: &Path) -> (PathBuf, ObjectId, Vec<Vec<u8>>, PathBu
 fn the_pathspecs_of(paths: &[Vec<u8>]) -> Vec<OsString> {
     let mut pathspecs: Vec<OsString> = Vec::with_capacity(paths.len());
     for path in paths {
-        pathspecs.push(literal_pathspec(path.as_slice()));
+        let one: OsString = literal_pathspec(path.as_slice()).expect("a path on this platform");
+        pathspecs.push(one);
     }
     return pathspecs;
 }
@@ -989,15 +990,15 @@ fn with_global_option(
 #[test]
 fn one_changed_path_listing_names_the_same_candidates_as_the_two_staged_listings() {
     let root: PathBuf = fixture("predict-staged-at-base-same");
-    let (repo, base, paths, sub) = the_six_entry_shapes(root.as_path());
+    let (base, paths, sub) = the_six_entry_shapes(root.as_path());
     let from_below: Vec<OsString> = vec![OsString::from("-C"), sub.as_os_str().to_os_string()];
-    let mut two: PreparedCandidates = prepare_with_prefix(
+    let two: PreparedCandidates = prepare_with_prefix(
         from_below.as_slice(),
         &[],
         &CandidateRequest::Staged(the_pathspecs_of(paths.as_slice())),
     )
     .expect("the two staged listings");
-    let mut one: PreparedCandidates = prepare_with_prefix(
+    let one: PreparedCandidates = prepare_with_prefix(
         from_below.as_slice(),
         &[],
         &staged_at_base(Some(base.clone()), paths.as_slice()),
@@ -1036,7 +1037,7 @@ fn one_changed_path_listing_names_the_same_candidates_as_the_two_staged_listings
             named.push(path.clone());
         }
     }
-    let mut filtered: PreparedCandidates = prepare_with_prefix(
+    let filtered: PreparedCandidates = prepare_with_prefix(
         from_below.as_slice(),
         &[],
         &staged_at_base(Some(base), named.as_slice()),
@@ -1066,9 +1067,9 @@ fn one_changed_path_listing_names_the_same_candidates_as_the_two_staged_listings
 #[test]
 fn a_global_pathspec_mode_lists_the_same_staged_at_base_candidates() {
     let root: PathBuf = fixture("predict-staged-at-base-modes");
-    let (repo, base, paths, sub) = the_six_entry_shapes(root.as_path());
+    let (base, paths, sub) = the_six_entry_shapes(root.as_path());
     let plain: Vec<OsString> = vec![OsString::from("-C"), sub.as_os_str().to_os_string()];
-    let mut unmoded: PreparedCandidates = prepare_with_prefix(
+    let unmoded: PreparedCandidates = prepare_with_prefix(
         plain.as_slice(),
         &[],
         &staged_at_base(Some(base.clone()), paths.as_slice()),
@@ -1099,7 +1100,7 @@ fn a_global_pathspec_mode_lists_the_same_staged_at_base_candidates() {
         ),
     ];
     for (name, prefix, overlay) in modes {
-        let mut arm: PreparedCandidates = prepare_with_prefix(
+        let arm: PreparedCandidates = prepare_with_prefix(
             prefix.as_slice(),
             overlay.as_slice(),
             &staged_at_base(Some(base.clone()), paths.as_slice()),
