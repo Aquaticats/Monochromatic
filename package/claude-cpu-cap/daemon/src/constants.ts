@@ -239,6 +239,13 @@ export const CLAUDE_PROGRAM_NAME = 'claude';
 export const HOOK_RUN_START_OFFSET_SECONDS = 60;
 
 /**
+ The terminal field of a `<procRoot>/<pid>/stat` line for a process with no controlling terminal, which is the field's value
+ 7 (`tty_nr`) and its value for a process that leads a POSIX session without a terminal, as a command hook's process is.
+ The kernel writes `0` there for every process whose session has no controlling terminal.
+ */
+export const NO_CONTROLLING_TERMINAL = 0;
+
+/**
  Executable implementing the Freedesktop desktop-notification boundary, the one `package/pi-shared/subagent-driver` and
  `package/pi-plugin/agent-settled-notification` use.
  */
