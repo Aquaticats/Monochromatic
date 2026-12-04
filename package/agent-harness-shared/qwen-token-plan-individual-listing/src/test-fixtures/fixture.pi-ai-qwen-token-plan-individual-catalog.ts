@@ -478,9 +478,13 @@ export const piAiQwenTokenPlanIndividualCatalog: Readonly<Record<string, PiAiQwe
  A comparison against `piAiQwenTokenPlanIndividualCatalog` applies this overlay
  and says so.
  */
-export const PI_AI_1_8_0_THINKING_LEVEL_VALUES: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
+export type PiAiMovedThinkingLevelValues =
+  Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/**
+ The moved values themselves, keyed as `PiAiMovedThinkingLevelValues` states.
+ */
+export const PI_AI_1_8_0_THINKING_LEVEL_VALUES: PiAiMovedThinkingLevelValues = {
   'deepseek-v4-flash-0731': {
     low: 'low',
   },
