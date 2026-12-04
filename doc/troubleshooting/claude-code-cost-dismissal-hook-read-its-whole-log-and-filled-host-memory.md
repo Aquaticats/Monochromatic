@@ -468,3 +468,45 @@ it is active and wrote its `WATCHER-STARTED` line.
 Not established:
 an alert from ordinary work,
 since none has fired by itself yet.
+
+## The block of polls is live: the proof in a live session, recorded at 2026-12-03T23:36:58-05:00
+
+The block merged on 2026-12-03 as `de99949b14`,
+by the coordinating session's own hand,
+after a merge owner on Claude Sonnet had rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and run its two matrices of piped calls with none failing
+(63 calls for the order of the harness's writes,
+56 for a hook asked twice about one call).
+It carries three rounds:
+the harness's bookkeeping rows are no entry;
+only what stands after the previous call's own row counts as lying between two calls;
+and a hook asked a second time about one and the same call answers what it answered the first time.
+The last was added because the session's own piped test of the round before it showed such a second ask denied,
+which would have denied every tool call of a session whose harness asked twice.
+
+The proof,
+in the coordinating session,
+Claude Code 2.1.335,
+straight after the merge:
+
+- the same Bash call made twice in a row,
+  with nothing between,
+  at 23:36:33:
+  the second came back denied,
+  and the denial begins "poll blocked";
+- one other call was made and went through;
+- the same call again,
+  at 23:36:41:
+  it went through.
+
+The limit the owner decided on 2026-12-03 stands in the package's README:
+a repeated call that follows only a sentence or thought written in its own message is denied,
+because Claude Code writes a call's message to the transcript after the hook has read it
+(`doc/troubleshooting/claude-code-pretooluse-hook-reads-the-transcript-before-the-calls-own-message.md`).
+Two identical calls inside one assistant message are denied too.
+
+The way out,
+if a live call is ever denied in a way that stops work:
+a revert of the merge `de99949b14` by the owner's hand,
+since a session whose calls are denied cannot make it.
