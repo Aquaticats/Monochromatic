@@ -360,6 +360,56 @@ fails the group as it did before and says why.
 over a scripted pnpm that answers the way pnpm 12 does;
 the record of the conflict itself is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.
 
+The toolchain group answers a lookup that failed for one tool while the rest of the plan moves:
+a plain `mpm-shadow update` keeps the row the lock already holds for each tool it cannot look up,
+moves every other tool,
+writes the lock and ends `3`
+(`package/mpm-shadow/cli/README.md`,
+"A tool whose lookup fails is held",
+and "Exit codes").
+The step reads that status and the `held` lines and nothing else,
+so a night that held a tool lands the lock it wrote as a whole success does,
+the install and the rest of the step run,
+the checks after the update run,
+and the night is not counted failed.
+The owner reads each held tool's id and the reason the command printed,
+once,
+in the journal,
+the notification and the commit body.
+The first night a tool is held opens one issue,
+titled `toolchain update held <tool id>`,
+labeled `needs-triage`,
+whose body carries the hidden line `<!-- toolchain-daily-update held=<tool id> -->`,
+and a night that meets the same hold comments on that issue instead of opening another:
+the tracker keeps the first night,
+no file of the run does,
+and a tool held in both the repository's lock and the machine-global one has one issue.
+A held tool the lock has no row for leaves the plan ahead of the lock,
+and `mpm-shadow install` refuses exactly that and names `mpm-shadow update <id>` for it;
+the refusal is the hold's echo,
+so the update says so and the lock still lands,
+and every tool that moved is installed on the next night whose lookup of the held tool succeeds.
+A night whose lookups all failed is not a hold of each tool:
+with no network the command keeps every entry whose request names one exact version without a lookup and holds every
+other tool,
+so every tool line says `held` or `pinned`,
+and the update tells that night as the step's failure,
+once,
+with no tool named as held and no issue opened,
+because naming two hundred tools would say less than naming the one event.
+A line of a `held` report that the update cannot read is named to the owner whole,
+and the night is counted as one whose report it read only in part,
+never as a clean night.
+A status `1` still lands nothing from the group and tells the owner as before,
+and a status the update does not know is a failure.
+
+The controls are `src/daily-update-toolchain-hold.unit.test.ts`,
+which feeds the group a stand-in command the lines a real `mpm-shadow` built from `main` printed
+(`src/daily-update-toolchain-hold-fixture.ts`),
+and `src/daily-update-update-report.unit.test.ts`,
+whose status control reads `package/mpm-shadow/cli/src/constants.rs` and its README and fails when either disagrees with
+the number the TypeScript side carries.
+
 After the groups commit,
 the update tells the owner what the update broke:
 

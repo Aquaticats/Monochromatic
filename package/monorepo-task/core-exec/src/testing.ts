@@ -126,13 +126,16 @@ export {
 export {
   absoluteOf,
   type CommandOutcome,
+  type CommandRun,
   type DailyUpdateEffects,
   type GroupReport,
+  type HeldTools,
   relativeOf,
   restoreFiles,
   runDailyUpdate,
   runGroup,
   runStep,
+  runSteps,
 } from './daily-update-run.ts';
 export {
   type CatalogEntry,
@@ -225,6 +228,26 @@ export {
   renderIssue,
 } from './daily-update-issue-text.ts';
 export { publishIssues, } from './daily-update-issue-publish.ts';
+export {
+  heldToolMarker,
+  renderHeldToolIssue,
+  reportHeldTools,
+} from './daily-update-held-tool-issue.ts';
+export {
+  heldToolLine,
+  heldToolsSentence,
+  installEchoOfTheHold,
+  nothingWasLookedUp,
+  noHeldToolNamed,
+} from './daily-update-held-tool-words.ts';
+export {
+  firstWord,
+  type HeldTool,
+  heldToolOf,
+  readUpdateReport,
+  THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+  type UpdateReportReading,
+} from './daily-update-update-report.ts';
 export {
   causeOf,
   firstErrorOf,

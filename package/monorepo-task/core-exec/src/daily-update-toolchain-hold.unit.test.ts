@@ -395,8 +395,10 @@ await describe({
          */
         const told = toldOf(night,);
         expect(told,).toContain('comment added (#501)',);
-        expect(told,).toContain('This is the first night\'s issue',);
         expect(told,).not.toContain('issue opened',);
+        // The comment says the night is not a new hold, so the issue tells the first night from the rest.
+        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('This is the first night\'s issue',);
+        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('still held by the daily update',);
       },
     },),
     //endregion Naming what was held

@@ -28,6 +28,7 @@ import {
   REPORT_NOTHING_LOOKED_UP,
   REPORT_NOTHING_MOVED_ONE_HELD,
   REPORT_ONE_HELD_REST_MOVED,
+  REPORT_ONLY_LOOKUP_TOOL_HELD,
 } from './daily-update-toolchain-hold-fixture.ts';
 
 /**

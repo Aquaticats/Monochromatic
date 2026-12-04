@@ -36,8 +36,10 @@ import type {
 
 export type {
   CommandOutcome,
+  CommandRun,
   DailyUpdateEffects,
   GroupReport,
+  HeldTools,
 } from './daily-update-run-types.ts';
 export {
   absoluteOf,
@@ -96,6 +98,7 @@ export async function runGroup({
           dirtyOwned.join(', ',)
         }. Commit or discard them and the next run picks the update up.`,
       ],
+      heldTools: [],
     };
   }
 
@@ -116,6 +119,7 @@ export async function runGroup({
         committed: [],
         commit: '',
         problems: [],
+        heldTools: [],
       };
     }
   }
@@ -194,6 +198,7 @@ async function landGroup({
       committed: [],
       commit: '',
       problems,
+      heldTools: stepResult.heldTools,
     };
   }
 
@@ -233,6 +238,7 @@ async function landGroup({
       committed: [],
       commit: '',
       problems,
+      heldTools: stepResult.heldTools,
     };
   }
 
@@ -263,6 +269,7 @@ async function landGroup({
       committed: [],
       commit: '',
       problems,
+      heldTools: stepResult.heldTools,
     };
   }
   return {
@@ -271,6 +278,7 @@ async function landGroup({
     committed: changed,
     commit: await effects.headCommit(),
     problems,
+    heldTools: stepResult.heldTools,
   };
 }
 
@@ -327,6 +335,7 @@ async function groupThrew({
     committed: [],
     commit: '',
     problems,
+    heldTools: [],
   };
 }
 
@@ -367,6 +376,7 @@ async function runGroupOrFailure({
       problems: [
         `${group.name}: the group threw before it changed anything, so nothing from it was landed: ${String(error,)}`,
       ],
+      heldTools: [],
     };
   }
 }
