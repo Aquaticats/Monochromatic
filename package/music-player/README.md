@@ -24,7 +24,7 @@ and the source is here to build.
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/5edfcc149180d358e56d27b4832402ef66215f7fc207db422f62e2d65fa75333/package/music-player/asset/readme/android-library-fold-cover-dark.avif">
-  <img src="https://monochromatic-lfs.aquaticat.workers.dev/12c11e51fced7d3c7d650ed533a282ca902f11c1428f4eab4aa531921d4699ef/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" align="top" alt="The cover display of a folded phone with a track playing">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/24d87c851563124e32b9949908214368a5a95ef46a39f94609e15194fcd899d0/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" align="top" alt="The cover display of a folded phone with a track playing">
 </picture>
 
 ## Highlights
@@ -308,23 +308,23 @@ Rows sit under their subfolder headings with a track count,
 each row shows its duration and its true peak,
 and the playing track carries bold text and a soft fill.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/12c11e51fced7d3c7d650ed533a282ca902f11c1428f4eab4aa531921d4699ef/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" alt="The cover display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/5edfcc149180d358e56d27b4832402ef66215f7fc207db422f62e2d65fa75333/package/music-player/asset/readme/android-library-fold-cover-dark.avif" width="360" alt="The cover display in dark appearance, with a track playing">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/24d87c851563124e32b9949908214368a5a95ef46a39f94609e15194fcd899d0/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" alt="The cover display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/5edfcc149180d358e56d27b4832402ef66215f7fc207db422f62e2d65fa75333/package/music-player/asset/readme/android-library-fold-cover-dark.avif" width="360" alt="The cover display in dark appearance, with a track playing">
 
 The folder button opens the folder list in place of the track list,
 with the letter rail on the left and the selected folder underlined,
 while the deck stays in view.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/563385468b78c28bc3cc4f6cfb1cc4bcf241b7894c8aa6d42bc04f285d785b2f/package/music-player/asset/readme/android-folders-fold-cover-light.avif" width="360" alt="The folder list on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/0e3dc98616dff91973080c5e914eef654b9f059a98a2c274af9bbf070c597726/package/music-player/asset/readme/android-folders-fold-cover-dark.avif" width="360" alt="The folder list on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/a1a03c9217440ba670b90b52f6cc1aa94372fb2a04042ea3a9ed08527d3869b1/package/music-player/asset/readme/android-folders-fold-cover-light.avif" width="360" alt="The folder list on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/2d28571480f49da2c9cff33965369c84b7a2f4451861b6933023968df4402f2c/package/music-player/asset/readme/android-folders-fold-cover-dark.avif" width="360" alt="The folder list on the cover display in dark appearance">
 
 Paused,
 the deck's centre control becomes Play and the playing row keeps its fill.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/21dcccf356d36846fc9657f3c12a631a5cc6c9ff9672ec5070c0cfc5073571e9/package/music-player/asset/readme/android-paused-fold-cover-light.avif" width="360" alt="The paused deck on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/637d4565d7e611a74d158f3ba8b504b8e2b8b4cd4e38fefa5a4e0194822b44ea/package/music-player/asset/readme/android-paused-fold-cover-dark.avif" width="360" alt="The paused deck on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/6ab1b271155350d39ce026072fcb03ae0c110fe8cc5ba019003b6a4127b6bb8b/package/music-player/asset/readme/android-paused-fold-cover-light.avif" width="360" alt="The paused deck on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/f0dc47b40b7edbeb308ba5e054d7f6a69bdf8e74ed27116767a5d66d2d81f162/package/music-player/asset/readme/android-paused-fold-cover-dark.avif" width="360" alt="The paused deck on the cover display in dark appearance">
 
 The mode control marks the selected mode with a check mark,
 and the Shuffle segment carries the folder's name.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/b48f8ca89abe35d5fbbafa7dffd895c1054a326530122dbf0e0de300bcf62772/package/music-player/asset/readme/android-mode-shuffle-folder-fold-cover-light.avif" width="360" alt="Shuffle the folder selected on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/f3b07c0725d19633798867bc4ebfe682acef181186f20c6c07bf9f9a5dc18c85/package/music-player/asset/readme/android-mode-shuffle-folder-fold-cover-dark.avif" width="360" alt="Shuffle the folder selected on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/422b1ab1007c9ec5b56d33f1655d3cbe3671ece22ff8ec39d4b0a5d6915d750d/package/music-player/asset/readme/android-mode-shuffle-folder-fold-cover-light.avif" width="360" alt="Shuffle the folder selected on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/57b3b38c5c3908ace07f2fc4e170693fc321b8af7f4693be0e8f999ed460318f/package/music-player/asset/readme/android-mode-shuffle-folder-fold-cover-dark.avif" width="360" alt="Shuffle the folder selected on the cover display in dark appearance">
 
 #### The row menu on the cover display
 
@@ -337,17 +337,17 @@ Copy filename and Move to trash,
 each with its underlined access letter,
 and Move to trash in red with its trash icon.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/b0aba0b50f2f5647fc26cc588f2410608986cd3d1c594e4fd133562dad9e3584/package/music-player/asset/readme/android-menu-fold-cover-light.avif" width="360" alt="The row menu on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6a84db67ac35effcccf3ffdf657ab68cf59631c709416f813c59b576919294da/package/music-player/asset/readme/android-menu-fold-cover-dark.avif" width="360" alt="The row menu on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/a8c184ab2982373b0a15165670e5cf60910865b279f10fcce1cd4617a37f807c/package/music-player/asset/readme/android-menu-fold-cover-light.avif" width="360" alt="The row menu on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6a84db67ac35effcccf3ffdf657ab68cf59631c709416f813c59b576919294da/package/music-player/asset/readme/android-menu-fold-cover-dark.avif" width="360" alt="The row menu on the cover display in dark appearance">
 
 File details reports the file's name,
 its size and the folders above it.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/894a029560a75d5503a6a80b690d3732e846cc6ba01ab04d832868c0feab2f52/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The file details notice on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/d2a769b509227fc195389efbbfa60d987031edfeed855bf966c4e09f43b9ff03/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The file details notice on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/bf2dc1ef31de69592f6af29c5302b035971972ecbd734e76f832867df3d61dee/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The file details notice on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/01f85fc04a142ddbfd414b969029f37ac75c21d39e71a7902029c973d7a63438/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The file details notice on the cover display in dark appearance">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/08b985e314838120ae425b8dac1d47317e77bc3db25ac1b34898c3ca6c8ebbc0/package/music-player/asset/readme/android-trash-fold-cover-light.avif" width="360" alt="The Undo message after Move to trash on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/a2efea48f2ffa2b7ab0058ce0717cc642f6695c8b1db41c9d9b6f26dc31ab124/package/music-player/asset/readme/android-trash-fold-cover-dark.avif" width="360" alt="The Undo message after Move to trash on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/07f159f693722259476bd3a6fa1b2af105609c96c43ae203beb89b7a207dd1bd/package/music-player/asset/readme/android-trash-fold-cover-light.avif" width="360" alt="The Undo message after Move to trash on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/3e06d1abd22489164c782d36a660ca1ee5ede7f07d094351387e0cbacf1ad5d7/package/music-player/asset/readme/android-trash-fold-cover-dark.avif" width="360" alt="The Undo message after Move to trash on the cover display in dark appearance">
 
 #### Search on the cover display
 
@@ -358,7 +358,7 @@ then results with their glyph discs and the matching text highlighted.
 The keyboard was closed before the capture,
 so the results fill the display.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/006fabb5da825bf92587c1e20c7e3ef4f3d9b0ee660d8ccf6d9803581896d492/package/music-player/asset/readme/android-search-fold-cover-light.avif" width="360" alt="Search results on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/8cfea74bb0da474f9acd30ef694520518769f24e1106755a1c0813bc4a47d931/package/music-player/asset/readme/android-search-fold-cover-dark.avif" width="360" alt="Search results on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/68e5e504a31f7b45bb2d5367a34f6ae62d3f02e61cf03cf7ee5078436a7cfbdb/package/music-player/asset/readme/android-search-fold-cover-light.avif" width="360" alt="Search results on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/cd7787977e2d60896db7566589c99bcc4cd59adcc7af0af7561d75c5326c6721/package/music-player/asset/readme/android-search-fold-cover-dark.avif" width="360" alt="Search results on the cover display in dark appearance">
 
 A query that matches nothing says so,
 with the query in its headline.
@@ -372,7 +372,7 @@ the Auto-play on select switch under the Playback heading,
 the Text size group,
 and the Licenses row under the About heading.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/e99957407f2da6f414bc90485ea605470e5587ba5245de179aebd1f1565bb408/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6bb035b7dbc520de7f6d402b7fb0ec915de05dce8081a221dd132af95afb625a/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/e99957407f2da6f414bc90485ea605470e5587ba5245de179aebd1f1565bb408/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/873906f0ce579dfcd0239479b2f386a33857b9bf86c14dfea2056ee7b62b0830/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
 
 The Licenses row opens the notices the app carries.
 
@@ -402,7 +402,7 @@ which the platform reports as one node of its own,
 and the platform draws it in its own container colour,
 so the light and dark files of the card are the same picture.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/2b6e5461e3f3618ac4cc5f73fc3474f7a91481f777e8be79a606660152e9592e/package/music-player/asset/readme/android-notification-fold-cover-light.avif" width="334" alt="The media card in the notification shade"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/c88929d6e7efeaf7b5051969410a8914088512b56ae6373799f01caf596f2f67/package/music-player/asset/readme/android-lock-screen-fold-cover-light.avif" width="334" alt="The media card on the lock screen">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/1e7d4b88972c04551026a830dea641cb7e22272f1b62c5f20a22e31dd042d74d/package/music-player/asset/readme/android-notification-fold-cover-light.avif" width="334" alt="The media card in the notification shade"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/2280d1b2854ae521eda10c19494869d04f53e99036e1b3f3f941bc2c5d8390a6/package/music-player/asset/readme/android-lock-screen-fold-cover-light.avif" width="334" alt="The media card on the lock screen">
 
 #### The inner display
 
@@ -410,20 +410,20 @@ Unfolded,
 the left pane holds the folder list with the deck beneath it,
 and the right pane holds the selected folder's tracks under their subfolder headings.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/440f58ab66fa104a5fe1e875df4114f871a92453d29a798302e13674d9300903/package/music-player/asset/readme/android-player-fold-inner-light.avif" width="500" alt="The Fold's inner display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6e3a61dd0122e8bce4b9c0d085faf8e7040afeaa619e9f0c0e8001a4497147a3/package/music-player/asset/readme/android-player-fold-inner-dark.avif" width="500" alt="The Fold's inner display in dark appearance, with a track playing">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/1a1477db6f2343c7a40f6c98a74f3b2ec11515e56ebb593c933e008baa96e8fc/package/music-player/asset/readme/android-player-fold-inner-light.avif" width="500" alt="The Fold's inner display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/dbd5460b5474cd254b4ff20496081ec02505fb96d9da76be20f35da016a935be/package/music-player/asset/readme/android-player-fold-inner-dark.avif" width="500" alt="The Fold's inner display in dark appearance, with a track playing">
 
 Search opens as its own page here too.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/433e18967cf276eb96d6bb50d2ec5986d4c27d5a862e3d8887d08bf24d450697/package/music-player/asset/readme/android-search-fold-inner-light.avif" width="500" alt="Search on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4510a536035723e08b8081d09fe67545fb5b791f5367fbe996c45ea40d39cfd3/package/music-player/asset/readme/android-search-fold-inner-dark.avif" width="500" alt="Search on the Fold's inner display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/f2a387b12b3717247006315d7c327057877a5eefcb3e4c4bac533041c1cee133/package/music-player/asset/readme/android-search-fold-inner-light.avif" width="500" alt="Search on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/de2c66099a4fa2b5d2f300930c9502378d113692c0005032c1ffc5238dfc963c/package/music-player/asset/readme/android-search-fold-inner-dark.avif" width="500" alt="Search on the Fold's inner display in dark appearance">
 
 #### A 360 dp phone
 
 A 360 dp phone shows the cover layout in one pane,
 with the deck under the track list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/07ad81cf0aed23adb568f730c3b6aececa1c6138b1fdc7e01c4239b7c1186395/package/music-player/asset/readme/android-player-phone-360-light.avif" width="360" alt="The 360 dp phone in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/34f920b9d737a434cf1dfa3c4c7881219d9d5f931303e5397d9a31ea5b1cd266/package/music-player/asset/readme/android-player-phone-360-dark.avif" width="360" alt="The 360 dp phone in dark appearance, with a track playing">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/81f56cd139fe09e5693af3fc5f4c4df0940d1fa88fd7722f874c5a63e1efca7d/package/music-player/asset/readme/android-player-phone-360-light.avif" width="360" alt="The 360 dp phone in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/3c344786fcfb5d38bfdf5bd53079d0ed3b162bc9b71095ad1e504b976f308074/package/music-player/asset/readme/android-player-phone-360-dark.avif" width="360" alt="The 360 dp phone in dark appearance, with a track playing">
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/166b8ab3e7d41b51fe74ca4079cf33217109ae5d164b8f7cd4cec788b4cc729b/package/music-player/asset/readme/android-search-phone-360-light.avif" width="360" alt="Search on the 360 dp phone in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4f0c20c3a9888d01256680c61d38027f2bb66c7cbedfb5b650972896fadd9f64/package/music-player/asset/readme/android-search-phone-360-dark.avif" width="360" alt="Search on the 360 dp phone in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/56749bd9148d970d8b752708ba93c5823285022b836b2a361b6a64b6be29cd42/package/music-player/asset/readme/android-search-phone-360-light.avif" width="360" alt="Search on the 360 dp phone in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4f0c20c3a9888d01256680c61d38027f2bb66c7cbedfb5b650972896fadd9f64/package/music-player/asset/readme/android-search-phone-360-dark.avif" width="360" alt="Search on the 360 dp phone in dark appearance">
 
 #### A phone in landscape
 
@@ -431,9 +431,9 @@ Turned on its side,
 the phone is 640 dp wide,
 so the app draws its two panes.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/616e5f1826d6785f33d8b55979d0636cdf447b9deb9a4c0f0f6387b29dbe0bd1/package/music-player/asset/readme/android-player-phone-landscape-light.avif" width="500" alt="The phone in landscape in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/34ba4f56407acee6d66b29d9e7cf36eaac4930abb33b69ae15a9e7de23b512ed/package/music-player/asset/readme/android-player-phone-landscape-dark.avif" width="500" alt="The phone in landscape in dark appearance, with a track playing">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/29f89b194ea9ca47de1a5a9beb030399db47ff410a372a11d86e3df7468f1a71/package/music-player/asset/readme/android-player-phone-landscape-light.avif" width="500" alt="The phone in landscape in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/0ea0c9b0cb0f716da3c3ccd8476b3784cc3d25e9f29fca46021ce025429922ce/package/music-player/asset/readme/android-player-phone-landscape-dark.avif" width="500" alt="The phone in landscape in dark appearance, with a track playing">
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/4a3e6156dfd2dac341b63a733261f8b88ce754455298c086687a6774e39a8f48/package/music-player/asset/readme/android-search-phone-landscape-light.avif" width="500" alt="Search on the phone in landscape, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/fdaf90f343084acd542dc4bd7bc3bb1e0cb36e8ed528424704f573488206e5b3/package/music-player/asset/readme/android-search-phone-landscape-dark.avif" width="500" alt="Search on the phone in landscape, in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/7502a177d8a6cbe8f3c8e77f8fe257a806598edb4508c05707608ba569ad9660/package/music-player/asset/readme/android-search-phone-landscape-light.avif" width="500" alt="Search on the phone in landscape, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/111810bb68f95936997fa099077c6b5d58623040c50ee18b335bf4d4acda4671/package/music-player/asset/readme/android-search-phone-landscape-dark.avif" width="500" alt="Search on the phone in landscape, in dark appearance">
 
 #### The Fold in tabletop posture
 
@@ -444,9 +444,9 @@ the row hops past the band whole,
 with the rows after it,
 so a strip at the hinge stays empty.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/79749a73444296cc942b931f430913635d5ef31f5eec49623817c2a091a04dc4/package/music-player/asset/readme/android-player-fold-tabletop-light.avif" width="500" alt="The Fold in tabletop posture in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/2b1977195b768fbc68180cc3f89381eec1380accc4bc3acb3dfad38f931f37d3/package/music-player/asset/readme/android-player-fold-tabletop-dark.avif" width="500" alt="The Fold in tabletop posture in dark appearance, with a track playing">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/878b37e334aea295ad9888d753d0c0f065f03b8d38d64544aff0eb3f986b7402/package/music-player/asset/readme/android-player-fold-tabletop-light.avif" width="500" alt="The Fold in tabletop posture in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/2ac25437793e622172c81f995f47d5d8549508346f82abe346ee4e61e7d9190e/package/music-player/asset/readme/android-player-fold-tabletop-dark.avif" width="500" alt="The Fold in tabletop posture in dark appearance, with a track playing">
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/9ee111d6cfd3e6e51f706fafff8f76fd14d862b0e9db9622f2eae196f98afc0c/package/music-player/asset/readme/android-search-fold-tabletop-light.avif" width="500" alt="Search on the Fold in tabletop posture, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/fae4c6bfe3b73ebe243353ca415604aa0306907e187346b3029883a7479b85bb/package/music-player/asset/readme/android-search-fold-tabletop-dark.avif" width="500" alt="Search on the Fold in tabletop posture, in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/1ce538270c6d266862dc6c9e0bde3129c18602de7f6d2784fe155337a27788f4/package/music-player/asset/readme/android-search-fold-tabletop-light.avif" width="500" alt="Search on the Fold in tabletop posture, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/85d8dbf1fa79880373dcf0b27b235fad4ba79f764159f74fc464cadcf9e0d45c/package/music-player/asset/readme/android-search-fold-tabletop-dark.avif" width="500" alt="Search on the Fold in tabletop posture, in dark appearance">
 
 ## What works today
 
