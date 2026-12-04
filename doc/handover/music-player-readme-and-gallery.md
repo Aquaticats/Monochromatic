@@ -84,6 +84,17 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     while touch exploration is on;
     following it there too is a proposal,
     not built.
+    A DeepSeek review of the merge (report in
+    `~/temp/agent/music-player-apps-undo-pill-timer-pause-review-2026-12-04-scratch/keep/report.md`)
+    read in Slint's repeater that every projection rebuilds the desktop's feedback cards,
+    so a pill held by the pointer through a projection may never be released once the pointer leaves,
+    and that a message shown again under the same id is not held again;
+    round `music-player-apps-pill-hold-survives-the-overlay-redrawing-its-cards-2026-12-04` measures both first
+    and fixes what reproduces.
+    Round `music-player-apps-pill-timer-tests-reach-the-platform-call-and-name-what-they-mirror-2026-12-04`
+    adds tests for `accessibilityRecommendedTimeoutMs`,
+    which no test calls yet,
+    and corrects two test-side claims the review found.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
