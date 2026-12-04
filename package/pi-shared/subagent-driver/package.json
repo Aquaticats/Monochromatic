@@ -42,7 +42,11 @@
     "resume-one-ended-round-with-a-note-from-the-session": "dist/final/node/resume-one-ended-round-with-a-note-from-the-session.mjs",
     "write-a-prompt-and-its-batch-entry-from-a-frame": "dist/final/node/write-a-prompt-and-its-batch-entry-from-a-frame.mjs",
     "system-manager-guard-stand-in": "dist/final/node/system-manager-guard-stand-in.mjs",
-    "system-manager-guard-of-a-run": "dist/final/node/system-manager-guard-of-a-run.mjs"
+    "system-manager-guard-of-a-run": "dist/final/node/system-manager-guard-of-a-run.mjs",
+    "print-the-whole-final-message-of-a-run": "dist/final/node/print-the-whole-final-message-of-a-run.mjs",
+    "list-unmerged-branches-of-finished-rounds": "dist/final/node/list-unmerged-branches-of-finished-rounds.mjs",
+    "send-a-note-to-each-run-named": "dist/final/node/send-a-note-to-each-run-named.mjs",
+    "list-the-notes-a-run-was-sent-and-whether-pi-took-each": "dist/final/node/list-the-notes-a-run-was-sent-and-whether-pi-took-each.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",
