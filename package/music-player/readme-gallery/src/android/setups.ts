@@ -5,7 +5,7 @@
  A setup is one device in one state, not one window size: the Fold's cover display and its inner display are two
  displays of one device, the phone's landscape state is the same phone after the emulator's `rotate` command, and the
  tabletop state is the Fold folded halfway. The pixel sizes are the devices' own, recorded in
- `doc/handover/music-player-readme-and-gallery.md` ("Android captures") and re-read from the emulator by
+ `../doc/captures.md` ("The Android setups") and re-read from the emulator by
  `capture:android` before it shoots anything.
 
  @example
