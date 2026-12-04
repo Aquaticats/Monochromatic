@@ -48,15 +48,15 @@ type RunToWrite = {
   readonly name: string;
 
   /**
-   The summary's text exactly as the fixture leaves it: a whole summary for every run the driver wrote, and a file cut in half for
-   the one no write of the driver leaves.
+   The summary's text exactly as the fixture leaves it: a whole summary for every run the driver wrote, a file cut in half for the
+   one no write of the driver leaves, and nothing at all for a run still going.
    */
-  readonly summary: string;
+  readonly summary?: string;
 };
 
 /**
  The runs the fixture writes: a run that ended on its own terms, a run whose last answer held no words, a run the run's own wall
- clock ended, one the pool cut, and one whose summary is not whole.
+ clock ended, one the pool cut, one whose summary is not whole, and a round whose first run finished and whose second is going.
  */
 const RUNS: readonly RunToWrite[] = [
   { name: 'ended-round-1', summary: JSON.stringify({ endReason: 'idle', },), },
@@ -64,6 +64,8 @@ const RUNS: readonly RunToWrite[] = [
   { name: 'deadline-round-1', summary: JSON.stringify({ endReason: 'wall-clock', },), },
   { name: 'cut-round-1', summary: JSON.stringify({ endReason: 'model-error', modelError: CUT_BY_THE_POOL, },), },
   { name: 'not-whole-round-1', summary: '{"endReason":', },
+  { name: 'working-round-1', summary: JSON.stringify({ endReason: 'idle', },), },
+  { name: 'working-round-2', },
 ];
 
 /**
@@ -110,7 +112,9 @@ async function makeFolder({
   },));
   await Promise.all(RUNS.map(async function writeRun(run,) {
     await mkdir(join(runs, run.name,), { recursive: true, },);
-    await writeFile(join(runs, run.name, 'summary.json',), run.summary,);
+    if (run.summary !== undefined) {
+      await writeFile(join(runs, run.name, 'summary.json',), run.summary,);
+    }
   },));
   /**
    The stand-in git: a fetch that answers, a log that names a merge for the branches the test says have merged, and one that names a
@@ -384,6 +388,25 @@ await describe({
       },
     },),
     it({
+      name: 'names no round whose newest run has not ended, though an earlier run of it finished',
+      fn: async () => {
+        await using folder = await makeFolder({ mergedBranches: [], },);
+        /**
+         What the wait printed.
+         */
+        const ran = await runTheWait({
+          folder,
+          items: ['end-reason:working-round',],
+          boundSeconds: 1,
+        },);
+        // The round went on to a second run, and the summary of its first says where the round stood then: a line here would name
+        // a run that finished while the round works, which is the wrong state to bring a session back on.
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout.trim(),).toBe('none of 1 items came true before the bound of 1 seconds',);
+        expect(ran.stdout,).not.toContain('working-round',);
+      },
+    },),
+    it({
       name: 'names a summary whose reason cannot be read, instead of announcing it or staying silent',
       fn: async () => {
         await using folder = await makeFolder({ mergedBranches: [], },);
@@ -398,7 +421,7 @@ await describe({
         // The folder is named, so a session reads which run folder holds the file it cannot act on, and it is not announced as a
         // round that finished, not announced as one that did not, and not passed over in silence as a cut round is.
         expect(ran.stderr,).toContain(join(folder.runs, 'not-whole-round-1', 'summary.json',),);
-        expect(ran.stderr,).toContain('its end reason could not be read',);
+        expect(ran.stderr,).toContain('holds a summary whose end reason could not be read',);
         expect(ran.stdout,).toBe('',);
       },
     },),

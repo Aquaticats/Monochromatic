@@ -21,6 +21,7 @@ hold and wait for rounds the way the coordinating session's own scripts did unti
 `name-held-batches-the-pool-refuses-past-one-pass` finds a held batch the pool refuses,
 `hold-a-batch-until-every-named-round-has-merged` releases a batch once its rounds have merged,
 `wait-for-the-rounds-a-session-acts-on` waits for a round to merge or end,
+and tells a round that finished from one a cut only ended,
 `resume-one-ended-round-with-a-note-from-the-session` resumes an ended round with a note,
 and `write-a-prompt-and-its-batch-entry-from-a-frame` writes a brief out of one of the three frames this package holds.
 The section "Held batches,
@@ -2530,6 +2531,7 @@ An item is one of:
 --item=merged:<the start of a round's name>          its branch is merged on origin/main
 --item=ended:<the start of a round's name>           a run folder of that round holds a summary.json
 --item=ended-count:<n>:<the start of a name>         at least n of its run folders hold one
+--item=end-reason:<the start of a round's name>      its newest run ended on its own terms, or without finishing
 --item=merged-after:<a merge>:<the start of a name>  its branch is merged again after that merge
 ```
 
@@ -2540,6 +2542,53 @@ so a wait that named several rounds says which one fired:
 ```text
 MERGED: a-round as abc1234 2026-12-02T07:00:00-05:00
 ```
+
+An `end-reason` item is answered for the newest run folder of the round,
+and its answer is one of three.
+A run whose reason is one the package's own set counts as a run's own terms
+(`CLEAN_END_REASONS` in `src/end-reasons.ts`,
+whose words the section "How a run ends" lists)
+is announced as a round that finished.
+A run the writer pool cut,
+which is a `model-error` whose error holds one of the two texts the gate counts a cut by
+(`CUT_TEXTS` in `src/whether-a-held-batch-may-start-this-pass.ts`),
+is not announced at all:
+the loop that starts cut rounds again owns that round,
+and a line for it would be the line a round that finished prints.
+Every other reason,
+a `model-error` outside those two texts included,
+is announced as a round that did not finish,
+with the reason it gave on the line:
+
+```text
+FINISHED: a-round (its newest run ended idle)
+DID NOT FINISH: b-round (its newest run ended wall-clock)
+DID NOT FINISH: c-round (its newest run ended empty-answer: such a run is not finished, no loop resumes it, and the session's wait names it so that it is resumed with a note)
+```
+
+A round that ended without finishing reads apart from a round that finished by its first words,
+and `finished` here is a run's own terms and nothing else:
+a run the pool cut leaves a summary too,
+and the `ENDED:` line of the `ended` item above is the line all three of them print.
+The words after a reason are the record's own for `empty-answer`,
+the one reason whose line tells a session what to do about it,
+and no other line carries them.
+The reason is the whole test for the first two answers,
+so a summary written with its fields withheld still answers,
+because it always carries `endReason`.
+A round whose newest run has not ended yet says nothing,
+even when an earlier run of the same name finished,
+because the round resumed keeps its name and a second run folder.
+The summary's error is read as the gate reads it,
+and no reader of this command prints a message's text:
+it reads kinds,
+counts,
+reasons and error text only.
+A run folder whose summary is not whole is refused,
+in the way an item kind this command does not read is refused:
+the line names that file and says its reason could not be read,
+because silence about it would read as a cut and an announcement of it as a round to act on,
+and a run's driver writes a whole summary or none.
 
 It ends at the first pass in which something came true,
 or at its bound,
