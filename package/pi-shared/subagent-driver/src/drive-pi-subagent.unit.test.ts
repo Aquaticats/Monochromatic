@@ -48,6 +48,7 @@ import {
   FEED_PREVIEW_CHARACTERS,
   NESTED_RUN_VARIABLE,
   NEURALWATT_DEEPSEEK_FLEX,
+  NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NAMED_CALL_NOTIFICATION_APP_NAME,
   NAMED_CALL_NOTIFICATION_COMMAND,
@@ -3259,22 +3260,23 @@ await describe({
       name: 'refuses a run that names a pool closed to new runs before Pi starts and before anything reaches the run folder, and names the pools to take instead',
       fn: async () => {
         /**
-         The owner's reason the pool takes no new run, which the refusal carries.
+         The owner's reason the pool takes no new run, which the refusal carries: the Kimi pool, the one pool the table still
+         ships closed.
          */
-        const reason = NEURALWATT_STANDARD.closed?.reason ?? '';
+        const reason = NEURALWATT_KIMI_FLEX.closed?.reason ?? '';
         expect(reason.length,).toBeGreaterThan(0,);
         const run = await runDriver({
           scenario: 'normal',
-          provider: NEURALWATT_STANDARD.provider,
-          model: NEURALWATT_STANDARD.model,
+          provider: NEURALWATT_KIMI_FLEX.provider,
+          model: NEURALWATT_KIMI_FLEX.model,
         },);
         expect(run.status,).toBe(CLOSED_POOL_EXIT_STATUS,);
         // The pool it named, why the pool takes no new run, and the open pools a run that names no model of its own may take instead.
-        expect(run.standardError,).toContain(NEURALWATT_STANDARD.name,);
+        expect(run.standardError,).toContain(NEURALWATT_KIMI_FLEX.name,);
         expect(run.standardError,).toContain(reason,);
         // The driver's command line always names both words, so the refusal never says a default was read in their place.
         expect(run.standardError,).not.toContain('named no provider',);
-        expect(run.standardError,).toContain(`--provider=${OPENCODE_GO.provider} --model=${OPENCODE_GO.model}`,);
+        expect(run.standardError,).toContain(`--provider=${QWEN_PLAN_DEEPSEEK.provider} --model=${QWEN_PLAN_DEEPSEEK.model}`,);
         expect(run.standardError,)
           .toContain(`--provider=${NEURALWATT_DEEPSEEK_FLEX.provider} --model=${NEURALWATT_DEEPSEEK_FLEX.model}`,);
         // Pi never started, and the run folder was never made, so a refusal leaves nothing a reader could take for a run.
@@ -3283,15 +3285,29 @@ await describe({
       },
     },),
     it({
-      name: 'takes a run naming the closed pool once the limits variable gives the pool room, and runs it to its idle end',
+      name: 'takes a run that names Neuralwatt\'s standard pool, which the owner re-opened on 2026-12-04, and runs it to its idle end',
       fn: async () => {
         const run = await runDriver({
           scenario: 'normal',
           idleSeconds: 0,
           provider: NEURALWATT_STANDARD.provider,
           model: NEURALWATT_STANDARD.model,
+        },);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.standardError,).not.toContain('takes no new run',);
+      },
+    },),
+    it({
+      name: 'takes a run naming the closed Kimi pool once the limits variable gives the pool room, and runs it to its idle end',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'normal',
+          idleSeconds: 0,
+          provider: NEURALWATT_KIMI_FLEX.provider,
+          model: NEURALWATT_KIMI_FLEX.model,
           environment: {
-            [POOL_LIMITS_VARIABLE]: `${NEURALWATT_STANDARD.name}=${String(NEURALWATT_DEEPSEEK_FLEX.limit,)}`,
+            [POOL_LIMITS_VARIABLE]: `${NEURALWATT_KIMI_FLEX.name}=${String(NEURALWATT_KIMI_FLEX.limit,)}`,
           },
         },);
         expect(run.status,).toBe(CLEAN_STATUS,);
