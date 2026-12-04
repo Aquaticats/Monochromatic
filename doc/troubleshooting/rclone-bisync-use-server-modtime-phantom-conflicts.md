@@ -649,9 +649,40 @@ the bucket then listed its MD5,
 the next run logged the warning once more from the old listing and changed nothing,
 and the run after that logged no warning and two `No changes found` passes.
 
-The Mac's agent still runs the time comparison;
-until it switches,
-its own false conflicts reach this PC as `.conflict1` copies.
+The Mac's agent switched at 2026-12-04T09:17:36-05:00 (section "Rolled out on the Mac at 2026-12-04T09:17:36-05:00").
+
+## Rolled out on the Mac at 2026-12-04T09:17:36-05:00
+
+The same switch ran on the Mac as a detached script under `~/temp/agent` there,
+started over `ssh m1`,
+with the same gates:
+it waited for the agent's running sync,
+stopped the agent (`launchctl bootout`),
+settled with the old flags (exit 0,
+no conflict),
+built the hash cache (332 s for 10317 files;
+the Mac's `~/Plain` is a link to `/Volumes/MacData/Plain`,
+so the read fell on the external disk),
+ran the dry-run resync (exit 0,
+no action),
+the resync (exit 0,
+nothing copied),
+edited both passes in the plist the same way as the Linux unit (`plutil -lint` OK),
+bootstrapped and started the agent:
+both passes `Bisync successful` and `No changes found`,
+launchd's last exit code 0.
+
+The wait was the agent's 09:00 run,
+which spent eleven minutes in "Building Path1 and Path2 listings" with its count at 10504 and no transfer.
+`sample` showed a thread blocked in `open()` the whole time,
+`lsof` showed no network connection,
+a bucket listing from the same Mac over ssh took a second,
+and `find` found no FIFO or socket under the folder:
+the agent was waiting on a macOS privacy prompt for its read of `/Volumes/MacData`.
+The run went on as soon as the owner clicked Allow (2026-12-04T09:11).
+A launchd agent cannot answer such a prompt,
+and nothing reports it,
+so a Mac run that sits in the listing step with no network connection open is worth checking for one on the Mac's screen.
 
 ## What this analysis got wrong on the way
 
