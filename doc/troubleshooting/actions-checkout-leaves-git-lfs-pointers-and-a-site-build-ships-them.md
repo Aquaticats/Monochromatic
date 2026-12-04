@@ -2,8 +2,8 @@
 
 Recorded 2026-12-04T08:50:00-05:00,
 after the aquati.cat publish of that morning
-(build `2026.12.04.124636-e3b3f06f8575`, run 47337251580)
-served every raster image of the site as its Git LFS pointer.
+(build `2026.12.04.124636-e3b3f06f8575`,
+run 47337251580) served every raster image of the site as its Git LFS pointer.
 
 ## Symptom
 
@@ -31,7 +31,12 @@ because `.gitattributes` puts only raster image patterns in LFS.
 
 ## Root cause
 
-`.gitattributes` at the repository root sends `*.png`, `*.jpg`, `*.jpeg`, `*.gif`, `*.webp`, `*.heif`,
+`.gitattributes` at the repository root sends `*.png`,
+`*.jpg`,
+`*.jpeg`,
+`*.gif`,
+`*.webp`,
+`*.heif`,
 `*.avif` and `*.jxl` through the `lfs` filter,
 so Git stores a pointer for each and Git LFS swaps the file in on checkout.
 `actions/checkout` does that swap only when asked:
@@ -42,7 +47,8 @@ The site's build job set `fetch-depth: 0` and `persist-credentials: false` and n
 so the runner's tree held the pointer text at every image path.
 
 The build copies `src/content/` and `public/` into `dist/` unchanged
-(`package/ssg/aquati.cat/src/build/assets.ts`, `generateAssets`),
+(`package/ssg/aquati.cat/src/build/assets.ts`,
+`generateAssets`),
 fingerprints each copy by its bytes,
 and converts a raster to AVIF only when it has no `.avif` sibling
 (`package/ssg/aquati.cat/src/image/format.ts`),
@@ -71,13 +77,15 @@ with the pre-release `https://hawser.github.com/spec/v1` still read.
   answered an anonymous `POST /objects/batch` download request for the pointer's object with 200
   and a download link (2026-12-04),
   so a runner needs no credential to pull.
-- The repository holds 1689 files under the LFS patterns, about 248 MB;
+- The repository holds 1689 files under the LFS patterns,
+  about 248 MB;
   `package/ssg/aquati.cat` holds 20 of them.
 
 ## Verified workaround
 
 The build job pulls the site's own LFS objects after the checkout
-(`.github/workflows/site-publish.yml`, step "Fetch the site's images from Git LFS"):
+(`.github/workflows/site-publish.yml`,
+step "Fetch the site's images from Git LFS"):
 
 ```yaml
 # .github/workflows/site-publish.yml
@@ -88,12 +96,14 @@ The build job pulls the site's own LFS objects after the checkout
 ```
 
 and the build refuses a pointer before it writes anything
-(`package/ssg/aquati.cat/src/build/refuse-git-lfs-pointer-files.ts`, called from `generateAssets`),
+(`package/ssg/aquati.cat/src/build/refuse-git-lfs-pointer-files.ts`,
+called from `generateAssets`),
 naming each pointer and the same `git lfs pull` command.
 Its suite fails when the check is removed:
 with `isGitLfsPointerFile` forced to answer false,
 `test:unit` failed the two pointer cases and the refusal case
-(2026-12-04, commit `515f014eed`).
+(2026-12-04,
+commit `515f014eed`).
 The sweep also fails a page whose image does not decode
 (`package/ssg/aquati.cat/sweep/page-metrics.ts`),
 and its control plants this very pointer as an `image/avif` data URL

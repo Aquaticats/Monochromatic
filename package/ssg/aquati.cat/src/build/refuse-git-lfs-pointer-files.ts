@@ -47,6 +47,20 @@ export const GIT_LFS_POINTER_FIRST_LINES: readonly string[] = [
 export const GIT_LFS_PULL_FOR_THE_SITE = 'git lfs pull --include="package/ssg/aquati.cat/**"';
 
 /**
+ One static file with whether it is a Git LFS pointer.
+ */
+type PointerVerdict = {
+  /**
+   The file, as the build named it.
+   */
+  readonly filePath: string;
+  /**
+   Whether the file is a pointer.
+   */
+  readonly pointer: boolean;
+};
+
+/**
  A file the build would copy to visitors is a Git LFS pointer, not the file it stands for.
  */
 export class GitLfsPointerInBuildInputError extends Error {
@@ -124,7 +138,7 @@ export async function isGitLfsPointerFile(filePath: string,): Promise<boolean> {
 
  @param l - parent logger for tagged output
 
- @throws {GitLfsPointerInBuildInputError} when any of the files is a pointer, naming each one and the command
+ @throws GitLfsPointerInBuildInputError when any of the files is a pointer, naming each one and the command
  that downloads them
 
  @example
@@ -151,7 +165,7 @@ export async function refuseGitLfsPointerFiles(
   /**
    Each file with whether it is a pointer, read concurrently.
    */
-  const verdicts = await Promise.all(files.map(async function verdictOf(filePath,) {
+  const verdicts = await Promise.all(files.map(async function verdictOf(filePath,): Promise<PointerVerdict> {
     return {
       filePath,
       pointer: await isGitLfsPointerFile(filePath,),
@@ -161,10 +175,10 @@ export async function refuseGitLfsPointerFiles(
    The files that are pointers.
    */
   const pointerFiles = verdicts
-    .filter(function isPointer(verdict,) {
+    .filter(function isPointer(verdict: PointerVerdict,) {
       return verdict.pointer;
     },)
-    .map(function pathOf(verdict,) {
+    .map(function pathOf(verdict: PointerVerdict,) {
       return verdict.filePath;
     },);
   if (pointerFiles.length === 0) {

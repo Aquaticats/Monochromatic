@@ -406,30 +406,30 @@ export async function measurePage(options: ProbeOptions,): Promise<PageMetrics> 
   for (const image of images)
     image.loading = 'eager';
   /**
-   Each image's outcome: nothing for one that decoded, its reading for one that did not.
+   Each image's readings: none for one that decoded, one for one that did not.
    */
-  const imageOutcomes = await Promise.all(images.map(async function judgeImage(image,) {
+  const imageReadings = await Promise.all(images.map(async function judgeImage(image,): Promise<readonly BrokenImage[]> {
     try {
       await image.decode();
-      return null;
+      return [];
     }
     catch (error) {
-      return {
-        source: (image.currentSrc === '' ? image.src : image.currentSrc).slice(
-          0,
-          IMAGE_SOURCE_LIMIT,
-        ),
-        alternative: image.alt,
-        reason: String(error,),
-      };
+      return [
+        {
+          source: (image.currentSrc === '' ? image.src : image.currentSrc).slice(
+            0,
+            IMAGE_SOURCE_LIMIT,
+          ),
+          alternative: image.alt,
+          reason: String(error,),
+        },
+      ];
     }
   },),);
   /**
-   The images that did not decode.
+   The images that did not decode, in document order.
    */
-  const brokenImages = imageOutcomes.filter(function isBroken(outcome,) {
-    return outcome !== null;
-  },);
+  const brokenImages = imageReadings.flat();
 
   /**
    Root element, whose `lang` and custom properties the measurement reports.
