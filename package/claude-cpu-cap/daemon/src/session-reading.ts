@@ -1,17 +1,22 @@
 /**
  What one pass reads of a Claude Code session, and how each of its kinds stands against its limit.
 
- A hook run is told from a build or a test the session started by two properties together, both measured on this host at
- 2026-12-02T22:59 to 23:03 over four sessions:
+ A hook run is a direct child of the session that Claude Code started the way it starts a command hook, and that is told by
+ three things a `stat` line and the `cgroup` file answer, over four sessions of this host on 2026-12-04:
 
- - it is a direct child of the session, and it is not in the tool cgroup, where Claude Code runs every command a session
-   starts and caps what it may hold; and
- - it started 60 seconds or more after the session did, because the two standing servers a session starts with appear within
-   3 seconds of it.
+ - it leads a POSIX session of its own, so `stat` field 6 equals its own process id, and it has no controlling terminal, so
+   field 7 is 0: the hooks reference says "command hooks run in their own session without a controlling terminal", and every
+   hook run measured on this host had that shape;
+ - it is outside the tool cgroup, where Claude Code runs every command a session's tools start and caps what it may hold; and
+ - that `cgroup` line can be read at all, because a child whose cgroup line is unreadable could be either.
 
- What cannot be told is left out of the age test and never alerts by age: a child whose `cgroup` line cannot be read, or any
- child at all on a host whose tool cgroup directory does not exist, which is a host where a tool command would look like a hook
- run. A standing server that starts late reads as a hook run, which is the known false positive of this test.
+ A standing server and a tool command inherit the session's own session, so neither reads as a hook run at any age: the age
+ test this replaced ("60 seconds or more after the session") took a server that starts late for a hook run, which is the
+ false positive the owner recorded. A hook run that Claude Code ever starts without a session of its own is not told, and is
+ left alone.
+
+ What cannot be told is left out and never alerts: a child whose `cgroup` line cannot be read, or any child at all on a host
+ whose tool cgroup directory does not exist, which is a host where a tool command would look like a hook run.
 
  A session with no judged hook run keeps which of those states it is in, so its alert line can tell that none is open from
  that none could be told. Children whose `cgroup` line could not be read are named there only when no run was judged; beside a
@@ -22,8 +27,7 @@
 
 import {
   ABSENT,
-  CLOCK_TICKS_PER_SECOND,
-  HOOK_RUN_START_OFFSET_SECONDS,
+  NO_CONTROLLING_TERMINAL,
 } from './constants.ts';
 import {
   ageSecondsOf,
@@ -108,14 +112,15 @@ export function isOutsideToolCgroup({
 /**
  Why one direct child of a session is not judged a hook run, or that it is.
 
- The conditions are tested in the order a child fails them first, so a pass can say what left a child out of the age test and
- an alert line can say why a session has no hook run at all. A child that started before the offset is told so whatever its
- `cgroup` line says, because a standing server is not a hook run at any cgroup.
+ The conditions are tested in the order a child fails them first, so a pass can say what left a child out and an alert line can
+ say why a session has no hook run at all. A child that inherits its session's own session is told so whatever its `cgroup`
+ line says, because a server spawned inside the session is not a hook run at any cgroup.
  */
 export type HookRunVerdict =
   | 'hook-run'
     | 'host-cannot-tell'
-    | 'started-too-soon'
+    | 'inherited-session'
+    | 'controlling-terminal'
     | 'cgroup-line-unreadable'
     | 'inside-tool-cgroup';
 
@@ -126,8 +131,6 @@ export type HookRunVerdict =
 
  @param details - what the pass read of the child
 
- @param session - the Claude Code process it belongs to
-
  @param toolCgroupLeaf - last component of the tool cgroup's path
 
  @param canTellHookRuns - whether this host has the tool cgroup at all
@@ -136,27 +139,24 @@ export type HookRunVerdict =
 
  @example
  ```ts
- hookRunVerdict({ entry: child, details, session, toolCgroupLeaf: 'claude-code-bash', canTellHookRuns: true, },); // 'hook-run'
+ hookRunVerdict({ entry: child, details, toolCgroupLeaf: 'claude-code-bash', canTellHookRuns: true, },); // 'hook-run'
  ```
  */
 export function hookRunVerdict({
   entry,
   details,
-  session,
   toolCgroupLeaf,
   canTellHookRuns,
 }: Readonly<{
   entry: ProcessEntry;
   details: ProcessDetails;
-  session: ProcessEntry;
   toolCgroupLeaf: string;
   canTellHookRuns: boolean;
 }>,): HookRunVerdict {
   if (!canTellHookRuns) return 'host-cannot-tell';
-  if (((entry.startTicks - session.startTicks) / CLOCK_TICKS_PER_SECOND) < HOOK_RUN_START_OFFSET_SECONDS) {
-    return 'started-too-soon';
-  }
-  // A cgroup line that could not be read says nothing about the process, so its age is never judged.
+  if (entry.sessionPid !== entry.pid) return 'inherited-session';
+  if (entry.controllingTerminal !== NO_CONTROLLING_TERMINAL) return 'controlling-terminal';
+  // A cgroup line that could not be read says nothing about the process, so it is never judged a hook run.
   if (details.cgroupPath === ABSENT) return 'cgroup-line-unreadable';
   if (!isOutsideToolCgroup({
     details,
@@ -200,7 +200,7 @@ export function residentOf({
 }
 
 /**
- One direct child of a session the age test judges a hook run, with what the pass read of it.
+ One direct child of a session the hook-run test judges a run, with what the pass read of it.
  */
 type HookCandidate = Readonly<{
   /**
@@ -285,12 +285,11 @@ export function readingOf({
       return entry !== undefined;
     },);
   /**
-   The children the age test judges hook runs, each with what the pass read of it and how long it has lived.
+   The children the hook-run test judges runs, each with what the pass read of it and how long it has lived.
    */
   const hookRuns: HookCandidate[] = [];
   /**
-   The children that started late enough to be a hook run and whose `cgroup` line could not be read, so none of their age was
-   judged.
+   The children that have the shape of a hook run and whose `cgroup` line could not be read, so none of them was judged.
    */
   let notClassified = 0;
   for (const child of children) {
@@ -305,7 +304,6 @@ export function readingOf({
     const verdict = hookRunVerdict({
       entry: child,
       details: detail,
-      session,
       toolCgroupLeaf,
       canTellHookRuns,
     },);
@@ -366,7 +364,7 @@ export function readingOf({
 
  @param toolCgroupLeaf - last component of the tool cgroup's path
 
- @param notClassified - children that started late enough to be a hook run and whose `cgroup` line could not be read
+ @param notClassified - children that have the shape of a hook run and whose `cgroup` line could not be read
 
  @returns the state that left the session without a hook run
 
