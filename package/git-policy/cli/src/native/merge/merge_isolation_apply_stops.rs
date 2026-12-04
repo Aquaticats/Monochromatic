@@ -93,7 +93,8 @@ pub(crate) fn a_clear_that_met_newer_bytes(
         Ok(
             MergeRecoveryAction::Discarded
             | MergeRecoveryAction::BranchMoved
-            | MergeRecoveryAction::SavedBranchMoved,
+            | MergeRecoveryAction::SavedBranchMoved
+            | MergeRecoveryAction::MergedAgain,
         ) => Bail::Again(detail),
         // The lock stays held or the record waits, so the next command finishes this very merge and nothing of the person's went.
         Ok(

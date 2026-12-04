@@ -301,17 +301,20 @@ fn the_fixture_service_support_takes_both_roads_to_the_machines_journal_away() {
 }
 
 /// What:
-///  A service that is handed the trigger and a listening socket carries its words there,
-///  and one the support starts carries them into the fixture's own log instead.
+///  A service handed the trigger and a listening socket carries its words there as datagrams and writes nothing on its
+///  own stream,
+///  and one handed the listening socket alone carries them there and writes its own line beside them.
 /// Why:
 ///   The control above reads what the support states, and a reader has to know that answer is about something:
 ///  this one opens the road on purpose and reads the service's words arriving,
-///  so the empty answer of the second arm is a refusal and not a service that said nothing.
+///  so the empty answer of the support's own case is a refusal and not a service that said nothing.
 ///  The trigger is put back by the control itself,
 ///  which is what a run of the suite under a unit inherits without any line of a control.
-///  What it proves: with `$JOURNAL_STREAM` naming the stream the service writes to and the socket listening,
+///  What it proves: with `$JOURNAL_STREAM` naming the stream the service writes to,
 ///  the service's start is one datagram at that socket and no line on its stream;
-///  with no trigger, the same start is a line on the stream the control gave it and nothing at the socket.
+///  with the socket listening and no trigger,
+///  the same start is a datagram at that socket and a line on the stream the control gave it,
+///  which is the copy a person reads after a start that did not greet (`journald_native_the_sink.rs`).
 #[test]
 fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
     let root: Fixture = fixture("service-journal-roads");
@@ -361,8 +364,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         stand_in.entries()
     );
     drop(carried);
-    // The arm the support makes: the trigger taken away, so the entry is a line on the stream the control gave the
-    //  service, and the socket it is pointed at stays empty.
+    // The arm the support makes: the trigger taken away, so the stream alone no longer says the journal is there,
+    //  and the socket is a road of its own: the sink asks it, and the line its datagram carried is written beside it.
     let closed_log: PathBuf = root.root.join("closed.log");
     std::fs::write(closed_log.as_path(), b"").expect("the log");
     let closed_stream: std::fs::File = std::fs::OpenOptions::new()
@@ -388,11 +391,19 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         }),
         "the service said nothing of itself, so this arm would pass a service that never ran: {said:?}"
     );
-    std::thread::sleep(Duration::from_millis(200));
+    let waited: Instant = Instant::now();
+    while stand_in.starts() < 2 {
+        assert!(
+            waited.elapsed() < PATIENCE,
+            "the second service's start never reached the journal's socket within {PATIENCE:?}: {:?}",
+            stand_in.entries()
+        );
+        std::thread::sleep(LOOK_EVERY);
+    }
     assert_eq!(
         stand_in.starts(),
-        1,
-        "the second service carried its start to the journal's socket although the trigger was taken away from it: {:?}",
+        2,
+        "one more start is one more entry at the socket the service found listening: {:?}",
         stand_in.entries()
     );
     drop(quiet);

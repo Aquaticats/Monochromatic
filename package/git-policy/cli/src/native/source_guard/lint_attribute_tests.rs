@@ -162,17 +162,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "push/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
-    // What: the two files of round A3 of the commit service that needs no service manager.
-    // Why:  the note's reader and the door every ending goes through are reached by that round's own controls alone
-    //       until the rounds that call the door land, so each file says so with one `allow(dead_code)` and its reason.
-    (
-        "service/service_ended_through_a_pinned_handle.rs",
-        "#![cfg_attr(not(test),allow(dead_code))]",
-    ),
-    (
-        "service/service_server_pid_note_of_an_instance.rs",
-        "#![cfg_attr(not(test),allow(dead_code))]",
-    ),
     (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",
