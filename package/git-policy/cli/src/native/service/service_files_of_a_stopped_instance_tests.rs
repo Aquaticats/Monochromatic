@@ -99,15 +99,15 @@ fn the_note_written_at_provisioning_names_the_worktree_of_its_instance() {
 }
 
 /// A note that cannot be written is a notice and never a failure:
-/// the units then cannot be told apart later,
+/// the service then cannot be told apart later,
 /// and nothing else changes.
 #[test]
 fn a_note_that_cannot_be_written_is_no_failure() {
     let root: PathBuf = fixture("files-note-refused");
-    // The note lives under `<runtime>/systemd/user`, so a file where that folder belongs refuses it.
+    // The note lives in the folder the instance's own files are in, so a file where that folder belongs refuses it.
     let runtime: PathBuf = root.join("run");
     std::fs::create_dir_all(&runtime).expect("runtime directory");
-    std::fs::write(runtime.join("systemd"), b"not a folder")
+    std::fs::write(runtime.join(SOCKET_DIRECTORY), b"not a folder")
         .expect("a file where the folder belongs");
     note_worktree(
         runtime.as_path(),
