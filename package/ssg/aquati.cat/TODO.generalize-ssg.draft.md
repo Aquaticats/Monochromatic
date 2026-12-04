@@ -2,10 +2,8 @@
 
 Status:
  draft.
- Supersedes
-[`TODO.generalize-ssg.md`](./TODO.generalize-ssg.md),
- whose defects are catalogued in
-[`doc/audit/generalize-ssg-plan.md`](../../../doc/audit/generalize-ssg-plan.md).
+ Supersedes [`TODO.generalize-ssg.md`](./TODO.generalize-ssg.md),
+ whose defects are catalogued in [`doc/audit/generalize-ssg-plan.md`](../../../doc/audit/generalize-ssg-plan.md).
 This rewrite is built on the decided i18n architecture
 ([`doc/planning/module-i18n-compose.md`](../../../doc/planning/module-i18n-compose.md))
 and the real path-model and publishability constraints.
@@ -65,8 +63,7 @@ Integration point for this plan:
  the SSG defines the `Label` union as the SSG UI keys plus `siteName`
 and `siteDescription`.
  The SSG ships default UI label values per locale.
- The site author supplies
-`siteName` and `siteDescription` values (and optional UI overrides) through `site.config.ts`.
+ The site author supplies `siteName` and `siteDescription` values (and optional UI overrides) through `site.config.ts`.
 At build time the SSG composes per-locale label records and calls `createI18n` with the site's selected locales.
 
 ## Phase 1: config schema and loader (valibot)
@@ -142,8 +139,7 @@ Standard web conventions and internal details:
    see Phase 6).
 
 Note the contrast with the previous plan:
- pipeline source paths for cache invalidation are no longer
-classified as a safe-to-leave default,
+ pipeline source paths for cache invalidation are no longer classified as a safe-to-leave default,
  because they were broken in the consumer scenario.
 The path model below replaces them.
 
@@ -152,13 +148,11 @@ The path model below replaces them.
 The previous plan left `dist`,
  `public`,
  the fonts output dir,
- and the cache pipeline glob as cwd-relative
-module constants.
+ and the cache pipeline glob as cwd-relative module constants.
  When the SSG runs as a dependency,
  the cache glob
 (`PIPELINE_GLOB = 'src/{lib,components,client}/**/*.ts'`,
- `src/build.ts:73`) matches nothing in the
-consumer's cwd,
+ `src/build.ts:73`) matches nothing in the consumer's cwd,
  so the cache never invalidates on an SSG change.
  Fix the model explicitly.
 
@@ -192,8 +186,7 @@ consumer's cwd,
 Replace each hardcoded site-specific constant with a value read from the validated config.
 
 - [ ] `src/build.ts`:
-   remove `const SITE_URL = 'https://aquati.cat'` (`:64`) and
-      `const CONTENT_DIR = 'src/content'` (`:67`);
+   remove `const SITE_URL = 'https://aquati.cat'` (`:64`) and `const CONTENT_DIR = 'src/content'` (`:67`);
    read `config.url` and `config.contentDir`.
       Load and validate config at the top of the build.
 - [ ] `src/build/render.ts`:
@@ -226,8 +219,7 @@ Replace each hardcoded site-specific constant with a value read from the validat
  A published SSG must degrade gracefully.
 
 - [ ] `findMiseMonorepoRootCached()` (`git-dates.ts:97,262`,
-   from the private `module-fs-path`)
-      assumes a mise monorepo root.
+   from the private `module-fs-path`) assumes a mise monorepo root.
    Make the root resolution optional with a `projectRoot` fallback,
       so the date pipeline works when the consumer is not in a mise monorepo.
 - [ ] `getGithubSlug()` derives `owner/repo` from the `origin` remote for source and edit links.
@@ -238,8 +230,7 @@ Replace each hardcoded site-specific constant with a value read from the validat
        git commit dates when in a git repo,
        else frontmatter date or file mtime.
       The current shallow-clone path uses `gh`;
-       gate it behind "GitHub remote detected" so non-GitHub
-      consumers do not invoke it.
+       gate it behind "GitHub remote detected" so non-GitHub consumers do not invoke it.
 
 ## Phase 5: separate content into site-aquaticat
 
@@ -267,8 +258,7 @@ Create `package/webapp-content/site-aquaticat/` containing only Aquaticat conten
 - [ ] Move the co-located content images:
        `src/content/*.{avif,jpg,png}` sit beside,
        not under,
-       the locale
-      directories,
+       the locale directories,
        and the previous plan did not list them.
 - [ ] Move `public/` (favicon source,
        static images,
@@ -295,12 +285,10 @@ The previous plan never said how a consumer triggers a build whose entry lives i
 - [ ] The CLI loads `site.config.ts` from cwd,
        resolves `projectRoot` and `packageRoot`,
        runs the pipeline.
-- [ ] Ship a default dev-server config from `packageRoot` (the current `Caddyfile` is generic SSG-output
-      serving:
+- [ ] Ship a default dev-server config from `packageRoot` (the current `Caddyfile` is generic SSG-output serving:
        try_files,
        hashed-asset cache headers).
-       The `dev`/`serve` subcommands use it so consumers do
-      not copy a `Caddyfile`;
+       The `dev`/`serve` subcommands use it so consumers do not copy a `Caddyfile`;
        allow an override path in config.
 - [ ] site-aquaticat's mise tasks call `mono-ssg build` and `mono-ssg dev`.
 
@@ -308,31 +296,26 @@ The previous plan never said how a consumer triggers a build whose entry lives i
 
 Resolve the name-to-path mismatch the previous plan introduced (`@monochromatic-dev/ssg` under
 `package/webapp-content/ssg/` violates the path-encodes-name convention).
- See "Open decisions" for the
-naming choice;
+ See "Open decisions" for the naming choice;
  the steps below are common to whichever option is picked.
 
 - [ ] Move the directory to the chosen path and set `package.json` `name` to the matching convention name.
 - [ ] Add an `exports` field for the public API (`defineConfig`,
        `SupportedLocale`,
-       the label key union)
-      and the `bin` field.
+       the label key union) and the `bin` field.
 - [ ] Update the functional reference at `mise.toml:619`
-      (`package/ssg/aquati.cat/node_modules/.bin`) and the rationale comments at
-      `pnpm-workspace.yaml:243,309,313`.
+      (`package/ssg/aquati.cat/node_modules/.bin`) and the rationale comments at `pnpm-workspace.yaml:243,309,313`.
 - [ ] Remove `src/content/` from the SSG (now in site-aquaticat).
 
 ## Phase 8: publish preparation
 
 - [ ] Bundle the private dependencies into the published output.
-       The SSG depends on three `private: true`
-      packages:
+       The SSG depends on three `private: true` packages:
        `module-logger`,
        `module-fs-path`,
        `module-hyperscript`.
        tsdown/rolldown bundles them,
-       but
-      verify the bundle does not break `module-fs-path`'s monorepo-root logic (covered in Phase 4).
+       but verify the bundle does not break `module-fs-path`'s monorepo-root logic (covered in Phase 4).
       `module-const`,
        `module-or-throw`,
        and `module-i18n-compose` are already publishable.
@@ -359,8 +342,7 @@ naming choice;
 
 - [ ] Build site-aquaticat through the bin (not `bun src/build.ts`),
        serve `dist/`,
-       and confirm rendered
-      output,
+       and confirm rendered output,
        RSS,
        search index,
        and favicons are correct,
@@ -370,8 +352,7 @@ naming choice;
       a config naming an unsupported locale fails validation with a clear error.
 - [ ] On a throwaway non-git directory (per "Verify on a throwaway,
        not against real state"),
-       confirm graceful
-      degradation:
+       confirm graceful degradation:
        dates fall back,
        no source links,
        no mise-monorepo assumption,
@@ -410,8 +391,7 @@ naming choice;
       `package/cli/ssg`,
       name `@monochromatic-dev/cli-ssg`.
       Pros:
-      matches the build-tool category and
-     the bin convention;
+      matches the build-tool category and the bin convention;
       consistent with `cli-git`.
       Cons:
       `cli-ssg` is a slightly unusual public npm name.
@@ -441,10 +421,8 @@ naming choice;
      (what public name you want),
       so it is left for you to decide rather than assumed.
 2. Fonts as config.
-    v1 ships the current typefaces as SSG defaults and subsets them against the consumer's
-   content.
+    v1 ships the current typefaces as SSG defaults and subsets them against the consumer's content.
     Whether to expose font overrides in config now or defer is an open call.
 3. Un-private versus bundle.
     Bundling the three private deps is the lighter path;
-    un-privating and publishing
-   them is heavier but cleaner if other packages will be published later.
+    un-privating and publishing them is heavier but cleaner if other packages will be published later.

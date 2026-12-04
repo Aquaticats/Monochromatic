@@ -98,17 +98,22 @@ export component FeedbackOverlay inherits Rectangle {
                     }
                 }
 
-                // Message text: two lines maximum, elided beyond that.
-                Text {
+                // Message text: two lines maximum, elided beyond that. The column centres the two-line box on the row, so a
+                // one-line message sits level with the 48 px Undo and dismiss controls rather than at the top of the row.
+                VerticalLayout {
                     horizontal-stretch: 1;
-                    text: item.text;
-                    color: card.content;
-                    font-size: Theme.body-medium;
-                    wrap: word-wrap;
-                    // Slint 1.17 has no max-lines; a two-line height clips a third line.
-                    overflow: clip;
-                    height: Theme.body-medium * 2.5;
-                    vertical-alignment: center;
+                    alignment: center;
+                    message-text := Text {
+                        horizontal-stretch: 1;
+                        text: item.text;
+                        color: card.content;
+                        font-size: Theme.body-medium;
+                        wrap: word-wrap;
+                        // Slint 1.17 has no max-lines; a two-line height clips a third line.
+                        overflow: clip;
+                        height: Theme.body-medium * 2.5;
+                        vertical-alignment: center;
+                    }
                 }
 
                 // Action button, 48px target, only when the item carries a label.

@@ -121,6 +121,16 @@ export const FATAL_KINDS: ReadonlySet<FindingKind> = new Set<FindingKind>([
 const ABSENT_STATUS: unique symbol = Symbol('sweep request that never answered',);
 
 /**
+ The lowest status a served request answers with, which opens the 2xx class of RFC 9110 section 15.
+ */
+const FIRST_SUCCESS_STATUS = 200;
+
+/**
+ The lowest status that opens a class no served request answers with: 4xx and 5xx are failures.
+ */
+const FIRST_FAILED_STATUS = 400;
+
+/**
  How many offenders one overflow finding names.
  */
 const OFFENDERS_PER_FINDING = 4;
@@ -134,7 +144,7 @@ const OFFENDERS_PER_FINDING = 4;
  */
 function servedStatus({ status, }: { readonly status: number | typeof ABSENT_STATUS; },): boolean {
   if (status === ABSENT_STATUS) return false;
-  return (status >= 200) && (status < 400);
+  return (status >= FIRST_SUCCESS_STATUS) && (status < FIRST_FAILED_STATUS);
 }
 
 /**
@@ -310,7 +320,7 @@ function findingsOfRecord({
     /**
      The status the request ended on, or the marker of one that never answered.
      */
-    const status = request.status === undefined ? ABSENT_STATUS : request.status;
+    const status = request.status ?? ABSENT_STATUS;
     if (servedStatus({ status, },)) continue;
     findings.push({
       ...shared,

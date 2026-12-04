@@ -54,46 +54,51 @@ Event:
 
 ## The shape after the site update of December 2026
 
-**Unapproved and non-final.** This section describes a configuration nobody has
-applied: the design's CloudFront side, which the owner's runbook step 17 makes
-after the first publish, with the throwaway distribution of runbook step 9 read
-first.
+**Unapproved and non-final.**
+This section describes a configuration nobody has applied:
+the design's CloudFront side,
+which the owner's runbook step 17 makes
+after the first publish,
+with the throwaway distribution of runbook step 9 read first.
 
 Today both AWS names are one distribution whose origin is `https://aquati.cat`
-and whose viewer-request function overrides that origin's `Host` and SNI, so both
-names go dark when the server does. The new shape serves each name from its own
-copy:
+and whose viewer-request function overrides that origin's `Host` and SNI,
+so both names go dark when the server does.
+The new shape serves each name from its own copy:
 
-- a private S3 bucket as the only origin, read through Origin Access Control, with
-  `s3:GetObject` and `s3:ListBucket` so a missing key answers 404 rather than 403,
+- a private S3 bucket as the only origin,
+  read through Origin Access Control,
+  with `s3:GetObject` and `s3:ListBucket` so a missing key answers 404 rather than 403,
   and only 404 mapped to `/404.html`;
-- one viewer-request function that rewrites the request path for the flat file
-  layout: `en` to `en/index.html`, `en/about` to `en/about.html`, a trailing slash
-  to `index.html`;
-- compression on for gzip and Brotli, since the origin's `zstd` cannot be
-  reproduced;
-- the managed `UseOriginCacheControlHeaders` cache policy the distribution already
-  uses, which honours the origin's `Cache-Control` with a zero minimum TTL;
-- `Cache-Control` and `Content-Type` per object in the object metadata, written
-  from `dist/site-build.json` by `mise run //package/ssg/aquati.cat:publish:aws`.
+- one viewer-request function that rewrites the request path for the flat file layout:
+  `en` to `en/index.html`,
+  `en/about` to `en/about.html`,
+  a trailing slash to `index.html`;
+- compression on for gzip and Brotli,
+  since the origin's `zstd` cannot be reproduced;
+- the managed `UseOriginCacheControlHeaders` cache policy the distribution already uses,
+  which honours the origin's `Cache-Control` with a zero minimum TTL;
+- `Cache-Control` and `Content-Type` per object in the object metadata,
+  written from `dist/site-build.json` by `mise run //package/ssg/aquati.cat:publish:aws`.
 
-The rewrite function is generated, never typed: `clean-url-rewrite.template.js`
-holds the logic and a placeholder, `mise run
-//package/ssg/aquati.cat:publish:cloudfront-function` renders
-`clean-url-rewrite.js` from it and the languages the content tree holds, and `mise
-run //package/ssg/aquati.cat:test:cloudfront-function` fails when the two
-disagree. So adding a language to the content changes the function in the same
-publish.
+The rewrite function is generated,
+never typed:
+`clean-url-rewrite.template.js` holds the logic and a placeholder,
+`mise run //package/ssg/aquati.cat:publish:cloudfront-function` renders
+`clean-url-rewrite.js` from it and the languages the content tree holds,
+and `mise run //package/ssg/aquati.cat:test:cloudfront-function` fails when the two disagree.
+So adding a language to the content changes the function in the same publish.
 
-The open risk is the origin request policy: the live one forwards all viewer
-headers including `Host`, and whether an S3 REST origin accepts a forwarded viewer
-`Host` is **not checked** (design Part 5, item 3). The throwaway distribution
-answers it, and the exit recorded there is the managed
-`AllViewerExceptHostHeader` policy before the design returns to the owner.
+The open risk is the origin request policy:
+the live one forwards all viewer headers including `Host`,
+and whether an S3 REST origin accepts a forwarded viewer `Host` is **not checked** (design Part 5,
+item 3).
+The throwaway distribution answers it,
+and the exit recorded there is the managed `AllViewerExceptHostHeader` policy before the design returns to the owner.
 
-The host-override function documented below stays until runbook step 17 replaces
-it; it is the record of what the distribution runs today, not a candidate for the
-new shape.
+The host-override function documented below stays until runbook step 17 replaces it;
+it is the record of what the distribution runs today,
+not a candidate for the new shape.
 
 ## Verification and limitations
 
@@ -119,8 +124,7 @@ Actual requests through a disposable distribution with the original policies dem
 HTTP 502 without the function and matching origin content with it.
 The same published bytes were then deployed to `<distribution-id>` at `aws.aquati.cat`.
 That hostname moved to `amazon.aquati.cat` on 2026-10-09;
- this sentence keeps the name
-the deployment actually used.
+ this sentence keeps the name the deployment actually used.
 Redacted on 2026-10-09;
  recover it with `aws cloudfront list-distributions`.
 Live verification passed at `2026-09-07T21:42:12Z`;

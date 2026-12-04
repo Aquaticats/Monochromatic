@@ -9,8 +9,7 @@ The owner has declared nothing here complete.
 The sweep loads every page of a built tree in a real browser,
 at two viewport widths and in two colour schemes,
 and writes what each load measured.
-It is the measurement the design's
-"every defect a visitor can see is fixed" rests on:
+It is the measurement the design's "every defect a visitor can see is fixed" rests on:
 the publish workflow runs it on the artifact that will ship,
 and it blocks the publish on anything it finds.
 
@@ -87,8 +86,7 @@ never a silent hole in the numbers.
 ## What it needs, and what it does not prove
 
 - `agent-browser` (0.45.0 in `toolchain.lock.json`,
-  driving Chrome 158 headless on this machine) and
-  `caddy` (2.11.9 from the toolchain lock) must be on `PATH`;
+  driving Chrome 158 headless on this machine) and `caddy` (2.11.9 from the toolchain lock) must be on `PATH`;
   the sweep installs neither.
   Both are lock rows,
   and the workflow's `sweep` job installs them with `./.github/actions/repo-tools-setup`,
@@ -107,8 +105,7 @@ never a silent hole in the numbers.
 - `agent-browser console` reports what a page calls `console`,
   not what the browser itself reports,
   so a font parse error or a content-security warning is not counted.
-- The duplicate-name list approximates the accessibility tree's names
-  from `aria-label`,
+- The duplicate-name list approximates the accessibility tree's names from `aria-label`,
   `aria-labelledby`,
   `alt` and text;
   it does not run the browser's accessibility name computation.
@@ -119,8 +116,7 @@ A snapshot,
 not a claim about any later build:
 the numbers change with the content,
 and the report beside each run is what a publish is judged on.
-A fresh build of this branch (`build:site` reporting "generated 120 pages")
-was swept by the four arms above,
+A fresh build of this branch (`build:site` reporting "generated 120 pages") was swept by the four arms above,
 480 loads:
 
 - every load measured,
@@ -138,8 +134,7 @@ was swept by the four arms above,
 - 488 duplicate accessible names,
   reported and not fatal,
   from navigation and language links a page repeats,
-  and from a post card's
-  link and its heading carrying the same title.
+  and from a post card's link and its heading carrying the same title.
 
 The control above is what makes those numbers worth reading:
 the planted tree fails on exactly the two kinds it plants.
@@ -154,8 +149,7 @@ the planted tree fails on exactly the two kinds it plants.
   run and answered,
   and the session's close;
 - `read-an-agent-browser-answer.ts`,
-  the `--json` envelope and the shapes a payload is checked
-  against,
+  the `--json` envelope and the shapes a payload is checked against,
   so an unreadable answer is never read as data;
 - `read-the-answers-of-one-load.ts`,
   the four answers a load leaves,
@@ -198,3 +192,88 @@ naming overflow,
 contrast and the broken image in the arms where each is planted,
 and to pass on the second,
 which is what keeps a sweep that fails everything from passing for a sweep that works.
+
+## Why the probe carries a line-limit suppression
+
+`page-metrics.ts` `measurePage` is not a module.
+`measurePageCallSource` sends its own source text to the page,
+so every helper and every constant it names has to be declared inside it,
+and Node strips its types before the string is built,
+so nothing inside it may depend on a type at runtime.
+`eslint/max-lines` counts a file,
+and a probe that carries all of its own helpers does not fit one,
+so the file opens with `/* oxlint-disable eslint/max-lines */`,
+and this section is the reason a reader is owed
+(`AGENTS.md` rule `LN3`:
+a suppression carries a doc that names the rule and the value it would otherwise lint).
+
+## Why two probe helpers carry a `consistent-function-scoping` suppression
+
+`unicorn/consistent-function-scoping` reports a function declared inside another
+that captures nothing from it,
+and its remedy is "move `X` to the outer scope" (the message the rule prints for `paintsBox`,
+verbatim).
+`paintsBox` and `paintsText` are the two helpers that capture nothing:
+each reads its parameter and nothing else.
+Moving either outside `measurePage` would leave a name the page cannot resolve,
+which is the one thing this file exists to avoid.
+The rule has no option that keeps a nested function,
+and turning it off for the package would loosen a lint rule
+(`AGENTS.md` rule `LN7`:
+a rule is never loosened without prior approval),
+so each declaration carries its own `oxlint-disable`/`oxlint-enable` pair with the reason beside it.
+The probe's other helpers need no suppression:
+each closes over a constant or a canvas the probe declares,
+so none of them is reported.
+
+## Why the sweep's loops carry `no-await-in-loop` suppressions
+
+`package/config/oxlint/src/rule/correctness.ts` enables `eslint/no-await-in-loop` as a warning,
+and this package's lint fails on warnings.
+The rule has no options and no allow-list,
+and every loop it reports in this folder is one where the wait is the design:
+
+- `sweep.ts` `runSweepArm` measures one page at a time through one `agent-browser` session:
+  a load,
+  its four answers and the record line that appends them finish before the next page is opened,
+  and the arm's deadline is read between two pages,
+  which is what leaves the rest of the list unmeasured.
+- `run-the-sweep-over-a-build.ts` `sweepBuild` runs every width and scheme arm in turn over one served build and one
+  browser session,
+  and the report is written from the arms' results in that order.
+- `serve-a-built-tree-with-caddy.ts` waits for a started `caddy` to answer its own root,
+  and then for the process to end when it is stopped:
+  each probe has to read what the previous one left,
+  and the pause between two probes is the whole body of the wait.
+- `read-the-sweep-command-line.ts` `buildTreeAt` tries the candidate folders in the caller's order of likelihood and
+  stops at the first that holds the tree,
+  so a later folder must not be probed before an earlier one answered.
+
+Each loop opens with `/* oxlint-disable eslint/no-await-in-loop -- <reason> */` and closes with its `oxlint-enable`,
+which is the shape `package/monorepo-task/cli/src/task-execution.ts` uses for the same rule.
+
+## Why the numbers a flag carries keep their parser
+
+`unicorn/prefer-number-coercion` asks for `Number(text)` and `Math.trunc(Number(text))` where
+`read-the-sweep-command-line.ts` reads `Number.parseInt(text, 10)`.
+The two do not read the same word.
+`parseInt` reads the digits a word opens with,
+so `--settle-ms 250ms` has always meant 250 ms here,
+and `1e3` has always meant one ms.
+`Number` reads the whole word,
+so `250ms` would become `NaN` and refuse a flag that used to be read,
+and `1e3` would become a thousand milliseconds.
+Both statements therefore keep `Number.parseInt`,
+with the rule disabled on that one statement and this reason beside it.
+
+## Why the computed font size is read with `parseFloat`
+
+`unicorn/prefer-number-coercion` asks for `Number(style.fontSize)` where the probe reads
+`Number.parseFloat(style.fontSize)`.
+A computed font size is a length,
+and the browser serializes it with its unit (`16px`).
+`Number('16px')` is `NaN`,
+and a `NaN` size would make every run look smaller than the large-text threshold,
+so every large run would be measured against the 4.5:1 that small text needs and be reported as a contrast finding.
+The reading therefore keeps `parseFloat`,
+with the rule disabled on that one statement and the reason beside it.

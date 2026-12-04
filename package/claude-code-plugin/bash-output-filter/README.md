@@ -110,6 +110,13 @@ It hooks into `PreToolUse` with a `Bash` matcher
 and `SessionStart` with a `startup` matcher.
 No manual configuration is needed beyond installing the plugin.
 
+`bundle/node/index.mjs` and `bundle/node/filter.mjs` are committed,
+because every session on this machine runs them straight from the checkout,
+and `mise run //package/claude-code-plugin/bash-output-filter:check:bundle` is what keeps them equal to their build:
+it runs this package's own build and fails,
+naming each file with the digest the commit holds and the digest the build writes,
+when a committed file under `bundle/node` differs from what that build writes.
+
 ## Blocking timeout
 
 The hook gives every eligible main-agent Bash call a foreground timeout of at most `1000` milliseconds.
@@ -352,3 +359,56 @@ The merge owner found that a build of `main` alone writes a different `index.mjs
 the committed hook entry is older than its own source,
 by a change this merge did not make,
 and a round takes that up.
+
+## The hook entry is what its source builds, recorded at 2026-12-04T08:59:34-05:00
+
+The round that took that up rebuilt `bundle/node/index.mjs` with the package's own `build:js:node` task,
+and committed what that build wrote,
+byte for byte.
+A build of the same tree writes the same file,
+`sha256 9d48f8415d73`;
+the committed one before it began `61b678545c01`,
+and was 33 bytes shorter.
+
+The difference is two tokens on one line:
+one more `tagged({ tag: 'literal-rm-paths' })` construction at load,
+which commit `0821a3a8a3` added to
+`package/agent-harness-shared/shell-command-analyzer/src/literal-rm-paths-a-file-call-adds.ts`
+while rebuilding the guardrail's bundle only.
+Neither bundle holds a function of that module,
+so no command is judged or wrapped differently:
+the round's 30 payload cases asked of the committed and the rebuilt entry,
+including the same Bash call twice in a row
+and one other call between two identical ones,
+answered byte for byte alike;
+so did the 23 commands those two entries wrapped,
+each run beside its twin.
+
+The check that keeps this true is `check:bundle`,
+which `lint` runs before `lint:types` and `lint:oxlint`,
+so a commit that leaves the bundle behind fails the package's lint,
+and a lint run that dies in this machine's TypeScript panic still reported the bundle.
+
+## The rebuilt hook entry is live, recorded at 2026-12-04T10:57:51-05:00
+
+Unapproved and non-final.
+The merge `deedfc2d0c` put the rebuilt `bundle/node/index.mjs` on `main`,
+the file a session runs at each Bash call.
+The proof in the coordinating session,
+straight after the merge:
+
+- the hook entry in the checkout carries the SHA-256 the merge owner's logs hold,
+  beginning `9d48f8415d73`,
+  and the filter beside it is unchanged,
+  beginning `c03d6649653c`;
+- 40 copies of one line from one command with no pipe:
+  one line came back,
+  ending "(x40 repeated lines)",
+  as the proof of 2026-12-04T07:04:15-05:00 records for the entry before it;
+- the same 40 lines from a command that ends in `head`:
+  all 40 came back whole,
+  because the entry leaves alone a command that already filters its own output.
+
+The session's first probe was the second of these,
+and it read as a filter that no longer ran until the first was tried:
+a probe of this hook uses a command with no pipe.

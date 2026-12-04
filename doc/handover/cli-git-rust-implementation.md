@@ -7034,8 +7034,7 @@ State,
 at 2026-12-04T08:08:14-05:00,
 by the plan's 23 steps,
 read from `main` at `ba698c8bf6` with file and line for every claim
-(the survey is
-`doc/planning/cli-git-zfs-worktree-route-what-is-left-between-main-and-a-persons-add-2026-12-04.md`).
+(the survey is `doc/planning/cli-git-zfs-worktree-route-what-is-left-between-main-and-a-persons-add-2026-12-04.md`).
 
 The route is reachable by a person's command in a release,
 for removal.
@@ -7043,12 +7042,16 @@ for removal.
 (`worktree_clone_removal_proof_and_plan/removal_command_path.rs:163`,
 called at `worktree_copying/worktree_removal_of_a_bound_clone.rs:430`),
 first carried by `monochromatic-git-policy-cli-v0.6.1-alpha.53`;
-`-f` and `-f -f` reach the forced arm from alpha.54, alpha.56 and alpha.58.
+`-f` and `-f -f` reach the forced arm from alpha.54,
+alpha.56 and alpha.58.
 The cut that held it,
 `source_guard/removal_command_path_writes_nothing_tests.rs`,
 is gone with `0bb79636df` (2026-11-27T22:25:06-05:00),
 and the three forced waits hold values
-(`worktree_clone_forced_removal/forced_arm_numbers.rs:66`, `:89`, `:163`, `:195`),
+(`worktree_clone_forced_removal/forced_arm_numbers.rs:66`,
+`:89`,
+`:163`,
+`:195`),
 as the session's picks with the owner's veto open.
 So two lines that stood here are spent:
 the removal path is no longer cut,
@@ -7061,7 +7064,8 @@ gate at `worktree_clone_add_route/add_route_gate.rs:196`),
 and its one gate is the checkout's own dataset:
 an add on a checkout that is not mounted from a dataset whose leaf name is
 `monochromatic-git-checkout` takes Git's own checkout
-(`add_route_gate.rs:209` to `:214`, `:284`).
+(`add_route_gate.rs:209` to `:214`,
+`:284`).
 So nothing in code keeps a person's add off the route on a migrated machine,
 and this machine is not migrated:
 `/home/user/Monochromatic` is a folder of `zpcachyos/ROOT/cos/home`
@@ -7069,7 +7073,8 @@ and no mount has it as its mount point,
 while `git worktree list --porcelain` counted 59 registrations and
 `ls -A .claude/worktrees` counted 61 folders at 2026-12-04T07:31:32-05:00.
 
-What is left in code is six pieces, each briefed by that round:
+What is left in code is six pieces,
+each briefed by that round:
 
 - `zfs-root`'s setup mode prints or writes the boot unit files:
   `checkout_boot_units::install_plan`
@@ -7081,9 +7086,10 @@ What is left in code is six pieces, each briefed by that round:
 - The sweep checks the checkout's immutable covered entry before it attaches:
   the verdict is built (`checkout_underlay_entry/`) and no attach names it,
   though `SPEC.md:10528` to `:10530` says one does.
-- The sweep sets the checkout's private propagation at the head of `boot-reconcile` and of the
-  default sweep: `checkout_propagation/` is built and called by nothing
-  (`SPEC.md:10608`), so the gate's `ExecReload=` and the propagation service's request
+- The sweep sets the checkout's private propagation at the head of `boot-reconcile` and of the default sweep:
+  `checkout_propagation/` is built and called by nothing
+  (`SPEC.md:10608`),
+  so the gate's `ExecReload=` and the propagation service's request
   (`checkout_boot_units/propagation_unit_text.rs:74` to `:76`) reach a sweep that leaves it as it found it.
 - `doctor` prints the route's report from one gather:
   `health/doctor_zfs_route/route_checks.rs:276` and `machine_route_facts/` are reached by no command,
@@ -7097,11 +7103,11 @@ the wrapper reading the handler's progress file to give up early
 (`the_progress_file_reads.rs:176` has no release caller),
 the nudge's gaps (`unanswered_requests_nudge.rs:90` answers `None`,
 behind the off feature `zfs-lost-event-nudge`),
-and the add's failure path destroying what it made, which SPEC names at
-`SPEC.md:5923` to `:5939`.
+and the add's failure path destroying what it made,
+which SPEC names at `SPEC.md:5923` to `:5939`.
 
-The host is the rest, and it is the whole of
-`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
+The host is the rest,
+and it is the whole of `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 which says of itself that nothing in it has been applied to this machine.
 Its five corrections of 2026-11-27 still match the code,
 and the fourth is the code's own:
@@ -7116,41 +7122,54 @@ the page tests the first with `sudo lsof +D /home/user/Monochromatic` expecting 
 and the acceptance of 2026-11-26 states the second
 (`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
 "The moments everything stops").
-The migration itself is the agent's act with sudo, logged
-(same record, "The host setup"):
+The migration itself is the agent's act with sudo,
+logged (same record,
+"The host setup"):
 "the agent runs each with sudo once its step is wired and proven in a guest".
 
 The owner still decides,
 each left open by a record:
 
-- that the release is qualified, after step 23's run (`0c4064831d`);
-- the moment of the migration, and whether and when this machine reboots
+- that the release is qualified,
+  after step 23's run (`0c4064831d`);
+- the moment of the migration,
+  and whether and when this machine reboots
   (`cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
   "The moments everything stops");
-- the mount and unmount waits, and step 22's other values
-  (`PROVISIONAL_MOUNT_REQUEST_DEADLINE` is 30,000 ms at `mount_request_wait.rs:66`
-  and step 9's unmount has no constant of its own);
-- whether the three forced waits, set as the session's picks, stand;
-- whether the propagation service and its drop-in stay, which its decision takes
-  "provisionally: it is dropped if the guest measurement shows that it misses a replacement typed by hand
-  or that it loops"
-  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+- whether the propagation service and its drop-in stay,
+  which its decision takes "provisionally:
+  it is dropped if the guest measurement shows that it misses a replacement typed by hand
+  or that it loops" (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
   "Which triggers the route adds").
 
+The session determines the route's values,
+by the owner's instruction of 2026-12-04 to determine magic numbers itself and to prefer none
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`):
+the mount and unmount waits and step 22's other values
+(`PROVISIONAL_MOUNT_REQUEST_DEADLINE` is a typed 30,000 ms at `mount_request_wait.rs:66`,
+and step 9's unmount has no constant of its own),
+and whether the three forced waits stand.
+For each,
+a wait bounded by progress or read from the program that owns it comes before a typed number,
+and a number that stays cites a guest measurement beside it.
+The read-only round of 2026-12-04 listed these under the owner's decisions;
+the instruction is newer than the records it read.
+
 The shortest order to a person's add taking the route here:
-the six code pieces, merged and carried by a release and installed;
+the six code pieces,
+merged and carried by a release and installed;
 step 22's storage half;
-then the migration with every session stopped, then the units and the record;
+then the migration with every session stopped,
+then the units and the record;
 then a reboot the owner chooses;
 then step 23's qualification and the owner's sentence;
 then the add.
 
 Held behind the route,
 each by the record named:
-`gh issue list --label 'blockedBy:zfs-route' --state open` answered 20 issues at
-2026-12-04T07:44-05:00,
-and the label's own description is
-"Waits for the Git wrapper ZFS worktree route (owner hold on heavy worktree use, 2026-11-18)".
+`gh issue list --label 'blockedBy:zfs-route' --state open` answered 20 issues at 2026-12-04T07:44-05:00,
+and the label's own description is "Waits for the Git wrapper ZFS worktree route (owner hold on heavy worktree use,
+2026-11-18)".
 6377 carries no label and its body still reads as held,
 although the owner's answer of 2026-12-02 took the hold off it and three others
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -7158,7 +7177,10 @@ although the owner's answer of 2026-12-02 took the hold off it and three others
 6370's work is merged as `1be5690f05` and its label stands.
 
 Nothing of the route is installed on this machine,
-and no pool, dataset, unit, flag or property was changed by the survey.
+and no pool,
+dataset,
+unit,
+flag or property was changed by the survey.
 
 ### The crate split, and the layout rules that land before it
 
@@ -10276,8 +10298,13 @@ and a copy that ended always leaves its record.
       hold the failed tool,
       move the rest,
       and give that outcome a status of its own;
-      its round is queued,
-      and a round for the daily update's reading of that status follows it.
+      its round merged as `a93a777561`,
+      `mpm-shadow` `0.2.7-alpha.34` carries it
+      (published 2026-12-04,
+      installed here by moving its lock row alone),
+      and a held tool ends the update with status 3.
+      Until the queued round for the daily update's reading of that status merges,
+      the nightly run reads status 3 as a failed step and still lands nothing.
       The commit service rebuild of issue 6386:
       merged are `9594600752`,
       the process note as `d6c43b2950`,
@@ -10403,8 +10430,8 @@ and a copy that ended always leaves its record.
       and close the issue with the evidence;
       when the watcher's round has merged,
       have its drafted question read by a gate reader and put the two values to the owner;
-      when the round on issue 6917 has merged,
-      brief the daily update's reading of the new status;
+      when the daily update's round on a held tool's status has merged,
+      read the first real night after it;
       read the first pass of the `cargo-shadow` cleanup;
       brief one small `mvm` round for the sentence `run_in_vm` owes when its machine is gone;
       draft the questions still owed
