@@ -4541,18 +4541,23 @@ the bytes that clean displaces are kept under the repository's Git directory and
 Times measured on this repository are in `doc/planning/cli-git-main-worktree-ignored-copy.md`,
  section "Package-manager state of a new worktree".
 
-#### The clone route's repair and its watches, built and reached by no command
+#### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end through the same repair a copied worktree gets,
 so where the ZFS route serves an add,
 `pnpm install --offline --frozen-lockfile`,
 the Cargo prewarm and member clean,
 and the mise launchers' repair run there too.
-What plan step 21 adds is reached by no command:
+The end of that add then asks whether the slot still names the directory object the record holds:
 `src/native/worktree_clone_watch_rebinding/` decides whether a watch set before the mount is blind,
 because a mount over the slot covers the directory object Git registered there,
 and writes the sentence naming the watches you must reopen;
 it never reopens another program's watch and never stops Git's fsmonitor daemon.
+The add's end prints that sentence once,
+after the repair and before it writes the record's last phase.
+Where the comparison cannot read the record's object or the slot,
+it prints one line saying so instead.
+Neither changes the add's status or its records.
 The skip of the separate ignored-file copy after a successful clone fill is not built yet,
 so every rung still copies the ignored files.
 
@@ -5985,10 +5990,19 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   which is what "A merge saved for a later command" describes.
   The next git command in the worktree lands it once that merge is aborted.
   A merge that is concluded instead moves the branch,
-  so the saved merge cannot land as it was saved:
-  that command keeps its commit on the side ref it was saved on and names it,
+  and the record of a merge saved this way keeps the ref that was typed,
+  so that command also works out,
+  apart from the checkout,
+  whether that ref as it now stands merges cleanly into the branch the conclusion made.
+  When it does,
+  the command lands a merge of that ref on the new head,
+  removes the side reference and leaves the commit saved first unreferenced.
+  When it would conflict,
+  or that ref names nothing any more,
+  the command starts nothing and keeps the saved commit on the side ref it was saved on,
+  named,
   the ending a branch that moved under a command already has.
-  No command installs it before the open merge ends,
+  No command installs the saved merge before the open merge ends,
   because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 - The merge that is open is never touched:
   its `MERGE_HEAD`,
@@ -6001,6 +6015,14 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   or nothing to merge),
   whose result a side reference cannot keep:
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+- A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
+  status 128,
+  with its `error: Merging is not possible because you have unmerged files.`,
+  its `fatal: Exiting because of an unresolved conflict.`,
+  and no line of the wrapper's naming a side reference;
+  the branch does not move,
+  and although the wait's last line has said the merge is saved beside the checkout,
+  nothing is saved and no side reference names it.
 - A merge typed with an option the wrapper passes to Git unchanged waits too:
   a strategy,
   `--squash`,
@@ -6041,7 +6063,8 @@ the session that started it and a person at the keyboard leave the same `MERGE_H
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
 and after the minute their second merge is saved beside the checkout:
 it lands once they abort their own,
-and once they conclude it the side ref keeps it and the next command names it.
+and once they conclude it the next command merges the branch they typed again on the head their merge made,
+keeping the saved commit on its side ref and naming it only where what they typed would conflict there.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock

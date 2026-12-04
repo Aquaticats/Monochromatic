@@ -231,6 +231,7 @@ fn a_saved_merge_over_the_persons_kept_edits_is_installed_and_carries_them() {
         new_oid: world.new_oid.clone(),
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
+        typed_ref: None,
     };
     let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
     let mut said: Vec<u8> = Vec::new();
@@ -324,6 +325,7 @@ fn a_saved_merge_whose_paths_hold_edits_newer_than_its_capture_settles_and_names
         new_oid: world.new_oid.clone(),
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
+        typed_ref: None,
     };
     let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
     let mut said: Vec<u8> = Vec::new();
@@ -513,6 +515,7 @@ fn settling_a_saved_merge_keeps_a_ref_that_names_the_merge() {
         new_oid: world.new_oid.clone(),
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
+        typed_ref: None,
     };
     let record = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
     git(
