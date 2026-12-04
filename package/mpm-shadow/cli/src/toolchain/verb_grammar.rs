@@ -169,6 +169,17 @@ fn update_command(verb: &Verb) -> Command {
     return verb
         .command()
         .about("Resolve the plan's tools (all, or only the named ones) and write toolchain.lock.json (looks versions up on the network)")
+        // What: the long help, which `--help` renders instead of the one-line summary.
+        // Why: a caller that lands the lock reads the status it ends with, and the number of a run that held a tool
+        //  has to be where a person looks for it; `-h` keeps the one-line summary a verb list needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // command.longAbout("Resolve the plan's tools ... A tool whose lookup fails is held ... ends 3 ...");
+        // ```
+        .long_about(
+            "Resolve the plan's tools (all, or only the named ones) and write toolchain.lock.json (looks versions up on the network). A plain update, with no tool names, holds the tool whose lookup fails: the lock keeps the row it already holds for that tool (and keeps no row for a tool it has none for), every other tool moves, and the lock is written when anything moved. The report prints one line starting with `held` per held tool, saying why, and its last line counts what moved and how many tools were held. That run ends 3 (even when nothing moved, since the held tool is the news): 0 means nothing was held, 1 means nothing was written (a named update or `install` met a failed lookup, the run could resolve no tool at all, or the plan and lock disagree), and 3 means the lines that start with `held` name the tools left at their locked rows. `outdated` writes nothing and reports a failed lookup as a failure.",
+        )
         .arg(tool_names_arg())
         .arg(global_flag());
 }

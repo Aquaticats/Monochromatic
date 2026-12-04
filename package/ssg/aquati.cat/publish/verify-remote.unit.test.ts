@@ -251,6 +251,13 @@ function answer(
    The request's path with this base's prefix removed.
    */
   const path = (request.url ?? '/').slice(base.prefix.length,) || '/';
+  // CloudFront's web ACL (AWSManagedRulesCommonRuleSet, rule NoUserAgent_HEADER) answers 403 to a request that
+  // carries no User-Agent, measured 2026-12-04 on amazon.aquati.cat; this edge answers the same way.
+  if ((request.headers['user-agent'] ?? '') === '') {
+    response.writeHead(403,);
+    response.end('no user agent\n',);
+    return;
+  }
   if (path === '/site-build.json') {
     if (base.fault === 'manifest-missing') {
       response.writeHead(404,);

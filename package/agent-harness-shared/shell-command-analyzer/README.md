@@ -605,6 +605,29 @@ so a script that runs another script is
 not followed,
 and a file that cannot be read gives no finding and logs at debug level.
 
+The text a change is judged against is read the same way,
+by `literalRmPathFindingsAWriteWouldAdd` and `literalRmPathFindingsAnEditWouldAdd`.
+
+### The text a judgement reads is bounded
+
+Both reads a judgement makes of a file take at most 262,144 bytes:
+the text a `Write`,
+`Edit` or `MultiEdit` call changes,
+and each script file a Bash command runs.
+That bound is `GUARD_FILE_READ_MAX_BYTES` in `src/guard-file-read.ts`,
+and the comment beside it names the measurement that set it.
+
+A file larger than the bound is not read at all,
+so nothing in it is judged:
+the call goes through,
+and the guard writes one warn-level line naming the file,
+its size and the bound,
+on the hook's own standard error,
+which is where a reader who meets the allowed call finds it.
+Judging only the part that was read is the shape this bound avoids,
+because a shell word split at the bound is not the text the file holds,
+and a reader cannot tell a violation the read missed from one the file does not hold.
+
 ### A command the parser rejects
 
 A command that does not parse is read from its raw words,
@@ -613,6 +636,12 @@ That reader has no quote information left,
 so a single-quoted expansion inside such a command is refused too.
 
 ### What stays undetected
+
+A file past the bound is not judged,
+so a change to a script that already holds more than 262,144 bytes adds no finding,
+and a deletion written into such a file is allowed with that line.
+A write that creates a file is judged on the text it leaves,
+so the same deletion is still refused in a new script of any size.
 
 A deletion an interpreter performs (`python3 -c`,
 `node -e`) is not read either,

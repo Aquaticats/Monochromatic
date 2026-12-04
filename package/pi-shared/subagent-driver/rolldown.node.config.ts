@@ -50,6 +50,7 @@ const config: NodeFlavorConfig = nodeConfig({
     'start-batches-in-turn-and-say-which-rounds-did-not-start':
       './src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts',
     'say-whether-a-held-batch-may-start-this-pass': './src/say-whether-a-held-batch-may-start-this-pass.ts',
+    'how-many-cut-rounds-to-resume-this-pass': './src/how-many-cut-rounds-to-resume-this-pass.ts',
     'name-held-batches-the-pool-refuses-past-one-pass':
       './src/name-held-batches-the-pool-refuses-past-one-pass.ts',
     'next-free-machine-prefix': './src/next-free-machine-prefix.ts',
@@ -59,6 +60,13 @@ const config: NodeFlavorConfig = nodeConfig({
       './src/resume-one-ended-round-with-a-note-from-the-session.ts',
     'write-a-prompt-and-its-batch-entry-from-a-frame':
       './src/write-a-prompt-and-its-batch-entry-from-a-frame.ts',
+    // The three commands the coordinating session's remaining scratch helpers became on 2026-12-03, so no launcher of a
+    // session lives in a folder that expires (issue 6370).
+    'print-the-whole-final-message-of-a-run': './src/print-the-whole-final-message-of-a-run.ts',
+    'list-unmerged-branches-of-finished-rounds': './src/list-unmerged-branches-of-finished-rounds.ts',
+    'list-the-notes-a-run-was-sent-and-whether-pi-took-each':
+      './src/list-the-notes-a-run-was-sent-and-whether-pi-took-each.ts',
+    'send-a-note-to-each-run-named': './src/send-a-note-to-each-run-named.ts',
   },
 },);
 

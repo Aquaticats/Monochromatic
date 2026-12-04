@@ -53,8 +53,12 @@ use super::super::update_select::{
 
 /// Imports the update over files that are already read.
 use super::the_update_itself::update_loaded;
-/// Imports the report the update answers with.
-use super::what_an_update_did::UpdateReport;
+/// Imports the report the update answers with,
+/// and what a lookup that fails means to the run.
+use super::what_an_update_did::{
+    UpdateReport,
+    WhatAFailedLookupMeans,
+};
 /// What:
 /// Runs `update` (or `outdated`) over every tool of the plan in a scope.
 /// Why:
@@ -94,6 +98,8 @@ pub fn run_update(
 /// as offline `install --lockfile-only` would give it.
 /// A new tool is therefore resolved alone by naming it,
 /// and a plan entry the lock cannot hold that the names left out is refused before any lookup.
+/// A lookup that fails holds the tool when no names were given (a plain `update` sweeps the whole plan),
+/// and fails the run when they were (a named `update` asked for those rows).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,6 +154,19 @@ pub fn run_update_for(
         http,
         host,
         check,
+        // What: what a lookup that fails means to this run: a hold for a plain `update`, a failure otherwise.
+        // Why: a plain `update` sweeps every tool, so one tool it cannot look up need not stop the others;
+        //  a named `update` asked for particular rows, and `outdated` writes nothing at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const failedLookups = check || only !== undefined ? 'fails' : 'holds';
+        // ```
+        if check || only.is_some() {
+            WhatAFailedLookupMeans::Fails
+        } else {
+            WhatAFailedLookupMeans::Holds
+        },
         only.as_ref(),
         &the_command(scope.kind, "update", ""),
         rewritten.as_deref(),

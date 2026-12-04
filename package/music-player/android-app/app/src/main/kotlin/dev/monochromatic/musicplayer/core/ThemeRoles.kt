@@ -160,7 +160,7 @@ internal data class RoleSet(
     val deck: Srgb8,
     /** Background of the playing row. */
     val currentRow: Srgb8,
-    /** Menus, search header and snackbar surface. */
+    /** Menus and search header surface. */
     val surfaceHigh: Srgb8,
     /** Primary text and icons. */
     val onSurface: Srgb8,
