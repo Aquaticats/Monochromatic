@@ -1,0 +1,264 @@
+# Gate read of the drafted owner questions from issues 6381, 6296 and 6428
+
+**Unapproved and non-final.** This is a second-pass read made by a Claude Sonnet agent.
+It is another model family than the draft's writer (Pi on DeepSeek), and it is not an independent review by the owner.
+Read at `main` tip `45152af77e` (2026-12-02T21:10:52-05:00); the draft was read at `a272d9b9fb`.
+`git log a272d9b9fb..HEAD -- package/git-policy/cli/SPEC.md package/mpm-shadow package/cargo-shadow` lists nothing, so no cited line moved.
+Nothing was built, run or changed; nothing was posted to GitHub.
+
+## What I did for every section
+
+I wrote a throwaway script (`check_quotes.py`, scratch beside this folder) that compares each fenced `text` block of the draft with the file lines it cites, at the checked-out `main`.
+All 39 blocks match word for word.
+Per section the blocks are: decision 1, 17; decision 2, 2; decision 3, 2; decision 4, 1; issue 6296, 12; issue 6428, 5.
+I also opened by hand the paths, commits and counts the prose cites; each section says which, and what I did not open.
+
+## Subject 1. Issue 6381, decision 1: what carries the removal pass when nobody asks
+
+Verdict: ASK WITH CORRECTIONS.
+The choice is real and no record picks it, but the draft's option set leaves out the nearest precedent and offers two options the session has already adopted not to offer.
+
+### Findings
+
+1. Citations: 17 blocks match; I also re-ran `git rev-list --count --since=2026-11-15 HEAD -- package/mpm-shadow/cli/src/toolchain` (323, as drafted),
+   the `control_group_route_child_runs.rs` log (7 commits, but only 6 fall on 2026-11-27 between 10:42:20 and 12:34:14; the seventh, `66389516f6`, is 2026-11-26T20:11:35),
+   `f47bf8e330` (2026-11-29T06:29:08) and `e547e4f2bd` (2026-11-30T04:00:57), `e3457b4240` (2026-11-18T22:49:08), and the daily-update answer at
+   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1374-1376`.
+   `the_sync_itself.rs:518` is `if only.is_none() {`, a condition near the retirement and not the removal call; the other three removal sites hold.
+2. The 34 times is a measurement of the unmerged branch (`23047b7e40`, issue 6381 body "What is known"), not of `main`.
+   `main` has no pass (`package/mpm-shadow/cli/README.md:1874-1876`).
+   The draft's "a real run met the state" is right only for the branch.
+   The same record family holds a fresh-run branch measured at parity: "an install that removes an old version, ratio median 0.984 (0.902 to 1.160)"
+   (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:129-137` region, the "fresh run's fourth run").
+   So the cost is not intrinsic to removing inside `install`; the issue's own three arms are "remove it, make it cheaper or move it off the install's waiting path" (issue 6381, comment "The cost, in the review's figures").
+   The draft's paraphrase "the issue's own bar is that no command waits on a removal" is stronger than the quote beneath it.
+3. The draft omits the closest precedent the repository runs (rule `YKZ`, `EPR`): the owner's 2026-11-11 "Make the cleanups a systemd service that runs continuously."
+   (`package/cargo-shadow/cli/README.md:3035-3068`, `package/cargo-shadow/cli/src/lean_service_units.rs:12`; the owner's date also at
+   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1015`).
+   `cargo-shadow lean service-install` writes a user unit with `[Install] WantedBy=default.target` (`lean_service_units.rs:128-129`) and the README says it replaced a once-a-day timer
+   because the build volume held 6.5 MB free hours before the daily pass.
+   The owner's 2026-11-13 answer is "mpm-shadow cleans up after itself, cargo-shadow also cleans up after itself"
+   (`doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:24-30`).
+   A tool's own unit is therefore a real fourth carrier, and it pulls against option 1 (a step of this repository's own timer).
+4. Fact 8 and option 1's "what it gives up" say a timer of `mpm-shadow`'s own would add a unit "the guard refuses without an exception".
+   The guard is the git wrapper's: `package/git-policy/cli/src/native/source_guard/no_start_at_login_tests.rs:1-3` reads "Guard for the owner's rule that nothing of the wrapper starts at system startup or at login",
+   and `doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md:10-18` quotes the owner's 2026-11-07 words about "our wrapper".
+   Nothing in `package/mpm-shadow` carries it, and `cargo-shadow` (a sibling shadow) ships such a unit by the owner's answer.
+   The claim has no source for `mpm-shadow`.
+5. Options 2 (a helper program) and 3 (a scope that runs the shadow's own file under an exception) are the two ways the session adopted on 2026-12-02 not to offer,
+   for the same owner rule, with the owner's veto open: "the helper program and a second exception to the rule on a program starting itself are not offered"
+   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6601-6606`, after the owner answered "Don't we already have the service?" at `:6015-6025`).
+   The ranking line "Option 3 last because it needs the exception the owner declined to give for the wrapper on 2026-12-01" is wrong in fact:
+   the same record says the owner chose no option, so "nothing is decided about the start" (`:6022-6025`).
+   Keep both out and cite the adoption.
+6. Option 1's example and mechanism: `mpm-shadow prune --toolchain` on `main` "deletes what no known lock names" (`package/mpm-shadow/cli/README.md:2871`), with no "two newest stay" rule.
+   The example (three versions, two stay) is the unbuilt pass.
+   Say so, or a reader runs main's `prune` from a timer and loses all three.
+7. Ages: the owner's 2026-11-13 "auto" answer is unbuilt, not contradicted (no `SIZE_BOUND` hit).
+   The 2026-11-29 "Don't we already have the service?" is newer than every code the section speaks of and points to an existing service: that supports option 1 and does not bar the tool's own unit.
+8. Size: no real run has met the state on `main`; what is lost is time on a person's path, and disk space while the pass is absent.
+   `SZ2` does not remove the question, because the options differ in what the owner gets (coverage, a unit written per account, a new install command).
+
+### The question in its final form
+
+```
+header: Removal pass
+question: >
+  mpm-shadow is to remove old tool versions by itself, by your answers of 2026-11-13
+  ("make our mpm-shadow auto cleanup old toolchains by size + last modified time";
+  "mpm-shadow cleans up after itself").
+  The removal branch built for that made one interleaved round of `install` 33.918 to 34.782 times slower than `main`
+  (the same-binary control spread was 0.187 to 1.344), so the pass should not sit on the path a person waits on.
+  Your rule is that nothing invokes itself recursively, so the pass cannot be started by a copy of mpm-shadow;
+  the session has adopted, with your veto open, that a helper program and a second exception to that rule are not offered.
+  Which should start the pass when nobody types a command?
+  Ranking: A > B > C.
+  A over B because A uses the timer and service this machine already runs ("Don't we already have the service?")
+  and adds no unit and no command, while B writes a new unit on every account that wants cleanup.
+  B over C because B takes nothing from `install` and reaches machines this repository's timer does not,
+  where C's only build measured 34 times and ships nothing until a split by step shows how to get within the spread.
+options:
+  - label: Daily update step (Recommended)
+    description: >
+      How it works: the daily update's plan (`package/monorepo-task/core-exec/src/daily-update-plan.ts`) gains one step after
+      `toolchain:install` that runs a new `toolchain:prune` task in `mise.toml`, which runs `mpm-shadow prune --toolchain`;
+      the systemd user timer that already starts `toolchain-daily-update` carries it.
+      Changes for good: one task and one plan step; no unit, no second program, no program starting itself.
+      Gives up: the pass runs once a day and only where this repository's timer is installed;
+      and it needs the pass the removal branch builds first, because `prune --toolchain` on `main` deletes whatever no known lock names.
+      Example: three versions of one tool stand in the store and no lock names any; once the pass is built the two newest stay,
+      the third is removed at the next timer run and named in the journal of `toolchain-daily-update`, and `install` returns as fast as with nothing to remove.
+  - label: mpm-shadow's own user service
+    description: >
+      How it works: mpm-shadow gets a command that writes and enables a systemd user service or timer that runs the pass,
+      as `cargo-shadow lean service-install` does for cargo-shadow after your 2026-11-11 answer.
+      Changes for good: a unit file in `~/.config/systemd/user` on each account that installs it (cargo-shadow's carries `[Install] WantedBy=default.target`),
+      one more install command and its controls; where no user manager runs, nothing cleans up (no hard dependency on systemd).
+      Gives up: a new thing to install and keep; the interval is a number to choose and measure.
+      Example: on a machine without this repository, a person installs the unit and the pass runs at its interval;
+      for cargo-shadow a daily timer was replaced when the build volume held 6.5 MB free hours before the daily pass.
+  - label: Keep it in install
+    description: >
+      How it works: the pass stays on `install`'s waiting path, as `main`'s own-tool removals do (`install_cargo.rs:178`),
+      and is cut down first by splitting the 34 times by logged step over more than one round.
+      Changes for good: nothing new is installed.
+      Gives up: it ships only if `install` lands within the control's spread of `main`; the one build of it measured 34 times.
+      Example: the split shows one step (say the process-table read) holds most of the cost; it is made cheaper or dropped, and the pass stays in `install`.
+```
+
+What I changed and why: dropped the draft's options 2 and 3 (adopted not offered, finding 5); added the tool's own unit (finding 3); added the keep-in-`install` option because it is what `main` does today and the issue's own first two arms; corrected the guard claim (finding 4), the "declined" claim (finding 5) and the example (finding 6).
+The ranking A over B rests on the owner's own question "Don't we already have the service?"; B first if the owner wants cleanup on every machine, which no record says.
+
+## Subject 2. Issue 6381, decision 2: the control group
+
+Verdict: RECORD ANSWERS IT.
+The draft's two blocks match: `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33-41` ("Where available, with a named exception list", after "I said to not hard depend on systemd, and graceful enhancement and graceful degration.").
+The old handover's own summary line says the same ("a control group where available with a named exception list", `c84e2f1dbf` of `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md`, line 3439).
+No later decision on a control group for `mpm-shadow` exists (`rg 'control group' doc/decision doc/planning` finds only this record for `mpm`).
+
+One correction: the draft says the exception list "names environments, not programs" and calls that "the only reading".
+The record's words do not fix the kind; the old handover says only "a named exception list".
+The sentence "the rule is no hard dependency" supports environments, but it is a reading.
+Work that follows: build the group where one can be had, following `cargo-shadow`'s route (`package/cargo-shadow/cli/README.md:1051-1056`), and draft the exception list in the package docs for the owner's veto, saying which kind of entry it holds.
+The age is fine: the answer (2026-11-15) predates only the sibling's route, which the build can copy.
+Citations: 2 blocks plus the 2026-11-15 record lines 30-46 (opened), the old handover lines 3430-3442 and 5760-5800 (opened at `c84e2f1dbf`).
+Not opened: the `rg` for `systemd-run|cgroup` in `package/mpm-shadow/cli/src`.
+
+## Subject 3. Issue 6381, decision 3: an unfinished `current`
+
+Verdict: RECORD ANSWERS IT.
+`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:42-43`: "A `current` link that names an unfinished version: Launcher refuses with words (Recommended)".
+Issue 6381 comment 2 (2026-11-24T01:47:03Z) says the same: the owner's answer is recorded and only the veto on the lock-free choice is not.
+The branch's doc (`23047b7e40:package/mpm-shadow/cli/src/toolchain/store_trim.rs:177-178`) still calls it "a question for the owner"; it predates the use of the answer and is stale on this point.
+The ages hold: `9137bc13a6` is 2026-11-27T10:05:14, `e51982a7cd` 2026-11-30T21:20:27, `f62efa8596` 2026-12-01T09:53:35; `launcher_current_link.rs:218-233` holds `repair_command`.
+
+Work that follows: the launcher refuses a `current` that names a version with no completion marker, with words naming the version and the repair command, and one control.
+Add what the draft leaves out: `main` never writes that state (`published_archive.rs:275`, `the_prune_itself.rs:433-439`), no real run has met it, and the survey (step 5, item 5) says the state needs the pass to exist.
+By `SZ1` this is one control and the refusal, built after the pass, with no round of its own and no question.
+Citations: 2 blocks plus 7 prose paths and commits opened.
+
+## Subject 4. Issue 6381, decision 4: `install`'s own removals
+
+Verdict: NO DECISION OWED.
+I agree.
+The issue and rule `SLW` say the cost is split by step first (issue 6381, "The cost, in the review's figures"; `AGENTS.md:962-970`), and `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23` does not say where a removal runs.
+The measurement: one interleaved, instrumented round of the branch's fixture (`install --frozen-lockfile` with a pending-cleanup hint) against `main`, with a same-binary control, split by logged step, over more than one round.
+Two things the draft omits.
+The measured 34 times is the branch's, and a fresh-run branch is on record at parity (subject 1, finding 2), so the split may show the cost is in a step and not in the removals.
+The measurement is not blocked: the owner's hold of 2026-11-18 on heavy worktree use is over for rounds outside the ZFS route (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6768-6800`; `doc/handover/questions-for-the-owner.md:1206`),
+yet issue 6381 still carries the label `blockedBy:zfs-route` and "(held)" in its title (`gh issue view 6381`); removing the label is the session's housekeeping.
+Citations: 1 block plus the issue and the two records above (opened).
+
+## Subject 5. Issue 6296: the copy-stage arm
+
+Verdict: DO NOT ASK.
+Two records already decide it, and the state is one no field run has met.
+
+### Findings
+
+1. Citations: 12 blocks match.
+   Also opened: `worktree_copy_stage_claim_reaping_of_a_claim.rs:1-262` whole (the draft cites `:146` and `:243-249`; the arm is the `else` at `:241-260`), `worktree_copy_stage_maker_standing.rs:1-40` and `:232-270`, `0cbbc41348` (2026-12-02T11:00:55) and `8b7c98aa6e` (2026-11-16T14:56:59), `cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:53-60`, `removed_copy_stage_words` at `...reaping_proof_and_words.rs:419-421`, issue 6296 body and comment.
+2. The draft's central claim, "the 2026-11-29 answer speaks of a folder whose maker is proved gone, and the arm never asks for that proof", needs a second look.
+   The owner's 2026-11-29 question was about exactly this folder family: `.cli-git-worktree-copy-<id>`, the half-made copy of an interrupted `git worktree add`, "once it has proved the process that made it is gone";
+   the owner chose "Delete it whole (Recommended)", whose text says the folder "is removed with everything in it, unread ... any file in it that differs from the checkout's copy goes too"
+   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:650-701`, lines 669-679 the option).
+   The issue's own state names "an owner whose process does not exist" in the claim (issue 6296 body, "The state"), and `maker_standing` reads the claim's owner (`worktree_copy_stage_maker_standing.rs:252-260`) and the `.maker` record beside it.
+   So the issue's reproduced outcome (folder and file gone, exit 0) is, for a dead maker, the outcome the owner chose.
+   I did not run it, so I cannot say what `maker_standing` returns for the hand-built state; see "could not check".
+3. The draft's ranking says Option 2 (keep deleting whole) is "the one course the owner's rule about a person's data refuses".
+   The planning page it cites shows that tension and says the owner's first answer "keeps it as built, and therefore amends this rule's reach, or rests on a reading that a stage folder is not a person's data. The owner is the one who can say which."
+   (`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md:777-785`).
+   The owner then chose that first answer (record above).
+   Option 1 (an intended-record that keeps any folder holding an entry it cannot explain) is the "compare first" family the owner declined on 2026-11-29 ("a comparison would have let 5 of the fourteen go ... and kept 9", `:685-689`).
+4. What the arm lacks is the proof in the other cases: in the `else` at `:241-260` it removes after `assert_private_path` alone, with no `maker_standing` call (the call sits at `:183-223` in the `of_an_add` branch), so a stage whose maker is running, unjudged or unrecorded is also removed.
+   The owner's words "once it has proved the process that made it is gone" and the rule at `doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:26-29` both ask the proof.
+5. Size, by `SZ1` to `SZ3`: the state was built by hand in the issue's run and reproduced in a harness; no person has met it, and since `0cbbc41348` the release cannot leave it (`SPEC.md:8404-8407`, `README.md:800-803`).
+   What is lost when it is met is a file in a stage folder.
+   That is a state nobody has met that could lose work: `SZ2` gives the cheapest change that makes it safe (keep or refuse) and one control, no page of alternatives.
+   The draft's Option 3 is not that change: "treat a stage with no destination record as unjudged" also keeps every killed plain copy's stage, which the 2026-11-29 answer chose to remove automatically.
+6. The draft's "no control drives this arm with a claim that has no `.add` record and a person's file" is a useful finding; I did not rerun its `rg`.
+
+What follows instead (one sentence and its file): in `package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim_reaping_of_a_claim.rs`, the `else` arm at `:241-260` asks `maker_standing(claim)` first, as the other arm does at `:183-223`, and removes the stage only when it answers gone;
+any other answer keeps the folder and says why in the words that already exist (`kept_stage_of_a_live_maker_words`, `kept_stage_of_an_unjudged_maker_words`), with one control: a claim with no `.add` record, a maker that is not proved gone and a person's file in the folder keeps both;
+adopt it with the owner's veto open, leave issue 6296 open for the intended-record branch `8b7c98aa6e` as a held alternative, and record that the owner's 2026-11-29 answer already accepts the loss of a differing file in a dead-maker stage.
+If the owner is to be asked at all, the only question left is whether a person's file in a dead-maker stage should be protected after all, which is the "compare first" option the owner declined; the coordinating session should say that before it re-asks.
+
+## Subject 6. Issue 6428, entry 8: the guard's own-parent-chain sentence
+
+Verdict: ASK WITH CORRECTIONS.
+
+### Findings
+
+1. Citations: 5 blocks match (`SPEC.md:7959-7964`, `:7968-7975`, `worktree_process_inside.rs:120-131`, `:304`, `:41-50`).
+   Also opened: `SPEC.md:7958-7984` whole, commits `5a5bdcf543` (2026-11-11T12:38:25), `0deec6b268` (2026-11-30T13:06:49), `c62e6dbc64` (2026-11-30T13:59:43), `a36690771e` (2026-12-01T13:10:29), `52190dde21` (2026-12-02T09:45:29), `9ba027e375` (2026-12-01T13:00:27), `a2b4fca7c8` (2026-11-23T19:04:15),
+   `git log -S'this_command_working_in_the_folder_keeps_it'` (first and only commit `5a5bdcf543`), the test doc at `worktree_process_inside_tests.rs:330-337`, and issue 6428's body lines 15-19.
+2. Ages hold and are the point: the own-process control (2026-11-11) is older than the answer (2026-11-14), and four commits built a different rule for a process whose folder cannot be read afterwards (2026-11-30 to 2026-12-02).
+   The answer does not stand by itself against that code.
+3. The draft says "Your answer ... said the guard should leave out the wrapper's own process and each of its parents".
+   Those are the words of the SPEC bullet (`SPEC.md:7968-7971`), which is a session's gloss.
+   The three courses as put to the owner, in the same section (`:7962-7967`), were "keep refusing; stop counting the command's own chain of parents; stop counting every process it cannot read", and the cost put with it was a parent's folder (`:7973-7975`).
+   Whether "chain of parents" includes the command's own process is not in the owner's words.
+   So the question must quote the courses and say the own process is the bullet's wording.
+4. The code has no skip for ancestors (`rg -i 'ppid|ancestor|parent chain'` over `package/git-policy/cli/src/native/worktree` finds none outside tests); parents are read like every other process.
+   I read this from code and did not run it.
+5. Issue 6428's own body says the question on a removal from a user namespace is "not found in any decision record on `main`" while line 15 cites the answer at "`SPEC.md`, line 4665"; the answer is at `SPEC.md:7959-7976`.
+   The question is therefore answered by a record, and what stays open is whether the record still holds against the later code, which is what the draft asks.
+6. The draft's three options are a 2x2 of two separable choices (the command's own process; its parents) with one corner left out.
+   I kept them as meaningful combinations and said so in the question, since splitting would give the owner a corner nobody wants.
+   Option 1 keeps what `main` does today.
+7. Size: both states were met (a cross-vendor audit reproduced the own-folder loss; integration pass 41 met the namespace state).
+   The loss sits on the answer's side; correcting the sentence is one stated change whose control exists, but it overturns a recorded answer, so the owner is asked.
+
+### The question in its final form
+
+```
+header: Parent chain
+question: >
+  On 2026-11-14 you chose "Skip own parent chain" for what a worktree removal does where the wrapper cannot read other
+  processes' working folders (inside an unprivileged user namespace).
+  The three courses put to you were: keep refusing; stop counting the command's own chain of parents; stop counting every process it cannot read.
+  The cost put with it was that a parent whose working folder is the worktree loses that folder when the removal goes through.
+  `SPEC.md` records the answer as leaving out "the wrapper's own process and each of its parents".
+  The code does something else.
+  It reads the command's own process like every other and keeps a worktree the command was started in,
+  by a control written on 2026-11-11, before your answer, after an audit reproduced that folder being removed under the command.
+  It has no skip for parents.
+  Since 2026-11-30 it also judges a process whose folder it cannot read by its mount table and start time, and one older than the worktree counts as outside.
+  Which stands?
+  Ranking: A > B > C.
+  A over B because A loses no folder and still lets a removal go ahead in a namespace through the mount-table rule, where B's only gain is the parent case that rule mostly covers and its cost is a silent loss of a parent's folder.
+  B over C because B keeps the one loss an audit reproduced out of the answer, where C brings both losses back and must turn a passing control red.
+options:
+  - label: Keep the code (Recommended)
+    description: >
+      How it works: `SPEC.md:7959-7976` is rewritten to say what the guard does: it counts the command's own process and its parents,
+      judges a process it cannot read by mount table and start, and records that this supersedes the 2026-11-14 answer and why.
+      Changes for good: the specification only; the control `this_command_working_in_the_folder_keeps_it` stays.
+      Gives up: the letter of your answer; a command started in a landed worktree keeps it until a person removes it.
+      Example: `git -C ../other merge topic` run from inside a landed worktree prints that this command works there and removes nothing; the person removes it from elsewhere.
+  - label: Skip parents, count command
+    description: >
+      How it works: the scan lets none of the command's ancestors keep a worktree, while the command's own process still counts.
+      Changes for good: code and a control for parents; the specification then says both.
+      Gives up: a parent shell, build or agent session whose folder is the worktree loses it when the removal goes through, the cost put to you in 2026-11-14.
+      Example: a shell `cd`-ed into a landed worktree starts `git -C ../other merge topic`; the worktree goes and the shell's folder with it, while the merge's own folder stays.
+  - label: Skip command and parents
+    description: >
+      How it works: the scan leaves out the command's own process and every ancestor, as the SPEC bullet reads.
+      Changes for good: the code matches `SPEC.md:7970-7971` again; the control above must be turned red.
+      Gives up: both losses, the folder the command was started in and a parent's folder.
+      Example: the same `git -C ../other merge topic` from inside the worktree removes the worktree it was started in.
+```
+
+What I changed and why: the question now quotes the three courses and the cost as put to the owner and names `SPEC.md` as the source of "own process" (finding 3); the ranking reasons are stated for each adjacent pair; labels shortened.
+The draft's Option 2 and 3 text is kept.
+
+## What I could not check, and why
+
+- I ran nothing, as instructed: no probe of what `maker_standing` returns for the issue 6296 hand-built state (subject 5), no run of `mpm-shadow prune --toolchain` from a timer, no start of a scope under a user manager, no run of the guard.
+- Which kind of entry the "named exception list" holds (subject 2): no record says.
+- Whether the fresh-run branch measured at parity (0.984) is later or earlier than the 34 times, and so whether they compare: I read the record, not the branches' commits.
+- The owner's exact option texts for the 2026-11-15 control-group and `current` answers: only the chosen labels are recorded.
+- Prose-cited test lines I did not open: `worktree_copy_stage_maker_standing_tests.rs:56,142,331,389,651`, the `rg` over the tests for `.add` removals, the `/proc` readers at `start_name_directory.rs:416` and `arrival_marker.rs:247`, the 59-commit count of `src/toolchain/sync` (re-run, reads 59), and `SPEC.md:8036-8040` context beyond the quoted lines.
+- Whether the timer is installed on any machine but this one (the draft also could not say).
+- I did not read the old handover whole (49,707 lines at `c84e2f1dbf`), only the lines named above.
