@@ -10353,7 +10353,7 @@ and a copy that ended always leaves its record.
       The `cargo-shadow` cleanup service is on since 2026-12-03T22:17:06-05:00 by the owner's answer;
       its first pass has not been read against the dry run's list.
     - State at 2026-12-04T05:56:05-05:00.
-      The owner answered nine questions on the morning of 2026-12-04;
+      The owner answered the session's questions on the morning of 2026-12-04;
       each answer is in the decision record of the owner's answers,
       `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
       with the chosen option's text whole,
@@ -10401,12 +10401,27 @@ and a copy that ended always leaves its record.
       and the next free machine prefix as `1f6d073492`;
       the brief that waited for the prefix is queued.
       The driver's round on issue 6425 merged as `fb10e5fa23`.
+      Nobody has run the whole `source_guard` module or the layout lint on `main` since `6a2ecdda93`:
+      every wrapper merge after it ran them on its own branch,
+      and several landed on trees nobody built.
+      A round runs them on `main`'s tip and mends what a list or a placement mends,
+      and a green run of both on the release's tip is a condition of the wrapper's next alpha.
+      Issue 6358,
+      the cost of a commit of thousands of files:
+      a round's four mends merged as `4530203451`,
+      and three of the four shapes are still outside the rule.
+      One item is large in all three,
+      the pass that reads every candidate's bytes before the commit lands;
+      its round is queued.
+      By the page's own figures no single item brings the shape with a correction pass inside,
+      so whether that shape gets more mends or the rule changes for it goes to the owner after that round.
       Issue 574,
       the name policy:
       the owner pointed at the lint rule `no-low-information-symbol-description`,
       and chose its classifier without the repetition test,
       with no word list;
-      the build round runs.
+      the build round runs,
+      and it reports which names that programs make the policy would refuse before it merges.
       Issue 6321:
       a short list of programs whose hidden processes do not keep a landed worktree,
       beginning with the screen locker;
