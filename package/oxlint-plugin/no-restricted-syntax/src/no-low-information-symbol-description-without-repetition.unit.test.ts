@@ -101,7 +101,7 @@ await describe({
   children: [
     it({
       name: 'passes a name that only the repetition test refused, and the rule still refuses it',
-      fn: () => {
+      fn: async () => {
         expect(verdictWord('fix/a-fix-of-the-fix-of-the-parser',),).toBe('pass',);
         expect(classifySymbolDescription({ description: 'fix/a-fix-of-the-fix-of-the-parser', },),).toEqual({
           status: 'fail',
@@ -111,7 +111,7 @@ await describe({
     },),
     it({
       name: 'leaves the repetition test out rather than setting its verdict aside',
-      fn: () => {
+      fn: async () => {
         // `my-namespace/push-push` repeats `push` and also holds a tail of two words. A classifier that mapped the
         // repetition verdict to a pass would answer `pass`; one that left the test out reaches the tail check.
         expect(verdictWord('my-namespace/push-push',),).toBe('shortNamespacedTail',);
@@ -123,8 +123,8 @@ await describe({
     },),
     it({
       name: 'answers every other branch as the rule answers it',
-      fn: () => {
-        for (const description of [
+      fn: async () => {
+        const differs = [
           'meow',
           'STATE IS UNKNOWN',
           'runWithContext',
@@ -134,13 +134,15 @@ await describe({
           'plain old value',
           'github token expired',
           'feat/git-policy-cli-btrfs-worktree-add',
-        ])
-          expect(verdictWord(description,),).toBe(ruleVerdictWord(description,), description,);
+        ].filter(function unlikeTheRule(description,): boolean {
+          return verdictWord(description,) !== ruleVerdictWord(description,);
+        },);
+        expect(differs,).toEqual([],);
       },
     },),
     it({
       name: 'answers the table\'s verdict for every one of its names',
-      fn: () => {
+      fn: async () => {
         const rows = readAgreementTable();
         // A table that arrived empty would pass a loop that never ran.
         expect(rows.length > 390,).toBe(true,);
