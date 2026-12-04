@@ -10316,9 +10316,14 @@ and a copy that ended always leaves its record.
       The dry run of the `cargo-shadow` cleanup still runs,
       and the service stays off until its whole list is checked by script.
     - State at 2026-12-04T00:42:08-05:00.
-      Every source guard on `main` is green:
-      the ledger round merged as `6a2ecdda93`,
-      and the whole `source_guard` module ran 271 of 271 on its final tree.
+      The whole `source_guard` module ran 271 of 271 on the final tree of the ledger round,
+      merged as `6a2ecdda93`.
+      No one has run it on `main` since:
+      the two merges after it (`919530577a`,
+      `33cf2f3438`) each ran it on a branch that still held the one red guard,
+      and the session's read of their diff finds no child start added to a test file and no ledger line changed.
+      The round on issue 6908 is read against a guard log on a tree that holds `33cf2f3438`,
+      and the wrapper's next alpha waits for that log.
       Merged in the night of 2026-12-03 to 2026-12-04,
       besides that:
       the guardrail's block of polls as `de99949b14`,
@@ -10350,11 +10355,28 @@ and a copy that ended always leaves its record.
       The owner's ask of 2026-12-03 is issue 6908,
       a `git merge` that Git refused beside another session's open merge in the main checkout.
       The round's first run was held by the merge lane,
-      and its second run is going with a note from the session.
-      It builds a wait of up to `MERGE_LOCK_CEILING`,
-      then a merge saved on a side ref with exit 0;
-      a fast-forward beside an open merge still ends on Git's refusal after the wait,
-      which goes to the owner as a question once the round has merged.
+      and its second run merged as `12ec8b3ece`;
+      the issue stays open.
+      Such a merge now waits up to `MERGE_LOCK_CEILING`,
+      then is saved on a side ref with exit 0,
+      and the next git command lands it once the open merge is aborted.
+      Three endings still leave it out of the branch:
+      the open merge is concluded instead,
+      the second merge changes paths the open merge holds unmerged,
+      or it is a fast-forward;
+      a draft of the questions on them is with a gate reader before it goes to the owner.
+      A round queued first in line corrects two printed sentences of this work
+      (one says the saved merge lands after a conclusion,
+      which is true after an abort only).
+      The wrapper's `0.6.1-alpha.61` is published
+      (written at 2026-12-04T01:23:56-05:00):
+      dry run 47279621299,
+      release run 47279825447,
+      tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` at `7ef41e4e31`,
+      with an archive for each of the two Linux targets and a checksum file;
+      an alpha is not sent to crates.io.
+      The daily update installs it on this machine,
+      and the gate runs after the release.
       The commit service rebuild of issue 6386 is cut again from a table of what each round truly waits for:
       the first round merged as `9594600752`,
       the second is running,
@@ -10378,11 +10400,9 @@ and a copy that ended always leaves its record.
       says why).
     - Owed next,
       in this order:
-      read the round on issue 6908 when its second run finishes,
-      merge or hold it,
-      then release the wrapper's next alpha and install it,
-      whose note says only what a command does;
-      put to the owner what that round leaves a choice;
+      confirm that the daily update installed the wrapper's `0.6.1-alpha.61` and run one real command through it;
+      put to the owner what the round on issue 6908 leaves a choice,
+      once the gate read of the draft is in;
       read the first pass of the `cargo-shadow` cleanup against the dry run's list;
       queue each round of the commit service rebuild and of the round tools as its waits merge;
       read the read-only rounds still running

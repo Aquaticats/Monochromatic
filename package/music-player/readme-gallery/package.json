@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/music-player-readme-gallery",
-  "description": "Builds the invented music library the README gallery shows, drives the release build in the nested Wayland compositor to capture it, and picks the smallest AVIF settings that keep SSIMULACRA 2 at or above 90.",
+  "description": "Builds the invented music library the README gallery shows, drives the release build in the nested Wayland compositor to capture it, and picks the smallest AVIF settings that keep SSIMULACRA 2 at or above the owner's bar.",
   "type": "module",
   "private": true,
   "main": "src/index.ts",

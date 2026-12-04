@@ -46,7 +46,11 @@ use crate::merge_isolation_apply_record::{
 };
 /// The save of a merge that met the index lock for a later command,
 /// kept in a file of its own so this one stays inside the code-line limit.
-use crate::merge_isolation_apply_save::save_for_a_later_finish;
+use crate::merge_isolation_apply_save::{
+    WhatHeldTheCheckout,
+    save_behind_an_open_merge,
+    save_for_a_later_finish,
+};
 use crate::merge_isolation_apply_stops::{
     a_clear_that_met_newer_bytes,
     the_end_of_a_failed_step,
@@ -151,8 +155,19 @@ pub fn apply(
             &intent,
             record.as_path(),
             reference.as_str(),
-            reason,
+            WhatHeldTheCheckout::TheIndexLock(&reason),
             false,
+        );
+    }
+    // The merge another command left open outlasted this merge's wait for it: its result is saved beside the checkout.
+    if let Some(open) = plan.an_open_merge {
+        return save_behind_an_open_merge(
+            session,
+            plan,
+            &intent,
+            record.as_path(),
+            reference.as_str(),
+            open,
         );
     }
     let place: RecoveryPlace = RecoveryPlace::settling(&session.context, git_dir, root);
@@ -212,7 +227,7 @@ pub fn apply(
                 &intent,
                 record.as_path(),
                 reference.as_str(),
-                WhyTheMergeIsSaved::AnotherProgramTookIt,
+                WhatHeldTheCheckout::TheIndexLock(&WhyTheMergeIsSaved::AnotherProgramTookIt),
                 false,
             );
         }
