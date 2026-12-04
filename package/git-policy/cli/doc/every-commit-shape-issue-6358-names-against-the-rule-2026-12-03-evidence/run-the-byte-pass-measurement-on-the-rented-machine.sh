@@ -44,7 +44,6 @@ cp "$BINARY" /home/ubuntu/bins/read-ahead
 # The one build this round measures, named by the digest and the release line its own binary prints.
 sha256sum /home/ubuntu/bins/read-ahead
 /home/ubuntu/bins/read-ahead --version
-git rev-parse HEAD
 echo "MEASURE: $(date --iso-8601=seconds) kept the measured binary"
 
 echo "MEASURE: $(date --iso-8601=seconds) starts the measurement of the issue's four shapes"
