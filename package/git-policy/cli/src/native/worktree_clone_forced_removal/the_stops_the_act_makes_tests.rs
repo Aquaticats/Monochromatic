@@ -819,21 +819,22 @@ fn what_changed_between(
 ///  unprivileged run may pin,
 ///  and in the gate's container the suite is not unprivileged,
 ///  so the stage pinned that process and signalled it.
-///  The gate's own container gives its first process an init program,
+///  The gate's own container gives its first process an init program of the same
+///  account as the tests,
 ///  and that program forwards the `SIGTERM` it takes to the command it started,
 ///  which is the suite itself:
-///  that is what ended four tests of the gate of 2026-12-04 and left 3,720 unrun.
-///  This commit states no refusal, so the control is red on every machine:
-///  the stage does pin the child and ends it,
-///  and the assertion that the refusal names the child as `unproven` fails.
-///  That red is the defect itself:
-///  the state the control is about is a privilege the run may not have,
-///  and a control that leaves it to the machine states nothing.
-///  The mend that follows states the refusal through the control this crate already
-///  has for it (`refuse_the_next_descriptors`),
+///  that is what ended four tests of the gate of 2026-12-04 and left 3,720 unrun
+///  (`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
+///  The refusal is stated here through the control this crate already has for that
+///  state (`refuse_the_next_descriptors`),
 ///  which is the kernel's own answer for a member no descriptor may be made for,
-///  and the process table either side of the stop says that nothing else of the
-///  machine was touched.
+///  so the control asks no privilege of the machine it runs on.
+///  Nothing is signalled, and the process table either side of the stop says so:
+///  this process and every process below it are read with their start times,
+///  and this machine's first process and the runner that started this process are
+///  read with theirs,
+///  so a signal that left the fixture is a list of changes rather than a silent
+///  pass.
 #[test]
 fn a_task_the_stage_could_not_pin_stops_the_removal() {
     // What: one child of this control's own, in a process group of its own,
@@ -854,6 +855,15 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
     // const before = theTableThisControlReads();
     // ```
     let before: TheTableThisControlReads = the_table_this_control_reads();
+    // What: the kernel is made to refuse the descriptor the stage's pin would be made with.
+    // Why:  this is the state the control is about, `unproven`, and it cannot be produced on demand
+    //       by a limit that would refuse the reads of `/proc` too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheNextDescriptors(1);   // the next pidfd_open answers nothing
+    // ```
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let stop = |_the: &TheUnitsStop<'_>| return Err(a_refused_stop());
     let tasks = || return Ok(vec![the_task]);
     let stated: AStatedStop<'_> = AStatedStop {
