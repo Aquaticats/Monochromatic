@@ -2943,9 +2943,12 @@ mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
 because removing it needs the staging claim beside it and no release code writes one yet.
-No command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+`doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry.
+Nothing removes them yet
 (issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
@@ -3589,16 +3592,30 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once plan step 18
-wires its checks.
-The route's checks are built in `src/native/health/doctor_zfs_route/` and no command reaches them in this
-release,
-and the gather of the machine's own route facts is built in `src/native/machine_route_facts/`,
-reached by no command either:
-`doctor` reaches none of them,
-except the add route's own call to the delegation and the dataset checks,
-so a receipt,
-readiness record or clone record is not printed by `doctor` yet,
+`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
+that gathers a clone's removal facts lands.
+The route's checks are built in `src/native/health/doctor_zfs_route/`,
+and `doctor` reaches them in this release:
+it gathers the machine's own route facts once in `src/native/machine_route_facts/`
+and prints one line per check on standard error,
+after the filesystem section and its group-drop report,
+where the checkout Git reports stands on a ZFS dataset.
+A check this machine refuses to prove answers unknown with that read's own words,
+a command a check holds is printed as that check words it and never run,
+and the section's only change to the machine is the two known staging forms a killed writer left in the slot
+identity store,
+which it names.
+No clone's group is gathered yet,
+so one line says so in place of a clone's state,
+registration,
+managed lock,
+binding record,
+removal plan,
+snapshots,
+origin,
+retention,
+blocked removal and holders;
+a receipt and a slot's claim are therefore not printed by `doctor` yet,
 and the sentences that name one say so.
 The library target publishes that gather,
 so another crate can call it and,
@@ -5899,6 +5916,10 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `--edit`,
   an abbreviation Git accepts,
   a merge of several commits,
+  `git merge` or `git merge --ff-only` typed with no commit at all,
+  which merges the branch's upstream,
+  a commit word that is not UTF-8 text,
+  after which Git says the word is not something it can merge,
   and every other option `src/native/merge/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -5906,9 +5927,17 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   the wrapper waits for the open merge first,
   naming what it waits for,
   and then passes the whole command to native Git unchanged.
-  It waits under the same bound and with the same lines as a merge the wrapper completes,
+  It waits under the same bound as a merge the wrapper completes,
   and nothing of it is saved,
-  so the ending differs in one way:
+  so its lines say what becomes of that command rather than of a saved merge:
+  they name the merge that stands and its own `MERGE_HEAD` and unmerged paths,
+  they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+  they say that Git runs this command on the checkout that merge leaves when it ends within the wait,
+  and that Git refuses it on the checkout the open merge still holds when it does not;
+  neither ending promises the merge itself,
+  because Git can refuse the whole command for a reason of its own,
+  as it does for a commit word it cannot resolve.
+  The ending differs in one way:
   a merge that ends inside the wait lands as Git lands it on a free checkout,
   which is what the person asked for,
   and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
@@ -5918,21 +5947,30 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `fatal: Exiting because of an unresolved conflict.` and nothing changed.
   No side reference and no record keep such a command,
   because the wrapper never made its merge.
-- A command on the merge that is open does not wait for it:
+- A line whose FIRST word makes no merge of its own does not wait:
   `git merge --abort`,
   `git merge --continue`,
-  and `git merge --quit` name no commit to merge,
-  so they reach native Git at once,
-  as they do without the wait.
+  and `git merge --quit` act on the merge that is open rather than merging anything,
+  and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+  which is what a person in the middle of a merge asks for.
+  A word in another position is a value,
+  as `-h` in `git merge -m -h <branch>` is the message,
+  so that line merges and waits.
+  One of the first three beside any other word waits the minute and then meets Git's own refusal,
+  `fatal: --abort expects no arguments` with status 129,
+  because the wrapper reads the first word alone and Git refuses the shape as a whole.
 
 The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute their second merge is saved beside the checkout:
+and after the minute a second merge this wrapper completes is saved beside the checkout:
 it lands once they abort their own,
 and once they conclude it the next command merges the branch they typed again on the head their merge made,
 keeping the saved commit on its side ref and naming it only where what they typed would conflict there.
+A second merge the wrapper passes to Git is saved nowhere:
+it waits for at most the minute,
+and then Git ends the whole command as Git ends it.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock

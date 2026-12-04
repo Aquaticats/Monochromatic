@@ -1,11 +1,13 @@
 /**
- The claim one pass takes on a held file, the count of its failed starts, and the file it is set aside in: the controls of issue 6425's
- state `F8`.
+ The claim one pass takes on a held file and the count of its failed starts, with the controls of a pass whose start of an entry fails:
+ the controls of issue 6425's state `F8` and of the determination that a failed start never makes the entries behind it wait
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "The session's determination of 2026-12-04T10:10:34-05:00: a failed start never makes the entries behind it wait").
 
- Each control owns its waiting folder, its started folder, its set-aside folder and the stand-in programs it runs: a gate that answers
- the way the control says, a launcher that does what the control's `modes.json` says for each batch, and a stand-in `systemctl` on a
- `PATH` of the test's own. No control waits on a real clock beyond the pause its own stand-in launcher takes, none reads this machine's
- process table, and none reads its units: the stand-in `systemctl` prints the rounds running.
+ Each control owns its waiting folder, its started folder and the stand-in programs it runs: a gate that answers the way the control
+ says, a launcher that does what the control's `modes.json` says for each batch, and a stand-in `systemctl` on a `PATH` of the test's
+ own. No control waits on a real clock beyond the pause its own stand-in launcher takes, none reads this machine's process table, and
+ none reads its units: the stand-in `systemctl` prints the rounds running.
 
  @module
  */
@@ -71,10 +73,21 @@ const SLOW_LAUNCHER_MILLISECONDS = 3_000;
 const SECOND_PASS_STAGGER_MILLISECONDS = 300;
 
 /**
- The bound the controls that never reach it hand in, which is not the number the command ships: a control names its own bound, so no
- control asserts the shipped one by typing it.
+ The count of failed starts the merge `b25c1adb47` set an entry aside at, which no pass reads any more: the control of an entry whose
+ start always fails makes one pass more than this count, so it shows that the count sets nothing aside.
  */
-const A_BOUND_NO_CONTROL_MEANS_TO_REACH = 5;
+const THE_COUNT_THE_MERGE_SHIPPED = 7;
+
+/**
+ The passes the control that every entry's start fails makes, which is one more than `THE_COUNT_THE_MERGE_SHIPPED`.
+ */
+const PASSES_OVER_THE_COUNT_THE_MERGE_SHIPPED = THE_COUNT_THE_MERGE_SHIPPED + 1;
+
+/**
+ How many rounds the stand-in manager reports in the control whose pass may take four batches, which is fewer than the 25 that keep a
+ pass to one batch: seven is the README's own figure, seven rounds running while seven batches were held.
+ */
+const FEWER_ROUNDS_THAN_KEEP_A_PASS_TO_ONE_BATCH = 7;
 
 /**
  How long one look of a wait waits before it looks again.
@@ -92,14 +105,13 @@ const MISSING_PATH_CODE = 'ENOENT';
 const STARTER = new URL('start-held-batches-at-the-writers-pace.ts', import.meta.url,).pathname;
 
 /**
- A folder the test throws away: the three queue folders, the runs folder, a home of its own, the stand-in programs, and the log the
+ A folder the test throws away: the two queue folders, the runs folder, a home of its own, the stand-in programs, and the log the
  stand-in launcher writes each launch into.
  */
 type TestFolder = {
   readonly path: string;
   readonly waiting: string;
   readonly started: string;
-  readonly setAside: string;
   readonly runs: string;
   readonly home: string;
   readonly bins: string;
@@ -227,10 +239,6 @@ async function makeFolder({
    */
   const started = join(path, 'started',);
   /**
-   The folder a set-aside batch's file is written in.
-   */
-  const setAside = join(path, 'set-aside',);
-  /**
    The runs folder.
    */
   const runs = join(path, 'runs',);
@@ -285,7 +293,6 @@ async function makeFolder({
     path,
     waiting,
     started,
-    setAside,
     runs,
     home,
     bins,
@@ -301,22 +308,14 @@ async function makeFolder({
 /**
  The words every run of the starter in this file is given.
 
- @param request - the folder, and how many failed starts make a pass set an entry aside
+ @param folder - the folder of the control
 
  @returns the words
  */
-function wordsOfAStarterRun({
-  folder,
-  failedStartsBeforeSetAside,
-}: {
-  readonly folder: TestFolder;
-  readonly failedStartsBeforeSetAside: number;
-},): readonly string[] {
+function wordsOfAStarterRun({ folder, }: { readonly folder: TestFolder },): readonly string[] {
   return [
     `--waiting-folder=${folder.waiting}`,
     `--started-folder=${folder.started}`,
-    `--set-aside-folder=${folder.setAside}`,
-    `--failed-starts-before-set-aside=${String(failedStartsBeforeSetAside,)}`,
     `--gate=${folder.gate}`,
     `--launcher=${folder.launcher}`,
     `--runs-folder=${folder.runs}`,
@@ -345,17 +344,17 @@ function environmentOf({ folder, }: { readonly folder: TestFolder },): Readonly<
 /**
  Runs the starter as a program, to its own end.
 
- @param request - the folder, the bound, and how many passes to make
+ @param folder - the folder of the control
+
+ @param passes - how many passes to make
 
  @returns the status and both streams
  */
 async function runTheStarter({
   folder,
-  failedStartsBeforeSetAside,
   passes = 1,
 }: {
   readonly folder: TestFolder;
-  readonly failedStartsBeforeSetAside: number;
   readonly passes?: number;
 },): Promise<{
   readonly status: number;
@@ -368,10 +367,7 @@ async function runTheStarter({
      */
     const done = await execFileAsync(process.execPath, [
       STARTER,
-      ...wordsOfAStarterRun({
-        folder,
-        failedStartsBeforeSetAside,
-      },),
+      ...wordsOfAStarterRun({ folder, },),
       `--passes=${String(passes,)}`,
       '--pass-seconds=1',
       '--deadline-seconds=60',
@@ -408,17 +404,11 @@ async function runTheStarter({
  Starts the starter as a program and hands the test its own process, so the test can read what it printed and, in the control of a
  pass ended in the middle, end the process it started.
 
- @param request - the folder and the bound
+ @param folder - the folder of the control
 
  @returns the process, and what it has printed so far
  */
-function startTheStarter({
-  folder,
-  failedStartsBeforeSetAside,
-}: {
-  readonly folder: TestFolder;
-  readonly failedStartsBeforeSetAside: number;
-},): {
+function startTheStarter({ folder, }: { readonly folder: TestFolder },): {
   readonly child: ChildProcess;
   readonly printed: () => string;
 } {
@@ -431,10 +421,7 @@ function startTheStarter({
    */
   const child = spawn(process.execPath, [
     STARTER,
-    ...wordsOfAStarterRun({
-      folder,
-      failedStartsBeforeSetAside,
-    },),
+    ...wordsOfAStarterRun({ folder, },),
     '--passes=1',
     '--pass-seconds=1',
     '--deadline-seconds=60',
@@ -520,109 +507,8 @@ await describe({
   name: '',
   children: [
     describe({
-      name: 'the claim and the set-aside of a held batch',
+      name: 'the claim on a held batch and the count of its failed starts',
       children: [
-        it({
-          name: 'a held file whose start fails every time is set aside once with the reason and the count, and the file behind it is started in the same pass',
-          fn: async () => {
-            await using folder = await makeFolder({
-              held: {
-                '98-a-round': 'a-round\n',
-                '99-b-round': 'b-round\n',
-              },
-              modes: {
-                'a-round': 'fails',
-                'b-round': 'succeeds',
-              },
-              roundsGoing: 25,
-            },);
-            /**
-             What the starter printed over the passes the bound takes, the last of which sets the first entry aside.
-             */
-            const ran = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: 3,
-              passes: 3,
-            },);
-            // The bound is reached on the third pass, so that pass sets the entry aside and reaches the file behind it.
-            expect(ran.stdout,).toContain('SET ASIDE: a-round (Error: the batch list could not be read); 3 failed start(s)');
-            expect(ran.stdout,).toContain('starting the held batch b-round',);
-            expect(ran.stdout,).toContain('started the held batch b-round; its file 99-b-round moved to the folder of started batches',);
-            // One set-aside file, holding the held file's name, the batch's name, the reason and the count.
-            expect(await readdir(folder.setAside,),).toEqual(['98-a-round',],);
-            /**
-             What the set-aside file holds.
-             */
-            const setAside = JSON.parse(await readFile(join(folder.setAside, '98-a-round',), 'utf8',),) as {
-              readonly file: string;
-              readonly batch: string;
-              readonly failedStarts: number;
-              readonly reason: string;
-            };
-            expect(setAside,).toEqual({
-              file: '98-a-round',
-              batch: 'a-round',
-              failedStarts: 3,
-              reason: 'Error: the batch list could not be read',
-            },);
-            // The failing entry left the queue with its count, and the batch behind it started: no file of the queue is left.
-            expect(await readdir(folder.waiting,),).toEqual([],);
-            expect(await readdir(folder.started,),).toEqual(['99-b-round',],);
-            // Its launcher ran three times and never once after the set-aside.
-            expect((await readFile(folder.launches, 'utf8',)).split('\n',)
-              .filter(function isALaunch(line,) {
-                return line !== '';
-              },),).toEqual(['a-round', 'a-round', 'a-round', 'b-round',],);
-          },
-        },),
-        it({
-          name: 'a held file whose start fails once and then succeeds is started, moved to the started folder, and never set aside',
-          fn: async () => {
-            await using folder = await makeFolder({
-              held: { '98-a-round': 'a-round\n', },
-              modes: { 'a-round': 'fails', },
-              roundsGoing: 25,
-            },);
-            // The first pass's launcher fails; the second pass's launcher is replaced by one that succeeds, which is the start that
-            // works after one that did not.
-            /**
-             What the starter printed on its first pass.
-             */
-            const first = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: 2,
-            },);
-            expect(first.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read)',);
-            // The count of the failed start is beside the held file, and the entry is still in the queue.
-            expect(await readdir(folder.waiting,),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
-            /**
-             What the count beside the held file holds.
-             */
-            const counted = JSON.parse(await readFile(
-              join(folder.waiting, '.98-a-round.failed-starts',),
-              'utf8',
-            ),) as unknown;
-            expect(counted,).toMatchObject({
-              file: '98-a-round',
-              batch: 'a-round',
-              failedStarts: 1,
-              reason: 'Error: the batch list could not be read',
-            },);
-            await writeFile(join(folder.path, 'modes.json',), `${JSON.stringify({ 'a-round': 'succeeds', },)}\n`,);
-            /**
-             What the starter printed on its second pass.
-             */
-            const second = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: 2,
-            },);
-            expect(second.stdout,).toContain('started the held batch a-round; its file 98-a-round moved to the folder of started batches',);
-            // The count went with the file, and nothing was set aside.
-            expect(await readdir(folder.waiting,),).toEqual([],);
-            expect(await readdir(folder.started,),).toEqual(['98-a-round',],);
-            expect(await readdir(folder.setAside,),).toEqual([],);
-          },
-        },),
         it({
           name: 'two passes given one waiting folder start one held file once, and the pass that loses the claim says so and starts nothing for it',
           fn: async () => {
@@ -637,18 +523,12 @@ await describe({
             /**
              The two passes of one folder.
              */
-            const one = startTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
+            const one = startTheStarter({ folder, },);
             await pause({ milliseconds: SECOND_PASS_STAGGER_MILLISECONDS, },);
             /**
              The second pass, started inside the first pass's launcher.
              */
-            const other = startTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
+            const other = startTheStarter({ folder, },);
             const [oneEnding, otherEnding,] = await Promise.all([endedWith(one.child,), endedWith(other.child,),],);
             expect(oneEnding,).toEqual({ code: 0, },);
             expect(otherEnding,).toEqual({ code: 0, },);
@@ -705,10 +585,7 @@ await describe({
             /**
              What the starter printed.
              */
-            const ran = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
+            const ran = await runTheStarter({ folder, },);
             expect(ran.stdout,).toContain(`the claim on the held file 98-a-round named the process ${String(goneNumber,)}, which is gone, so this pass took it again`,);
             expect(ran.stdout,).toContain('started the held batch a-round',);
             expect(await readdir(folder.waiting,),).toEqual([],);
@@ -726,10 +603,7 @@ await describe({
             /**
              The pass the test ends itself, which it started, so the number it ends is the one its own call returned.
              */
-            const killed = startTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
+            const killed = startTheStarter({ folder, },);
             expect(await waitForALineIn({
               path: folder.launches,
               milliseconds: 30_000,
@@ -741,10 +615,7 @@ await describe({
             /**
              What the next pass printed.
              */
-            const ran = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
+            const ran = await runTheStarter({ folder, },);
             expect(ran.stdout,).toContain('which is gone, so this pass took it again',);
             expect(ran.stdout,).toContain('started the held batch a-round',);
             expect(await readdir(folder.waiting,),).toEqual([],);
@@ -763,10 +634,7 @@ await describe({
             /**
              What the starter printed.
              */
-            const ran = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
+            const ran = await runTheStarter({ folder, },);
             expect(ran.stdout,).toContain('the claim on the held file 98-a-round (',);
             expect(ran.stdout,).toContain('could not be read (its content names no process number and start tick), so nothing is started for it',);
             expect(ran.stdout,).not.toContain('starting the held batch',);
@@ -776,46 +644,180 @@ await describe({
             expect(await readdir(folder.started,),).toEqual([],);
           },
         },),
+        //region A pass whose start of an entry fails
+
         it({
-          name: 'a held file a person put back into the waiting folder starts its batch again and counts its failed starts from nothing',
+          name: 'a pass whose first entry fails to start starts the entry behind it in the same pass',
           fn: async () => {
             await using folder = await makeFolder({
-              held: {},
-              modes: { 'a-round': 'fails', },
+              held: {
+                '98-a-round': 'a-round\n',
+                '99-b-round': 'b-round\n',
+              },
+              modes: {
+                'a-round': 'fails',
+                'b-round': 'succeeds',
+              },
               roundsGoing: 25,
             },);
-            // A set-aside record moved back by hand, which is what the round leaves a person able to do.
-            await writeFile(join(folder.waiting, '98-a-round',), `${JSON.stringify({
-              file: '98-a-round',
-              batch: 'a-round',
-              failedStarts: 7,
-              reason: 'Error: the batch list could not be read',
-            },)}\n`,);
+            // One pass at the pace of one batch, which 25 rounds going name: a start that failed is no batch of that pace, so this
+            // pass reaches the entry behind the one that failed.
             /**
-             What the starter printed.
+             What the one pass printed.
              */
-            const ran = await runTheStarter({
-              folder,
-              failedStartsBeforeSetAside: A_BOUND_NO_CONTROL_MEANS_TO_REACH,
-            },);
-            expect(ran.stdout,).toContain('the held file 98-a-round holds a set-aside record, so this pass starts its batch a-round again and counts its failed starts from nothing',);
-            // The batch's name reached the launcher, not the record's JSON, and its first failed start counts from one.
-            expect((await readFile(folder.launches, 'utf8',)).split('\n',)
-              .filter(function isALaunch(line,) {
-                return line !== '';
-              },),).toEqual(['a-round',],);
+            const ran = await runTheStarter({ folder, },);
             expect(ran.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read)',);
-            expect(ran.stdout,).toContain(`(1 of ${String(A_BOUND_NO_CONTROL_MEANS_TO_REACH,)} failed starts)`,);
+            expect(ran.stdout,).toContain('started the held batch b-round; its file 99-b-round moved to the folder of started batches',);
+            expect(await readdir(folder.started,),).toEqual(['99-b-round',],);
+            // The entry that failed kept its file and its count, and never left the queue.
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
+          },
+        },),
+        it({
+          name: 'the entry whose start failed keeps its file, its place and its count, and the next pass names the launcher\'s reason for it again',
+          fn: async () => {
+            await using folder = await makeFolder({
+              held: {
+                '98-a-round': 'a-round\n',
+                '99-b-round': 'b-round\n',
+              },
+              modes: {
+                'a-round': 'fails',
+                'b-round': 'succeeds',
+              },
+              roundsGoing: 25,
+            },);
             /**
-             What the count of the entry put back holds.
+             What the first pass printed.
+             */
+            const first = await runTheStarter({ folder, },);
+            expect(first.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read); its file 98-a-round stays in the waiting folder (1 failed start)',);
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
+            /**
+             What the count beside the held file holds, which is the launcher's own reason and the count.
              */
             const counted = JSON.parse(await readFile(
               join(folder.waiting, '.98-a-round.failed-starts',),
               'utf8',
             ),) as unknown;
-            expect(counted,).toMatchObject({ failedStarts: 1, },);
+            expect(counted,).toMatchObject({
+              file: '98-a-round',
+              batch: 'a-round',
+              failedStarts: 1,
+              reason: 'Error: the batch list could not be read',
+            },);
+            // The second pass tries that entry again at the head of the queue, counts its failed start and names it with the same
+            // reason the launcher gave.
+            /**
+             What the second pass printed.
+             */
+            const second = await runTheStarter({ folder, },);
+            expect(second.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read); its file 98-a-round stays in the waiting folder (2 failed starts)',);
+            expect(await readdir(folder.started,),).toEqual(['99-b-round',],);
+            // One launch of the launcher for that entry in each pass, and one for the entry behind it in the first.
+            expect((await readFile(folder.launches, 'utf8',)).split('\n',)
+              .filter(function isALaunch(line,) {
+                return line !== '';
+              },),).toEqual(['a-round', 'b-round', 'a-round',],);
           },
         },),
+        it({
+          name: 'every entry stays in the queue with its count and nothing is set aside when the launcher itself is gone, over more passes than the count',
+          fn: async () => {
+            await using folder = await makeFolder({
+              held: {
+                '98-a-round': 'a-round\n',
+                '99-b-round': 'b-round\n',
+                '100-c-round': 'c-round\n',
+              },
+              modes: {},
+              roundsGoing: 25,
+            },);
+            // The launcher the day-old cleaner had removed on 2026-12-02: the path the starter is given holds nothing, so every start
+            // of every entry fails in the launcher itself.
+            await rm(folder.launcher,);
+            /**
+             What the whole run printed, over more passes than the count the merge shipped.
+             */
+            const ran = await runTheStarter({
+              folder,
+              passes: PASSES_OVER_THE_COUNT_THE_MERGE_SHIPPED,
+            },);
+            expect(ran.status,).toBe(0,);
+            // Every entry is still there, with its count beside it, and no file has left the queue.
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual([
+              '.100-c-round.failed-starts',
+              '.98-a-round.failed-starts',
+              '.99-b-round.failed-starts',
+              '100-c-round',
+              '98-a-round',
+              '99-b-round',
+            ],);
+            expect(await readdir(folder.started,),).toEqual([],);
+            // Each pass named the launcher's own reason and counted the failed start, so the count of one entry is the passes made.
+            // The reason is the one `node /home/a/launcher.ts` printed for a path nothing is at, taken from a real invocation.
+            expect(ran.stdout,).toContain(`its file 98-a-round stays in the waiting folder (${String(PASSES_OVER_THE_COUNT_THE_MERGE_SHIPPED,)} failed starts)`,);
+            expect(ran.stdout,).toContain('Error: Cannot find module',);
+          },
+        },),
+        it({
+          name: 'a failed start costs the pass none of the batches its pace allows',
+          fn: async () => {
+            await using folder = await makeFolder({
+              held: {
+                '98-a-round': 'a-round\n',
+                '99-b-round': 'b-round\n',
+                '100-c-round': 'c-round\n',
+                '101-d-round': 'd-round\n',
+                '102-e-round': 'e-round\n',
+              },
+              modes: { 'a-round': 'fails', },
+              roundsGoing: FEWER_ROUNDS_THAN_KEEP_A_PASS_TO_ONE_BATCH,
+            },);
+            // Fewer rounds going than the 25 that keep a pass to one batch, so this pass may take four: the entry whose start failed
+            // is no batch of that pace, and the four entries behind it are started by this same pass.
+            /**
+             What the one pass printed.
+             */
+            const ran = await runTheStarter({ folder, },);
+            expect(ran.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read)',);
+            expect((await readdir(folder.started,)).toSorted(),).toEqual([
+              '100-c-round',
+              '101-d-round',
+              '102-e-round',
+              '99-b-round',
+            ],);
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
+          },
+        },),
+        it({
+          name: 'an entry whose start failed and then succeeds is started, and the count of its failed starts leaves with its file',
+          fn: async () => {
+            await using folder = await makeFolder({
+              held: { '98-a-round': 'a-round\n', },
+              modes: { 'a-round': 'fails', },
+              roundsGoing: 25,
+            },);
+            /**
+             What the pass printed, whose launcher failed.
+             */
+            const failed = await runTheStarter({ folder, },);
+            expect(failed.stdout,).toContain('NOT STARTED: a-round (Error: the batch list could not be read)',);
+            expect((await readdir(folder.waiting,)).toSorted(),).toEqual(['.98-a-round.failed-starts', '98-a-round',],);
+            // The launcher is replaced by one that starts the batch, which is the start that works after one that did not.
+            await writeFile(join(folder.path, 'modes.json',), `${JSON.stringify({ 'a-round': 'succeeds', },)}\n`,);
+            /**
+             What the pass printed, whose launcher started the batch.
+             */
+            const started = await runTheStarter({ folder, },);
+            expect(started.stdout,).toContain('started the held batch a-round; its file 98-a-round moved to the folder of started batches',);
+            // Both the held file and its count left the queue: a started batch leaves no count behind it.
+            expect(await readdir(folder.waiting,),).toEqual([],);
+            expect(await readdir(folder.started,),).toEqual(['98-a-round',],);
+          },
+        }),
+
+        //endregion A pass whose start of an entry fails
       ],
     },),
   ],

@@ -932,6 +932,20 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   the directory above the common Git directory is a metadata directory when the Git directory lives elsewhere.
   The conversion command it prints follows the layout Git reports:
   `migrate-to-subvolume` in the repository's main worktree and `convert-worktree-to-subvolume` in a linked one.
+- It reports the ZFS route's checks at the end of that host section,
+  after the group drop's report,
+  where the checkout Git reports stands on a ZFS dataset:
+  one line per check,
+  each answered from one gather of this machine's facts,
+  with the marker `git monochromatic-git-policy-cli doctor: zfs route:`,
+  and the line that says no clone's group was gathered where this build gathers none.
+  A check this machine refuses to prove answers unknown with that read's own words,
+  and a root-once command a check holds prints as that check words it,
+  printed and never run.
+  One line says what became of the two known staging forms a killed writer left in the slot identity store,
+  and they are the only thing the report changes on the machine.
+  The section's lines are the ones "The ZFS route's checks" lists below,
+  and the exit status never depends on them.
 - It reports on the account companion's group drop at the end of that host section,
   as "The account companion before each managed add" states it,
   and only where the checkout Git reports stands on a ZFS dataset,
@@ -965,7 +979,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   the command writes nothing,
   and the exit status never depends on it.
 
-#### The ZFS route's checks, built and reached by no command
+#### The ZFS route's checks
 
 The checks plan step 18 adds to `doctor` are built in `src/native/health/doctor_zfs_route/`:
 the device,
@@ -992,11 +1006,13 @@ Each check takes its facts as a value and answers a pass,
 a finding that names the failing field or path component,
 or unknown with the reason it could not read the proof;
 the facts themselves are a wiring run's to gather once from the live system.
-The gather of everything true of the machine and not of one clone is built in `src/native/machine_route_facts/`,
-one entry that no command reaches yet:
+The gather of everything true of the machine and not of one clone is built in `src/native/machine_route_facts/`:
 each read takes a path the gather names or one seam a control scripts,
 a read the machine refuses answers the checks it feeds unknown with that read's own words,
-and each managed clone's removal facts are a later round's.
+and each managed clone's removal facts are a later round's,
+so the gathered value holds no clone and the report prints no clone's line.
+`doctor` calls that gather once per run and answers every check from that one value,
+so no check reads a fact twice and no line can judge a state another line already read.
 The library target publishes that entry,
 so another crate can call it and,
 on a machine with `/dev/zfs`,
@@ -1018,11 +1034,38 @@ The backup coverage is the one line that answers unknown,
 because the arm that reads which paths a configured backup job can see,
 and whether a restore brings the checkout back with its origins still pinned,
 is not built.
-`doctor` reaches none of them in this release,
-except the add route's own call to the delegation and the dataset checks,
-so a person reads no receipt,
-readiness record or clone record from `doctor`,
-and the sentences a refusal prints say so.
+A person reads all of them from `doctor`,
+on standard error,
+after the filesystem section and its group-drop report,
+under the marker `git monochromatic-git-policy-cli doctor: zfs route:`:
+one line per check,
+in the order above,
+each spelled `zfs: <the check's name>: pass: <what it read>`,
+`zfs: <the check's name>: finding: <the failing field>: <what it read and the decided state>`,
+or `zfs: <the check's name>: unknown: <the read's reason>`.
+A command a check holds is printed as that check words it,
+so the line a person copies is the command the check proved and never a second spelling of it,
+and a root-once command a finding carries is printed and never run.
+Where this build gathers no clone,
+one line says so in place of the clone group rather than leaving a person to read an absence:
+it names the state,
+registration,
+managed lock,
+binding record,
+removal plan,
+snapshots,
+origin,
+retention,
+blocked removal and holders that no read described.
+The section changes nothing on the machine but the two known staging forms a killed writer left in the slot identity store:
+the report reads them first,
+removes exactly those two and leaves every other name,
+and prints the names it removed,
+that the store held neither form,
+or the store's own words about why neither could be removed.
+A gather that cannot name the route's own layout answers one line naming the file and the cause,
+so no check judges names nobody read.
+The section never changes the exit status.
 
 ## Lifecycle
 
@@ -11324,9 +11367,13 @@ This release's removal does not remove the folder after a clear receipt:
 that cleanup needs the staging claim beside the folder,
 which no release code writes yet,
 so an empty `0700` folder per removed clone stays under the account's `.cache`,
-and no command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+and `doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry
+(`src/native/health/doctor_zfs_route/staging_folder_checks.rs`).
+Nothing removes them yet
 (issue 6678).
 A removal that cancels itself reads the same cleanup,
 finds no claim,
@@ -12139,22 +12186,46 @@ which is the owner's answer of 2026-12-04
 `--edit`,
 an abbreviation Git accepts,
 a merge of several commits,
+`git merge` or `git merge --ff-only` typed with no commit at all,
+which merges the remote-tracking branch the current branch is configured to use as its upstream
+(`git-merge(1)`,
+`<commit>...`),
+a commit word that is not UTF-8 text,
+which this reader reads as the merge's commit and cannot turn into a text reference,
+so the command goes to Git and Git answers that the word is not something it can merge,
 and every other option it does not read,
 and such a command never becomes a merge this wrapper made.
-So it waits under the same bound and with the same lines as a merge the wrapper completes,
+So a line of `git merge` that Git reads as a merge waits under the same bound as a merge the wrapper completes,
 and then the whole command is passed to native Git unchanged,
-with nothing saved and no side reference made for it:
-a merge that ends inside the wait lands as Git lands it on a free checkout,
+with nothing saved and no side reference made for it.
+Its own lines say what becomes of that command rather than of a saved merge:
+they name the merge that stands with its `MERGE_HEAD` and the paths it left unmerged,
+they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+they say Git runs this command on the checkout that merge leaves when it ends within the wait,
+and they say Git refuses it on the checkout the open merge still holds when it does not;
+neither ending promises the merge itself,
+because Git can refuse the whole command for a reason of its own,
+as it does for a commit word it cannot resolve.
+So a merge that ends inside the wait lands as Git lands it on a free checkout,
 and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
 which beside a merge still open is Git's own refusal,
 with status 128,
 `error: Merging is not possible because you have unmerged files.`,
 `fatal: Exiting because of an unresolved conflict.` and nothing changed.
-A command on the merge that is open names no commit to merge,
-so `git merge --abort`,
-`git merge --continue` and `git merge --quit` reach native Git at once,
-as they do without the wait:
-a wait in front of them would make a person wait a minute to drop a merge they have decided against.
+A line whose FIRST word makes no merge of its own reaches native Git at once,
+as it does without the wait:
+`git merge --abort`,
+`git merge --continue` and `git merge --quit` act on the merge that is open,
+and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+which is what a person in the middle of a merge asks for.
+Only the first word is read,
+because Git reads those five words only as the whole command:
+a word in another position is a value,
+as `-h` in `git merge -m -h <branch>` is the message,
+so that line merges and waits.
+One of the first three beside any other word waits the same minute and then meets Git's own refusal,
+`fatal: --abort expects no arguments` with status 129 and the open merge untouched,
+because the wrapper reads the first word alone and Git refuses that shape as a whole.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,

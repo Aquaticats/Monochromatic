@@ -133,6 +133,8 @@ pub(crate) fn renewed_at(drawn: &Path) -> Option<ClaimTime> {
 ///  which ended every command that could have held the tree.
 ///  Where neither reading names the boot,
 ///  the wall clock is all that is left to compare (`claim_time.rs`).
+///  A host that reads no machine identity cannot say the boot was this machine's,
+///  so the renewal alone decides whether the tree goes.
 ///  The comparison is strict,
 ///  so a tree goes once it is past the bound and never at it.
 ///

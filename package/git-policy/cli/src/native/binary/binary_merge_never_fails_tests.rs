@@ -48,13 +48,18 @@ use super::support::{
     fixture,
     git,
     observe,
+    porcelain,
     repository,
     run_direct,
     run_wrapped,
     spawn_owned,
 };
 use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+use std::os::unix::ffi::OsStringExt;
 use std::path::{
     Path,
     PathBuf,
@@ -2861,7 +2866,8 @@ fn stage_the_resolution(
 ///  changing a path no other branch of the fixture touches,
 ///  so a `--ff-only` merge of it fast-forwards.
 /// Why:
-///  The three controls of this region are about a `git merge --ff-only` beside a merge another command left open,
+///  The controls of this region are about a `git merge` the wrapper passes to Git beside a merge another command left
+///  open,
 ///  and the ending the owner's decision promises is a merge that lands,
 ///  which a fast-forward is the plainest form of.
 ///
@@ -2912,6 +2918,54 @@ fn abort_the_open_merge(
 }
 
 /// What:
+///  The branch's upstream:
+///  a bare remote beside the checkout whose `main` stands at `ahead`,
+///  so a `git merge` that names no commit has the remote-tracking branch Git merges in that case.
+/// Why:
+///  `git merge --ff-only` with no commit named merges the remote-tracking branch the current branch is configured to use
+///  as its upstream (`git-merge(1)`,
+///  `<commit>...`),
+///  and a checkout with no upstream ends on `fatal: No remote for the current branch.` before it merges anything,
+///  so a control of that form needs an upstream that fast-forwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anUpstreamThatFastForwards(fixture, repo) { git(['init', '--quiet', '--bare', 'remote.git']); git(['remote', 'add', 'origin', '../remote.git']); git(['push', 'origin', 'main']); git(['push', 'origin', 'ahead:main']); git(['fetch', 'origin']); }
+/// ```
+fn an_upstream_that_fast_forwards(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    git(
+        fixture,
+        fixture.root.as_path(),
+        &["init", "--quiet", "--bare", "remote.git"],
+    );
+    git(fixture, repo, &["remote", "add", "origin", "../remote.git"]);
+    // `--set-upstream` is what makes `main` configured to merge `origin/main`, which is the branch a
+    // `git merge` with no commit named reads.
+    git(
+        fixture,
+        repo,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    git(fixture, repo, &["push", "--quiet", "origin", "ahead:main"]);
+    git(fixture, repo, &["fetch", "--quiet", "origin"]);
+}
+
+/// The promises the plain merge's lines make about a merge this wrapper saved,
+/// none of which holds for a command the wrapper passes to Git unchanged:
+///  nothing is saved,
+///  no side reference is made,
+///  and no later git command lands a saved merge.
+const WHAT_A_FORWARDED_COMMAND_NEVER_PROMISES: &[&str] = &[
+    "saved on a side reference",
+    "saved beside the checkout",
+    "lands the saved merge",
+    "this command exits 0",
+];
+
+/// What:
 ///  A `git merge --ff-only` of a branch that fast-forwards,
 ///  asked while another merge is open in the same checkout,
 ///  waits for that merge to end and then runs as Git runs it on a free checkout.
@@ -2954,6 +3008,47 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
         "the person was told what it waited for: {}",
         ended.stderr
     );
+    // What: the first line says what becomes of THIS command.
+    // Why:  A command the wrapper passes to Git is not saved and exits with Git's own status, so the plain merge's
+    //       promise of a side reference and status 0 would tell the person something that never happens.
+    // The command as the person typed it, which is what a line no shape of `merge_options.rs` reads can name.
+    let typed: &str = "git merge --ff-only ahead waits for the merge that is already open in this checkout (MERGE_HEAD ";
+    assert!(
+        ended.stderr.contains(typed),
+        "the first line names the command as it was typed and the merge it waits for: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains("for at most ")
+            && ended.stderr.contains(
+                " seconds, and then this command is passed to Git exactly as it was typed, with nothing saved in either \
+                 ending."
+            ),
+        "the first line says how long at most it waits, and that the command then goes to Git as typed with nothing \
+         saved: {}",
+        ended.stderr
+    );
+    assert!(
+        ended
+            .stderr
+            .contains("Git runs this command on the checkout that merge leaves"),
+        "the first line says what happens when that merge ends within the wait: {}",
+        ended.stderr
+    );
+    assert!(
+        ended
+            .stderr
+            .contains("Git refuses it because a merge there has not concluded"),
+        "the first line says what happens when it does not: {}",
+        ended.stderr
+    );
+    for promise in WHAT_A_FORWARDED_COMMAND_NEVER_PROMISES {
+        assert!(
+            !ended.stderr.contains(promise),
+            "a command the wrapper passes to Git holds no promise of a saved merge, and {promise:?} is one: {}",
+            ended.stderr
+        );
+    }
     assert_eq!(
         ended.code,
         Some(0),
@@ -3056,6 +3151,29 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
         said.contains(THE_WAIT_LINE),
         "the person was told what it waited for: {said}"
     );
+    // What: the line after the wait ran out says what becomes of THIS command, not of a saved merge.
+    // Why:  Nothing of a command the wrapper passes to Git is saved, and the ending the owner's answer gives up is that
+    //       the same refusal comes later, so the line that ends the wait has to say so.
+    assert!(
+        said.contains("is still open after ")
+            && said.contains(
+                "so git merge --ff-only ahead stops waiting and is passed to Git exactly as it was typed, with nothing \
+                 saved"
+            )
+            && said.contains("that merge was left exactly as it was"),
+        "the line the bound writes says the command goes to Git as typed, that nothing is saved and that the open merge \
+         was left alone: {said}"
+    );
+    assert!(
+        said.contains("this command ends as Git ends it"),
+        "the line the bound writes says the ending is Git's own: {said}"
+    );
+    for promise in WHAT_A_FORWARDED_COMMAND_NEVER_PROMISES {
+        assert!(
+            !said.contains(promise),
+            "neither line of this wait promises a saved merge, and {promise:?} is one: {said}"
+        );
+    }
     // The same command with real Git on a checkout in the same state,
     //  which is the answer the wrapper must add nothing to.
     let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
@@ -3156,6 +3274,329 @@ fn a_ff_only_merge_with_no_open_merge_is_forwarded_at_once_without_a_line() {
         &["fsck", "--strict", "--no-dangling"],
     );
     remove_settled(&fixture);
+}
+
+/// What:
+///  A command word that is not UTF-8 text,
+///  which is one byte and then `x`,
+///  as one argument of a Git start.
+/// Why:
+///  `merge_options.rs` reads a word that does not start with a dash whether or not it is text,
+///  and Git takes the word's own bytes,
+///  so a control of a commit whose name is not text has to build the argument from bytes and cannot spell it.
+///  The value is made up,
+///  and it stands for no program's output but only for a word a command line can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aWordThatIsNotText = (byte) => Buffer.from([byte, 0x78]);
+/// ```
+fn a_word_that_is_not_text(byte: u8) -> OsString {
+    // The two bytes of the argument, which `OsString` takes on Unix as they are; `String` is the sibling that would
+    //  refuse them.
+    let bytes: Vec<u8> = vec![byte, b'x'];
+    return OsString::from_vec(bytes);
+}
+
+/// What:
+///  `git merge --help` asked through the built wrapper while another merge is open
+///  prints the manual page and exits 0,
+///  and the wrapper does not wait first.
+/// Why:
+///  A help request makes no merge,
+///  because Git prints the page and changes nothing,
+///  and a person in the middle of a merge asks for exactly that to read what the next step is.
+///  Since the forwarded wait fell on every line Git reads as a merge,
+///  this form waited the minute where it answered at once before,
+///  which is the defect this control holds shut.
+///  The control says what the wrapper adds to Git's own answer,
+///  and what it adds is nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapped = await runCommit(fixture, repo, ['merge', '--help']); const plain = await runDirect(free, repo2, ['merge', '--help']);
+/// expect(wrapped.stderr).not.toContain(THE_WAIT_LINE); expect(wrapped.code).toBe(plain.code);
+/// ```
+#[test]
+fn a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait() {
+    let fixture: Fixture = fixture("merge-open-help-does-not-wait");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
+    for words in [vec!["merge", "--help"], vec!["merge", "-h"]] {
+        let ended: Observed = run_commit(&fixture, repo.as_path(), &words);
+        let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
+        let printed: String = String::from_utf8_lossy(ended.stdout.as_slice()).into_owned();
+        assert!(
+            !said.contains(THE_WAIT_LINE),
+            "a help request merges nothing, so {words:?} waits for nothing: {said}"
+        );
+        assert_eq!(
+            ended.code,
+            Some(0),
+            "Git answers a help request with status 0: {words:?}: {said}"
+        );
+        assert!(
+            printed.contains("git merge") || printed.contains("usage: git merge"),
+            "the answer is Git's own page or usage for `git merge`: {words:?}: {printed}"
+        );
+    }
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A `git merge` whose one commit word is not UTF-8 text,
+///  asked while another merge is open in the same checkout,
+///  waits for that merge to end and is then passed to Git as it was typed.
+/// Why:
+///  `merge_options.rs` reads such a word as the merge's commit,
+///  and `merge_isolation_round.rs` could not turn it into a text reference,
+///  so it was handed to Git before any wait and refused at once beside an open merge,
+///  which is status 128 and Git's unmerged-files refusal
+///  (`keep/probe-a-commit-word-that-is-not-text.txt`).
+///  The owner's answer of 2026-12-04 makes every form of such a merge wait first,
+///  and this is the one form whose word the wrapper cannot read.
+///  On a free checkout Git refuses the word itself (`not something we can merge`),
+///  so the control asserts the wait and the pass-on,
+///  and compares the ending with real Git's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await runActingOnLine(command, 'waits for the merge that is already open', () => abortTheOpenMerge());
+/// expect(ended.code).toBe(direct.code); expect(theState()).toEqual(before);
+/// ```
+#[test]
+fn a_commit_word_that_is_not_text_beside_an_open_merge_waits_and_is_then_passed_on() {
+    let plain_fixture: Fixture = fixture("merge-open-not-text-direct");
+    let fixture: Fixture = fixture("merge-open-not-text-waits");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    // The word as one argument of the start: bytes that are not text, so no `&str` can spell the command.
+    let word: OsString = a_word_that_is_not_text(0xff);
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), &["merge"]);
+    command.arg(word.as_os_str());
+    let ended: Ended = run_acting_on_line(&mut command, THE_WAIT_LINE, &mut || {
+        abort_the_open_merge(&fixture, repo.as_path());
+    });
+    assert!(
+        ended.stderr.contains(THE_WAIT_LINE),
+        "the person was told what this command waits for: {}",
+        ended.stderr
+    );
+    assert!(
+        !ended.stderr.contains("so this merge is made then"),
+        "no line of this wait says the merge is made, because nothing reads the word: {}",
+        ended.stderr
+    );
+    // What: the command ends as native Git ends it on the checkout the wait left, which is a checkout with no open
+    //       merge once the one that stood was aborted.
+    // Why:  this word cannot name a commit, so Git answers that it is not something it can merge, with status 1, and
+    //       that answer is the same with an open merge behind it as without one.
+    let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
+    let mut plain_command: Command = direct(&plain_fixture);
+    plain_command
+        .current_dir(plain_repo.as_path())
+        .args(["merge"])
+        .arg(word.as_os_str());
+    let their: Observed = observe(&mut plain_command, b"");
+    assert_eq!(
+        ended.code,
+        their.code,
+        "the command ends as native Git ends it: wrapped {}, direct {}",
+        ended.stderr,
+        String::from_utf8_lossy(their.stderr.as_slice())
+    );
+    assert_eq!(
+        ended.code,
+        Some(1),
+        "Git answers that this word is not something it can merge: {}",
+        String::from_utf8_lossy(their.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(their.stderr.as_slice()).contains("not something we can merge"),
+        "Git's own words name the word it cannot read: {}",
+        String::from_utf8_lossy(their.stderr.as_slice())
+    );
+    // What: the open merge is gone because this control's own act ended it, and nothing of the wrapper wrote a side
+    //       reference or a record for the command it passed on.
+    // Why:  the state before the wait is not a comparison here, because the act that ends the wait aborts that merge.
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the control's own abort ended the merge that was open"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "a command the wrapper passed on keeps no side reference"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+    remove_settled(&plain_fixture);
+}
+
+/// What:
+///  A `git merge --ff-only` typed with no commit word at all,
+///  asked while another merge is open in the same checkout,
+///  waits for that merge to end and then runs as Git runs it on a free checkout,
+///  landing the upstream it names by naming none.
+/// Why:
+///  A line that names no commit is still a merge:
+///  Git merges the remote-tracking branch the branch is configured to use,
+///  and beside a merge that has not concluded Git refused it at once with status 128 (issue 6908).
+///  The owner's answer of 2026-12-04 makes the wrapper wait for the open merge first in every form a merge can be typed
+///  in,
+///  and this is the form that names no commit at all,
+///  so before this control the wait hung on a word that does not start with a dash and never happened here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await runActingOnLine(command, 'git merge --ff-only waits for', () => abortTheOpenMerge());
+/// expect(ended.code).toBe(0); expect(await revParse('HEAD')).toEqual(ahead);
+/// ```
+#[test]
+fn a_ff_only_merge_with_no_commit_word_beside_an_open_merge_waits_and_then_git_runs_it() {
+    let fixture: Fixture = fixture("merge-open-ff-only-no-commit-word");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    a_branch_ahead_of_the_branch(&fixture, repo.as_path(), "ahead");
+    an_upstream_that_fast_forwards(&fixture, repo.as_path());
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let ahead: String = git_text(&fixture, repo.as_path(), &["rev-parse", "ahead"])
+        .trim()
+        .to_owned();
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), &["merge", "--ff-only"]);
+    let ended: Ended = run_acting_on_line(&mut command, THE_WAIT_LINE, &mut || {
+        abort_the_open_merge(&fixture, repo.as_path());
+    });
+    assert!(
+        ended.stderr.contains(
+            "git merge --ff-only waits for the merge that is already open in this checkout (MERGE_HEAD "
+        ),
+        "the person was told what this command waits for, naming it as it was typed: {}",
+        ended.stderr
+    );
+    assert_eq!(
+        ended.code,
+        Some(0),
+        "the merge of the upstream lands once the open merge is aborted: {}",
+        ended.stderr
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the merge that was open is gone"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        ahead,
+        "the branch fast-forwards to the upstream the command named by naming none"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "a merge that Git itself ran wants no side reference"
+    );
+    assert_eq!(
+        records_in(
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
+        ),
+        Vec::<PathBuf>::new(),
+        "and no record"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  `git merge --quit` asked through the built wrapper while another merge is open
+///  forgets that merge as native Git does,
+///  and the wrapper does not wait first.
+/// Why:
+///  The quit is the third command the owner of the open merge runs on it,
+///  and it is the one that leaves the index and the worktree exactly as they are,
+///  so the control compares it with real Git on a checkout in the same state rather than asserting a clean tree.
+///  A wait in front of it would make a person wait for the merge they have decided against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapped = await wrappedMergeQuit(); const plain = await directMergeQuit();
+/// expect(wrapped.stderr).not.toContain(THE_WAIT_LINE); expect(wrapped.code).toBe(plain.code); expect(porcelain(wrapped)).toBe(porcelain(plain));
+/// ```
+#[test]
+fn a_quit_through_the_wrapper_forgets_the_open_merge_and_does_not_wait() {
+    let wrapped_fixture: Fixture = fixture("merge-open-quit-through-the-wrapper");
+    let wrapped_repo: PathBuf = a_checkout_where_other_conflicts(&wrapped_fixture);
+    leave_the_merge_of_other_open(&wrapped_fixture, wrapped_repo.as_path());
+    let head_before: String = git_text(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["rev-parse", "HEAD"],
+    )
+    .trim()
+    .to_owned();
+    let plain_fixture: Fixture = fixture("merge-open-quit-direct");
+    let plain_repo: PathBuf = a_checkout_where_other_conflicts(&plain_fixture);
+    leave_the_merge_of_other_open(&plain_fixture, plain_repo.as_path());
+    let wrapped: Observed = run_commit(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["merge", "--quit"],
+    );
+    let plain: Observed = run_direct(&plain_fixture, plain_repo.as_path(), &["merge", "--quit"]);
+    let said: String = String::from_utf8_lossy(wrapped.stderr.as_slice()).into_owned();
+    assert!(
+        !said.contains(THE_WAIT_LINE),
+        "the quit does not wait for the merge it forgets: {said}"
+    );
+    assert_eq!(
+        wrapped.code,
+        plain.code,
+        "the quit ends as native Git ends it: wrapped {said}, direct {}",
+        String::from_utf8_lossy(plain.stderr.as_slice())
+    );
+    assert!(
+        !wrapped_repo.join(".git/MERGE_HEAD").exists(),
+        "the merge that was open is forgotten"
+    );
+    assert_eq!(
+        git_text(
+            &wrapped_fixture,
+            wrapped_repo.as_path(),
+            &["rev-parse", "HEAD"]
+        )
+        .trim(),
+        head_before,
+        "the branch did not move"
+    );
+    assert_eq!(
+        porcelain(&wrapped_fixture, wrapped_repo.as_path()),
+        porcelain(&plain_fixture, plain_repo.as_path()),
+        "the index and the worktree are as Git leaves them, conflict stages included"
+    );
+    git(
+        &wrapped_fixture,
+        wrapped_repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&wrapped_fixture);
+    remove_settled(&plain_fixture);
 }
 
 //endregion
