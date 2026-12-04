@@ -407,6 +407,11 @@ const ending = await waitForTheRounds({
     summariesOf: async function neverAsked() {
       return 0;
     },
+    /* oxlint-disable-next-line require-await -- the seam answers how a run ended, and a hold names merges only: nothing is what it
+       would read of a round with no run that has ended. */
+    endingOf: async function neverAsked() {
+      return {};
+    },
   },
   boundSeconds,
   periodMilliseconds: periodSeconds * MILLISECONDS_PER_SECOND,

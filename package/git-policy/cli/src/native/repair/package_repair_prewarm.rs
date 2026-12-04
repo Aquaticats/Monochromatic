@@ -409,6 +409,7 @@ pub fn hand_over_with(
     let crate::service_route::Route {
         address,
         provision: host,
+        ..
     } = route;
     if let Some(setup) = host.as_ref()
         && let Err(failure) = (reach.provisioner)(setup)

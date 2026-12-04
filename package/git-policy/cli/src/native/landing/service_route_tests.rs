@@ -1,13 +1,9 @@
 //! Controls for the route decision:
 //! an existing socket is used as it is,
-//! the session bus and the wrapper's own executable together
-//!  mean the wrapper provisions,
-//! and anything less has no route.
+//! the session bus and the wrapper's own executable together mean the wrapper provisions,
+//! and a session with a runtime directory and a program starts the server itself where no bus answers.
 
 use super::*;
-/// What a stop of the commit transaction is,
-/// so the failure this state is answered with is read out of it.
-use crate::commit_transaction::TransactionStop;
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
 use crate::real_git::process_resolution_inputs;
@@ -15,19 +11,12 @@ use crate::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-/// Where the stop of a worktree with no route is answered.
-use crate::service_commit_input_notes_and_embedded_commit::refusal_without_route;
+/// What one command knows about a worktree's service,
+/// which a route names where the wrapper starts the server itself.
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_instance::{
     instance_of,
     socket_for,
-};
-/// The words a person reads,
-/// and the commands and sentences the failure for this state names.
-use crate::service_messages::{
-    DEFAULT_OPEN_FILES_COMMAND,
-    LINGER_COMMAND,
-    NOTHING_CHANGED,
-    render,
 };
 use crate::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
 use crate::start_directory::StartDirectory;
@@ -118,6 +107,7 @@ fn inputs<'a>(
         runtime_dir: Some(machine.runtime.as_path()),
         bus_address,
         config_home: None,
+        state_home: None,
         home: Some(machine.root.as_path()),
         own_executable: Some(machine.wrapper.as_path()),
         real_git: Path::new(GIT),
@@ -181,7 +171,8 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         choose_route(&inputs(&machine, None)),
         Some(Route {
             address: Bind::Abstract(name.clone()),
-            provision: None
+            provision: None,
+            host: None,
         }),
         "the service answers at the name, so the commit is routed to it"
     );
@@ -191,6 +182,7 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         Some(Route {
             address: routed,
             provision: Some(_host),
+            ..
         }) => assert_eq!(
             routed,
             Bind::Abstract(name),
@@ -213,7 +205,8 @@ fn an_existing_socket_is_used_as_it_is() {
         choose_route(&inputs(&machine, None)),
         Some(Route {
             address: Bind::Path(socket),
-            provision: None
+            provision: None,
+            host: None,
         })
     );
     remove(machine.root.as_path());
@@ -235,6 +228,7 @@ fn an_existing_socket_still_hands_back_the_provisioning_check() {
     let Some(Route {
         address: bind,
         provision: Some(host),
+        ..
     }) = route
     else {
         panic!("the provisioning check expected")
@@ -255,6 +249,7 @@ fn the_bus_and_the_program_mean_provisioning() {
     let Some(Route {
         address: bind,
         provision: Some(host),
+        ..
     }) = route
     else {
         panic!("provisioning expected")
@@ -277,13 +272,19 @@ fn the_bus_and_the_program_mean_provisioning() {
     remove(machine.root.as_path());
 }
 
-/// Without the bus,
-/// or without the program,
-/// or without a runtime directory,
-/// and with no socket,
-/// there is no route.
+/// What:
+///  A session without a program to start,
+///  or without a runtime directory to put an address in,
+///  and with no socket,
+///  has no route;
+///  and a session with a program and no bus has one,
+///  which starts the server itself.
+/// Why:
+///   The two absences are the ones left after the round:
+///  a place of the account's own and a program are all a start needs,
+///  and a manager is an enhancement a session without one does without.
 #[test]
-fn anything_less_has_no_route() {
+fn only_a_place_and_a_program_are_needed_for_a_route() {
     let machine: Machine = machine("route-none");
     assert_eq!(
         choose_route(&inputs(&machine, None)),
@@ -314,10 +315,17 @@ fn anything_less_has_no_route() {
         "no executable to look beside"
     );
     std::fs::remove_file(machine.runtime.join("bus")).expect("bus gone");
-    assert_eq!(
-        choose_route(&inputs(&machine, Some(address.as_str()))),
-        None,
-        "a program but no bus"
+    let hosted: Option<Route> = choose_route(&inputs(&machine, Some(address.as_str())));
+    assert!(
+        matches!(
+            &hosted,
+            Some(Route {
+                host: Some(_host),
+                provision: None,
+                ..
+            })
+        ),
+        "a program and no bus is a route that starts the server itself: {hosted:?}"
     );
     remove(machine.root.as_path());
 }
@@ -340,6 +348,7 @@ fn two_worktrees_are_routed_to_two_services() {
     let Some(Route {
         address: first_socket,
         provision: Some(first_host),
+        ..
     }) = first.clone()
     else {
         panic!("provisioning expected")
@@ -347,6 +356,7 @@ fn two_worktrees_are_routed_to_two_services() {
     let Some(Route {
         address: second_socket,
         provision: Some(second_host),
+        ..
     }) = second
     else {
         panic!("provisioning expected")
@@ -521,72 +531,65 @@ fn the_status_of_an_unreachable_git_directory_says_the_cause() {
 /// What:
 ///  A session that names a runtime directory and a program,
 ///  where no bus answers and nothing listens,
-///  is the state `NoServiceAndNoManager` names,
-///  and the sentence for it leads with the way forward that fits that state.
+///  has a route whose start is the wrapper's own.
 /// Why:
-///   This is the state the sentence is written for,
-///  and its words must send a person after the manager this command could not ask before they are sent to
-///  the limit on open files a manager's own program may meet:
-///  the route answers `Ok` wherever a bus answers,
-///  so a program that a manager starts and that cannot load fails as a start the manager reports,
-///  and never as this state.
+///   This is the state the round ends:
+///  on `main` it was the absence of a route,
+///  and the commit stopped with a sentence naming the account's manager.
+///  Now the wrapper starts the server itself (`service_server_start_by_the_wrapper.rs`),
+///  so the route names the program
+///  and the folder and nothing else is needed,
+///  and the machine without a manager is a machine where a commit lands.
 ///  The second arm is what makes the first one a measurement:
-///  the same inputs with a bus beside them have a route,
-///  so this sentence is never reached where a manager can be asked.
+///  the same inputs with a bus beside them provision as they did,
+///  so a manager that is there is still what a machine with one uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const reason = chooseRouteOrReason(inputsAbout(aMachineWithNoBus)); // { kind: 'no-service-and-no-manager' }
-/// expect(render(refusalAbout(reason))).toLeadWith(LINGER_COMMAND)
-/// expect(chooseRoute(inputsWithABus)).toBeDefined()
+/// const route = chooseRoute(inputsAbout(aMachineWithNoBus)); // { host: { serviceBinary, instance } }
+/// expect(chooseRoute(inputsWithABus)).toMatchObject({ provision: expect.anything() })
 /// ```
 #[test]
-fn the_state_with_no_bus_and_nothing_listening_leads_with_the_manager() {
-    let machine: Machine = machine("route-no-bus-leads-with-the-manager");
-    add_program(&machine);
-    let reason: NoRoute = choose_route_or_reason(&inputs(&machine, None)).expect_err(
-        "a session with a runtime directory, a program and nothing listening has no route",
-    );
+fn a_session_with_no_bus_and_nothing_listening_starts_the_server_itself() {
+    let machine: Machine = machine("route-no-bus-starts-the-server");
+    let program: PathBuf = add_program(&machine);
+    let route: Route = choose_route(&inputs(&machine, None))
+        .expect("a runtime directory, a program and nothing listening have a route, because the wrapper starts the server");
     assert!(
-        matches!(reason, NoRoute::NoServiceAndNoManager { .. }),
-        "a runtime directory, a program and nothing listening is the state this sentence answers: {reason:?}"
+        route.provision.is_none(),
+        "no manager is asked where no bus of this session answers"
     );
-    let TransactionStop::Client(failure) = refusal_without_route(reason, machine.git_dir.as_path())
-    else {
-        panic!("the failure this state is answered with")
-    };
-    let said: String = render(&failure);
-    let manager: Option<usize> = said.find(LINGER_COMMAND);
-    let account_limit: Option<usize> = said.find("ulimit -n");
-    let service_limit: Option<usize> = said.find(DEFAULT_OPEN_FILES_COMMAND);
-    assert!(
-        manager.is_some() && account_limit.is_some() && service_limit.is_some(),
-        "the sentence names the account's own way to a manager and both limits: {said}"
+    let host: ServiceHost = route
+        .host
+        .expect("the route names what starting the server needs");
+    assert_eq!(host.service_binary, program, "the start runs this program");
+    assert_eq!(
+        host.instance,
+        crate::service_instance::instance_of(machine.git_dir.as_path()),
+        "and serves the instance of this worktree"
     );
-    assert!(
-        manager < account_limit,
-        "the way forward that fits a state with no manager to ask leads, and the limit on open files follows it: {said}"
+    assert_eq!(
+        host.git,
+        PathBuf::from(GIT),
+        "with the real Git this command resolved"
     );
-    assert!(
-        manager < service_limit,
-        "the way forward that fits a state with no manager to ask leads, and the limit the service is given follows it: {said}"
-    );
-    assert!(
-        said.contains(NOTHING_CHANGED),
-        "the person is told nothing in the repository changed: {said}"
-    );
-    // What:     the same inputs with a bus beside the runtime directory answer a route.
-    // Why:      it is what makes the arm above a measurement of this state rather than of every state:
-    //           where a manager can be asked, this sentence is never the one a person reads.
+    // What:     the same inputs with a bus beside them answer a route that provisions.
+    // Why:      it is what makes the arm above a measurement of the state with no manager, and not of every state.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(chooseRoute(inputsWithABus)).toBeDefined();
+    // expect(chooseRoute(inputsWithABus).provision).toBeDefined();
     // ```
     let address: String = add_bus(&machine);
+    let with_a_manager: Route = choose_route(&inputs(&machine, Some(address.as_str())))
+        .expect("with a bus this session has a route");
     assert!(
-        choose_route(&inputs(&machine, Some(address.as_str()))).is_some(),
-        "with a bus this session has a route, so this sentence is never reached"
+        with_a_manager.provision.is_some(),
+        "a manager that is there is what starts the units"
+    );
+    assert!(
+        with_a_manager.host.is_none(),
+        "and the wrapper starts no server beside it"
     );
     remove(machine.root.as_path());
 }
@@ -704,11 +707,9 @@ fn greeting_at_an_abstract_address(
 ///  The status command without a worktree finds the account's service where it stands at an abstract name.
 /// Why:
 ///   The status is what a failed commit's message sends a person to,
-/// so "does not answer" while a service runs and answers
-///  contradicts the machine.
+/// so "does not answer" while a service runs and answers contradicts the machine.
 /// Under a long runtime directory the service has no socket file,
-/// and its name cannot be guessed without the
-///  instance,
+/// and its name cannot be guessed without the instance,
 /// which the note provisioning writes names.
 ///
 /// In TS you'd write (pseudocode):

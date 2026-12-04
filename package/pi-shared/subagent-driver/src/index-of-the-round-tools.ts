@@ -110,6 +110,7 @@ export {
   type GateRequest,
   type ReadSummary,
   type RoundsRunning,
+  cutByItsError,
   cutsInWindow,
   mayStartThisPass,
   resumeLoopIsActive,
@@ -118,6 +119,28 @@ export {
   waitingRoundsOf,
   whyLineOf,
 } from './whether-a-held-batch-may-start-this-pass.ts';
+export {
+  EMPTY_ANSWER_SENTENCE,
+  type EndingOfARound,
+  SummaryNotWholeError,
+  didNotFinishLineOf,
+  endingOfANewestRun,
+  finishedLineOf,
+  notWholeProblemOf,
+} from './ending-of-a-rounds-newest-run.ts';
+export {
+  BatchFileError,
+  batchEntriesOf,
+  batchKeptLineOf,
+  cutRoundsLineOf,
+  longestWaitingFirst,
+  RESUME_STEP_ROUNDS,
+  RESUME_WINDOW_SECONDS,
+  roundsKeptInBatch,
+  roundsToStartAgain,
+  waitedSecondsOfRounds,
+  writeBatchFileWhole,
+} from './how-many-cut-rounds-may-start-again.ts';
 export {
   type WaitedItem,
   RoundBranchError,
@@ -158,6 +181,26 @@ export {
   sentencesMissingFrom,
   worktreeOfARound,
 } from './frames-of-a-round.ts';
+export {
+  LABEL_REGEXP_TEXT,
+  type LabelsRead,
+  MachinePrefixUnreadableError,
+  PREFIX_FIRST_LETTERS_IN_HABIT_ORDER,
+  PROMPT_FILE_ENDING,
+  type PrefixWalk,
+  type PromptsRead,
+  answerLineOf,
+  firstFreePrefix,
+  isAPrefix,
+  isASeries,
+  prefixesOfAPrompt,
+  prefixesOfTheWalk,
+  prefixesOfTreeLabels,
+} from './the-next-free-machine-prefix.ts';
+export {
+  prefixesInTheRunsFolder,
+  prefixesInTheTreeOfMain,
+} from './the-reads-of-a-machine-prefix.ts';
 export {
   wordCountOf,
   wordsInProse,

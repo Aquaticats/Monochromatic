@@ -1,5 +1,5 @@
 /**
- The wait on the rounds a session acts on, at the command: its four item kinds, the line it prints for each that fired, and the line
+ The wait on the rounds a session acts on, at the command: its item kinds, the line it prints for each that fired, and the line
  it prints when none did.
 
  The control the issue names is here: a wait that names several rounds says which one fired. `git` is a stand-in on a `PATH` of the
@@ -32,7 +32,44 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync = promisifyExecFile(execFile,);
 
 /**
- A folder the test throws away, holding a runs folder with two rounds' prompts and one ended run, and a stand-in `git`.
+ The `modelError` of a run the writer pool cut, built the way the producer builds it: the opening `There is no eligible
+ writer-pool member: ` and then one clause per member, as
+ `doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md` records the first sighting of it.
+ */
+const CUT_BY_THE_POOL = 'There is no eligible writer-pool member: qwen is held';
+
+/**
+ One run the fixture writes.
+ */
+type RunToWrite = {
+  /**
+   The run folder's name, which is a round's name and the attempt's number.
+   */
+  readonly name: string;
+
+  /**
+   The summary's text exactly as the fixture leaves it: a whole summary for every run the driver wrote, a file cut in half for the
+   one no write of the driver leaves, and nothing at all for a run still going.
+   */
+  readonly summary?: string;
+};
+
+/**
+ The runs the fixture writes: a run that ended on its own terms, a run whose last answer held no words, a run the run's own wall
+ clock ended, one the pool cut, one whose summary is not whole, and a round whose first run finished and whose second is going.
+ */
+const RUNS: readonly RunToWrite[] = [
+  { name: 'ended-round-1', summary: JSON.stringify({ endReason: 'idle', },), },
+  { name: 'no-words-round-1', summary: JSON.stringify({ endReason: 'empty-answer', },), },
+  { name: 'deadline-round-1', summary: JSON.stringify({ endReason: 'wall-clock', },), },
+  { name: 'cut-round-1', summary: JSON.stringify({ endReason: 'model-error', modelError: CUT_BY_THE_POOL, },), },
+  { name: 'not-whole-round-1', summary: '{"endReason":', },
+  { name: 'working-round-1', summary: JSON.stringify({ endReason: 'idle', },), },
+  { name: 'working-round-2', },
+];
+
+/**
+ A folder the test throws away, holding a runs folder with three rounds' prompts and the runs listed above, and a stand-in `git`.
 
  @param request - which branches the stand-in log says have merged, and which merge a reopened log names
 
@@ -73,8 +110,12 @@ async function makeFolder({
   await Promise.all(['a-round', 'b-round', 'ended-round',].map(async function writePrompt(round,) {
     await writeFile(join(runs, `${round}-prompt.md`,), `# ${round}\n\nWorktree \`/w\`, branch \`feat/${round}\`, made from \`main\`;\n`,);
   },));
-  await mkdir(join(runs, 'ended-round-1',), { recursive: true, },);
-  await writeFile(join(runs, 'ended-round-1', 'summary.json',), JSON.stringify({ endReason: 'idle', },),);
+  await Promise.all(RUNS.map(async function writeRun(run,) {
+    await mkdir(join(runs, run.name,), { recursive: true, },);
+    if (run.summary !== undefined) {
+      await writeFile(join(runs, run.name, 'summary.json',), run.summary,);
+    }
+  },));
   /**
    The stand-in git: a fetch that answers, a log that names a merge for the branches the test says have merged, and one that names a
    merge after a commit for the branches it says reopened.
@@ -278,8 +319,113 @@ await describe({
           items: ['a-merge-that-nobody-reads:a-round',],
         },);
         expect(ran.status,).not.toBe(0,);
-        expect(ran.stderr,).toContain('a waited item names no kind this command reads: it reads merged, ended, ended-count, merged-after',);
+        expect(ran.stderr,).toContain('a waited item names no kind this command reads: it reads merged, ended, ended-count, end-reason, merged-after',);
       },
     },),
+
+    //region A round's ending, told apart from a cut
+
+    it({
+      name: 'does not announce a round the pool cut as one that ended, and says nothing of it until its bound',
+      fn: async () => {
+        await using folder = await makeFolder({ mergedBranches: [], },);
+        /**
+         What the wait printed.
+         */
+        const ran = await runTheWait({
+          folder,
+          items: ['end-reason:cut-round',],
+          boundSeconds: 1,
+        },);
+        // A cut round belongs to the loop that starts cut rounds again, so this wait neither names it nor speaks for it: it stays
+        // silent for its whole bound and gives up the way a wait that saw nothing gives up.
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout.trim(),).toBe('none of 1 items came true before the bound of 1 seconds',);
+        expect(ran.stdout,).not.toContain('cut-round',);
+        expect(ran.stdout,).not.toContain('ENDED',);
+      },
+    },),
+    it({
+      name: 'names a round that ended without finishing with its reason, and says of `empty-answer` that it is resumed with a note',
+      fn: async () => {
+        await using folder = await makeFolder({ mergedBranches: [], },);
+        /**
+         What the wait printed.
+         */
+        const ran = await runTheWait({
+          folder,
+          items: ['end-reason:no-words-round', 'end-reason:deadline-round',],
+        },);
+        /**
+         The words the record gives for `empty-answer`, which its line carries and no other line does. It is copied from the record
+         the handover held at `89b46b08d5^` in `doc/handover/cli-git-rust-implementation.md`, whose state entries are rewritten.
+         */
+        const resumedWithANote =
+          'such a run is not finished, no loop resumes it, and the session\'s wait names it so that it is resumed with a note.';
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout.split('\n',)
+          .filter(function saysSomething(line,) {
+            return line !== '';
+          },),).toEqual([
+            `DID NOT FINISH: no-words-round (its newest run ended empty-answer: ${resumedWithANote})`,
+            'DID NOT FINISH: deadline-round (its newest run ended wall-clock)',
+          ],);
+      },
+    },),
+    it({
+      name: 'announces a round that ended on its own terms as finished',
+      fn: async () => {
+        await using folder = await makeFolder({ mergedBranches: [], },);
+        /**
+         What the wait printed.
+         */
+        const ran = await runTheWait({
+          folder,
+          items: ['end-reason:ended-round',],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout.trim(),).toBe('FINISHED: ended-round (its newest run ended idle)',);
+      },
+    },),
+    it({
+      name: 'names no round whose newest run has not ended, though an earlier run of it finished',
+      fn: async () => {
+        await using folder = await makeFolder({ mergedBranches: [], },);
+        /**
+         What the wait printed.
+         */
+        const ran = await runTheWait({
+          folder,
+          items: ['end-reason:working-round',],
+          boundSeconds: 1,
+        },);
+        // The round went on to a second run, and the summary of its first says where the round stood then: a line here would name
+        // a run that finished while the round works, which is the wrong state to bring a session back on.
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout.trim(),).toBe('none of 1 items came true before the bound of 1 seconds',);
+        expect(ran.stdout,).not.toContain('working-round',);
+      },
+    },),
+    it({
+      name: 'names a summary whose reason cannot be read, instead of announcing it or staying silent',
+      fn: async () => {
+        await using folder = await makeFolder({ mergedBranches: [], },);
+        /**
+         What the wait answered.
+         */
+        const ran = await runTheWait({
+          folder,
+          items: ['end-reason:not-whole-round',],
+        },);
+        expect(ran.status,).not.toBe(0,);
+        // The folder is named, so a session reads which run folder holds the file it cannot act on, and it is not announced as a
+        // round that finished, not announced as one that did not, and not passed over in silence as a cut round is.
+        expect(ran.stderr,).toContain(join(folder.runs, 'not-whole-round-1', 'summary.json',),);
+        expect(ran.stderr,).toContain('holds a summary whose end reason could not be read',);
+        expect(ran.stdout,).toBe('',);
+      },
+    },),
+
+    //endregion A round's ending, told apart from a cut
   ],
 },);

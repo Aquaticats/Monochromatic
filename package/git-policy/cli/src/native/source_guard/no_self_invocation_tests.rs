@@ -199,7 +199,7 @@ fn the_scan_reads_the_release_sources_and_no_hook_command_is_defined() {
 /// so a rule that stopped matching would fail here.
 #[test]
 fn each_rule_fires_on_its_own_forbidden_text() {
-    let samples: [(&str, &str); 7] = [
+    let samples: [(&str, &str); 8] = [
         ("own-executable", "let exe = std::env::current_exe()?;"),
         ("argv0-dispatch", "let name = std::env::args_os().next();"),
         ("argv-vector-read", "use std::env::args_os as the_vector;"),
@@ -215,6 +215,10 @@ fn each_rule_fires_on_its_own_forbidden_text() {
         (
             "spawn-own-executable",
             "Command::new(request.own_executable)",
+        ),
+        (
+            "exec-of-a-program",
+            "libc::execv(program as *const libc::c_char, pointers);",
         ),
     ];
     for (id, sample) in samples {

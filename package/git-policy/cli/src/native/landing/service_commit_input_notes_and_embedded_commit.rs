@@ -2,12 +2,10 @@
 //!  The small steps of a service commit:
 //! the arguments after the subcommand,
 //! the name of a switched branch,
-//! the standard input
-//!  the commit reads,
+//! the standard input the commit reads,
 //! the message when no repository is found,
 //! the lines printed after a landing,
-//! and the commit the service
-//!  builds itself from the message embedded in the command line.
+//! and the commit the service builds itself from the message embedded in the command line.
 //! Why:
 //!  `service_commit.rs` holds the retry loop around them;
 //! none of them uses the loop.
@@ -35,6 +33,7 @@ use crate::service_client::{
     manager_watch_for,
 };
 use crate::service_commit_args::ServiceCommitArgs;
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_instance::try_instance_of;
 use crate::service_message::{
     author_overrides,
@@ -94,8 +93,7 @@ pub(crate) fn arguments_after_subcommand(
 /// What:
 ///  How a branch is named to the person when the worktree switched under a commit:
 /// a detached head by those words,
-/// any other
-///  reference by its branch name.
+/// any other reference by its branch name.
 /// Why:
 ///   `HEAD` is not a branch name,
 /// and the full reference of a branch is not what the person typed.
@@ -255,8 +253,7 @@ pub(crate) struct Embedded {
 /// Why:
 ///   Returns nothing when Git alone can say what the line means (an unreadable message file,
 /// a date it does not read,
-/// no
-///  identity configured,
+/// no identity configured,
 /// an empty message),
 /// and Git then builds the commit and gives the person its own words.
 ///
@@ -326,22 +323,22 @@ pub(crate) fn embedded_commit(
 /// What:
 ///  Where the service of this worktree is reached and,
 /// when it may have to be started,
-/// how to provision it.
+/// how to provision it or what starting its server needs.
 /// Why:
 ///  The route depends on the process environment and on the worktree's own Git directory,
 /// which names the service instance;
 ///  a commit outside a repository,
-/// or on a machine with no way to start a service,
+/// or in a session that names neither a runtime directory nor a home,
 /// stops here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { address, provision } = routeForThisWorktree(invocation, timing); // throws outside a repository
+/// const { address, provision, host } = routeForThisWorktree(invocation, timing); // throws outside a repository
 /// ```
 pub(crate) fn route_for_this_worktree(
     invocation: &CommitInvocation<'_>,
     timing: &mut CommitTiming,
-) -> Result<(Bind, Option<ProvisionHost>), TransactionStop> {
+) -> Result<(Bind, Option<ProvisionHost>, Option<ServiceHost>), TransactionStop> {
     // What:     the runtime directory and the bus address, read in the one place this crate reads them.
     // Why:      a release reads this session's own two facts, and a build made for tests reads only what the
     //           control that started its body handed in, so a test process reaches this account's manager only
@@ -352,10 +349,16 @@ pub(crate) fn route_for_this_worktree(
     // ```ts
     // const runtime = session.runtimeDirectory(); const bus = session.busAddress();
     // ```
-    let runtime: Option<PathBuf> =
+    let named: Option<PathBuf> =
         crate::session_runtime_directory_and_bus_address::runtime_directory();
     let config_home: Option<PathBuf> = non_empty_path_variable("XDG_CONFIG_HOME");
+    let state_home: Option<PathBuf> = non_empty_path_variable("XDG_STATE_HOME");
     let home: Option<PathBuf> = non_empty_path_variable("HOME");
+    // What: An account with no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job) keeps its sockets in a folder
+    //       of its own under its home (`runtime_directory`), so a commit lands there as it does on a machine with a session.
+    // Why:  Real Git commits on such a machine, so this wrapper must; a command that refused would fail where Git succeeds.
+    let runtime: Option<PathBuf> =
+        crate::service_host_of_a_worktree::runtime_directory(named.as_deref(), home.as_deref());
     let bus_address: Option<String> =
         crate::session_runtime_directory_and_bus_address::bus_address();
     // The worktree's own Git directory names the service instance, so no route exists outside a repository.
@@ -366,6 +369,7 @@ pub(crate) fn route_for_this_worktree(
         runtime_dir: runtime.as_deref(),
         bus_address: bus_address.as_deref(),
         config_home: config_home.as_deref(),
+        state_home: state_home.as_deref(),
         home: home.as_deref(),
         own_executable: remembered_own_executable(),
         real_git: invocation.context.real_git.as_path(),
@@ -374,22 +378,22 @@ pub(crate) fn route_for_this_worktree(
     let Route {
         address,
         provision: provisioning,
+        host: starting,
     } = match route {
         Ok(reached) => reached,
         Err(reason) => return Err(refusal_without_route(reason, git_dir.as_path())),
     };
-    // From here on the commit is recorded; one that stopped above, on a machine with no way to start a service, took no time
-    //  worth splitting and leaves no record (nothing it does changes the repository).
+    // From here on the commit is recorded; one that stopped above, in a session with no place of its own for a service, took no
+    //  time worth splitting and leaves no record (nothing it does changes the repository).
     timing.place_at(git_dir.as_path());
-    return Ok((address, provisioning));
+    return Ok((address, provisioning, starting));
 }
 
 /// What:
 ///  The settings of the client that submits a commit to the service:
 /// the address,
 /// the waits and ceilings,
-/// and the watch on the
-///  service manager when the service may have to be started.
+/// and the watch on the service manager when the service may have to be started.
 /// Why:
 ///  The retry loop copies it for each wait and adds the scratch directory to keep fresh.
 ///
@@ -419,19 +423,14 @@ pub(crate) fn managed_client_config(
 /// What:
 ///  The stop for a worktree that has no route to a service.
 /// Why:
-///  The cause is named:
-/// a Git directory that cannot be resolved (a link to a drive that is not mounted) is not a machine without a service manager,
-///  and a session that names a runtime directory and a program but started nothing is not shown to be an account without user
-///  services either:
-///  a user service manager this command could not reach can have started the program a manager would start,
-///  and a program that cannot load under the limit on open files it is given leaves the same state
-///  (`service_messages_of_no_service_and_no_manager.rs`,
-///  measured 2026-11-30 in a fixture that starts the service itself,
-///  with no manager to ask).
-///  The platform's own sentence is kept for the sessions it is true of:
-///  one that names no runtime directory,
-///  one whose program is no file to name in a unit,
-///  and one where the manager itself answered that no user manager owns its name.
+///  The two causes are named,
+///  and both are the platform's own sentence,
+///  which is true of them:
+///  a session that names neither a runtime directory nor a home has nowhere of its own to put an address,
+///  and a Git directory that cannot be resolved (a link to a drive that is not mounted) names no service instance.
+///  A session that has a place of its own and a program always has a route,
+///  because the wrapper starts the server itself where no manager may be asked,
+///  so no absence here is a statement about the account's manager.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -454,14 +453,6 @@ pub(crate) fn refusal_without_route(
                 }
             )
         )),
-        // What: A program a manager could start is there and nothing listened, which a program that cannot load leaves too.
-        // Why:  Naming the account's manager as absent here is a claim this command has not established, so the account's own
-        //       way to a manager is named first, and the program and both limits follow it.
-        NoRoute::NoServiceAndNoManager {
-            program,
-        } => crate::commit_transaction::client_stop(ClientFailure::NoServiceAndNoManager {
-            program: program.display().to_string(),
-        }),
         NoRoute::NoRuntimeDirectory | NoRoute::ProgramIsNoFile => {
             crate::commit_transaction::client_stop(ClientFailure::NoActivation(
                 platform_without_manager(),
