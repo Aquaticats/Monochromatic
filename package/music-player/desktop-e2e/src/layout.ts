@@ -99,9 +99,31 @@ const TOAST_GAP_ABOVE_THE_PANE_PX = 16;
 const TOAST_CARD_HEIGHT_PX = 48;
 
 /**
+ The y of the click point on the body of a single-line toast in the wide window: the middle of the card, which ends the
+ owner separation above the window's bottom edge (D29, D83).
+ */
+const TOAST_BODY_Y: number = (WIDE_WINDOW.height - TOAST_GAP_ABOVE_THE_PANE_PX)
+  - (TOAST_CARD_HEIGHT_PX / 2);
+
+/**
+ One pointer point in window pixels: the coordinates a click command takes.
+ */
+export type WindowPoint = {
+  readonly x: number;
+  readonly y: number;
+};
+
+/**
  Pointer targets of the click-through checks, in pixels of the wide window (1000 by 800, the track pane from x 500).
  */
-export const WIDE_CLICK_POINTS = {
+export const WIDE_CLICK_POINTS: {
+  readonly toastBody: WindowPoint;
+  readonly underSearch: readonly [
+    WindowPoint,
+    WindowPoint,
+    WindowPoint,
+  ];
+} = {
   /**
    Points over the track rows of the right pane, which the Search page covers while it is open.
    */
@@ -126,9 +148,9 @@ export const WIDE_CLICK_POINTS = {
    */
   toastBody: {
     x: 530,
-    y: WIDE_WINDOW.height - TOAST_GAP_ABOVE_THE_PANE_PX - TOAST_CARD_HEIGHT_PX / 2,
+    y: TOAST_BODY_Y,
   },
-} as const;
+};
 
 /**
  Vertical distance between the click point of one track row and the next, in pixels: a row is about 72 px tall with its
