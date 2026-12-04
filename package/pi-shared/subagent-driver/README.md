@@ -27,6 +27,15 @@ The section "Held batches,
 and the tools that start,
 hold and wait for rounds" says what each does and how the session moves to them.
 
+Four commands steer the rounds a session holds and read what they answered,
+which is what the last functions of the session's own scratch folder did until 2026-12-03
+(`gh issue view 6370`):
+`send-a-note-to-each-run-named` publishes one note into each run's inbox,
+`list-the-notes-a-run-was-sent-and-whether-pi-took-each` reads back whether Pi took each note,
+`print-the-whole-final-message-of-a-run` reads a run's whole report out of its session file,
+and `list-unmerged-branches-of-finished-rounds` lists the finished rounds whose branch the integration lacks.
+The section "The functions issue 6370 lists, and who owns each" says which items of that list another package owns instead.
+
 Two more commands read the same runs folder:
 `watch-overdue-pi-runs` ends when a run should have come back,
 and `check-in-on-pi-runs` describes one run that has not.
@@ -2701,7 +2710,14 @@ so its own commands read the repository the rounds belong to.
 5.
    Replace the hold scripts of the rounds still held with `hold-a-batch-until-every-named-round-has-merged` and the wait scripts with `wait-for-the-rounds-a-session-acts-on`,
    and use `write-a-prompt-and-its-batch-entry-from-a-frame` for the next brief.
+6.
+   Steer a round with `send-a-note-to-each-run-named` instead of writing into its `inbox/` by hand,
+   read whether Pi took the note with `list-the-notes-a-run-was-sent-and-whether-pi-took-each`,
+   read a round's whole report with `print-the-whole-final-message-of-a-run`,
+   and read which finished rounds are still unmerged with `list-unmerged-branches-of-finished-rounds`
+   instead of the listing script.
    The scratch copies are then no longer what runs and may be deleted.
+   No round deletes them: the session does, once this branch has merged (`AGENTS.md`, rules `PX2` and `SGO`).
 
 ## Reviewing a change
 
@@ -3200,7 +3216,164 @@ so an attempt still going is not mistaken for one that finished,
 and the report is the head of the last message the summary kept.
 The summary cuts that message to 900 characters,
 which is enough for a head;
-a whole report a run wrote to its own file is read from that file.
+a whole report a run wrote to its own file is read from that file,
+and a report longer than that cut is read whole by `print-the-whole-final-message-of-a-run`,
+below.
+
+### `print-the-whole-final-message-of-a-run`
+
+`--run-folder`,
+repeatable,
+one block per run folder;
+`--agent`,
+repeatable,
+the newest finished run of each agent named;
+and `--runs-folder`,
+`~/temp/agent/pi-runs` by default.
+
+```text
+# --agent=copy-route --agent=a-round-that-wrote-no-file
+=== /home/a/temp/agent/pi-runs/copy-route-1: idle, 40 turns, 4,812 characters
+the work is done,
+the branch is pushed,
+and these lines are of the report the run ended with.
+```
+
+The summary keeps `lastAssistantText` cut to 900 characters, which is a head and not a report; this reads the last assistant
+message whole out of the Pi session file the summary names, which is the file a review's last message is saved from
+(`src/last-message-of-a-review.ts`). A run whose summary names no session, whose session file is not there, or whose session holds
+no assistant message is answered with one line naming the run and why, on standard error, and the command exits `1`; the other runs
+named still print. Nothing here starts, signals or writes a run.
+
+### `list-unmerged-branches-of-finished-rounds`
+
+`--runs-folder`,
+`~/temp/agent/pi-runs` by default,
+and `--checkout-folder`,
+the checkout the `git` calls are made in (this folder by default).
+
+```text
+# nothing else
+UNMERGED: a-round (feat/a-round, 2 runs ended)
+UNMERGED: another-round (feat/another-round, 1 run ended)
+2 of 7 finished rounds have a branch no merge on origin/main names
+```
+
+A round is finished once one of its run folders holds a `summary.json`,
+and its branch is the one its own prompt names between backticks,
+which is the line the launcher's prompt carries and the reading a hold already makes
+(`src/rounds-that-merged.ts`).
+A merge is the merge commit on `origin/main` whose message holds `Merge branch '<branch>'`,
+so a cherry-pick or a squash is not a merge here,
+which is the same reading `hold-a-batch-until-every-named-round-has-merged` and
+`wait-for-the-rounds-a-session-acts-on` make.
+The command fetches `origin` first;
+a fetch that failed is one line on standard error and the merges are read as the last fetch left them.
+A finished round whose prompt names no branch cannot be checked at all: it is named on standard error and the command exits `1`,
+because a round silently left out of a merge list is the state this command exists to end.
+It starts, ends and merges nothing.
+
+### `send-a-note-to-each-run-named`
+
+`--name`,
+one entry's name in the inbox;
+`--text`,
+a file holding the note;
+and `--run-folder`,
+repeatable,
+one per run.
+
+```text
+# --name=a-correction.txt --text=/home/a/temp/agent/note.txt --run-folder=/home/a/temp/agent/pi-runs/a-round-1
+PUBLISHED: /home/a/temp/agent/pi-runs/a-round-1 a-correction.txt (312 characters)
+```
+
+The note is written under a dot name and then renamed,
+which is the order the section "Files a run writes" promises every sender of a message,
+so a note is never read half written.
+A run folder that holds no `feed.jsonl` is refused:
+the driver refuses a run folder that already holds anything,
+so a note published between the launcher making the folder and the driver starting stops the start,
+which is what issue 6566 met on 2026-11-27.
+A run that refuses the note is one line on standard error and the other runs named still take it,
+and the command exits `1` when any refused.
+A name with a leading dot, a name holding `/`, and a name already standing in the inbox are each refused rather than written over.
+The note's own words are kept exactly as the file holds them: a note is a prompt.
+
+### `list-the-notes-a-run-was-sent-and-whether-pi-took-each`
+
+`--run-folder`,
+repeatable.
+
+```text
+# --run-folder=/home/a/temp/agent/pi-runs/a-round-1
+=== /home/a/temp/agent/pi-runs/a-round-1
+TAKEN: a-correction.txt as steer after 312 s
+KEPT: a-second-note.txt is not taken after 640 s: the agent is already processing
+WAITING: a-third-note.txt stands in the inbox and the feed holds no line for it yet
+```
+
+The driver writes one `inbox` line in the run's feed for each note it looked at
+(`src/watch-pi-run.ts`):
+the entry's name,
+the form it was sent in,
+whether Pi took it,
+and why not when it did not.
+A note Pi kept aside is a note the round never acted on,
+and a note that stands in the inbox with no line yet is one the driver has not looked at,
+so a session that steered a round reads this rather than assuming the round took the correction.
+Its branch is not steered by the check:
+nothing here starts, ends or steers a run.
+
+## The functions issue 6370 lists, and who owns each
+
+Issue 6370 asks that every scratch function a coordinating session uses to launch, watch and clean up Pi runs becomes a tested
+command of this package, or is dropped with its reason. Its "not ported" list is answered here one item at a time, beside the
+commands above, so a person choosing between them reads what stands and what does not.
+
+- The whole final report from a session file:
+  `print-the-whole-final-message-of-a-run`,
+  above.
+- Finished branches an integration lacks:
+  `list-unmerged-branches-of-finished-rounds`,
+  above.
+- Inbox-note delivery and its check:
+  `list-the-notes-a-run-was-sent-and-whether-pi-took-each`,
+  above.
+- Sending one note to runs:
+  `send-a-note-to-each-run-named`,
+  above.
+- Worktrees holding local-only work:
+  `remove-finished-worktrees` answers it and is not built again here.
+  A run's worktree is removed only when `git status` holds nothing uncommitted,
+  and the line says the worktree is kept for the entries it holds
+  (`src/finished-worktrees.ts`, `decideWorktree`).
+  A worktree no run folder claims is the one exception,
+  with the owner's own answer of 2026-12-02 for it,
+  and every branch is kept in both.
+- Cleaning build trees of ended runs:
+  not built here.
+  The build trees of this repository's worktrees are `package/cargo-shadow/cli`'s,
+  which walks the cargo build base and removes the tree of every workspace that is gone,
+  under the bar it keeps for its own removals
+  (`package/cargo-shadow/cli/README.md`, the sections on the `lean` pass and on a build tree's bar);
+  a second cleaner here would delete directories that tool cannot prove gone and would have no bar of its own.
+  What this package does own is the one clean that belongs to a removal:
+  `remove-finished-worktrees --clean-folder=target --clean-word=cargo --clean-word=clean`
+  runs the command in that folder inside each worktree before it removes it,
+  so an ended run's build tree goes with the worktree that held it.
+- Rescue snapshots:
+  not built here.
+  A rescue snapshot is the Git wrapper's,
+  `package/git-policy/cli`,
+  and its removal takes one for every linked worktree whose records the removal would take with it,
+  before `git worktree remove` runs, settling it later into the notices a person must see
+  (`package/git-policy/cli/src/native/worktree/worktree_removal_rescue.rs`, the module's own "What" note);
+  a snapshot taken by this package would be a second copy of a record that package settles.
+  The removal here runs `git worktree remove` as the `git` the session has,
+  which the launcher has already asked to be that package's wrapper
+  (the section "The git a session would run"),
+  so the snapshot is taken by the program that owns it and not by a second copy of the rule.
 
 ## Command line
 
