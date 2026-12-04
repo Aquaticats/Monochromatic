@@ -36,6 +36,8 @@ import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies
 import {
   INSTALL_REFUSED_PLAN_AHEAD,
   INSTALL_ROW_FAILED,
+  MISE_ECHO_OF_THE_UPDATE_COMMAND,
+  MISE_SAYS_THE_UPDATE_TASK_FAILED,
   REPORT_LOOKUPS_FAILED,
   REPORT_NOTHING_LOOKED_UP,
   REPORT_NOTHING_MOVED_ONE_HELD,
@@ -67,6 +69,11 @@ const TRACKED: Readonly<Record<string, string>> = {
   'toolchain.lock.json': LOCK_BEFORE,
   'toolchain.plan.jsonc': 'plan',
 };
+
+/**
+ The reason the captured report gives for the held tool.
+ */
+const NODE_REASON = 'SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz';
 
 /**
  The label of the command that holds tools.
@@ -321,6 +328,27 @@ function callsOf(night: Night,): readonly string[] {
     )
       .join(' ',);
   },);
+}
+
+/**
+ One captured night's whole output as the update's capture holds it, both streams together: `mise`'s echo of the task's
+ command, the report, and `mise`'s sentence that the task ended with a status other than 0.
+
+ @param report - the report the command printed, on standard output
+
+ @returns what a real run's capture holds
+
+ @example
+ ```ts
+ const captured = capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,);
+ ```
+ */
+function capturedAroundMise(report: string,): string {
+  return [
+    MISE_ECHO_OF_THE_UPDATE_COMMAND,
+    report,
+    MISE_SAYS_THE_UPDATE_TASK_FAILED,
+  ].join('\n',);
 }
 
 //endregion The repository a night runs in
@@ -605,5 +633,94 @@ await describe({
       },
     },),
     //endregion The report this reading can only read in part
+    //region The lines mise writes around the report
+    it({
+      name: 'reads the kept night whole when mise writes its own lines around the report',
+      fn: async () => {
+        const night = scriptedNight({
+          answers: { [UPDATE]: { exitCode: 3, output: capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,), }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+        },);
+        const result = await night.run();
+        // The night lands what moved, as it does when nothing is printed beside the report.
+        expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);
+        expect(result.exitCode,).toBe(0,);
+        /**
+         What the group says it held apart.
+         */
+        const [held,] = repositoryGroupOf(result.reports,).heldTools;
+        // The one held tool, named with the reason the command printed.
+        expect(held?.tools.map((tool,) => tool.id,),).toEqual(['node',],);
+        expect(held?.tools.map((tool,) => tool.reason,),).toEqual([NODE_REASON,],);
+        // Not one line of the report was left unread, so mise's own two lines are counted as none of them.
+        expect(held?.unread,).toEqual([],);
+        /**
+         Everything the owner was told.
+         */
+        const told = toldOf(night,);
+        expect(told,).toContain(`\`node\` is held: ${NODE_REASON}`,);
+        expect(told,).not.toContain('could not read',);
+        expect(told,).not.toContain('not counted clean',);
+      },
+    },),
+    it({
+      name: 'tells a night whose lookups all failed as one event when mise writes its own lines around the report',
+      fn: async () => {
+        const night = scriptedNight({
+          answers: { [UPDATE]: { exitCode: 3, output: capturedAroundMise(REPORT_NOTHING_LOOKED_UP,), }, },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+        },);
+        const result = await night.run();
+        expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
+        expect(result.exitCode,).toBe(1,);
+        /**
+         Everything the owner was told.
+         */
+        const told = toldOf(night,);
+        // The one event of a night with no network, which mise's own lines kept this reading from reaching.
+        expect(told,).toContain('no tool is named as held here',);
+        expect(told,).not.toContain('could not read',);
+        expect(callsOf(night,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'still names whole a line that is neither the update\'s nor mise\'s',
+      fn: async () => {
+        /**
+         A line no command of this night printed.
+         */
+        const invented = 'changed every tool of the plan';
+        const night = scriptedNight({
+          answers: {
+            [UPDATE]: {
+              exitCode: 3,
+              output: [
+                MISE_ECHO_OF_THE_UPDATE_COMMAND,
+                REPORT_ONE_HELD_REST_MOVED,
+                invented,
+                MISE_SAYS_THE_UPDATE_TASK_FAILED,
+              ].join('\n',),
+            },
+          },
+          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+        },);
+        const result = await night.run();
+        expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);
+        /**
+         What the group says it held apart.
+         */
+        const [held,] = repositoryGroupOf(result.reports,).heldTools;
+        // The invented line alone: mise's own two lines are no lines of the report, and the held tool is still read.
+        expect(held?.unread,).toEqual([invented,],);
+        expect(held?.tools.map((tool,) => tool.id,),).toEqual(['node',],);
+        /**
+         Everything the owner was told.
+         */
+        const told = toldOf(night,);
+        expect(told,).toContain('not counted clean',);
+        expect(told,).toContain(`  ${invented}`,);
+      },
+    },),
+    //endregion The lines mise writes around the report
   ],
 },);
