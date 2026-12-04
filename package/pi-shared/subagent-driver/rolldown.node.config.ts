@@ -36,6 +36,10 @@ const config: NodeFlavorConfig = nodeConfig({
       './src/print-the-final-report-of-the-newest-run-of-each-agent.ts',
     'list-launchers-whose-unit-has-ended': './src/list-launchers-whose-unit-has-ended.ts',
     'remove-finished-worktrees': './src/remove-finished-worktrees.ts',
+    // The command that counts the context a Claude Code subagent reads with each answer, which was a
+    // script of the coordinating session's scratch folder until it became this command (issue 6876).
+    'report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer':
+      './src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts',
     'start-a-batch-in-its-own-unit': './src/start-a-batch-in-its-own-unit.ts',
     'write-a-brief-for-a-review': './src/write-a-brief-for-a-review.ts',
     'start-reviews-of-finished-branches': './src/start-reviews-of-finished-branches.ts',
