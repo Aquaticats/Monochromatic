@@ -36,7 +36,12 @@ use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use std::path::PathBuf;
 
 /// The boot every control runs in.
-const BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b";
+///
+/// This value is made up:
+/// the pass reads a boot identifier the kernel writes,
+/// and these controls need only a name that is not empty,
+/// so no identifier of any machine stands here.
+const BOOT: &str = "the-boot-this-control-states";
 
 /// The container every control's configuration names.
 const CONTAINER: &str = "zpcachyos/nosnap/git-worktree-clones";
@@ -51,7 +56,7 @@ const CHECKOUT_DATASET: &str = "zpcachyos/nosnap/git-worktree-checkout";
 /// a summary line and then one per mount,
 /// and the pass's own controls decide the words of both.
 const STATED_LINES: &[&str] = &[
-    "shutdown-unmount in boot 0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b: this boot had published no readiness record; 0 mount(s) of this boot's clone container stood at a slot, 0 unmounted, 0 held, 0 left, and no durable intent was changed",
+    "shutdown-unmount in boot the-boot-this-control-states: this boot had published no readiness record; 0 mount(s) of this boot's clone container stood at a slot, 0 unmounted, 0 held, 0 left, and no durable intent was changed",
     "shutdown-unmount: unmounted slot `one` at /fixture/checkout/.claude/worktrees/one of `zpcachyos/nosnap/git-worktree-clones/one`, which was mount 41",
 ];
 
