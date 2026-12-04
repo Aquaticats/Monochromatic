@@ -34,6 +34,11 @@ use super::support::{
     repository,
     stderr_of,
 };
+use git_policy_cli::fs_kind::{
+    FilesystemKind,
+    filesystem_kind,
+};
+use git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut;
 use std::ffi::{
     OsStr,
     OsString,
@@ -49,43 +54,121 @@ use std::path::{
 ///  person's leading global options and before the subcommand.
 const ADDED: &str = "-c checkout.workers=0 ";
 
+/// What:
+///  The fewest tracked paths a source may have and still be declined by the clone rung's changed-path cut,
+///  and one changed path more than the cut that count is judged by,
+///  both asked of the build's own cut for the fixture root's filesystem.
+/// Why:
+///  The control watches the checkout of a new worktree,
+///  and the run it reads must be Git's own checkout rather than a rung's copies,
+///  so the source must be one the cut declines;
+///  the cut is a quarter of the tracked paths on ZFS and a hundredth of them,
+///  never fewer than 500, on every other filesystem,
+///  so a count typed into this test would be right on one fixture root and wrong on the next;
+///  the package's own function answers it for the kind its own reader gives the fixture root,
+///  as the whole-tree limit's controls ask theirs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aSourceTheCutDeclines(fixture: Fixture): { tracked: number; changed: number } {
+///   const kind = filesystemKind(fixture.root) ?? 'other';
+///   for (let tracked = 1; ; tracked += 1) {
+///     const cut = theChangedFileCut(tracked, kind);
+///     if (cut < tracked) return { tracked, changed: cut + 1 };
+///   }
+/// }
+/// ```
+fn a_source_the_cut_declines(fixture: &Fixture) -> (usize, usize) {
+    // What: the fixture root's filesystem, as the build's own reader names it, and the answer the safest measured
+    //  one gives where that reader cannot read the root.
+    // Why: the cut is chosen by the filesystem, so the counts a control writes its files to must be too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kind = filesystemKind(fixture.root) ?? 'other';
+    // ```
+    let kind: FilesystemKind =
+        filesystem_kind(fixture.root.as_path()).unwrap_or(FilesystemKind::Other);
+    // What: the smallest count of tracked paths whose own cut is below it, grown one at a time.
+    // Why: one changed path more than the cut declines the source, and the tracked count must leave room for them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let tracked = 1;
+    // while (theChangedFileCut(tracked, kind) >= tracked) tracked += 1;
+    // ```
+    let mut tracked: usize = 1;
+    loop {
+        let cut: usize = the_changed_file_cut(tracked, kind);
+        if cut < tracked {
+            // What: the pair handed back, as a tuple: the tracked paths and one changed path more than their cut.
+            // Why: the caller writes that many files and edits that many, and the add then reaches Git's own
+            //  checkout.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { tracked, changed: cut + 1 };
+            // ```
+            return (tracked, cut + 1);
+        }
+        tracked += 1;
+    }
+}
+
 /// A repository,
 /// and a stand-in Git ahead of real Git that appends every command line it receives to a log,
 /// then runs real Git.
-/// One of the repository's tracked files carries an uncommitted change,
+/// Its tracked paths carry changes enough for the clone rung's changed-path cut to decline the add,
+/// counted for the root's own filesystem (`a_source_the_cut_declines`),
 /// so Git's own checkout writes the new worktree on every filesystem the fixture root may be on:
-/// the ladder asks the clone rung's changed-path cut before it copies anything,
-/// that cut is a quarter of the tracked paths,
-/// and one changed path is more than the quarter of a one-path tree rounds to,
-/// so the rung declines there as it does on ZFS by the whole-tree limit;
+/// the ladder asks that cut before it copies anything;
 /// the snapshot rung needs a source that is a btrfs subvolume root,
 /// which a fixture folder is on no filesystem,
 /// so Git's own checkout is the run these controls watch.
 fn recorded_repository(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    // What: the one tracked file, committed, whose edit below is the source's change.
+    // What: the counts the clone rung's cut needs of this source on this fixture root.
+    // Why: the repository below is written to them, so the add is declined by the cut and Git's checkout is the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { tracked, changed } = aSourceTheCutDeclines(fixture);
+    // ```
+    let (tracked, changed): (usize, usize) = a_source_the_cut_declines(fixture);
+    // What: the source's tracked paths and their first content, written before the commit below.
     // Why: a tracked path is what the cut counts; an untracked file is no change to it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(repo, 'tracked.txt'), "the person's first\n"); commitIt();
+    // const paths = Array.from({ length: tracked }, (_, index) => `tracked-${index}.txt`);
+    // for (const path of paths) writeFileSync(join(repo, path), "the person's first\n");
     // ```
-    std::fs::write(repo.join("tracked.txt"), b"the person's first\n").expect("tracked file");
-    git(fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
+    let mut paths: Vec<String> = Vec::new();
+    for index in 0..tracked {
+        // What: one path's name, and its first content in the repository.
+        // Why: each of them becomes a tracked path the cut is asked about.
+        let path: String = format!("tracked-{index}.txt");
+        std::fs::write(repo.join(path.as_str()), b"the person's first\n").expect("tracked file");
+        paths.push(path);
+    }
+    // What: the one commit that makes every path above tracked.
+    // Why: `git status` counts tracked paths only, and the cut is asked of the index.
+    git(fixture, repo.as_path(), &["add", "--all"]);
     git(
         fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    // What: the edit itself: a tracked file whose bytes and size differ from its index entry.
-    // Why: `git status` counts it as one changed tracked path, so the cut of a one-path tree (zero) declines the
-    //  clone rung.
+    // What: the edit itself: `changed` tracked files whose bytes and size differ from their index entries.
+    // Why: `git status` counts them as changed tracked paths, which is the count the cut declines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(repo, 'tracked.txt'), "the person's edit\n");
+    // for (const path of paths.slice(0, changed)) writeFileSync(join(repo, path), "the person's edit\n");
     // ```
-    std::fs::write(repo.join("tracked.txt"), b"the person's edit\n").expect("the edit");
+    for path in paths[0..changed].iter() {
+        std::fs::write(repo.join(path.as_str()), b"the person's edit\n").expect("the edit");
+    }
     std::fs::create_dir(fixture.root.join("shim")).expect("shim directory");
     executable(fixture.root.join("shim/git").as_path(), b"#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$CLI_GIT_TEST_SPAWN_LOG\"\nexec /usr/bin/git \"$@\"\n");
     let log: PathBuf = fixture.root.join("spawn.log");
@@ -277,8 +360,8 @@ fn the_checkout_step(
 /// the person's own add where the wrapper leaves that add to check the tree out,
 /// and the wrapper's own `reset --hard` where it added `--no-checkout`.
 /// Every fixture root this round ran reached the person's add,
-/// because a source with one changed tracked path is declined by the clone rung's changed-file cut on every
-/// filesystem;
+/// because the fixture's source carries more changed tracked paths than the clone rung's changed-file cut allows
+/// on the root's own filesystem;
 /// the wrapper's own `reset --hard` is the shape a rung that ends after its `--no-checkout` add leaves,
 /// and no arm of this round reached one.
 #[test]
