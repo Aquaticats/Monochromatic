@@ -490,13 +490,14 @@ private fun feedbackMessageSurface(
             // if (message.actionLabel !== null) renderAction(message.actionLabel);
             // ```
             message.actionLabel?.let { label ->
-                // What:     `CompositionLocalProvider` hands everything inside the action control the action's own color,
-                //           so the layer a hover or a press draws on it is tinted with the color its label is drawn in.
+                // What:     `CompositionLocalProvider` hands everything inside the action control the action's own
+                //           color, so the layer a hover or a press draws on it is tinted with the color its label is
+                //           drawn in.
                 // Why:      Material 3's `TextButton` builds this from its own content color: `Button` gives `Surface`
                 //           `colors.contentColor` (`Button.kt` line 266 of the Material 3 1.5.0 sources) and `Surface`
-                //           provides `LocalContentColor` with it (line 219), which is what the ripple reads, so a pressed
-                //           label stays on the layer the sweep measures (D8 as amended); an error message's action is the
-                //           content color, so its drawn layer stays the one D83 gives it.
+                //           provides `LocalContentColor` with it (line 219), which is what the ripple reads, so a
+                //           pressed label stays on the layer the sweep measures (D8 as amended); an error message's
+                //           action is the content color, so its drawn layer stays the one D83 gives it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts

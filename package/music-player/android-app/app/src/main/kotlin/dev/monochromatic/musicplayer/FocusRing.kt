@@ -101,7 +101,8 @@ internal enum class FocusRingColors {
     /** The pair D117 names: the accent near and its content color around it. */
     SURFACE,
 
-    /** The pair D117's amendment of 2026-12-04 gives the pill: the inverse primary near and the pill's own fill around it. */
+    /** The pair D117's amendment of 2026-12-04 gives the pill:
+     * the inverse primary near and the pill's own fill around it. */
     INVERSE,
 }
 
@@ -122,9 +123,9 @@ internal class FocusRingRolePair(
 )
 
 // What:     `internal fun focusRingRolePair(colors, scheme)` resolves which two theme roles a ring takes.
-// Why:      One function holds the mapping, so the drawing below and the JVM test ask the same place for it: the accent
-//           pair on every ordinary surface, the inverse primary near and the pill's own fill around it on the inverse one
-//           (D117 as amended on 2026-12-04).
+// Why:      One function holds the mapping, so the drawing below and the JVM test ask the same place for it: the
+//           accent pair on every ordinary surface, the inverse primary near and the pill's own fill around it on the
+//           inverse one (D117 as amended on 2026-12-04).
 //
 // In TS you'd write (pseudocode):
 // ```ts
