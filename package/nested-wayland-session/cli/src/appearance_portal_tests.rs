@@ -128,14 +128,15 @@ fn variant_layers(value: &OwnedVariant) -> usize {
         // Step in to the wrapped value.
         current = wrapped;
     }
-    // What:     Plain `layers` as the tail expression returns the count.
+    // What:     `return layers;` hands the count back to the caller. The repository's clippy
+    //           configuration wants the word spelled out instead of a bare tail expression.
     // Why:      The assertions read one number per read method.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return layers;
     // ```
-    layers
+    return layers;
 }
 
 /// Confirms the deprecated `Read` carries the setting inside two variants and `ReadOne` in one.
