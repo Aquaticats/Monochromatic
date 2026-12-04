@@ -236,7 +236,7 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
 // In TS you'd write (pseudocode):
 // ```ts
 // function playerContent(props: { model: PlayerContentModel; pickerOpen: boolean; actions: PlayerContentActions;
-//   modifier?: Modifier }): UIElement;
+//   modifier?: Modifier; onDeckHeight?: (height: number) => void }): UIElement;
 // ```
 /**
  * Draws the production player screen, choosing the cover or unfolded layout from the available width.
@@ -244,6 +244,8 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110).
  * @param tabletopBandPx hinge band of tabletop posture in window pixels, or null when the device is not half-opened
  *     (E3). It is widened here to D110's crease floor, so no surface below sees a band thinner than the floor.
+ * @param onDeckHeight receives the transport deck's measured height in dp, which the caller needs to float the
+ *     feedback overlay above the deck (D29).
  */
 @Composable
 fun playerContent(
@@ -253,6 +255,7 @@ fun playerContent(
     modifier: Modifier = Modifier,
     creaseWidthPx: Float? = null,
     tabletopBandPx: TabletopBand? = null,
+    onDeckHeight: (Dp) -> Unit = { },
 ) {
     /** Whether the system is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isSystemInDarkTheme()
@@ -270,9 +273,21 @@ fun playerContent(
     ) {
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(color = canvas)) {
             if (isCoverLayout(maxWidth.value)) {
-                coverLayout(model = model, pickerOpen = pickerOpen, actions = actions, dark = dark)
+                coverLayout(
+                    model = model,
+                    pickerOpen = pickerOpen,
+                    actions = actions,
+                    dark = dark,
+                    onDeckHeight = onDeckHeight,
+                )
             } else {
-                unfoldedLayout(model = model, actions = actions, canvas = canvas, creaseWidthPx = creaseWidthPx)
+                unfoldedLayout(
+                    model = model,
+                    actions = actions,
+                    canvas = canvas,
+                    creaseWidthPx = creaseWidthPx,
+                    onDeckHeight = onDeckHeight,
+                )
             }
         }
     }
@@ -283,17 +298,22 @@ fun playerContent(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function CoverLayout(props: { model; pickerOpen; actions; dark }): UIElement {
+// function CoverLayout(props: { model; pickerOpen; actions; dark; onDeckHeight }): UIElement {
 //   return <Column>{topRow}{pickerOpen ? picker : list}{seam}{deck}</Column>;
 // }
 // ```
-/** Draws the folded cover layout as one column of top row, folder picker or track list, seam, and transport deck. */
+/**
+ * Draws the folded cover layout as one column of top row, folder picker or track list, seam, and transport deck.
+ *
+ * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
+ */
 @Composable
 private fun coverLayout(
     model: PlayerContentModel,
     pickerOpen: Boolean,
     actions: PlayerContentActions,
     dark: Boolean,
+    onDeckHeight: (Dp) -> Unit,
 ) {
     BackHandler(enabled = pickerOpen) { actions.onToggleFolderPicker() }
     /** Seam color for the dark or light theme. */
@@ -323,7 +343,19 @@ private fun coverLayout(
             )
         }
         seamLine(color = seam)
-        transportDeck(model = model.deck, actions = actions.deck)
+        // What:     `modifier = Modifier.reportsDeckHeight(...)` measures the deck the overlay clears.
+        // Why:      The deck owns the page's bottom edge here, so its own height is the distance the messages lift
+        //           (D29).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // <Deck ref={(deck) => onDeckHeight(deck.measuredHeight)} />
+        // ```
+        transportDeck(
+            model = model.deck,
+            actions = actions.deck,
+            modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight),
+        )
     }
 }
 
@@ -332,7 +364,7 @@ private fun coverLayout(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function UnfoldedLayout(props: { model; actions; dark }): UIElement {
+// function UnfoldedLayout(props: { model; actions; dark; onDeckHeight }): UIElement {
 //   return <Row><Column weight={1}>{foldersHeader}{rail}{seam}{deck}</Column>
 //     <Column weight={1}>{trackHeader}{list}</Column></Row>;
 // }
@@ -342,6 +374,8 @@ private fun coverLayout(
  *
  * Each pane provides the crease clearance of its own edge (E2, D110), so the text of the left pane ends before the
  * crease band and the text of the right pane starts after it, while backgrounds and containers span the band.
+ *
+ * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
  */
 @Composable
 private fun unfoldedLayout(
@@ -349,6 +383,7 @@ private fun unfoldedLayout(
     actions: PlayerContentActions,
     canvas: Color,
     creaseWidthPx: Float?,
+    onDeckHeight: (Dp) -> Unit,
 ) {
     /** Physical pixels per dp, which converts the physical crease clearance to dp. */
     val density: Float = LocalDensity.current.density
@@ -368,7 +403,11 @@ private fun unfoldedLayout(
                         .height(SECTION_GAP)
                         .background(color = canvas),
                 )
-                transportDeck(model = model.deck, actions = actions.deck)
+                transportDeck(
+                    model = model.deck,
+                    actions = actions.deck,
+                    modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight),
+                )
             }
         }
         paneClearanceProvider(clearance = rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)) {

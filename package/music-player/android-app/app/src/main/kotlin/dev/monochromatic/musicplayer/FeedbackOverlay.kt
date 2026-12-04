@@ -59,6 +59,7 @@ import androidx.compose.runtime.key
 // ```
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -176,6 +177,16 @@ private val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp
 // ```
 /** Maximum visible lines of message text before the text ends with an ellipsis. */
 internal const val FEEDBACK_TEXT_MAX_LINES: Int = 2
+
+// What:     `internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"` names one drawn message for tests.
+// Why:      The wiring tests measure a message's bottom edge to pin its distance above the transport deck (D29).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_MESSAGE_TAG = "feedback-message";
+// ```
+/** Test tag of one message's floating surface, whose bottom edge the overlay floats above the deck. */
+internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"
 
 // What:     `internal fun feedbackDismissDescription(kind: FeedbackKind): String` names the dismiss control for a kind.
 // Why:      Screen readers hear which message the dismiss control closes, so the two kinds read differently.
@@ -320,6 +331,7 @@ private fun feedbackMessageSurface(
     // container is a shadow and a fill; every child draws its own content color.
     Box(
         modifier = Modifier
+            .testTag(FEEDBACK_MESSAGE_TAG)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
             .background(color = container, shape = shape),
