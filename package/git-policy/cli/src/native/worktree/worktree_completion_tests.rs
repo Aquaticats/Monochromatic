@@ -576,8 +576,9 @@ mod a_commit_reads_each_corrected_copy_once {
         // `#!/bin/sh\nprintf '%s\n' "$*" >> '${log}'\ncase " $* " in\n  *" cat-file "*) exit 3 ;;\nesac\nexec ${REAL_GIT} "$@"\n`
         // ```
         let script: String = format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\ncase \" $* \" in\n  *\" cat-file \"*)\n    printf 'the object reader was asked: %s\\n' \"$*\" >&2\n    exit 3\n    ;;\nesac\nexec {REAL_GIT} \"$@\"\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\ncase \" $* \" in\n  *\" cat-file \"*)\n    printf 'the object reader was asked: %s\\n' \"$*\" >&2\n    exit 3\n    ;;\nesac\nexec {real_git} \"$@\"\n",
             log = log.display(),
+            real_git = crate::test_support::REAL_GIT,
         );
         crate::test_support::executable(shim.as_path(), script.as_bytes());
         // What: the context whose Git is the stand-in, with the in-process readers off.
