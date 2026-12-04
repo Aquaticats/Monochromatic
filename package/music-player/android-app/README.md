@@ -209,9 +209,23 @@ They cover the Compose call sites that no pure function can reach:
 - where the feedback overlay floats (D29, D83),
   in `FeedbackOverlayPlacementWiringTest` on the folded cover:
   an Undo message's bottom edge sits 16 dp above the transport deck's top edge,
-  and the deck and the track viewport keep every edge while the message is shown and after it is dismissed.
-  Both cases failed on the placement that put the overlay at the page's bottom edge:
-  the message's bottom edge was 232 dp below the deck's top edge there.
+  at the cover's text size and, in `theUndoMessageKeepsItsGapOnATallerDeck`, at the 1.5 text scale where the deck is
+  taller,
+  and the deck and the track viewport keep every edge while the message is shown and after it is dismissed,
+  and in `theFolderPickerKeepsItsBoundsWhileAMessageShows` so does the folder browser's own row with the picker open.
+  On the first-run pane, which draws no deck, `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` holds the message's
+  bottom edge 16 dp above the page's bottom edge, after the deck was measured on the player and the pane replaced it.
+  The two gap cases were shown failing on the placement that put the overlay at the page's bottom edge:
+  the message's bottom edge was 232 dp below the deck's top edge there,
+  which is the deck's 248 dp less the message's own 16 dp inset.
+  The taller-deck case was shown failing on a placement that used the cover deck's 248 dp as a constant:
+  the cover case passed it,
+  and on the taller deck the message's bottom edge landed 72 dp below the deck's top edge.
+  The two no-resize cases were shown failing on a stand-in placement that took the message's height out of the page
+  instead of floating it:
+  the deck's top edge rose 100 dp and the folder browser's bottom edge rose 100 dp.
+  The first-run case was shown failing on a placement that kept the deck's last measured height there:
+  the message floated 264 dp above the page's bottom edge instead of 16 dp.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
   a title that fits or fits nowhere keeps the word `Open`,
@@ -439,33 +453,37 @@ which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Pla
 widens to the floor and provides.
 
 Every other surface that draws text in the tabletop window moves its text out of the same band,
-and `TabletopTextCoverageWiringTest` pins one case per surface:
-the Search result list
+and `TabletopTextCoverageWiringTest` holds one case per surface it renders:
+`theSearchResultListHopsTheResultTheBandCuts` for the Search result list
 ([`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt),
 whose rows report their own text,
 because a title is centred in a row taller than its glyphs),
-the Search status block on the cover and in the inner pane
+`theSearchStatusBlockHopsItsOwnLine` for the Search status block on the cover and in the inner pane
 (the empty query,
 the unavailable source,
 the empty library and the no-match pane),
-the Settings form on the single page and in the wide form's list pane
+`theSettingsFormHopsTheRowTheBandCuts` for the Settings form on the single page and in the wide form's list pane
 ([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
 whose three headings and four rows are numbered as one run of children),
-the template editor on its page and in the wide form's right pane
+`theTemplateEditorHopsTheBlockTheBandCuts` for the template editor on its page and in the wide form's right pane
 ([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
 whose headings,
 preview rows,
 notes,
 field,
 field rows and reset button are numbered the same way),
-the Licenses list
+`theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
 ([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
-the first-run pane
-([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)),
-the feedback overlay
-([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
+and `theFirstRunPaneHopsTheCopyTheBandCuts` for the first-run pane
+([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)).
+The feedback overlay
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt))
 and the track menu
-([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)).
+([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt))
+move their text out of the band too,
+but no case renders either of them in a band:
+the class holds six cases,
+and none of them draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
@@ -504,11 +522,18 @@ the container is aligned to the bottom start edge of the page and padded
 and the messages inside it stay at their content width and left alignment.
 The deck reports its own height through `Modifier.reportsDeckHeight`
 (`playerContent` hands it up),
-because the deck takes its content height:
+because the deck takes its content height and never caps it:
 it grows when the mode control takes more rows or the text size grows,
-and a fixed offset would cover the mode control exactly in those cases.
-Above the deck,
-the `Undo` message used to cover the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
+and it grows **upward**,
+because the deck sits at the page's bottom edge and the mode control is its last group.
+`transportDeck` lays the deck out as the heading group,
+the seek row,
+then the controls group,
+whose stacked form ends with the mode control,
+so a fixed or stale offset is short by however much the deck grew and the message lands on the deck's top strip:
+the heading and the seek row.
+Before the overlay floated above the deck,
+the `Undo` message covered the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
 the Fold's cover display.
 
 The container floats over the page and reserves nothing in it,

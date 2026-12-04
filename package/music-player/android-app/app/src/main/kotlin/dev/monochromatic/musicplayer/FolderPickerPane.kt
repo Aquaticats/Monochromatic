@@ -27,8 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 
 // What:     `import androidx.compose.ui.platform.testTag` puts a name on a composable's node that a test can search
 //           for.
-// Why:      The folder browser has no other handle a wiring case can measure, and D83 names it beside the track list, so
-//           the case holds its bounds through this name while a message floats over the page.
+// Why:      The folder browser has no other handle a wiring case can measure, and D83 names it beside the track
+//           list, so the case holds its bounds through this name while a message floats over the page.
 //
 // In TS you'd write (pseudocode):
 // ```ts
