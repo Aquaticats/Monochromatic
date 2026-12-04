@@ -2600,6 +2600,10 @@ fn a_removal_says_the_refs_of_a_nested_repository_cannot_be_read_and_goes_on() {
     std::fs::create_dir(nested.as_path()).expect("the nested repository's directory");
     std::fs::write(nested.join(".git"), b"gitdir: ../gone/.git\n")
         .expect("the pointer of a nested working copy whose Git directory has gone");
+    // A working copy holds files beside its pointer, and it has to: the listing this record is made from leaves out a
+    //  directory that holds nothing but a `.git` (`--no-empty-directory`, measured on 2026-12-04 with Git 2.56.1).
+    std::fs::write(nested.join("tracked.txt"), b"a file of the nested working copy\n")
+        .expect("a file beside the pointer");
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let outcome: RemoveOutcome = run(
         &stand,
@@ -2665,13 +2669,15 @@ fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writ
         "an ordinary removal writes one line and no more: {written}"
     );
     let line: &str = lines[0];
-    let opening: &str = "{\"at\":\"";
+    // The time is written without quotes today, and this control holds that shape: the lines this record already writes
+    //  for other entries are not this round's to change.
+    let opening: &str = "{\"at\":";
     assert!(
         line.starts_with(opening),
         "the line begins with the time the removal ran: {line}"
     );
     let Some((at, rest)): Option<(&str, &str)> =
-        line[opening.len()..].split_once("\",\"worktree\":")
+        line[opening.len()..].split_once(",\"worktree\":")
     else {
         panic!("the line names the worktree after the time: {line}");
     };
