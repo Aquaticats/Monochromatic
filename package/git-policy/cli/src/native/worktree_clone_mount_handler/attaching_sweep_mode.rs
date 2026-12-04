@@ -110,27 +110,6 @@ impl SweepPlaces {
 }
 
 /// What:
-///  Run one sweep from the installed places,
-///  with this machine's live pool and the installed receipts and claims.
-/// Why:
-///  The ZED event and the boot unit both call this,
-///  so the route's own reads and its own places are decided once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const report = run();
-/// ```
-///
-/// # Errors
-/// The configuration,
-/// a failed prerequisite,
-/// the device,
-/// or nothing at all when the sweep ran and some clone refused.
-pub fn run() -> Result<String, String> {
-    return run_at(&SweepPlaces::installed());
-}
-
-/// What:
 ///  Run one sweep from the places it is given,
 ///  with the propagation step the release runs.
 /// Why:
@@ -143,7 +122,10 @@ pub fn run() -> Result<String, String> {
 /// ```
 ///
 /// # Errors
-/// Everything `run` refuses.
+/// The configuration,
+/// the propagation step,
+/// a failed prerequisite,
+/// or the device.
 pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
     // What: the propagation step one release run makes, which is the record place under `/run` and this boot's identifier.
     // Why: a mode takes the step as a value, so a control hands in its own and no run reads the step's places twice.
@@ -165,8 +147,7 @@ pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
 /// ```
 ///
 /// # Errors
-/// Everything `run` refuses,
-/// and a propagation step that refused.
+/// Everything `run_at` refuses.
 fn run_at_with_the_step(
     places: &SweepPlaces,
     step: &ThePropagationStep<'_>,

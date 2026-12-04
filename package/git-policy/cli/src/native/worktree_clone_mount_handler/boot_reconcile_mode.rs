@@ -123,28 +123,6 @@ impl ReconcilePlaces {
 }
 
 /// What:
-///  Run the boot reconciliation from the installed places.
-/// Why:
-///  Step 19's unit runs exactly this,
-///  so the mode's checks and its sweep and its readiness are one implementation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const report = run();
-/// ```
-///
-/// # Errors
-/// The configuration,
-/// a failed prerequisite,
-/// the device,
-/// or a readiness record the writer would not read back.
-pub fn run() -> Result<String, String> {
-    let places: ReconcilePlaces = ReconcilePlaces::installed();
-    let readiness: ReadinessFile = ReadinessFile::live();
-    return run_at(&places, &readiness);
-}
-
-/// What:
 ///  Run the reconciliation against the given places and readiness file,
 ///  with the propagation step the release runs.
 /// Why:
@@ -158,7 +136,11 @@ pub fn run() -> Result<String, String> {
 /// ```
 ///
 /// # Errors
-/// Everything `run` refuses.
+/// The configuration,
+/// the propagation step,
+/// a failed prerequisite,
+/// the device,
+/// or a readiness record the writer would not read back.
 pub fn run_at(
     places: &ReconcilePlaces,
     readiness: &ReadinessFile,
@@ -183,8 +165,7 @@ pub fn run_at(
 /// ```
 ///
 /// # Errors
-/// Everything `run_at` refuses,
-/// and a propagation step that refused.
+/// Everything `run_at` refuses.
 fn run_at_with_the_step(
     places: &ReconcilePlaces,
     readiness: &ReadinessFile,
