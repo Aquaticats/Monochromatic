@@ -27,6 +27,7 @@ import {
 } from './session-watch.ts';
 import { advanceStreak, } from './streak.ts';
 import type {
+  HookRunEnding,
   Limits,
   Metric,
   NotifyDesktop,
@@ -73,6 +74,10 @@ export type PassInputs = Readonly<{
    Limits of the session watch and of the host's memory.
    */
   sessionLimits: SessionLimits;
+  /**
+   The signal boundary and the mode the hook-run watch runs in, which a test hands a recording one instead of.
+   */
+  ending: HookRunEnding;
   /**
    Channel the desktop is told through when a session or the host's memory passes a limit; a pass never waits for it.
    */
@@ -255,6 +260,7 @@ export async function recordSessions({
         state: state.sessionWatch,
         paths: inputs.paths,
         limits: inputs.sessionLimits,
+        ending: inputs.ending,
         l: inputs.l,
         notify: inputs.notify,
       },),

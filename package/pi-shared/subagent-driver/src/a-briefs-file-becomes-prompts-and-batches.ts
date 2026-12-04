@@ -23,6 +23,7 @@ import {
   RoundFrameError,
   promptFromFrame,
 } from './frames-of-a-round.ts';
+import { batchListNameOf, } from './name-of-a-batch-list.ts';
 import type {
   Brief,
   BriefKind,
@@ -224,7 +225,10 @@ function writtenBriefOf({
    */
   const batchFile = join(
     request.runsFolder,
-    `batch-of-${request.day}-${brief.name}.json`,
+    batchListNameOf({
+      day: request.day,
+      batch: brief.name,
+    },),
   );
   return {
     name: brief.name,

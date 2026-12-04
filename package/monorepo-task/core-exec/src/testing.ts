@@ -133,6 +133,7 @@ export {
   runDailyUpdate,
   runGroup,
   runStep,
+  runSteps,
 } from './daily-update-run.ts';
 export {
   type CatalogEntry,
@@ -225,6 +226,14 @@ export {
   renderIssue,
 } from './daily-update-issue-text.ts';
 export { publishIssues, } from './daily-update-issue-publish.ts';
+export { heldToolMarker, } from './daily-update-held-tool-issue.ts';
+export {
+  firstWord,
+  heldToolOf,
+  NO_HELD_TOOL,
+  readUpdateReport,
+  THE_UPDATE_HELD_TOOLS_EXIT_CODE,
+} from './daily-update-update-report.ts';
 export {
   causeOf,
   firstErrorOf,

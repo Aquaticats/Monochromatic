@@ -162,7 +162,8 @@ export function holdingLineOf({
  count of its failed starts.
 
  The batch's list file name is not the held file's: the held file's content is the batch's name, and the file stays in the waiting
- folder so the next pass takes it again, until that count reaches the pass's bound and the entry is set aside.
+ folder so the next pass takes it again. No count sets an entry aside, so the count says how long the entry has been failing and nothing
+ more.
 
  @param batch - the batch list's name
 
@@ -172,13 +173,11 @@ export function holdingLineOf({
 
  @param failedStarts - how many of this entry's starts have failed, this one included
 
- @param bound - how many failed starts make the pass set it aside
-
  @returns the line
 
  @example
  ```ts
- const line = notStartedLineOf({ batch: 'a', heldFile: '98-a', reason: 'No such file or directory', failedStarts: 2, bound: 7 },);
+ const line = notStartedLineOf({ batch: 'a', heldFile: '98-a', reason: 'No such file or directory', failedStarts: 2 },);
  ```
  */
 export function notStartedLineOf({
@@ -186,15 +185,13 @@ export function notStartedLineOf({
   heldFile,
   reason,
   failedStarts,
-  bound,
 }: {
   readonly batch: string;
   readonly heldFile: string;
   readonly reason: string;
   readonly failedStarts: number;
-  readonly bound: number;
 },): string {
-  return `NOT STARTED: ${batch} (${reason}); its file ${heldFile} stays in the waiting folder (${String(failedStarts,)} of ${String(bound,)} failed starts)`;
+  return `NOT STARTED: ${batch} (${reason}); its file ${heldFile} stays in the waiting folder (${String(failedStarts,)} failed ${(failedStarts === 1) ? 'start' : 'starts'})`;
 }
 
 /**

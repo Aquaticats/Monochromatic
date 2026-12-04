@@ -79,7 +79,7 @@ pub struct ServeSettings {
     pub journal_restore_ceiling: Duration,
     /// What the service does when that directory is gone:
     /// the shipped one stops this service's own socket through the user manager
-    ///  (`service_units_of_removed_worktrees::stop_own_socket_when_the_worktree_is_gone`),
+    ///  (`service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_when_the_worktree_is_gone`),
     /// and a control passes its own,
     /// so the loop is checked without a manager.
     pub own_units_stop: fn(&str, &Path) -> bool,
@@ -100,7 +100,7 @@ impl ServeSettings {
             own_worktree_check: OWN_WORKTREE_CHECK,
             journal_restore_ceiling: START_CEILING,
             own_units_stop:
-                crate::service_units_of_removed_worktrees::stop_own_socket_when_the_worktree_is_gone,
+                crate::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_when_the_worktree_is_gone,
         };
     }
 }

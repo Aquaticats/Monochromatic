@@ -5,6 +5,10 @@ Documentation=file://%h/Monochromatic/package/claude-cpu-cap/daemon/README.md
 StartLimitIntervalSec=0
 
 [Service]
+# The one word that chooses what a hook run which makes no progress gets: `report` writes the line it would write and
+# signals nothing, and `end` ends the run with its descendants. It stays `report` until a day of report lines from every
+# real session has been read (README, "A hook run that makes no progress").
+Environment=CPU_WATCH_HOOK_RUN_MODE=report
 # The manager does not read the shell's PATH: `env` finds `node` on the user manager's own PATH, which
 # ~/.config/environment.d/ can extend, so the unit follows whichever Node the machine installs.
 ExecStart=/usr/bin/env node %h/Monochromatic/package/claude-cpu-cap/daemon/src/cpu-watch.ts

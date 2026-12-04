@@ -181,10 +181,14 @@ pub(crate) fn end_the_service(
 
 /// What:
 ///  Ends the service the note names,
-///  which is what a person's stop and a removed worktree's sweep do.
+///  and answers whether no service is left behind.
 /// Why:
-///   Both act on the service of this worktree,
+///   The start asks it after a scope of this session's manager made nothing answer,
+///  and the sweep of a removed worktree asks it too;
+///  both act on the service of this worktree,
 /// and the note's birth identity is what says the service is that one.
+///   A person's own stop reads the door's four answers instead (`end_the_service`),
+/// because it must tell "it was ended" from "its note names no process that is still running".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

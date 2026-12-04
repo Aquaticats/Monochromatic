@@ -312,9 +312,9 @@ fn the_binds(
 ///  it names the live places,
 ///  opens the store folder the route reads under root control,
 ///  and hands the live pool and readers to the gather.
-///  No command reaches it yet;
-///  the round that prints the report is the one that calls it
-///  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
+///  `doctor` calls this through `the_route_section`,
+///  once per run,
+///  and prints one line per check from what it answers.
 ///
 /// # Errors
 /// The route's own layout could not be named,

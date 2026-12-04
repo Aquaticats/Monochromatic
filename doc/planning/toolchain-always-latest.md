@@ -153,7 +153,9 @@ GitHub marks every `b`-numbered release a prerelease,
   so `@latest` resolves the unrelated `v0.9.0` release (one asset,
   no Linux build) and fails the whole
   `update` (probed 2026-11-07;
-  a failed lookup stops the lock from being written at all).
+  a failed lookup then stopped the lock from being written at all,
+  which a plain `update` no longer does:
+  it holds the tool and moves the rest).
   The comment beside the pin now says so.
   Fix-forward:
   the resolver needs an option that takes prereleases.
@@ -230,7 +232,7 @@ through the repository tasks.
   pagefind 1.5.2 to 1.6.0,
   betterleaks 1.9.0 to 1.10.0.
   The first run failed on the `llama.cpp` lookup and wrote nothing;
-  one failed lookup stops the whole write.
+  a failed lookup then stopped the whole write.
 - Machine-global lock (`mise run toolchain:update:global`,
   28 tools moved),
   among them rust nightly-2026-11-01 to

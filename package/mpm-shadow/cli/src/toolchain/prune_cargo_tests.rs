@@ -1618,6 +1618,12 @@ fn an_explicit_lock_file_that_does_not_exist_refuses_the_prune_and_deletes_nothi
     );
 }
 
+/// The controls of a lock row this build cannot read:
+/// the run stops before it deletes anything and names the file and the row,
+/// and a lock whose rows are whole still leaves the pass the copies of a tool no lock names.
+#[path = "prune_cargo_tests/a_lock_row_this_build_cannot_read_tests.rs"]
+mod a_lock_row_this_build_cannot_read_tests;
+
 /// The unit tests of the sentence about who removes a copy a `prune --toolchain` moved aside,
 /// held against each answer the judge of a hidden name's owner can give.
 #[path = "prune_cargo_tests/the_words_about_a_copy_moved_aside_tests.rs"]

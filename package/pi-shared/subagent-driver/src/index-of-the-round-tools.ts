@@ -32,18 +32,13 @@ export {
 export {
   type FailedStarts,
   type ReadFailedStarts,
-  batchInASetAsideRecord,
   failedStartsFileOf,
   failedStartsOf,
   failedStartsUnreadableLineOf,
   readsAsFailedStarts,
   removedFailedStarts,
-  setAsideAHeldFile,
-  setAsideFileOf,
-  setAsideLineOf,
-  setAsideMovedBackLineOf,
   wroteFailedStarts,
-} from './a-held-file-set-aside.ts';
+} from './a-held-files-failed-starts.ts';
 export {
   type TextOfAFile,
   parsedJSON,
@@ -206,6 +201,12 @@ export {
   resumePromptOf,
   roundStandingNow,
 } from './a-resume-of-one-ended-round.ts';
+export {
+  batchListNameOf,
+  batchListPatternOf,
+  batchListsCarrying,
+  batchNameOfAList,
+} from './name-of-a-batch-list.ts';
 export {
   type RoundEntryRequest,
   entryOfARound,
