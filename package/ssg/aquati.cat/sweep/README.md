@@ -252,6 +252,20 @@ and every loop it reports in this folder is one where the wait is the design:
 Each loop opens with `/* oxlint-disable eslint/no-await-in-loop -- <reason> */` and closes with its `oxlint-enable`,
 which is the shape `package/monorepo-task/cli/src/task-execution.ts` uses for the same rule.
 
+## Why the numbers a flag carries keep their parser
+
+`unicorn/prefer-number-coercion` asks for `Number(text)` and `Math.trunc(Number(text))` where
+`read-the-sweep-command-line.ts` reads `Number.parseInt(text, 10)`.
+The two do not read the same word.
+`parseInt` reads the digits a word opens with,
+so `--settle-ms 250ms` has always meant 250 ms here,
+and `1e3` has always meant one ms.
+`Number` reads the whole word,
+so `250ms` would become `NaN` and refuse a flag that used to be read,
+and `1e3` would become a thousand milliseconds.
+Both statements therefore keep `Number.parseInt`,
+with the rule disabled on that one statement and this reason beside it.
+
 ## Why the computed font size is read with `parseFloat`
 
 `unicorn/prefer-number-coercion` asks for `Number(style.fontSize)` where the probe reads

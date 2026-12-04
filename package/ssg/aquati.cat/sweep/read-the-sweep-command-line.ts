@@ -200,9 +200,17 @@ function numberOr({
     fallback: String(fallback,),
   },);
   /**
-   The text as a whole number, which an empty word never gives (`Number('')` is zero, not a number to sweep at).
+   The text as a whole number.
+
+   The digits a word opens with are what every flag here has always meant by its number, so a word that opens with
+   digits and goes on is read as those digits, and `Number` would read the whole word instead
+   (`sweep/README.md`, "Why the numbers a flag carries keep their parser").
    */
-  const value = text.trim() === '' ? Number.NaN : Math.trunc(Number(text,),);
+  /* oxlint-disable-next-line unicorn/prefer-number-coercion -- a flag's word has always been read as the digits it opens with, where Number() reads the whole word: 250ms is NaN there and 1e3 is a thousand */
+  const value = Number.parseInt(
+    text,
+    10,
+  );
   if (Number.isNaN(value,)) throw new Error(`${flag} needs a whole number, not ${text}`,);
   return value;
 }
@@ -238,13 +246,13 @@ function numbersOr({
   return text.split(',',)
     .map(function asNumber(part,) {
     /**
-     The part without the spaces a comma-separated list may hold around a number.
+     The part as a whole number, read as the digits it opens with, exactly as a single number flag is read.
      */
-      const trimmed = part.trim();
-    /**
-     The part as a whole number, which an empty part never gives.
-     */
-      const value = trimmed === '' ? Number.NaN : Math.trunc(Number(trimmed,),);
+      /* oxlint-disable-next-line unicorn/prefer-number-coercion -- one member of a list is read the way a single flag's word is, and Number() would read the whole part: 250ms is NaN there */
+      const value = Number.parseInt(
+        part.trim(),
+        10,
+      );
       if (Number.isNaN(value,)) throw new Error(`${flag} needs whole numbers, not ${part}`,);
       return value;
     },);
