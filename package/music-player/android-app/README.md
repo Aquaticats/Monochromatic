@@ -495,7 +495,7 @@ The transient feedback messages
 `Copy filename` and `File details` copies,
 the `Move to trash` Undo,
 and the two-line errors)
-float over the track list,
+float over the list,
 not at the player's bottom edge (D29, D83).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
@@ -518,7 +518,8 @@ expires or is dismissed (D83).
 On the first-run pane,
 which draws no deck,
 the overlay keeps the 16 dp bottom edge instead.
-On the unfolded screen with a crease it spans the left pane only and ends before the crease band (E2, D110),
+On the unfolded screen with a crease it spans the left pane only, over that pane's folder list,
+and ends before the crease band (E2, D110),
 and its message hops whole past the tabletop band (E3).
 
 ## Keyboard and focus
