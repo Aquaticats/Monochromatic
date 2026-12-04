@@ -32,7 +32,7 @@ use crate::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktre
 use crate::worktree_removal_second_look::{
     SecondLook,
     nested_worktree_reason,
-    why_the_worktree_stays,
+    why_the_worktree_stays_and_the_programs_it_went_past,
     worktrees_inside,
 };
 use crate::worktree_remove::{
@@ -215,10 +215,15 @@ pub(crate) enum Examined {
 ///  (`remove_the_worktree_of`).
 ///  The `operations` are the kernel and Git a control replaces,
 ///  exactly as `worktree_remove.rs` lets a control replace them for the person's own removal.
+///  `past` collects the name the kernel shows for each listed program the proof went past,
+///  which the sweep prints beside its line about this worktree (issue 6321):
+///  the proof reads the process table once,
+///  and a second walk for the words could meet a different table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// examineAndRemove(place, registration, registered, operations)
+/// const past: string[] = [];
+/// examineAndRemove(place, registration, registered, operations, past)
 /// ```
 pub(crate) fn examine_and_remove(
     place: &LandedPlace<'_>,
@@ -226,6 +231,7 @@ pub(crate) fn examine_and_remove(
     one: &RegisteredWorktree,
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
+    past: &mut Vec<String>,
 ) -> Examined {
     if !added_by_the_wrapper(one.admin.as_path(), one.worktree.as_path()) {
         return Examined::Unproven;
@@ -246,7 +252,12 @@ pub(crate) fn examine_and_remove(
         proc_root: place.proc_root,
         source: place.current_root,
     };
-    if let Some(why) = why_the_worktree_stays(&look, one.worktree.as_path(), one.admin.as_path()) {
+    if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
+        &look,
+        one.worktree.as_path(),
+        one.admin.as_path(),
+        past,
+    ) {
         return Examined::Kept(why);
     }
     let removal: Attempt = remove_here_or_hand_over(place, told, operations, one);

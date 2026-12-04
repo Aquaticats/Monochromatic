@@ -7127,15 +7127,24 @@ each left open by a record:
 - the moment of the migration, and whether and when this machine reboots
   (`cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
   "The moments everything stops");
-- the mount and unmount waits, and step 22's other values
-  (`PROVISIONAL_MOUNT_REQUEST_DEADLINE` is 30,000 ms at `mount_request_wait.rs:66`
-  and step 9's unmount has no constant of its own);
-- whether the three forced waits, set as the session's picks, stand;
 - whether the propagation service and its drop-in stay, which its decision takes
   "provisionally: it is dropped if the guest measurement shows that it misses a replacement typed by hand
   or that it loops"
   (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
   "Which triggers the route adds").
+
+The session determines the route's values,
+by the owner's instruction of 2026-12-04 to determine magic numbers itself and to prefer none
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`):
+the mount and unmount waits and step 22's other values
+(`PROVISIONAL_MOUNT_REQUEST_DEADLINE` is a typed 30,000 ms at `mount_request_wait.rs:66`,
+and step 9's unmount has no constant of its own),
+and whether the three forced waits stand.
+For each,
+a wait bounded by progress or read from the program that owns it comes before a typed number,
+and a number that stays cites a guest measurement beside it.
+The read-only round of 2026-12-04 listed these under the owner's decisions;
+the instruction is newer than the records it read.
 
 The shortest order to a person's add taking the route here:
 the six code pieces, merged and carried by a release and installed;
@@ -10276,8 +10285,11 @@ and a copy that ended always leaves its record.
       hold the failed tool,
       move the rest,
       and give that outcome a status of its own;
-      its round is queued,
-      and a round for the daily update's reading of that status follows it.
+      its round merged as `a93a777561`,
+      `mpm-shadow` `0.2.7-alpha.34` carries it (published 2026-12-04, installed here by moving its lock row alone),
+      and a held tool ends the update with status 3.
+      Until the queued round for the daily update's reading of that status merges,
+      the nightly run reads status 3 as a failed step and still lands nothing.
       The commit service rebuild of issue 6386:
       merged are `9594600752`,
       the process note as `d6c43b2950`,
@@ -10293,8 +10305,22 @@ and a copy that ended always leaves its record.
       Nobody has run the whole `source_guard` module or the layout lint on `main` since `6a2ecdda93`:
       every wrapper merge after it ran them on its own branch,
       and several landed on trees nobody built.
-      A round runs them on `main`'s tip and mends what a list or a placement mends,
-      and a green run of both on the release's tip is a condition of the wrapper's next alpha.
+      A round ran them on `main`'s tip on 2026-12-04:
+      no guard is red,
+      and the layout lint's findings are those that already stood at `6a2ecdda93`
+      (the folder links that the crate split untangles,
+      files over the line limit,
+      and a lint library that does not build against the pinned nightly,
+      issue 6766);
+      no wrapper merge since brought one.
+      So the wrapper's next alpha asks for the guards green on the release's tip
+      and no layout finding beyond those.
+      The gate after `0.6.1-alpha.61` ended red and incomplete:
+      a signal ended its suite after a test of the forced removal's stop stage failed,
+      and a test of a commit's shadow tree failed only in the gate's container;
+      `package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.61-2026-12-04.md` holds the run,
+      a round is queued on each of the two,
+      and the next alpha also waits for a gate that runs to its last test.
       Issue 6358,
       the cost of a commit of thousands of files:
       a round's four mends merged as `4530203451`,
@@ -10389,8 +10415,8 @@ and a copy that ended always leaves its record.
       and close the issue with the evidence;
       when the watcher's round has merged,
       have its drafted question read by a gate reader and put the two values to the owner;
-      when the round on issue 6917 has merged,
-      brief the daily update's reading of the new status;
+      when the daily update's round on a held tool's status has merged,
+      read the first real night after it;
       read the first pass of the `cargo-shadow` cleanup;
       brief one small `mvm` round for the sentence `run_in_vm` owes when its machine is gone;
       draft the questions still owed

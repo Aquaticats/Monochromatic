@@ -286,24 +286,38 @@ pub fn sweep_landed_worktrees(
         if !place.registered_before.holds(one.admin.as_path()) {
             continue;
         }
-        match examine_and_remove(place, &told, one, registered.as_slice(), &LinuxOperations) {
+        // The programs this candidate's proof went past whose working folders the kernel hides: the removal goes on
+        // past them, and the notice names each one beside the line about this worktree (issue 6321).
+        let mut past: Vec<String> = Vec::new();
+        match examine_and_remove(
+            place,
+            &told,
+            one,
+            registered.as_slice(),
+            &LinuxOperations,
+            &mut past,
+        ) {
             Examined::Removed => sweep.removed.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.clone(),
+                past_programs: past,
             }),
             Examined::RemovedAround(left) => sweep.removed_around.push(RemovedAroundWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.clone(),
                 left,
+                past_programs: past,
             }),
             Examined::EmptiedAround => sweep.removed_emptied.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.clone(),
+                past_programs: past,
             }),
             Examined::Unfinished(report) => sweep.unfinished.push(UnfinishedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.clone(),
                 report,
+                past_programs: past,
             }),
             Examined::Refused(report) => sweep.refused.push(KeptWorktree {
                 worktree: one.worktree.clone(),
@@ -314,6 +328,7 @@ pub fn sweep_landed_worktrees(
                 worktree: one.worktree.clone(),
                 branch: branch.clone(),
                 record,
+                past_programs: past,
             }),
             Examined::Kept(why) => sweep.kept.push(KeptWorktree {
                 worktree: one.worktree.clone(),
