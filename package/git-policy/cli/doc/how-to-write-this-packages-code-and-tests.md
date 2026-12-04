@@ -2266,8 +2266,13 @@ so one control of the library's target cannot do its work there:
 - `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
   which asks for a ZFS fixture root.
 
-It does not skip,
-and the whole-library run recorded below failed it.
+The action's own script states the absence
+(`bin/native-rented-machine-command.ts` exports `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1` beside the fixture root),
+because the root a rented machine prepares is its own btrfs filesystem and never a ZFS dataset,
+as `native:test:host:btrfs` states it for its btrfs root.
+So the control prints one `ZFS CONTROL NOT RUN: ...` line and passes there,
+and a run that stated nothing would fail it with the filesystem it found.
+The whole-library run recorded below failed it because that run stated nothing.
 
 Measured on 2026-12-01,
 a rented machine's kernel answers by image:
@@ -2307,7 +2312,9 @@ The executable's own target has eight such controls on the same machine:
 
 - eight ask for a ZFS fixture root,
   which a machine with no pool cannot give them,
-  and each fails with the directory it found and the variable that would acknowledge the absence:
+  and each prints its `ZFS CONTROL NOT RUN` line and passes where the run states the absence,
+  which the rented actions' own script does;
+  a run that states nothing fails each with the directory it found and the variable that acknowledges the absence:
   `worktree_clone_zfs::a_dataset_without_block_cloning_ends_in_gits_checkout_not_a_byte_copy`,
   `worktree_clone_zfs::a_destination_on_the_second_dataset_is_refused_and_git_fills_the_worktree`,
   `worktree_clone_zfs::a_different_key_cross_dataset_pair_does_not_qualify`,
@@ -2534,8 +2541,11 @@ which holds each failing assertion and both arms after):
   so neither rung serves an add",
   and that held on the ZFS fixture root only through the mean-file limit a clean source takes there,
   which the project gives no btrfs root.
-  The fixture now carries one tracked file with an uncommitted change,
-  which the clone rung's changed-path cut declines on every filesystem,
+  The fixture carries more changed tracked paths than the clone rung's changed-path cut allows on the
+  fixture root's own filesystem,
+  asked of the build's own cut (`a_source_the_cut_declines`),
+  because one tracked file was declined only while that cut was a quarter of the tracked paths everywhere,
+  and the floor of 500 the cut took on 2026-12-02 (`58ecc42008`) serves it,
   so Git's own checkout is the line the stand-in records;
 - `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned` was reached where the clone rung
   has no whole-tree limit at all,

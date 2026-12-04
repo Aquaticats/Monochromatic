@@ -3930,6 +3930,21 @@ with the same force:
   an entry,
   or any other result of the lookup,
   leaves the removal to Git.
+- No process stands in the worktree,
+  and none holds a file open inside it,
+  unless the person passed `-f` or `--force`.
+  A build,
+  an agent's session or a pager that stood there keeps running with a folder that is gone,
+  and the program fails the moment it opens a file,
+  so the removal refuses before anything is handed to Git or destroyed,
+  names the process by its number and its program,
+  and says that nothing was removed and that `--force` takes the folder anyway
+  (`process_seen_working_inside` in `src/native/worktree/worktree_process_inside.rs`).
+  Only the two answers the kernel showed are asked here:
+  the answers about a process this account cannot see into are guesses,
+  and their advice ("end that program") names a program the kernel will not show.
+  A process that hides its working folder and opened a file in the worktree after it was made is the miss the same
+  module names.
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless the person passed `-f` or `--force`.
   Git's own removal makes that proof only when the force is zero
@@ -3988,8 +4003,9 @@ with the same force:
   the
   destroy cannot take such a worktree whatever the person asks,
   and Git's removal would take the files inside it.
-  A subvolume below the root whose name is `cli-git-deleting-<16 lowercase hexadecimal digits>`
-  and which is a subvolume
+  A subvolume below the root whose name is `cli-git-deleting-<16 lowercase hexadecimal digits>`,
+  which is a subvolume,
+  and whose own id those digits spell
   is this program's own:
   a removal that renamed a nested worktree's subvolume inside the folder it held left it there,
   and the outer
@@ -3997,8 +4013,13 @@ with the same force:
   with a record of its own
   (`src/native/worktree/worktree_removal_takes_its_pending_deletions.rs`),
   because a name is no proof of what stands at it:
-  an entry of that shape that is no subvolume is somebody else's and is treated with every other
+  an entry of that shape that is no subvolume,
+  and one whose digits name another subvolume than the one standing there,
+  is somebody else's and is treated with every other
   volume below the root.
+  A destroy cannot be undone,
+  and a person can read a subvolume's id and name a directory after it,
+  so the name alone never makes a directory this program's.
   The proof is made again after a destroy the kernel refused,
   because a worktree can be added below this one
   in the moments between the walk and the call,
@@ -4619,9 +4640,17 @@ pass emptied.
 A record this build cannot read proves nothing and is left for the build that wrote it,
 a record whose registration is gone is dropped by the next removal,
 and a record that cannot be written costs that finish and never the removal.
-Every entry the pass removes is removed by `take` in that file,
-which is where the log of what a removal deletes joins it
-(`removal-refuses-a-worktree-a-process-works-in-and-logs-each-ignored-file-it-deletes`).
+Every entry a removal takes is named in the repository's own log before anything of it goes:
+`monochromatic-git-policy-cli-worktree-deletions.jsonl` in the common Git directory holds one line for each entry
+Git's own ignore rules hide,
+from `git ls-files --others --ignored --exclude-standard --directory`,
+so a whole ignored directory is one entry and its files are not listed one by one
+(`src/native/worktree/worktree_removal_deletions.rs`).
+A line is written before the deletion,
+so a removal killed in between leaves a record naming entries that may still stand there,
+and a record that cannot be written costs the record and never the removal.
+A removal this wrapper hands to Git writes no line:
+Git deletes that worktree itself.
 
 When the pass ends the removal looks again through the descriptor it holds:
 a volume that went away while the pass ran leaves a tree that is now empty,
@@ -7306,8 +7335,9 @@ takes one of two routes on its kind of holder:
   and its report names the unit it stopped and the `systemctl --user start` line
   that starts it again,
   which the journal keeps as one `unit-stopped` entry of the same words.
-  A locked holder that is a task of the unit the command itself runs in is refused by
-  name instead,
+  A locked holder that is a task of the unit the command itself runs in is refused,
+  with the holder named and the same `git worktree remove --force --force` line
+  the refusal for the command's own shell prints,
   so the stop is never made for the unit the removal runs in.
   The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
@@ -7943,6 +7973,47 @@ and stops no command;
 a receipt of an act that finished says nothing,
 and neither does a receipt of a nonce the plan does not record,
 which is how one run's answer to a reused clone name is told from this plan's.
+A removal that went on in that child and finished is named by a record of its own,
+because its report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+The command writes one small record when it hands the removal on,
+under the slot's name in the same `forced-acts` folder,
+in the plain four-line grammar `handed-on-removal v1`,
+and the child adds,
+before it ends,
+whether the report it kept names something a person still has to act on,
+read from the report's own fields (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+`TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
+Three commands print that answer as one line naming the slot and the file the report stands in,
+and each goes on:
+`git worktree add <slot>`,
+which reads the record before it writes the binding of the clone it fills and ends the record after its last step that can refuse,
+`git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+and `git monochromatic-git-policy-cli settle-worktree-clone-record`,
+which read it before they run (`src/native/worktree_clone_add_route/add_route_run.rs`,
+`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+A finish whose report names nothing a person has to act on prints nothing,
+a record whose removal has not finished prints nothing,
+and a record whose clone is not the clone the slot's own binding names is another clone's work and is not read as this slot's,
+while a slot whose removal took its binding has no clone and its record is the only trace it has.
+The record's key is the slot's name,
+so one file per slot name stands:
+a later hand-over of the same name replaces it,
+and the add of that slot removes it.
+A record that stands and cannot be read is said to be so,
+with the file and the reader's own reason,
+and stops nothing,
+because such a file may be the only thing that says work is left.
+What a report names a person has to act on is a snapshot the plan recorded and this run did not destroy,
+a clone's head destroy that is not proved gone,
+a registration,
+an underlay folder or a managed lock the settle did not remove or release,
+an origin cleanup record that stands blocked or could not be read,
+the one snapshot a clone the pool did not prove left behind,
+a plan that still stands,
+a claim that was not released,
+and a snapshot name this run asked for and did not destroy;
+a bookmark that went with the clone's head and a namespace read the fresh scans could not finish are a
+loss the report states and no task.
 Nothing is stored to say the line was shown:
 no file under the receipts folder or the plan folder is written,
 moved or rewritten
@@ -8062,7 +8133,7 @@ and a state that prevents the command exits `1`.
   these three that no command of this release leaves,
   and the project chose that refusal with the owner's veto open.
 
-### The removal guard leaves out the command's own chain of parents (2026-11-14, answered by 18:19-05:00)
+### The removal guard counts the command's own process (2026-11-14, answered by 18:19-05:00)
 
 Asked what the wrapper does when a removal is run where it cannot read other processes' working folders
 (inside an unprivileged user namespace,
@@ -8073,9 +8144,24 @@ stop counting the command's own chain of parents;
 stop counting every process it cannot read),
 the owner chose "Skip own parent chain".
 
-- The guard that refuses to remove a worktree a process works in leaves out the wrapper's own process and each of its parents,
-  and no other process.
-- What stays:
+- This release does not leave them out.
+  The guard that refuses to remove a worktree a process works in counts the command's own process and
+  each of its parents like every other one,
+  and the reason it gives for its own process is its own words:
+  "this command is working in it,
+  because it was started in that folder"
+  (`this_command_working_in_the_folder_keeps_it` in `src/native/worktree/worktree_process_inside_tests.rs`,
+  whose doc gives the defect the skip would bring back:
+  skipping the command's own number removed that folder,
+  which a cross-vendor audit of the landed sweep
+  reproduced).
+  So a removal typed from inside the worktree it names keeps that worktree,
+  and a person removes it from a folder outside it.
+  The owner's answer was given to a branch that builds the skip;
+  making this release match it is a decision the owner has not taken,
+  because it re-opens a defect a review reproduced,
+  and until it is taken this paragraph records what the code does.
+- What stays either way:
   a process that is not one of those parents and whose working folder cannot be read still keeps its worktree.
 - The cost that was put to the owner with the option:
   a parent whose working folder is the worktree loses that folder when the removal goes through.
@@ -25254,6 +25340,15 @@ for the preparation,
 and "Nothing in the repository changed."
 for the capture.
 Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
+The preparation's question stands at the start of each read that builds what the commit lands,
+not once before them,
+so a copy that goes after one question is still refused by the read it was asked for
+(`the_private_index_or_refuse` in the same file):
+the change list the service builds the commit from,
+the intended tree,
+the diff-index listing the commit carries,
+and the tree an amendment records,
+whose read is the same `write_private_tree` the intended tree is written by.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,
 while the time since its first build is under the ceiling;

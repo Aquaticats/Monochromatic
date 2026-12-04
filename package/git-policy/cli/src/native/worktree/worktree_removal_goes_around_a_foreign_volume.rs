@@ -47,13 +47,26 @@ use crate::subvolume_remove_around::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume_remove_walk::Boundary;
+use crate::subvolume_remove_walk::{
+    Boundary,
+    find_boundary_below_except,
+};
+use crate::worktree_removal_clears_the_ahead_pool::data_folders;
 use crate::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,
     items,
 };
+use crate::worktree_removal_holds_the_worktree::Held;
 use crate::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
-use std::path::Path;
+use crate::worktree_remove_registry::Registration;
+use crate::worktree_remove_reports::{
+    registration_volume_report,
+    unwalkable_registration_report,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The record a removal leaves for a later command,
 /// and the words that command shows for it.
@@ -149,6 +162,58 @@ pub fn around_incomplete_report(
         items = items(left),
         prune = prune
     );
+}
+
+/// What:
+///  The report of a removal a volume this program does not own stands in the way of,
+///  or nothing when the registration it is about to empty can be.
+/// Why:
+///   The registration is emptied after the destroy,
+///  and that emptying refuses a nested subvolume,
+///  so a volume this program does not own inside it would leave the files gone and the
+///  registration stuck,
+///  with a notice on every later command.
+///  It is proved before the destroy,
+///  while the worktree and every file of it are still there,
+///  so the person reads what stands in the way instead of a removal that cannot finish.
+///  This program's own folders there are left out of the proof:
+///  the clear that ran before it emptied their pools,
+///  a fill that made a pool of its own in the moments since is this program's as well,
+///  and it is taken before the destroy rather than refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = aVolumeItCannotTake('/x/y', registration, held); // string | undefined
+/// ```
+pub(crate) fn a_volume_it_cannot_take(
+    target: &Path,
+    registration: &Registration,
+    held: &Held,
+) -> Result<(), String> {
+    // What: the two folders of the registration that hold the snapshots one add made ahead
+    //       of another, which the proof below leaves out.
+    // Why:  a pool that made itself in the moments since the clear is this program's, not a
+    //       stranger's, and it is taken before the destroy rather than refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const own = dataFolders(registration.admin);
+    // ```
+    let own: [PathBuf; 2] = data_folders(registration.admin.as_path());
+    let except: [&Path; 2] = [own[0].as_path(), own[1].as_path()];
+    return match find_boundary_below_except(&held.admin, registration.admin.as_path(), &except) {
+        Ok(None) => Ok(()),
+        Ok(Some(found)) => Err(registration_volume_report(
+            target,
+            registration.admin.as_path(),
+            &found,
+        )),
+        Err(error) => Err(unwalkable_registration_report(
+            target,
+            registration.admin.as_path(),
+            error.to_string().as_str(),
+        )),
+    };
 }
 
 /// Words and records of a removal that went around a volume stay under the release's own readers.

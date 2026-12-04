@@ -236,7 +236,60 @@ export type SessionLimits = Readonly<{
 }>;
 
 /**
- What one pass saw of one Claude Code process: how many descendants it holds, how much they hold, and its oldest hook run.
+ What one pass saw of one session's hook runs: the oldest run its test judged, or why it judged none.
+
+ The states a session without a judged run can be in are kept apart, because a person reading an alert line acts differently
+ on each: no run is open, this host cannot tell a hook run from a tool command at all, or a child that started late enough to
+ be one had a `cgroup` line that could not be read, so its age was never judged.
+ */
+export type HookRunReading =
+  | Readonly<{
+    /**
+     The oldest run the test judged.
+     */
+    state: 'oldest';
+    /**
+     Process id of that hook run.
+     */
+    pid: number;
+    /**
+     Program the run is, by its executable's base name or the kernel's own name for it.
+     */
+    program: string;
+    /**
+     How long it has lived, in seconds.
+     */
+    ageSeconds: number;
+  }>
+    | Readonly<{
+      /**
+       Every direct child of the session was judged, and none was a hook run.
+       */
+      state: 'none-open';
+    }>
+    | Readonly<{
+      /**
+       This host has no tool cgroup, so no child is judged by its age.
+       */
+      state: 'host-cannot-tell';
+      /**
+       Last component of the tool cgroup's path, the directory this host lacks.
+       */
+      toolCgroupLeaf: string;
+    }>
+    | Readonly<{
+      /**
+       No run was judged, and children that started late enough to be one had a `cgroup` line that could not be read.
+       */
+      state: 'children-not-classified';
+      /**
+       How many of the session's direct children were never judged.
+       */
+      children: number;
+    }>;
+
+/**
+ What one pass saw of one Claude Code process: how many descendants it holds, how much they hold, and its hook runs.
  */
 export type SessionReading = Readonly<{
   /**
@@ -265,22 +318,9 @@ export type SessionReading = Readonly<{
    */
   outsideToolResidentMib: number;
   /**
-   The oldest hook run among the descendants; absent when none is old enough to tell or none can be told from a tool command.
+   What this pass saw of the session's hook runs: the oldest run the test judged, or why it judged none.
    */
-  oldestHookRun?: Readonly<{
-    /**
-     Process id of that hook run.
-     */
-    pid: number;
-    /**
-     Program the run is, by its executable's base name or the kernel's own name for it.
-     */
-    program: string;
-    /**
-     How long it has lived, in seconds.
-     */
-    ageSeconds: number;
-  }>;
+  hookRun: HookRunReading;
 }>;
 
 /**

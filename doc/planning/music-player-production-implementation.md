@@ -3255,8 +3255,7 @@ the next free one is D131.
   the Android gallery was retaken headful on
   2026-10-14 from `e02e74edec` (only the track menu image changed visibly and was replaced;
   the other seven differ by
-  4 to 7 px row offsets and were kept;
-  see `doc/handover/music-player-readme-and-gallery.md`).
+  4 to 7 px row offsets and were kept).
   The ring capture
   emulator ran with `-no-window` on the host GPU,
   which the rule under `Mistakes made in this effort, and what corrected them` bans.

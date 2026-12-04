@@ -71,8 +71,7 @@ parity being the human's ruling (R5):
 - Tests:
   `src/ui_search_restyle_tests.rs` (thirteen window tests on the software renderer) and the updated row case in
   `src/ui_focus_ring_pages_tests.rs`.
-- `desktop-search-light.png` and `desktop-search-dark.png` were retaken from the release build of the branch
-  (`doc/handover/music-player-readme-and-gallery.md`).
+- `desktop-search-light.png` and `desktop-search-dark.png` were retaken from the release build of the branch.
 - Unverified:
   macOS,
   Windows,

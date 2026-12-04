@@ -9,6 +9,7 @@ use anyhow::Context;
 /// the re-executed test helpers,
 /// and timing that the moved bus code no longer brings in.
 use std::{
+    borrow::Borrow,
     process::Command,
     sync::mpsc,
     time::Duration,
@@ -80,6 +81,114 @@ fn private_portal_serves_dark_scheme_through_read_all() -> anyhow::Result<()> {
         .get(COLOR_SCHEME_KEY)
         .context("ReadAll omitted color-scheme")?;
     assert_eq!(value.downcast_ref::<u32>()?, 1);
+    return Ok(());
+}
+
+/// Peels the variants off one read reply and counts them.
+///
+/// Both read methods answer a variant holding the setting,
+///  so the reply body's own `v` is what
+/// the client's deserialization consumes in both cases;
+///  what this counts is therefore the
+/// variants *inside* that reply.
+///  The deprecated `Read` holds one more than `ReadOne`,
+///  because
+/// `xdg-desktop-portal` 1.22.1 does (`busctl call` on the host portal answers `v v u 1`
+/// for `Read` and `v u 1` for `ReadOne`),
+///  and libadwaita 1.10 unwraps both layers of
+/// `Read`'s body before it reads the setting.
+fn variant_layers(value: &OwnedVariant) -> usize {
+    // What:     `Borrow::borrow(value)` lends the borrowed `Variant` inside the owned
+    //           `OwnedVariant`. `Borrow` is the standard-library trait for lending a reference
+    //           to a value another type owns (its sibling `AsRef` lends one for a conversion).
+    // Why:      A location expression can look inside a variant, and an owned one only yields
+    //           its contents through this borrow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let current = value;
+    // ```
+    let mut current: &Variant<'_> = Borrow::borrow(value);
+    // What:     A counter of the variants met, starting at none.
+    // Why:      The caller compares the two reads by this number.
+    let mut layers: usize = 0;
+    // What:     `while let Variant::Variant(wrapped) = current` repeats while the value at hand
+    //           is itself a variant, binding the value it wraps. A plain `if let` would peel
+    //           only one layer. `wrapped` is `&Box<Variant>`; assigning it to `current` needs
+    //           the box reached through its reference.
+    // Why:      The reply's wrapping is what this function measures, so it follows every layer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (current.kind === 'variant') { layers++; current = current.value; }
+    // ```
+    while let Variant::Variant(wrapped) = current {
+        // One more wrapper was found.
+        layers += 1;
+        // Step in to the wrapped value.
+        current = wrapped;
+    }
+    // What:     `return layers;` hands the count back to the caller. The repository's clippy
+    //           configuration wants the word spelled out instead of a bare tail expression.
+    // Why:      The assertions read one number per read method.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return layers;
+    // ```
+    return layers;
+}
+
+/// Confirms the deprecated `Read` carries the setting inside two variants and `ReadOne` in one.
+#[test]
+fn deprecated_read_wraps_the_setting_in_a_second_variant() -> anyhow::Result<()> {
+    let portal = start_portal(ColorSchemePreference::Dark)?;
+    let connection = crate::bus_test_client::connect(portal.bus_address())?;
+    let proxy = crate::bus_test_client::Proxy::new(
+        &connection,
+        PORTAL_BUS_NAME,
+        PORTAL_OBJECT_PATH,
+        "org.freedesktop.portal.Settings",
+    )?;
+    // What:     The reply of each read method for the same setting.
+    // Why:      The two must differ in exactly one variant layer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = proxy.call('Read', [NAMESPACE, KEY]);
+    // const readOne = proxy.call('ReadOne', [NAMESPACE, KEY]);
+    // ```
+    let read: OwnedVariant = proxy.call("Read", &(APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY))?;
+    let read_one: OwnedVariant = proxy.call("ReadOne", &(APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY))?;
+    // What:     The setting, with no variant around it inside the reply.
+    // Why:      A layer count of zero here is the control: the counter does see a bare setting, so
+    //           the one below is the extra wrapper and not a counter that always finds one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(countVariants(readOne), 0);
+    // ```
+    assert_eq!(variant_layers(&read_one), 0, "ReadOne answered {read_one:?}");
+    // What:     The reply of the deprecated `Read`: the setting inside one more variant. The third
+    //           argument shows both replies when the count differs.
+    // Why:      This is the layer libadwaita's second unwrap expects, and the reason a GTK 4 client
+    //           drew no window before it existed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(countVariants(read), countVariants(readOne) + 1);
+    // ```
+    assert_eq!(variant_layers(&read), 1, "Read answered {read:?}");
+    // The setting every layer holds is the scheme this portal serves, so two layers around
+    // nothing would not pass.
+    assert_eq!(
+        read.downcast_ref::<u32>()?,
+        ColorSchemePreference::Dark.portal_value()
+    );
+    assert_eq!(
+        read_one.downcast_ref::<u32>()?,
+        ColorSchemePreference::Dark.portal_value()
+    );
     return Ok(());
 }
 

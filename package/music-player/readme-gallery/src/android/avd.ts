@@ -43,8 +43,8 @@ import { pathExists, } from '@monochromatic-dev/music-player-desktop-e2e/ts/file
 import type { AndroidDevice, } from './setups.ts';
 
 /**
- The AVD every copy is made from: the one AVD this machine's SDK lists, recorded in
- `doc/handover/music-player-readme-and-gallery.md` ("Android captures").
+ The AVD every copy is made from: the one AVD this machine's SDK lists, named in `../README.md`
+ ("The Android setups").
  */
 export const OWNED_AVD_NAME = 'Pixel_9_Pro_Fold';
 

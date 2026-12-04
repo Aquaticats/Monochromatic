@@ -5,7 +5,9 @@
 //!  one for a locked holder,
 //!  one for the holders a two-force removal reaches the forced act with,
 //!  and the one a command prints when its own control-group line names no unit,
-//!  and the one it prints when that line could not be read.
+//!  and the one it prints when that line could not be read,
+//!  and the line a person runs again,
+//!  which two of them name.
 //! Why:
 //!  The design fixes each text whole,
 //!  and a person reads the sentence rather than a word,
@@ -154,6 +156,76 @@ pub fn why_no_count_ends_it(
         SparedBy::TheFirstProcess => String::from(
             "that process is the first process of the machine, and no force count ends it",
         ),
+    };
+}
+
+/// What:
+///  The line a person runs again to attempt the same removal,
+///  for a slot spelled as one shell word.
+/// Why:
+///  A refusal is only useful if it names the very words to type,
+///  and the person's command is the removal this refusal came from:
+///  two forces are the count those refusals are reached at,
+///  and no other does.
+///  Two refusals print it:
+///  the one for a holder the command may not end in place,
+///  which `the_sentences_of_a_stop_before_the_plan.rs` builds,
+///  and the one for a locked holder of the unit the command itself runs in
+///  (`the_acts_shapes_and_endings.rs`,
+///  `the_refusal_of_a_holder_a_half_spares`),
+///  so the function stands here,
+///  in the file both of them already use,
+///  and the two say the line one way.
+///  The slot is quoted here and nowhere earlier,
+///  because this is where the words become a command a person types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = `git worktree remove --force --force ${quoted(slot)}`;
+/// ```
+pub(super) fn the_line_to_run_again(slot: &str) -> String {
+    return format!("git worktree remove --force --force {}", quoted(slot));
+}
+
+/// What:
+///  The clause one half of the never-end set adds to its refusal,
+///  which names the job a person ends,
+///  and the command that person runs again,
+///  as one more line of the sentence,
+///  or nothing for the halves no act of a person frees.
+/// Why:
+///  A refusal is only useful if it names the very words to type,
+///  and the person's command is the removal this refusal came from.
+///  It asks `the_line_to_run_again`,
+///  so the two refusals print one line one way:
+///  the one for a locked holder of the unit the command itself runs in,
+///  and the one for the command's own shell.
+///  The other three halves are ended by no count at all:
+///  the command itself,
+///  the manager and every group above the unit,
+///  and the machine's first process,
+///  so a person who ran the same line again would meet the same holder.
+///  The sentence this clause belongs to stands beside the act,
+///  in `the_acts_shapes_and_endings.rs`,
+///  which is past the linter's code-line limit,
+///  so the words stand here with the line they name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const again = half === 'requester-unit' ? `\nEnd the job named above, which is a task of that unit, and then run \`${theLineToRunAgain(slot)}\` again.\n` : '';
+/// ```
+pub(super) fn the_job_to_end_and_the_line_again(
+    slot: &str,
+    half: SparedBy,
+) -> String {
+    return match half {
+        SparedBy::RequesterUnit => format!(
+            "\nEnd the job named above, which is a task of that unit, and then run `{}` again.\n",
+            the_line_to_run_again(slot)
+        ),
+        SparedBy::Caller | SparedBy::AboveTheRequesterUnit | SparedBy::TheFirstProcess => {
+            String::new()
+        }
     };
 }
 

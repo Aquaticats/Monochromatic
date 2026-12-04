@@ -89,8 +89,29 @@ impl ScratchRenewal {
         path: &Path,
         every: Duration,
     ) -> Self {
+        return Self::start_marking(path, every, renew);
+    }
+
+    /// What:
+    ///  `start`,
+    ///  with the mark a renewal makes given,
+    ///  so a tree the sweep judges by a reading of the clocks is renewed by writing that reading too.
+    /// Why:
+    ///  A scratch tree is judged by its modification time (`service_scratch_abandonment.rs`),
+    ///  and a drawn tree is judged by a reading a wall clock cannot step (`shadow_drawn.rs`),
+    ///  so the beat is one and the mark it makes is the caller's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ScratchRenewal.startMarking(path, REFRESH_EVERY, markAHeldTree);
+    /// ```
+    pub(crate) fn start_marking(
+        path: &Path,
+        every: Duration,
+        mark: fn(&Path),
+    ) -> Self {
         // The tree is somebody's from this moment, whatever age it arrived with.
-        renew(path);
+        mark(path);
         let (stop, waited): (Sender<()>, Receiver<()>) = channel();
         let renewed: PathBuf = path.to_path_buf();
         let started = std::thread::Builder::new()
@@ -99,7 +120,7 @@ impl ScratchRenewal {
                 while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
                     waited.recv_timeout(every)
                 {
-                    renew(renewed.as_path());
+                    mark(renewed.as_path());
                 }
             });
         if let Err(error) = started {

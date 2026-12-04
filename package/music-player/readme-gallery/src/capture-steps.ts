@@ -155,8 +155,8 @@ export const SEEK_SETTLE_MS = 800;
 export const NOTICE_SETTLE_MS = 400;
 
 /**
- Time after typing a Search query before the frame is shot. The app's `ui_state` line does not follow typing (recorded
- on 2026-10-14 in `doc/handover/music-player-readme-and-gallery.md`), so the wait stands in for a state to wait on.
+ Time after typing a Search query before the frame is shot. The app's `ui_state` line does not follow typing
+ (recorded on 2026-10-14, when the gallery was retaken by hand), so the wait stands in for a state to wait on.
  */
 export const TYPE_SETTLE_MS = 2_500;
 

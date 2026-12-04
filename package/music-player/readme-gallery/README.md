@@ -32,17 +32,22 @@ run as the package's tasks:
   drives the app with real keys and clicks,
   waits on the app's own state lines rather than on fixed sleeps,
   and writes one stripped PNG per view.
-- `capture:android` starts one emulator per device as its own systemd user unit (headful,
-  host GPU,
-  from a private
-  reflink copy of the owned AVD and a 360 dp phone AVD made from the installed system image),
-  pushes the invented
-  library into the guest,
+  The library's CJK names are drawn by this machine's Noto CJK fonts.
+- `capture:android` starts one emulator per device as its own systemd user unit,
+  headful on the host GPU,
+  from a private reflink copy of the owned AVD and from a 360 dp phone AVD made from the installed system image;
+  it pushes the invented library into the guest,
   drives the debug build over adb by the app's own accessibility labels,
-  crops each capture to
-  the rectangle the platform's insets leave,
+  crops each capture to the rectangle the platform's insets leave,
   and writes one stripped PNG per view.
 - `avif` searches the encoder settings of every PNG and writes the AVIF the README links to.
+
+The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
+"The generated library should have CJK,
+extra short names,
+and extra long names."
+Its loose tracks sit at ordinary levels,
+as the library answer of 2026-12-02T20:26:37-05:00 asked.
 
 ```sh
 # the release build the desktop capture drives, and the debug build the Android one drives
@@ -54,19 +59,43 @@ mise run //package/music-player/readme-gallery:gallery
 ```
 
 `capture:android` wants a headful emulator it can start itself,
-which means a session with `DISPLAY` or
-`WAYLAND_DISPLAY` set;
+which means a session with `DISPLAY` or `WAYLAND_DISPLAY` set;
 it refuses with that reason rather than launching headless,
 which the emulator skill bans.
-It
-also wants the crash-consent dialog of a previous emulator crash answered once on the desktop:
-while that dialog stands,
-every launch of the same AVD copy stops before it opens its console port
+Each launch points `ANDROID_EMU_CRASH_REPORTING_DATABASE` at a folder of its own run (`src/android/emulator.ts`),
+so the crash-consent dialog an earlier emulator crash raises never stops it
 (`doc/troubleshooting/android-emulator-crash-consent-dialog-blocks-a-launch.md`).
 
 The AVIF files land in `package/music-player/asset/readme/`,
 the PNG captures and the records of what was measured in this package's `target/gallery/`,
 and the list of every capture in `package/music-player/readme-gallery/doc/captures.md`.
+
+## What a capture may show
+
+The owner's capture answer of 2026-12-02T20:26:37-05:00 asks for a committed task per platform
+that builds the invented library,
+drives the app,
+captures,
+crops,
+strips the metadata and writes the PNGs into `package/music-player/asset/readme/`,
+and every image is viewed before it is committed.
+The rules below hold for every image the tasks write.
+
+- Only generated names and generated audio,
+  on disposable app state and storage,
+  never the owner's real library.
+- Every region of every image inspected,
+  with notifications,
+  account names,
+  host paths,
+  device identifiers and unrelated windows masked or removed.
+- Image metadata stripped,
+  and no audio captured.
+- The intended rendered state confirmed before each capture:
+  a finished input is not a finished frame.
+- A capture of the notification or the lock screen crops to the application-owned media card,
+  because the surface around it can carry a carrier name.
+- The nested compositor units and every emulator process ended after the captures.
 
 ## How wide each image is
 
@@ -76,6 +105,8 @@ GitHub's README column is at most 1012 CSS px wide,
 so a window that may fill the column is captured at the smallest compositor scale that reaches 3036 pixels across,
 and a window narrower than that is shown at a third of its pixel width,
 which the capture list states for each of its images.
+The scale is the compositor's own `--scale`,
+not the app's `SLINT_SCALE_FACTOR`.
 
 ## The AVIF settings
 
@@ -91,6 +122,10 @@ and `avif-search.ts` walks the search.
 The measurement the search is designed around,
 and the settings it lands on for crisp text,
 are recorded in `doc/captures.md`.
+The rule stays as written:
+scoring at display size instead would discard the detail the three-pixel capture exists for.
+The encoder is `avifenc` of the system `libavif` package,
+as the desktop runner already depends on the system ImageMagick.
 
 Measured on 2026-12-03 at the first bar of 90,
 over the gallery's 34 captures of that day,
@@ -131,6 +166,18 @@ the same phone in landscape by the emulator's own `rotate`,
 and the Fold half-opened in tabletop posture by `adb emu posture 2`,
 whose committed state is read back from `dumpsys device_state`,
 because `cmd device_state print-state` prints the state's identifier rather than its name.
+The owned AVD is `Pixel_9_Pro_Fold`,
+the one the SDK lists;
+the phone is a `Nexus 5` device definition on the installed system image.
+
+No tablet and no Android desktop windowing are captured,
+no macOS and no Windows capture is committed either,
+and the desktop side is the standard two-pane window,
+the narrow window,
+an ultrawide window,
+a portrait monitor and the smallest window the app allows
+(owner's devices and windows answer of 2026-12-02T20:39-05:00,
+picked at 2026-12-02T20:48:41-05:00).
 
 The tabletop views are E3's own visual check,
 and the layout is on main:
@@ -158,59 +205,47 @@ and `session.ts` turns each into a tap or a wait.
 
 ## What the Android capture shoots
 
-`capture:android` writes 46 images:
-the cover display's every view in both colour schemes (the library,
+`capture:android` writes 46 images.
+The cover display shows every view in both colour schemes:
+the library,
 the row menu,
 the folder picker,
 Search with results and with none,
 Settings,
 the Licenses page,
 the template editor,
-the File details
-notice,
+the File details notice,
+the notice after Move to trash,
 the paused deck,
 the Shuffle mode,
-and the platform's media card on the notification shade and on the lock
-screen),
-the Fold's inner display,
-the 360 dp phone and that phone in landscape with their player and Search,
-the Fold
-half-opened in tabletop posture,
-the trash confirmation in both schemes,
-and the first-run pane of a device whose music
-permission is refused.
-
-Two of those views are the platform's own drawing rather than the app's:
-the media card is cropped to the node the
-platform reports for it,
-so the rectangle a reader sees is the card's and not the display's.
+the first-run pane of a device whose music permission is refused,
+and the platform's media card on the notification shade and on the lock screen.
+The Fold's inner display,
+the Fold half-opened in tabletop posture,
+the 360 dp phone and that phone in landscape show their player and Search.
 
 ## What it needs from the guest
 
 The captured app is whatever APK it is given:
 the task refuses a missing one and names the build task,
-so a stale APK is
-a stale frame set.
+so a stale APK is a stale frame set.
 Build `//package/music-player/android-app:build` first,
-and run
-`//package/music-player/android-app:notices` before it when the images should show the license notices rather than the
-note a development build carries.
+after `//package/music-player/android-app:notices` when the images should show the license notices
+rather than the note a development build carries.
 
 The capture turns the guest's lock screen on,
 because the media card is drawn there,
-and keeps the screen on while the
-guest charges;
+and keeps the screen on while the guest charges;
 every session wakes the guest and dismisses the keyguard before it starts the app.
-The landscape frames
-cut the app's own header,
-because the app draws its header under the status bar there and the crop removes the measured
-status bar;
+The landscape frames cut the app's own header,
+because the app draws its header under the status bar there and the crop removes the measured status bar;
 the list states each file's crop.
 
 The media card is the platform's own drawing of the app's playback session,
-so both surfaces are cropped to the card the
-platform reports in its accessibility tree,
-not to the app's content rectangle:
-the list states the card's rectangle for
-those two files,
-and the platform draws the card in its own container colour.
+so both of its views are cropped to the card the platform reports in its accessibility tree,
+not to the app's content rectangle,
+and the list states the card's rectangle for those two files.
+The platform draws the card in its own container colour,
+so its light and dark files are the same picture
+(0.49 % of the notification card's pixels differ between them and 0.016 % of the lock screen card's,
+measured with `magick compare -metric AE` on 2026-12-03).

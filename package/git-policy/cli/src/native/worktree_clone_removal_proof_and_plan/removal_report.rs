@@ -265,6 +265,104 @@ impl TheRemovalDone {
             && self.remaining.is_empty()
             && self.destroyed.iter().all(|name| return !name.is_empty());
     }
+
+    /// What:
+    ///  Whether this report names something a person still has to do.
+    /// Why:
+    ///  A removal that finished with something left says so in the lines above,
+    ///  and a removal handed on to a new program prints none of them,
+    ///  so this answer is what the record of that hand-over carries to the commands a
+    ///  person runs later (`the_record_of_a_handed_on_removal.rs`).
+    ///  The answer is read from the report's own fields and changes no printed line,
+    ///  and every field below has a line above that a person acts on.
+    ///
+    ///  What counts,
+    ///  each with the line above that says why:
+    ///
+    ///  - `remaining` holds a snapshot the plan recorded that this run left standing,
+    ///    and a person must destroy it or knowingly keep it.
+    ///  - `head` is not `Gone` because the clone's own head destroy was refused or
+    ///    cannot be attributed or was never proved,
+    ///    so the clone may still stand.
+    ///  - `settle.removed_the_registration` is false while Git still holds the
+    ///    registration of a worktree that is gone,
+    ///    which a person prunes.
+    ///  - `settle.removed_the_underlay` is false.
+    ///    The leftover underlay folder is there.
+    ///  - `settle.released_the_lock` is false while the managed lock is still held,
+    ///    so a commit of the main checkout waits on it.
+    ///  - `origin` is `Blocked`,
+    ///    so the origin cleanup's record stands blocked with its reason.
+    ///  - `origin` is `Unreadable`,
+    ///    so the record could not be read,
+    ///    nothing was destroyed on its word,
+    ///    and the snapshot's fate is unproved.
+    ///  - `origin` is `UnprovedClonesOrigin` whose snapshot `stood`,
+    ///    so a clone the pool did not prove left the one snapshot it named behind on the checkout.
+    ///  - `records.plan_removed` is false while the plan still stands,
+    ///    so the slot is not free and a removal resumes it.
+    ///  - `claim` is not `Released`,
+    ///    so the slot's per-slot claim was not released.
+    ///  - one request name's outcome is not `Destroyed`,
+    ///    so a snapshot name this run asked for still stands.
+    ///
+    ///  What does not count,
+    ///  each with the reason:
+    ///
+    ///  - `bookmarks` went with the clone's head and cannot be restored,
+    ///    which is a loss a person reads rather than a task.
+    ///  - `holder_reads_unfinished` is the destroy-anyway residual.
+    ///    The owner's answer of 2026-12-01 accepts it,
+    ///    and the report's own line says so.
+    ///  - `forced.lines` is a record of what force did.
+    ///  - `settle.lines` says what the three flags above decide a person must do.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const left = done.namesSomethingAPersonHasToDo();
+    /// ```
+    pub fn names_something_a_person_has_to_do(&self) -> bool {
+        if !self.remaining.is_empty() || self.head != HeadWord::Gone {
+            return true;
+        }
+        if !self.settle.removed_the_registration
+            || !self.settle.removed_the_underlay
+            || !self.settle.released_the_lock
+        {
+            return true;
+        }
+        let the_origin_left_something: bool = match &self.origin {
+            OriginCleanupDone::NoRecord {
+                ..
+            }
+            | OriginCleanupDone::Finished {
+                ..
+            } => false,
+            OriginCleanupDone::Unreadable {
+                ..
+            }
+            | OriginCleanupDone::Blocked {
+                ..
+            } => true,
+            OriginCleanupDone::UnprovedClonesOrigin {
+                stood,
+                ..
+            } => stood.is_some(),
+        };
+        if the_origin_left_something || !self.records.plan_removed {
+            return true;
+        }
+        if self.claim != ClaimEnd::Released {
+            return true;
+        }
+        let a_request_still_stands: bool = self.requests.iter().any(|outcome| {
+            return outcome.names().iter().any(|submitted| {
+                return submitted.outcome
+                    != crate::worktree_clone_snapshot_batch::snapshot_name_outcome::NameOutcome::Destroyed;
+            });
+        });
+        return a_request_still_stands;
+    }
 }
 
 /// The word one snapshot outcome prints,

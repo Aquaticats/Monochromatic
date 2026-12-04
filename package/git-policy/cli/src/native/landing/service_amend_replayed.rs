@@ -28,22 +28,24 @@
 //! const oid = await amended.rebuiltOnto({ context, cwd, scratch, signing }, tree, parent);
 //! ```
 
+use crate::commit_index::write_private_tree;
 use crate::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     failed,
 };
-use crate::private_index_request::indexed_request;
 use crate::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
 use crate::service_protocol::CommitRequest;
+use crate::service_pruned::reach_service_phase;
 use crate::transaction_git::{
     GitRequest,
     run_git_checked,
 };
+use crate::transaction_phase::Phase;
 
 /// What:
 ///  The request for a commit that Git built in the shadow,
@@ -347,19 +349,14 @@ pub(crate) fn the_amends_tree(
     let Some(source) = source_of(embedded) else {
         return Ok(AmendsTree::Nothing);
     };
-    let written = run_git_checked(
+    // A test removes the private index here, between the preparation's own presence question and this tree read.
+    reach_service_phase(Phase::ServiceTreeRead)?;
+    let written_tree: String = write_private_tree(
         invocation.context,
-        &indexed_request(
-            invocation.context,
-            invocation.cwd,
-            &["write-tree"],
-            Some(native_inputs.commit_index.as_path()),
-            Some(native_inputs.capture.layout.object_directory.as_path()),
-        ),
+        invocation.cwd,
+        native_inputs.commit_index.as_path(),
+        native_inputs.capture.layout.object_directory.as_path(),
     )?;
-    let written_tree: String = String::from_utf8_lossy(written.stdout.as_slice())
-        .trim()
-        .to_string();
     let against: &str = source
         .parent_tree
         .as_deref()

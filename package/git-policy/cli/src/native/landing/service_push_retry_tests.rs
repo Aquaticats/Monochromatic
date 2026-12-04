@@ -2854,6 +2854,14 @@ fn block_the_notes(stage: &Stage) -> (PathBuf, PathBuf) {
 /// a service killed after that finds the repository,
 /// so a full disk at the first commit does not
 /// leave the last commit's push to wait for a commit that may never come.
+/// The fault is mended as soon as the record leaves `pending`,
+/// which is after the service wrote the note down and before it claimed anything:
+/// a fault left standing until the push lands stands through every pause of a push the machine's load makes retry,
+/// and every one of those pauses is another failed write of the note,
+/// whose own pause doubles with them until it outlasts the window this control's wait judges
+/// (`STILL_WORKING_WINDOW`),
+/// as it did on `main` at `cc26e2f1d9`
+/// (`doc/main-as-it-stood-after-the-mend-of-the-three-guards-checked-once.md`).
 #[test]
 fn a_note_that_could_not_be_written_is_written_after_the_fault_is_mended() {
     let stage: Stage = stage("push-claim-note-unwritable");
@@ -2863,6 +2871,9 @@ fn a_note_that_could_not_be_written_is_written_after_the_fault_is_mended() {
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let pending: PathBuf = work_directory(git_dir.as_path())
+        .join("pending")
+        .join(stage.item.id());
     std::thread::scope(|scope| {
         let (sender, running) =
             start_service_watching(scope, &handlers, plans.as_path(), store.as_path(), &busy);
@@ -2871,17 +2882,17 @@ fn a_note_that_could_not_be_written_is_written_after_the_fault_is_mended() {
             .expect("the service takes the wake");
         assert!(
             wait_until(&|| {
+                return !pending.exists();
+            }),
+            "the repository was drained although the note could not be written"
+        );
+        std::fs::remove_file(&blocker).expect("the fault is mended");
+        assert!(
+            wait_until(&|| {
                 return remote_tip(&stage) == stage.landed;
             }),
             "the push was made although the note could not be written"
         );
-        assert!(
-            wait_until(&|| {
-                return busy.load(Ordering::SeqCst) == 1;
-            }),
-            "the service stays up for the note it has to write"
-        );
-        std::fs::remove_file(&blocker).expect("the fault is mended");
         assert!(
             wait_until(&|| {
                 return !ClaimWatch::restored(store.as_path(), None)
@@ -2889,6 +2900,10 @@ fn a_note_that_could_not_be_written_is_written_after_the_fault_is_mended() {
                     .is_empty();
             }),
             "the note was written by the retry"
+        );
+        assert!(
+            !running.is_finished(),
+            "the service stays up for the note it has to write"
         );
         drop(sender);
         running.join().expect("the service ends");
