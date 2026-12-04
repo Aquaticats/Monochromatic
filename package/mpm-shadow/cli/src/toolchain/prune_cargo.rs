@@ -86,9 +86,6 @@ mod what_the_known_locks_name;
 pub use self::the_prune_command::run_prune_command;
 /// Re-exports the cleanup of the version directories no lock names.
 pub use self::the_prune_itself::prune_toolchain;
-/// Re-exports the rule that answers which version names of one tool stay,
-/// which the three kinds of version the pass judges all read.
-pub(crate) use self::the_versions_the_pass_keeps::the_names_that_stay;
 /// Re-exports the versions one crate has installed,
 /// and the rule that decides which of them go.
 pub use self::the_rule_that_decides_what_goes::{

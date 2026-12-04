@@ -6,12 +6,16 @@
 //! Why:
 //! The owner's answer of 2026-11-15 is "Only keep the newest 2 of any tool",
 //! and asked whether a pinned version goes too,
-//! "Newest two plus pinned"
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29).
+//! "Newest two plus pinned",
+//! at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! lines 25 to 29.
 //! The answer is read as the rule of the `cargo` route,
-//! because that is the route the evidence it rests on comes from, a `cargo-binstall` crate,
-//! and the version directories the `archive`, `cargo-git`, `go-install` and `android-sdk` routes install into keep
-//! their own answer, that a copy no known lock names goes and one a lock names stays.
+//! because that is the route the evidence it rests on comes from,
+//! a `cargo-binstall` crate,
+//! and the version directories the `archive`,
+//! `cargo-git`,
+//! `go-install` and `android-sdk` routes install into keep their own answer,
+//! that a copy no known lock names goes and one a lock names stays.
 //! It is read more narrowly than "any tool" because no record says what the other routes should keep,
 //! and a reading that goes further is the owner's to give rather than this file's to take.
 //! The count is by version name and not by finished version,
@@ -37,7 +41,8 @@ use crate::version::compare_versions;
 /// two.
 /// Why:
 /// The owner's answer is "Only keep the newest 2 of any tool"
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29).
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 25 to 29).
 /// The figure is a name here so the rule and the documents beside it cannot drift apart,
 /// and so a control can state what it expects without a bare number.
 /// Neither the size a store keeps nor any age is decided anywhere the records hold,
@@ -104,8 +109,8 @@ pub(crate) fn the_names_that_stay(
     // ```ts
     // for (const name of pinned ?? []) stay.add(name);
     // ```
-    if let Some(pinned) = pinned {
-        for name in pinned {
+    if let Some(pinned_names) = pinned {
+        for name in pinned_names {
             stay.insert(name.clone());
         }
     }

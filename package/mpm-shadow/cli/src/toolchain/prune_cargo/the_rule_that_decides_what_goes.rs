@@ -54,7 +54,8 @@ pub struct PresentVersion {
 /// A crate this repository publishes keeps the same two names plus its pins as any other:
 /// the owner's answer is "Only keep the newest 2 of any tool",
 /// with a pinned version kept beside them
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29).
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 25 to 29).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
