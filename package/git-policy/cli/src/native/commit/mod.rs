@@ -637,3 +637,13 @@ pub mod native_commit_waiting_notice;
 /// its events,
 /// its blocking and the backup it allows.
 pub mod post_commit;
+
+/// The work the preparation's whole-pathset questions do,
+/// counted before a mend and after it:
+/// the Git starts the two questions about the real index make over named paths,
+/// the words the staging of a named selection carries,
+/// the Git start the ignored-path question makes,
+/// and the bytes a second policy pass reads again.
+#[cfg(test)]
+#[path = "commit_preparation_work_counted_tests.rs"]
+mod preparation_work_counted_tests;
