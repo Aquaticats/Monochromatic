@@ -63,16 +63,13 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     5.91 to 1;
     `package/music-player/desktop-app/README.md`,
     "What colour the pill takes").
-2.  The owner was asked at 2026-12-04T11:41:35-05:00 how long the Undo message stays:
-    both apps hide it after a fixed 4 s (`FEEDBACK_UNDO_DURATION_MS` in each),
-    even while keyboard focus is on `Undo` or the pointer is over it,
-    while Material 3's snackbar keeps a message that has an action until it is dismissed
-    (`SnackbarHostState.showSnackbar`'s default,
-    `SnackbarHost.kt` line 105)
-    and on Android follows the system accessibility timeout (`SnackbarDuration.toMillis`).
-    The options put were pausing the timer while focus or the pointer is on the pill (recommended),
-    staying until dismissed,
-    and keeping 4 s as D8 says.
+2.  The owner answered at 2026-12-04T12:13:14-05:00 with "Pause while in use (Recommended)",
+    recorded in D8:
+    the Undo and notice pill's visible time stops while keyboard focus is inside it or the pointer is over it,
+    starts again once both have left,
+    and on Android follows a longer system accessibility timeout.
+    Both apps still hide it after a fixed 4 s;
+    round `music-player-apps-undo-pill-timer-pauses-while-in-use-2026-12-04` builds the change.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
