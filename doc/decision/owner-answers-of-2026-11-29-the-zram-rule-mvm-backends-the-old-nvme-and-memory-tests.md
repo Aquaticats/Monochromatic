@@ -8159,7 +8159,8 @@ The determination:
   the run moved no byte at all.
   No threshold is typed,
   because the test is an equality of two readings of counters the kernel keeps
-  (the bytes read and written, and the processor time).
+  (the bytes read and written,
+  and the processor time).
 - The window is two of the watcher's own intervals in a row,
   so it follows the watcher's interval and is no second clock.
   The count of two cites the measurement:
@@ -8184,15 +8185,17 @@ to be written beside the test:
   It is not established that the runs of 2026-12-02 ever stood still,
   so this test does not promise that pile would have been ended.
 - A hook that waits longer than two intervals for something outside its own processes
-  (a network answer, a person, a lock another program holds)
-  is ended.
+  (a network answer,
+  a person,
+  a lock another program holds) is ended.
   None of the 1,011 did.
   The round that builds the ending lists every hook registered on this machine that waits so by design,
   and the session tells the owner which they are before the ending is switched on.
 
 Rejected:
 a window in seconds and a byte number
-(the round's second proposal, 4 s and 64 KiB).
+(the round's second proposal,
+4 s and 64 KiB).
 It adds two typed values that no program owns,
 and it ends nothing the equality leaves alone except a run creeping under that rate.
 
@@ -8200,8 +8203,11 @@ and it ends nothing the equality leaves alone except a run creeping under that r
 
 The owner approved three limits as proposed on 2026-11-15
 (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
-"The removal's three limits (24 GiB, one hour, two seconds)"),
-and the proposal called its own age floor "A proposal, because no measurement settles it".
+"The removal's three limits (24 GiB,
+one hour,
+two seconds)"),
+and the proposal called its own age floor "A proposal,
+because no measurement settles it".
 The newer instruction prefers no typed number,
 and each of the three has a reading the pass can make instead:
 

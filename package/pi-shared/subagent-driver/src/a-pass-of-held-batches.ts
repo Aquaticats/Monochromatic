@@ -158,10 +158,11 @@ export function holdingLineOf({
 }
 
 /**
- Reads the line a pass prints when a held batch did not start, which names the batch and why, and says the file stays held.
+ Reads the line a pass prints when a held batch did not start, which names the batch and why, and says the file stays held with the
+ count of its failed starts.
 
  The batch's list file name is not the held file's: the held file's content is the batch's name, and the file stays in the waiting
- folder so the next pass takes it again.
+ folder so the next pass takes it again, until that count reaches the pass's bound and the entry is set aside.
 
  @param batch - the batch list's name
 
@@ -169,23 +170,31 @@ export function holdingLineOf({
 
  @param reason - why it did not start, as the launcher printed it
 
+ @param failedStarts - how many of this entry's starts have failed, this one included
+
+ @param bound - how many failed starts make the pass set it aside
+
  @returns the line
 
  @example
  ```ts
- const line = notStartedLineOf({ batch: 'a', heldFile: '98-a', reason: 'No such file or directory' },);
+ const line = notStartedLineOf({ batch: 'a', heldFile: '98-a', reason: 'No such file or directory', failedStarts: 2, bound: 7 },);
  ```
  */
 export function notStartedLineOf({
   batch,
   heldFile,
   reason,
+  failedStarts,
+  bound,
 }: {
   readonly batch: string;
   readonly heldFile: string;
   readonly reason: string;
+  readonly failedStarts: number;
+  readonly bound: number;
 },): string {
-  return `NOT STARTED: ${batch} (${reason}); its file ${heldFile} stays in the waiting folder`;
+  return `NOT STARTED: ${batch} (${reason}); its file ${heldFile} stays in the waiting folder (${String(failedStarts,)} of ${String(bound,)} failed starts)`;
 }
 
 /**
