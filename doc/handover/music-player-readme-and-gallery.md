@@ -84,6 +84,17 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     while touch exploration is on;
     following it there too is a proposal,
     not built.
+    A DeepSeek review of the merge found that every desktop projection rebuilt the feedback cards,
+    so a pill held through one was never released,
+    and that Android lost the stop when File details was shown again under its one id;
+    both reproduced red and are fixed on main (merge `d10875ac05`:
+    the desktop keeps one row model and rewrites rows in place),
+    and the Android platform call has its own tests (merge `89466edceb`).
+    Stated limits,
+    not built:
+    on Android a message shown again with the same id and the same text is equal,
+    so it is not reported again,
+    and a different id replacing a held pill gets a new surface that the round read as held only once the pointer moves.
 3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:

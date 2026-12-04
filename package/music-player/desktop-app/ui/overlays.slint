@@ -97,9 +97,21 @@ export component FeedbackOverlay inherits Rectangle {
             // it. An error card is never in use, so its own timing is untouched (D83).
             property <bool> in-use: item.kind != 0 && (self.focus-inside || pointer-on);
             // Report each change to the caller, which stops or restarts the pill's visible time (D8 as amended on
-            // 2026-12-04).
+            // 2026-12-04). An error card reports nothing, because D83 keeps its own timing.
             changed in-use => {
-                root.pill-in-use(item.id, self.in-use);
+                if (item.kind != 0) {
+                    root.pill-in-use(item.id, self.in-use);
+                }
+            }
+            // The id of the message this card draws, so the card reports its state again when another message replaces
+            // it. A message that replaces the pill the user is on keeps this card, with the pointer's hover and the
+            // keyboard's focus still on it, while the caller's queue takes a fresh entry for the new message that starts
+            // unheld; without this report that entry would expire under the user (D8 as amended on 2026-12-04).
+            property <string> shown-id: item.id;
+            changed shown-id => {
+                if (self.in-use) {
+                    root.pill-in-use(item.id, true);
+                }
             }
 
             row := HorizontalLayout {
