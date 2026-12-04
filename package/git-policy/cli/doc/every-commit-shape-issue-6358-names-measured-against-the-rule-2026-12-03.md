@@ -1544,25 +1544,27 @@ and this section measures that mend on the same harness and against the same jud
 ### The mend, and what it changes
 
 `CandidateRequest::StagedAtBase` used to start two listings,
-`git ls-files --stage -z --full-name` and
-`git diff-index --cached --raw -z --no-renames --no-abbrev`,
+`git ls-files --stage -z --full-name` and `git diff-index --cached --raw -z --no-renames --no-abbrev`,
 each with one `:(top,literal)<path>` pathspec per changed path.
 Git pays for a name on its command line,
 and the survey's own probe put that cost at about 222 times for `ls-files` and 176 times for `diff-index`.
 
-One start answers both questions now:
+One start answers both questions now,
 `git diff-index --cached --raw -z --no-renames --no-abbrev <base> -- :/`,
 whose raw records carry each changed path's mode,
 its object name and its status.
-The request carries the changed paths themselves and
-`CandidateStore::changed_records_at_base` keeps the records whose path the commit changes,
+The request carries the changed paths themselves,
+and `CandidateStore::changed_records_at_base` keeps the records whose path the commit changes,
 so no name reaches a command line and each is compared byte for byte,
 where no pathspec mode can widen or empty the set.
-A deleted path is dropped, because the index holds no entry to judge,
+A deleted path is dropped,
+because the index holds no entry to judge,
 and the recorded base stays the tree compared with,
 `--no-renames` keeps a rename one deletion and one addition,
 and `--no-abbrev` keeps full object names.
-`SPEC.md`, section "Policy evaluation during preparation", says the same.
+`SPEC.md`,
+section "Policy evaluation during preparation",
+says the same.
 
 ### The machine, the build, and what ran
 
@@ -1570,9 +1572,16 @@ One machine rented on OVHcloud,
 flavour `c3-16-flex`,
 made and destroyed by this round,
 with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`:
-`native:rented:check` exit 0,
-`native:rented:clippy` exit 0,
+`native:rented:check` exit 0 on the measured tree,
+`native:rented:clippy` exit 0 on the measured tree,
 and each run of the crate's controls with `--no-fail-fast`.
+That tree is the branch's merge of `origin/main` `1fc710612a`.
+The branch's last merge,
+of `origin/main` `7ebbcd4efe`,
+brings a dependency lock whose `rustls` deprecates the `ring::default_provider` this crate calls,
+so `native:rented:clippy` exits 101 on the merged tree with two errors in `src/native/standards_review/standards_review_client.rs:366` and its test file at `:555`,
+both files byte for byte main's,
+and the same call on main's own tree at `7ebbcd4efe` exits 101 with the same two errors.
 
 The measured binary is one release build of the branch's tree inside the machine,
 kept as `/home/ubuntu/bins/one-listing`,
@@ -1621,8 +1630,7 @@ and the larger of its two arms' own ranges as a fraction of that arm's middle:
   middle 0.9760,
   arms' ranges 3.58 and 11.85 percent.
 
-So the harness's own noise on this machine is at most 3.7 percent on the three shapes of thousands of names
-and 11.9 percent on the `-a` shape both earlier visits found noisiest.
+So the harness's own noise on this machine is at most 3.7 percent on the three shapes of thousands of names and 11.9 percent on the `-a` shape both earlier visits found noisiest.
 No verdict below turns on a difference that small:
 the two shapes inside the rule sit under their limit by at least 0.60 and 0.83 of it,
 and `corrections-10000` sits over its limit by at least 2.02 times.
@@ -1722,7 +1730,8 @@ the second measured on another machine and on the build before this mend:
   2.8853 became 1.6620,
   and 6 of 6 stayed 6 of 6.
 
-The steps this mend governs fell with it, each a middle over this visit's six rounds:
+The steps this mend governs fell with it,
+each a middle over this visit's six rounds;
 `git ls-files` 4.0 ms and `git diff-index` 70.5 ms on `edits-20000`,
 where section 12's kept record named 2,331.0 and 3,363.0;
 4.5 and 47.5 ms on `corrections-10000`,
@@ -1730,21 +1739,21 @@ where it named 917.5 and 1,153.0;
 8.0 and 35.0 ms on `commit-a-4096`.
 `new-files-20000` names neither start in its record,
 as section 12's reading found,
-because its listing is answered in this process:
-its `index` part,
+because its listing is answered in this process.
+Its `index` part,
 14,664.5 ms,
 holds building an index of forty thousand entries,
 and its `policies` part,
 869.5 ms,
 holds the listing and the byte pass.
 
-What `corrections-10000` still spends over its limit is not this listing:
-its `git add` 4,111.5 ms,
+What `corrections-10000` still spends over its limit is not this listing.
+It pays `git add` 4,111.5 ms,
 `git hash-object` 1,623.5 ms,
 `git cat-file` 793.5 ms,
-`worktreeRecords` 1,676.5 ms and
-`afterLandingMs` 2,607.0 ms
-are the corrections' own staging, hashing, reading and installing,
+`worktreeRecords` 1,676.5 ms and `afterLandingMs` 2,607.0 ms are the corrections' own staging,
+hashing,
+reading and installing,
 which section 12 named and left as they stand,
 and which no round of this page has mended yet.
 
@@ -1753,5 +1762,6 @@ and which no round of this page has mended yet.
 No whole-library run and no container gate:
 a round runs the modules it touched and the controls its brief names.
 The ZFS controls and the walk's controls were not run,
-and no policy, no candidate record and no verdict changed,
+and no policy,
+no candidate record and no verdict changed,
 so no shape's judgement was re-derived.
