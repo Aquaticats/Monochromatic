@@ -56,10 +56,24 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     D8 and D117 as amended on 2026-12-04;
     centred text `59047b2eb8`)
     and reach users only with the next music player release.
-    The focused ring on the pill has not been sampled in the running desktop app:
-    the round that changed it ended at its wall-clock limit first,
-    and the rendered tests read the ring's two bands.
-2.  `markdown/autofix` for HTML images,
+    The focused ring on the pill was sampled in the running release build afterwards
+    (`#BAC5EE` on the light mode pill,
+    7.48 to 1,
+    and `#455481` on the dark mode pill,
+    5.91 to 1;
+    `package/music-player/desktop-app/README.md`,
+    "What colour the pill takes").
+2.  The owner was asked at 2026-12-04T11:41:35-05:00 how long the Undo message stays:
+    both apps hide it after a fixed 4 s (`FEEDBACK_UNDO_DURATION_MS` in each),
+    even while keyboard focus is on `Undo` or the pointer is over it,
+    while Material 3's snackbar keeps a message that has an action until it is dismissed
+    (`SnackbarHostState.showSnackbar`'s default,
+    `SnackbarHost.kt` line 105)
+    and on Android follows the system accessibility timeout (`SnackbarDuration.toMillis`).
+    The options put were pausing the timer while focus or the pointer is on the pill (recommended),
+    staying until dismissed,
+    and keeping 4 s as D8 says.
+3.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
     on 2026-12-04 the installed 0.5.2-alpha.31 reported neither on the music player README,
@@ -70,11 +84,11 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     and sets `markdown/lfs-image-url` to `{ "severity": "warn", "exclude": ["package/ssg/"] }`;
     `--fix` alone applies only whitespace fixes,
     and a path argument instead of standard input writes nothing back.
-3.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
+4.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
     a media Play key with nothing saved stays untested in the published 0.1.14,
     and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
-4.  Smaller items found on the way:
+5.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`);
