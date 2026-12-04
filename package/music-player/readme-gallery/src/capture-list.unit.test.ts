@@ -69,6 +69,21 @@ const ANDROID_IMAGE: ListedAndroidImage = {
 };
 
 /**
+ The crop of a media card capture: the rectangle the platform drew the card in.
+ */
+const CARD_CROP = '1002x430+39+120';
+
+/**
+ What the list says a media card view's crop keeps.
+ */
+const CARD_CROP_SENTENCE = 'the rectangle the platform draws the app\'s media card in';
+
+/**
+ What the list says every other Android view's crop removes.
+ */
+const INSET_CROP_SENTENCE = 'which removes the status bar, the display cutout and the navigation bar';
+
+/**
  The summary a test renders with.
  */
 const SUMMARY = {
@@ -225,6 +240,33 @@ await describe({
       },
     },),
     it({
+      name: 'names the card rectangle as the crop of a media card view, and the inset crop of any other view',
+      fn: async () => {
+        const card = renderCaptureList({
+          android: {
+            images: [
+              {
+                ...ANDROID_IMAGE,
+                crop: CARD_CROP,
+                name: 'android-notification-fold-cover-light',
+                view: 'notification',
+              },
+            ],
+            summary: ANDROID_SUMMARY,
+          },
+        },);
+        const library = renderCaptureList({
+          android: {
+            images: [ANDROID_IMAGE,],
+            summary: ANDROID_SUMMARY,
+          },
+        },);
+        expect(card,).toContain(`\`${CARD_CROP}\`, ${CARD_CROP_SENTENCE}`,);
+        expect(library,).not.toContain(CARD_CROP_SENTENCE,);
+        expect(library,).toContain(`\`${ANDROID_IMAGE.crop}\`, ${INSET_CROP_SENTENCE}`,);
+      },
+    },),
+    it({
       name: 'leaves the Android half out when only the desktop capture ran',
       fn: async () => {
         const markdown = renderCaptureList({
@@ -264,8 +306,9 @@ await describe({
             summary: ANDROID_SUMMARY,
           },
         },);
-        expect(markdown,).toContain('tabletop posture',);
-        expect(markdown,).toContain('D135 to D139',);
+        expect(markdown,).toContain('title bar',);
+        expect(markdown,).toContain('media card',);
+        expect(markdown,).not.toContain('wait for');
       },
     },),
   ],
