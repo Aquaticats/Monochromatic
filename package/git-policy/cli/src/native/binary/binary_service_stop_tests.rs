@@ -30,18 +30,18 @@ use std::ffi::OsStr;
 use std::path::PathBuf;
 
 /// What:
-///  `service stop` in a worktree whose service answers nothing says so,
-///  and exits 0.
+///  A worktree whose commit service answers is asked to leave,
+///  and a second run of the word finds nothing to stop.
 /// Why:
-///  A worktree whose commit service has exited is the ordinary state between commands,
-///  and the sentence names the instance,
-///  which is the one fact that tells two worktrees' services apart.
-///  The address is under the fixture's own home
-///  (`hermetic` gives the run a home of its own and no runtime directory),
-///  so nothing of this account's services is asked,
-///  and nothing is stopped.
+///  The two sentences are the word's first two answers,
+///  read from the program a person runs:
+///  the fixture gives each wrapped command a commit service of its own
+///  (`service_runtime` in `binary_support.rs`),
+///  so the first run asks that service to leave and the second finds it gone.
+///  A library control alone would pass on an executable that never reached the plan,
+///  and this one also proves the word ends a service that another command started.
 #[test]
-fn the_stop_word_answers_that_nothing_answers_for_a_worktree_with_no_service() {
+fn the_stop_word_asks_the_worktrees_service_to_leave_and_then_finds_nothing() {
     let fixture: Fixture = fixture("binary-service-stop");
     // `repository` is one repository with an empty commit on `main`, made by real Git in this fixture.
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
@@ -56,36 +56,63 @@ fn the_stop_word_answers_that_nothing_answers_for_a_worktree_with_no_service() {
     let instance: String =
         git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
     // What: `run_wrapped` runs the built executable as `git monochromatic-git-policy-cli` inside the fixture, under
-    //      the bound one fixture command is given.
+    //      the bound one fixture command is given, and the fixture starts its own commit service for that run.
     // Why:  A control that started the library's plan would pass on an executable that never reached it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const seen = runWrapped(fixture, repo, ['monochromatic-git-policy-cli', 'service', 'stop']);
+    // const asked = runWrapped(fixture, repo, ['monochromatic-git-policy-cli', 'service', 'stop']);
     // ```
-    let seen = run_wrapped(
+    let asked = run_wrapped(
         &fixture,
         repo.as_path(),
         &["monochromatic-git-policy-cli", "service", "stop"],
     );
     assert_eq!(
-        seen.code,
+        asked.code,
         Some(0),
-        "nothing to stop is not a failure: {}",
-        String::from_utf8_lossy(&seen.stderr)
+        "a service that left is not a failure: {}",
+        String::from_utf8_lossy(&asked.stderr)
     );
     assert_eq!(
-        String::from_utf8_lossy(&seen.stdout),
+        String::from_utf8_lossy(&asked.stdout),
         format!(
-            "No commit service answers for this worktree (instance {instance}), so there was nothing to stop.\n"
+            "The commit service of this worktree (instance {instance}) was asked to leave and has left.\n"
         ),
-        "the command says what it found"
+        "the command says the service was asked and left"
     );
     assert_eq!(
-        String::from_utf8_lossy(&seen.stderr),
+        String::from_utf8_lossy(&asked.stderr),
         "",
         "nothing is asked of the person"
     );
+    // What: the second run reaches the same worktree, whose service the first run ended.
+    // Why:  The fixture keeps no second service for a worktree it has already served,
+    //      so this run meets an address nothing answers on, which is the word's second answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const again = runWrapped(fixture, repo, ['monochromatic-git-policy-cli', 'service', 'stop']);
+    // ```
+    let again = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["monochromatic-git-policy-cli", "service", "stop"],
+    );
+    assert_eq!(
+        again.code,
+        Some(0),
+        "nothing to stop is not a failure: {}",
+        String::from_utf8_lossy(&again.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&again.stdout),
+        format!(
+            "No commit service answers for this worktree (instance {instance}), so there was nothing to stop.\n"
+        ),
+        "the second run finds nothing to stop"
+    );
+    assert_eq!(String::from_utf8_lossy(&again.stderr), "");
     remove(&fixture);
 }
 
