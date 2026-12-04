@@ -36,6 +36,7 @@ import {
   type RetryWaiting,
   startRecordOfPiRun,
   START_PAUSE_MILLISECONDS,
+  STOP_FILE_NAME,
   type WatchRequest,
   watchUntilEnded,
   MASKING_NOTHING,
@@ -205,6 +206,24 @@ const IDLE_WINDOW_MILLISECONDS = IDLE_WINDOW_SECONDS * MILLISECONDS_PER_SECOND;
  under `workProblem` (`ESRCH: no such process`).
  */
 const UNREADABLE_WORK_TEXT = "ENOTDIR: not a directory, scandir '/proc'";
+
+/**
+ How many attempts a control's run may make after a model error, so the attempt it owes waits out its delay rather than being its
+ last: one attempt is enough for the state, and the number is what a run of this file is given beside a wait past its end.
+ */
+const RETRY_CAP_OF_A_WAITING_ATTEMPT = 3;
+
+/**
+ How many looks a control waits out while a wake about the run's work could go but must not, which a look that sent one would have
+ used.
+ */
+const LOOKS_WITH_A_WAKE_IN_REACH = 2;
+
+/**
+ How many looks a control lets pass before it settles the run's turn on a failure another attempt may fix: the look whose read of
+ the run's work fails.
+ */
+const LOOKS_BEFORE_THE_FAILED_ATTEMPT = 2;
 
 /**
  Milliseconds the reads of a run's work may fail for before the run ends, which is shorter than the shipped span so no control waits
@@ -2522,6 +2541,62 @@ await describe({
          */
         const feed = await wholeFeedOf(run,);
         expect(feed.filter((entry,) => entry.kind === 'work-unreadable').length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'sends no wake about work whose read failed while an attempt after a model error is owed',
+      fn: async () => {
+        /**
+         The clock the record reads, moved on by the one failed read.
+         */
+        const clock = clockOfTheTest();
+        await using run = await startRunThatSettled(clock.now,);
+        /**
+         The messages the watch sent, which the attempt the run owes is not one of here: it waits out a delay longer than the run,
+         so what a look must not send is the wake about the run's work.
+         */
+        const sent: string[] = [];
+        /**
+         How many times the work was read.
+         */
+        let looks = 0;
+        const bound = patienceOf({ looks: 6, },);
+        const watching = watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+            retryCap: RETRY_CAP_OF_A_WAITING_ATTEMPT,
+            retryBaseSeconds: WAIT_PAST_THE_RUN_SECONDS,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+          unreadableWorkMilliseconds: UNREADABLE_WORK_SPAN_MILLISECONDS,
+          workLeftRunning: async function workLeftRunning() {
+            looks += 1;
+            // The work is named once, the read of it fails once, and every read after that answers with nothing running: a look
+            // that asked then would send the wake about that work, which is what must wait for the attempt the run owes.
+            if (looks === 1) {
+              return [WORK_LINE_TEXT,];
+            }
+            if (looks === 2) {
+              clock.advance(UNREADABLE_WORK_SPAN_MILLISECONDS / 2,);
+              throw new Error(UNREADABLE_WORK_TEXT,);
+            }
+            return [];
+          },
+        },);
+        // The read that fails is the second look's, so this wait lets that look pass and then settles the turn on a failure another
+        // attempt may fix: the watch owes that attempt and waits out its delay while the run's reads keep failing. Nothing of the
+        // driver's own may go before that attempt, because two prompts at once reach Pi in an order the run did not choose.
+        await wait((POLL_MILLISECONDS * LOOKS_BEFORE_THE_FAILED_ATTEMPT) + (POLL_MILLISECONDS / 2),);
+        observeFailedAttempt(run.record, FAILURE_TEXT,);
+        await wait(POLL_MILLISECONDS * LOOKS_WITH_A_WAKE_IN_REACH,);
+        await writeFile(join(run.runFolder, STOP_FILE_NAME,), '',);
+        const endReason = await watching;
+        expect(endReason,).toBe('stop-file',);
+        expect(sent,).toEqual([],);
       },
     },),
   ],

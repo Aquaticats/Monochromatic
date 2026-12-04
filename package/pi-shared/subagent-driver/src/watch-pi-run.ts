@@ -406,7 +406,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
     // A look that finds the reads of the run's work failing asks them again whatever rest the run has had: the span they may fail
     // for is counted by the clock, and a wait for the idle silence, which the failure's own feed line resets, would stretch that
     // span by the run's `--idle-seconds`. A read that answers again leaves the next look to decide on the rest the run has had.
-    else if (waited.unreadableSince !== undefined) {
+    //
+    // An attempt the run owes after a model error still goes first: a message of its own while that attempt waits would deliver
+    // two prompts out of the order the run chose, and the attempt's delay is already counted in the span, which the clock keeps.
+    else if ((retry.owed === undefined) && (waited.unreadableSince !== undefined)) {
       /**
        What asking about the work answered, once the failed reads answer again or the span they may fail for runs out.
        */
