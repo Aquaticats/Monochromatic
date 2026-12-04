@@ -59,6 +59,9 @@
 //! - `handler_mode_arguments_option_reads.rs`:
 //!   each mode's options read,
 //!   one mode at a time.
+//! - `handler_mode_arguments_write_boot_units_read.rs`:
+//!   the boot-units write's checkout and its two flags,
+//!   read in a file of their own.
 //! - `handler_mode_arguments.rs`:
 //!   the mode word's read,
 //!   and the words each mode takes.
@@ -133,6 +136,16 @@
 //! - `mount_path_descendant_mode.rs`:
 //!   the mode's own entry:
 //!   where a run reads and the lines it answers.
+//! - `write_boot_units_mode_refusals.rs`:
+//!   why one boot-units write wrote nothing,
+//!   one cause per variant and the words each answers.
+//! - `write_boot_units_mode_writing.rs`:
+//!   one plan's files written under a root,
+//!   the guard of the folder and the read that decides write,
+//!   stand or differ.
+//! - `write_boot_units_mode.rs`:
+//!   the mode's own entry:
+//!   the record it reads and the files it writes or prints.
 //! - `sweep_first_attach.rs`:
 //!   this boot's first attach,
 //!   claimed after the key check and written before the receipt.
@@ -233,6 +246,11 @@ pub mod handler_mode_arguments_requests;
 /// Each mode's options read,
 /// one mode at a time.
 pub mod handler_mode_arguments_option_reads;
+
+/// The boot-units write's checkout and its two flags,
+/// read in a file of their
+/// own.
+pub mod handler_mode_arguments_write_boot_units_read;
 
 /// The mode word's read,
 /// and the words each mode takes.
@@ -415,6 +433,19 @@ pub mod mount_path_descendant_mount_placement;
 /// One nested dataset mounted beneath the recorded checkout.
 pub mod mount_path_descendant_mode;
 
+/// Why one boot-units write wrote nothing,
+/// one cause per variant and the words each answers.
+pub mod write_boot_units_mode_refusals;
+
+/// One plan's files written under a root,
+/// the guard of the folder and the read that decides write,
+/// stand or differ.
+pub mod write_boot_units_mode_writing;
+
+/// The route's boot and shutdown units written at the paths systemd reads,
+/// or printed and nothing written.
+pub mod write_boot_units_mode;
+
 /// The per-slot claim every sweep takes before it acts on a clone.
 pub mod per_slot_root_claim;
 
@@ -450,6 +481,7 @@ pub use handler_mode_arguments::{
     HolderScanInvocation,
     MountPathDescendantRequest,
     RecordCheckoutRequest,
+    WriteBootUnitsRequest,
 };
 /// The command line,
 /// the two statuses and the refusal a root-mode misuse answers.
