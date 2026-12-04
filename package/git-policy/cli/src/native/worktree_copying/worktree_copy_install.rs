@@ -117,10 +117,10 @@ pub const INSTALL_BATCH_ENTRIES: usize = 4096;
 #[derive(Clone, Copy, Debug)]
 pub struct DestinationClaim<'a> {
     /// The repository paths this copy's journal and install log already claimed.
-    pub intended: &'a BTreeSet<Vec<u8>>,
+    pub(crate) intended: &'a BTreeSet<Vec<u8>>,
     /// The moment that claim was written,
     /// or nothing when no claim names the stage.
-    pub moment: Option<SystemTime>,
+    pub(crate) moment: Option<SystemTime>,
 }
 
 /// What:
@@ -141,11 +141,11 @@ pub struct DestinationClaim<'a> {
 #[derive(Debug)]
 pub struct Preflight {
     /// The selected entries nothing stands at in the destination.
-    pub absent: BTreeSet<Vec<u8>>,
+    pub(crate) absent: BTreeSet<Vec<u8>>,
     /// The entries the destination holds with other bytes,
     /// written after this copy was claimed,
     /// in manifest order.
-    pub kept: Vec<Vec<u8>>,
+    pub(crate) kept: Vec<Vec<u8>>,
 }
 
 /// What:
@@ -374,11 +374,11 @@ impl From<WorktreeCopyError> for InstallFailure {
 #[derive(Debug)]
 pub struct Installed {
     /// The number of selected entries this installation created.
-    pub copied: usize,
+    pub(crate) copied: usize,
     /// The repository paths kept as the worktree holds them,
     /// in manifest order,
     /// being the entries something wrote there after this copy claimed its stage.
-    pub kept: Vec<Vec<u8>>,
+    pub(crate) kept: Vec<Vec<u8>>,
 }
 
 /// What:
