@@ -999,8 +999,8 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
         Some(the_spared),
         "the child this control spared still runs"
     );
-    let _killed: std::io::Result<()> = spared_child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = spared_child.wait();
+    let _spared_killed: std::io::Result<()> = spared_child.kill();
+    let _spared_reaped: std::io::Result<std::process::ExitStatus> = spared_child.wait();
 }
 
 /// What:
