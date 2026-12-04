@@ -10581,8 +10581,8 @@ The mode runs no `systemctl` and starts no unit.
 
 What stays unwired:
 `doctor` prints the root-once commands and runs none,
-no release installs the root-owned file, the ZED link, the configuration or the
-checkout record,
+no release installs the root-owned file, the ZED link or the configuration,
+the checkout record is written by `record-checkout` rather than installed,
 and `zfs-root shutdown-unmount` answers with the refusal that names plan step
 19.
 
