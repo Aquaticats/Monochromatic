@@ -1909,6 +1909,18 @@ fun playerHost(
                                         Log.i(LOG_TAG, "feedback action id=$id")
                                         startUndo(id)
                                     },
+                                    // What:     `onInUseChange` stops the pill's visible time while the pointer is over it
+                                    //           or focus is inside it, and starts the whole time again once both have left.
+                                    // Why:      D8 as amended on 2026-12-04 gives a keyboard user the pill they tabbed to,
+                                    //           so the report from the overlay is what the queue holds and releases.
+                                    //
+                                    // In TS you'd write (pseudocode):
+                                    // ```ts
+                                    // onInUseChange={(id, inUse) => (inUse ? feedback.hold(id) : feedback.release(id))}
+                                    // ```
+                                    onInUseChange = { id, inUse ->
+                                        if (inUse) feedback.hold(id) else feedback.release(id)
+                                    },
                                 )
                             }
                         }

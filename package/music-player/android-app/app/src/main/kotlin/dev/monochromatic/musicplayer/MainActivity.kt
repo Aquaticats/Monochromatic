@@ -130,6 +130,17 @@ import android.os.IBinder
 // ```
 import android.util.Log
 
+// What:     `import android.view.accessibility.AccessibilityManager` pulls in the platform service that knows the
+//           accessibility timeout the user set.
+// Why:      D8 as amended on 2026-12-04 makes the Undo and notice pill follow that timeout, and the activity is where the
+//           service is reachable outside composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AccessibilityManager } from "android/view/accessibility";
+// ```
+import android.view.accessibility.AccessibilityManager
+
 // What:     `import androidx.activity.ComponentActivity` pulls in `ComponentActivity`,
 //           the modern Android base `Activity` class (Compose-friendly).
 // Why:      `MainActivity` EXTENDS `ComponentActivity`.
@@ -755,16 +766,34 @@ class MainActivity : ComponentActivity() {
      */
     private var pendingRoot: Uri? = null
 
-    // What:     `private val feedback: FeedbackHostState = FeedbackHostState()` is the activity's feedback queue.
-    // Why:      The folder result runs outside composition, so the activity owns the queue that the player host draws
-    //           and that this activity's producers post to.
+    // What:     `private val accessibilityManager` asks the platform for the accessibility service once.
+    // Why:      The feedback host asks it for the visible time of every pill, and the service outlives the activity's
+    //           composition, so one lookup is enough.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private readonly feedback = new FeedbackHostState();
+    // private readonly accessibilityManager = getSystemService("accessibility");
+    // ```
+    /** Platform accessibility service that knows the timeout the user set, or null when the device has none. */
+    private val accessibilityManager: AccessibilityManager? by lazy {
+        getSystemService(AccessibilityManager::class.java)
+    }
+
+    // What:     `private val feedback: FeedbackHostState = FeedbackHostState(...)` is the activity's feedback queue.
+    // Why:      The folder result runs outside composition, so the activity owns the queue that the player host draws
+    //           and that this activity's producers post to; it is handed the platform's recommended timeout so the pill
+    //           follows the system accessibility setting (D8 as amended on 2026-12-04).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private readonly feedback = new FeedbackHostState({ recommendedTimeoutMs: askAccessibility });
     // ```
     /** Feedback queue that the player host draws, and that activity code posts messages to. */
-    private val feedback: FeedbackHostState = FeedbackHostState()
+    private val feedback: FeedbackHostState = FeedbackHostState(
+        recommendedTimeoutMs = { originalMs, hasAction ->
+            accessibilityRecommendedTimeoutMs(accessibilityManager, originalMs, hasAction)
+        },
+    )
 
     // What:     `private val trashResultLauncher` registers the result of Android's media trash and restore
     //           confirmations.
