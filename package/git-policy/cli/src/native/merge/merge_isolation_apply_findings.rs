@@ -173,7 +173,8 @@ pub(crate) fn a_deferred_save_finding(
 /// where the merge is,
 /// what the checkout holds meanwhile,
 /// and what finishes it:
-/// the next git command here lands it once that merge is concluded or aborted,
+/// the next git command here lands it once that merge is aborted,
+/// and keeps it on its side reference, named, once that merge is concluded instead,
 /// which is the behaviour the owner's answer gives a merge that meets a lock another program holds
 /// (`SPEC.md`,
 /// "Merges and commits never fail").
@@ -189,9 +190,11 @@ pub(crate) fn a_save_behind_an_open_merge(
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: git merge {reference}: {held}, so this merge is saved on {side_ref} and this command exits 0. \
-         The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in this worktree \
-         finishes this merge once that one is concluded or aborted.\n",
+        "monochromatic-git-policy-cli: git merge {reference}: {held} has not concluded, so this merge is saved on {side_ref} and this \
+         command exits 0. The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in \
+         this worktree lands this merge and the side reference goes if that merge is aborted. If that merge is concluded, the \
+         branch has moved, so this merge cannot land as it was saved: that command keeps it on {side_ref} and names that \
+         reference.\n",
         held = the_merge_that_is_open(open),
         where = bytes.where_your_bytes_are()
     );
