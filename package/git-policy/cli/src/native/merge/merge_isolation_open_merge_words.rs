@@ -335,7 +335,8 @@ fn the_open_merge_outlasted_a_completed_merges_wait(
 ///  what follows is Git's own ending on a checkout that still holds the open merge,
 ///  which is a refusal,
 ///  and the person has to know that running the same command again after that merge ends is what lands it.
-///  The line names the command as it was typed, so it says which of several typed merges this is.
+///  The line names the command as it was typed,
+///  so it says which of several typed merges this is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2794,7 +2794,8 @@ fn a_ff_only_merge_with_no_open_merge_is_forwarded_at_once_without_a_line() {
 ///  waits for that merge to end and then runs as Git runs it on a free checkout,
 ///  landing the upstream it names by naming none.
 /// Why:
-///  A line that names no commit is still a merge: Git merges the remote-tracking branch the branch is configured to use,
+///  A line that names no commit is still a merge:
+///  Git merges the remote-tracking branch the branch is configured to use,
 ///  and beside a merge that has not concluded Git refused it at once with status 128 (issue 6908).
 ///  The owner's answer of 2026-12-04 makes the wrapper wait for the open merge first in every form a merge can be typed
 ///  in,
