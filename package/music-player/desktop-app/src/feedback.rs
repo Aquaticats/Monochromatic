@@ -277,14 +277,16 @@ impl FeedbackMessage {
 }
 
 /// What:
-///      `FeedbackEntry` pairs one message with the clock value and duration it was shown with.
+///      `FeedbackEntry` pairs one message with the clock value and duration it was shown with,
+///  and whether the user is on it.
 /// Why:
 ///      Expiry needs the show time and the duration,
-///  which the public message does not carry.
+///  which the public message does not carry,
+///  and the stop D8's 2026-12-04 amendment adds lives on the entry so it leaves with the message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FeedbackEntry = { message: FeedbackMessage; shownAtMs: number; durationMs: number };
+/// type FeedbackEntry = { message: FeedbackMessage; shownAtMs: number; durationMs: number; held: boolean };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct FeedbackEntry {
@@ -296,6 +298,9 @@ struct FeedbackEntry {
     /// How long the entry stays visible,
     ///  in milliseconds.
     duration_ms: i64,
+    /// Whether the user is on this message,
+    ///  which stops its visible time until it is released.
+    held: bool,
 }
 
 /// Methods of `FeedbackEntry`.
@@ -331,6 +336,24 @@ impl FeedbackEntry {
     /// ```
     fn expires_at_ms(&self) -> i64 {
         return self.shown_at_ms.saturating_add(self.duration_ms);
+    }
+
+    /// What:
+    ///      `expires_at_ms` above is the clock value an entry is due at;
+    ///  `next_expiry_ms` asks it only of the entries the user is not on.
+    /// Why:
+    ///      A held entry has no due time at all,
+    ///  so the wiring step waits for nothing while the pill is held.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const nextExpiryMs = entries.filter(e => !e.held).map(e => e.shownAtMs + e.durationMs).sort()[0] ?? null;
+    /// ```
+    fn due_at_ms(&self) -> Option<i64> {
+        if self.held {
+            return None;
+        }
+        return Some(self.expires_at_ms());
     }
 }
 
@@ -443,6 +466,7 @@ impl FeedbackQueue {
             message,
             shown_at_ms: now_ms,
             duration_ms,
+            held: false,
         });
         return FeedbackQueue {
             entries,
@@ -475,15 +499,17 @@ impl FeedbackQueue {
     }
 
     /// What:
-    ///      `expire` returns a queue without the entries whose visible time has elapsed at `now_ms`.
+    ///      `expire` returns a queue without the entries whose visible time has elapsed at `now_ms`
+    ///  and that the user is not on.
     /// Why:
     ///      The caller supplies the clock,
-    ///  so the queue never reads time and expiry stays deterministic.
+    ///  so the queue never reads time and expiry stays deterministic,
+    ///  and a held entry keeps its place however far the clock moves.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// expire(nowMs: number): FeedbackQueue {
-    ///   return new FeedbackQueue(this.entries.filter(e => !e.isExpiredAt(nowMs)));
+    ///   return new FeedbackQueue(this.entries.filter(e => e.held || !e.isExpiredAt(nowMs)));
     /// }
     /// ```
     pub fn expire(
@@ -492,9 +518,75 @@ impl FeedbackQueue {
     ) -> FeedbackQueue {
         let mut entries: Vec<FeedbackEntry> = Vec::new();
         for entry in &self.entries {
-            if !entry.is_expired_at(now_ms) {
+            if entry.held || !entry.is_expired_at(now_ms) {
                 entries.push(entry.clone());
             }
+        }
+        return FeedbackQueue {
+            entries,
+        };
+    }
+
+    /// What:
+    ///      `hold` returns a queue in which the message with `id` keeps its place however far the clock moves.
+    /// Why:
+    ///      D8 as amended on 2026-12-04 stops the Undo and notice pill's visible time while keyboard focus is inside it
+    ///  or the pointer is over it,
+    ///  and an entry carries that stop itself,
+    ///  so a message that is dismissed,
+    ///  expired or replaced takes the stop with it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hold(id: string): FeedbackQueue {
+    ///   return new FeedbackQueue(this.entries.map(e => (e.message.id === id ? { ...e, held: true } : e)));
+    /// }
+    /// ```
+    pub fn hold(
+        &self,
+        id: &str,
+    ) -> FeedbackQueue {
+        let mut entries: Vec<FeedbackEntry> = Vec::with_capacity(self.entries.len());
+        for entry in &self.entries {
+            let mut kept = entry.clone();
+            if kept.message.id() == id {
+                kept.held = true;
+            }
+            entries.push(kept);
+        }
+        return FeedbackQueue {
+            entries,
+        };
+    }
+
+    /// What:
+    ///      `release` returns a queue in which the message with `id` is timed again from `now_ms` and no longer held.
+    /// Why:
+    ///      The record reads "starts again" as the whole visible time starting over once focus and the pointer have both
+    ///  left,
+    ///  so a user who leaves near the end still has the whole time to read the pill.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// release(id: string, nowMs: number): FeedbackQueue {
+    ///   return new FeedbackQueue(
+    ///     this.entries.map(e => (e.message.id === id ? { ...e, shownAtMs: nowMs, held: false } : e)),
+    ///   );
+    /// }
+    /// ```
+    pub fn release(
+        &self,
+        id: &str,
+        now_ms: i64,
+    ) -> FeedbackQueue {
+        let mut entries: Vec<FeedbackEntry> = Vec::with_capacity(self.entries.len());
+        for entry in &self.entries {
+            let mut kept = entry.clone();
+            if kept.message.id() == id {
+                kept.shown_at_ms = now_ms;
+                kept.held = false;
+            }
+            entries.push(kept);
         }
         return FeedbackQueue {
             entries,
@@ -524,17 +616,18 @@ impl FeedbackQueue {
     }
 
     /// What:
-    ///      `next_expiry_ms` returns the earliest clock value at which a visible entry expires.
+    ///      `next_expiry_ms` returns the earliest clock value at which a visible entry the user is not on expires.
     /// Why:
     ///      A single delay wakes the caller in time for every message,
-    ///  and `None` means no timer is needed.
+    ///  and `None` means no timer is needed,
+    ///  which is the whole answer while the pill is held.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// nextExpiryMs(): number | null { ... }
+    /// nextExpiryMs(): number | null { return min(this.entries.map(e => e.dueAtMs()).filter(x => x !== null)) ?? null; }
     /// ```
     pub fn next_expiry_ms(&self) -> Option<i64> {
-        return self.entries.iter().map(FeedbackEntry::expires_at_ms).min();
+        return self.entries.iter().filter_map(FeedbackEntry::due_at_ms).min();
     }
 }
 

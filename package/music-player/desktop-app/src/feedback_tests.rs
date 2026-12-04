@@ -326,3 +326,81 @@ fn transitions_leave_older_queue_unchanged() {
     let _after_expire = before.expire(START_MS + FEEDBACK_ERROR_DURATION_MS);
     assert_eq!(before.visible(), [error_message("e")]);
 }
+
+// What:     `#[test] fn a_held_pill_does_not_expire_past_its_time()` checks the first half of D8's pause.
+// Why:      a keyboard user who tabs to the Undo control must not lose the pill,
+// so a held message keeps its place however far the clock has moved.
+#[test]
+fn a_held_pill_does_not_expire_past_its_time() {
+    let queue = show_timed(&FeedbackQueue::EMPTY, undo_message("u"), START_MS, ONE_SECOND_MS).hold("u");
+    assert_eq!(
+        queue.next_expiry_ms(),
+        None,
+        "a held message schedules no expiry"
+    );
+    assert_eq!(
+        queue.expire(START_MS + THREE_SECONDS_MS).visible(),
+        [undo_message("u")]
+    );
+}
+
+// What:     `#[test] fn a_released_pill_is_visible_for_its_whole_time_again()` checks the second half.
+// Why:      the record reads "starts again" as the whole visible time starting over,
+// so a user who leaves near the end still has the whole time to read the pill.
+#[test]
+fn a_released_pill_is_visible_for_its_whole_time_again() {
+    let released = show_timed(&FeedbackQueue::EMPTY, undo_message("u"), START_MS, ONE_SECOND_MS)
+        .hold("u")
+        .release("u", START_MS + THREE_SECONDS_MS);
+    assert_eq!(
+        released.next_expiry_ms(),
+        Some(START_MS + THREE_SECONDS_MS + ONE_SECOND_MS)
+    );
+    assert_eq!(
+        released
+            .expire(START_MS + THREE_SECONDS_MS + ONE_SECOND_MS - 1)
+            .visible(),
+        [undo_message("u")]
+    );
+    assert_eq!(
+        released
+            .expire(START_MS + THREE_SECONDS_MS + ONE_SECOND_MS)
+            .visible(),
+        []
+    );
+}
+
+// What:     `#[test] fn holding_the_pill_leaves_an_error_on_its_own_timer()` checks that a hold names one message.
+// Why:      the two-line error message keeps its own timing (D83),
+// so holding the pill may not pause it.
+#[test]
+fn holding_the_pill_leaves_an_error_on_its_own_timer() {
+    let queue = FeedbackQueue::EMPTY
+        .show(error_message("e"), START_MS)
+        .show(undo_message("u"), START_MS)
+        .hold("u");
+    assert_eq!(
+        queue.next_expiry_ms(),
+        Some(START_MS + FEEDBACK_ERROR_DURATION_MS)
+    );
+    assert_eq!(
+        queue.expire(START_MS + FEEDBACK_ERROR_DURATION_MS).visible(),
+        [undo_message("u")]
+    );
+}
+
+// What:     `#[test] fn holding_an_unknown_id_changes_nothing()` checks that a hold or a release names a visible message.
+// Why:      the window reports the pill by the id it drew,
+// and a message that has already gone must not be re-timed.
+#[test]
+fn holding_an_unknown_id_changes_nothing() {
+    let queue = FeedbackQueue::EMPTY
+        .show(error_message("e"), START_MS)
+        .hold("missing")
+        .release("missing", START_MS + ONE_SECOND_MS);
+    assert_eq!(queue.visible(), [error_message("e")]);
+    assert_eq!(
+        queue.next_expiry_ms(),
+        Some(START_MS + FEEDBACK_ERROR_DURATION_MS)
+    );
+}

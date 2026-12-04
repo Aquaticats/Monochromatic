@@ -74,6 +74,17 @@ export {
 } from './pi-fallback-limits.generated.ts';
 
 /**
+ The generated module's rendering and write, exported so the built-artifact control runs two writes
+ at once on one target: no shipped consumer reads either.
+
+ @internal
+ */
+export {
+  renderGeneratedModule,
+  writeGeneratedModule,
+} from './render-pi-fallback-limits-module.ts';
+
+/**
  Response timing parsed into a reset time, exported so the built-artifact tests reach it.
 
  @internal
@@ -110,8 +121,8 @@ export {
 export type { RetryWaitSettings, } from './provider-window-wait.ts';
 
 /**
- The lane reading of one NeuralWatt rate-limit response, exported because no shipped pool asks the
- standard lane since 2026-11-26 and the suites must still reach that branch.
+ The lane reading of one NeuralWatt rate-limit response, exported so the suites reach both lane branches: the flex
+ lane's `flex_floor`, which a shipped pool asks, and the standard lane's `effective_concurrency`.
 
  @internal
  */

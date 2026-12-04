@@ -323,8 +323,9 @@ The built-in policies run at their default severity without being listed.
 The optional policies (`markdown/autofix`,
  `mono/forbidden-root-context`,
  `mono/dependent-version-bump`,
- `mono/catalog-specifiers` and
-`security/forbidden-strings`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+ `mono/catalog-specifiers`,
+ `security/forbidden-strings` and
+`name-description`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -10515,10 +10516,10 @@ because one malformed clone must not leave every later clone unmounted;
 a listing that stopped does end it,
 and the clones it already attached keep their mounts.
 
-#### The boot and shutdown units, built and reached by no command
+#### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's texts live in `src/native/checkout_boot_units/`,
-and no command writes one of them:
+and `zfs-root write-boot-units` is the one command that writes them:
 
 - `reconcile-git-worktree-clone-mounts.service`:
   `Type=oneshot`,
@@ -10540,10 +10541,61 @@ and no command writes one of them:
   in `src/native/checkout_underlay_entry/`,
   which an attach verifies before it serves a clone.
 
-No command installs any of it:
+`zfs-root write-boot-units --checkout <path>` writes every file above,
+in the order this section lists them,
+at the paths systemd reads:
+
+- It proves the checkout first.
+  The route's record under `/var/lib/monochromatic-git-policy-cli/` holds the
+  path a root run proved against the kernel,
+  the mode refuses when nothing stands there or when the record names another
+  checkout,
+  and its refusal names `record-checkout` as the way forward.
+- It builds every text with `install_plan` before it writes one,
+  so a value a systemd line cannot carry answers the plan's own refusal and
+  nothing is written:
+  no file of a half-built plan,
+  and the propagation pair never beside a gate
+  whose text lacks `ExecReload=`.
+- It writes no file outside `/etc/systemd/system`.
+  A plan path outside that folder is refused as this build's own defect.
+- A file that already holds this build's text is left alone and answered as
+  standing,
+  so a setup run that runs twice changes nothing;
+  a file another writer left,
+  a hand edit or an older release's,
+  answers a refusal that names it and every other file is left unwritten,
+  and `--replace` is the one way this build's text is written over it.
+- `--print` answers the same texts,
+  each after its path,
+  and writes nothing,
+  which is the list `doctor`'s boot setup check compares with what stands.
+- The gate's key lines name no key-loading unit in this build,
+  because no reader of a dataset's encryption root exists outside the pool read
+  this mode does not make;
+  `doctor` reports whether the machine has such a unit,
+  and a machine with one gets a gate that can run before the key is loaded,
+  which the provider drop-in's reload repairs after `zfs mount -a`.
+- No nested dataset's unit is written either,
+  because no reader inventories the datasets whose mountpoint lies inside the
+  checkout.
+  The five files of the route are what this mode writes.
+
+It loads nothing,
+enables nothing and installs nothing:
+`systemctl daemon-reload`,
+`systemctl enable --now reconcile-git-worktree-clone-mounts.service` and the
+install of the root-owned file every unit line starts stay the person's acts,
+and the help row and the mode's own answer both say so.
+The mode runs no `systemctl` and starts no unit.
+
+What stays unwired:
 `doctor` prints the root-once commands and runs none,
-no release writes a unit file,
-and `zfs-root shutdown-unmount` answers with the refusal that names plan step 19.
+no release installs the root-owned file,
+the ZED link or the configuration,
+the checkout record is written by `record-checkout` rather than installed,
+and `zfs-root shutdown-unmount` answers with the refusal that names plan step
+19.
 
 ##### The shutdown pass, built and reached by no command
 
@@ -11876,7 +11928,8 @@ One cause is the owner's explicit exception to "Commits should never fail.":
 a commit whose admission record cannot be written is refused,
 and the sentence names that folder and the operating system's answer there
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"A commit whose admission record cannot be written is refused, and the refusal names the cause",
+"A commit whose admission record cannot be written is refused,
+and the refusal names the cause",
 issue 6289).
 A commit that names a conflicted path is not a refusal:
 owner,
@@ -11987,9 +12040,20 @@ nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,
 and the next git command in the worktree lands it once that merge is aborted.
 A conclusion moves the branch,
-so a merge that is concluded instead cannot land as it was saved:
-that command keeps its commit on the side ref it was saved on and says where it is,
+and the record of a merge saved this way keeps the ref that was typed,
+so that command also works out,
+apart from the checkout,
+whether that ref as it now stands merges cleanly into the branch the conclusion made:
+when it does,
+the command lands a merge of that ref on the new head,
+removes the side reference,
+and leaves the commit saved first unreferenced;
+when it would conflict,
+or that ref names nothing any more,
+or a file the second merge would write holds the person's own bytes,
+it starts nothing and keeps the saved commit on the side ref it was saved on and says where it is,
 which is the ending this specification already allows for a branch that moved under a command.
+A record written before this ending existed names no ref and takes that same ending.
 Until the open merge ends no command installs it,
 because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 The merge that is open is never touched:
@@ -12007,9 +12071,11 @@ a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
 and after the minute their merge is saved beside the checkout,
-ready to land once they abort their own and kept on its side ref,
+ready to land once they abort their own,
+and made again on the head their conclusion makes when they conclude it,
+kept on its side ref,
 named,
-once they conclude it.
+only where what they typed would conflict there.
 What that costs them is the whole of this:
 the minute of the wait,
 the record and the side reference that stand in the checkout until they finish their own merge,
@@ -20124,6 +20190,124 @@ five samples of each:
 the selection listing took 8.9 to 9.7 ms and the worktree listing 46.8 to 49.2 ms,
 so the guard adds under 60 ms to a `git add` whose pathspec is no ordinary name,
 and the whole worktree listing is the larger part.
+
+### The name-description policy
+
+`name-description` refuses,
+ at `pre-forward`,
+ a branch or worktree name a command creates
+ if the oxlint rule `no-low-information-symbol-description` refuses it,
+ with that rule's test for a repeated word left out
+ (issue 574;
+ the owner's answers of 2026-12-02 and 2026-12-04,
+ `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+The policy is a wrapper policy and nothing else,
+ and it is off unless a repository lists it.
+The owner's answer chose `error` for this repository,
+ and the line is `"name-description": "error"` in `monochromatic-git-policy-cli.config.jsonc`;
+ it lands in the release that ships the policy and not with the policy itself,
+ because a wrapper refuses a configuration that names a policy it does not ship,
+ as for any unknown policy ID,
+ so listing it first would stop every checkout still running an earlier executable.
+
+What it judges,
+ from the arguments alone
+ (`src/native/command/rule_name_description.rs` and the files beside it):
+
+- `git worktree add`:
+ the branch `-b`,
+  `-B` or `--orphan` names,
+ then the last part of the path operand.
+- `git worktree move`:
+ the last part of the new path,
+  which is the second operand.
+- `git branch <name>`:
+ the name,
+  which is the second operand for a copy made with `-c` or `-C`.
+- `git checkout -b`,
+  `-B` and `--orphan`,
+ and `git switch -c`,
+  `-C` and `--orphan`:
+ the option's value,
+  or,
+  for `--track` alone,
+  the one operand.
+
+A command that only reads a name is forwarded unchanged,
+ so `git branch --list`,
+ `git worktree list`,
+ and a switch to an existing branch are never judged.
+A name Git copies from a remote branch (`git switch <name>` where exactly one remote holds that name) is not
+ judged either:
+ that name already exists on the remote and Git only makes a local copy of it.
+A name that is not UTF-8 text is left to Git,
+ because the rule's classifier reads text.
+
+The verdict is the rule's,
+ with the repetition test left out
+ (`src/native/policy/name_description_verdict.rs`,
+ whose thresholds are `src/native/policy/name_description_thresholds.rs`).
+They are tried in the rule's own order,
+ and each is the rule's own constant,
+ named after it:
+
+1. fewer than `MIN_WORD_COUNT` (three) words or fewer than `MIN_DISTINCT_WORD_COUNT` (three) different words;
+2. every word that holds a letter written in capitals;
+3. one camel-case identifier with no separator,
+   holding at least three words;
+4. a namespace prefix whose tail holds fewer than `MIN_NAMESPACED_TAIL_WORD_COUNT` (three) words;
+5. a non-namespaced name opening with `no` and carrying no specificity mark;
+6. the same for `not`;
+7. a non-namespaced name of `SHORT_PHRASE_WORD_COUNT` (three) words carrying no mark whose third word does not end
+ in `PAST_TENSE_SUFFIX` (`ed`) or `CONTINUOUS_SUFFIX` (`ing`).
+
+A specificity mark is a capital letter,
+ a digit,
+ `SPECIFICITY_MARKER_DOT` (`.`),
+ `SPECIFICITY_MARKER_UNDERSCORE` (`_`) or a word of at least `MIN_NO_VOWEL_WORD_LENGTH` (four) characters holding no
+ character of `VOWEL_CHARACTERS`.
+Words are split as the rule splits them:
+ at a separator and at a change of case inside a run of letters.
+`main` and `changeset-release/main` are exempt by name,
+ which is the whole exemption.
+
+One source of the judgement.
+The wrapper's classifier is written in Rust and the rule's in TypeScript,
+ so neither side answers alone:
+ `src/native/policy/name_description_agreement/verdict-per-name.tsv` holds one verdict per name,
+ written by the rule's classifier with its repetition test left out
+ (`classifySymbolDescriptionWithoutRepetitionTest` in the rule's `classify.ts`).
+`src/no-low-information-symbol-description-without-repetition.unit.test.ts` in that package fails when the table and
+ the rule disagree,
+ and `src/native/policy/name_description_agreement_tests.rs` fails when the table and this crate disagree,
+ so a threshold that moves on either side stops the other.
+The table's names are the rule's three labeled data files
+ (every passing,
+failing and borderline Symbol description) and the names of the kind this policy judges.
+
+The finding code is `non-descriptive-name`.
+One finding is reported,
+naming the first refused name of the command,
+ and its sentence names the name,
+ says in plain words which test refused it,
+ shows a name that passes,
+ and names `--no-enforce-name-description`
+ (`src/native/policy/name_description_refusal.rs`).
+The sentence describes the name and never the person who typed it.
+
+Stated limits,
+ each of them the owner's to lift:
+ an abbreviation nobody can expand passes when the name around it is long enough,
+ which the owner's answer accepts;
+ a name that repeats a word is not refused for the repetition;
+ the test is structural,
+ so a long name whose words say nothing passes;
+ `git worktree add`'s copy of an existing branch,
+ a switch to a name that already exists,
+ and the names a program writes without Git are not judged;
+ and a name no command creates,
+ such as the wrapper's own `.cli-git-worktree-copy-<token>` stage folder,
+ is never seen.
 
 ## Whole-sequence fixing
 

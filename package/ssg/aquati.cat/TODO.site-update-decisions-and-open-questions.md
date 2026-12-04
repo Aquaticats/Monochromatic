@@ -858,15 +858,27 @@ Fastly or the server.
   so the session renders the drafts itself.
 
 - Where the work stands,
-  2026-12-04T12:29:28-05:00:
+  2026-12-04T14:37:06-05:00:
   build `2026.12.04.144236-ed76c9991c1d` is still live on all five names.
-  Open:
-  the owner's corrections of the case-study drafts,
-  then their merge,
+  The case-study drafts,
+  with the session's corrections (`229f65945f`,
+  `cda86b713f`),
+  are on `feat/ssg-aquati-cat-case-study-drafts`,
+  served for the owner by the user unit `aquati-cat-case-study-drafts-preview` at `http://127.0.0.1:8781/en/`.
+  Four questions wait for the owner,
+  first asked at 2026-12-04T12:36-05:00 and unanswered after two hours:
+  how the ten `[check: ...]` facts get filled;
+  how plainly the pages say AI coding agents wrote the code;
+  whether the run's removal of the skills lists and its client mention on all five pages stay;
+  and whether root chooser pages head in English or,
+  as built in `b214110824`,
+  in Catalan.
+  The branch merges only once no `[check:` is left in `src/content`.
+  Then:
   the English about page's diploma heading,
   the Markdown findings of the English and Catalan portfolio pages,
-  and the Catalan copies;
-  then a publish;
+  the Catalan copies,
+  and a publish;
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building

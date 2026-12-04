@@ -5,6 +5,9 @@
 //!  the holder scan's dataset and its optional nonce,
 //!  the record mode's checkout and its optional token,
 //!  and the mount mode's one dataset.
+//!  The boot-units write's own words are read beside this file,
+//!  in `handler_mode_arguments_write_boot_units_read.rs`,
+//!  because the four modes here already fill the file-size limit.
 //! Why:
 //!  Every option is given once and in any order,
 //!  a repeated one would leave which value was meant,
