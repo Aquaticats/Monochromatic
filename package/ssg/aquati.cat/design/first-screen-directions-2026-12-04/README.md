@@ -1,5 +1,13 @@
 # First-screen directions for aquati.cat, 2026-12-04T09:12:00-05:00
 
+Rejected by the owner on 2026-12-04:
+"On the home page:
+None of these are satisfactory.
+AI is still unable to make good designs.
+Keep the general design unchanged for now."
+The site keeps its general design;
+these files stay as the record of what was offered.
+
 Unapproved and non-final:
 built by the session for the owner to choose from.
 The owner chose the first screen,
