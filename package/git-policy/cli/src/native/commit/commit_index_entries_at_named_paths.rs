@@ -24,6 +24,20 @@
 //! // const additions = names.filter((path) => held.has(path) && !base.has(path));
 //! ```
 
+/// What:
+///  Whether one byte of an object name is the zero byte a null name is made of.
+/// Why:
+///   A named predicate keeps the scan free of a closure,
+///  and a null object name is the one an index-info record cannot carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isZeroByte = (byte: number) => byte === 0;
+/// ```
+fn is_zero_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
 /// The selection's own elements,
 ///  read as the paths one command line spells them.
 use crate::commit_selection_staging::{
@@ -92,10 +106,8 @@ fn entries_by_path(
         Err(ReadRefusal::Missing) => Vec::new(),
         Err(_) => return None,
     };
-    let entries: Vec<IndexEntry> = match parse_index(bytes.as_slice(), format) {
-        Some(parsed) => parsed,
-        None => return None,
-    };
+    // An index this parser does not read as Git writes one is a decline, and the `?` is that answer.
+    let entries: Vec<IndexEntry> = parse_index(bytes.as_slice(), format)?;
     let mut held: BTreeMap<Vec<u8>, IndexEntry> = BTreeMap::new();
     for entry in entries {
         // The path is the key and the entry keeps its own copy, so the map answers a lookup and a caller reads the mode.
@@ -241,7 +253,7 @@ pub(crate) fn additions_at_named_paths(
         // Why:  the first two are entries whose object a commit does not take as an addition, and Git's own listing
         //  words them differently; a null object name cannot be carried by an index-info record at all. Each falls back
         //  to the start that answered before.
-        if entry.stage != 0 || entry.extended != 0 || entry.id.iter().all(|byte| *byte == 0) {
+        if entry.stage != 0 || entry.extended != 0 || entry.id.iter().all(is_zero_byte) {
             return None;
         }
         if based.contains_key(path) {

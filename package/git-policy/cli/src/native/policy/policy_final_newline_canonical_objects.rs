@@ -46,9 +46,23 @@ use std::sync::{
 ///  which costs reads and never an answer.
 const MAX_REMEMBERED_OBJECTS: usize = 40_000;
 
+/// What:
+///  The empty set of judged names,
+///  which the static below builds on the first pass that asks.
+/// Why:
+///   A set of names cannot be built in a static's own expression,
+///  and a named function stands where a closure would otherwise stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const emptyJudged = () => new Set<string>();
+/// ```
+fn empty_judged() -> Mutex<HashSet<String>> {
+    return Mutex::new(HashSet::new());
+}
+
 /// The names this process has judged canonical since the set was last emptied.
-static JUDGED_CANONICAL: LazyLock<Mutex<HashSet<String>>> =
-    LazyLock::new(|| Mutex::new(HashSet::new()));
+static JUDGED_CANONICAL: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(empty_judged);
 
 /// What:
 ///  Whether a pass has already judged this object's bytes canonical.
