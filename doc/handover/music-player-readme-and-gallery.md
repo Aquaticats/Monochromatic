@@ -38,6 +38,9 @@ and unit `music-player-readme-gallery-avif-at-bar-85-2026-12-04`,
 started at 2026-12-03T23:42:25-05:00,
 re-encodes every capture at it,
 logging to `~/temp/agent/music-player-readme-gallery-complete-coverage-2026-12-04-scratch/keep/avif-at-bar-85.log`.
+A Pi review of the branch at `fa54f437f1` ended at 2026-12-04T00:51-05:00;
+`5158507233` fixes what it found and names what it dismissed,
+and D141 now records the coverage option the owner picked.
 
 The work log through 0.1.14 and the owner answers of 2026-12-02 that this page used to carry are moved:
 owner decisions to D135 to D142,
