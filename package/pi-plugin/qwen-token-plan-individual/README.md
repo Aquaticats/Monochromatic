@@ -155,6 +155,28 @@ and `deepseek-v4-pro-0813`.
   which is more thinking than asked for,
   and a level the builtin offers that this route did not.
 
+### One request at the installed address before the rows moved
+
+At 2026-12-04T14:19:16-05:00,
+while this route's rows still named the old host,
+one request went through Pi's own builtin provider with no extension loaded:
+`pi --print --no-extensions --no-session --no-tools --model qwen-token-plan-individual/deepseek-v4.1-flash-1017`.
+Every builtin row names `token-plan.maas.qwencloudapi.com`,
+so that request went there with the account's stored key.
+The answer was HTTP 429 with type `insufficient_quota`:
+the plan's quota for its period was spent.
+So the installed host accepts the key,
+and its answer is one the writer pool passes to its next member,
+where a 401 or a 404 ends the request at the member that gave it
+(`package/pi-plugin/rate-limit-fallback/src/member-failure-decision.ts`,
+the last `return` of the function that decides what one attempt does next).
+The request shows nothing about a served answer,
+because none was served.
+The service's own page for client tools gives the same host for the individual plan:
+[More tools, Token Plan (Individual)][qwencloud-more-tools].
+
+[qwencloud-more-tools]: https://docs.qwencloud.com/developer-guides/clients-and-developer-tools/other-tools#:~:text=token%2Dplan.maas.qwencloudapi.com
+
 ### What stays different on purpose
 
 `qwen4-max` is served here and by the DSH plugin neither:

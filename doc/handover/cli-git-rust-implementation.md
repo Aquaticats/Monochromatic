@@ -7073,13 +7073,15 @@ and no mount has it as its mount point,
 while `git worktree list --porcelain` counted 59 registrations and
 `ls -A .claude/worktrees` counted 61 folders at 2026-12-04T07:31:32-05:00.
 
-What is left in code is six pieces,
-each briefed by that round:
+That round briefed the pieces left in code.
+Two are on `main` and wait for a release:
+`zfs-root write-boot-units` writes or prints the boot and shutdown unit files (merge `1c060d6a13`),
+and an add's finish compares a clone-filled worktree's watches (merge `2c049fcbce`;
+the skip of the separate ignored-file copy stays unbuilt).
+`package/git-policy/cli/README.md` and `SPEC.md` describe both.
+What is still left in code,
+each with a round running as of 2026-12-04T14:28:40-05:00:
 
-- `zfs-root`'s setup mode prints or writes the boot unit files:
-  `checkout_boot_units::install_plan`
-  (`checkout_boot_units/boot_unit_install_plan.rs:74`) has no caller in release code,
-  so a person following the runbook has six file names and no text to write into them.
 - `zfs-root shutdown-unmount` runs its built pass:
   the mode refuses (`worktree_clone_mount_handler/shutdown_unmount_mode.rs:40`)
   and the pass is `worktree_clone_shutdown_unmount_pass/`.
@@ -7094,9 +7096,6 @@ each briefed by that round:
 - `doctor` prints the route's report from one gather:
   `health/doctor_zfs_route/route_checks.rs:276` and `machine_route_facts/` are reached by no command,
   and `health/doctor.rs` names neither.
-- A clone-filled worktree has its watches compared before the fill ends:
-  `worktree_clone_watch_rebinding/` is reached by no command,
-  and the skip of the separate ignored-file copy is not built.
 
 Three pieces nobody has met and nothing is lost by are not briefed:
 the wrapper reading the handler's progress file to give up early
@@ -7114,7 +7113,7 @@ and the fourth is the code's own:
 until the propagation wiring lands,
 a hand-typed `mount --make-rprivate` is the only thing that makes the checkout private,
 which is what the page says.
-The page's units cannot be written from the page alone until the first piece lands.
+The page's units cannot be written from the page alone until a release carries `zfs-root write-boot-units`.
 
 Before anything of the migration runs,
 no process holds the checkout open and every session on this machine is stopped:
@@ -7156,8 +7155,8 @@ The read-only round of 2026-12-04 listed these under the owner's decisions;
 the instruction is newer than the records it read.
 
 The shortest order to a person's add taking the route here:
-the six code pieces,
-merged and carried by a release and installed;
+the code pieces still left,
+merged and carried with the two on `main` by a release and installed;
 step 22's storage half;
 then the migration with every session stopped,
 then the units and the record;
