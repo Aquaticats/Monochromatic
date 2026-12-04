@@ -73,23 +73,19 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     and what sets the notice's colour in the light scheme,
     since D8 says "a small dark pill" and the light captures show a light one.
     After it merges,
-    its notice images are re-encoded,
+    its notice images are re-encoded with `avif -- --only <image>`,
     and the fix ships only with the next release.
-3.  `avif --only <image>` rewrites `target/gallery/avif-measurements.json` with that image alone,
-    and the capture list it writes then has no AVIF line for any other image
-    (`runAvif` in `package/music-player/readme-gallery/src/avif-run.ts`):
-    item 2's re-encode needs the route to keep what an earlier run measured.
-4.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
+3.  The `cargo:ssimulacra2_rs` toolchain row (`2d2e8cbf2d` on `feat/toolchain-cargo-rows-install-without-default-features`)
     waits for an `mpm-shadow` release that decodes `cargoNoDefaultFeatures`;
     unit `wait-for-mpm-shadow-release-carrying-cargo-no-default-features-2026-12-03` records the tag
     in `~/temp/agent/mpm-shadow-release-carrying-cargo-no-default-features-wait-2026-12-03/keep/release-tag.txt`.
-5.  `markdown/autofix` for HTML images needs a `monochromatic-lint` release newer than 0.5.2-alpha.31;
+4.  `markdown/autofix` for HTML images needs a `monochromatic-lint` release newer than 0.5.2-alpha.31;
     until then the session runs the linter built from main for that step.
-6.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
+5.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
     a media Play key with nothing saved stays untested in the published 0.1.14,
     and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
-7.  Smaller items found on the way:
+6.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).

@@ -40,7 +40,9 @@ run as the package's tasks:
   drives the debug build over adb by the app's own accessibility labels,
   crops each capture to the rectangle the platform's insets leave,
   and writes one stripped PNG per view.
-- `avif` searches the encoder settings of every PNG and writes the AVIF the README links to.
+- `avif` searches the encoder settings of every PNG and writes the AVIF the README links to;
+  `avif -- --only <image>` searches that one image and keeps what the earlier run measured for every other image,
+  in `target/gallery/avif-measurements.json` and in the capture list.
 
 The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
 "The generated library should have CJK,
