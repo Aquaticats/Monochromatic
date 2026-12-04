@@ -29,11 +29,10 @@ use crate::forwarded_command::{
     resolve_forwarded_command,
     the_command_git_runs,
     the_directory_a_commands_operands_are_read_from,
+    without_autocorrection,
 };
 use crate::index_writer_commands::is_index_writer;
 use crate::index_writer_forward::CoordinatedForward;
-/// The one option the wrapper adds to a word that names no command.
-use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
 use crate::invocation_config::{
     config_invalid_event,
     load_identity_config,
