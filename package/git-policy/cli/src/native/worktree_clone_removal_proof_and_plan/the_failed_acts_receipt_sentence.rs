@@ -54,11 +54,43 @@ pub(crate) struct TheActsReceiptAsAPersonReadsIt<'a> {
     /// The answer the act's child filed.
     pub(crate) receipt: &'a CloneMountReceipt,
     /// The lines the act filed beside its answer,
-    /// and nothing when it filed none.
-    pub(crate) lines: Option<&'a [String]>,
+    /// or the answer that its file stands and could not be read.
+    pub(crate) lines: TheActsLines<'a>,
     /// The file those lines stand in,
     /// which the sentence names for the person who will read them.
     pub(crate) lines_path: std::path::PathBuf,
+}
+
+/// What:
+///  What one read of the act's lines file answered:
+///  no file at all,
+///  the lines it holds,
+///  or the file that stands and could not be read.
+/// Why:
+///  The three are three different answers a person acts on:
+///  an act that filed no lines,
+///  an act whose lines a person can open,
+///  and a file that is there and that this line cannot read,
+///  which a file past the reader's bound or one no account may read makes.
+///  A reader that answered all three as "no lines" told a person the act filed none,
+///  when it had filed some,
+///  so the sentence names the file and the refusal instead
+///  (`doc/handover/questions-for-the-owner.md`,
+///  the section on a lines file that stands and cannot be read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheActsLines = { kind: 'none' } | { kind: 'lines'; lines: string[] } | { kind: 'unreadable'; refusal: string };
+/// ```
+pub(crate) enum TheActsLines<'a> {
+    /// The act filed no lines of its own.
+    None,
+    /// The lines the act's own steps made.
+    Lines(&'a [String]),
+    /// The file stands and could not be read,
+    /// with the reader's own reason,
+    /// which names the file.
+    Unreadable(&'a str),
 }
 
 /// What:
@@ -151,19 +183,28 @@ pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonRead
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const lines = ask.lines === undefined
-    //   ? ` The act filed no lines of its own at ${ask.linesPath}.`
-    //   : ` The lines the act's own steps made stand at ${ask.linesPath}, one to a line (${ask.lines.length} lines).`;
+    // const lines = ask.
+    // lines.
+    // kind === 'none' ?
+    // ` The act filed no lines of its own at ${ask.linesPath}.` :
+    // ask.
+    // lines.
+    // kind === 'lines' ?
+    // ` The lines the act's own steps made stand at ${ask.linesPath}, one to a line (${ask.lines.length} lines).` :
+    // ` The act's lines file could not be read, and this line cannot say which holders it ended: ${ask.lines.refusal}.`;
     // ```
-    let lines: String = match ask.lines {
-        None => format!(
+    let lines: String = match &ask.lines {
+        TheActsLines::None => format!(
             " The act filed no lines of its own at {}.",
             ask.lines_path.display()
         ),
-        Some(held) => format!(
+        TheActsLines::Lines(held) => format!(
             " The lines the act's own steps made stand at {}, one to a line: which holders it ended and which step the rest of the removal stopped at ({} lines).",
             ask.lines_path.display(),
             held.len()
+        ),
+        TheActsLines::Unreadable(refusal) => format!(
+            " The act's lines file could not be read, and this line cannot say which holders it ended: {refusal}.",
         ),
     };
     // What: the slot as one shell word, quoted where the text becomes a command and nowhere earlier,

@@ -7,7 +7,10 @@
 import { gibText, } from './memory-taken.ts';
 import { METRIC_OF_KIND, } from './session-kinds.ts';
 import type { Judgement, } from './session-reading.ts';
-import type { MemoryReading, } from './types.ts';
+import type {
+  HookRunReading,
+  MemoryReading,
+} from './types.ts';
 
 /**
  Metric name of the host's memory taken percent.
@@ -58,6 +61,51 @@ export function clauseOf({
 }
 
 /**
+ Counts children the way a sentence names them, so one child reads as one child.
+
+ @param count - how many children the clause is about
+
+ @returns the count with its noun
+
+ @example
+ ```ts
+ childrenText(1,); // '1 child'
+ ```
+ */
+function childrenText(count: number,): string {
+  return count === 1 ? '1 child' : `${String(count,)} children`;
+}
+
+/**
+ Formats the hook-run clause of an alert line: the oldest run a pass judged and its program, or the words naming why it judged
+ none.
+
+ The three states a session without a judged run can be in read differently, because a person acts differently on each: none
+ is open, this host cannot tell a hook run from a tool command, or a child that started late enough to be one had a `cgroup`
+ line that could not be read.
+
+ @param hookRun - what the pass saw of the session's hook runs
+
+ @returns the clause, such as `oldest hook run 301 s (node)`
+
+ @example
+ ```ts
+ hookRunText({ state: 'none-open', },); // 'no hook run open'
+ ```
+ */
+function hookRunText(hookRun: HookRunReading,): string {
+  if (hookRun.state === 'oldest') {
+    return `oldest hook run ${String(Math.round(hookRun.ageSeconds,),)} s (${hookRun.program})`;
+  }
+  if (hookRun.state === 'none-open') return 'no hook run open';
+  if (hookRun.state === 'host-cannot-tell') {
+    return `no hook run told: this host has no ${hookRun.toolCgroupLeaf} cgroup, `
+      + 'so a hook run cannot be told from a tool command';
+  }
+  return `no hook run told: the cgroup line of ${childrenText(hookRun.children,)} could not be read`;
+}
+
+/**
  Builds the alert line of one session: which kinds newly passed their limits, and the whole reading a person needs to act on it.
 
  @param alerts - the kinds of one session that newly passed their limits
@@ -79,20 +127,12 @@ export function sessionAlertLine(alerts: readonly Judgement[],): string {
    What the pass saw of the session the clauses belong to.
    */
   const { reading, } = first;
-  /**
-   The oldest hook run, in words a person can act on.
-   */
-  const oldest = reading.oldestHookRun === undefined
-    ? 'no hook run could be told'
-    : `oldest hook run ${String(Math.round(reading.oldestHookRun
-      .ageSeconds,),)} s (${
-      reading.oldestHookRun
-        .program
-    })`;
   return `ALERT session ${String(reading.pid,)} ${alerts.map(clauseOf,)
     .join(', ',)}; ${String(reading.processes,)} descendants, ${
     String(Math.round(reading.residentMib,),)
-  } MiB resident, ${String(reading.outsideToolProcesses,)} of them outside the tool cgroup, ${oldest}`;
+  } MiB resident, ${String(reading.outsideToolProcesses,)} of them outside the tool cgroup, ${
+    hookRunText(reading.hookRun,)
+  }`;
 }
 
 /**

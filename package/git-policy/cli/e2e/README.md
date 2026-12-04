@@ -3405,6 +3405,10 @@ the unit's task works in the mount and the unmount cannot take it while it does.
 The arm's assertion now requires that word,
 so `accepted` and every other errno are the phase's failure,
 and an unrelated error reads as its own number and never as `refused`.
+The count in that closing line is the arm's on the day of this run;
+the arm states `13` since the stop's journal phase was added beside the unit's own
+(`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
+where the count and the phase names are).
 
 ### The control shown red: the holder taken out
 
