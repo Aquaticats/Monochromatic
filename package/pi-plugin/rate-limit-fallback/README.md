@@ -666,8 +666,7 @@ a spent balance,
 a transport failure,
 a policy stop and a refusal for size end the request at that member;
 a completion failure,
-a backend failure and an answer that it did not begin responding in time
-end it there too,
+a backend failure and an answer that it did not begin responding in time end it there too,
 but in a wording Pi's own retry repeats,
 so the repeated request is answered by the member after the one that failed.
 Wording the pool reads in none of these classes ends the request at the member that answered it,

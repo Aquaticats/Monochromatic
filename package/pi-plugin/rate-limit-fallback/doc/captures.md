@@ -299,12 +299,14 @@ and the same 57 characters on the assistant record that failed:
   `retries` 0,
   `rateLimitErrors` 0,
   `modelErrorAttempts` 1;
-  the failing record holds no text, no thinking and no tool call.
+  the failing record holds no text,
+  no thinking and no tool call.
 - `pi-runs/mpm-shadow-cli-the-pass-that-removes-old-tool-versions-keeps-and-removes-what-the-owners-cleanup-decisions-name-2/summary.json`,
   its `summary.json` last written 2026-12-04T05:37:13-05:00,
   17 turns;
   the same three counts;
-  the failing record holds no text, no thinking and no tool call.
+  the failing record holds no text,
+  no thinking and no tool call.
 
 ```text
 The model did not begin responding in time. Please retry.
@@ -314,14 +316,16 @@ Neither run's `summary.json` holds any other error text,
 and neither session records a retry or a rate-limit error around it.
 The answer carries no status in front of it and no quotation marks around it,
 which is the shape the `openai` SDK prints for a body whose `error` is an object with a `message`
-(`openai` 7.59.0 `core/error.mjs`, `makeMessage`),
+(`openai` 7.59.0 `core/error.mjs`,
+`makeMessage`),
 not the shape of a bare JSON string body that the two captures above keep.
 The failing record's `stop` is `error`,
 so the answer arrives as a terminal assistant message and not as text of its own.
 
 No program on this machine writes that sentence.
-A search of the whole pnpm store, 48 GB, for `did not begin responding`
-found no file at all,
+A search of the whole pnpm store,
+48 GB,
+for `did not begin responding` found no file at all,
 while the same search found 7,874 files holding Pi's own `stream was interrupted`
 and 4 holding `Server did not respond in time`.
 So it is a member's answer,
@@ -339,7 +343,7 @@ through the installed Completions adapter over an in-memory body
 whose `error` is an object naming that message,
 which is the shape that reports the recorded 57 characters byte for byte.
 The arms of exposed output the fixture offers beyond `none`
-are the completion failure's own construction, not captures:
+are the completion failure's own construction rather than captures:
 both rounds recorded nothing before the sentence,
 and a provider can raise it on a stream that has already carried something.
 
