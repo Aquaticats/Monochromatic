@@ -243,6 +243,11 @@ mod ui_overlays;
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
 
+/// The overlay's row list:
+/// one model the window keeps,
+/// rewritten row by row.
+mod ui_overlays_rows;
+
 /// What:
 ///      `mod ui_theme;` loads the sibling `ui_theme.rs` module.
 /// Why:
