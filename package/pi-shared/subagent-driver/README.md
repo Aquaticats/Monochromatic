@@ -3134,6 +3134,92 @@ A run folder with no summary is a run that has not ended,
 and a name in the runs folder that is a batch list or a unit's output file is not a run:
 neither is a failure of the read.
 
+### `report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer`
+
+A Claude Code subagent that lives long reads its whole context again with every answer,
+so a session replaces a merge owner once the context read with an answer passes a mark.
+The owner set that mark on 2026-12-01 at 250,000 tokens,
+with a brief of at most 1,500 words for the successor:
+
+> So each merge owner writes a brief of at most 1,500 words for a successor,
+> the session starts a fresh Sonnet agent from it,
+> and the session replaces that agent again whenever the context it reads with an answer passes 250,000 tokens,
+> which a script reads from the agent's transcript.
+
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred, and the answer on who merges",
+lines 6245 to 6248.)
+The page's own measurement of what the mark buys is at lines 6225 and 6226:
+"Had no answer read more than 250,000 tokens,
+the context read would have been 45% to 47% of what it was".
+This command is the reader that quote calls a script:
+it lived under `~/temp/agent/` until issue 6876 gave it a place in this package,
+where the day-old cleaner no longer takes it.
+
+The mark is the caller's:
+the command holds no figure of its own,
+because the number is the owner's answer to the session,
+and the unit that runs the command carries it.
+
+Without `--mark-tokens` it reports one line per transcript,
+and exits 0.
+
+```text
+# a-merge-owner.jsonl a-session-with-no-usage.jsonl an-owner-below-the-mark.jsonl
+a-merge-owner.jsonl | answers 2 | read in all 0.6 M | newest answer read 311 k | lines not json 0
+a-session-with-no-usage. | answers 0 | read in all 0.0 M | newest answer read 0 k | lines not json 0
+an-owner-below-the-mark. | answers 1 | read in all 0.1 M | newest answer read 121 k | lines not json 0
+```
+
+A line names the transcript by its file name cut to 24 characters,
+the answers it holds,
+the whole read in millions to one decimal,
+the newest answer's read in whole thousands,
+and the lines that are not JSON.
+An answer is one row per `message.id`,
+whose `type` is `assistant` and whose `message` holds a `usage`,
+and its read is `input_tokens` plus `cache_creation_input_tokens` plus `cache_read_input_tokens`:
+the tokens the answer wrote are not the context it read.
+A message id repeats because a resumed or forked session writes the rows it inherited again,
+and a line that is not JSON is a write the transcript has not finished.
+
+With `--mark-tokens`,
+`--bound-seconds`,
+`--period-seconds`
+(120 by default, the session's own pause)
+and the transcripts,
+it waits until one transcript's newest answer has read more than the mark,
+naming that transcript and its counts,
+and exits 0;
+at the bound it says that none passed it and exits 1.
+
+```text
+# --mark-tokens=250000 --bound-seconds=3600 /sessions/a-merge-owner.jsonl
+PAST THE MARK: a-merge-owner.jsonl read 311 k tokens with its newest answer, of 2 answers, 0.6 M in all, mark 250000
+```
+
+```text
+# --mark-tokens=250000 --bound-seconds=3 --period-seconds=1 /sessions/an-owner-below-the-mark.jsonl
+no transcript passed 250000 tokens before the bound of 3 seconds
+```
+
+A transcript that cannot be read stops the command with one line naming the file and the operating system's reason,
+and exits 2 with no count reported at all,
+because a count of zero answers reads as an agent that has answered nothing:
+
+```text
+# /sessions/no-such-transcript.jsonl
+/sessions/no-such-transcript.jsonl: the transcript could not be read (ENOENT: no such file or directory, open '/sessions/no-such-transcript.jsonl')
+```
+
+It reads token counts alone.
+No message's text is read out, kept or printed,
+and a line the parser refused is counted without the parser's own message,
+which quotes the text it could not read.
+A transcript holds every word a subagent read and wrote,
+which is why no saved session is opened for any purpose,
+and why the tests hold rows written by hand.
+
 ### `wait-for-a-unit-to-become-active`
 
 `--unit`,
