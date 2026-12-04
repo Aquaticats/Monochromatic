@@ -1559,7 +1559,8 @@ fn a_shim_whose_path_is_not_utf8_is_explained_by_its_bytes() {
 ///  use,
 ///  and a control over a fixture's facts proves the whole path from the
 ///  gathered value to the line a person reads without this machine's
-///  `/dev/zfs`, store or `/run` folders.
+///  `/dev/zfs`,
+///  store or `/run` folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1643,7 +1644,8 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
 ///  about a route nothing there uses,
 ///  while a machine that serves the route must not lose the lines the runbook
 ///  reads before a reboot.
-///  The verdict and the gather are parameters here, so this control neither
+///  The verdict and the gather are parameters here,
+///  so this control neither
 ///  reads this machine's `/dev/zfs` nor depends on the file system its fixtures
 ///  are made on.
 ///

@@ -312,7 +312,8 @@ fn the_binds(
 ///  it names the live places,
 ///  opens the store folder the route reads under root control,
 ///  and hands the live pool and readers to the gather.
-///  `doctor` calls this through `the_route_section`, once per run,
+///  `doctor` calls this through `the_route_section`,
+///  once per run,
 ///  and prints one line per check from what it answers.
 ///
 /// # Errors

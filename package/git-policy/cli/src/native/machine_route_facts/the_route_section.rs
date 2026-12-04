@@ -202,8 +202,9 @@ fn the_staging_forms_removed(
 ///  A removal nobody reports is a change to a person's store they never learn
 ///  of,
 ///  and the decision gives `doctor` this one write,
-///  so the line says which names went and, when none could be removed, the
-///  store's own words.
+///  so the line says which names went and,
+///  when none could be removed,
+///  the store's own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
