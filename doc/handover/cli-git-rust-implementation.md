@@ -10455,8 +10455,12 @@ and a copy that ended always leaves its record.
       and the plugin that waits a short window out is merged and loaded.
       26 is the top of the range that set off the collapse of 2026-12-02,
       which was before that plugin;
-      a watch of one hour ends at the first cut,
-      and a cut sends the ceiling back to 22.
+      the watch of one hour after the change ended at 2026-12-04T08:14:46-05:00 with no cut by the pool:
+      26 rounds ran for most of it,
+      and of the runs that ended in that hour none ended on a cut or held a rate-limit error.
+      The next raise is by the same kind of reading,
+      when rounds wait at the ceiling again;
+      a cut sends the ceiling back to 22.
       The loop that starts ended rounds again starts only rounds a provider's answer ended:
       its helper for a round whose branch conflicts with `main` was deleted by the scratch sweep,
       the loop logged nothing about it,
