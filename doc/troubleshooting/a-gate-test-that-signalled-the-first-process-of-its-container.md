@@ -65,7 +65,8 @@ So in that container:
 The first process is therefore a process **of the suite's own account**,
 which is what a person's machine never has:
 there the first process belongs to another account,
-and `pidfd_open(2)` on it answers `EPERM` for an ordinary user.
+and `pidfd_send_signal(2)` to it answers `EPERM` for an ordinary user,
+though `pidfd_open(2)` on it gives that user a descriptor.
 
 ## What a signal to that first process does
 
@@ -115,9 +116,12 @@ The control was written against a privilege the run happens to have:
 let first: u64 = match read_process_record(Path::new("/proc"), 1) { ... };
 ```
 
-On a person's machine that sentence is true,
-and the stage's `pidfd_open` answers `EPERM`,
-which the stage reports as `unproven` and never signals.
+On a person's machine that sentence is wrong in its words and right in its effect:
+the stage's `pidfd_open` gives a descriptor,
+so the stage pins the first process,
+and the kernel answers `EPERM` to the stage's `pidfd_send_signal`,
+which the stage reports as `unproven` with nothing delivered
+(`a_refusal_means` in `package/git-policy/cli/src/native/process/member_signalled_through_its_pidfd.rs`).
 In the gate's container it is false twice over:
  the first process belongs to the suite's own account,
 and the container's first process is the program that started the whole suite.

@@ -804,8 +804,7 @@ fn what_changed_between(
 }
 
 /// What:
-///  A stop that makes no progress inside its own wait stops the removal with the
-///  stage's own sentence,
+///  A stop that makes no progress inside its own wait stops the removal with the stage's own sentence,
 ///  and the task it could not pin,
 ///  and every other process of the machine,
 ///  received no signal.
@@ -817,8 +816,11 @@ fn what_changed_between(
 ///  and not this machine's first process:
 ///  the control this file merged with named the first process
 ///  as a task no unprivileged run may pin,
-///  and in the gate's container the suite is not unprivileged,
-///  so the stage pinned that process and signalled it.
+///  which is not so:
+///  such a run may pin it,
+///  and what the kernel refuses is its signal.
+///  In the gate's container the first process belongs to the suite's own account,
+///  so the stage pinned that process and its signal was delivered.
 ///  The gate's own container gives its first process an init program of the same account as the tests,
 ///  and that program forwards the `SIGTERM` it takes to the command it started,
 ///  which is the suite itself:
