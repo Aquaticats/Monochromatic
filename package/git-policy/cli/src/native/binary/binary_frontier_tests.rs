@@ -391,10 +391,11 @@ fn a_push_from_a_bare_repository_is_scanned_and_published() {
         &["clone", "--quiet", "--bare", "repo", "bare.git"],
     );
     let bare: PathBuf = fixture.root.join("bare.git");
+    // The clone's own origin names the repository it was cloned from, which is the push's destination.
     git(
         &fixture,
         bare.as_path(),
-        &["remote", "add", "origin", "../remote.git"],
+        &["remote", "set-url", "origin", "../remote.git"],
     );
     let pushed: Observed = run_wrapped(&fixture, bare.as_path(), &["push", "origin", "main"]);
     assert_eq!(pushed.code, Some(0), "{pushed:?}");
