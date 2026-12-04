@@ -147,7 +147,6 @@ await describe({
               outcome: 'past-the-read-bound',
               fileBytes: GUARD_FILE_READ_MAX_BYTES + 1,
             },);
-            expect(GUARD_FILE_READ_MAX_BYTES + 1,).toBeGreaterThan(GUARD_FILE_READ_MAX_BYTES,);
           },
         },),
         it({

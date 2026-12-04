@@ -19,6 +19,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   findLiteralRmPathsInCommand,
+  GUARD_FILE_READ_MAX_BYTES,
   NO_SCRIPT_FILE_OPERAND,
   scriptFilesACommandRuns,
   shellFileOperand,
@@ -339,6 +340,23 @@ await describe({
           name: 'reports no finding from a script past the read bound',
           fn: async function testScriptPastTheReadBound() {
             expect(await wordsOfCommand(`bash ${PAST_THE_BOUND_SCRIPT_PATH}`,),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the fixtures the read bound is pinned with',
+      children: [
+        it({
+          name: 'plants the ordinary script inside the bound',
+          fn: async function testOrdinaryFixtureInsideTheBound() {
+            expect(ORDINARY_SCRIPT_BYTES,).toBeLessThan(GUARD_FILE_READ_MAX_BYTES,);
+          },
+        },),
+        it({
+          name: 'plants the script whose deletion is unread past the bound',
+          fn: async function testPastTheBoundFixtureBeyondTheBound() {
+            expect(PAST_THE_BOUND_SCRIPT_BYTES,).toBeGreaterThan(GUARD_FILE_READ_MAX_BYTES,);
           },
         },),
       ],
