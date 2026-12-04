@@ -228,7 +228,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-library-two-pane-light.png`, 298124 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 68793 bytes, SSIMULACRA 2 85.03 at `q60 s6 422 ssim`
 
 ### `desktop-menu-two-pane-light.avif`
 
@@ -238,7 +238,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-menu-two-pane-light.png`, 313388 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 48495 bytes, SSIMULACRA 2 85.62 at `q60 s6 422 ssim`
 
 ### `desktop-hints-two-pane-light.avif`
 
@@ -248,7 +248,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-hints-two-pane-light.png`, 304910 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 72641 bytes, SSIMULACRA 2 85.43 at `q60 s6 444 ssim`
 
 ### `desktop-search-two-pane-light.avif`
 
@@ -258,7 +258,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-two-pane-light.png`, 235679 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 55755 bytes, SSIMULACRA 2 85.05 at `q60 s6 444 ssim`
 
 ### `desktop-settings-two-pane-light.avif`
 
@@ -268,7 +268,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-settings-two-pane-light.png`, 305121 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 40974 bytes, SSIMULACRA 2 85.31 at `q50 s6 444 ssim`
 
 ### `desktop-licenses-two-pane-light.avif`
 
@@ -278,7 +278,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-licenses-two-pane-light.png`, 608385 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 88060 bytes, SSIMULACRA 2 86.18 at `q60 s6 420 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -288,7 +288,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-copy-two-pane-light.png`, 307200 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 73828 bytes, SSIMULACRA 2 85.38 at `q60 s6 444 ssim`
 
 ### `desktop-details-two-pane-light.avif`
 
@@ -298,7 +298,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-details-two-pane-light.png`, 313152 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 75390 bytes, SSIMULACRA 2 85.10 at `q60 s6 444 ssim`
 
 ### `desktop-mode-repeat-two-pane-light.avif`
 
@@ -308,7 +308,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-mode-repeat-two-pane-light.png`, 300718 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 70875 bytes, SSIMULACRA 2 85.24 at `q60 s6 444 ssim`
 
 ### `desktop-mode-shuffle-folder-two-pane-light.avif`
 
@@ -318,7 +318,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-mode-shuffle-folder-two-pane-light.png`, 303273 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 70897 bytes, SSIMULACRA 2 85.29 at `q60 s6 444 ssim`
 
 ### `desktop-mode-shuffle-all-two-pane-light.avif`
 
@@ -328,7 +328,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-mode-shuffle-all-two-pane-light.png`, 302791 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 70810 bytes, SSIMULACRA 2 85.24 at `q60 s6 444 ssim`
 
 ### `desktop-search-none-two-pane-light.avif`
 
@@ -338,7 +338,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-none-two-pane-light.png`, 168919 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 38554 bytes, SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
 
 ### `desktop-paused-two-pane-light.avif`
 
@@ -348,7 +348,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-paused-two-pane-light.png`, 300576 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 70508 bytes, SSIMULACRA 2 85.48 at `q60 s6 444 ssim`
 
 ### `desktop-library-two-pane-dark.avif`
 
@@ -358,7 +358,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-library-two-pane-dark.png`, 299075 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 72664 bytes, SSIMULACRA 2 86.86 at `q60 s6 420 iq`
 
 ### `desktop-menu-two-pane-dark.avif`
 
@@ -368,7 +368,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-menu-two-pane-dark.png`, 314779 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 50148 bytes, SSIMULACRA 2 86.30 at `q60 s6 422 ssim`
 
 ### `desktop-hints-two-pane-dark.avif`
 
@@ -378,7 +378,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-hints-two-pane-dark.png`, 305958 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 74963 bytes, SSIMULACRA 2 86.46 at `q60 s6 420 iq`
 
 ### `desktop-search-two-pane-dark.avif`
 
@@ -388,7 +388,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-two-pane-dark.png`, 238437 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 58512 bytes, SSIMULACRA 2 85.87 at `q60 s6 422 ssim`
 
 ### `desktop-settings-two-pane-dark.avif`
 
@@ -398,7 +398,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-settings-two-pane-dark.png`, 307252 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 45459 bytes, SSIMULACRA 2 85.47 at `q60 s6 422 ssim`
 
 ### `desktop-licenses-two-pane-dark.avif`
 
@@ -408,7 +408,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-licenses-two-pane-dark.png`, 616553 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 94797 bytes, SSIMULACRA 2 85.54 at `q60 s6 420 iq`
 
 ### `desktop-copy-two-pane-dark.avif`
 
@@ -418,7 +418,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-copy-two-pane-dark.png`, 308071 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 75974 bytes, SSIMULACRA 2 86.29 at `q60 s6 420 iq`
 
 ### `desktop-details-two-pane-dark.avif`
 
@@ -428,7 +428,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-details-two-pane-dark.png`, 314303 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 77562 bytes, SSIMULACRA 2 86.37 at `q60 s6 420 iq`
 
 ### `desktop-mode-repeat-two-pane-dark.avif`
 
@@ -438,7 +438,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-mode-repeat-two-pane-dark.png`, 301836 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 73497 bytes, SSIMULACRA 2 85.45 at `q60 s6 422 ssim`
 
 ### `desktop-mode-shuffle-folder-two-pane-dark.avif`
 
@@ -448,7 +448,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-mode-shuffle-folder-two-pane-dark.png`, 304442 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 73304 bytes, SSIMULACRA 2 85.34 at `q60 s6 422 ssim`
 
 ### `desktop-mode-shuffle-all-two-pane-dark.avif`
 
@@ -458,7 +458,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-mode-shuffle-all-two-pane-dark.png`, 303962 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 73356 bytes, SSIMULACRA 2 85.41 at `q60 s6 422 ssim`
 
 ### `desktop-search-none-two-pane-dark.avif`
 
@@ -468,7 +468,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-none-two-pane-dark.png`, 169508 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 33006 bytes, SSIMULACRA 2 85.02 at `q50 s6 444 ssim`
 
 ### `desktop-paused-two-pane-dark.avif`
 
@@ -478,7 +478,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-paused-two-pane-dark.png`, 301537 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 73012 bytes, SSIMULACRA 2 86.88 at `q60 s6 420 iq`
 
 ### `desktop-empty-two-pane-light.avif`
 
@@ -488,7 +488,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-empty-two-pane-light.png`, 162742 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 35105 bytes, SSIMULACRA 2 85.34 at `q60 s6 420 ssim`
 
 ### `desktop-empty-two-pane-dark.avif`
 
@@ -498,7 +498,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-empty-two-pane-dark.png`, 164152 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 30144 bytes, SSIMULACRA 2 85.58 at `q50 s6 444 ssim`
 
 ### `desktop-player-narrow-light.avif`
 
@@ -508,7 +508,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-player-narrow-light.png`, 198759 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 30861 bytes, SSIMULACRA 2 85.64 at `q50 s6 444 ssim`
 
 ### `desktop-search-narrow-light.avif`
 
@@ -518,7 +518,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-search-narrow-light.png`, 109432 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 25693 bytes, SSIMULACRA 2 85.63 at `q60 s6 444 ssim`
 
 ### `desktop-folders-narrow-light.avif`
 
@@ -528,7 +528,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-folders-narrow-light.png`, 138705 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 22128 bytes, SSIMULACRA 2 85.54 at `q50 s6 444 ssim`
 
 ### `desktop-editor-narrow-light.avif`
 
@@ -538,7 +538,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-editor-narrow-light.png`, 161649 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 22599 bytes, SSIMULACRA 2 86.70 at `q50 s6 420 ssim`
 
 ### `desktop-player-narrow-dark.avif`
 
@@ -548,7 +548,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-player-narrow-dark.png`, 199465 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 34836 bytes, SSIMULACRA 2 85.85 at `q60 s6 422 ssim`
 
 ### `desktop-search-narrow-dark.avif`
 
@@ -558,7 +558,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-search-narrow-dark.png`, 111732 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 14060 bytes, SSIMULACRA 2 85.01 at `q50 s6 422 ssim`
 
 ### `desktop-folders-narrow-dark.avif`
 
@@ -568,7 +568,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-folders-narrow-dark.png`, 138743 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 22796 bytes, SSIMULACRA 2 85.33 at `q50 s6 444 ssim`
 
 ### `desktop-editor-narrow-dark.avif`
 
@@ -578,7 +578,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 443 CSS px, which the README gives the image as its width attribute, because 1329 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-editor-narrow-dark.png`, 162773 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 24234 bytes, SSIMULACRA 2 85.17 at `q50 s6 444 ssim`
 
 ### `desktop-player-ultrawide-light.avif`
 
@@ -588,7 +588,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-player-ultrawide-light.png`, 124291 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 26976 bytes, SSIMULACRA 2 85.99 at `q60 s6 420 ssim`
 
 ### `desktop-search-ultrawide-light.avif`
 
@@ -598,7 +598,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-ultrawide-light.png`, 108211 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 23438 bytes, SSIMULACRA 2 86.08 at `q60 s6 420 ssim`
 
 ### `desktop-player-ultrawide-dark.avif`
 
@@ -608,7 +608,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-player-ultrawide-dark.png`, 123237 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 28360 bytes, SSIMULACRA 2 87.68 at `q60 s6 420 ssim`
 
 ### `desktop-search-ultrawide-dark.avif`
 
@@ -618,7 +618,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-ultrawide-dark.png`, 108880 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 20981 bytes, SSIMULACRA 2 85.63 at `q50 s6 444 ssim`
 
 ### `desktop-player-portrait-light.avif`
 
@@ -628,7 +628,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-player-portrait-light.png`, 389728 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 132497 bytes, SSIMULACRA 2 85.16 at `q88 s6 444 ssim`
 
 ### `desktop-search-portrait-light.avif`
 
@@ -638,7 +638,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-portrait-light.png`, 347633 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 119371 bytes, SSIMULACRA 2 85.13 at `q88 s6 444 ssim`
 
 ### `desktop-player-portrait-dark.avif`
 
@@ -648,7 +648,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-player-portrait-dark.png`, 387447 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 85496 bytes, SSIMULACRA 2 86.72 at `q60 s6 420 ssim`
 
 ### `desktop-search-portrait-dark.avif`
 
@@ -658,7 +658,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-search-portrait-dark.png`, 348196 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 76316 bytes, SSIMULACRA 2 85.98 at `q60 s6 420 ssim`
 
 ### `desktop-player-smallest-light.avif`
 
@@ -668,7 +668,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-player-smallest-light.png`, 151788 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 22468 bytes, SSIMULACRA 2 85.44 at `q50 s6 444 ssim`
 
 ### `desktop-search-smallest-light.avif`
 
@@ -678,7 +678,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-search-smallest-light.png`, 105036 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 13941 bytes, SSIMULACRA 2 85.08 at `q50 s6 444 ssim`
 
 ### `desktop-player-smallest-dark.avif`
 
@@ -688,7 +688,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-player-smallest-dark.png`, 152440 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 25378 bytes, SSIMULACRA 2 86.01 at `q60 s6 422 ssim`
 
 ### `desktop-search-smallest-dark.avif`
 
@@ -698,7 +698,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: the compositor's ceiling scale cannot make it fill the column
 - PNG capture: `desktop-search-smallest-dark.png`, 106899 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 14869 bytes, SSIMULACRA 2 85.46 at `q50 s6 444 ssim`
 
 ### `desktop-library-two-pane-light-2563EB.avif`
 
@@ -708,7 +708,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #2563EB, place 2 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-library-two-pane-light-2563EB.png`, 297863 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 70870 bytes, SSIMULACRA 2 85.33 at `q60 s6 444 ssim`
 
 ### `desktop-library-two-pane-light-0F766E.avif`
 
@@ -718,7 +718,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #0F766E, place 3 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-library-two-pane-light-0F766E.png`, 295681 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 82387 bytes, SSIMULACRA 2 85.74 at `q70 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-light.avif`
 
@@ -728,7 +728,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-template-none-two-pane-light.png`, 316587 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 42087 bytes, SSIMULACRA 2 85.35 at `q50 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-dark.avif`
 
@@ -738,7 +738,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-template-none-two-pane-dark.png`, 318958 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 46696 bytes, SSIMULACRA 2 85.40 at `q60 s6 422 ssim`
 
 ### `desktop-trash-two-pane-light.avif`
 
@@ -748,7 +748,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-trash-two-pane-light.png`, 278162 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 66751 bytes, SSIMULACRA 2 85.55 at `q60 s6 444 ssim`
 
 ### `desktop-trash-two-pane-dark.avif`
 
@@ -758,7 +758,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Accent: #4E5E8B (the gallery default), place 1 of the accent row
 - README width: 1012 CSS px, the README column, which the image fills without a width attribute
 - PNG capture: `desktop-trash-two-pane-dark.png`, 278385 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 68051 bytes, SSIMULACRA 2 85.02 at `q60 s6 420 ssim`
 
 ## The Android images
 
@@ -770,7 +770,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-library-fold-cover-light.png`, 152071 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 23800 bytes, SSIMULACRA 2 85.30 at `q50 s6 444 ssim`
 
 ### `android-menu-fold-cover-light.avif`
 
@@ -780,7 +780,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-menu-fold-cover-light.png`, 145244 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 26814 bytes, SSIMULACRA 2 85.64 at `q60 s6 422 ssim`
 
 ### `android-folders-fold-cover-light.avif`
 
@@ -790,7 +790,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-folders-fold-cover-light.png`, 109559 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 17681 bytes, SSIMULACRA 2 85.58 at `q50 s6 444 ssim`
 
 ### `android-search-fold-cover-light.avif`
 
@@ -800,7 +800,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-fold-cover-light.png`, 82493 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 18324 bytes, SSIMULACRA 2 85.41 at `q60 s6 420 ssim`
 
 ### `android-settings-fold-cover-light.avif`
 
@@ -810,7 +810,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-settings-fold-cover-light.png`, 93696 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 21546 bytes, SSIMULACRA 2 86.00 at `q60 s6 420 iq`
 
 ### `android-licenses-fold-cover-light.avif`
 
@@ -820,7 +820,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-licenses-fold-cover-light.png`, 308831 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 68223 bytes, SSIMULACRA 2 87.97 at `q50 s6 420 ssim`
 
 ### `android-details-fold-cover-light.avif`
 
@@ -830,7 +830,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-details-fold-cover-light.png`, 167114 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 27635 bytes, SSIMULACRA 2 86.07 at `q60 s6 420 ssim`
 
 ### `android-paused-fold-cover-light.avif`
 
@@ -840,7 +840,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-paused-fold-cover-light.png`, 151629 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 23322 bytes, SSIMULACRA 2 85.45 at `q50 s6 444 ssim`
 
 ### `android-search-none-fold-cover-light.avif`
 
@@ -850,7 +850,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-none-fold-cover-light.png`, 31988 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 4342 bytes, SSIMULACRA 2 85.36 at `q40 s6 420 ssim`
 
 ### `android-library-fold-cover-dark.avif`
 
@@ -860,7 +860,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-library-fold-cover-dark.png`, 152875 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 26952 bytes, SSIMULACRA 2 85.04 at `q60 s6 422 ssim`
 
 ### `android-menu-fold-cover-dark.avif`
 
@@ -870,7 +870,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-menu-fold-cover-dark.png`, 154239 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 27372 bytes, SSIMULACRA 2 86.75 at `q60 s6 444 ssim`
 
 ### `android-folders-fold-cover-dark.avif`
 
@@ -880,7 +880,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-folders-fold-cover-dark.png`, 110222 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 19712 bytes, SSIMULACRA 2 85.07 at `q60 s6 420 ssim`
 
 ### `android-search-fold-cover-dark.avif`
 
@@ -890,7 +890,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-fold-cover-dark.png`, 85505 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 19413 bytes, SSIMULACRA 2 87.82 at `q60 s6 420 iq`
 
 ### `android-settings-fold-cover-dark.avif`
 
@@ -900,7 +900,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-settings-fold-cover-dark.png`, 88415 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 20877 bytes, SSIMULACRA 2 87.97 at `q60 s6 420 iq`
 
 ### `android-licenses-fold-cover-dark.avif`
 
@@ -910,7 +910,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-licenses-fold-cover-dark.png`, 307478 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 82072 bytes, SSIMULACRA 2 87.16 at `q60 s6 444 ssim`
 
 ### `android-details-fold-cover-dark.avif`
 
@@ -920,7 +920,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-details-fold-cover-dark.png`, 167339 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 29561 bytes, SSIMULACRA 2 86.65 at `q60 s6 444 ssim`
 
 ### `android-paused-fold-cover-dark.avif`
 
@@ -930,7 +930,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-paused-fold-cover-dark.png`, 152997 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 27272 bytes, SSIMULACRA 2 86.68 at `q60 s6 444 ssim`
 
 ### `android-search-none-fold-cover-dark.avif`
 
@@ -940,7 +940,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-none-fold-cover-dark.png`, 33286 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 4629 bytes, SSIMULACRA 2 85.61 at `q40 s6 420 ssim`
 
 ### `android-player-fold-inner-light.avif`
 
@@ -950,7 +950,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2076x1938+0+136`, which removes the status bar, the display cutout and the navigation bar
 - README width: 692 CSS px, which the README gives the image as its width attribute, because 2076 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-fold-inner-light.png`, 132429 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 32139 bytes, SSIMULACRA 2 85.05 at `q60 s6 420 ssim`
 
 ### `android-search-fold-inner-light.avif`
 
@@ -960,7 +960,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2076x1938+0+136`, which removes the status bar, the display cutout and the navigation bar
 - README width: 692 CSS px, which the README gives the image as its width attribute, because 2076 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-fold-inner-light.png`, 177912 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 27921 bytes, SSIMULACRA 2 85.56 at `q60 s6 422 ssim`
 
 ### `android-player-fold-inner-dark.avif`
 
@@ -970,7 +970,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2076x1938+0+136`, which removes the status bar, the display cutout and the navigation bar
 - README width: 692 CSS px, which the README gives the image as its width attribute, because 2076 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-fold-inner-dark.png`, 133668 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 33903 bytes, SSIMULACRA 2 85.27 at `q60 s6 420 ssim`
 
 ### `android-search-fold-inner-dark.avif`
 
@@ -980,7 +980,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2076x1938+0+136`, which removes the status bar, the display cutout and the navigation bar
 - README width: 692 CSS px, which the README gives the image as its width attribute, because 2076 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-fold-inner-dark.png`, 180911 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 29041 bytes, SSIMULACRA 2 86.04 at `q60 s6 422 ssim`
 
 ### `android-player-fold-tabletop-light.avif`
 
@@ -990,7 +990,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2152x1852+0+88`, which removes the status bar, the display cutout and the navigation bar
 - README width: 717 CSS px, which the README gives the image as its width attribute, because 2152 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-fold-tabletop-light.png`, 129683 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 30896 bytes, SSIMULACRA 2 85.32 at `q60 s6 420 ssim`
 
 ### `android-search-fold-tabletop-light.avif`
 
@@ -1000,7 +1000,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2152x1852+0+88`, which removes the status bar, the display cutout and the navigation bar
 - README width: 717 CSS px, which the README gives the image as its width attribute, because 2152 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-fold-tabletop-light.png`, 175456 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 25086 bytes, SSIMULACRA 2 85.12 at `q50 s6 444 ssim`
 
 ### `android-player-fold-tabletop-dark.avif`
 
@@ -1010,7 +1010,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2152x1852+0+88`, which removes the status bar, the display cutout and the navigation bar
 - README width: 717 CSS px, which the README gives the image as its width attribute, because 2152 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-fold-tabletop-dark.png`, 131135 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 32960 bytes, SSIMULACRA 2 85.72 at `q60 s6 422 ssim`
 
 ### `android-search-fold-tabletop-dark.avif`
 
@@ -1020,7 +1020,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `2152x1852+0+88`, which removes the status bar, the display cutout and the navigation bar
 - README width: 717 CSS px, which the README gives the image as its width attribute, because 2152 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-fold-tabletop-dark.png`, 178204 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 28849 bytes, SSIMULACRA 2 85.95 at `q60 s6 422 ssim`
 
 ### `android-mode-shuffle-folder-fold-cover-light.avif`
 
@@ -1030,7 +1030,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-mode-shuffle-folder-fold-cover-light.png`, 153292 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 23414 bytes, SSIMULACRA 2 85.33 at `q50 s6 444 ssim`
 
 ### `android-mode-shuffle-folder-fold-cover-dark.avif`
 
@@ -1040,7 +1040,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-mode-shuffle-folder-fold-cover-dark.png`, 154817 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 27159 bytes, SSIMULACRA 2 85.14 at `q60 s6 422 ssim`
 
 ### `android-notification-fold-cover-light.avif`
 
@@ -1050,7 +1050,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1002x430+39+583`, the rectangle the platform draws the app's media card in
 - README width: 334 CSS px, which the README gives the image as its width attribute, because 1002 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-notification-fold-cover-light.png`, 20889 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 4285 bytes, SSIMULACRA 2 86.30 at `q50 s6 444 ssim`
 
 ### `android-lock-screen-fold-cover-light.avif`
 
@@ -1060,7 +1060,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1002x430+39+474`, the rectangle the platform draws the app's media card in
 - README width: 334 CSS px, which the README gives the image as its width attribute, because 1002 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-lock-screen-fold-cover-light.png`, 24156 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 3996 bytes, SSIMULACRA 2 86.03 at `q50 s6 444 ssim`
 
 ### `android-notification-fold-cover-dark.avif`
 
@@ -1070,7 +1070,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1002x430+39+583`, the rectangle the platform draws the app's media card in
 - README width: 334 CSS px, which the README gives the image as its width attribute, because 1002 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-notification-fold-cover-dark.png`, 19903 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 3947 bytes, SSIMULACRA 2 85.44 at `q50 s6 444 ssim`
 
 ### `android-lock-screen-fold-cover-dark.avif`
 
@@ -1080,7 +1080,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1002x430+39+474`, the rectangle the platform draws the app's media card in
 - README width: 334 CSS px, which the README gives the image as its width attribute, because 1002 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-lock-screen-fold-cover-dark.png`, 24165 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 3994 bytes, SSIMULACRA 2 86.01 at `q50 s6 444 ssim`
 
 ### `android-trash-fold-cover-light.avif`
 
@@ -1090,7 +1090,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-trash-fold-cover-light.png`, 152711 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 22109 bytes, SSIMULACRA 2 85.09 at `q50 s6 444 ssim`
 
 ### `android-trash-fold-cover-dark.avif`
 
@@ -1100,7 +1100,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-trash-fold-cover-dark.png`, 151177 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 25487 bytes, SSIMULACRA 2 85.26 at `q60 s6 422 ssim`
 
 ### `android-template-none-fold-cover-light.avif`
 
@@ -1110,7 +1110,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-template-none-fold-cover-light.png`, 121288 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 17055 bytes, SSIMULACRA 2 87.78 at `q50 s6 420 ssim`
 
 ### `android-template-none-fold-cover-dark.avif`
 
@@ -1120,7 +1120,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-template-none-fold-cover-dark.png`, 121995 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 19684 bytes, SSIMULACRA 2 86.46 at `q60 s6 444 ssim`
 
 ### `android-empty-fold-cover-light.avif`
 
@@ -1130,7 +1130,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-empty-fold-cover-light.png`, 114353 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 20856 bytes, SSIMULACRA 2 85.03 at `q50 s6 420 iq`
 
 ### `android-empty-fold-cover-dark.avif`
 
@@ -1140,7 +1140,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x2213+0+152`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-empty-fold-cover-dark.png`, 114688 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 24129 bytes, SSIMULACRA 2 87.16 at `q60 s6 420 iq`
 
 ### `android-player-phone-360-light.avif`
 
@@ -1150,7 +1150,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x1776+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-phone-360-light.png`, 114639 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 21043 bytes, SSIMULACRA 2 86.01 at `q50 s6 444 ssim`
 
 ### `android-search-phone-360-light.avif`
 
@@ -1160,7 +1160,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x1776+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-phone-360-light.png`, 92150 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 12259 bytes, SSIMULACRA 2 85.54 at `q50 s6 444 ssim`
 
 ### `android-player-phone-360-dark.avif`
 
@@ -1170,7 +1170,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x1776+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-phone-360-dark.png`, 115944 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 24462 bytes, SSIMULACRA 2 85.97 at `q60 s6 422 ssim`
 
 ### `android-search-phone-360-dark.avif`
 
@@ -1180,7 +1180,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1080x1776+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 360 CSS px, which the README gives the image as its width attribute, because 1080 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-phone-360-dark.png`, 95947 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 12689 bytes, SSIMULACRA 2 85.10 at `q50 s6 444 ssim`
 
 ### `android-player-phone-landscape-light.avif`
 
@@ -1190,7 +1190,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1920x936+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 640 CSS px, which the README gives the image as its width attribute, because 1920 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-phone-landscape-light.png`, 90628 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 15883 bytes, SSIMULACRA 2 85.30 at `q50 s6 444 ssim`
 
 ### `android-search-phone-landscape-light.avif`
 
@@ -1200,7 +1200,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1920x936+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 640 CSS px, which the README gives the image as its width attribute, because 1920 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-phone-landscape-light.png`, 98373 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 16646 bytes, SSIMULACRA 2 86.28 at `q60 s6 420 ssim`
 
 ### `android-player-phone-landscape-dark.avif`
 
@@ -1210,7 +1210,7 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1920x936+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 640 CSS px, which the README gives the image as its width attribute, because 1920 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-player-phone-landscape-dark.png`, 92430 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 18571 bytes, SSIMULACRA 2 86.20 at `q60 s6 422 ssim`
 
 ### `android-search-phone-landscape-dark.avif`
 
@@ -1220,11 +1220,11 @@ the lock screen's media card, drawn from the same session and cropped to the app
 - Crop: `1920x936+0+72`, which removes the status bar, the display cutout and the navigation bar
 - README width: 640 CSS px, which the README gives the image as its width attribute, because 1920 pixels cannot fill the column: no Android display is 3036 pixels across
 - PNG capture: `android-search-phone-landscape-dark.png`, 101343 bytes
-- AVIF: the settings search has not run yet
+- AVIF: 17677 bytes, SSIMULACRA 2 85.82 at `q60 s6 422 ssim`
 
 ## What the AVIF settings mean
 
-The owner's rule of 2026-12-02 keeps, for each image, the settings of the smallest file that scores at least 90 in SSIMULACRA 2 against the PNG capture. The settings searched are `avifenc`'s quality, speed, chroma subsampling and codec tuning, plus its lossless setting.
+The owner's rule of 2026-12-02 keeps, for each image, the settings of the smallest file that scores at least 85 in SSIMULACRA 2 against the PNG capture, the bar the owner set on 2026-12-03T21:00:36-05:00. The settings searched are `avifenc`'s quality, speed, chroma subsampling and codec tuning, plus its lossless setting.
 The search walks a quality ladder at one reference cell and stops at the first quality that holds the threshold; it widens to the other speeds, subsamplings and tunings only when a lossy setting qualified, and it always measures the lossless setting as its fallback.
 
 ## What is not here

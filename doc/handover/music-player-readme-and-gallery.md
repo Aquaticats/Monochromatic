@@ -34,10 +34,8 @@ and the README text for the new states;
 `b22ac4fdb1` committed what the round had left uncommitted.
 The owner's AVIF bar of 85 (answer of 2026-12-03T21:00:36-05:00,
 recorded in the package README's "The AVIF settings") is built on that branch in `d49d62b80a`,
-and unit `music-player-readme-gallery-avif-at-bar-85-2026-12-04`,
-started at 2026-12-03T23:42:25-05:00,
-re-encodes every capture at it,
-logging to `~/temp/agent/music-player-readme-gallery-complete-coverage-2026-12-04-scratch/keep/avif-at-bar-85.log`.
+and every capture is re-encoded at it,
+with the settings kept and their sizes in that README section and in `doc/captures.md`.
 A Pi review of the branch at `fa54f437f1` ended at 2026-12-04T00:51-05:00;
 `5158507233` fixes what it found and names what it dismissed,
 and D141 now records the coverage option the owner picked.
@@ -48,14 +46,9 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
 
 ## Next actions
 
-1.  Gallery coverage,
-    once the AVIF unit ends:
-    read its log for an image that failed,
-    look at the new AVIFs,
-    replace the package README's measurement paragraph (taken at the first bar of 90) with the settings kept at 85,
-    commit the AVIFs and the regenerated capture list,
-    and merge the branch to `main`.
-    Then run `markdown/autofix` with the linter built from main,
+1.  Gallery coverage:
+    merge the branch to `main`,
+    then run `markdown/autofix` with the linter built from main,
     the URL check,
     and a logged-out look at github.com
     (pairs side by side,

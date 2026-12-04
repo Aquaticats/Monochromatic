@@ -132,17 +132,27 @@ scoring at display size instead would discard the detail the three-pixel capture
 The encoder is `avifenc` of the system `libavif` package,
 as the desktop runner already depends on the system ImageMagick.
 
-Measured on 2026-12-03 at the first bar of 90,
-over the gallery's 34 captures of that day,
-correcting the count an earlier commit message gave (14 lossless and 20 lossy):
-**18 images keep the lossless setting** and score 100.00,
-and **16 keep a lossy cell** at quality 70 or 80,
-4:4:4,
-tuned for SSIM,
-scoring 90.02 to 90.76.
-Every lossy one is a dark-theme capture and every light one is lossless:
-a bright capture of this app's text tops out near 88.7 at any lossy setting,
-while the dark theme clears 90 at quality 70.
+Measured at the bar of 85 over the gallery's 100 captures,
+by unit `music-player-readme-gallery-avif-at-bar-85-2026-12-04`,
+which ended at 2026-12-04T01:18:03-05:00:
+**every image keeps a lossy cell** and none falls back to the lossless setting.
+The kept cells score 85.01 to 87.97,
+all at speed 6 and tuned for SSIM,
+with 4:4:4,
+4:2:2 or 4:2:0 chroma as the search found smallest for each image.
+Quality 50 or 60 holds for 95 of them;
+`desktop-player-portrait-light` and `desktop-search-portrait-light` need quality 88,
+`desktop-library-two-pane-light-0F766E` needs quality 70,
+and the two empty Search pages of the Fold's cover display hold at quality 40.
+The 100 AVIFs hold 4,016,910 bytes together,
+against 19,644,790 bytes of stripped PNG.
+
+The first bar of 90 kept the lossless setting for every light capture:
+on 2026-12-03,
+over that day's 34 captures,
+a bright capture of this app's text topped out near 88.7 at any lossy setting,
+while the dark theme cleared 90 at quality 70.
+The 69 images that had an AVIF at 90 shrink at 85 from 12,516,558 bytes to 2,699,448 bytes together.
 Each image is searched separately,
 so the settings are per image,
 not per theme.
