@@ -113,9 +113,12 @@ export const plantedLandingControls: readonly PlantedControl[] = [
   },
   {
     name: 'a correction of a name that is not UTF-8 is staged under its exact bytes',
+    // The guard's text moved when one pass came to write every entry through one `update-index --index-info`
+    // record (`868cc5434f`): the path is appended to that record as bytes, where it was pushed as a
+    // `--cacheinfo` argument before, so the control plants the lossy spelling of those bytes instead.
     file: 'src/native/commit/private_index_stage.rs',
-    from: '    request.arguments.push(os_from_path_bytes(path));',
-    to: '    request.arguments.push(std::ffi::OsString::from(String::from_utf8_lossy(path).into_owned()));',
+    from: '        input.extend_from_slice(correction.path.as_slice());',
+    to: '        input.extend_from_slice(String::from_utf8_lossy(correction.path.as_slice()).as_bytes());',
     failing: 'event_path_commit::a_commit_correction_of_a_name_that_is_not_utf8_reports_the_exact_bytes',
   },
 ];

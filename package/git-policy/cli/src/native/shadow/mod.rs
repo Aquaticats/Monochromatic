@@ -82,6 +82,9 @@
 //!   what a member of that pool must be for one invocation to take it.
 //! - `shadow_pool.rs`:
 //!   the pool of finished shadows a commit can take instead of making one.
+//! - `shadow_drawn_renewal_reading.rs`:
+//!   the reading a renewal of a drawn tree writes beside it,
+//!   and the rule that judges a tree by it.
 //! - `shadow_drawn.rs`:
 //!   the finished shadows the service draws out of the pool ahead of the commits that ask for one.
 //! - `shadow_create_for_one_commit.rs`:
@@ -194,6 +197,10 @@ pub mod shadow_pool_member;
 /// what proves a name on its path is this wrapper's own,
 /// and the two sweeps.
 pub mod shadow_pool_sweeps;
+
+/// The reading a renewal of a drawn tree writes beside it,
+/// and the rule that judges a tree by it.
+pub mod shadow_drawn_renewal_reading;
 
 /// The finished shadows the service draws out of the pool ahead of the commits that ask for one.
 pub mod shadow_drawn;

@@ -37,7 +37,8 @@ const PILE: SessionReading = {
   residentMib: 34_850,
   outsideToolProcesses: 41,
   outsideToolResidentMib: 34_850,
-  oldestHookRun: {
+  hookRun: {
+    state: 'oldest',
     pid: 2_100,
     program: 'node',
     ageSeconds: 300,
@@ -137,18 +138,61 @@ await describe({
           },),
         ],),).toBe(expected,);
         /**
-         The same session with nothing that could be told as a hook run, whose absence is the property left out.
+         The same session with no hook run open, whose absence is the property left out.
          */
-        const {
-          oldestHookRun: _nothingToTell,
-          ...withoutHookRun
-        } = PILE;
         expect(sessionAlertLine([judgementOf({
-          reading: withoutHookRun,
+          reading: { ...PILE, hookRun: { state: 'none-open', }, },
           kind: 'processes',
           value: 41,
           limit: 600,
-        },),],),).toContain('no hook run could be told',);
+        },),],),).toContain('no hook run open',);
+        /**
+         The same session on a host that cannot tell a hook run from a tool command.
+         */
+        expect(sessionAlertLine([judgementOf({
+          reading: {
+            ...PILE,
+            hookRun: {
+              state: 'host-cannot-tell',
+              toolCgroupLeaf: 'claude-code-bash',
+            },
+          },
+          kind: 'processes',
+          value: 41,
+          limit: 600,
+        },),],),).toContain(
+          'no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command',
+        );
+        /**
+         The same session where one child that started late enough to be a hook run had no readable `cgroup` line.
+         */
+        expect(sessionAlertLine([judgementOf({
+          reading: {
+            ...PILE,
+            hookRun: {
+              state: 'children-not-classified',
+              children: 1,
+            },
+          },
+          kind: 'processes',
+          value: 41,
+          limit: 600,
+        },),],),).toContain('no hook run told: the cgroup line of 1 child could not be read',);
+        /**
+         The same session where two children could not be classified, which the clause counts as a plural.
+         */
+        expect(sessionAlertLine([judgementOf({
+          reading: {
+            ...PILE,
+            hookRun: {
+              state: 'children-not-classified',
+              children: 2,
+            },
+          },
+          kind: 'processes',
+          value: 41,
+          limit: 600,
+        },),],),).toContain('no hook run told: the cgroup line of 2 children could not be read',);
       },
     },),
     it({

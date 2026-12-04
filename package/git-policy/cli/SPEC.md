@@ -7977,6 +7977,47 @@ and stops no command;
 a receipt of an act that finished says nothing,
 and neither does a receipt of a nonce the plan does not record,
 which is how one run's answer to a reused clone name is told from this plan's.
+A removal that went on in that child and finished is named by a record of its own,
+because its report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+The command writes one small record when it hands the removal on,
+under the slot's name in the same `forced-acts` folder,
+in the plain four-line grammar `handed-on-removal v1`,
+and the child adds,
+before it ends,
+whether the report it kept names something a person still has to act on,
+read from the report's own fields (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+`TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
+Three commands print that answer as one line naming the slot and the file the report stands in,
+and each goes on:
+`git worktree add <slot>`,
+which reads the record before it writes the binding of the clone it fills and ends the record after its last step that can refuse,
+`git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+and `git monochromatic-git-policy-cli settle-worktree-clone-record`,
+which read it before they run (`src/native/worktree_clone_add_route/add_route_run.rs`,
+`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+A finish whose report names nothing a person has to act on prints nothing,
+a record whose removal has not finished prints nothing,
+and a record whose clone is not the clone the slot's own binding names is another clone's work and is not read as this slot's,
+while a slot whose removal took its binding has no clone and its record is the only trace it has.
+The record's key is the slot's name,
+so one file per slot name stands:
+a later hand-over of the same name replaces it,
+and the add of that slot removes it.
+A record that stands and cannot be read is said to be so,
+with the file and the reader's own reason,
+and stops nothing,
+because such a file may be the only thing that says work is left.
+What a report names a person has to act on is a snapshot the plan recorded and this run did not destroy,
+a clone's head destroy that is not proved gone,
+a registration,
+an underlay folder or a managed lock the settle did not remove or release,
+an origin cleanup record that stands blocked or could not be read,
+the one snapshot a clone the pool did not prove left behind,
+a plan that still stands,
+a claim that was not released,
+and a snapshot name this run asked for and did not destroy;
+a bookmark that went with the clone's head and a namespace read the fresh scans could not finish are a
+loss the report states and no task.
 Nothing is stored to say the line was shown:
 no file under the receipts folder or the plan folder is written,
 moved or rewritten

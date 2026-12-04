@@ -115,6 +115,21 @@ impl ForcedActTraces {
         };
     }
 
+    /// What:
+    ///  The folder itself,
+    ///  which one rule names for the record a handed-on removal leaves beside the two files of this folder.
+    /// Why:
+    ///  The record of a handed-on removal is keyed by its slot's name and stands where a command already reads a slot's traces,
+    ///  so the folder's own name is read here once rather than joined at each call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const folder = traces.folder();
+    /// ```
+    pub(crate) fn folder(&self) -> &Path {
+        return self.folder.as_path();
+    }
+
     /// The folder itself,
     /// which a control makes under its fixture before it files an answer there.
     /// Why:
@@ -123,7 +138,7 @@ impl ForcedActTraces {
     ///  and a control that made the folder somewhere else would read a path the release never writes.
     #[cfg(test)]
     pub(crate) fn directory(&self) -> &Path {
-        return self.folder.as_path();
+        return self.folder();
     }
 
     /// The file one clone's answer is filed under.
