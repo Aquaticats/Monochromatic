@@ -522,12 +522,12 @@ fn the_first_process(
                 ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root, root)
                 {
                     // What the kernel shows for the program is one of the few things it answers about a process whose
-                    // working folder it hides, and a name on this module's list is gone past rather than keeping the
+                    // working folder it hides, and a program on this module's list is gone past rather than keeping the
                     // worktree: that list is what a locked screen needs (issue 6321).
-                    let name: String = name_of(entry.path().as_path());
-                    if is_a_listed_program(name.as_str()) {
+                    let program: String = name_of(entry.path().as_path());
+                    if is_a_listed_program(program.as_str()) {
                         // The name the kernel keeps, which is what the list holds and what a line a person reads says.
-                        let shown: String = String::from(as_the_kernel_shows(name.as_str()));
+                        let shown: String = String::from(as_the_kernel_shows(program.as_str()));
                         // One line per program, so two screen lockers are one statement rather than two.
                         if past.contains(&shown) {
                             continue;
@@ -536,7 +536,7 @@ fn the_first_process(
                         continue;
                     }
                     let one: WorkingProcess =
-                        working_process(pid, WorkingFolder::Unreadable, made_time_known, name);
+                        working_process(pid, WorkingFolder::Unreadable, made_time_known, program);
                     if keeps(&one) {
                         return Some(one);
                     }

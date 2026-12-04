@@ -2382,12 +2382,14 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
         table.as_path(),
         landed.common.as_path(),
     );
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
         &outer,
         registered.as_slice(),
         &LinuxOperations,
+        &mut Vec::new(),
     );
     assert_eq!(
         std::fs::read(changed.as_path()).expect("the changed file is still there"),
@@ -2556,12 +2558,14 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         table.as_path(),
         landed.common.as_path(),
     );
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
         &outer,
         registered.as_slice(),
         &stand,
+        &mut Vec::new(),
     );
     let came_to: String = match &examined {
         Examined::Removed => String::from("removed"),
@@ -2643,12 +2647,14 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         table.as_path(),
         landed.common.as_path(),
     );
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
         &outer,
         registered.as_slice(),
         &LinuxOperations,
+        &mut Vec::new(),
     );
     // The removal is Git's own read of every tracked file of the worktree, so the sweep records it and returns, and the
     //  service's call is where the worktree goes. The snapshot of the records it holds is taken before that record is
