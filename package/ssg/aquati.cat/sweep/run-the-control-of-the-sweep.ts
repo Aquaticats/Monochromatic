@@ -266,7 +266,8 @@ async function checksOfThePlantedRun({ outDir }: { readonly outDir: string; },):
     },
     {
       description: 'its failure names overflow, contrast and a broken image',
-      held: (overflow.length > 0) && (contrast.length > 0) && (brokenImages.length > 0),
+      held: (overflow.length > 0) && (contrast.length > 0)
+        && (brokenImages.length > 0),
     },
     {
       description: 'it names the broken image once in every load, since the image breaks at any width and scheme',
