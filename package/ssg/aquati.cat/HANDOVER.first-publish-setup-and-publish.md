@@ -40,35 +40,51 @@ gpg --homedir "$(mktemp --directory)" --no-default-keyring --keyring ./k.pgp --v
 (a warning that the key is not certified is normal).
 
 The updater,
-its version,
-and its reach to GitHub's downloads:
+the download helper it runs,
+the version,
+and the reach to GitHub's downloads.
+On Ubuntu 24.04 the updater sits in `/usr/lib/systemd/` and not on `PATH`,
+so `command -v` finds nothing,
+and the helper `systemd-pull` comes in the separate package `systemd-container`:
 
 ```sh
-command -v systemd-sysupdate || ls -l /usr/lib/systemd/systemd-sysupdate
+sudo apt update
+sudo apt install --yes systemd-container
+ls -l /usr/lib/systemd/systemd-sysupdate /usr/lib/systemd/systemd-pull
 /usr/lib/systemd/systemd-sysupdate --version | head -1
 curl --location --silent --output /dev/null --write-out '%{http_code}\n' https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_checksums.txt
 ```
 
-**Expect** a path,
-`systemd 251` or newer,
-and `200`.
-If the path is not `/usr/lib/systemd/systemd-sysupdate`,
-tell the session before the next block.
+**Expect** two lines beginning `-rwxr-xr-x`,
+then `systemd 255` or newer,
+then `200`.
+`apt` may also upgrade `systemd` itself,
+because `systemd-container` needs the same build;
+that is normal.
 
 The transfer file,
 the service and the timer,
-then a check that they parse,
-with the timer left off until the first publish:
+then a check that the updater reads them and reaches GitHub,
+with the timer left off until the first publish.
+The transfer file's name ends in `.conf`,
+the only ending systemd 255 reads;
+the first line removes a `.transfer` copy,
+if an earlier version of these steps put one there:
 
 ```sh
-sudo curl --fail --location --create-dirs --output /etc/sysupdate.d/70-aquati.cat.transfer $B/server-files-for-sysupdate/70-aquati.cat.transfer
+sudo rm --force /etc/sysupdate.d/70-aquati.cat.transfer
+sudo curl --fail --location --create-dirs --output /etc/sysupdate.d/70-aquati.cat.conf $B/server-files-for-sysupdate/70-aquati.cat.conf
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.service $B/server-files-for-sysupdate/aquati.cat-sysupdate.service
 sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate.timer $B/server-files-for-sysupdate/aquati.cat-sysupdate.timer
 sudo systemctl daemon-reload
-sudo /usr/lib/systemd/systemd-sysupdate list --offline
+sudo mkdir --parents /srv/aquati.cat/releases
+sudo /usr/lib/systemd/systemd-sysupdate list
 ```
 
-**Expect** `  VERSION INSTALLED AVAILABLE ASSESSMENT` and no error.
+**Expect** a line ending `releases/latest/download/SHA256SUMS failed with code 404.`:
+no release exists before the first publish,
+and that line shows the updater read the file and reached GitHub.
+`No transfer definitions found.` means the file is not in place.
 
 The seed,
 so the site never answers empty,
@@ -123,13 +139,23 @@ approve it in GitHub
 tick **site-publish**,
 **Approve and deploy**),
 or type the one command the session gives you here with `!` in front.
-When the session says the release exists:
+When the session says the release exists,
+turn on the timer,
+install the release at once,
+and read which build the site serves:
 
 ```sh
 sudo systemctl enable --now aquati.cat-sysupdate.timer
+sudo systemctl start aquati.cat-sysupdate.service
+readlink /srv/aquati.cat/releases/current
 ```
 
-**Expect** a line beginning `Created symlink`.
+**Expect** a line beginning `Created symlink`,
+nothing from `start` (it can take a minute),
+and a name beginning `aquati.cat_2026` from `readlink`.
+If `start` answers `Job for aquati.cat-sysupdate.service failed`,
+run `sudo journalctl --unit aquati.cat-sysupdate.service --lines 30`
+and tell the session what it shows.
 
 ### A week after the first publish
 
@@ -581,19 +607,35 @@ Repeat this step after any OS upgrade.
     then a line beginning `systemd 251` or higher,
     with `+CURL` among its features.
     Some distributions keep the binary at `/usr/lib/systemd/systemd-sysupdate` and not on `PATH`.
+    Ubuntu 24.04 is one:
+    its `systemd` package ships that file at `systemd 255 (255.4-1ubuntu8.19)`,
+    so `command -v` prints nothing there and the `ls` line prints the file
+    (the owner's server,
+    2026-12-04,
+    and an `ubuntu:24.04` container the same day).
     Write the path you saw into your values file as `<sysupdate path>`.
     Exit if the version is below 251:
     upgrade the server's `systemd` first,
     and if it cannot be upgraded,
     stop and return to the session,
     because the alternative is a program of ours on the server and that route is ruled out.
-2.  Check the signing programs:
-    `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
+2.  Install and check the signing programs.
+    `systemd-sysupdate` runs `systemd-pull` for every download,
+    and Debian and Ubuntu ship it in the separate package `systemd-container`
+    (Ubuntu 24.04's file list:
+    `systemd-container: /usr/lib/systemd/systemd-pull`,
+    measured 2026-12-04),
+    so on those run `sudo apt update` and `sudo apt install --yes systemd-container` first.
+    That package needs `libsystemd-shared` at its own exact build
+    (Ubuntu 24.04:
+    `libsystemd-shared (= 255.4-1ubuntu8.19)`),
+    so on a server behind on updates `apt` upgrades `systemd` with it.
+    Then check `command -v gpg` and `ls --format=long /usr/lib/systemd/systemd-pull`.
     Expected:
     `/usr/bin/gpg`,
     and one `-rwxr-xr-x` line for `systemd-pull`.
-    If either is missing,
-    install the `systemd` package its version needs and repeat this step.
+    If either is missing on another distribution,
+    install the package that ships it and repeat this step.
 3.  On your workstation,
     pick a release asset that exists,
     because the builds repository has none yet:
@@ -632,8 +674,10 @@ with `<sysupdate path>` in `ExecStart`.
 
 1.  Write the transfer file with `sudo` and your editor:
     ```ini
-    # /etc/sysupdate.d/70-aquati.cat.transfer
+    # /etc/sysupdate.d/70-aquati.cat.conf
     # Reads the site build from the builds repository's newest release.
+    # Named .conf because systemd 255 (Ubuntu 24.04) reads only .conf files from sysupdate.d (src/sysupdate/sysupdate.c:106 at v255),
+    # and later releases read .transfer files first and fall back to .conf when there are none (sysupdate.c:230-236 at v257).
     # Verify=yes checks SHA256SUMS.gpg against the system keyring, which step 3 wrote
     # under both names systemd reads.
     [Transfer]
@@ -653,7 +697,10 @@ with `<sysupdate path>` in `ExecStart`.
     ```
     Expected:
     the file exists and is readable by root,
-    for example `sudo ls --format=long /etc/sysupdate.d/70-aquati.cat.transfer`.
+    for example `sudo ls --format=long /etc/sysupdate.d/70-aquati.cat.conf`.
+    If an earlier version of this step wrote `/etc/sysupdate.d/70-aquati.cat.transfer`,
+    remove that file:
+    systemd 257 and later read `.transfer` files first and skip `.conf` while one is there.
 2.  Write the service,
     with the full path step 4 printed:
     ```ini
@@ -690,21 +737,28 @@ with `<sysupdate path>` in `ExecStart`.
     `sudo systemctl --no-ask-password daemon-reload`.
     Expected:
     no output.
-5.  Prove the transfer file parses,
-    without a network fetch:
-    `sudo <sysupdate path> --definitions=/etc/sysupdate.d list --offline`.
-    Expected:
-    the lines `Determining installed update sets…` and `  VERSION INSTALLED AVAILABLE ASSESSMENT`,
-    and nothing else,
-    with exit 0.
-    Measured on systemd 262 against this exact file on 2026-12-03.
+5.  Prove the updater reads the transfer file and reaches GitHub:
+    `sudo mkdir --parents /srv/aquati.cat/releases`,
+    then `sudo <sysupdate path> list`.
+    The folder must exist first
+    (step 6 seeds it):
+    without it systemd 255 answers `Failed to resolve '/srv/aquati.cat/releases' (relative to '/'): No such file or directory`.
+    Expected while no release exists:
+    it ends nonzero,
+    with a line ending `releases/latest/download/SHA256SUMS failed with code 404.`;
+    `No transfer definitions found.` means the file is missing or its name does not end in `.conf`.
+    Measured on systemd 255 (Ubuntu 24.04,
+    in a container) against this exact file on 2026-12-04.
+    This check fetches,
+    because systemd 255 has no `--offline`
+    (it answers `unrecognized option '--offline'`).
 6.  Optional,
     and an inference this step's own run settles:
     start the service once by hand with `sudo systemctl --no-ask-password start aquati.cat-sysupdate.service`,
     then read `sudo journalctl --unit aquati.cat-sysupdate.service --since=-5min --lines=40`.
     Expected while no release exists:
     it ends nonzero with a journal line beginning `HTTP request to` and ending `failed with code 404.`,
-    beside the line `Failed to retrieve image file. (Wrong URL?)`,
+    beside a line beginning `Failed to retrieve image file.`,
     and nothing installs.
     Measured on this machine on 2026-12-03 against the same transfer file and address.
 7.  Do not enable the timer.
@@ -1130,7 +1184,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     `--mirrors-only` is what lets that last line hold:
     this distribution is a mirror and not the origin,
     so the two assertions only the origin can pass
-    (its error page's `no-store`, and the `zstd` control)
+    (its error page's `no-store`,
+    and the `zstd` control)
     are left out,
     and every other assertion is still made.
     Without it the first `--base` is taken as the origin and those two lines fail.
@@ -1157,7 +1212,8 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     every `verify` line begins `ok `;
     the first answer is `404` with the not-found body and a `Cache-Control` header,
     whose value you write down;
-    the second names a `Content-Encoding` of `gzip` or `br`, or none,
+    the second names a `Content-Encoding` of `gzip` or `br`,
+    or none,
     which you also write down.
     A `FAILED ` line naming the status or the digest is a stop.
 10. Exit if the S3 origin refuses a forwarded `Host`:
@@ -1403,6 +1459,12 @@ Do this once the `release` job has finished and its release answers.
     Expected:
     at least one line reading `Created symlink` and naming `/etc/systemd/system/timers.target.wants/`,
     and no error.
+    Then install the release at once instead of waiting for a tick:
+    `sudo systemctl --no-ask-password start aquati.cat-sysupdate.service`,
+    then `readlink /srv/aquati.cat/releases/current`.
+    Expected:
+    the start prints nothing,
+    and `readlink` prints `aquati.cat_<build id>`.
 3.  Check it:
     `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.timer` and
     `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer`.
@@ -1463,7 +1525,8 @@ so none of these steps runs again.
 
 1.  Read this first,
     because the first publish's `aws` job is where a stopped run shows.
-    That job runs, from the repository root of the runner:
+    That job runs,
+    from the repository root of the runner:
     ```sh
     task-run //package/ssg/aquati.cat:publish:aws -- \
       --build <build id> --bucket <vars.AWS_SITE_BUCKET> \
@@ -1628,7 +1691,9 @@ Do this once `current` has served a real build for a week.
     The seed goes because it holds one of the three `InstancesMax` slots until it is pruned as the oldest version.
 4.  Check what is left:
     `sudo ls --format=long /srv/aquati.cat/releases` and
-    `sudo <sysupdate path> --definitions=/etc/sysupdate.d list --offline`.
+    `sudo <sysupdate path> list`
+    (systemd 255 has no `--offline`,
+    so this fetches the newest release's manifest).
     Expected:
     only real `aquati.cat_*` directories and `current`,
     and no line naming the seed.
@@ -1784,7 +1849,7 @@ Do them in any order except where an item says otherwise.
   then remove the two unit files and the transfer file by their
   written paths (`/etc/systemd/system/aquati.cat-sysupdate.timer`,
   `/etc/systemd/system/aquati.cat-sysupdate.service`,
-  `/etc/sysupdate.d/70-aquati.cat.transfer`) and run `sudo systemctl --no-ask-password daemon-reload`.
+  `/etc/sysupdate.d/70-aquati.cat.conf`) and run `sudo systemctl --no-ask-password daemon-reload`.
   Expected:
   `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` prints the line for no matching timers.
 - **The server's Caddy block.**
@@ -1888,7 +1953,8 @@ Do them in any order except where an item says otherwise.
   and `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`
   is the control that keeps the two agreeing.
   The task itself ran on this machine on 2026-12-03 against a stand-in `aws`
-  with the very command line the job builds (245 commands, no bucket touched).
+  with the very command line the job builds (245 commands,
+  no bucket touched).
 - **The Fastly certificate's carry-over.**
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.
