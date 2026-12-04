@@ -11,11 +11,19 @@
 //!  The name is the instance's,
 //!  so the file of one worktree's service is never another's:
 //!  the instance is the hash of the worktree's own Git directory (`service_instance.rs`).
-//!  A file's size cap and its truncation at a start are not here:
-//!  round A2 owns the cap,
-//!  its measurement and its truncation,
-//!  and this file is the name alone,
-//!  which is what a caller and a control need to find the log.
+//!  The file has no cap,
+//!  and nothing here truncates it or removes it:
+//!  no workload measurement of this log's own writes and no owner decision names a size for it,
+//!  and no recorded run lost work to a log that grew,
+//!  so it grows while its instance's folder stands.
+//!  That folder is the account's runtime folder,
+//!  which is emptied at logout (`service_host_of_a_worktree.rs`),
+//!  or `.run` below the home directory for a session that names no runtime folder,
+//!  which nothing empties.
+//!  Every line the journal takes is written to this file too,
+//!  because the sink writes the plain line beside its datagram
+//!  (`journald_native_the_sink.rs`),
+//!  so a person reading it after a stop reads the same lines the journal holds.
 //!  A file the wrapper opens is 0600 and a folder it makes is 0700
 //!  (`service_server_start_spawns_a_detached_process.rs`):
 //!  the server's output can name branches and paths.
