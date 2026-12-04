@@ -34,6 +34,8 @@ use super::the_machines_route_facts::{
     MachineRouteFacts,
     gather_the_machine_route_facts,
 };
+/// The place the store is read from.
+use super::the_route_places::TheRoutePlaces;
 /// One check and its answer,
 /// which `line` spells as the report prints it.
 use crate::doctor_zfs_route::check_outcome::CheckReport;
@@ -49,8 +51,6 @@ use crate::doctor_zfs_route::{
     StagingRemovalRequest,
     remove_known_staging_forms,
 };
-/// The place the store is read from.
-use super::the_route_places::TheRoutePlaces;
 /// The store folder,
 /// and the refusal of one this account may not open.
 use crate::worktree_clone_mount::{
@@ -71,8 +71,7 @@ use crate::worktree_clone_mount::{
 /// ```ts
 /// const ROUTE_SECTION_MARKER = 'git monochromatic-git-policy-cli doctor: zfs route:';
 /// ```
-pub(crate) const ROUTE_SECTION_MARKER: &str =
-    "git monochromatic-git-policy-cli doctor: zfs route:";
+pub(crate) const ROUTE_SECTION_MARKER: &str = "git monochromatic-git-policy-cli doctor: zfs route:";
 
 /// What:
 ///  The sentence that stands where a clone's lines would,

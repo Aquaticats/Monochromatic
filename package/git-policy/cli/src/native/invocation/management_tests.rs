@@ -1640,7 +1640,8 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
 #[test]
 fn the_route_section_is_printed_only_where_the_route_can_serve_the_checkout() {
     use super::host_route_section_with;
-    let section: String = String::from("git monochromatic-git-policy-cli doctor: zfs route: one line\n");
+    let section: String =
+        String::from("git monochromatic-git-policy-cli doctor: zfs route: one line\n");
     assert_eq!(
         host_route_section_with(&|| return section.clone(), false),
         String::new(),

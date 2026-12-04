@@ -459,9 +459,7 @@ pub fn doctor_action(
         filesystem: &no_filesystem_section,
         route: &no_route_section,
     };
-    return match run_on_runtime(doctor_action_with_sections(
-        context, cwd, None, sections,
-    )) {
+    return match run_on_runtime(doctor_action_with_sections(context, cwd, None, sections)) {
         Ok(action) => action,
         Err(refusal) => {
             doctor_failure(format!("the runtime could not be entered: {refusal}").as_str())
@@ -741,9 +739,13 @@ pub(crate) async fn doctor_action_with_sections(
         layout,
         home,
     };
-    // RED STATE OF THE CONTROLS' COMMIT: the route's section is gathered and printed nowhere, so the control beside it fails.
-    let _route: String = (sections.route)(&viewpoint);
-    let section: String = (sections.filesystem)(&viewpoint);
+    // What:     the filesystem section, then the route's section, in the order a person reads them.
+    // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
+    let section: String = format!(
+        "{}{}",
+        (sections.filesystem)(&viewpoint),
+        (sections.route)(&viewpoint)
+    );
     if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
         // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.
         return Finished::explaining(0, format!("{notes}{discarded}{section}").as_str());

@@ -108,7 +108,8 @@ pub mod doctor_filesystem;
 /// the staging folder,
 /// the holders,
 /// and the checks later steps owe.
-/// Nothing reaches it from a command path until step 18 is wired.
+/// `doctor` reaches it through `machine_route_facts::the_route_section`,
+/// which gathers this machine's facts once and prints one line per check.
 #[cfg(target_os = "linux")]
 pub mod doctor_zfs_route;
 

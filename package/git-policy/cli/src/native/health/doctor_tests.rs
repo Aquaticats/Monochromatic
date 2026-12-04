@@ -1614,7 +1614,9 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     assert!(stderr.contains(route_text.as_str()), "{stderr}");
     // What:     the index of the filesystem section's first word and of the route's marker, so the order reads.
     // Why:      A section printed before the other would put a person's filesystem facts after the route's lines.
-    let filesystem_at: usize = stderr.find(filesystem_text).expect("the filesystem section");
+    let filesystem_at: usize = stderr
+        .find(filesystem_text)
+        .expect("the filesystem section");
     let route_at: usize = stderr
         .find(crate::machine_route_facts::ROUTE_SECTION_MARKER)
         .expect("the route's marker");
@@ -1624,5 +1626,8 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         !stderr.contains("zfs: clone-state: "),
         "this build gathers no clone: {stderr}"
     );
+    // What:     the whole standard error, in one block a reader of a run's log finds by its first word.
+    // Why:      A run with the output kept shows the lines a person reads, which is what a report quotes; a captured run drops it.
+    println!("DOCTOR-REPORT-SHOWN:\n{stderr}");
     remove(root.as_path());
 }

@@ -62,6 +62,10 @@ use crate::global_arguments::{
 /// The command Git will run,
 /// and where that command acts.
 use crate::guarded_forwarded_command::GuardedForwarded;
+/// The two host sections the doctor's report ends with,
+/// read from this machine,
+/// and the plan that runs the command they belong to.
+use crate::health::doctor::TheDoctorsSections;
 /// The coordinated run and its one command,
 /// which are steps of their own.
 use crate::index_writer_forward_step::{
@@ -77,10 +81,6 @@ use crate::invocation::entry_run_forwarded_actions::{
     run_announced,
     write_stream,
 };
-/// The two host sections the doctor's report ends with,
-/// read from this machine,
-/// and the plan that runs the command they belong to.
-use crate::health::doctor::TheDoctorsSections;
 use crate::management::{
     host_filesystem_section,
     host_route_section,

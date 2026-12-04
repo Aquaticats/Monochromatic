@@ -893,13 +893,7 @@ pub(crate) fn plan_management_with_sections(
             };
         }
         ManagementAction::Doctor => {
-            return plan_doctor(
-                git_global_arguments,
-                environment,
-                inputs,
-                sections,
-                start,
-            );
+            return plan_doctor(git_global_arguments, environment, inputs, sections, start);
         }
         ManagementAction::ServiceStatus => {
             return plan_service(git_global_arguments, environment, inputs);
