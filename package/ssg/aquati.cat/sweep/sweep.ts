@@ -458,6 +458,7 @@ export async function runSweepArm(options: SweepArmOptions,): Promise<SweepArmRe
    The pages the arm's deadline left unmeasured.
    */
   const notMeasuredPages: string[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- one browser session measures one page at a time: a load, its four answers and its record line each finish before the next page is opened, and the deadline is read between them */
   for (const [index, page,] of options.pages
     .entries()) {
     if (Date.now() >= options.deadlineAtEpochMilliseconds) {
@@ -490,6 +491,7 @@ export async function runSweepArm(options: SweepArmOptions,): Promise<SweepArmRe
         );
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   process.stderr
     .write(
     `measured ${records.length} of ${options.pages

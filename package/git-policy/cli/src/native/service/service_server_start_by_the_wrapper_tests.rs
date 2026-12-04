@@ -4,6 +4,10 @@
 //! and the greeting that says a service is there.
 
 use super::*;
+use crate::process_identity::process_birth_identity;
+use crate::service_server_pid_note_of_an_instance::path as pid_note;
+use crate::service_server_start_through_the_manager::SCOPE_START_EXTRA;
+use std::process::Child;
 
 /// What:
 ///  A folder of this test's own,
@@ -24,7 +28,85 @@ fn folder(name: &str) -> PathBuf {
         .join(format!("ss-{}-{name}", std::process::id()));
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("a folder short enough for a socket path");
+    crate::test_support::track_for_this_thread(directory.as_path());
     return directory;
+}
+
+/// What:
+///  The wait the two controls of the scope's path give the start,
+///  shorter than the commit's own `START_WAIT`.
+/// Why:
+///  A control that gave `START_WAIT` would spend ten seconds proving that a scope which must not answer before the
+///  ending does not answer,
+///  and the greeting the control itself starts is what answers the wait;
+///  the code's own bound is proved in the start's own controls,
+///  which give it the whole of `START_WAIT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONTROLS_OWN_WAIT = 1_000;
+/// ```
+const A_CONTROLS_OWN_WAIT: Duration = Duration::from_secs(1);
+
+/// What:
+///  The longest a child of these controls is waited for once it has been asked to end.
+/// Why:
+///  Each child here is the control's own and has been killed,
+///  so the bound only keeps a child the kernel holds from holding the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000;
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
+
+/// What:
+///  A holder of this control's own,
+///  in a process group and a session of its own,
+///  which is what a process number the kernel has given to another command would name.
+/// Why:
+///  The ending a scope falls back to must reach the note's service and never a group whose number the scope happened to report,
+///  so this control puts a stranger's group exactly where that reused number would be.
+///  The child is started through `spawn_owned`,
+///  so it leads a group of its own and dies with this control however it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stranger = spawnOwned(tailFollowingNothing());
+/// ```
+fn a_process_group_of_this_controls_own(name: &str) -> Child {
+    // What: `tail --follow=name --retry /dev/null` waits for a name that never appears, so the child stays alive until this control ends it.
+    // Why:  a stand-in that outlives its use is a group the control reads as untouched, and a `/bin/sleep` here would outlive this control under an enforced profile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawnCommand('/usr/bin/tail', ['--follow=name', '--retry', '/dev/null']);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("/usr/bin/tail");
+    command
+        .args(["--follow=name", "--retry", "/dev/null"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    return crate::test_support::spawn_owned(&mut command).unwrap_or_else(|error| {
+        panic!("{name} could not be started: {error}");
+    });
+}
+
+/// What:
+///  Whether a child of this control is still running,
+///  read by reaping it rather than by a signal.
+/// Why:
+///  A killed child that is not reaped yet is a zombie,
+///  and a zombie still answers a signal,
+///  so the answer this control trusts is the one `try_wait` gives for its own child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const running = child.tryWait() === undefined;
+/// ```
+fn is_running(child: &mut Child) -> bool {
+    return matches!(child.try_wait(), Ok(None));
 }
 
 /// What:
@@ -244,7 +326,297 @@ fn server_at(
         journal: root.join("journal"),
         git: PathBuf::from("/usr/bin/git"),
         program: PathBuf::from("/bin/true"),
+        manager: None,
     };
+}
+
+/// What:
+///  A scope that made nothing answer ends the service this worktree's own note proves,
+///  and never a process named by the number the scope reported.
+/// Why:
+///  A number read earlier is a number the kernel may have given to another process group by then,
+///  and ending that group is harm outside the repository.
+///  The proof that exists is the note the service writes with its own birth identity,
+///  so this control puts a stranger's group where the reused number would be.
+///  This control reaches round A3's `end_the_service` with `only` nothing,
+///  which is the proof-by-note item of that round;
+///  `a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back` reaches the converse:
+///  a scope that reported nothing ends nothing.
+#[test]
+fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
+    let root: PathBuf = folder("scope-ends-its-own");
+    let socket: PathBuf = root.join("3f9a.sock");
+    let journal: PathBuf = root.join("journal");
+    std::fs::create_dir_all(journal.as_path()).expect("the journal folder");
+    std::fs::create_dir_all(root.as_path()).expect("the instance folder");
+    let base_started: PathBuf = root.join("base-started.txt");
+    // What: the base's start is a stand-in that records that it ran, then lives two seconds and ends by itself.
+    // Why:  the base's own wait ends early when the program it started is gone, so a stand-in that exited at once would hide the greeting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = writeStandIn(join(root, 'service-program'), `#!/bin/sh\nprintf 'started\\n' >> '${baseStarted}'\nexec sleep 2\n`);
+    // ```
+    let program: PathBuf = root.join("service-program");
+    std::fs::write(
+        program.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'started\\n' >> '{}'\nexec sleep 2\n",
+            base_started.display()
+        ),
+    )
+    .expect("the stand-in is written");
+    std::fs::set_permissions(
+        program.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
+    )
+    .expect("the stand-in runs");
+    // What: the service this worktree's note will name, as a process of this control's own.
+    // Why: the ending reads the note and signals the process the note proves, so the control provides one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = aProcessGroupOfThisControlsOwn('the service');
+    // ```
+    let mut service: Child = a_process_group_of_this_controls_own("the service");
+    // What: the service's own number.
+    // Why: the note carries it, and the control reads its child's state by that child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const servicePid = service.pid;
+    // ```
+    let service_pid: i32 = i32::try_from(service.id()).expect("a process number");
+    // What: the note the service writes when it binds: its number, one space, and the birth identity of that process.
+    // Why: the note's writer takes the identity of the process that calls it, which is this control, so the text is built here
+    //      from the service's own identity, which is what proves the number still names that process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(pidNote(root, '3f9a'), `${servicePid} ${processBirthIdentity(servicePid)}\n`);
+    // ```
+    let service_identity: String = process_birth_identity(i64::from(service_pid))
+        .expect("the birth identity is readable")
+        .expect("the service is there");
+    std::fs::write(
+        pid_note(root.as_path(), "3f9a").as_path(),
+        format!("{service_pid} {service_identity}\n"),
+    )
+    .expect("the service's own note");
+    assert!(
+        process_birth_identity(i64::from(service_pid))
+            .expect("a readable identity")
+            .is_some(),
+        "the service the note names is a live process"
+    );
+    // What: the stranger: another group of this control's own, whose leader's number the seam reports as the scope's leader.
+    // Why: a scope's ending that trusted that number would end this group.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stranger = aProcessGroupOfThisControlsOwn('the stranger');
+    // ```
+    let mut stranger: Child = a_process_group_of_this_controls_own("the stranger");
+    // What: the stranger's own number, which is the one the seam reports.
+    // Why: the ending must not reach it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const strangerPid = stranger.pid;
+    // ```
+    let stranger_pid: i32 = i32::try_from(stranger.id()).expect("a process number");
+    // What: what the scope reports: the stranger's number, which names no service of this worktree.
+    // Why: the number is exactly the harm the review found.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = () => Promise.resolve(strangerPid);
+    // ```
+    let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> =
+        Box::new(move |_program, _server| {
+            return Ok(Some(stranger_pid));
+        });
+    // What: the greeting: a server binds the address just after the scope's own wait has passed, which is when the ending has run.
+    // Why:  the control's own wait is what its greeting answers, so no control here waits a service that did not come up;
+    //       and whether the service was ended is the assertion below, never this greeting.
+    // Gotcha:
+    //  A process this control killed is a zombie until the control reaps it, and a zombie still answers a signal, so the
+    //  greeter waits on the scope's own wait and not on the service's death.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const greeter = thread(() => { sleep(A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + 50); listen(socket); });
+    // ```
+    let greeted_socket: PathBuf = socket.clone();
+    let greeter = std::thread::spawn(move || {
+        std::thread::sleep(A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + Duration::from_millis(50));
+        let Ok(listener) = std::os::unix::net::UnixListener::bind(greeted_socket.as_path()) else {
+            return;
+        };
+        let line: String = format!(
+            "{}\n",
+            crate::service_protocol_encode_messages_to_lines::encode_service(
+                &crate::service_protocol::ServiceMessage::Welcome {
+                    version: crate::service_protocol::PROTOCOL_VERSION,
+                    release: Some(String::from("test")),
+                }
+            )
+        );
+        let began: Instant = Instant::now();
+        while began.elapsed() < Duration::from_secs(20) {
+            if let Ok((mut stream, _)) = listener.accept() {
+                use std::io::Write;
+                let _sent = stream.write_all(line.as_bytes());
+            }
+        }
+    });
+    let server: ServerToStart = ServerToStart {
+        address: crate::service_server::Bind::Path(socket.clone()),
+        directory: root.clone(),
+        runtime_dir: root.clone(),
+        instance: String::from("3f9a"),
+        git_dir: PathBuf::from("/repo/.git"),
+        journal,
+        git: PathBuf::from("/usr/bin/git"),
+        program,
+        manager: Some(PathBuf::from("/bin/true")),
+    };
+    let began: Instant = Instant::now();
+    let attempt: StartAttempt = start_seamed(&server, A_CONTROLS_OWN_WAIT, asked.as_mut());
+    let took: Duration = began.elapsed();
+    assert_eq!(
+        attempt,
+        StartAttempt::Greeted,
+        "the greeting the control started answers the wait: {attempt:?}"
+    );
+    let stranger_running: bool = is_running(&mut stranger);
+    let service_ended: bool = matches!(service.try_wait(), Ok(Some(_status)));
+    if stranger_running {
+        let _killed: std::io::Result<()> = stranger.kill();
+    }
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        crate::process::child_waited_for_within_a_ceiling::wait_within(
+            stranger,
+            A_CHILD_ENDS_WITHIN,
+        );
+    if !service_ended {
+        let _also_killed: std::io::Result<()> = service.kill();
+        let _also_reaped: std::io::Result<std::process::ExitStatus> =
+            crate::process::child_waited_for_within_a_ceiling::wait_within(
+                service,
+                A_CHILD_ENDS_WITHIN,
+            );
+    }
+    std::mem::forget(greeter);
+    assert!(
+        stranger_running,
+        "the process group whose number the scope reported is untouched, because a number is no proof of what it names by then: {took:?}"
+    );
+    assert!(
+        service_ended,
+        "and the service this worktree's note proves is the one that was ended, so the address could be bound by what greets: {took:?}"
+    );
+    crate::test_support::remove(root.as_path());
+}
+
+/// What:
+///  A scope that reports no process number does not hold the base's start back,
+///  and the server it starts later is greeted by the caller's own wait.
+/// Why:
+///  A shipped second with no measurement and no owner decision behind it is not a bound this round may keep,
+///  so the wait goes:
+///  a scope whose middle process reported no number may still start a server,
+///  and the base's start is what makes the commit's service exist.
+///  Waiting the second spends the command's own wait on a scope that has not answered,
+///  and the server that arrives later finds the address taken.
+///  This control reaches the ending of round A3 with nothing to end:
+///  no number was reported,
+///  so no scope of this command is proven.
+#[test]
+fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
+    let root: PathBuf = folder("scope-without-a-number");
+    let socket: PathBuf = root.join("3f9a.sock");
+    let base_started: PathBuf = root.join("base-started.txt");
+    // What: the base's start is a stand-in that records that it ran, lives two seconds and ends by itself, and binds nothing.
+    // Why:  the control's claim is that the base started before the scope's server was up, and the base's own wait ends early when its program is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = writeStandIn(join(root, 'service-program'), `#!/bin/sh\nprintf 'started\\n' >> '${baseStarted}'\nexec sleep 2\n`);
+    // ```
+    let program: PathBuf = root.join("service-program");
+    std::fs::write(
+        program.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'started\\n' >> '{}'\nexec sleep 2\n",
+            base_started.display()
+        ),
+    )
+    .expect("the stand-in is written");
+    std::fs::set_permissions(
+        program.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
+    )
+    .expect("the stand-in runs");
+    let server: ServerToStart = ServerToStart {
+        address: crate::service_server::Bind::Path(socket.clone()),
+        directory: root.clone(),
+        runtime_dir: root.clone(),
+        instance: String::from("3f9a"),
+        git_dir: PathBuf::from("/repo/.git"),
+        journal: root.join("journal"),
+        git: PathBuf::from("/usr/bin/git"),
+        program,
+        manager: Some(PathBuf::from("/bin/true")),
+    };
+    // What: what the scope does: a server of its own greets the address a moment later, and no number came back for it.
+    // Why:  that is the state a manager's scope leaves when its middle process reported nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = () => { thread(() => { sleep(300); listen(socket); }); return undefined; };
+    // ```
+    let late_socket: PathBuf = socket.clone();
+    let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> =
+        Box::new(move |_program, _server| {
+            let scope_socket: PathBuf = late_socket.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(300));
+                let Ok(listener) = std::os::unix::net::UnixListener::bind(scope_socket.as_path())
+                else {
+                    return;
+                };
+                let line: String = format!(
+                    "{}\n",
+                    crate::service_protocol_encode_messages_to_lines::encode_service(
+                        &crate::service_protocol::ServiceMessage::Welcome {
+                            version: crate::service_protocol::PROTOCOL_VERSION,
+                            release: Some(String::from("test")),
+                        }
+                    )
+                );
+                let began: Instant = Instant::now();
+                while began.elapsed() < Duration::from_secs(5) {
+                    if let Ok((mut stream, _)) = listener.accept() {
+                        use std::io::Write;
+                        let _sent = stream.write_all(line.as_bytes());
+                    }
+                }
+            });
+            return Ok(None);
+        });
+    let attempt: StartAttempt = start_seamed(&server, A_CONTROLS_OWN_WAIT, asked.as_mut());
+    assert_eq!(
+        attempt,
+        StartAttempt::Greeted,
+        "the scope's own server greets, and that is this command's answer"
+    );
+    assert!(
+        base_started.exists(),
+        "the base's start is not held back by a scope that reported no number: {}",
+        std::fs::read_to_string(base_started.as_path()).unwrap_or_default()
+    );
+    crate::test_support::remove(root.as_path());
 }
 
 /// What:
