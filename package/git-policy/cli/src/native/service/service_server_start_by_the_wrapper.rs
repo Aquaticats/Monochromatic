@@ -221,7 +221,7 @@ pub fn start(server: &ServerToStart) -> StartAttempt {
 /// ```ts
 /// startWithin(server, 2000) // the hand-over's own bound, not START_WAIT
 /// ```
-pub fn start_within(
+pub(crate) fn start_within(
     server: &ServerToStart,
     wait: Duration,
 ) -> StartAttempt {
