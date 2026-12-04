@@ -18,6 +18,7 @@ import { INTERVAL_MS, } from './constants.ts';
 import type {
   HookRunEnding,
   HookRunEndingMode,
+  SignalDelivery,
 } from './types.ts';
 
 /**
@@ -99,16 +100,27 @@ export function hookRunEnding({
     send: function send(request: Readonly<{
       pid: number;
       signal: NodeJS.Signals
-    }>,): void {
+    }>,): SignalDelivery {
       try {
         process.kill(
           request.pid,
           request.signal,
         );
+        return { state: 'sent', };
       } catch (error) {
-        el.debug(
-          `HOOK-RUN-SIGNAL-NOT-SENT ${request.signal} to ${String(request.pid,)}: ${caughtValueText(error,)}`,
-        );
+        // A process that ended between the reading and this call is gone; anything else is a refusal, and is named as one.
+        if ((Error.isError(error,)) && ('code' in error)
+          && (error.code === 'ESRCH')) {
+          el.debug(
+            `HOOK-RUN-SIGNAL-NOT-SENT ${request.signal} to ${String(request.pid,)}: the process is gone `
+              + `(${caughtValueText(error,)})`,
+          );
+          return { state: 'gone', };
+        }
+        return {
+          state: 'refused',
+          reason: caughtValueText(error,),
+        };
       }
     },
   };

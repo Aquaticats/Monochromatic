@@ -17,6 +17,7 @@ import type {
   HookRunEnding,
   HookRunEndingMode,
   NotifyDesktop,
+  SignalDelivery,
 } from './types.ts';
 
 /**
@@ -376,8 +377,9 @@ export function recordingEnding({
     send: function record(request: Readonly<{
       pid: number;
       signal: NodeJS.Signals
-    }>,): void {
+    }>,): SignalDelivery {
       sent.push(`${request.signal} ${String(request.pid,)}`,);
+      return { state: 'sent', };
     },
   };
 }

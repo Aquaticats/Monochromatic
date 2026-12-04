@@ -34,6 +34,7 @@ import type {
   NotifyDesktop,
   Paths,
   SessionWatchState,
+  SignalDelivery,
 } from './types.ts';
 
 //region The fixture host these controls read
@@ -792,10 +793,25 @@ await describe({
           ending,
           passes: HOOK_RUN_QUIET_INTERVALS + 1,
         },);
+        // The whole run is gone, its descendants with it, which is what a run whose end signal was taken looks like.
         await rm(join(
           fixture.root,
           'proc',
           String(RUN.pid,),
+        ), {
+          recursive: true,
+        },);
+        await rm(join(
+          fixture.root,
+          'proc',
+          String(RUN_CHILD.pid,),
+        ), {
+          recursive: true,
+        },);
+        await rm(join(
+          fixture.root,
+          'proc',
+          String(RUN_GRANDCHILD.pid,),
         ), {
           recursive: true,
         },);
@@ -815,5 +831,102 @@ await describe({
     },),
 
     //endregion Controls that must never be ended
+
+    //region Controls for the two shapes that would leave a process running or overclaim a signal
+
+    it({
+      name: 'a member that outlives the run its own process is still sent the signal that cannot be refused',
+      fn: async function aSurvivingMemberIsStillKilled() {
+        await using fixture = await makeFixture();
+        await writeSession({ root: fixture.root, },);
+        await writeRun({ root: fixture.root, },);
+        /**
+         The ending every pass hands the session watch, in the mode that ends.
+         */
+        const ending = endingIn('end',);
+        /**
+         The state after the pass that judged the run and sent the end signal.
+         */
+        const stopped = await runPasses({
+          fixture,
+          ending,
+          passes: HOOK_RUN_QUIET_INTERVALS + 1,
+        },);
+        expect(ending.sent,).toHaveLength(3,);
+        // The run's own process and its `sh` are gone; the program the run named goes on sleeping, now a child of init.
+        await rm(join(
+          fixture.root,
+          'proc',
+          String(RUN.pid,),
+        ), {
+          recursive: true,
+        },);
+        await rm(join(
+          fixture.root,
+          'proc',
+          String(RUN_CHILD.pid,),
+        ), {
+          recursive: true,
+        },);
+        await writeProcess({
+          root: fixture.root,
+          pid: RUN_GRANDCHILD.pid,
+          comm: 'sleep',
+          parentPid: 1,
+          startTicks: RUN_GRANDCHILD.startTicks,
+          residentKb: KIB_PER_MIB,
+          cgroupLeaf: SESSION_CGROUP_LEAF,
+          leadsOwnSession: true,
+        },);
+        await runPass({
+          fixture,
+          state: stopped,
+          ending,
+        },);
+        // No session judges a run any more, and the member that stood through SIGTERM is still sent the one that cannot be.
+        expect(ending.sent,).toEqual([
+          `SIGTERM ${String(RUN.pid,)}`,
+          `SIGTERM ${String(RUN_CHILD.pid,)}`,
+          `SIGTERM ${String(RUN_GRANDCHILD.pid,)}`,
+          `SIGKILL ${String(RUN_GRANDCHILD.pid,)}`,
+        ],);
+        expect(fixture.l.messages.warn[1],).toContain(`sent SIGKILL to 1 process: ${String(RUN_GRANDCHILD.pid,)} (sleep)`,);
+      },
+    },),
+    it({
+      name: 'a signal the kernel refused is named as refused, never counted as sent',
+      fn: async function aRefusedSignalIsNamed() {
+        await using fixture = await makeFixture();
+        await writeSession({ root: fixture.root, },);
+        await writeRun({ root: fixture.root, },);
+        /**
+         The ending of a control whose kernel refuses every signal, as one refused for a reason other than a process that is
+         gone: `EPERM` is what a process the account may not signal answers.
+         */
+        const refusing: HookRunEnding & { sent: string[] } = {
+          mode: 'end',
+          intervalMs: TEST_INTERVAL_MS,
+          sent: [],
+          send: function refuse(request,): SignalDelivery {
+            refusing.sent.push(`${request.signal} ${String(request.pid,)}`,);
+            return {
+              state: 'refused',
+              reason: 'EPERM: operation not permitted',
+            };
+          },
+        };
+        await runPasses({
+          fixture,
+          ending: refusing,
+          passes: HOOK_RUN_QUIET_INTERVALS + 1,
+        },);
+        expect(refusing.sent,).toHaveLength(3,);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain('sent SIGTERM to 0 processes:',);
+        expect(fixture.l.messages.warn[0],).toContain('refused for 4010 (node) (EPERM: operation not permitted)',);
+      },
+    },),
+
+    //endregion Controls for the two shapes that would leave a process running or overclaim a signal
   ],
 },);

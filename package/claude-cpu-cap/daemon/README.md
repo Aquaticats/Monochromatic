@@ -340,10 +340,19 @@ read from the files that own them:
 the bytes the process asked the kernel to read and write,
 and `utime` plus `stime` of `/proc/<pid>/stat`,
 the ticks it was scheduled for.
-Nothing a process inherits from children it waited for is counted
-(the `c*` fields,
-and the "and its waited-for children" of the `io` file),
-because those fold a dead child into its parent and the watcher judges a set of living processes.
+The time a process inherits is kept in its own fields,
+`cutime` and `cstime`,
+and the watcher reads neither:
+`utime` and `stime` are the process's own,
+so a child that works moves the child's ticks and never its parent's.
+The bytes are not separable that way:
+`/proc/<pid>/io` is the thread group's file,
+and the kernel adds a child's bytes to its parent's totals at the moment that child is waited for,
+so a parent's byte counters jump by a child's bytes then.
+That is movement of the set,
+which is progress,
+and the watcher never compares a living process's own ticks against the `c*` fields,
+where a dead child's work would stand in for it.
 
 Nothing is typed as a threshold:
 the test is an equality of two readings of counters the kernel keeps,
@@ -367,15 +376,23 @@ and the stand-in is ended either way.
 - The watcher's next pass sends the signal that cannot be refused,
   `SIGKILL`,
   to each member that is still the same process.
+  It decides that from the record it kept and not from a fresh reading of the session,
+  so a program the hook started and left behind is still killed after the run's own process has gone.
   There is no wait of the watcher's own between the two and no number of seconds.
 - The pass that judged it writes one line at `warn`:
   `HOOK-RUN-ENDED session <pid> run <pid> (<program>) made no progress for 2 intervals of 2000 ms; sent SIGTERM to 3 processes: <pid> (<program>), ...`,
   and the pass that could not be refused writes `HOOK-RUN-KILLED` in the same shape.
+  A signal the kernel refused is named in that same line as refused,
+  with the system's own reason,
+  and is never counted as sent.
 - A run one of whose processes cannot be read is never judged and never ended,
   and one line `HOOK-RUN-CANNOT-TELL` names it and the file that refused.
 - Each signal is sent only after the member's start time has been read again and found to be the one the run
   was judged by,
   so a process number the kernel gave to another process in between is not signalled.
+  The number was first judged a member of this run by the pass's own process table,
+  so a descendant table entry and a reading that disagree about a start time leave the run one the watcher
+  cannot tell rather than one it ends.
   What that leaves open is the time between that read and the kernel taking the signal,
   and node offers no handle on a process that closes that gap.
 

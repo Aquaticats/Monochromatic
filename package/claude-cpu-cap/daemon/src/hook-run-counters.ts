@@ -4,18 +4,31 @@
 
  The counters are two pairs the kernel keeps, and this module reads them from the two files that own them:
 
- - `rchar` plus `wchar` of `<procRoot>/<pid>/io`, the bytes a process asked the kernel to read and to write. The file's own
-   documentation says it holds the statistics "for the process and its waited-for children", and that `rchar` is the bytes
-   returned by successful `read(2)` and similar calls, `wchar` those written, page cache included
+ - `rchar` plus `wchar` of `<procRoot>/<pid>/io`, the bytes the process's thread group asked the kernel to read and to write.
+   The file's own documentation says it holds the statistics "for the process and its waited-for children", and that `rchar`
+   is the bytes returned by successful `read(2)` and similar calls, `wchar` those written, page cache included
    (`proc_pid_io(5)`, `https://man7.org/linux/man-pages/man5/proc_pid_io.5.html`).
- - `utime` plus `stime` of `<procRoot>/<pid>/stat`, the time the process itself has been scheduled in user and in kernel mode
+ - `utime` plus `stime` of `<procRoot>/<pid>/stat`, the time this process's thread group has been scheduled in user and in
+   kernel mode, and never its children's
    (`proc_pid_stat(5)`, field 14 and field 15, `https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html`).
 
- The narrow reading of "the counters of a process" is taken on purpose: the `c*` fields of `stat` and the "and its waited-for
- children" of `io` are not counted here, because those fold a dead child's counters into its parent's and a set of living
- processes is what the watcher judges. `kernel/exit.c` adds a child's `ioac` and `task_cputime` into the parent's
- `signal_struct` at `release_task` (`sig->cutime += tgutime + sig->cutime`, `task_io_accounting_add(&psig->ioac, &p->ioac)`),
- and `fs/proc/base.c`'s `do_io_accounting` reads only `task->ioac` for the per-process file.
+ What the two files cannot be asked to separate is stated here rather than assumed away, because it decides what the test can
+ claim:
+
+ - The time a process inherits is kept in its own fields, `cutime` and `cstime` (`proc_pid_stat(5)`, fields 16 and 17), and
+   this module reads neither. `utime` and `stime` are the process's own, so a child that works moves the child's tick count and
+   never its parent's.
+ - The bytes a process inherits are not kept apart at all: `/proc/<pid>/io` is the thread-group path, whose reader is
+   `proc_tgid_io_accounting` and which sums `signal_struct::ioac` with every thread's own accounting
+   (`fs/proc/base.c`, `do_io_accounting(task, m, 1)`, `https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/proc/base.c`),
+   and `wait_task_zombie` adds a reaped child's whole `ioac` into its parent's `signal_struct::ioac`
+   (`kernel/exit.c`, `task_io_accounting_add(&psig->ioac, &p->ioac)`). So a parent's byte counters jump by a child's bytes at
+   the moment that child is waited for, and no read of the file can take that back out.
+
+ The test is unharmed by that and the reason is worth keeping: a child's bytes arriving in its parent's counters arrive only
+ when the child has been waited for, which is a change of the set as well as of the counters, and this module calls a changed
+ set progress. What the watcher never does is compare a process's own time against the `c*` fields, where a dead child's ticks
+ would stand in for a living process's work.
 
  @module
  */
@@ -301,7 +314,8 @@ export async function readMember({
     name: 'wchar',
   },);
   /**
-   The processor time the process itself used, never its waited-for children's.
+   The processor time this process's thread group used, `utime` plus `stime`, and never the `c*` pair a parent keeps for
+   children it has waited for.
    */
   const cpuTicks = Number(fields[UTIME_FIELD],) + Number(fields[STIME_FIELD],);
   if (Number.isNaN(bytes,) || Number.isNaN(cpuTicks,)) {
@@ -439,7 +453,17 @@ export async function readHookRunMembers({
    The processes of the set, as the reads answered them.
    */
   const members: HookRunMember[] = [];
-  for (const read of reads) {
+  for (const index of pids.keys()) {
+    /**
+     The process the table walked, which is what makes this number a descendant of the run.
+     */
+    const walked = table.processes
+      .get(pids[index] ?? 0,);
+    /**
+     What this reading answered of it.
+     */
+    const read = reads[index];
+    if (read === undefined) continue;
     if (read.state === 'ended') continue;
     if (read.state === 'unreadable') {
       return {
@@ -447,6 +471,21 @@ export async function readHookRunMembers({
         pid: run.pid,
         program: run.comm,
         reason: `process ${String(read.pid,)}: ${read.reason}`,
+      };
+    }
+    // The table's entry is what says this number was the run's descendant, so a reading that names another start time is
+    // another process the kernel gave the number to in between, and nothing of it belongs to the run.
+    if (walked?.startTicks
+      !== read.member
+        .startTicks) {
+      return {
+        state: 'unreadable',
+        pid: run.pid,
+        program: run.comm,
+        reason: `process ${String(read.member
+          .pid,)} started at ${String(read.member
+            .startTicks,)} clock ticks, `
+          + `not the ${String(walked?.startTicks,)} the process table walked: its number was given to another process`,
       };
     }
     members.push(read.member,);

@@ -124,10 +124,15 @@ what the plugin manifests register is listed above whatever is installed.
   the hook's own counters move nothing while they stand.
 - Whether `report` mode would have named it:
   yes,
-  when one of those reads stands still for two intervals.
+  when one of those reads stands still for two intervals in a row.
   On 2026-11-15 a request to this machine's user manager took three minutes and five seconds while
   the manager was stopped,
   which is the shape that would be named.
+  The two intervals are not the wait itself:
+  the test needs two readings of the same set with the same counters,
+  so a hook whose `systemctl` answers in a second and a half every time,
+  or whose tree gains and loses a process between the two readings,
+  is left alone.
 
 ### `ccsr`, the stop-reminder hook
 
@@ -150,10 +155,12 @@ what the plugin manifests register is listed above whatever is installed.
   so the check is on by its own default.
 - Whether `report` mode would have named it:
   yes,
-  whenever the answer takes longer than two intervals.
+  for an answer that keeps the run still across two whole intervals,
+  which is four seconds of the five the deadline allows.
   Its own comment records requests of 1.2 to 2.1 seconds and a median of 413 ms,
   so most answers would not be named;
-  an answer near the 5,000 ms deadline would.
+  an answer near the 5,000 ms deadline would,
+  and a wait of five seconds is the only one here that can reach the test at all.
 
 ## Says what was searched, and what the settings hold
 

@@ -269,6 +269,15 @@ export type HookRunQuiet =
        The reason the run could not be told at all, once it has been reported.
        */
       told: string;
+      /**
+       Process id of the session the run belongs to, kept so the signal that cannot be refused can name it on a pass where the
+       run is no longer judged, which is a pass whose reading of the session may already be gone.
+       */
+      sessionPid: number;
+      /**
+       Program name of the run, kept for the same line.
+       */
+      program: string;
     }>;
 
 /**
@@ -436,6 +445,30 @@ export type HookRunEndingMode =
     | 'end';
 
 /**
+ What the kernel did with one signal this program sent.
+ */
+export type SignalDelivery =
+  | Readonly<{
+    /**
+     The kernel accepted the signal for the process.
+     */
+    state: 'sent';
+  }>
+    | Readonly<{
+      /**
+       No process holds that number any more, so nothing was delivered.
+       */
+      state: 'gone';
+    }>
+    | Readonly<{
+        /**
+         The signal was refused, and the reason is the system's own words.
+         */
+      state: 'refused';
+      reason: string;
+    }>;
+
+/**
  The signal boundary the hook-run watch sends through, and the interval between two of its passes.
 
  A test hands it one that records instead of sending, which is how every control runs on stand-in sessions.
@@ -450,10 +483,11 @@ export type HookRunEnding = Readonly<{
    */
   intervalMs: number;
   /**
-   Sends one signal to one process.
+   Sends one signal to one process, and answers what the kernel did with it, so a line never claims a signal the kernel
+   refused.
    */
   send: (request: Readonly<{
     pid: number;
     signal: NodeJS.Signals
-  }>) => void;
+  }>) => SignalDelivery;
 }>;
