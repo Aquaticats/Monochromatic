@@ -52,6 +52,13 @@ const MAX_REMEMBERED_OBJECTS: usize = 40_000;
 /// Why:
 ///   A set of names cannot be built in a static's own expression,
 ///  and a named function stands where a closure would otherwise stand.
+/// Lock kept:
+///  this is the one lock this file holds,
+///  through the static below it:
+///  one set of object names that a content pass adds to and the gate over a landed commit reads,
+///  held for one insert or one lookup and nothing else,
+///  and the bytes a name stands for are a function of the name,
+///  so no reader can see a half-changed answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,12 +68,8 @@ fn empty_judged() -> Mutex<HashSet<String>> {
     return Mutex::new(HashSet::new());
 }
 
-/// The names this process has judged canonical since the set was last emptied.
-/// Lock kept:
-///  one set of object names that a content pass adds to and the gate over a landed commit reads,
-///  held for one insert or one lookup and nothing else,
-///  and the bytes it stands for are a function of the name,
-///  so no reader can see a half-changed answer.
+/// The names this process has judged canonical since the set was last emptied,
+/// behind the one lock `empty_judged` names.
 static JUDGED_CANONICAL: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(empty_judged);
 
 /// What:
