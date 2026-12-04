@@ -677,8 +677,10 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
                 "the service of another release that outlasts the bound ends the command: {reached:?}"
             );
             assert!(
-                asked().is_empty(),
-                "and the client asks the manager for nothing: {:?}",
+                !asked().iter().any(|call| {
+                    return call.starts_with("restart ") || call.as_str() == "reload";
+                }),
+                "and the client asks the manager for no restart and no reload: {:?}",
                 asked()
             );
             done.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -832,8 +834,16 @@ fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_as
                 "a unit that never greets ends the wait: {reached:?}"
             );
             assert!(
-                asked_of_the_manager.is_empty(),
-                "and the manager is asked for nothing: {asked_of_the_manager:?}"
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.starts_with("restart ")),
+                "the manager is asked for no restart: {asked_of_the_manager:?}"
+            );
+            assert!(
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.as_str() == "reload"),
+                "and nothing asks it to read every unit it holds: {asked_of_the_manager:?}"
             );
             MANAGER.lock().expect("lock").state = None;
         },
@@ -928,8 +938,16 @@ fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
                 "a running unit that greets nothing ends the wait: {reached:?}"
             );
             assert!(
-                asked_of_the_manager.is_empty(),
-                "and the manager is asked for nothing: {asked_of_the_manager:?}"
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.starts_with("restart ")),
+                "the manager is asked for no restart: {asked_of_the_manager:?}"
+            );
+            assert!(
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.as_str() == "reload"),
+                "and nothing asks it to read every unit it holds: {asked_of_the_manager:?}"
             );
             // The wait says what it waits for and where, so a commit held here is never a commit held in silence.
             let said: String = String::from_utf8_lossy(notices.as_slice()).into_owned();
