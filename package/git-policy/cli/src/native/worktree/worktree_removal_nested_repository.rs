@@ -106,10 +106,7 @@ const GIT_POINTER: &str = ".git";
 /// ```ts
 /// const REF_WORDS = ['for-each-ref', '--format=%(refname)%09%(objectname)'];
 /// ```
-const REF_WORDS: &[&str] = &[
-    "for-each-ref",
-    "--format=%(refname)%09%(objectname)",
-];
+const REF_WORDS: &[&str] = &["for-each-ref", "--format=%(refname)%09%(objectname)"];
 
 /// What:
 ///  The variables that name a repository,
@@ -123,11 +120,7 @@ const REF_WORDS: &[&str] = &[
 /// ```ts
 /// const REPOSITORY_VARIABLES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR'];
 /// ```
-const REPOSITORY_VARIABLES: &[&str] = &[
-    "GIT_DIR",
-    "GIT_WORK_TREE",
-    "GIT_COMMON_DIR",
-];
+const REPOSITORY_VARIABLES: &[&str] = &["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"];
 
 /// What:
 ///  What one nested repository's branches are:

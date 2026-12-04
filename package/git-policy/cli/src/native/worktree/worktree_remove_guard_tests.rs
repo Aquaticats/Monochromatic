@@ -2546,12 +2546,11 @@ fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
             "--message=a commit only this repository holds",
         ],
     );
-    let tip: String = String::from_utf8(
-        git_output(nested.as_path(), &["rev-parse", "HEAD"]).stdout,
-    )
-    .expect("the object the nested branch names")
-    .trim()
-    .to_string();
+    let tip: String =
+        String::from_utf8(git_output(nested.as_path(), &["rev-parse", "HEAD"]).stdout)
+            .expect("the object the nested branch names")
+            .trim()
+            .to_string();
     assert!(
         !git_output(repo.as_path(), &["cat-file", "-e", tip.as_str()])
             .status
@@ -2575,9 +2574,8 @@ fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
         .iter()
         .position(|line: &&str| return line.ends_with(",\"takes\":\"nested/\"}"))
         .expect("the record names the directory entry it took");
-    let tip_line: String = format!(
-        "\"takes\":\"nested/\",\"ref\":\"refs/heads/nested-only\",\"object\":\"{tip}\""
-    );
+    let tip_line: String =
+        format!("\"takes\":\"nested/\",\"ref\":\"refs/heads/nested-only\",\"object\":\"{tip}\"");
     let tip_at: usize = lines
         .iter()
         .position(|line: &&str| return line.contains(tip_line.as_str()))
@@ -2611,8 +2609,11 @@ fn a_removal_says_the_refs_of_a_nested_repository_cannot_be_read_and_goes_on() {
         .expect("the pointer of a nested working copy whose Git directory has gone");
     // A working copy holds files beside its pointer, and it has to: the listing this record is made from leaves out a
     //  directory that holds nothing but a `.git` (`--no-empty-directory`, measured on 2026-12-04 with Git 2.56.1).
-    std::fs::write(nested.join("tracked.txt"), b"a file of the nested working copy\n")
-        .expect("a file beside the pointer");
+    std::fs::write(
+        nested.join("tracked.txt"),
+        b"a file of the nested working copy\n",
+    )
+    .expect("a file beside the pointer");
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let outcome: RemoveOutcome = run(
         &stand,
@@ -2687,8 +2688,7 @@ fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writ
         line.starts_with(opening),
         "the line begins with the time the removal ran: {line}"
     );
-    let Some((at, rest)): Option<(&str, &str)> =
-        line[opening.len()..].split_once(",\"worktree\":")
+    let Some((at, rest)): Option<(&str, &str)> = line[opening.len()..].split_once(",\"worktree\":")
     else {
         panic!("the line names the worktree after the time: {line}");
     };

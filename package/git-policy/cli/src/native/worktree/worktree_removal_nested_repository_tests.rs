@@ -66,17 +66,12 @@ const ENTRY: &str = "nested/";
 ///  and nothing else on the line.
 #[test]
 fn a_reference_of_a_nested_repository_is_one_line_with_its_object() {
-    let held: NestedRefs =
-        NestedRefs::Refs(vec![(
-            String::from("refs/heads/topic"),
-            String::from("1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d"),
-        )]);
+    let held: NestedRefs = NestedRefs::Refs(vec![(
+        String::from("refs/heads/topic"),
+        String::from("1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d"),
+    )]);
     let lines: Vec<String> = lines_for_the_nested_repository(AT, WORKTREE, ENTRY, &held);
-    assert_eq!(
-        lines.len(),
-        1,
-        "one reference writes one line: {lines:?}"
-    );
+    assert_eq!(lines.len(), 1, "one reference writes one line: {lines:?}");
     let expected: String = format!(
         "{{\"at\":{AT},\"worktree\":{WORKTREE},\"takes\":\"nested/\",\"ref\":\"refs/heads/topic\",\"object\":\"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d\"}}\n"
     );
@@ -95,9 +90,8 @@ fn a_reference_of_a_nested_repository_is_one_line_with_its_object() {
 ///  and silence would read as the first.
 #[test]
 fn a_nested_repository_whose_refs_could_not_be_read_is_named_with_that_fact() {
-    let held: NestedRefs = NestedRefs::Unreadable(String::from(
-        "fatal: not a git repository: ../gone/.git",
-    ));
+    let held: NestedRefs =
+        NestedRefs::Unreadable(String::from("fatal: not a git repository: ../gone/.git"));
     let lines: Vec<String> = lines_for_the_nested_repository(AT, WORKTREE, ENTRY, &held);
     assert_eq!(
         lines.len(),
