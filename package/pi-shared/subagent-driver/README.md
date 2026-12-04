@@ -2315,7 +2315,8 @@ The machine-wide cap is the launcher's question,
 not this pass's.
 The gate it asks bounds what the writer pool admits:
 a pass starts no held batch while the rounds running reach the gate's ceiling,
-which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise.
+which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
+and the launcher keeps its own machine-wide question.
 
 A start that fails ends its batch with one line naming it as not started and why,
 and the batch's file stays in the waiting folder,
