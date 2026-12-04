@@ -31,6 +31,37 @@ fn words(values: &[&str]) -> Vec<OsString> {
     return values.iter().map(OsString::from).collect();
 }
 
+/// What:
+///  The record ids a line of the add names:
+///  every run of forty hexadecimal digits that stands as one word of the line.
+/// Why:
+///   A work item's id is forty hexadecimal digits,
+/// so a line that names one names a record,
+/// and a control about a line that must name none can say so without knowing which record it would be.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedRecords = (text: string): string[] => text.split(/[^0-9a-f]+/).filter((run) => run.length === 40);
+/// ```
+fn named_records(text: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut run: String = String::new();
+    for character in text.chars() {
+        if character.is_ascii_hexdigit() {
+            run.push(character);
+            continue;
+        }
+        if run.len() == 40 {
+            found.push(run.clone());
+        }
+        run.clear();
+    }
+    if run.len() == 40 {
+        found.push(run);
+    }
+    return found;
+}
+
 /// `--quiet` and `-q` after `worktree add` are quiet;
 /// so is a bundle that holds `q`.
 #[test]
@@ -327,16 +358,25 @@ fn a_relative_search_entry_starts_the_program_the_add_resolved_here() {
     remove(&scene.root);
 }
 
-/// A destination with no pnpm state starts no tool and prints nothing.
+/// A destination with no pnpm state starts no tool and prints nothing,
+/// and leaves no record for a person to look for.
 #[test]
 fn nothing_to_repair_prints_nothing() {
     let scene: Scene = scene("repair-nothing");
     fake_pnpm(&scene, 0);
     std::fs::remove_file(scene.destination.join("pnpm-lock.yaml")).expect("remove lockfile");
+    // A repository whose common directory a record could be written beside, if this add had one to write.
+    a_repository_at(&scene);
     let (findings, printed) = repair(&scene, RepairSwitch::default());
     assert!(findings.is_empty());
     assert_eq!(printed, "");
     assert!(!scene.record.exists());
+    let work: PathBuf = work_directory(scene.destination.join(".git").as_path());
+    assert!(
+        !work.exists(),
+        "a worktree that needs no relink left a queue at {}: {findings:?} {printed}",
+        work.display()
+    );
     remove(&scene.root);
 }
 
@@ -395,6 +435,17 @@ fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
         queued,
         Vec::<String>::new(),
         "the record the add did the work for is still queued: {findings:?} {printed}"
+    );
+    // The line names the add's own work and nothing of a record, because the record it wrote was taken back.
+    let work: PathBuf = work_directory(common.as_path());
+    assert!(
+        !printed.contains(work.to_str().expect("utf8")),
+        "a line of a hand-over that left no record names the queue: {printed}"
+    );
+    assert_eq!(
+        named_records(printed.as_str()),
+        Vec::<String>::new(),
+        "a line of a hand-over that left no record names one: {printed}"
     );
     remove(&scene.root);
 }

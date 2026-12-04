@@ -105,7 +105,7 @@ pub(super) struct LinksHandedOver {
 /// ```ts
 /// const handedOver = (tool, millis, destination) => Finding
 /// ```
-fn handed_over(
+pub(super) fn handed_over(
     tool: RelinkTool,
     millis: u128,
     destination: &Path,
