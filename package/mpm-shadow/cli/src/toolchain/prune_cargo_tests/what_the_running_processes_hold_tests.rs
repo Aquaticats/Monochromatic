@@ -1,5 +1,5 @@
 //! What:
-//! The five controls of a version directory a running process holds:
+//! The six controls of a version directory a running process holds:
 //! a real child standing inside one,
 //! whose version must stay,
 //! a process this run cannot describe that started before the version,
@@ -8,8 +8,10 @@
 //! which keeps it,
 //! a version whose birth cannot be read,
 //! which stays,
-//! and one whose two times are the machine's own,
-//! which holds the birth read and the boot moment to what the file system and `/proc/stat` answer.
+//! one whose two times are the machine's own,
+//! which holds the birth read and the boot moment to what the file system and `/proc/stat` answer,
+//! and a child standing in a store the account reaches through a symbolic link,
+//! whose version must stay as well.
 //! Why:
 //! A cleanup pass that deletes such a version unlinks the files a running program is reading,
 //! so a build in progress fails and a working tool is gone.
@@ -43,6 +45,7 @@
 //! test('a hidden process that started after the version keeps it');
 //! test('a version whose birth cannot be read stays');
 //! test('the two times a version made now is judged by are the machine\'s own');
+//! test('a version a running child stands in stays when the store is reached through a link');
 //! ```
 
 /// Imports what this file uses from `std::fs`,
@@ -881,5 +884,158 @@ fn the_two_times_a_version_made_now_is_judged_by_are_the_machines_own() {
     assert!(
         the_machines_boot_moment > 0,
         "the boot moment this machine records is a moment of the wall clock: {the_machines_boot_moment}"
+    );
+}
+
+/// What:
+/// The three versions of the tool the control of a store reached through a link keeps,
+/// the newest one first.
+/// Why:
+/// A tool's two newest finished copies stay whatever this pass does,
+/// so a control that holds the copy a running process stands in has to hold one this pass would otherwise
+/// delete, which is a third version and not one of the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_VERSIONS_OF_THE_LINKED_STORE = ['4.6.2', '4.6.1', '4.6.0'];
+/// ```
+const THE_VERSIONS_OF_THE_LINKED_STORE: [&str; 3] = ["4.6.2", "4.6.1", "4.6.0"];
+
+/// What:
+/// The version of that store a running child stands in,
+/// which is its oldest copy and so the one this pass judges.
+/// Why:
+/// The control asks about one named copy rather than about "some copy",
+/// so a pass that kept the two newest ones alone could not pass it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES = THE_VERSIONS_OF_THE_LINKED_STORE[2];
+/// ```
+const THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES: &str = THE_VERSIONS_OF_THE_LINKED_STORE[2];
+
+/// What:
+/// A fixture whose store this account reaches through a symbolic link:
+/// three finished copies under `<home>/.local/share/monochromatic-dev/toolchain` as `HOME` spells it,
+/// `HOME` itself being a link to the folder that physically holds it,
+/// and a lock that names no copy of the tool.
+/// Why:
+/// A machine whose home is a link (Fedora Atomic's `/home` to `/var/home`) hands every program one spelling
+/// of the store and the kernel another,
+/// and a pass that compares the two without resolving either finds nothing it should keep.
+/// The three copies are what leaves this pass a copy to judge,
+/// because a tool's two newest finished versions stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFixtureWhoseStoreIsReachedThroughALink(): { rig: Rig; root: string } {
+///   const [rig] = Rig.throughSymlinkedHome();
+///   for (const version of THE_VERSIONS_OF_THE_LINKED_STORE) aFinishedCopy(rig.scope.toolchainRoot, version);
+///   writeTheLock(rig);
+///   return { rig, root: rig.scope.toolchainRoot };
+/// }
+/// ```
+fn a_fixture_whose_store_is_reached_through_a_link() -> (Rig, PathBuf) {
+    // What: the rig whose `HOME` is spelled through a link, which is the whole subject here.
+    // Why: a fixture with a physical home would compare one spelling with itself and prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [rig] = Rig.throughSymlinkedHome();
+    // ```
+    let (rig, _canonical_home): (Rig, PathBuf) = Rig::through_symlinked_home();
+    // What: the store as the account spells it, which is the shape a symbolic link stands above.
+    // Why: the copies and the questions afterwards both name it, and it is the rig's own folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = rig.scope.toolchainRoot;
+    // ```
+    let root: PathBuf = rig.scope.toolchain_root.clone();
+    for version in THE_VERSIONS_OF_THE_LINKED_STORE {
+        a_finished_copy(&root, version);
+    }
+    write_the_lock(&rig);
+    // What: the rig and the store's spelling, which the control hands to the pass and to its own questions.
+    // Why: the rig holds the scope and the fakes, and the root is where the copies stand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { rig, root };
+    // ```
+    return (rig, root);
+}
+
+/// What:
+/// A real child standing inside the oldest copy of a store this account reaches through a symbolic link,
+/// three finished copies of the tool,
+/// and a `prune --toolchain` run.
+/// The copy the child stands in is still there and the pass does not name it.
+/// Why:
+/// The kernel reports the physical path of a process's working folder and the pass compares it with the
+/// toolchain root as the scope builds it, which the data home under a link leaves unresolved;
+/// the two then share no prefix and a copy a running program is reading would be unlinked under it.
+/// No run has met it: on this machine the data home's path is its own resolved form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { rig, root } = aFixtureWhoseStoreIsReachedThroughALink();
+/// const held = join(root, THE_TOOL, THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES);
+/// using standing = AProgramStandingIn.start(join(held, 'bin'));
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(theCopyIsThere(root, THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES)).toBe(true);
+/// expect(removed.includes(held)).toBe(false);
+/// ```
+#[test]
+fn a_version_a_running_child_stands_in_stays_when_the_store_is_reached_through_a_link() {
+    // What: the fixture folder of this control, whose home is a link to the folder that holds the store.
+    // Why: no control of a deletion may stand at this workstation's real tool folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { rig, root } = aFixtureWhoseStoreIsReachedThroughALink();
+    // ```
+    let (rig, root) = a_fixture_whose_store_is_reached_through_a_link();
+    // What: the oldest copy of the tool, which is the one this pass judges and the one the child stands in.
+    // Why: the two newest finished copies stay by count, so this is the copy whose loss the control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = join(root, THE_TOOL, THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES);
+    // ```
+    let held: PathBuf = root
+        .join(THE_TOOL)
+        .join(THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES);
+    // What: the program standing inside that copy, ended when this control's body leaves.
+    // Why: the kernel's answer about where a process stands is what the pass reads, so the process is real.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using standing = AProgramStandingIn.start(join(held, 'bin'));
+    // ```
+    let standing: AProgramStandingIn = AProgramStandingIn::start(&held.join("bin"));
+    // What: every path the pass removed, which must not name the copy the child is standing in.
+    // Why: the pass's own answer is the whole question: a copy it did not name is a copy it did not take.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+    // ```
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a lock that names no copy of the tool leaves the pass its own answer");
+    assert!(
+        the_copy_is_there(&root, THE_VERSION_OF_THE_LINKED_STORE_THAT_GOES),
+        "the copy a running child stands in stays though the store is reached through a link: {removed:?}"
+    );
+    assert!(
+        !removed.contains(&held),
+        "the pass names no copy a running child holds, whatever spelling the account reaches the store by: \
+         {removed:?}"
+    );
+    // What: the program is still running, which is what the held copy was kept for.
+    // Why: a child that had already ended would prove only that the pass deletes a copy no process holds.
+    assert!(
+        standing.child.id() > 0,
+        "the program that stands in the held copy is alive while the pass judges it"
     );
 }

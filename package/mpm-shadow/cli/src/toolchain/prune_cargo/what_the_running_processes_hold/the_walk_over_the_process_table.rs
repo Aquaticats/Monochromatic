@@ -18,6 +18,11 @@
 //! and is answered by its start alone,
 //! which is the second half of the owner's rule,
 //! stated in full in `what_the_running_processes_hold.rs`.
+//! The kernel resolves every path a process's record names,
+//! and the store's path is resolved once for the whole walk,
+//! so the two are compared in one spelling;
+//! a store this run cannot resolve keeps every version it would judge and says one line about it,
+//! because a path nobody can place is no evidence that a process is not using it.
 //! A caller imports from `what_the_running_processes_hold` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -182,6 +187,157 @@ enum WhatAReadShows {
 }
 
 /// What:
+/// The store the version directories live in,
+/// in the two spellings one path inside it can have:
+/// the one this account's scope builds,
+/// and the one the kernel reports.
+/// Why:
+/// The kernel resolves every path a process's record names,
+/// and the scope builds the store's path out of the data home as the environment spells it,
+/// which is not resolved:
+/// on a machine whose home or data home is a symbolic link the two spellings share no prefix,
+/// so a version a running program is using would be found by neither and deleted under it.
+/// One store, read once, is what every path a process names is compared against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStoreThePathIsIn = { asTheAccountSpellsIt: string; asTheKernelReportsIt: string };
+/// ```
+struct TheStoreThePathIsIn {
+    /// The store's path as this account's scope builds it,
+    /// which is the spelling every version directory and every printed line uses.
+    as_the_account_spells_it: PathBuf,
+    /// The store's path as the kernel reports it,
+    /// which is the spelling every process's record comes in.
+    as_the_kernel_reports_it: PathBuf,
+}
+
+/// The methods of `TheStoreThePathIsIn`.
+impl TheStoreThePathIsIn {
+    /// What:
+    /// The path `named` lies inside this store:
+    /// the same path spelled the way this account spells the store,
+    /// or nothing when it lies outside it.
+    /// Why:
+    /// A path outside the store cannot be inside a version directory of it,
+    /// and a path inside it has to come back in the scope's own spelling,
+    /// because that is what the deletion sites and the printed lines name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// aPathOfThisStore(named: string): string | undefined {
+    ///   if (!named.startsWith(this.asTheKernelReportsIt + '/')) return undefined;
+    ///   return this.asTheAccountSpellsIt + named.slice(this.asTheKernelReportsIt.length);
+    /// }
+    /// ```
+    fn a_path_of_this_store(
+        &self,
+        named: &Path,
+    ) -> Option<PathBuf> {
+        // What: the part of `named` below the store, or nothing when the kernel's spelling of the store is not a
+        //  prefix of it at all.
+        // Why: that one comparison is what tells a path inside the store from every other path the machine hands
+        //  this read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const below = named.slice(this.asTheKernelReportsIt.length + 1);
+        // ```
+        let below_the_store: &Path = match named.strip_prefix(&self.as_the_kernel_reports_it) {
+            Ok(found) => found,
+            Err(_) => return None,
+        };
+        // What: that part joined onto the spelling this account uses, which is the path every caller of this
+        //  answer asked about.
+        // Why: `keeps` is handed a version directory built from the scope's own store path, and a path in the
+        //  kernel's spelling would share no prefix with it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return pathJoin(this.asTheAccountSpellsIt, below);
+        // ```
+        return Some(self.as_the_account_spells_it.join(below_the_store));
+    }
+}
+
+/// What:
+/// What this run could read about the store's path in the form the kernel reports paths in.
+/// Why:
+/// The three answers lead to three different rules:
+/// a store this run can place is compared in the kernel's spelling,
+/// a store that is not there holds no version to keep,
+/// and a store this run cannot place keeps every version it would judge,
+/// because a path this run cannot resolve is no evidence that a running process is not using it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStoreResolved = { at: string } | 'not-there' | { unreadable: string };
+/// ```
+enum TheStoreResolved {
+    /// The store's path as the kernel reports it.
+    At(PathBuf),
+    /// The store is not there,
+    /// so nothing is installed under it and nothing can be held there.
+    NotThere,
+    /// The store's path could not be resolved,
+    /// in the file system's own words.
+    Unreadable(String),
+}
+
+/// What:
+/// The store's path in the form the kernel reports paths in,
+/// read once for the whole pass.
+/// Why:
+/// Every path a process's record names is resolved by the kernel,
+/// so the one path this read compares them against has to be resolved as well;
+/// reading it once keeps every process of the pass compared against one answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStoreResolved(store: string): TheStoreResolved
+/// ```
+fn the_store_resolved(toolchain_root: &Path) -> TheStoreResolved {
+    return match fs::canonicalize(toolchain_root) {
+        // What: the store's own resolved path, which is the spelling the kernel hands this read.
+        // Why: every comparison below is between two paths the kernel resolved.
+        Ok(resolved) => TheStoreResolved::At(resolved),
+        // What: the store is not there, which is the state of a machine whose first install has not run.
+        // Why: a folder that does not exist holds no version, so there is nothing under it to keep.
+        Err(error) if error.kind() == ErrorKind::NotFound => TheStoreResolved::NotThere,
+        // What: the store's path could not be resolved for another reason, in the file system's own words.
+        // Why: the caller keeps every version and says so, because a path this run cannot place is no evidence
+        //  about what a process is using.
+        Err(error) => TheStoreResolved::Unreadable(error.to_string()),
+    };
+}
+
+/// What:
+/// The one line this read says when it cannot resolve the store's path,
+/// and so keeps every version it would have judged.
+/// Why:
+/// A pass that keeps everything in silence is a pass nobody can tell apart from one that found nothing to keep,
+/// and the line names the folder and the file system's own words,
+/// so a person can tell a link this account cannot follow from a folder that is gone.
+/// The line changes no decision:
+/// every version is kept whether or not it is printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLineAboutAStoreThisRunCannotResolve(store: string, why: string): string
+/// ```
+fn the_line_about_a_store_this_run_cannot_resolve(
+    toolchain_root: &Path,
+    why: &str,
+) -> String {
+    return format!(
+        "mpm-shadow: kept every version under {}: this run could not resolve that folder's path ({why}), so \
+         it cannot tell which versions a running process is using, and every version it would judge stays; a \
+         later pass judges them again",
+        toolchain_root.display()
+    );
+}
+
+/// What:
 /// The one read of this account's processes a pass makes,
 /// gathered for the question a version directory asks.
 /// Why:
@@ -237,6 +393,43 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // ```
     let boot_moment: Option<i64> = the_boot_moment();
     let ticks_in_a_second: Option<u64> = ticks_in_a_second();
+    // What: the store in the two spellings a path inside it can have,
+    //  with the kernel's resolved form read once here and not once per path below.
+    // Why: the kernel resolves every path a process's record names, so a store read from the scope unresolved
+    //  would match nothing on a machine whose data home is reached through a symbolic link;
+    //  a store this run cannot place keeps every version it would judge, which is the safe answer, and says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const store = theStoreThePathIsIn(toolchainRoot);
+    // ```
+    let store: TheStoreThePathIsIn = match the_store_resolved(toolchain_root) {
+        TheStoreResolved::At(resolved) => TheStoreThePathIsIn {
+            as_the_account_spells_it: toolchain_root.to_path_buf(),
+            as_the_kernel_reports_it: resolved,
+        },
+        TheStoreResolved::NotThere => TheStoreThePathIsIn {
+            as_the_account_spells_it: toolchain_root.to_path_buf(),
+            as_the_kernel_reports_it: toolchain_root.to_path_buf(),
+        },
+        TheStoreResolved::Unreadable(why) => {
+            // What: the line about the store this run cannot place, said before anything is judged.
+            // Why: every version under it stays below, and a keep nobody is told about reads as a pass that found
+            //  nothing to keep.
+            crate::notices::say(&the_line_about_a_store_this_run_cannot_resolve(
+                toolchain_root,
+                &why,
+            ));
+            // What: one entry of nothing, which is a process whose start cannot be read either.
+            // Why: such an entry keeps every version, and a store this run cannot place is no evidence that a
+            //  process is not using one.
+            starts.push(None);
+            TheStoreThePathIsIn {
+                as_the_account_spells_it: toolchain_root.to_path_buf(),
+                as_the_kernel_reports_it: toolchain_root.to_path_buf(),
+            }
+        }
+    };
     // What: no process of this account can be told from another without that number, so nothing may be concluded.
     // Why: reading every process as another account's would delete the version a process of this account holds,
     //  which is the loss this read exists to prevent; one entry of nothing keeps every version.
@@ -296,7 +489,7 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
         // ```ts
         // const shows = whatTheProcessShows(entry.path(), toolchainRoot);
         // ```
-        match what_the_process_shows(&entry.path(), toolchain_root) {
+        match what_the_process_shows(&entry.path(), &store) {
             // What: the process ended while this run read it.
             // Why: the kernel closed its files with it, so nothing of its is held any more.
             WhatAProcessShows::Ended => continue,
@@ -360,11 +553,11 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheProcessShows(process: string, toolchainRoot: string): WhatAProcessShows
+/// function whatTheProcessShows(process: string, store: TheStoreThePathIsIn): WhatAProcessShows
 /// ```
 fn what_the_process_shows(
     process: &Path,
-    toolchain_root: &Path,
+    store: &TheStoreThePathIsIn,
 ) -> WhatAProcessShows {
     // What: the paths of the four records that lie under the toolchain root.
     // Why: a path outside that root cannot lie inside a version directory, so it is dropped here and the answer
@@ -380,12 +573,12 @@ fn what_the_process_shows(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const exe = whatOneLinkShows(join(process, 'exe'), toolchainRoot);
+    // const exe = whatOneLinkShows(join(process, 'exe'), store.asTheKernelReportsIt);
     // if (exe === 'ended') return 'ended';
     // if (exe === 'hidden') return 'hides-what-it-runs';
     // held.push(...exe.paths);
     // ```
-    match what_one_link_shows(&process.join("exe"), toolchain_root) {
+    match what_one_link_shows(&process.join("exe"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
@@ -394,7 +587,7 @@ fn what_the_process_shows(
     }
     // What: the folder the process stands in.
     // Why: a build run from inside a version directory reads and writes there, so that version must stay.
-    match what_one_link_shows(&process.join("cwd"), toolchain_root) {
+    match what_one_link_shows(&process.join("cwd"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
@@ -403,7 +596,7 @@ fn what_the_process_shows(
     }
     // What: the files the process holds open.
     // Why: a program that opened a file in a version directory and went on is reading it long after its start.
-    match what_the_descriptors_show(&process.join("fd"), toolchain_root) {
+    match what_the_descriptors_show(&process.join("fd"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
@@ -412,22 +605,41 @@ fn what_the_process_shows(
     }
     // What: the files the process mapped into its own memory.
     // Why: a library or a program mapped from a version directory is used without a descriptor naming it.
-    match what_the_maps_show(&process.join("maps"), toolchain_root) {
+    match what_the_maps_show(&process.join("maps"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
             paths,
         } => held.extend(paths),
     }
+    // What: those paths in the spelling this account's scope uses for the store.
+    // Why: the one comparison above is made in the spelling the kernel reports, and every deletion site below asks
+    //  about a version directory built from the scope's own store path,
+    //  so a path left in the kernel's spelling would match none of them and the version would be deleted under its
+    //  program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inTheScopesSpelling = held.map((path) => store.aPathOfThisStore(path)).filter((path) => path !== undefined);
+    // return { holds: inTheScopesSpelling };
+    // ```
+    let mut in_the_scopes_spelling: Vec<PathBuf> = Vec::new();
+    for path in held {
+        // What: that one path spelled the way the scope spells the store, when it lies inside the store at all.
+        // Why: the comparison above already answered that it does, and this keeps the answer honest if it did not.
+        if let Some(named) = store.a_path_of_this_store(&path) {
+            in_the_scopes_spelling.push(named);
+        }
+    }
     // What: the paths this process holds under the toolchain root, which is what a version directory is asked about.
     // Why: the caller gathers them with every other process's, and a version directory holding one of them stays.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { holds: held };
+    // return { holds: inTheScopesSpelling };
     // ```
     return WhatAProcessShows::Holds {
-        paths: held,
+        paths: in_the_scopes_spelling,
     };
 }
 
