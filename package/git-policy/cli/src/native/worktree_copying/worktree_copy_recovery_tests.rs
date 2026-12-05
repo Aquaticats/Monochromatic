@@ -1755,16 +1755,19 @@ fn a_command_in_another_worktree_names_no_worktree_whose_copy_ended() {
 
 /// What:
 ///  The same pass run for the worktree the record names still answers with that line,
-///  with the way that loses nothing and what a forced removal discards.
+///  with the way that loses nothing and who tries the copy again.
 /// Why:
 ///  The control above must not pass because every line went away:
 ///  a person in that worktree reads what holds less than the source ignores,
 ///  and what settles it.
+///  The record this helper plants is one a kill cut off, so its line promises the next command
+///  in that worktree tries the copy again and names no removal,
+///  which is the record's own answer and not this pass's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const told = await recover(common, { onlyWorktree: topic });
-/// expect(told).toContain('holds less than'); expect(told).toContain(topic); expect(told).toContain('git worktree remove --force');
+/// expect(told).toContain('holds less than'); expect(told).toContain(topic); expect(told).toContain('tries that copy again');
 /// ```
 #[cfg(unix)]
 #[test]
@@ -1796,8 +1799,8 @@ fn the_worktree_a_record_names_still_answers_with_that_line() {
         "the line names the worktree: {told}"
     );
     assert!(
-        told.contains("git worktree remove --force"),
-        "and what a forced removal discards: {told}"
+        told.contains("tries that copy again"),
+        "and who tries the copy again: {told}"
     );
     assert!(record.exists(), "the record stands while the worktree does");
     remove(root.as_path());
