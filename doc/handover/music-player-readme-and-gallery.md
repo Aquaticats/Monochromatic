@@ -26,9 +26,9 @@ And this is standing authorization for this session."
 (received 2026-12-04T17:17:02-05:00).
 Its dry runs,
 the check of a download as a user would make it,
-and the failure its first attempt met
-are in `doc/runbook/release-the-music-player.md`.
-Its Claude Sonnet release gate (a same-vendor second pass)
+and the failure its first attempt met are in `doc/runbook/release-the-music-player.md`.
+Its Claude Sonnet release gate,
+a same-vendor second pass,
 found nothing that fails the workflow or ships a regression;
 its findings are folded into that runbook (`74a1e328d9`)
 and into `doc/decision/music-player-releases.md` (the APK size).
